@@ -1,0 +1,40 @@
+Reel 1 remake "Kender du det?" in 3D (m-kender-du-det-3d), made 25 Nov 2026
+
+How it was made (animated, no AI-generated video):
+  3D: Blender 5.3 (EEVEE) on the Mac, a night street built by script: bus, stop, game-piece figures, a crowd of 216. 15 shots, 1,116 frames, about 70 minutes of rendering in the background.
+  Text, app screen, slip, counter, captions and sound: Remotion 4.0.546. The overlays are pinned to the 3D objects with screen positions exported from Blender for every frame.
+  Source: reel8-kender-du-det-3d-kilde.zip (Blender script + Remotion project). The Blender work folder is on the Mac: Documents/Afgiftsklage/social/animated/reel8-blender.
+
+Story: Ankenævnet for Bus, Tog og Metro, afgørelse 26-0169 (checked against the full decision 21 Nov 2026): the bus left 14:15:12, the app check-in registered 14:15:15 (3 seconds later), kontrolafgift 1.000 kr., upheld.
+  The case happened at 14:15 in daylight. The night street is a style choice, and the clock times are replaced by a "3 sek." stopwatch.
+Count: 63 of 216 decisions (Aug 2025 to Sep 2026) were about late check-in in the app; 1 was cancelled.
+Rule: Fælles landsdækkende rejseregler pkt. 2.4.3 (version valid from 1 Sep 2026).
+
+Voice (only in m-kender-du-det-3d.mp4): ElevenLabs, voice Isabella, model eleven_v4, take A (the same recording as the first voiced version, no new credits used). The account is on the FREE plan: check the commercial licence before posting the voiced version.
+ElevenLabs text-to-sound (made 23 Nov 2026, same licence caveat): bus doors, bus pulling away, bus interior.
+
+Sounds, Openverse search, all CC0 1.0 from Freesound (no attribution required):
+  bus_arrive: "Bus arriving 1 3" by drrumi, https://freesound.org/people/drrumi/sounds/837169
+  bus_idle: "bus coach ext pull up brake air release idle.wav" by kyles, https://freesound.org/people/kyles/sounds/454420
+  air_brake: "air brake sound effect" by okpato123, https://freesound.org/people/okpato123/sounds/801435
+  night_street: "Cologne at night, Quiet street with cars passing by in the distance (Surround)" by Pfannkuchn, https://freesound.org/people/Pfannkuchn/sounds/384476
+  stopwatch: "Stopwatch Ticking I.wav" by Kevin.Gamble.Audio, https://freesound.org/people/Kevin.Gamble.Audio/sounds/674233
+  riser: "Riser" by Rizzard, https://freesound.org/people/Rizzard/sounds/561207
+  approval: "[UI Sound] Approval - High Pitched Bell Synth" by GabFitzgerald, https://freesound.org/people/GabFitzgerald/sounds/625174
+  success: "Success.mp3" by oysterqueen, https://freesound.org/people/oysterqueen/sounds/582988
+  bass_drop: "bass drop.wav" by neezen., https://freesound.org/people/neezen./sounds/503774
+  wave_ticks (the 63 ticks): "Metal tick 1" by kubawolanin, https://freesound.org/people/kubawolanin/sounds/185611
+  negative: "NEGATIVE.wav" by DExUS5 (Freesound)
+  thump: "Thump.mp3" by mpuffenbarger, https://freesound.org/people/mpuffenbarger/sounds/683031
+  stamp: "es-stamp.wav" by eddies2000, https://freesound.org/people/eddies2000/sounds/448474
+
+Sounds from the video-shotcraft plugin, Mixkit Sound Effects Free License (free for commercial use, no attribution required):
+  whoosh-fast: "Fast whoosh transition", https://assets.mixkit.co/active_storage/sfx/1490/1490-preview.mp3
+  sweep-fast-small: "Fast small sweep transition", https://assets.mixkit.co/active_storage/sfx/166/166-preview.mp3
+  paper-slide: "Paper slide", https://assets.mixkit.co/active_storage/sfx/1530/1530-preview.mp3
+  switch-click-quick: "Quick switch click", https://assets.mixkit.co/active_storage/sfx/2582/2582-preview.mp3
+  ui-popup-dry: "Dry pop up notification alert", https://assets.mixkit.co/active_storage/sfx/2356/2356-preview.mp3
+  bass-hit-short: "Short bass hit", https://assets.mixkit.co/active_storage/sfx/2299/2299-preview.mp3
+
+Font: Archivo (SIL Open Font License), the site font.
+Remotion: free licence for companies of up to 3 people. Blender: free (GPL), the rendered pictures are yours.

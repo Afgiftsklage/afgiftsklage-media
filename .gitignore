@@ -1,0 +1,13 @@
+node_modules/
+**/out/
+**/frames/
+**/remotion/public/plates/
+**/progress.json
+**/log_*.json
+*.blend1
+__pycache__/
+.DS_Store
+# sound files stay out of this public repo (Mixkit's licence doesn't allow sharing the files themselves);
+# they live in the project files, see each Reel's README
+**/remotion/public/sfx/
+**/remotion/public/vo/
