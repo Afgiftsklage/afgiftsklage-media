@@ -1,4 +1,5 @@
 import React from 'react';
+import { MIX, duck, type Stem } from './mix';
 import { AbsoluteFill, cancelRender, continueRender, delayRender, Easing, interpolate, Sequence, staticFile, useCurrentFrame, useVideoConfig } from 'remotion';
 import { Audio } from '@remotion/media';
 import { loadFont } from '@remotion/fonts';
@@ -7,7 +8,7 @@ import { LIT, pt, quad, quadTransform } from './track';
 
 loadFont({ family: 'Archivo', url: staticFile('fonts/archivo.woff2'), weight: '100 900', stretch: '62% 125%' });
 
-export type Reel8Props = { voice: boolean };
+export type Reel8Props = { voice: boolean; stem?: Stem };
 
 /* ------------------------------------------------------------------ helpers */
 const C = { night: '#0e1a28', deep: '#081120', signal: '#f6c419', win: '#2fae6e', lose: '#e0493d', ink: '#142030', paper: '#f3f1ec', muted: '#aab6c6' };
@@ -310,12 +311,7 @@ const EndCard: React.FC<{ t: number }> = ({ t }) => {
 /* ------------------------------------------------------------------ sound */
 const s = (sec: number) => Math.round(sec * FPS);
 type Cue = { src: string; at: number; trim?: number; len?: number; vol?: number; fin?: number; fout?: number; bed?: boolean };
-/* under the voice, beds drop to 40 % and short hits to 70 % (0.15 s ramps) */
-const duck = (sec: number, bed: boolean) => {
-  const low = bed ? 0.4 : 0.7, r = 0.15; let g = 1;
-  for (const [a, b] of VOICE) g = Math.min(g, interpolate(sec, [a - r, a, b, b + r], [1, low, low, 1], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }));
-  return g;
-};
+/* ducking under the voice: see mix.ts (house mix, voice in front) */
 const CUES: Cue[] = [
   // act 1: the street, the bus arrives
   { src: 'sfx/night_street.mp3', at: 0, trim: 20, len: 12.4, vol: 0.8, fin: 0.3, fout: 0.3, bed: true },
@@ -360,28 +356,28 @@ const CUES: Cue[] = [
   { src: 'sfx/sfx_doors.mp3', at: T.close3 - 0.1, trim: 3.5, len: 1.4, vol: 0.4, fout: 0.4 },
   { src: 'sfx/sfx_pullaway.mp3', at: T.go3 - 0.25, trim: 2.6, len: 3.1, vol: 0.42, fin: 0.25, fout: 1.6, bed: true },
 ];
-const Sound: React.FC<{ voice: boolean }> = ({ voice }) => (
+const Sound: React.FC<{ voice: boolean; stem: Stem }> = ({ voice, stem }) => (
   <>
-    {CUES.map((c, i) => {
+    {stem === 'voice' ? null : CUES.map((c, i) => {
       const len = Math.min(c.len ?? 3, 37.2 - c.at);
       return (
         <Sequence key={i} from={s(c.at)} durationInFrames={Math.max(1, s(len))} layout="none" name={c.src}>
           <Audio src={staticFile(c.src)} trimBefore={c.trim ? s(c.trim) : undefined}
-            volume={(f) => (voice ? duck(c.at + f / FPS, !!c.bed) : 1) * (c.vol ?? 1) * Math.min(c.fin ? interpolate(f, [0, s(c.fin)], [0, 1], { extrapolateRight: 'clamp' }) : 1, c.fout ? interpolate(f, [s(len - c.fout), s(len)], [1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }) : 1)} />
+            volume={(f) => (voice ? duck(c.at + f / FPS, !!c.bed, VOICE) : 1) * (c.vol ?? 1) * Math.min(c.fin ? interpolate(f, [0, s(c.fin)], [0, 1], { extrapolateRight: 'clamp' }) : 1, c.fout ? interpolate(f, [s(len - c.fout), s(len)], [1, 0], { extrapolateLeft: 'clamp', extrapolateRight: 'clamp' }) : 1)} />
         </Sequence>
       );
     })}
-    {voice ? (
+    {voice && stem !== 'bg' ? (
       <>
-        <Sequence from={0} layout="none" name="VO"><Audio src={staticFile('vo/vo_a.mp3')} volume={1} /></Sequence>
-        <Sequence from={s(T.endVo)} layout="none" name="VO end"><Audio src={staticFile('vo/end_a.mp3')} volume={0.8} /></Sequence>
+        <Sequence from={0} layout="none" name="VO"><Audio src={staticFile('vo/vo_a.mp3')} volume={MIX.voice} /></Sequence>
+        <Sequence from={s(T.endVo)} layout="none" name="VO end"><Audio src={staticFile('vo/end_a.mp3')} volume={MIX.voiceEnd} /></Sequence>
       </>
     ) : null}
   </>
 );
 
 /* ------------------------------------------------------------------ the composition */
-export const Reel8: React.FC<Reel8Props> = ({ voice }) => {
+export const Reel8: React.FC<Reel8Props> = ({ voice, stem = 'all' }) => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
   const t = frame / fps;
@@ -401,7 +397,7 @@ export const Reel8: React.FC<Reel8Props> = ({ voice }) => {
       <Title t={t} />
       <Captions t={t} />
       <EndCard t={t} />
-      <Sound voice={voice} />
+      <Sound voice={voice} stem={stem} />
     </AbsoluteFill>
   );
 };

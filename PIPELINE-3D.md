@@ -12,7 +12,7 @@ script (case, rule, outcome)             reels/NN-name/publish.md + script lines
         track  -> screen positions     track.json             (cloud OK)
   -> pipeline3d/make-plates.py         remotion/public/plates/f0000.jpg ...
   -> Remotion: CONC=1 node render.mjs <Composition>         remotion/out/*.mp4   (cloud OK, about 3 min)
-  -> level.sh  (sound to about -16 LUFS)  -> chk.py (every frame has its 3D picture)
+  -> check-mix.py (the voice must be in front)  -> level.sh (sound to about -16 LUFS)  -> chk.py (every frame has its 3D picture)
   -> uploads branch -> Windsor.ai -> YouTube;  Meta Business Suite -> Instagram + Facebook
 ```
 
@@ -21,6 +21,8 @@ script (case, rule, outcome)             reels/NN-name/publish.md + script lines
 |---|---|
 | `pipeline3d/blender/kit.py` | The shared kit: helpers and easing, the colour palette and materials, the night street, the yellow bus (doors, wheels, lights), game-piece figures, the inspector's uniform (generic navy, peaked cap, no company look), the phone with its check-in screen (idle / wait / ok), camera aiming with hand-held noise, world haze, EEVEE settings, bloom, and the command line (`still` / `anim` / `track`). |
 | `pipeline3d/make-plates.py` | Rendered shots to one JPEG per frame for Remotion. |
+| `pipeline3d/remotion/mix.ts` | The house mix (voice in front, how far effects duck under it). Copy it into every Reel's `remotion/src/`. |
+| `pipeline3d/check-mix.py` | Fails a Reel whose voice isn't clearly louder than the effects while it speaks. |
 | `pipeline3d/setup-cloud.sh` | Blender 5.3 as a Python module plus software OpenGL, for the cloud container. |
 | `reels/_template/` | The smallest working Reel (6 s, 3 shots). Copy it to start a new one. |
 | `reels/01-kender-du-det-3d/` | Reel 1 in 3D: `shots.py` (story, 15 shots), `track.json`, `remotion/` (overlay, voice, sound), `CREDITS.txt` (sound licences). |
@@ -35,7 +37,10 @@ script (case, rule, outcome)             reels/NN-name/publish.md + script lines
 6. **Render the shots** on a GPU machine: `-- anim 100 16 all` (Reel 1: 1,116 frames, about 70 min on the MacBook Air M2). Run Blender in the background, never inside a file Mads has open.
 7. **Scan every frame** of the shots before compositing (a camera once drove through a tree for a few frames, and sample stills missed it).
 8. **Track + plates**: `-- track`, then `python3 pipeline3d/make-plates.py reels/NN-name`.
-9. **Remotion**: `cd reels/NN-name/remotion && npm ci && CONC=1 node render.mjs <Composition>`, then `./level.sh out/x.mp4 out/final.mp4` and `python3 chk.py out/x.mp4`.
+9. **Remotion**: `cd reels/NN-name/remotion && npm ci`.
+   - **Mix check first** (seconds): `AUDIO=1 CONC=1 node render.mjs <Id>-stem-voice <Id>-stem-bg`, then
+     `python3 ../../../pipeline3d/check-mix.py out/<id>-stem-voice.wav out/<id>-stem-bg.wav src/timeline.ts`. It must say OK.
+   - Then the video: `CONC=1 node render.mjs <Id>`, `./level.sh out/<id>.mp4 out/final.mp4`, `python3 chk.py out/<id>.mp4`.
 10. **Publish**: fill `publish.md` from PUBLISHING.md, push the final mp4 to the `uploads` branch, upload/schedule with Windsor.ai, schedule IG + FB in Meta Business Suite.
 
 ## Where to render
@@ -52,7 +57,8 @@ Measured 29 Nov 2026. The refactor into `kit.py` + `shots.py` was checked agains
 - No DSB, Movia or Metro logos, uniforms or colours. The inspector is a generic navy uniform.
 - Darker, less white looks than the first drawn Reels; vary the look between batches (Mads, 24 Nov 2026).
 - Instagram safe zones: text between y 250 and 1520; keep the right edge clear at y 1100-1700.
-- Sound: CC0/Mixkit/ElevenLabs only, listed in `CREDITS.txt`. Sound files are never committed (this repo is public); keep them in the project files. Duck beds to about 40 % and hits to 70 % under the voice.
+- **The voice is always in front** (feedback from Mads's friends on Reel 1, 29 Nov 2026: the narrator was drowned out by the effects). Use `mix.ts`: under the voice, beds drop to 7 % and hits to 15 %; between lines the effects play at full level. `check-mix.py` must pass: at least 10 dB voice-over-background in every spoken segment and 14 dB in the median. The posted Reel 1 measured 1.9 dB median; the remix 15.7 dB.
+- Sound: CC0/Mixkit/ElevenLabs only, listed in `CREDITS.txt`. Sound files are never committed (this repo is public); keep them in the project files.
 - Honest: the case, amount and outcome on screen must match the decision. If a style choice changes a fact (Reel 1 is at night, the case was at 14:15), say so to Mads.
 
 ## Lessons from Reel 1 (pitfalls)
