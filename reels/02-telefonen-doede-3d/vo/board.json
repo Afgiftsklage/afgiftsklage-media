@@ -1,0 +1,41 @@
+{
+ "voice": "ElevenLabs Isabella (gIfqD5jrnhkFu8ENVbXC), eleven_v4, 30 Nov 2026, same level as vo_a/vo_b (mean about -30 dB)",
+ "why": "Mads, 30 Nov 2026: after the hook the story goes back to the start, and the figure boards only now.",
+ "note": "Cut vo at cut_at, play one board file, leave about 0.35 s before line 3 (\"Du har checket ind og betalt.\"). Same recordings as in 03-kortlaeseren-3d/vo.",
+ "files": [
+  {
+   "file": "board_a.mp3",
+   "text": "Du stiger på bussen.",
+   "speech_start": 0.09,
+   "speech_end": 1.1,
+   "file_length": 1.567
+  },
+  {
+   "file": "board_b.mp3",
+   "text": "Du stiger på bussen.",
+   "speech_start": 0.08,
+   "speech_end": 1.06,
+   "file_length": 1.306
+  }
+ ],
+ "splice": {
+  "vo_a.mp3": {
+   "after_line": 2,
+   "cut_between": [
+    4.14,
+    4.4
+   ],
+   "cut_at": 4.27,
+   "then_continue_with_line": 3
+  },
+  "vo_b.mp3": {
+   "after_line": 2,
+   "cut_between": [
+    3.88,
+    4.28
+   ],
+   "cut_at": 4.08,
+   "then_continue_with_line": 3
+  }
+ }
+}

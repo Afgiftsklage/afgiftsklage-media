@@ -64,6 +64,7 @@ public repo. Third-party sound effects still may not (see `.gitignore`).
 reels/NN-name/vo/vo_a.mp3, vo_b.mp3     two takes of the whole script, one file each (44.1 kHz mp3)
 reels/NN-name/vo/vo_a.json, vo_b.json   timings per take: every line (start, end) and every word (start)
 reels/_shared/vo/end_a.mp3, end_b.mp3   "Læs mere på afgiftsklage.dk" (about 3 s), for the end card of every Reel
+reels/02-…/vo and 03-…/vo: board_*.mp3   the extra line "Du stiger på bussen." + board.json (see "After the hook" below)
 ```
 
 - Copy the take you use to `reels/NN-name/remotion/public/vo/` (that folder is ignored by git, as before).
@@ -77,6 +78,23 @@ reels/_shared/vo/end_a.mp3, end_b.mp3   "Læs mere på afgiftsklage.dk" (about 3
   PIPELINE-3D.md aims at about 20 s. To shorten without a new recording, drop a whole paragraph marked
   "can go" below. The first two lines (the stake) and the outcome line never go.
 - A line needs redoing? Say which one; one line costs about 30-60 credits. Don't rewrite numbers yourself.
+
+### After the hook, go back to the start (Mads, 30 Nov 2026)
+
+Mads on the first Reel 3 draft: the voice went from the 1.000 kr. hook straight to "Du prøver igen", which makes no
+sense when the story is being told from the beginning. So every Reel runs: **the hook with the stake, then back to
+the start of the trip, then the story in order.**
+
+- During the hook (lines 1-2) show only the stake: the error, the slip, the 1.000 kr. **Nobody boards yet.**
+- Then make the jump back visible (a quick rewind or whip), and the figure gets on the bus only when the voice says so.
+- Reels 2 and 3 need one extra spoken line for this, "Du stiger på bussen.", recorded separately:
+  `board_a.mp3` / `board_b.mp3` in their `vo/` folders, with `board.json` (where the voice sits in each file and
+  where to cut the long take). It goes in right after line 2. For Reel 3 there is also `board_fejl_a.mp3` /
+  `board_fejl_b.mp3`, "Du stiger på bussen, og kortlæseren siger fejl.", which I suggest: after it, "Du prøver igen"
+  has the error to point back to. The level matches the long takes; if the join is audible, ask for a whole new take.
+- Reels 4, 5 and 6 already go back to the start in line 3, so their recordings stay. Hold the boarding until
+  Reel 4 line 4 ("… da du stiger på"), Reel 5 line 3 ("… stiger du på et andet sted") and Reel 6 line 3
+  ("Du stiger på ved midterdøren").
 
 ## 4. Reel 2: Telefonen døde
 
@@ -114,6 +132,8 @@ billet"; 1 %, screen goes black; "Billetkontrol!"; slip 1.000 kr.; later at home
 | 12 | 27.2-29.3 | Gem dokumentation fra appen, og klag. |
 
 Take a is 29.7 s, take b is 29.3 s. Listen for: both takes: line 10 ("hav strøm") and line 12 ("Gem dokumentation ... klag") were heard as other words.
+
+After line 2, splice in `board_a.mp3` or `board_b.mp3` ("Du stiger på bussen."), see `vo/board.json`. The figure boards there, not before.
 
 Can go to shorten: lines 5-6 (the rule). Runner-up opening for a test: "Turen var betalt. Alligevel: 1.000 kr. i kontrolafgift."
 
@@ -181,6 +201,8 @@ checks in with the app instead; "Billetkontrol!"; "Check-in efter påstigning", 
 | 12 | 27.4-30.1 | Så tag et billede af fejlen, og sig det til chaufføren. |
 
 Take a is 30.1 s, take b is 29.9 s. Listen for: take a: line 8 ("klagede"); take b: lines 6 and 9 ("steget", "Movia").
+
+After line 2, splice in `board_fejl_a.mp3` ("Du stiger på bussen, og kortlæseren siger fejl.") or the short `board_a.mp3` ("Du stiger på bussen."), see `vo/board.json`. The figure boards there, not before.
 
 Can go to shorten: line 7 (the rule). Lines 10-11 ("1 af 6") always stay.
 Runner-up opening: "Kortlæseren virkede ikke. Passageren fik 1.000 kr. i kontrolafgift."
