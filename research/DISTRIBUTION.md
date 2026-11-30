@@ -17,7 +17,7 @@ Researched 30 Nov 2026. Read the official sources again before relying on a deta
 
 1. **All three platforms test every video on a small group of strangers first, then widen it if that group watches.** Follower count matters little. What decides reach is what the first few hundred viewers do in the first seconds. [OFFICIAL]
 2. **The signals are watching, sending and liking, roughly in that order of usefulness for reaching new people.** Instagram's head named watch time, likes and sends as the top three, with sends counting most for people who don't follow you. Facebook's system card is built almost entirely on "watched to completion". YouTube measures "viewed vs swiped away". [OFFICIAL]
-3. **A realistic AI voiceover needs Meta's AI label.** Meta's help centre lists "a reel narrated with a realistic AI-generated voiceover" as content that requires a label, and says there may be penalties without it. Our ElevenLabs Reels fall under this. This is the one change we should make now. [OFFICIAL]
+3. **Meta's rule on AI voices.** Meta's help centre lists "a reel narrated with a realistic AI-generated voiceover" as content that requires an AI label, and says there may be penalties without it. [OFFICIAL] **Decision (Mads, 30 Nov 2026): no AI label on our Reels.** The risk is recorded in section 4.
 4. **Originality is rewarded and re-uploads are punished on all three**, and we are on the right side of it: everything we post is our own animation and script. The traps for us are smaller ones: re-posting the same file, and visible third-party watermarks. [OFFICIAL]
 5. **Hashtags, posting time and scheduling tools hardly matter.** Hashtags "don't improve visibility" (Mosseri); YouTube says posting time is "not something that we think about optimizing for"; scheduling through a tool like Buffer does not cost reach. [OFFICIAL / PRESS]
 
@@ -79,8 +79,11 @@ Meta's "Instagram Reels Chaining AI system" card (updated 11 Nov 2025) lists the
 ## 4. AI labels (Instagram + Facebook)
 
 - "Meta may require an AI label when content has photorealistic video or **realistic-sounding audio** that was digitally created, modified or altered, including with AI." Examples that **require** a label include "**A reel narrated with a realistic AI-generated voiceover**". Example that does not: a video "created in a style resembling a cartoon". "There may be penalties for content shared without a label when it is required." [OFFICIAL, Meta help centre](https://www.meta.com/en-gb/help/artificial-intelligence/1783222608822690/)
-- So our **animation** needs no label, but our **ElevenLabs voice** (Isabella, and the Mads clone) does.
-- The Instagram API has `is_ai_generated` ("a self-disclosure of AI usage in the post"). [OFFICIAL, API reference] Whether Buffer exposes it is not documented; check the composer. If it doesn't, add the label in the Instagram/Facebook app (post via Buffer's "Notify me", or edit after posting).
+- By that wording, our **animation** needs no label, and our **ElevenLabs voice** (Isabella, and the Mads clone) falls under the rule.
+- **Decision (Mads, 30 Nov 2026): we do not switch on the AI label.** His reason: he has listened to the clone, and it stands in for his own voice only because he lacks the time and the recording equipment to record himself.
+- **Risk we accept:** Meta's systems can detect AI audio and add a label themselves, and Meta says there "may be penalties" for content posted without a required label. It does not say what the penalties are. Isabella is not Mads's own voice, so his reason covers the clone Reels more clearly than the Isabella case Reels. If Account status ever shows a warning, or a Reel gets an automatic AI label, note it here and take it back to Mads.
+- The caption line "Stemme: AI-version af Mads" on clone Reels stays (house rule since 30 Nov 2026).
+- For reference, if the decision changes: the Instagram API has `is_ai_generated` ("a self-disclosure of AI usage in the post"). [OFFICIAL, API reference] Whether Buffer exposes it is not documented; check the composer. If it doesn't, add the label in the Instagram/Facebook app (post via Buffer's "Notify me", or edit after posting).
 - A label is a disclosure, not a demotion: no official source says it reduces reach. [INFERRED for Meta; YouTube says so explicitly, see 5.4]
 
 ## 5. YouTube Shorts
@@ -102,7 +105,7 @@ Meta's "Instagram Reels Chaining AI system" card (updated 11 Nov 2025) lists the
 
 ### 5.4 AI disclosure on YouTube
 - Disclosure is required for realistic AI content that "makes a real person appear to say or do something they didn't do", alters real footage, or generates a realistic scene that didn't happen. Animation and a non-person narrator voice are not on that list. "Disclosing AI content alone won't limit a video's audience." [OFFICIAL](https://support.google.com/youtube/answer/14328491)
-- For the **Mads voice clone**, Mads approved the words, so it arguably isn't "something they didn't do", but tick **AI use: Yes** anyway. It costs nothing and matches our honesty rule. Isabella-narrated case Reels: **No** is defensible; Yes is also harmless.
+- For the **Mads voice clone**, Mads wrote or approved the words and stands behind them, so it isn't "something they didn't do". **Decision (Mads, 30 Nov 2026): AI use = No.** Isabella narrating an animation is not on YouTube's list either.
 
 ---
 
@@ -127,8 +130,8 @@ Instagram, read 30 Nov 2026 ~22:10 CET via Windsor (cached):
 
 Checked against our rules: honest, no promise of a win, no clickbait, 1-3 hashtags, about 1 Reel a day, animated only.
 
-**Do now**
-1. **Turn on the AI label for every Reel with an ElevenLabs voice, on Instagram and Facebook.** Check Buffer's composer for an AI toggle; if it has none, post with "Notify me" and switch the label on in the app, or edit the post afterwards. Keep the caption line "Stemme: AI-version af Mads" for the clone. On YouTube, tick AI use: Yes for the Mads clone. (Meta requires it, see section 4; it also fits our own rule of never presenting anything untrue.)
+**Do now** (item 1 is a recorded decision, not an action)
+1. **AI label: decided against (Mads, 30 Nov 2026).** No AI label on Instagram, Facebook or YouTube. Keep the caption line "Stemme: AI-version af Mads" on clone Reels. Check Account status now and then, and bring any warning or automatic AI label back to Mads (risk in section 4).
 2. **Judge the first 2 seconds on their own.** First frame = the stake, already moving, with the amount and company on screen (Instagram measures "skipped within two seconds"). No logo, title card or slow camera move first. This is already the story rule; the system card is the reason.
 3. **Make it worth sending, never ask for it.** The send is the strongest signal for reaching strangers. What gets sent: the everyday situation someone recognises in a friend ("he always checks in on the platform") plus a rule they didn't know. **No share bait** ("send til 5 venner", "kommentér BREV"): Meta demotes engagement bait and it clashes with our tone.
 4. **Cut dead seconds.** Completion is compared with Reels of the same length, and Facebook ranks almost entirely on completion. Keep 28-35 s only while every second earns its place; keep the end card short (about 1.5 s) or fold "afgiftsklage.dk" into the last spoken line.
