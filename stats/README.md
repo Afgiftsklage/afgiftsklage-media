@@ -32,4 +32,5 @@ Use YouTube **engaged views**, not plain views: since March 2025 a Shorts view c
 - Brand rule applies to the analysis too: never write "viral" or "it works" when it does not. Say plainly when a Reel flopped.
 
 ## Branch
-Branch: claude/project-thread-mykmeh until Mads approves a dedicated `stats` branch.
+Branch: **`stats`** (Mads approved this on 30 Nov 2026). Scheduled runs push only to `stats`, never to `main`. Mads merges `stats` into `main` when he likes.
+A fresh clone starts on `main`: run `git fetch origin stats && git checkout stats` first (if `stats` does not exist yet, create it from `main`).

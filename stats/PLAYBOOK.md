@@ -19,7 +19,7 @@ Times: Copenhagen (CET, UTC+1). Reels normally post at 19:00 CET.
    Take IG `reactions` as likes, FB `impressions` as views. Buffer metrics refresh daily, so label them with `metricsUpdatedAt` in `note`.
 5. Build the rows (JSON list), then `python3 tools/stats_append.py < rows.json`. Fields: `platform` (ig|fb|yt), `item_id`, `source` (windsor|buffer), `views, reach, avg_watch_s, skip_rate, likes, comments, shares, saves`, `note`.
    Use the platform's own id (IG media id, YouTube video id, Buffer post id for Buffer rows). Only the Reels in `reels.csv` plus the 4 newest non-Reel posts.
-6. `git add stats && git commit -m "stats: pull <date> <hh>:00" && git push`. Push to the branch named in `stats/README.md` under "Branch" (below). On a push conflict in `snapshots.csv`: fetch, merge (keep both sets of rows, it is append-only), push again.
+6. `git add stats && git commit -m "stats: pull <date> <hh>:00" && git push`. Push to `stats`. On a push conflict in `snapshots.csv`: fetch, merge (keep both sets of rows, it is append-only), push again.
 7. Do not analyse in this job. Reply in one line: how many rows, and any Reel that jumped (views at least doubled since the last pull) or any error.
 
 ## Job DAILY (once a day, 09:30 CET, after the 10:00 pull has data: run it right after the PULL, same session)
@@ -36,4 +36,4 @@ Times: Copenhagen (CET, UTC+1). Reels normally post at 19:00 CET.
 Windsor and Buffer do not show Facebook video plays/retention or YouTube Studio's "How many chose to view". Ask Mads before using the PC's Remote Control for that, and only weekly: Meta Business Suite (signed in) for the FB Reels table, YouTube Studio for Shorts "Shown in feed" and "How many chose to view".
 
 ## Branch
-See the line `Branch:` in `stats/README.md`; until it is set, push to `claude/project-thread-mykmeh`.
+Always work on and push to branch `stats` (see `stats/README.md`). `git fetch origin stats && git checkout stats && git pull` before anything else.
