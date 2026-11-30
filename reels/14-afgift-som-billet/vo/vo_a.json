@@ -1,0 +1,642 @@
+{
+ "file": "vo_a.mp3",
+ "voice": "ElevenLabs Isabella (gIfqD5jrnhkFu8ENVbXC), eleven_v4, 30 Nov 2026, one take",
+ "note": "Times in seconds from a speech-to-text pass lined up with the script (about 0.1 s). Text is the script, not what was heard.",
+ "lines": [
+  {
+   "n": 1,
+   "start": 0.0,
+   "end": 2.02,
+   "shown": "1 kontrolafgift i bussen.",
+   "spoken": "En kontrolafgift i bussen."
+  },
+  {
+   "n": 2,
+   "start": 2.02,
+   "end": 5.98,
+   "shown": "Og samme dag 750 kr. mere i metroen.",
+   "spoken": "Og samme dag syvhundrede og halvtreds kroner mere i metroen."
+  },
+  {
+   "n": 3,
+   "start": 6.18,
+   "end": 9.58,
+   "shown": "Du skal til lufthavnen, men appen vil ikke sælge dig en billet.",
+   "spoken": "Du skal til lufthavnen, men appen vil ikke sælge dig en billet."
+  },
+  {
+   "n": 4,
+   "start": 9.76,
+   "end": 11.5,
+   "shown": "Du stiger på bussen alligevel.",
+   "spoken": "Du stiger på bussen alligevel."
+  },
+  {
+   "n": 5,
+   "start": 11.7,
+   "end": 14.62,
+   "shown": "Så kommer kontrollen, og du får en kontrolafgift.",
+   "spoken": "Så kommer kontrollen, og du får en kontrolafgift."
+  },
+  {
+   "n": 6,
+   "start": 14.98,
+   "end": 18.38,
+   "shown": "Kontrolløren siger, at afgiften gælder som billet i den her bus.",
+   "spoken": "Kontrolløren siger, at afgiften gælder som billet i den her bus."
+  },
+  {
+   "n": 7,
+   "start": 18.78,
+   "end": 20.84,
+   "shown": "Så du tager den med videre i metroen.",
+   "spoken": "Så du tager den med videre i metroen."
+  },
+  {
+   "n": 8,
+   "start": 21.12,
+   "end": 23.8,
+   "shown": "Ny kontrol. 750 kr.",
+   "spoken": "Ny kontrol. Syvhundrede og halvtreds kroner."
+  },
+  {
+   "n": 9,
+   "start": 24.02,
+   "end": 27.34,
+   "shown": "Afgiften fra bussen gælder kun til bussens endestation.",
+   "spoken": "Afgiften fra bussen gælder kun til bussens endestation."
+  },
+  {
+   "n": 10,
+   "start": 27.34,
+   "end": 28.06,
+   "shown": "Det står på den.",
+   "spoken": "Det står på den."
+  },
+  {
+   "n": 11,
+   "start": 28.06,
+   "end": 31.4,
+   "shown": "Ankenævnet lod de 750 kr. stå.",
+   "spoken": "Ankenævnet lod de syvhundrede og halvtreds kroner stå."
+  },
+  {
+   "n": 12,
+   "start": 31.68,
+   "end": 35.2,
+   "shown": "En anden passager viste en afgift fra DSB i metroen.",
+   "spoken": "En anden passager viste en afgift fra DSB i metroen."
+  },
+  {
+   "n": 13,
+   "start": 35.44,
+   "end": 36.42,
+   "shown": "Samme resultat.",
+   "spoken": "Samme resultat."
+  },
+  {
+   "n": 14,
+   "start": 36.64,
+   "end": 39.78,
+   "shown": "Skifter du til metro eller tog, så køb en ny billet.",
+   "spoken": "Skifter du til metro eller tog, så køb en ny billet."
+  }
+ ],
+ "words": [
+  {
+   "line": 1,
+   "word": "En",
+   "start": 0.0
+  },
+  {
+   "line": 1,
+   "word": "kontrolafgift",
+   "start": 0.24
+  },
+  {
+   "line": 1,
+   "word": "i",
+   "start": 1.12
+  },
+  {
+   "line": 1,
+   "word": "bussen.",
+   "start": 1.3
+  },
+  {
+   "line": 2,
+   "word": "Og",
+   "start": 2.02
+  },
+  {
+   "line": 2,
+   "word": "samme",
+   "start": 2.24
+  },
+  {
+   "line": 2,
+   "word": "dag",
+   "start": 2.66
+  },
+  {
+   "line": 2,
+   "word": "syvhundrede",
+   "start": 2.9
+  },
+  {
+   "line": 2,
+   "word": "og",
+   "start": 3.86
+  },
+  {
+   "line": 2,
+   "word": "halvtreds",
+   "start": 3.86
+  },
+  {
+   "line": 2,
+   "word": "kroner",
+   "start": 3.86
+  },
+  {
+   "line": 2,
+   "word": "mere",
+   "start": 4.46
+  },
+  {
+   "line": 2,
+   "word": "i",
+   "start": 4.78
+  },
+  {
+   "line": 2,
+   "word": "metroen.",
+   "start": 5.0
+  },
+  {
+   "line": 3,
+   "word": "Du",
+   "start": 6.18
+  },
+  {
+   "line": 3,
+   "word": "skal",
+   "start": 6.22
+  },
+  {
+   "line": 3,
+   "word": "til",
+   "start": 6.38
+  },
+  {
+   "line": 3,
+   "word": "lufthavnen,",
+   "start": 6.56
+  },
+  {
+   "line": 3,
+   "word": "men",
+   "start": 7.36
+  },
+  {
+   "line": 3,
+   "word": "appen",
+   "start": 7.58
+  },
+  {
+   "line": 3,
+   "word": "vil",
+   "start": 7.88
+  },
+  {
+   "line": 3,
+   "word": "ikke",
+   "start": 8.12
+  },
+  {
+   "line": 3,
+   "word": "sælge",
+   "start": 8.38
+  },
+  {
+   "line": 3,
+   "word": "dig",
+   "start": 8.68
+  },
+  {
+   "line": 3,
+   "word": "en",
+   "start": 8.8
+  },
+  {
+   "line": 3,
+   "word": "billet.",
+   "start": 8.98
+  },
+  {
+   "line": 4,
+   "word": "Du",
+   "start": 9.76
+  },
+  {
+   "line": 4,
+   "word": "stiger",
+   "start": 9.92
+  },
+  {
+   "line": 4,
+   "word": "på",
+   "start": 10.12
+  },
+  {
+   "line": 4,
+   "word": "bussen",
+   "start": 10.32
+  },
+  {
+   "line": 4,
+   "word": "alligevel.",
+   "start": 10.72
+  },
+  {
+   "line": 5,
+   "word": "Så",
+   "start": 11.7
+  },
+  {
+   "line": 5,
+   "word": "kommer",
+   "start": 11.86
+  },
+  {
+   "line": 5,
+   "word": "kontrollen,",
+   "start": 12.14
+  },
+  {
+   "line": 5,
+   "word": "og",
+   "start": 12.96
+  },
+  {
+   "line": 5,
+   "word": "du",
+   "start": 13.0
+  },
+  {
+   "line": 5,
+   "word": "får",
+   "start": 13.14
+  },
+  {
+   "line": 5,
+   "word": "en",
+   "start": 13.3
+  },
+  {
+   "line": 5,
+   "word": "kontrolafgift.",
+   "start": 13.5
+  },
+  {
+   "line": 6,
+   "word": "Kontrolløren",
+   "start": 14.98
+  },
+  {
+   "line": 6,
+   "word": "siger,",
+   "start": 15.46
+  },
+  {
+   "line": 6,
+   "word": "at",
+   "start": 15.94
+  },
+  {
+   "line": 6,
+   "word": "afgiften",
+   "start": 16.1
+  },
+  {
+   "line": 6,
+   "word": "gælder",
+   "start": 16.62
+  },
+  {
+   "line": 6,
+   "word": "som",
+   "start": 16.92
+  },
+  {
+   "line": 6,
+   "word": "billet",
+   "start": 17.16
+  },
+  {
+   "line": 6,
+   "word": "i",
+   "start": 17.56
+  },
+  {
+   "line": 6,
+   "word": "den",
+   "start": 17.74
+  },
+  {
+   "line": 6,
+   "word": "her",
+   "start": 17.96
+  },
+  {
+   "line": 6,
+   "word": "bus.",
+   "start": 18.12
+  },
+  {
+   "line": 7,
+   "word": "Så",
+   "start": 18.78
+  },
+  {
+   "line": 7,
+   "word": "du",
+   "start": 18.96
+  },
+  {
+   "line": 7,
+   "word": "tager",
+   "start": 19.1
+  },
+  {
+   "line": 7,
+   "word": "den",
+   "start": 19.22
+  },
+  {
+   "line": 7,
+   "word": "med",
+   "start": 19.36
+  },
+  {
+   "line": 7,
+   "word": "videre",
+   "start": 19.58
+  },
+  {
+   "line": 7,
+   "word": "i",
+   "start": 19.88
+  },
+  {
+   "line": 7,
+   "word": "metroen.",
+   "start": 20.06
+  },
+  {
+   "line": 8,
+   "word": "Ny",
+   "start": 21.12
+  },
+  {
+   "line": 8,
+   "word": "kontrol.",
+   "start": 21.24
+  },
+  {
+   "line": 8,
+   "word": "Syvhundrede",
+   "start": 21.8
+  },
+  {
+   "line": 8,
+   "word": "og",
+   "start": 23.32
+  },
+  {
+   "line": 8,
+   "word": "halvtreds",
+   "start": 23.32
+  },
+  {
+   "line": 8,
+   "word": "kroner.",
+   "start": 23.32
+  },
+  {
+   "line": 9,
+   "word": "Afgiften",
+   "start": 24.02
+  },
+  {
+   "line": 9,
+   "word": "fra",
+   "start": 24.5
+  },
+  {
+   "line": 9,
+   "word": "bussen",
+   "start": 24.64
+  },
+  {
+   "line": 9,
+   "word": "gælder",
+   "start": 25.04
+  },
+  {
+   "line": 9,
+   "word": "kun",
+   "start": 25.4
+  },
+  {
+   "line": 9,
+   "word": "til",
+   "start": 25.68
+  },
+  {
+   "line": 9,
+   "word": "bussens",
+   "start": 25.9
+  },
+  {
+   "line": 9,
+   "word": "endestation.",
+   "start": 26.34
+  },
+  {
+   "line": 10,
+   "word": "Det",
+   "start": 27.34
+  },
+  {
+   "line": 10,
+   "word": "står",
+   "start": 27.5
+  },
+  {
+   "line": 10,
+   "word": "på",
+   "start": 27.72
+  },
+  {
+   "line": 10,
+   "word": "den.",
+   "start": 27.92
+  },
+  {
+   "line": 11,
+   "word": "Ankenævnet",
+   "start": 28.06
+  },
+  {
+   "line": 11,
+   "word": "lod",
+   "start": 29.2
+  },
+  {
+   "line": 11,
+   "word": "de",
+   "start": 29.38
+  },
+  {
+   "line": 11,
+   "word": "syvhundrede",
+   "start": 29.66
+  },
+  {
+   "line": 11,
+   "word": "og",
+   "start": 30.36
+  },
+  {
+   "line": 11,
+   "word": "halvtreds",
+   "start": 30.36
+  },
+  {
+   "line": 11,
+   "word": "kroner",
+   "start": 30.36
+  },
+  {
+   "line": 11,
+   "word": "stå.",
+   "start": 30.88
+  },
+  {
+   "line": 12,
+   "word": "En",
+   "start": 31.68
+  },
+  {
+   "line": 12,
+   "word": "anden",
+   "start": 31.82
+  },
+  {
+   "line": 12,
+   "word": "passager",
+   "start": 32.12
+  },
+  {
+   "line": 12,
+   "word": "viste",
+   "start": 32.6
+  },
+  {
+   "line": 12,
+   "word": "en",
+   "start": 32.94
+  },
+  {
+   "line": 12,
+   "word": "afgift",
+   "start": 33.18
+  },
+  {
+   "line": 12,
+   "word": "fra",
+   "start": 33.52
+  },
+  {
+   "line": 12,
+   "word": "DSB",
+   "start": 33.7
+  },
+  {
+   "line": 12,
+   "word": "i",
+   "start": 34.3
+  },
+  {
+   "line": 12,
+   "word": "metroen.",
+   "start": 34.48
+  },
+  {
+   "line": 13,
+   "word": "Samme",
+   "start": 35.44
+  },
+  {
+   "line": 13,
+   "word": "resultat.",
+   "start": 35.72
+  },
+  {
+   "line": 14,
+   "word": "Skifter",
+   "start": 36.64
+  },
+  {
+   "line": 14,
+   "word": "du",
+   "start": 36.96
+  },
+  {
+   "line": 14,
+   "word": "til",
+   "start": 37.14
+  },
+  {
+   "line": 14,
+   "word": "metro",
+   "start": 37.32
+  },
+  {
+   "line": 14,
+   "word": "eller",
+   "start": 37.72
+  },
+  {
+   "line": 14,
+   "word": "tog,",
+   "start": 38.04
+  },
+  {
+   "line": 14,
+   "word": "så",
+   "start": 38.62
+  },
+  {
+   "line": 14,
+   "word": "køb",
+   "start": 38.76
+  },
+  {
+   "line": 14,
+   "word": "en",
+   "start": 39.08
+  },
+  {
+   "line": 14,
+   "word": "ny",
+   "start": 39.22
+  },
+  {
+   "line": 14,
+   "word": "billet.",
+   "start": 39.42
+  }
+ ]
+}

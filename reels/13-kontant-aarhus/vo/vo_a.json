@@ -1,0 +1,660 @@
+{
+ "file": "vo_a.mp3",
+ "voice": "ElevenLabs Isabella (gIfqD5jrnhkFu8ENVbXC), eleven_v4, 30 Nov 2026, one take",
+ "note": "Times in seconds from a speech-to-text pass lined up with the script (about 0.1 s). Text is the script, not what was heard.",
+ "lines": [
+  {
+   "n": 1,
+   "start": 0.0,
+   "end": 2.82,
+   "shown": "2 × 1.000 kr. i kontrolafgift.",
+   "spoken": "To gange tusind kroner i kontrolafgift."
+  },
+  {
+   "n": 2,
+   "start": 3.1,
+   "end": 5.54,
+   "shown": "Fordi de ville betale kontant i bussen.",
+   "spoken": "Fordi de ville betale kontant i bussen."
+  },
+  {
+   "n": 3,
+   "start": 5.84,
+   "end": 8.62,
+   "shown": "Du stiger på bybussen i Aarhus sammen med din partner.",
+   "spoken": "Du stiger på bybussen i Aarhus sammen med din partner."
+  },
+  {
+   "n": 4,
+   "start": 9.2,
+   "end": 12.86,
+   "shown": "I de blå regionalbusser har I altid betalt kontant hos chaufføren.",
+   "spoken": "I de blå regionalbusser har I altid betalt kontant hos chaufføren."
+  },
+  {
+   "n": 5,
+   "start": 13.08,
+   "end": 15.06,
+   "shown": "Så I regner med, at det kan I også her.",
+   "spoken": "Så I regner med, at det kan I også her."
+  },
+  {
+   "n": 6,
+   "start": 15.64,
+   "end": 19.22,
+   "shown": "Men i bybusserne i Aarhus skal billetten købes, før du stiger på.",
+   "spoken": "Men i bybusserne i Aarhus skal billetten købes, før du stiger på."
+  },
+  {
+   "n": 7,
+   "start": 19.72,
+   "end": 22.58,
+   "shown": "Det står på skilte ved stoppestedet og på bussens døre.",
+   "spoken": "Det står på skilte ved stoppestedet og på bussens døre."
+  },
+  {
+   "n": 8,
+   "start": 23.12,
+   "end": 24.82,
+   "shown": "Så kommer billetkontrollen.",
+   "spoken": "Så kommer billetkontrollen."
+  },
+  {
+   "n": 9,
+   "start": 24.82,
+   "end": 27.04,
+   "shown": "1.000 kr. Til hver af jer.",
+   "spoken": "Tusind kroner. Til hver af jer."
+  },
+  {
+   "n": 10,
+   "start": 27.04,
+   "end": 30.76,
+   "shown": "I klager og fortæller, at I var på vej til hospitalet.",
+   "spoken": "I klager og fortæller, at I var på vej til hospitalet."
+  },
+  {
+   "n": 11,
+   "start": 30.94,
+   "end": 33.6,
+   "shown": "Men Ankenævnet lod begge afgifter stå.",
+   "spoken": "Men Ankenævnet lod begge afgifter stå."
+  },
+  {
+   "n": 12,
+   "start": 33.88,
+   "end": 36.66,
+   "shown": "Mange steder kan du stadig betale kontant i bussen.",
+   "spoken": "Mange steder kan du stadig betale kontant i bussen."
+  },
+  {
+   "n": 13,
+   "start": 36.96,
+   "end": 39.74,
+   "shown": "Er du i tvivl, så køb billetten, før du stiger på.",
+   "spoken": "Er du i tvivl, så køb billetten, før du stiger på."
+  }
+ ],
+ "words": [
+  {
+   "line": 1,
+   "word": "To",
+   "start": 0.0
+  },
+  {
+   "line": 1,
+   "word": "gange",
+   "start": 0.34
+  },
+  {
+   "line": 1,
+   "word": "tusind",
+   "start": 0.64
+  },
+  {
+   "line": 1,
+   "word": "kroner",
+   "start": 1.14
+  },
+  {
+   "line": 1,
+   "word": "i",
+   "start": 1.5
+  },
+  {
+   "line": 1,
+   "word": "kontrolafgift.",
+   "start": 1.68
+  },
+  {
+   "line": 2,
+   "word": "Fordi",
+   "start": 3.1
+  },
+  {
+   "line": 2,
+   "word": "de",
+   "start": 3.26
+  },
+  {
+   "line": 2,
+   "word": "ville",
+   "start": 3.42
+  },
+  {
+   "line": 2,
+   "word": "betale",
+   "start": 3.6
+  },
+  {
+   "line": 2,
+   "word": "kontant",
+   "start": 4.02
+  },
+  {
+   "line": 2,
+   "word": "i",
+   "start": 4.54
+  },
+  {
+   "line": 2,
+   "word": "bussen.",
+   "start": 4.72
+  },
+  {
+   "line": 3,
+   "word": "Du",
+   "start": 5.84
+  },
+  {
+   "line": 3,
+   "word": "stiger",
+   "start": 5.84
+  },
+  {
+   "line": 3,
+   "word": "på",
+   "start": 6.08
+  },
+  {
+   "line": 3,
+   "word": "bybussen",
+   "start": 6.3
+  },
+  {
+   "line": 3,
+   "word": "i",
+   "start": 6.88
+  },
+  {
+   "line": 3,
+   "word": "Aarhus",
+   "start": 7.04
+  },
+  {
+   "line": 3,
+   "word": "sammen",
+   "start": 7.46
+  },
+  {
+   "line": 3,
+   "word": "med",
+   "start": 7.78
+  },
+  {
+   "line": 3,
+   "word": "din",
+   "start": 7.9
+  },
+  {
+   "line": 3,
+   "word": "partner.",
+   "start": 8.02
+  },
+  {
+   "line": 4,
+   "word": "I",
+   "start": 9.2
+  },
+  {
+   "line": 4,
+   "word": "de",
+   "start": 9.26
+  },
+  {
+   "line": 4,
+   "word": "blå",
+   "start": 9.5
+  },
+  {
+   "line": 4,
+   "word": "regionalbusser",
+   "start": 9.7
+  },
+  {
+   "line": 4,
+   "word": "har",
+   "start": 10.54
+  },
+  {
+   "line": 4,
+   "word": "I",
+   "start": 10.68
+  },
+  {
+   "line": 4,
+   "word": "altid",
+   "start": 10.82
+  },
+  {
+   "line": 4,
+   "word": "betalt",
+   "start": 11.24
+  },
+  {
+   "line": 4,
+   "word": "kontant",
+   "start": 11.62
+  },
+  {
+   "line": 4,
+   "word": "hos",
+   "start": 12.08
+  },
+  {
+   "line": 4,
+   "word": "chaufføren.",
+   "start": 12.24
+  },
+  {
+   "line": 5,
+   "word": "Så",
+   "start": 13.08
+  },
+  {
+   "line": 5,
+   "word": "I",
+   "start": 13.3
+  },
+  {
+   "line": 5,
+   "word": "regner",
+   "start": 13.42
+  },
+  {
+   "line": 5,
+   "word": "med,",
+   "start": 13.7
+  },
+  {
+   "line": 5,
+   "word": "at",
+   "start": 14.12
+  },
+  {
+   "line": 5,
+   "word": "det",
+   "start": 14.14
+  },
+  {
+   "line": 5,
+   "word": "kan",
+   "start": 14.28
+  },
+  {
+   "line": 5,
+   "word": "I",
+   "start": 14.48
+  },
+  {
+   "line": 5,
+   "word": "også",
+   "start": 14.56
+  },
+  {
+   "line": 5,
+   "word": "her.",
+   "start": 14.8
+  },
+  {
+   "line": 6,
+   "word": "Men",
+   "start": 15.64
+  },
+  {
+   "line": 6,
+   "word": "i",
+   "start": 15.8
+  },
+  {
+   "line": 6,
+   "word": "bybusserne",
+   "start": 15.98
+  },
+  {
+   "line": 6,
+   "word": "i",
+   "start": 16.6
+  },
+  {
+   "line": 6,
+   "word": "Aarhus",
+   "start": 16.66
+  },
+  {
+   "line": 6,
+   "word": "skal",
+   "start": 17.14
+  },
+  {
+   "line": 6,
+   "word": "billetten",
+   "start": 17.38
+  },
+  {
+   "line": 6,
+   "word": "købes,",
+   "start": 17.74
+  },
+  {
+   "line": 6,
+   "word": "før",
+   "start": 18.38
+  },
+  {
+   "line": 6,
+   "word": "du",
+   "start": 18.48
+  },
+  {
+   "line": 6,
+   "word": "stiger",
+   "start": 18.66
+  },
+  {
+   "line": 6,
+   "word": "på.",
+   "start": 18.9
+  },
+  {
+   "line": 7,
+   "word": "Det",
+   "start": 19.72
+  },
+  {
+   "line": 7,
+   "word": "står",
+   "start": 19.88
+  },
+  {
+   "line": 7,
+   "word": "på",
+   "start": 20.08
+  },
+  {
+   "line": 7,
+   "word": "skilte",
+   "start": 20.32
+  },
+  {
+   "line": 7,
+   "word": "ved",
+   "start": 20.64
+  },
+  {
+   "line": 7,
+   "word": "stoppestedet",
+   "start": 20.8
+  },
+  {
+   "line": 7,
+   "word": "og",
+   "start": 21.52
+  },
+  {
+   "line": 7,
+   "word": "på",
+   "start": 21.68
+  },
+  {
+   "line": 7,
+   "word": "bussens",
+   "start": 21.82
+  },
+  {
+   "line": 7,
+   "word": "døre.",
+   "start": 22.26
+  },
+  {
+   "line": 8,
+   "word": "Så",
+   "start": 23.12
+  },
+  {
+   "line": 8,
+   "word": "kommer",
+   "start": 23.3
+  },
+  {
+   "line": 8,
+   "word": "billetkontrollen.",
+   "start": 23.62
+  },
+  {
+   "line": 9,
+   "word": "Tusind",
+   "start": 24.82
+  },
+  {
+   "line": 9,
+   "word": "kroner.",
+   "start": 25.44
+  },
+  {
+   "line": 9,
+   "word": "Til",
+   "start": 26.14
+  },
+  {
+   "line": 9,
+   "word": "hver",
+   "start": 26.48
+  },
+  {
+   "line": 9,
+   "word": "af",
+   "start": 26.68
+  },
+  {
+   "line": 9,
+   "word": "jer.",
+   "start": 26.86
+  },
+  {
+   "line": 10,
+   "word": "I",
+   "start": 27.04
+  },
+  {
+   "line": 10,
+   "word": "klager",
+   "start": 27.72
+  },
+  {
+   "line": 10,
+   "word": "og",
+   "start": 28.18
+  },
+  {
+   "line": 10,
+   "word": "fortæller,",
+   "start": 28.4
+  },
+  {
+   "line": 10,
+   "word": "at",
+   "start": 28.96
+  },
+  {
+   "line": 10,
+   "word": "I",
+   "start": 29.04
+  },
+  {
+   "line": 10,
+   "word": "var",
+   "start": 29.1
+  },
+  {
+   "line": 10,
+   "word": "på",
+   "start": 29.28
+  },
+  {
+   "line": 10,
+   "word": "vej",
+   "start": 29.46
+  },
+  {
+   "line": 10,
+   "word": "til",
+   "start": 29.66
+  },
+  {
+   "line": 10,
+   "word": "hospitalet.",
+   "start": 29.78
+  },
+  {
+   "line": 11,
+   "word": "Men",
+   "start": 30.94
+  },
+  {
+   "line": 11,
+   "word": "Ankenævnet",
+   "start": 31.14
+  },
+  {
+   "line": 11,
+   "word": "lod",
+   "start": 31.78
+  },
+  {
+   "line": 11,
+   "word": "begge",
+   "start": 32.02
+  },
+  {
+   "line": 11,
+   "word": "afgifter",
+   "start": 32.46
+  },
+  {
+   "line": 11,
+   "word": "stå.",
+   "start": 32.9
+  },
+  {
+   "line": 12,
+   "word": "Mange",
+   "start": 33.88
+  },
+  {
+   "line": 12,
+   "word": "steder",
+   "start": 34.16
+  },
+  {
+   "line": 12,
+   "word": "kan",
+   "start": 34.5
+  },
+  {
+   "line": 12,
+   "word": "du",
+   "start": 34.66
+  },
+  {
+   "line": 12,
+   "word": "stadig",
+   "start": 34.82
+  },
+  {
+   "line": 12,
+   "word": "betale",
+   "start": 35.22
+  },
+  {
+   "line": 12,
+   "word": "kontant",
+   "start": 35.58
+  },
+  {
+   "line": 12,
+   "word": "i",
+   "start": 36.0
+  },
+  {
+   "line": 12,
+   "word": "bussen.",
+   "start": 36.12
+  },
+  {
+   "line": 13,
+   "word": "Er",
+   "start": 36.96
+  },
+  {
+   "line": 13,
+   "word": "du",
+   "start": 37.04
+  },
+  {
+   "line": 13,
+   "word": "i",
+   "start": 37.14
+  },
+  {
+   "line": 13,
+   "word": "tvivl,",
+   "start": 37.36
+  },
+  {
+   "line": 13,
+   "word": "så",
+   "start": 37.9
+  },
+  {
+   "line": 13,
+   "word": "køb",
+   "start": 38.1
+  },
+  {
+   "line": 13,
+   "word": "billetten,",
+   "start": 38.38
+  },
+  {
+   "line": 13,
+   "word": "før",
+   "start": 38.98
+  },
+  {
+   "line": 13,
+   "word": "du",
+   "start": 39.08
+  },
+  {
+   "line": 13,
+   "word": "stiger",
+   "start": 39.28
+  },
+  {
+   "line": 13,
+   "word": "på.",
+   "start": 39.52
+  }
+ ]
+}

@@ -1,0 +1,756 @@
+{
+ "file": "vo_a.mp3",
+ "voice": "ElevenLabs Isabella (gIfqD5jrnhkFu8ENVbXC), eleven_v4, 30 Nov 2026, one take",
+ "note": "Times in seconds from a speech-to-text pass lined up with the script (about 0.1 s). Text is the script, not what was heard.",
+ "lines": [
+  {
+   "n": 1,
+   "start": 0,
+   "end": 1.7,
+   "shown": "68,15 kr. på kortet.",
+   "spoken": "Otteogtres kroner på kortet."
+  },
+  {
+   "n": 2,
+   "start": 2.1,
+   "end": 5.08,
+   "shown": "Og alligevel 1.000 kr. i kontrolafgift.",
+   "spoken": "Og alligevel tusind kroner i kontrolafgift."
+  },
+  {
+   "n": 3,
+   "start": 5.26,
+   "end": 8.16,
+   "shown": "Der manglede 1,85 kr.",
+   "spoken": "Der manglede en krone og femogfirs øre."
+  },
+  {
+   "n": 4,
+   "start": 8.4,
+   "end": 10.52,
+   "shown": "Tidligere samme dag checker du ud af en bus.",
+   "spoken": "Tidligere samme dag checker du ud af en bus."
+  },
+  {
+   "n": 5,
+   "start": 11.2,
+   "end": 13.64,
+   "shown": "Kortlæseren bipper og siger: Lav saldo.",
+   "spoken": "Kortlæseren bipper og siger: lav saldo."
+  },
+  {
+   "n": 6,
+   "start": 14.04,
+   "end": 17.02,
+   "shown": "Der er 68 kr. tilbage. Det må række til en tur.",
+   "spoken": "Der er otteogtres kroner tilbage. Det må række til en tur."
+  },
+  {
+   "n": 7,
+   "start": 17.52,
+   "end": 19.76,
+   "shown": "Nogle timer senere stiger du på en ny bus.",
+   "spoken": "Nogle timer senere stiger du på en ny bus."
+  },
+  {
+   "n": 8,
+   "start": 20.26,
+   "end": 23.98,
+   "shown": "Men et anonymt kort skal have mindst 70 kr. for at checke ind.",
+   "spoken": "Men et anonymt kort skal have mindst halvfjerds kroner for at checke ind."
+  },
+  {
+   "n": 9,
+   "start": 24.22,
+   "end": 25.66,
+   "shown": "Uanset hvad turen koster.",
+   "spoken": "Uanset hvad turen koster."
+  },
+  {
+   "n": 10,
+   "start": 25.66,
+   "end": 27.7,
+   "shown": "Kortet bliver ikke checket ind.",
+   "spoken": "Kortet bliver ikke checket ind."
+  },
+  {
+   "n": 11,
+   "start": 27.94,
+   "end": 32.26,
+   "shown": "Så kommer kontrollen. 1.000 kr.",
+   "spoken": "Så kommer kontrollen. Tusind kroner."
+  },
+  {
+   "n": 12,
+   "start": 32.26,
+   "end": 35.72,
+   "shown": "Passageren klagede: Turen ville have kostet mindre end 68 kr.",
+   "spoken": "Passageren klagede: Turen ville have kostet mindre end otteogtres kroner."
+  },
+  {
+   "n": 13,
+   "start": 35.72,
+   "end": 37.08,
+   "shown": "Ankenævnet lod afgiften stå.",
+   "spoken": "Ankenævnet lod afgiften stå."
+  },
+  {
+   "n": 14,
+   "start": 37.28,
+   "end": 40.7,
+   "shown": "Også selvom der kun manglede 1,85 kr.",
+   "spoken": "Også selvom der kun manglede en krone og femogfirs øre."
+  },
+  {
+   "n": 15,
+   "start": 40.92,
+   "end": 46.46,
+   "shown": "Det gamle Rejsekort er væk, men det anonyme Basiskort kræver også mindst 70 kr.",
+   "spoken": "Det gamle Rejsekort er væk, men det anonyme Basiskort kræver også mindst halvfjerds kroner."
+  },
+  {
+   "n": 16,
+   "start": 46.46,
+   "end": 49.5,
+   "shown": "Siger læseren lav saldo, så tank op med det samme.",
+   "spoken": "Siger læseren lav saldo, så tank op med det samme."
+  }
+ ],
+ "words": [
+  {
+   "line": 1,
+   "word": "Otteogtres",
+   "start": 0
+  },
+  {
+   "line": 1,
+   "word": "kroner",
+   "start": 0.98
+  },
+  {
+   "line": 1,
+   "word": "på",
+   "start": 0.98
+  },
+  {
+   "line": 1,
+   "word": "kortet.",
+   "start": 1.12
+  },
+  {
+   "line": 2,
+   "word": "Og",
+   "start": 2.1
+  },
+  {
+   "line": 2,
+   "word": "alligevel",
+   "start": 2.26
+  },
+  {
+   "line": 2,
+   "word": "tusind",
+   "start": 2.9
+  },
+  {
+   "line": 2,
+   "word": "kroner",
+   "start": 3.8
+  },
+  {
+   "line": 2,
+   "word": "i",
+   "start": 3.8
+  },
+  {
+   "line": 2,
+   "word": "kontrolafgift.",
+   "start": 3.96
+  },
+  {
+   "line": 3,
+   "word": "Der",
+   "start": 5.26
+  },
+  {
+   "line": 3,
+   "word": "manglede",
+   "start": 5.42
+  },
+  {
+   "line": 3,
+   "word": "en",
+   "start": 5.9
+  },
+  {
+   "line": 3,
+   "word": "krone",
+   "start": 6.64
+  },
+  {
+   "line": 3,
+   "word": "og",
+   "start": 6.64
+  },
+  {
+   "line": 3,
+   "word": "femogfirs",
+   "start": 6.78
+  },
+  {
+   "line": 3,
+   "word": "øre.",
+   "start": 7.3
+  },
+  {
+   "line": 4,
+   "word": "Tidligere",
+   "start": 8.4
+  },
+  {
+   "line": 4,
+   "word": "samme",
+   "start": 8.86
+  },
+  {
+   "line": 4,
+   "word": "dag",
+   "start": 9.18
+  },
+  {
+   "line": 4,
+   "word": "checker",
+   "start": 9.38
+  },
+  {
+   "line": 4,
+   "word": "du",
+   "start": 9.68
+  },
+  {
+   "line": 4,
+   "word": "ud",
+   "start": 9.76
+  },
+  {
+   "line": 4,
+   "word": "af",
+   "start": 9.98
+  },
+  {
+   "line": 4,
+   "word": "en",
+   "start": 10.06
+  },
+  {
+   "line": 4,
+   "word": "bus.",
+   "start": 10.3
+  },
+  {
+   "line": 5,
+   "word": "Kortlæseren",
+   "start": 11.2
+  },
+  {
+   "line": 5,
+   "word": "bipper",
+   "start": 11.72
+  },
+  {
+   "line": 5,
+   "word": "og",
+   "start": 12.08
+  },
+  {
+   "line": 5,
+   "word": "siger:",
+   "start": 12.32
+  },
+  {
+   "line": 5,
+   "word": "lav",
+   "start": 12.92
+  },
+  {
+   "line": 5,
+   "word": "saldo.",
+   "start": 13.18
+  },
+  {
+   "line": 6,
+   "word": "Der",
+   "start": 14.04
+  },
+  {
+   "line": 6,
+   "word": "er",
+   "start": 14.12
+  },
+  {
+   "line": 6,
+   "word": "otteogtres",
+   "start": 14.26
+  },
+  {
+   "line": 6,
+   "word": "kroner",
+   "start": 15.28
+  },
+  {
+   "line": 6,
+   "word": "tilbage.",
+   "start": 15.28
+  },
+  {
+   "line": 6,
+   "word": "Det",
+   "start": 15.94
+  },
+  {
+   "line": 6,
+   "word": "må",
+   "start": 16.1
+  },
+  {
+   "line": 6,
+   "word": "række",
+   "start": 16.26
+  },
+  {
+   "line": 6,
+   "word": "til",
+   "start": 16.44
+  },
+  {
+   "line": 6,
+   "word": "en",
+   "start": 16.6
+  },
+  {
+   "line": 6,
+   "word": "tur.",
+   "start": 16.8
+  },
+  {
+   "line": 7,
+   "word": "Nogle",
+   "start": 17.52
+  },
+  {
+   "line": 7,
+   "word": "timer",
+   "start": 17.78
+  },
+  {
+   "line": 7,
+   "word": "senere",
+   "start": 18.08
+  },
+  {
+   "line": 7,
+   "word": "stiger",
+   "start": 18.56
+  },
+  {
+   "line": 7,
+   "word": "du",
+   "start": 18.78
+  },
+  {
+   "line": 7,
+   "word": "på",
+   "start": 18.88
+  },
+  {
+   "line": 7,
+   "word": "en",
+   "start": 19.06
+  },
+  {
+   "line": 7,
+   "word": "ny",
+   "start": 19.16
+  },
+  {
+   "line": 7,
+   "word": "bus.",
+   "start": 19.42
+  },
+  {
+   "line": 8,
+   "word": "Men",
+   "start": 20.26
+  },
+  {
+   "line": 8,
+   "word": "et",
+   "start": 20.48
+  },
+  {
+   "line": 8,
+   "word": "anonymt",
+   "start": 20.74
+  },
+  {
+   "line": 8,
+   "word": "kort",
+   "start": 21.36
+  },
+  {
+   "line": 8,
+   "word": "skal",
+   "start": 21.48
+  },
+  {
+   "line": 8,
+   "word": "have",
+   "start": 21.66
+  },
+  {
+   "line": 8,
+   "word": "mindst",
+   "start": 21.9
+  },
+  {
+   "line": 8,
+   "word": "halvfjerds",
+   "start": 22.26
+  },
+  {
+   "line": 8,
+   "word": "kroner",
+   "start": 23.14
+  },
+  {
+   "line": 8,
+   "word": "for",
+   "start": 23.14
+  },
+  {
+   "line": 8,
+   "word": "at",
+   "start": 23.28
+  },
+  {
+   "line": 8,
+   "word": "checke",
+   "start": 23.38
+  },
+  {
+   "line": 8,
+   "word": "ind.",
+   "start": 23.64
+  },
+  {
+   "line": 9,
+   "word": "Uanset",
+   "start": 24.22
+  },
+  {
+   "line": 9,
+   "word": "hvad",
+   "start": 24.66
+  },
+  {
+   "line": 9,
+   "word": "turen",
+   "start": 24.88
+  },
+  {
+   "line": 9,
+   "word": "koster.",
+   "start": 25.12
+  },
+  {
+   "line": 10,
+   "word": "Kortet",
+   "start": 25.66
+  },
+  {
+   "line": 10,
+   "word": "bliver",
+   "start": 26.4
+  },
+  {
+   "line": 10,
+   "word": "ikke",
+   "start": 26.56
+  },
+  {
+   "line": 10,
+   "word": "checket",
+   "start": 26.94
+  },
+  {
+   "line": 10,
+   "word": "ind.",
+   "start": 27.24
+  },
+  {
+   "line": 11,
+   "word": "Så",
+   "start": 27.94
+  },
+  {
+   "line": 11,
+   "word": "kommer",
+   "start": 28.06
+  },
+  {
+   "line": 11,
+   "word": "kontrollen.",
+   "start": 28.34
+  },
+  {
+   "line": 11,
+   "word": "Tusind",
+   "start": 28.66
+  },
+  {
+   "line": 11,
+   "word": "kroner.",
+   "start": 32.26
+  },
+  {
+   "line": 12,
+   "word": "Passageren",
+   "start": 32.26
+  },
+  {
+   "line": 12,
+   "word": "klagede:",
+   "start": 32.26
+  },
+  {
+   "line": 12,
+   "word": "Turen",
+   "start": 32.26
+  },
+  {
+   "line": 12,
+   "word": "ville",
+   "start": 32.46
+  },
+  {
+   "line": 12,
+   "word": "have",
+   "start": 32.62
+  },
+  {
+   "line": 12,
+   "word": "kostet",
+   "start": 32.82
+  },
+  {
+   "line": 12,
+   "word": "mindre",
+   "start": 33.2
+  },
+  {
+   "line": 12,
+   "word": "end",
+   "start": 33.62
+  },
+  {
+   "line": 12,
+   "word": "otteogtres",
+   "start": 33.7
+  },
+  {
+   "line": 12,
+   "word": "kroner.",
+   "start": 35.72
+  },
+  {
+   "line": 13,
+   "word": "Ankenævnet",
+   "start": 35.72
+  },
+  {
+   "line": 13,
+   "word": "lod",
+   "start": 35.72
+  },
+  {
+   "line": 13,
+   "word": "afgiften",
+   "start": 35.92
+  },
+  {
+   "line": 13,
+   "word": "stå.",
+   "start": 36.54
+  },
+  {
+   "line": 14,
+   "word": "Også",
+   "start": 37.28
+  },
+  {
+   "line": 14,
+   "word": "selvom",
+   "start": 37.46
+  },
+  {
+   "line": 14,
+   "word": "der",
+   "start": 37.78
+  },
+  {
+   "line": 14,
+   "word": "kun",
+   "start": 37.96
+  },
+  {
+   "line": 14,
+   "word": "manglede",
+   "start": 38.24
+  },
+  {
+   "line": 14,
+   "word": "en",
+   "start": 38.82
+  },
+  {
+   "line": 14,
+   "word": "krone",
+   "start": 39.42
+  },
+  {
+   "line": 14,
+   "word": "og",
+   "start": 39.42
+  },
+  {
+   "line": 14,
+   "word": "femogfirs",
+   "start": 39.54
+  },
+  {
+   "line": 14,
+   "word": "øre.",
+   "start": 40.08
+  },
+  {
+   "line": 15,
+   "word": "Det",
+   "start": 40.92
+  },
+  {
+   "line": 15,
+   "word": "gamle",
+   "start": 41.0
+  },
+  {
+   "line": 15,
+   "word": "Rejsekort",
+   "start": 41.34
+  },
+  {
+   "line": 15,
+   "word": "er",
+   "start": 41.9
+  },
+  {
+   "line": 15,
+   "word": "væk,",
+   "start": 42.14
+  },
+  {
+   "line": 15,
+   "word": "men",
+   "start": 42.62
+  },
+  {
+   "line": 15,
+   "word": "det",
+   "start": 42.76
+  },
+  {
+   "line": 15,
+   "word": "anonyme",
+   "start": 42.98
+  },
+  {
+   "line": 15,
+   "word": "Basiskort",
+   "start": 43.48
+  },
+  {
+   "line": 15,
+   "word": "kræver",
+   "start": 44.2
+  },
+  {
+   "line": 15,
+   "word": "også",
+   "start": 44.58
+  },
+  {
+   "line": 15,
+   "word": "mindst",
+   "start": 44.96
+  },
+  {
+   "line": 15,
+   "word": "halvfjerds",
+   "start": 45.3
+  },
+  {
+   "line": 15,
+   "word": "kroner.",
+   "start": 46.46
+  },
+  {
+   "line": 16,
+   "word": "Siger",
+   "start": 46.46
+  },
+  {
+   "line": 16,
+   "word": "læseren",
+   "start": 46.74
+  },
+  {
+   "line": 16,
+   "word": "lav",
+   "start": 47.36
+  },
+  {
+   "line": 16,
+   "word": "saldo,",
+   "start": 47.52
+  },
+  {
+   "line": 16,
+   "word": "så",
+   "start": 48.18
+  },
+  {
+   "line": 16,
+   "word": "tank",
+   "start": 48.32
+  },
+  {
+   "line": 16,
+   "word": "op",
+   "start": 48.58
+  },
+  {
+   "line": 16,
+   "word": "med",
+   "start": 48.82
+  },
+  {
+   "line": 16,
+   "word": "det",
+   "start": 49.02
+  },
+  {
+   "line": 16,
+   "word": "samme.",
+   "start": 49.18
+  }
+ ]
+}
