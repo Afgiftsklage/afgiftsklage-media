@@ -1,0 +1,476 @@
+{
+ "file": "vo_a.mp3",
+ "voice": "ElevenLabs Isabella (gIfqD5jrnhkFu8ENVbXC), eleven_v4, 30 Nov 2026",
+ "note": "Times in seconds from a speech-to-text pass lined up with the script (about 0.1 s). Text is the script, not what was heard.",
+ "lines": [
+  {
+   "n": 1,
+   "start": 0.0,
+   "end": 2.32,
+   "shown": "Bussen holdt stadig ved stoppestedet.",
+   "spoken": "Bussen holdt stadig ved stoppestedet."
+  },
+  {
+   "n": 2,
+   "start": 2.64,
+   "end": 5.68,
+   "shown": "Alligevel: 1.000 kr. i kontrolafgift.",
+   "spoken": "Alligevel: tusind kroner i kontrolafgift."
+  },
+  {
+   "n": 3,
+   "start": 6.22,
+   "end": 7.84,
+   "shown": "Du stiger på ved midterdøren.",
+   "spoken": "Du stiger på ved midterdøren."
+  },
+  {
+   "n": 4,
+   "start": 8.14,
+   "end": 11.08,
+   "shown": "Der står folk ved kortlæseren, så du går op til den næste.",
+   "spoken": "Der står folk ved kortlæseren, så du går op til den næste."
+  },
+  {
+   "n": 5,
+   "start": 11.4,
+   "end": 12.94,
+   "shown": "Imens stiger kontrolløren på.",
+   "spoken": "Imens stiger kontrolløren på."
+  },
+  {
+   "n": 6,
+   "start": 13.32,
+   "end": 15.5,
+   "shown": "22 sekunder senere checker du ind.",
+   "spoken": "Toogtyve sekunder senere checker du ind."
+  },
+  {
+   "n": 7,
+   "start": 15.92,
+   "end": 16.96,
+   "shown": "Det hjalp ikke.",
+   "spoken": "Det hjalp ikke."
+  },
+  {
+   "n": 8,
+   "start": 17.34,
+   "end": 20.4,
+   "shown": "Har du kort, skal du checke ind straks, når du er steget på.",
+   "spoken": "Har du kort, skal du checke ind straks, når du er steget på."
+  },
+  {
+   "n": 9,
+   "start": 20.68,
+   "end": 21.82,
+   "shown": "Også når der er trængsel.",
+   "spoken": "Også når der er trængsel."
+  },
+  {
+   "n": 10,
+   "start": 22.26,
+   "end": 25.06,
+   "shown": "Ingen af 9 sager om det blev vundet hos Ankenævnet.",
+   "spoken": "Ingen af ni sager om det blev vundet hos Ankenævnet."
+  },
+  {
+   "n": 11,
+   "start": 25.34,
+   "end": 28.1,
+   "shown": "Så check ind ved den første kortlæser, du kommer forbi.",
+   "spoken": "Så check ind ved den første kortlæser, du kommer forbi."
+  }
+ ],
+ "words": [
+  {
+   "line": 1,
+   "w": "Bussen",
+   "t": 0.0
+  },
+  {
+   "line": 1,
+   "w": "holdt",
+   "t": 0.4
+  },
+  {
+   "line": 1,
+   "w": "stadig",
+   "t": 0.8
+  },
+  {
+   "line": 1,
+   "w": "ved",
+   "t": 1.16
+  },
+  {
+   "line": 1,
+   "w": "stoppestedet.",
+   "t": 1.74
+  },
+  {
+   "line": 2,
+   "w": "Alligevel:",
+   "t": 2.64
+  },
+  {
+   "line": 2,
+   "w": "1.000",
+   "t": 3.3
+  },
+  {
+   "line": 2,
+   "w": "kr.",
+   "t": 4.02
+  },
+  {
+   "line": 2,
+   "w": "i",
+   "t": 4.46
+  },
+  {
+   "line": 2,
+   "w": "kontrolafgift.",
+   "t": 4.7
+  },
+  {
+   "line": 3,
+   "w": "Du",
+   "t": 6.22
+  },
+  {
+   "line": 3,
+   "w": "stiger",
+   "t": 6.32
+  },
+  {
+   "line": 3,
+   "w": "på",
+   "t": 6.58
+  },
+  {
+   "line": 3,
+   "w": "ved",
+   "t": 6.84
+  },
+  {
+   "line": 3,
+   "w": "midterdøren.",
+   "t": 7.02
+  },
+  {
+   "line": 4,
+   "w": "Der",
+   "t": 8.14
+  },
+  {
+   "line": 4,
+   "w": "står",
+   "t": 8.22
+  },
+  {
+   "line": 4,
+   "w": "folk",
+   "t": 8.38
+  },
+  {
+   "line": 4,
+   "w": "ved",
+   "t": 8.64
+  },
+  {
+   "line": 4,
+   "w": "kortlæseren,",
+   "t": 8.86
+  },
+  {
+   "line": 4,
+   "w": "så",
+   "t": 9.64
+  },
+  {
+   "line": 4,
+   "w": "du",
+   "t": 9.76
+  },
+  {
+   "line": 4,
+   "w": "går",
+   "t": 9.88
+  },
+  {
+   "line": 4,
+   "w": "op",
+   "t": 10.0
+  },
+  {
+   "line": 4,
+   "w": "til",
+   "t": 10.22
+  },
+  {
+   "line": 4,
+   "w": "den",
+   "t": 10.38
+  },
+  {
+   "line": 4,
+   "w": "næste.",
+   "t": 10.56
+  },
+  {
+   "line": 5,
+   "w": "Imens",
+   "t": 11.4
+  },
+  {
+   "line": 5,
+   "w": "stiger",
+   "t": 11.74
+  },
+  {
+   "line": 5,
+   "w": "kontrolløren",
+   "t": 12.0
+  },
+  {
+   "line": 5,
+   "w": "på.",
+   "t": 12.6
+  },
+  {
+   "line": 6,
+   "w": "22",
+   "t": 13.32
+  },
+  {
+   "line": 6,
+   "w": "sekunder",
+   "t": 13.76
+  },
+  {
+   "line": 6,
+   "w": "senere",
+   "t": 14.34
+  },
+  {
+   "line": 6,
+   "w": "checker",
+   "t": 14.84
+  },
+  {
+   "line": 6,
+   "w": "du",
+   "t": 15.1
+  },
+  {
+   "line": 6,
+   "w": "ind.",
+   "t": 15.22
+  },
+  {
+   "line": 7,
+   "w": "Det",
+   "t": 15.92
+  },
+  {
+   "line": 7,
+   "w": "hjalp",
+   "t": 16.1
+  },
+  {
+   "line": 7,
+   "w": "ikke.",
+   "t": 16.5
+  },
+  {
+   "line": 8,
+   "w": "Har",
+   "t": 17.34
+  },
+  {
+   "line": 8,
+   "w": "du",
+   "t": 17.44
+  },
+  {
+   "line": 8,
+   "w": "kort,",
+   "t": 17.6
+  },
+  {
+   "line": 8,
+   "w": "skal",
+   "t": 18.06
+  },
+  {
+   "line": 8,
+   "w": "du",
+   "t": 18.14
+  },
+  {
+   "line": 8,
+   "w": "checke",
+   "t": 18.28
+  },
+  {
+   "line": 8,
+   "w": "ind",
+   "t": 18.54
+  },
+  {
+   "line": 8,
+   "w": "straks,",
+   "t": 18.82
+  },
+  {
+   "line": 8,
+   "w": "når",
+   "t": 19.32
+  },
+  {
+   "line": 8,
+   "w": "du",
+   "t": 19.48
+  },
+  {
+   "line": 8,
+   "w": "er",
+   "t": 19.62
+  },
+  {
+   "line": 8,
+   "w": "steget",
+   "t": 19.76
+  },
+  {
+   "line": 8,
+   "w": "på.",
+   "t": 20.04
+  },
+  {
+   "line": 9,
+   "w": "Også",
+   "t": 20.68
+  },
+  {
+   "line": 9,
+   "w": "når",
+   "t": 20.9
+  },
+  {
+   "line": 9,
+   "w": "der",
+   "t": 21.14
+  },
+  {
+   "line": 9,
+   "w": "er",
+   "t": 21.28
+  },
+  {
+   "line": 9,
+   "w": "trængsel.",
+   "t": 21.46
+  },
+  {
+   "line": 10,
+   "w": "Ingen",
+   "t": 22.26
+  },
+  {
+   "line": 10,
+   "w": "af",
+   "t": 22.6
+  },
+  {
+   "line": 10,
+   "w": "9",
+   "t": 22.84
+  },
+  {
+   "line": 10,
+   "w": "sager",
+   "t": 23.06
+  },
+  {
+   "line": 10,
+   "w": "om",
+   "t": 23.38
+  },
+  {
+   "line": 10,
+   "w": "det",
+   "t": 23.58
+  },
+  {
+   "line": 10,
+   "w": "blev",
+   "t": 23.76
+  },
+  {
+   "line": 10,
+   "w": "vundet",
+   "t": 23.92
+  },
+  {
+   "line": 10,
+   "w": "hos",
+   "t": 24.2
+  },
+  {
+   "line": 10,
+   "w": "Ankenævnet.",
+   "t": 24.42
+  },
+  {
+   "line": 11,
+   "w": "Så",
+   "t": 25.34
+  },
+  {
+   "line": 11,
+   "w": "check",
+   "t": 25.54
+  },
+  {
+   "line": 11,
+   "w": "ind",
+   "t": 25.74
+  },
+  {
+   "line": 11,
+   "w": "ved",
+   "t": 25.98
+  },
+  {
+   "line": 11,
+   "w": "den",
+   "t": 26.12
+  },
+  {
+   "line": 11,
+   "w": "første",
+   "t": 26.38
+  },
+  {
+   "line": 11,
+   "w": "kortlæser,",
+   "t": 26.74
+  },
+  {
+   "line": 11,
+   "w": "du",
+   "t": 27.3
+  },
+  {
+   "line": 11,
+   "w": "kommer",
+   "t": 27.46
+  },
+  {
+   "line": 11,
+   "w": "forbi.",
+   "t": 27.66
+  }
+ ]
+}

@@ -58,7 +58,7 @@ Measured 29 Nov 2026. The refactor into `kit.py` + `shots.py` was checked agains
 - Darker, less white looks than the first drawn Reels; vary the look between batches (Mads, 24 Nov 2026).
 - Instagram safe zones: text between y 250 and 1520; keep the right edge clear at y 1100-1700.
 - **The voice is always in front** (feedback from Mads's friends on Reel 1, 29 Nov 2026: the narrator was drowned out by the effects). Use `mix.ts`: under the voice, beds drop to 7 % and hits to 15 %; between lines the effects play at full level. `check-mix.py` must pass: at least 10 dB voice-over-background in every spoken segment and 14 dB in the median. The posted Reel 1 measured 1.9 dB median; the remix 15.7 dB.
-- Sound: CC0/Mixkit/ElevenLabs only, listed in `CREDITS.txt`. Sound files are never committed (this repo is public); keep them in the project files.
+- Sound: CC0/Mixkit/ElevenLabs only, listed in `CREDITS.txt`. Third-party sound files are never committed (this repo is public); keep them in the project files. Our own ElevenLabs voice takes may be committed, in `reels/NN-name/vo/` (see `reels/REMAKE-PLAN.md`).
 - Honest: the case, amount and outcome on screen must match the decision. If a style choice changes a fact (Reel 1 is at night, the case was at 14:15), say so to Mads.
 
 ## Lessons from Reel 1 (pitfalls)

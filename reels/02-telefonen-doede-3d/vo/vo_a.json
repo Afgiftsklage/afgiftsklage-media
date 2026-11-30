@@ -1,0 +1,473 @@
+{
+ "file": "vo_a.mp3",
+ "voice": "ElevenLabs Isabella (gIfqD5jrnhkFu8ENVbXC), eleven_v4, 30 Nov 2026",
+ "note": "Times in seconds from a speech-to-text pass lined up with the script (about 0.1 s). Text is the script, not what was heard.",
+ "lines": [
+  {
+   "n": 1,
+   "start": 0.0,
+   "end": 1.98,
+   "shown": "Telefonen dør midt på turen.",
+   "spoken": "Telefonen dør midt på turen."
+  },
+  {
+   "n": 2,
+   "start": 2.34,
+   "end": 4.14,
+   "shown": "Det kan koste 1.000 kr.",
+   "spoken": "Det kan koste tusind kroner."
+  },
+  {
+   "n": 3,
+   "start": 4.4,
+   "end": 6.18,
+   "shown": "Du har checket ind og betalt.",
+   "spoken": "Du har checket ind og betalt."
+  },
+  {
+   "n": 4,
+   "start": 6.3,
+   "end": 9.5,
+   "shown": "Så går telefonen ud, og så kommer billetkontrollen.",
+   "spoken": "Så går telefonen ud, og så kommer billetkontrollen."
+  },
+  {
+   "n": 5,
+   "start": 9.64,
+   "end": 12.1,
+   "shown": "Kan du ikke vise billetten, får du kontrolafgift.",
+   "spoken": "Kan du ikke vise billetten, får du kontrolafgift."
+  },
+  {
+   "n": 6,
+   "start": 12.38,
+   "end": 14.26,
+   "shown": "Også selvom turen er betalt.",
+   "spoken": "Også selvom turen er betalt."
+  },
+  {
+   "n": 7,
+   "start": 14.62,
+   "end": 18.78,
+   "shown": "I en sag hos Ankenævnet viste appen bagefter, at turen var betalt.",
+   "spoken": "I en sag hos Ankenævnet viste appen bagefter, at turen var betalt."
+  },
+  {
+   "n": 8,
+   "start": 18.96,
+   "end": 21.76,
+   "shown": "Afgiften blev sat ned til 125 kr.",
+   "spoken": "Afgiften blev sat ned til hundrede og femogtyve kroner."
+  },
+  {
+   "n": 9,
+   "start": 22.02,
+   "end": 22.98,
+   "shown": "Ikke annulleret.",
+   "spoken": "Ikke annulleret."
+  },
+  {
+   "n": 10,
+   "start": 23.28,
+   "end": 25.62,
+   "shown": "Så hav strøm på telefonen hele turen.",
+   "spoken": "Så hav strøm på telefonen hele turen."
+  },
+  {
+   "n": 11,
+   "start": 26.02,
+   "end": 27.4,
+   "shown": "Og gik den ud alligevel?",
+   "spoken": "Og gik den ud alligevel?"
+  },
+  {
+   "n": 12,
+   "start": 27.4,
+   "end": 29.72,
+   "shown": "Gem dokumentation fra appen, og klag.",
+   "spoken": "Gem dokumentation fra appen, og klag."
+  }
+ ],
+ "words": [
+  {
+   "line": 1,
+   "w": "Telefonen",
+   "t": 0.0
+  },
+  {
+   "line": 1,
+   "w": "dør",
+   "t": 0.88
+  },
+  {
+   "line": 1,
+   "w": "midt",
+   "t": 1.16
+  },
+  {
+   "line": 1,
+   "w": "på",
+   "t": 1.44
+  },
+  {
+   "line": 1,
+   "w": "turen.",
+   "t": 1.64
+  },
+  {
+   "line": 2,
+   "w": "Det",
+   "t": 2.34
+  },
+  {
+   "line": 2,
+   "w": "kan",
+   "t": 2.46
+  },
+  {
+   "line": 2,
+   "w": "koste",
+   "t": 2.66
+  },
+  {
+   "line": 2,
+   "w": "1.000",
+   "t": 3.1
+  },
+  {
+   "line": 2,
+   "w": "kr.",
+   "t": 3.56
+  },
+  {
+   "line": 3,
+   "w": "Du",
+   "t": 4.4
+  },
+  {
+   "line": 3,
+   "w": "har",
+   "t": 4.52
+  },
+  {
+   "line": 3,
+   "w": "checket",
+   "t": 4.68
+  },
+  {
+   "line": 3,
+   "w": "ind",
+   "t": 4.96
+  },
+  {
+   "line": 3,
+   "w": "og",
+   "t": 5.26
+  },
+  {
+   "line": 3,
+   "w": "betalt.",
+   "t": 5.5
+  },
+  {
+   "line": 4,
+   "w": "Så",
+   "t": 6.3
+  },
+  {
+   "line": 4,
+   "w": "går",
+   "t": 6.46
+  },
+  {
+   "line": 4,
+   "w": "telefonen",
+   "t": 6.6
+  },
+  {
+   "line": 4,
+   "w": "ud,",
+   "t": 7.26
+  },
+  {
+   "line": 4,
+   "w": "og",
+   "t": 7.74
+  },
+  {
+   "line": 4,
+   "w": "så",
+   "t": 7.9
+  },
+  {
+   "line": 4,
+   "w": "kommer",
+   "t": 8.12
+  },
+  {
+   "line": 4,
+   "w": "billetkontrollen.",
+   "t": 8.42
+  },
+  {
+   "line": 5,
+   "w": "Kan",
+   "t": 9.64
+  },
+  {
+   "line": 5,
+   "w": "du",
+   "t": 9.78
+  },
+  {
+   "line": 5,
+   "w": "ikke",
+   "t": 9.88
+  },
+  {
+   "line": 5,
+   "w": "vise",
+   "t": 10.06
+  },
+  {
+   "line": 5,
+   "w": "billetten,",
+   "t": 10.32
+  },
+  {
+   "line": 5,
+   "w": "får",
+   "t": 10.94
+  },
+  {
+   "line": 5,
+   "w": "du",
+   "t": 11.02
+  },
+  {
+   "line": 5,
+   "w": "kontrolafgift.",
+   "t": 11.12
+  },
+  {
+   "line": 6,
+   "w": "Også",
+   "t": 12.38
+  },
+  {
+   "line": 6,
+   "w": "selvom",
+   "t": 12.76
+  },
+  {
+   "line": 6,
+   "w": "turen",
+   "t": 13.1
+  },
+  {
+   "line": 6,
+   "w": "er",
+   "t": 13.38
+  },
+  {
+   "line": 6,
+   "w": "betalt.",
+   "t": 13.72
+  },
+  {
+   "line": 7,
+   "w": "I",
+   "t": 14.62
+  },
+  {
+   "line": 7,
+   "w": "en",
+   "t": 14.72
+  },
+  {
+   "line": 7,
+   "w": "sag",
+   "t": 14.94
+  },
+  {
+   "line": 7,
+   "w": "hos",
+   "t": 15.1
+  },
+  {
+   "line": 7,
+   "w": "Ankenævnet",
+   "t": 15.3
+  },
+  {
+   "line": 7,
+   "w": "viste",
+   "t": 15.98
+  },
+  {
+   "line": 7,
+   "w": "appen",
+   "t": 16.38
+  },
+  {
+   "line": 7,
+   "w": "bagefter,",
+   "t": 16.74
+  },
+  {
+   "line": 7,
+   "w": "at",
+   "t": 17.44
+  },
+  {
+   "line": 7,
+   "w": "turen",
+   "t": 17.52
+  },
+  {
+   "line": 7,
+   "w": "var",
+   "t": 17.8
+  },
+  {
+   "line": 7,
+   "w": "betalt.",
+   "t": 18.04
+  },
+  {
+   "line": 8,
+   "w": "Afgiften",
+   "t": 18.96
+  },
+  {
+   "line": 8,
+   "w": "blev",
+   "t": 19.5
+  },
+  {
+   "line": 8,
+   "w": "sat",
+   "t": 19.66
+  },
+  {
+   "line": 8,
+   "w": "ned",
+   "t": 19.88
+  },
+  {
+   "line": 8,
+   "w": "til",
+   "t": 20.08
+  },
+  {
+   "line": 8,
+   "w": "125",
+   "t": 20.3
+  },
+  {
+   "line": 8,
+   "w": "kr.",
+   "t": 21.06
+  },
+  {
+   "line": 9,
+   "w": "Ikke",
+   "t": 22.02
+  },
+  {
+   "line": 9,
+   "w": "annulleret.",
+   "t": 22.38
+  },
+  {
+   "line": 10,
+   "w": "Så",
+   "t": 23.28
+  },
+  {
+   "line": 10,
+   "w": "hav",
+   "t": 23.44
+  },
+  {
+   "line": 10,
+   "w": "strøm",
+   "t": 23.64
+  },
+  {
+   "line": 10,
+   "w": "på",
+   "t": 23.88
+  },
+  {
+   "line": 10,
+   "w": "telefonen",
+   "t": 24.08
+  },
+  {
+   "line": 10,
+   "w": "hele",
+   "t": 24.8
+  },
+  {
+   "line": 10,
+   "w": "turen.",
+   "t": 25.16
+  },
+  {
+   "line": 11,
+   "w": "Og",
+   "t": 26.02
+  },
+  {
+   "line": 11,
+   "w": "gik",
+   "t": 26.14
+  },
+  {
+   "line": 11,
+   "w": "den",
+   "t": 26.26
+  },
+  {
+   "line": 11,
+   "w": "ud",
+   "t": 26.4
+  },
+  {
+   "line": 11,
+   "w": "alligevel?",
+   "t": 26.62
+  },
+  {
+   "line": 12,
+   "w": "Gem",
+   "t": 27.4
+  },
+  {
+   "line": 12,
+   "w": "dokumentation",
+   "t": 28.16
+  },
+  {
+   "line": 12,
+   "w": "fra",
+   "t": 28.52
+  },
+  {
+   "line": 12,
+   "w": "appen,",
+   "t": 28.74
+  },
+  {
+   "line": 12,
+   "w": "og",
+   "t": 29.22
+  },
+  {
+   "line": 12,
+   "w": "klag.",
+   "t": 29.42
+  }
+ ]
+}
