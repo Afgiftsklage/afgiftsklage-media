@@ -1,0 +1,602 @@
+{
+ "file": "vo_a.mp3",
+ "voice": "ElevenLabs Isabella (gIfqD5jrnhkFu8ENVbXC), eleven_v4, 30 Nov 2026",
+ "note": "Times in seconds from a speech-to-text pass lined up with the script (about 0.1 s). Text is the script, not what was heard.",
+ "lines": [
+  {
+   "n": 1,
+   "start": 0.0,
+   "end": 2.56,
+   "shown": "Én station med toget, uden check-ind.",
+   "spoken": "Én station med toget, uden check-ind."
+  },
+  {
+   "n": 2,
+   "start": 2.6,
+   "end": 4.56,
+   "shown": "Det kostede 1.000 kr.",
+   "spoken": "Det kostede tusind kroner."
+  },
+  {
+   "n": 3,
+   "start": 4.76,
+   "end": 6.9,
+   "shown": "Du stiger på lokaltoget, som du plejer.",
+   "spoken": "Du stiger på lokaltoget, som du plejer."
+  },
+  {
+   "n": 4,
+   "start": 7.1,
+   "end": 9.82,
+   "shown": "Men i dag glemmer du at checke ind i appen.",
+   "spoken": "Men i dag glemmer du at checke ind i appen."
+  },
+  {
+   "n": 5,
+   "start": 9.82,
+   "end": 12.22,
+   "shown": "Før næste station kommer billetkontrollen.",
+   "spoken": "Før næste station kommer billetkontrollen."
+  },
+  {
+   "n": 6,
+   "start": 12.34,
+   "end": 13.48,
+   "shown": "Du vil checke ind nu.",
+   "spoken": "Du vil checke ind nu."
+  },
+  {
+   "n": 7,
+   "start": 13.84,
+   "end": 15.0,
+   "shown": "Det får du ikke lov til.",
+   "spoken": "Det får du ikke lov til."
+  },
+  {
+   "n": 8,
+   "start": 15.3,
+   "end": 17.86,
+   "shown": "I appen skal du være checket ind, før du stiger på.",
+   "spoken": "I appen skal du være checket ind, før du stiger på."
+  },
+  {
+   "n": 9,
+   "start": 18.76,
+   "end": 21.07,
+   "shown": "Passageren klagede: Det var en forglemmelse.",
+   "spoken": "Passageren klagede: Det var en forglemmelse."
+  },
+  {
+   "n": 10,
+   "start": 21.07,
+   "end": 23.8,
+   "shown": "Ankenævnet fastholdt kontrolafgiften.",
+   "spoken": "Ankenævnet fastholdt kontrolafgiften."
+  },
+  {
+   "n": 11,
+   "start": 23.8,
+   "end": 30.12,
+   "shown": "Forbrugerrådets repræsentanter i nævnet mente, at afgiften burde sættes ned til 750 kr.",
+   "spoken": "Forbrugerrådets repræsentanter i nævnet mente, at afgiften burde sættes ned til syvhundrede og halvtreds kroner."
+  },
+  {
+   "n": 12,
+   "start": 30.3,
+   "end": 31.26,
+   "shown": "De var i mindretal.",
+   "spoken": "De var i mindretal."
+  },
+  {
+   "n": 13,
+   "start": 31.72,
+   "end": 35.44,
+   "shown": "Ingen af 11 sager om manglende check-ind blev vundet hos Ankenævnet.",
+   "spoken": "Ingen af elleve sager om manglende check-ind blev vundet hos Ankenævnet."
+  },
+  {
+   "n": 14,
+   "start": 35.9,
+   "end": 38.46,
+   "shown": "Så check ind på perronen, før toget kommer.",
+   "spoken": "Så check ind på perronen, før toget kommer."
+  }
+ ],
+ "words": [
+  {
+   "line": 1,
+   "w": "Én",
+   "t": 0.0
+  },
+  {
+   "line": 1,
+   "w": "station",
+   "t": 0.26
+  },
+  {
+   "line": 1,
+   "w": "med",
+   "t": 0.66
+  },
+  {
+   "line": 1,
+   "w": "toget,",
+   "t": 0.9
+  },
+  {
+   "line": 1,
+   "w": "uden",
+   "t": 1.2
+  },
+  {
+   "line": 1,
+   "w": "check-ind.",
+   "t": 1.9
+  },
+  {
+   "line": 2,
+   "w": "Det",
+   "t": 2.6
+  },
+  {
+   "line": 2,
+   "w": "kostede",
+   "t": 2.86
+  },
+  {
+   "line": 2,
+   "w": "1.000",
+   "t": 3.34
+  },
+  {
+   "line": 2,
+   "w": "kr.",
+   "t": 3.78
+  },
+  {
+   "line": 3,
+   "w": "Du",
+   "t": 4.76
+  },
+  {
+   "line": 3,
+   "w": "stiger",
+   "t": 4.92
+  },
+  {
+   "line": 3,
+   "w": "på",
+   "t": 5.16
+  },
+  {
+   "line": 3,
+   "w": "lokaltoget,",
+   "t": 5.4
+  },
+  {
+   "line": 3,
+   "w": "som",
+   "t": 6.22
+  },
+  {
+   "line": 3,
+   "w": "du",
+   "t": 6.22
+  },
+  {
+   "line": 3,
+   "w": "plejer.",
+   "t": 6.46
+  },
+  {
+   "line": 4,
+   "w": "Men",
+   "t": 7.1
+  },
+  {
+   "line": 4,
+   "w": "i",
+   "t": 7.38
+  },
+  {
+   "line": 4,
+   "w": "dag",
+   "t": 7.58
+  },
+  {
+   "line": 4,
+   "w": "glemmer",
+   "t": 7.76
+  },
+  {
+   "line": 4,
+   "w": "du",
+   "t": 8.14
+  },
+  {
+   "line": 4,
+   "w": "at",
+   "t": 8.28
+  },
+  {
+   "line": 4,
+   "w": "checke",
+   "t": 8.44
+  },
+  {
+   "line": 4,
+   "w": "ind",
+   "t": 8.64
+  },
+  {
+   "line": 4,
+   "w": "i",
+   "t": 8.82
+  },
+  {
+   "line": 4,
+   "w": "appen.",
+   "t": 9.02
+  },
+  {
+   "line": 5,
+   "w": "Før",
+   "t": 9.82
+  },
+  {
+   "line": 5,
+   "w": "næste",
+   "t": 10.08
+  },
+  {
+   "line": 5,
+   "w": "station",
+   "t": 10.46
+  },
+  {
+   "line": 5,
+   "w": "kommer",
+   "t": 10.84
+  },
+  {
+   "line": 5,
+   "w": "billetkontrollen.",
+   "t": 11.18
+  },
+  {
+   "line": 6,
+   "w": "Du",
+   "t": 12.34
+  },
+  {
+   "line": 6,
+   "w": "vil",
+   "t": 12.48
+  },
+  {
+   "line": 6,
+   "w": "checke",
+   "t": 12.62
+  },
+  {
+   "line": 6,
+   "w": "ind",
+   "t": 12.9
+  },
+  {
+   "line": 6,
+   "w": "nu.",
+   "t": 13.16
+  },
+  {
+   "line": 7,
+   "w": "Det",
+   "t": 13.84
+  },
+  {
+   "line": 7,
+   "w": "får",
+   "t": 14.0
+  },
+  {
+   "line": 7,
+   "w": "du",
+   "t": 14.16
+  },
+  {
+   "line": 7,
+   "w": "ikke",
+   "t": 14.28
+  },
+  {
+   "line": 7,
+   "w": "lov",
+   "t": 14.48
+  },
+  {
+   "line": 7,
+   "w": "til.",
+   "t": 14.76
+  },
+  {
+   "line": 8,
+   "w": "I",
+   "t": 15.3
+  },
+  {
+   "line": 8,
+   "w": "appen",
+   "t": 15.48
+  },
+  {
+   "line": 8,
+   "w": "skal",
+   "t": 15.82
+  },
+  {
+   "line": 8,
+   "w": "du",
+   "t": 16.0
+  },
+  {
+   "line": 8,
+   "w": "være",
+   "t": 16.1
+  },
+  {
+   "line": 8,
+   "w": "checket",
+   "t": 16.28
+  },
+  {
+   "line": 8,
+   "w": "ind,",
+   "t": 16.58
+  },
+  {
+   "line": 8,
+   "w": "før",
+   "t": 17.0
+  },
+  {
+   "line": 8,
+   "w": "du",
+   "t": 17.12
+  },
+  {
+   "line": 8,
+   "w": "stiger",
+   "t": 17.3
+  },
+  {
+   "line": 8,
+   "w": "på.",
+   "t": 17.48
+  },
+  {
+   "line": 9,
+   "w": "Passageren",
+   "t": 18.76
+  },
+  {
+   "line": 9,
+   "w": "klagede:",
+   "t": 19.24
+  },
+  {
+   "line": 9,
+   "w": "Det",
+   "t": 19.84
+  },
+  {
+   "line": 9,
+   "w": "var",
+   "t": 19.96
+  },
+  {
+   "line": 9,
+   "w": "en",
+   "t": 20.12
+  },
+  {
+   "line": 9,
+   "w": "forglemmelse.",
+   "t": 20.24
+  },
+  {
+   "line": 10,
+   "w": "Ankenævnet",
+   "t": 21.07
+  },
+  {
+   "line": 10,
+   "w": "fastholdt",
+   "t": 21.89
+  },
+  {
+   "line": 10,
+   "w": "kontrolafgiften.",
+   "t": 22.72
+  },
+  {
+   "line": 11,
+   "w": "Forbrugerrådets",
+   "t": 23.8
+  },
+  {
+   "line": 11,
+   "w": "repræsentanter",
+   "t": 24.84
+  },
+  {
+   "line": 11,
+   "w": "i",
+   "t": 25.56
+  },
+  {
+   "line": 11,
+   "w": "nævnet",
+   "t": 25.72
+  },
+  {
+   "line": 11,
+   "w": "mente,",
+   "t": 26.08
+  },
+  {
+   "line": 11,
+   "w": "at",
+   "t": 26.68
+  },
+  {
+   "line": 11,
+   "w": "afgiften",
+   "t": 26.82
+  },
+  {
+   "line": 11,
+   "w": "burde",
+   "t": 27.36
+  },
+  {
+   "line": 11,
+   "w": "sættes",
+   "t": 27.8
+  },
+  {
+   "line": 11,
+   "w": "ned",
+   "t": 28.14
+  },
+  {
+   "line": 11,
+   "w": "til",
+   "t": 28.3
+  },
+  {
+   "line": 11,
+   "w": "750",
+   "t": 28.6
+  },
+  {
+   "line": 11,
+   "w": "kr.",
+   "t": 29.36
+  },
+  {
+   "line": 12,
+   "w": "De",
+   "t": 30.3
+  },
+  {
+   "line": 12,
+   "w": "var",
+   "t": 30.38
+  },
+  {
+   "line": 12,
+   "w": "i",
+   "t": 30.56
+  },
+  {
+   "line": 12,
+   "w": "mindretal.",
+   "t": 30.68
+  },
+  {
+   "line": 13,
+   "w": "Ingen",
+   "t": 31.72
+  },
+  {
+   "line": 13,
+   "w": "af",
+   "t": 32.02
+  },
+  {
+   "line": 13,
+   "w": "11",
+   "t": 32.26
+  },
+  {
+   "line": 13,
+   "w": "sager",
+   "t": 32.6
+  },
+  {
+   "line": 13,
+   "w": "om",
+   "t": 32.94
+  },
+  {
+   "line": 13,
+   "w": "manglende",
+   "t": 33.16
+  },
+  {
+   "line": 13,
+   "w": "check-ind",
+   "t": 33.62
+  },
+  {
+   "line": 13,
+   "w": "blev",
+   "t": 34.08
+  },
+  {
+   "line": 13,
+   "w": "vundet",
+   "t": 34.28
+  },
+  {
+   "line": 13,
+   "w": "hos",
+   "t": 34.64
+  },
+  {
+   "line": 13,
+   "w": "Ankenævnet.",
+   "t": 34.86
+  },
+  {
+   "line": 14,
+   "w": "Så",
+   "t": 35.9
+  },
+  {
+   "line": 14,
+   "w": "check",
+   "t": 36.32
+  },
+  {
+   "line": 14,
+   "w": "ind",
+   "t": 36.58
+  },
+  {
+   "line": 14,
+   "w": "på",
+   "t": 36.78
+  },
+  {
+   "line": 14,
+   "w": "perronen,",
+   "t": 36.98
+  },
+  {
+   "line": 14,
+   "w": "før",
+   "t": 37.54
+  },
+  {
+   "line": 14,
+   "w": "toget",
+   "t": 37.84
+  },
+  {
+   "line": 14,
+   "w": "kommer.",
+   "t": 38.12
+  }
+ ]
+}
