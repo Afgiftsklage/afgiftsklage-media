@@ -13,7 +13,7 @@ Claude "watches" its own render instead of assuming it is fine:
 
 Usage:
   python3 pipeline3d/verify.py out/reel.mp4 --script reels/NN-name/vo/vo_a.json [--out loop/v1] [--target 28 36]
-         [--no-asr] [--asr-model small] [--extra-script reels/_shared/vo/end.json]
+         [--no-asr] [--asr-model small] [--extra-script reels/_shared/vo/end.json] [--cut 11,12]
          [--stems out/x-stem-voice.wav out/x-stem-bg.wav --timeline remotion/src/timeline.ts]
 
 Writes <out>/report.json, <out>/report.md and <out>/contact.jpg. Exit code 0 when every automatic check passes,
@@ -76,13 +76,19 @@ def transcribe(path, model_name):
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', path, '-ac', '1', '-ar', '16000', '-f', 's16le', '-'],
                          capture_output=True, check=True).stdout
     audio = np.frombuffer(raw, np.int16).astype(np.float32) / 32768  # decode with ffmpeg: avoids PyAV quirks
+    # Two passes, merged per line in main(): Whisper sometimes skips a whole stretch or misses a word on sample 0,
+    # and which one happens shifts with where its 30 s windows fall. Pass 2 is padded with 0.5 s of silence.
     model = WhisperModel(model_name, compute_type='int8')
-    segs, _ = model.transcribe(audio, language='da', word_timestamps=True, vad_filter=False)
-    words = []
-    for s in segs:
-        for w in s.words or []:
-            words.append({'w': norm(w.word), 'start': w.start, 'end': w.end})
-    return [w for w in words if w['w']], None
+    runs = []
+    for pad in (0.0, 0.5):
+        x = np.concatenate([np.zeros(int(16000 * pad), np.float32), audio])
+        segs, _ = model.transcribe(x, language='da', word_timestamps=True, vad_filter=False)
+        words = []
+        for s in segs:
+            for w in s.words or []:
+                words.append({'w': norm(w.word), 'start': max(0.0, w.start - pad), 'end': w.end - pad})
+        runs.append([w for w in words if w['w']])
+    return runs, None
 
 
 def match_lines(lines, words):
@@ -141,6 +147,7 @@ def main():
     ap.add_argument('video')
     ap.add_argument('--script', help='vo json with "lines": [{n, start, end, shown, spoken}]')
     ap.add_argument('--extra-script', action='append', default=[], help='more vo json appended in order (end card)')
+    ap.add_argument('--cut', default='', help='script line numbers cut on purpose in the edit, e.g. 11,12')
     ap.add_argument('--out', default=None)
     ap.add_argument('--target', nargs=2, type=float, default=[28, 36])
     ap.add_argument('--lufs', type=float, default=-16.0)
@@ -181,11 +188,15 @@ def main():
         lines = json.load(open(a.script))['lines']
         for e in a.extra_script:
             lines = lines + json.load(open(e))['lines']
-        words, why = transcribe(a.video, a.asr_model)
-        if words is None:
+        cut = {int(x) for x in a.cut.split(',') if x.strip()}
+        lines = [ln for ln in lines if ln.get('n') not in cut]
+        runs, why = transcribe(a.video, a.asr_model)
+        if runs is None:
             add('spoken script', None, why)
         else:
-            res = match_lines(lines, words)
+            per_run = [match_lines(lines, w) for w in runs]
+            res = [max(group, key=lambda r: r['ratio']) for group in zip(*per_run)]
+            words = min(runs, key=lambda w: w[0]['start'] if w else 99)
             json.dump(res, open(os.path.join(out, 'lines.json'), 'w'), ensure_ascii=False, indent=1)
             missing = [r for r in res if r['ratio'] < 0.55]
             weak = [r for r in res if 0.55 <= r['ratio'] < 0.7]
