@@ -1,0 +1,39 @@
+{
+ "voice": "ElevenLabs Isabella (gIfqD5jrnhkFu8ENVbXC), eleven_v4, 30 Nov 2026, same level as vo_a/vo_b (mean about -30 dB)",
+ "why": "Mads, 30 Nov 2026: one train Reel, because it shows that the same scenario can happen in more than one place (Reel 1 was the bus).",
+ "note": "Optional extra line. Cut vo at cut_at (the pause after line 8, the rule line), play one ogsaa file, leave about 0.35 s before line 9. Take b was heard as \"tøvet\" at the end by the speech-to-text pass, so prefer a. Times in seconds.",
+ "files": [
+  {
+   "file": "ogsaa_a.mp3",
+   "text": "Det gælder ikke kun i bussen. Også i toget.",
+   "speech_start": 0.0,
+   "speech_end": 3.0,
+   "file_length": 3.161
+  },
+  {
+   "file": "ogsaa_b.mp3",
+   "text": "Det gælder ikke kun i bussen. Også i toget.",
+   "speech_start": 0.0,
+   "speech_end": 2.94,
+   "file_length": 3.161
+  }
+ ],
+ "splice": {
+  "vo_a.mp3": {
+   "after_line": 8,
+   "cut_between": [
+    17.86,
+    18.76
+   ],
+   "cut_at": 18.31
+  },
+  "vo_b.mp3": {
+   "after_line": 8,
+   "cut_between": [
+    17.98,
+    18.72
+   ],
+   "cut_at": 18.35
+  }
+ }
+}

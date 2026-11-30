@@ -11,7 +11,8 @@ the 3D remakes of Reels 2-6. A brand-new Reel still needs Mads's yes.
 
 **Added 30 Nov 2026:** Mads asked for metro and train Reels and saved four full decisions. Their facts are checked,
 and Reels 7-10 have a script, two voice takes and a caption (sections 9-12). Mads shelved Reel 4 and approved
-Reel 5; the order is in section 13.
+Reel 5, put Reel 7 first of the rest, put Reel 6 on hold and asked for one train Reel (Reel 8); the order is in
+section 13.
 
 ## 1. Overview
 
@@ -21,11 +22,11 @@ Reel 5; the order is in section 13.
 | 3 Kortlæseren virkede ikke | `reels/03-kortlaeseren-3d` | `g-kortlaeseren.mp4`, 29.5 s | 26-0012, Movia | cancelled | **Wed 2 Dec 19:00**, IG + FB | new, in `vo/` |
 | 4 Mobilbilletten kom for sent (**shelved by Mads 30 Nov**, see section 13) | `reels/04-mobilbilletten-3d` | `h-mobilbilletten.mp4`, 29.0 s | 25-0444, Movia | 1.000 kr. upheld | **Sun 6 Dec 19:00**, IG + FB | new, in `vo/` |
 | 5 For få zoner | `reels/05-zoner-3d` | `i-zoner.mp4`, 29.0 s | 25-0063, Movia | 1.000 kr. upheld | **Sun 13 Dec 19:00**, IG + FB | new, in `vo/` |
-| 6 Check ind med det samme | `reels/06-check-ind-3d` | `j-check-ind.mp4`, 32.4 s | 26-0059, Movia | 1.000 kr. upheld | **Sun 20 Dec 19:00**, IG + FB | new, in `vo/` |
+| 6 Check ind med det samme (**on hold**, see section 13) | `reels/06-check-ind-3d` | `j-check-ind.mp4`, 32.4 s | 26-0059, Movia | 1.000 kr. upheld | **Sun 20 Dec 19:00**, IG + FB | new, in `vo/` |
 | 7 Kortet er udløbet | `reels/07-kortet-udloebet-3d` | `l-kortet-udloeb.mp4`, 37.7 s, made in Remotion | 26-0001, Metro | 750 kr. upheld | not scheduled | new, in `vo/` |
 | 8 Én station uden check-ind | `reels/08-en-station-3d` | none | 25-0278, Lokaltog | 1.000 kr. upheld | not scheduled | new, in `vo/` |
 | 9 Kun ét kort i appen | `reels/09-copenhagen-card-3d` | none | 25-0119, Metro | 750 kr. cut to 125 kr. | not scheduled | new, in `vo/` |
-| 10 Checkede ud for tidligt | `reels/10-checkede-ud-3d` | none | 25-0494, DSB (S-tog) | 750 kr. cut to 125 kr. by DSB, kept by the board | not scheduled | new, in `vo/` |
+| 10 Checkede ud for tidligt (**dropped for now**, see section 13) | `reels/10-checkede-ud-3d` | none | 25-0494, DSB (S-tog) | 750 kr. cut to 125 kr. by DSB, kept by the board | not scheduled | new, in `vo/` |
 
 The 2D sources are the finished drawn Reels. They are in the Afgiftsklage folder under `social/animated/`
 (`telefonen-doede-reel.mp4`, `kortlaeseren-reel.mp4`, `mobilbilletten-reel.mp4`, `zoner-reel.mp4`, `check-ind-reel.mp4`,
@@ -567,9 +568,12 @@ another, and "about 1 km"; none of it is established). Don't say that other trai
 station (the passenger's claim). Leave out the passenger's age and income. No Lokaltog look, and don't put
 "Helsingør" on screen; "lokaltoget" is enough.
 
-**Close to Reel 1:** the rule is the same as in Reel 1 (in the app you must be checked in before you board). The
-story differs (forgot altogether, one station, wanted to check in afterwards), but Mads shelved Reel 4 on 30 Nov
-for repeating Reel 1, so this one is last in the order and needs Mads's yes before it is built.
+**Why this one (Mads, 30 Nov 2026):** Mads wants one train Reel, "because it shows that the same scenario can apply
+more than one place". Reel 1 was the app check-in on the bus; this is the same rule on a train, so it is the train
+Reel, and Reel 10 is dropped for now. Say so in the Reel: the extra line "Det gælder ikke kun i bussen. Også i
+toget." is recorded as `vo/ogsaa_a.mp3` / `ogsaa_b.mp3` (3.1 s, prefer a), with `vo/ogsaa.json` (where to cut). It goes
+in after line 8, the rule line. On screen: "Det gælder ikke kun i bussen. Også i toget." A quick look back at
+Reel 1's bus during that line makes the point; then the train again.
 
 **The one moment:** the train has barely left the platform when the inspector stands there; the figure holds out
 the phone with the check-in slider ready, and the inspector shakes his head.
@@ -595,13 +599,14 @@ the phone with the check-in slider ready, and the inspector shakes his head.
 
 Take a is 38.5 s, take b is 38.3 s. Listen for: take a: line 10 ("fastholdt" was heard wrong, so use b) and line 14 ("perronen"); take b: line 11 ("Forbrugerrådets") and line 13 ("manglende"); both: line 9 ("forglemmelse").
 
-Can go to shorten: lines 11 and 12 (about 8 s; if they go, the caption still carries the point). Hold the boarding
-until line 3 ("Du stiger på lokaltoget …").
+Can go to shorten: lines 11 and 12 (about 8 s; if they go, the caption still carries the point). With the extra
+line in and lines 11-12 out, the take lands at about 34 s before the end line. Hold the boarding until line 3
+("Du stiger på lokaltoget …").
 
 **Caption, ready to paste**
 
 ```
-Kender du det? Du tager toget én station, som du plejer, og glemmer at checke ind i appen.
+Det gælder ikke kun i bussen. Også i toget skal du være checket ind i appen, før du stiger på.
 
 I en sag hos Ankenævnet kørte en passager én station med lokaltoget uden at være checket ind. Billetkontrollen kom, før toget nåede næste station, og kontrolafgiften var på 1.000 kr. Passageren klagede: Det var en forglemmelse, og passageren ville gerne have haft lov til at checke ind bagefter. Afgiften blev fastholdt. I appen skal du være checket ind, før du stiger på, og det er ikke et krav, at du har snydt med vilje.
 
@@ -621,7 +626,7 @@ Kilde: Ankenævnet for Bus, Tog og Metro, afgørelse 25-0278 og afgørelser aug.
 lokaltoget og havde glemt at checke ind i appen. Kontrolafgiften på 1.000 kr. blev fastholdt hos Ankenævnet." Then
 caption paragraphs 3 and 4, Guide and Kilde. Hashtags `#kontrolafgift #tog #danmark`.
 
-**Slot:** none. Waits for Mads's yes (see "Close to Reel 1").
+**Slot:** none yet. Mads said yes to one train Reel on 30 Nov; this is it. Needs the train set.
 
 ## 11. Reel 9: Kun ét kort i appen (metro, 750 kr. cut to 125 kr.)
 
@@ -721,9 +726,8 @@ Rules in force now: pkt. 2.4.3. Guide: afgiftsklage.dk/dsb. Copenhagen, so #køb
 the end: it was 125 kr., and DSB reduced it, not the board. The clock times above may be shown; station names are
 not needed. No S-tog look (red train, the S sign).
 
-**Close to Reel 1:** the rule line is the same as in Reel 1 (check in in the app before you are on board), but the
-scenario is new (a check-out by mistake in the middle of the trip). Mads shelved Reel 4 on 30 Nov for repeating
-Reel 1, so ask Mads before building this one.
+**Dropped for now (Mads, 30 Nov 2026):** Mads wants just one train Reel, and Reel 8 fits "the same scenario in
+another place" better. Don't build this one. The facts, script and voice stay here in case it is wanted later.
 
 **The one moment:** the app's check-out slider goes across, the station sign outside is the wrong one, and a
 3-minute counter runs while the train rolls on.
@@ -778,7 +782,7 @@ ind igen 3 minutter senere. Kontrolafgiften på 750 kr. blev sat ned til 125 kr.
 annullere resten." Then caption paragraphs 4 and 5 (without "Tag en …"), Guide and Kilde.
 Hashtags `#kontrolafgift #københavn #danmark`.
 
-**Slot:** none. Ask Mads first (see "Close to Reel 1").
+**Slot:** none. Dropped for now.
 
 ## 13. Order: alternate bus with metro and train
 
@@ -787,21 +791,26 @@ in on the phone too late), so it is not posted now; keep it for a possible repos
 is kept in the project files as `reel-04.mp4` (`/mnt/project-files/reel-04.mp4`). **Reel 5 is approved.** From this follows a rule for every new Reel:
 don't repeat a scenario that a posted Reel already covers.
 
+Mads, 30 Nov 2026, later the same day: **Reel 7 goes first** of what is left, **Reel 6 is good but waits**, and
+**one train Reel** gets made, "because it shows that the same scenario can apply more than one place". That is
+Reel 8 (section 10); Reel 10 is dropped for now.
+
 | # | Reel | Vehicle | Fine in the case | State |
 |---|---|---|---|---|
 | 1 | Reel 3 Kortlæseren | bus, Movia | 1.000 kr. (cancelled) | rendered, approved by Mads, goes out Mon 30 Nov 19:00 |
 | 2 | Reel 5 For få zoner | bus, Movia | 1.000 kr. (upheld) | rendered, approved by Mads 30 Nov |
-| 3 | Reel 7 Kortet er udløbet | metro | 750 kr. (upheld) | facts checked, script and voice ready (section 9); needs a metro set |
-| 4 | Reel 6 Check ind med det samme | bus, Movia | 1.000 kr. (upheld) | voice ready |
-| 5 | Reel 9 Kun ét kort i appen | metro | 750 kr. (cut to 125 kr.) | facts checked, script and voice ready (section 11); needs a metro set |
-| 6 | Reel 2 Telefonen døde | bus, FynBus | 1.000 kr. (cut to 125 kr.) | voice ready; the drawing was posted 25 Nov |
-| 7 | Reel 10 Checkede ud for tidligt | S-tog, DSB | 750 kr. (cut to 125 kr.) | facts checked, script and voice ready (section 12); new scenario, same rule as Reel 1: ask Mads; needs a train set |
-| 8 | Reel 8 Én station uden check-ind | train, Lokaltog | 1.000 kr. (upheld) | facts checked, script and voice ready (section 10); closest to Reel 1: only with Mads's yes; needs a train set |
+| 3 | **Reel 7 Kortet er udløbet** | metro | 750 kr. (upheld) | **build next**; facts checked, script and voice ready (section 9); needs a metro set |
+| 4 | Reel 2 Telefonen døde | bus, FynBus | 1.000 kr. (cut to 125 kr.) | voice ready; the drawing was posted 25 Nov |
+| 5 | Reel 9 Kun ét kort i appen | metro | 750 kr. (cut to 125 kr.) | facts checked, script and voice ready (section 11); uses the metro set |
+| 6 | Reel 8 Én station uden check-ind | train, Lokaltog | 1.000 kr. (upheld) | the one train Reel; script, voice and the extra line ready (section 10); needs a train set |
+| - | Reel 6 Check ind med det samme | bus, Movia | 1.000 kr. (upheld) | **on hold**: Mads likes it but says wait; post it only when Mads says so |
+| - | Reel 10 Checkede ud for tidligt | S-tog, DSB | 750 kr. (cut to 125 kr.) | **dropped for now** (one train Reel is enough); script and voice kept (section 12) |
 | - | Reel 4 Mobilbilletten | bus, Movia | 1.000 kr. (upheld) | **shelved** by Mads 30 Nov (same scenario as Reel 1); render kept for a repost next year |
 
 One a day at 19:00 on Instagram + Facebook + YouTube, never on Thursday 3 Dec (slide post). The dates are for
-whoever posts to set. Reels 3 and 5 are both bus Reels because no metro or train Reel is built yet; from Reel 7
-on the order alternates. Mads sees every Reel before it goes out.
+whoever posts to set. Reels 3 and 5 are both bus Reels because no metro or train Reel is built yet. Reels 7 and 9
+are both metro, so Reel 2 sits between them. If the metro set takes more than a day, ask Mads whether Reel 2 may
+go out before Reel 7 or whether the day stays empty. Mads sees every Reel before it goes out.
 
 Train cases that are not about a check-in in the app, if more train Reels are wanted (summaries from the checked
 sheet only; each needs its full decision saved by Mads and checked before a script is written):
@@ -837,5 +846,5 @@ pieces (ticket screen, seconds counter) exist in its shelved build.
 - Mads listens to every voice take before its Reel goes out. Nobody has listened to the Reel 7-10 takes yet.
 - The Reel 7-10 takes are 36-45 s, longer than Reels 2-6. Each section lists the lines that can go; with those
   out they land at about 30-39 s before the end line. If Mads wants them shorter still, ask for a shorter script.
-- Reels 8 and 10 end on the same rule as Reel 1. Mads decides whether they are made (section 13).
+- Reel 6 is on hold until Mads says go. Reel 10 is dropped for now, Reel 4 is shelved (section 13).
 - More train Reels need new decisions saved by Mads (section 13, second table).
