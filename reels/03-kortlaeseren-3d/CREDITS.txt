@@ -1,0 +1,24 @@
+Reel 3 in 3D "Kortlæseren virkede ikke", made 30 Nov 2026 on the Windows PC
+
+How it was made (animated, no AI-generated video):
+  3D: Blender 5.3 (EEVEE) on the PC (RTX 3060 Ti), built by script on pipeline3d/blender/kit.py: the night street, the bus,
+  the cut-open interior with a card reader, game-piece figures, six figures for "1 af 6". 13 shots, 1,026 frames.
+  Text, reader screen, app screen, slip, complaint, verdict, captions and sound: Remotion 4.0.546, pinned to the 3D objects
+  with screen positions exported from Blender for every frame.
+
+Story: Ankenævnet for Bus, Tog og Metro, afgørelse 26-0012 (Movia, decided 17 Jun 2026, checked against the full decision):
+  the card reader on the bus showed an error, the passenger checked in with the app after boarding, kontrolafgift 1.000 kr.,
+  Movia could not document that the reader worked, so the board cancelled the fine. No clock times are known; the night is a style choice.
+Count: 6 decisions (Aug 2025 to Sep 2026) about a claimed card-reader fault, 1 won.
+Rule: Fælles landsdækkende rejseregler pkt. 2.4.3.
+
+Voice: ElevenLabs, "Isabella - Warm, Calm & Hyggelig", model eleven_v4, take a (vo/vo_a.mp3) and the shared end line
+(../_shared/vo/end_a.mp3), made 30 Nov 2026 on the Starter plan (commercial use allowed).
+
+Sounds: the same files as Reel 1 (see ../01-kender-du-det-3d/CREDITS.txt for each source and licence):
+  CC0 from Freesound: bus_arrive, air_brake, night_street, riser, approval, success, wave_ticks, negative, thump, stamp.
+  ElevenLabs text-to-sound (23 Nov 2026): sfx_doors, sfx_pullaway, interior_bus.
+  Mixkit Sound Effects Free License: whoosh-fast, sweep-fast-small, paper-slide, switch-click-quick, ui-popup-dry, bass-hit-short.
+  Sound files are not in git (public repo); they are in the project files (social/animated/reel8-kender-du-det-3d-kilde.zip).
+
+Font: Archivo (SIL Open Font License). Remotion: free licence for companies of up to 3 people. Blender: free (GPL).

@@ -1,0 +1,508 @@
+{
+ "file": "vo_a.mp3",
+ "voice": "ElevenLabs Isabella (gIfqD5jrnhkFu8ENVbXC), eleven_v4, 30 Nov 2026",
+ "note": "Times in seconds from a speech-to-text pass lined up with the script (about 0.1 s). Text is the script, not what was heard.",
+ "lines": [
+  {
+   "n": 1,
+   "start": 0.0,
+   "end": 2.56,
+   "shown": "Kortlæseren i bussen siger fejl.",
+   "spoken": "Kortlæseren i bussen siger fejl."
+  },
+  {
+   "n": 2,
+   "start": 2.68,
+   "end": 5.08,
+   "shown": "Og du får 1.000 kr. i kontrolafgift.",
+   "spoken": "Og du får tusind kroner i kontrolafgift."
+  },
+  {
+   "n": 3,
+   "start": 5.5,
+   "end": 6.46,
+   "shown": "Du prøver igen.",
+   "spoken": "Du prøver igen."
+  },
+  {
+   "n": 4,
+   "start": 6.88,
+   "end": 7.8,
+   "shown": "Samme fejl.",
+   "spoken": "Samme fejl."
+  },
+  {
+   "n": 5,
+   "start": 7.98,
+   "end": 10.02,
+   "shown": "Så du checker ind i appen i stedet.",
+   "spoken": "Så du checker ind i appen i stedet."
+  },
+  {
+   "n": 6,
+   "start": 10.24,
+   "end": 11.84,
+   "shown": "Men nu er du allerede steget på.",
+   "spoken": "Men nu er du allerede steget på."
+  },
+  {
+   "n": 7,
+   "start": 12.24,
+   "end": 14.88,
+   "shown": "Og i appen skal du være checket ind, før du stiger på.",
+   "spoken": "Og i appen skal du være checket ind, før du stiger på."
+  },
+  {
+   "n": 8,
+   "start": 15.64,
+   "end": 16.76,
+   "shown": "Passageren klagede.",
+   "spoken": "Passageren klagede."
+  },
+  {
+   "n": 9,
+   "start": 17.04,
+   "end": 22.16,
+   "shown": "Movia kunne ikke dokumentere, at kortlæseren virkede, så Ankenævnet annullerede afgiften.",
+   "spoken": "Movia kunne ikke dokumentere, at kortlæseren virkede, så Ankenævnet annullerede afgiften."
+  },
+  {
+   "n": 10,
+   "start": 22.48,
+   "end": 23.54,
+   "shown": "Men det er sjældent.",
+   "spoken": "Men det er sjældent."
+  },
+  {
+   "n": 11,
+   "start": 23.76,
+   "end": 27.36,
+   "shown": "Kun 1 af 6 sager om fejl på kortlæseren blev vundet.",
+   "spoken": "Kun én af seks sager om fejl på kortlæseren blev vundet."
+  },
+  {
+   "n": 12,
+   "start": 27.36,
+   "end": 30.1,
+   "shown": "Så tag et billede af fejlen, og sig det til chaufføren.",
+   "spoken": "Så tag et billede af fejlen, og sig det til chaufføren."
+  }
+ ],
+ "words": [
+  {
+   "line": 1,
+   "w": "Kortlæseren",
+   "t": 0.0
+  },
+  {
+   "line": 1,
+   "w": "i",
+   "t": 0.76
+  },
+  {
+   "line": 1,
+   "w": "bussen",
+   "t": 0.92
+  },
+  {
+   "line": 1,
+   "w": "siger",
+   "t": 1.32
+  },
+  {
+   "line": 1,
+   "w": "fejl.",
+   "t": 1.8
+  },
+  {
+   "line": 2,
+   "w": "Og",
+   "t": 2.68
+  },
+  {
+   "line": 2,
+   "w": "du",
+   "t": 2.76
+  },
+  {
+   "line": 2,
+   "w": "får",
+   "t": 2.9
+  },
+  {
+   "line": 2,
+   "w": "1.000",
+   "t": 3.14
+  },
+  {
+   "line": 2,
+   "w": "kr.",
+   "t": 3.62
+  },
+  {
+   "line": 2,
+   "w": "i",
+   "t": 4.02
+  },
+  {
+   "line": 2,
+   "w": "kontrolafgift.",
+   "t": 4.22
+  },
+  {
+   "line": 3,
+   "w": "Du",
+   "t": 5.5
+  },
+  {
+   "line": 3,
+   "w": "prøver",
+   "t": 5.6
+  },
+  {
+   "line": 3,
+   "w": "igen.",
+   "t": 5.9
+  },
+  {
+   "line": 4,
+   "w": "Samme",
+   "t": 6.88
+  },
+  {
+   "line": 4,
+   "w": "fejl.",
+   "t": 7.22
+  },
+  {
+   "line": 5,
+   "w": "Så",
+   "t": 7.98
+  },
+  {
+   "line": 5,
+   "w": "du",
+   "t": 8.14
+  },
+  {
+   "line": 5,
+   "w": "checker",
+   "t": 8.28
+  },
+  {
+   "line": 5,
+   "w": "ind",
+   "t": 8.58
+  },
+  {
+   "line": 5,
+   "w": "i",
+   "t": 8.78
+  },
+  {
+   "line": 5,
+   "w": "appen",
+   "t": 8.96
+  },
+  {
+   "line": 5,
+   "w": "i",
+   "t": 9.3
+  },
+  {
+   "line": 5,
+   "w": "stedet.",
+   "t": 9.52
+  },
+  {
+   "line": 6,
+   "w": "Men",
+   "t": 10.24
+  },
+  {
+   "line": 6,
+   "w": "nu",
+   "t": 10.54
+  },
+  {
+   "line": 6,
+   "w": "er",
+   "t": 10.72
+  },
+  {
+   "line": 6,
+   "w": "du",
+   "t": 10.78
+  },
+  {
+   "line": 6,
+   "w": "allerede",
+   "t": 10.86
+  },
+  {
+   "line": 6,
+   "w": "steget",
+   "t": 11.3
+  },
+  {
+   "line": 6,
+   "w": "på.",
+   "t": 11.52
+  },
+  {
+   "line": 7,
+   "w": "Og",
+   "t": 12.24
+  },
+  {
+   "line": 7,
+   "w": "i",
+   "t": 12.32
+  },
+  {
+   "line": 7,
+   "w": "appen",
+   "t": 12.48
+  },
+  {
+   "line": 7,
+   "w": "skal",
+   "t": 12.78
+  },
+  {
+   "line": 7,
+   "w": "du",
+   "t": 12.96
+  },
+  {
+   "line": 7,
+   "w": "være",
+   "t": 13.04
+  },
+  {
+   "line": 7,
+   "w": "checket",
+   "t": 13.24
+  },
+  {
+   "line": 7,
+   "w": "ind,",
+   "t": 13.54
+  },
+  {
+   "line": 7,
+   "w": "før",
+   "t": 14.02
+  },
+  {
+   "line": 7,
+   "w": "du",
+   "t": 14.12
+  },
+  {
+   "line": 7,
+   "w": "stiger",
+   "t": 14.32
+  },
+  {
+   "line": 7,
+   "w": "på.",
+   "t": 14.54
+  },
+  {
+   "line": 8,
+   "w": "Passageren",
+   "t": 15.64
+  },
+  {
+   "line": 8,
+   "w": "klagede.",
+   "t": 16.2
+  },
+  {
+   "line": 9,
+   "w": "Movia",
+   "t": 17.04
+  },
+  {
+   "line": 9,
+   "w": "kunne",
+   "t": 17.4
+  },
+  {
+   "line": 9,
+   "w": "ikke",
+   "t": 17.6
+  },
+  {
+   "line": 9,
+   "w": "dokumentere,",
+   "t": 17.86
+  },
+  {
+   "line": 9,
+   "w": "at",
+   "t": 18.58
+  },
+  {
+   "line": 9,
+   "w": "kortlæseren",
+   "t": 18.74
+  },
+  {
+   "line": 9,
+   "w": "virkede,",
+   "t": 19.38
+  },
+  {
+   "line": 9,
+   "w": "så",
+   "t": 20.12
+  },
+  {
+   "line": 9,
+   "w": "Ankenævnet",
+   "t": 20.3
+  },
+  {
+   "line": 9,
+   "w": "annullerede",
+   "t": 20.9
+  },
+  {
+   "line": 9,
+   "w": "afgiften.",
+   "t": 21.5
+  },
+  {
+   "line": 10,
+   "w": "Men",
+   "t": 22.48
+  },
+  {
+   "line": 10,
+   "w": "det",
+   "t": 22.66
+  },
+  {
+   "line": 10,
+   "w": "er",
+   "t": 22.9
+  },
+  {
+   "line": 10,
+   "w": "sjældent.",
+   "t": 23.02
+  },
+  {
+   "line": 11,
+   "w": "Kun",
+   "t": 23.76
+  },
+  {
+   "line": 11,
+   "w": "1",
+   "t": 24.0
+  },
+  {
+   "line": 11,
+   "w": "af",
+   "t": 24.4
+  },
+  {
+   "line": 11,
+   "w": "6",
+   "t": 24.68
+  },
+  {
+   "line": 11,
+   "w": "sager",
+   "t": 25.0
+  },
+  {
+   "line": 11,
+   "w": "om",
+   "t": 25.3
+  },
+  {
+   "line": 11,
+   "w": "fejl",
+   "t": 25.52
+  },
+  {
+   "line": 11,
+   "w": "på",
+   "t": 25.82
+  },
+  {
+   "line": 11,
+   "w": "kortlæseren",
+   "t": 25.98
+  },
+  {
+   "line": 11,
+   "w": "blev",
+   "t": 26.62
+  },
+  {
+   "line": 11,
+   "w": "vundet.",
+   "t": 26.82
+  },
+  {
+   "line": 12,
+   "w": "Så",
+   "t": 27.36
+  },
+  {
+   "line": 12,
+   "w": "tag",
+   "t": 27.76
+  },
+  {
+   "line": 12,
+   "w": "et",
+   "t": 27.92
+  },
+  {
+   "line": 12,
+   "w": "billede",
+   "t": 28.06
+  },
+  {
+   "line": 12,
+   "w": "af",
+   "t": 28.38
+  },
+  {
+   "line": 12,
+   "w": "fejlen,",
+   "t": 28.56
+  },
+  {
+   "line": 12,
+   "w": "og",
+   "t": 29.04
+  },
+  {
+   "line": 12,
+   "w": "sig",
+   "t": 29.2
+  },
+  {
+   "line": 12,
+   "w": "det",
+   "t": 29.34
+  },
+  {
+   "line": 12,
+   "w": "til",
+   "t": 29.48
+  },
+  {
+   "line": 12,
+   "w": "chaufføren.",
+   "t": 29.64
+  }
+ ]
+}
