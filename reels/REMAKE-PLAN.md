@@ -799,18 +799,18 @@ Reel 8 (section 10); Reel 10 is dropped for now.
 |---|---|---|---|---|
 | 1 | Reel 3 Kortlæseren | bus, Movia | 1.000 kr. (cancelled) | rendered, approved by Mads, goes out Mon 30 Nov 19:00 |
 | 2 | Reel 5 For få zoner | bus, Movia | 1.000 kr. (upheld) | rendered, approved by Mads 30 Nov |
-| 3 | **Reel 7 Kortet er udløbet** | metro | 750 kr. (upheld) | **build next**; facts checked, script and voice ready (section 9); needs a metro set |
-| 4 | Reel 2 Telefonen døde | bus, FynBus | 1.000 kr. (cut to 125 kr.) | voice ready; the drawing was posted 25 Nov |
-| 5 | Reel 9 Kun ét kort i appen | metro | 750 kr. (cut to 125 kr.) | facts checked, script and voice ready (section 11); uses the metro set |
+| 3 | **Reel 7 Kortet er udløbet** | metro | 750 kr. (upheld) | **build next**, likely for Wed 2 Dec; facts checked, script and voice ready (section 9); needs a metro set |
+| 4 | Reel 9 Kun ét kort i appen | metro | 750 kr. (cut to 125 kr.) | facts checked, script and voice ready (section 11); uses the metro set |
+| 5 | Reel 2 Telefonen døde | bus, FynBus | 1.000 kr. (cut to 125 kr.) | voice ready; the drawing was posted 25 Nov |
 | 6 | Reel 8 Én station uden check-ind | train, Lokaltog | 1.000 kr. (upheld) | the one train Reel; script, voice and the extra line ready (section 10); needs a train set |
-| - | Reel 6 Check ind med det samme | bus, Movia | 1.000 kr. (upheld) | **on hold**: Mads likes it but says wait; post it only when Mads says so |
-| - | Reel 10 Checkede ud for tidligt | S-tog, DSB | 750 kr. (cut to 125 kr.) | **dropped for now** (one train Reel is enough); script and voice kept (section 12) |
+| - | Reel 6 Check ind med det samme | bus, Movia | 1.000 kr. (upheld) | **on hold**: approved by Mads ("6 is good but wait with it"); post it only when Mads says go |
+| - | Reel 10 Checkede ud for tidligt | S-tog, DSB | 750 kr. (cut to 125 kr.) | **dropped** unless Mads asks for it (one train Reel is enough); script and voice kept (section 12) |
 | - | Reel 4 Mobilbilletten | bus, Movia | 1.000 kr. (upheld) | **shelved** by Mads 30 Nov (same scenario as Reel 1); render kept for a repost next year |
 
 One a day at 19:00 on Instagram + Facebook + YouTube, never on Thursday 3 Dec (slide post). The dates are for
 whoever posts to set. Reels 3 and 5 are both bus Reels because no metro or train Reel is built yet. Reels 7 and 9
-are both metro, so Reel 2 sits between them. If the metro set takes more than a day, ask Mads whether Reel 2 may
-go out before Reel 7 or whether the day stays empty. Mads sees every Reel before it goes out.
+come back to back because they share the metro set. Mads asked for bus, metro and train to go back and forth, so
+if two metro Reels in a row is not wanted, swap Reels 9 and 2. Mads sees every Reel before it goes out.
 
 Train cases that are not about a check-in in the app, if more train Reels are wanted (summaries from the checked
 sheet only; each needs its full decision saved by Mads and checked before a script is written):
