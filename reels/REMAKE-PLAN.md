@@ -27,10 +27,32 @@ Use them as a storyboard only. The 3D Reels are new films with a new script (sec
 
 None of Reels 2-6 had a voice or a voice script before today. All five now have one (section 3).
 
+### Vehicle, company and fine per Reel (Mads, 30 Nov 2026)
+
+Mads: not always the bus, alternate bus with train and metro, and remember that the fine differs from company to
+company. So the stake, the slip and the boarding line always use **that case's own vehicle and amount**, from the
+checked case data. Never write 1.000 kr. by default.
+
+| Reel | Vehicle | Company | Kontrolafgift in the case | Boarding line |
+|---|---|---|---|---|
+| 2 Telefonen døde | bus | FynBus | 1.000 kr., reduced to 125 kr. | "Du stiger på bussen." |
+| 3 Kortlæseren virkede ikke | bus | Movia | 1.000 kr., cancelled | "Du stiger på bussen …" |
+| 4 Mobilbilletten kom for sent | bus | Movia | 1.000 kr., upheld | "… da du stiger på." (bus) |
+| 5 For få zoner | bus | Movia | 1.000 kr., upheld | "… stiger du på et andet sted end normalt." (bus) |
+| 6 Check ind med det samme | bus (line 4A) | Movia | 1.000 kr., upheld | "Du stiger på ved midterdøren." (bus) |
+| 7 Kortet er udløbet | **metro** | Metro Service | **750 kr.**, upheld | "Du tager metroen, som du plejer." |
+
+All five remakes are bus cases, and 1.000 kr. is the real amount in each of them, so the recorded voices are right
+as they are. The amounts in the 216 checked decisions (Aug 2025 to Sep 2026), for orientation only: Movia, FynBus,
+Midttrafik and Nordjyllands Trafikselskab 1.000 kr.; Metro 750 kr.; DSB 750 kr.; Lokaltog 1.000 kr.; GoCollective
+1.100 kr. (its lines moved to DSB on 1 Sep 2026, so don't use those cases). Other amounts in the data are reduced
+fines, children or several passengers. A Reel only ever states the amount written in its own decision.
+
 ## 2. Rules that are not in the other files
 
 - **Only checked facts.** Every number, time, amount and outcome on screen or in the voice must be in the "Facts"
   list of that Reel below. Don't add a clock time, a place, a line number or a company name that isn't listed.
+- **The case's own vehicle and amount.** Bus, train or metro, and 1.000, 750 or another amount: take both from the Reel's "Facts". The fine differs between companies (see the table in section 1).
 - **Never promise a win.** Four of these five cases were lost or only reduced, and the Reels say so.
 - **Hashtags (Mads, 26 Nov 2026):** at most 3, the biggest honest ones plus one topic tag. No #fyp/#viral/#reels,
   no company tags, and a place tag only when the case happened there. The tags per Reel are in the captions below.
@@ -442,17 +464,40 @@ facts get checked against it. Count used: 22 decisions about an expired or not a
 carriage, which the kit doesn't have. It has no caption yet. Its voice (Isabella, 14 short lines) is in the
 project files (`social/animated/reel7-kortet-udloeb-kilde.zip`, `public/vo/`); ask and it gets pushed here.
 
-## 10. Suggested order
+## 10. Order: alternate bus with metro and train
 
-1. Reel 3 (the only one where the passenger won; its slot is first)
-2. Reel 4
-3. Reel 5
-4. Reel 6
-5. Reel 2 (the drawing was posted on 25 Nov)
+All five remakes are bus Reels, so alternating needs metro and train Reels in between. None of those is ready:
+each needs its full decision checked (Mads saves the PDF from abtm.dk), then a script and a voice from the thread
+"Remake next Reel in 3D", and a metro or train set in the kit (platform, carriage, doors; the kit only has a bus).
 
-One a day at 19:00 on Instagram + Facebook + YouTube from the first one that is ready, skipping Thursday 3 Dec
-(slide post). That would be Tue 1 Dec or Wed 2 Dec for Reel 3, then Fri 4, Sat 5, Sun 6 and Mon 7 Dec.
-The dates are for whoever posts to set; this is only the order.
+| # | Reel | Vehicle | Fine in the case | State |
+|---|---|---|---|---|
+| 1 | Reel 3 Kortlæseren | bus, Movia | 1.000 kr. (cancelled) | voice ready |
+| 2 | Reel 7 Kortet er udløbet | metro | 750 kr. (upheld) | waits for the 26-0001 PDF; has an older voice, needs a new stake-first one |
+| 3 | Reel 4 Mobilbilletten | bus, Movia | 1.000 kr. (upheld) | voice ready |
+| 4 | New: train | Lokaltog 1.000 kr. or DSB 750 kr. | see candidates | case to pick, PDF, script, voice |
+| 5 | Reel 5 For få zoner | bus, Movia | 1.000 kr. (upheld) | voice ready |
+| 6 | New: metro | Metro 750 kr., reduced to 125 kr. | 25-0119 | PDF, script, voice |
+| 7 | Reel 6 Check ind med det samme | bus, Movia | 1.000 kr. (upheld) | voice ready |
+| 8 | New: train | DSB | see candidates | case to pick, PDF, script, voice |
+| 9 | Reel 2 Telefonen døde | bus, FynBus | 1.000 kr. (reduced to 125 kr.) | voice ready; the drawing was posted 25 Nov |
+
+One a day at 19:00 on Instagram + Facebook + YouTube, never on Thursday 3 Dec (slide post). The dates are for
+whoever posts to set. Until a metro or train Reel exists, the choice is between two bus Reels in a row and a day
+without a Reel; that is Mads's call, so ask rather than decide.
+
+**Candidates for the metro and train Reels** (from the checked sheet; summaries only, so every fact still has to be
+checked against the full decision before a script is written):
+
+| Case | Vehicle, company | Fine | What happened | Outcome |
+|---|---|---|---|---|
+| 26-0001 | metro, Metro Service | 750 kr. | period pass expired that morning; new one bought after the inspection | upheld (Reel 7) |
+| 25-0119 | metro, Metro Service | 750 kr. | Copenhagen Card would not show in the app; passenger was on the way to get help | reduced to 125 kr., Metro Service criticised and ordered to pay 10.000 kr. in costs |
+| 25-0278 | train, Lokaltog | 1.000 kr. | forgot to check in, wanted to fix it at the next station | upheld: intent doesn't matter |
+| 25-0098 | train, Lokaltog | 1.000 kr. | said the check-in was done on the platform; no digital trace | upheld |
+| 25-0413 | train, DSB | 750 kr. | forgot the card (plus 2 reminder fees) | upheld |
+| 25-0494 | train, DSB | not in our data | checked out mid-journey and back in 3 minutes later | upheld |
+| 25-0284 | train, DSB | 375 kr. (a 14-year-old) | ticket locked on the phone; DSB had already cut it to 125 kr. | board kept the 125 kr. |
 
 ## 11. What the kit still lacks
 
@@ -474,4 +519,4 @@ The reader (Reels 3 and 6), the counter (4 and 6) and the slip are worth buildin
 - Mads listens to every voice take before its Reel goes out.
 - The 3D Reel's first numbers are read on Mon 30 Nov and may change how the openings are cut; the scripts already
   open on the stake.
-- Reel 7 waits for the 26-0001 PDF.
+- Reel 7 waits for the 26-0001 PDF. The other metro and train Reels wait for Mads to pick cases and save their PDFs (section 10).
