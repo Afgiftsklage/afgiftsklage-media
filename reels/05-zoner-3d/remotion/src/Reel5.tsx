@@ -55,11 +55,12 @@ const Tag: React.FC<{ t: number }> = ({ t }) => {
   );
 };
 /* the stake, on screen from the first frame (Reel 1 stats, 30 Nov: 34 % skipped in the first 3 s) */
-const Stake: React.FC<{ t: number; until: number; top: number }> = ({ t, until, top }) => {
+/* amount = this case's own fine (it differs by company: check REMAKE-PLAN.md) */
+export const Stake: React.FC<{ t: number; until: number; top: number; amount: string }> = ({ t, until, top, amount }) => {
   if (t >= until) return null;
   return (
     <div style={{ ...abs, left: 76, top, display: 'flex', alignItems: 'center', gap: 22, opacity: ip(t, [until - 0.25, until], [1, 0], LIN) }}>
-      <div style={{ background: C.lose, color: '#fff', fontSize: 100, fontWeight: 900, fontStretch: '108%', letterSpacing: '-.03em', lineHeight: 1, padding: '10px 28px 14px', borderRadius: 18, boxShadow: '0 18px 50px rgba(2,6,14,.7)', scale: String(ip(t, [0, 0.12, 0.35], [1.12, 0.97, 1])), transformOrigin: '0% 50%' }}>1.000 kr.</div>
+      <div style={{ background: C.lose, color: '#fff', fontSize: 100, fontWeight: 900, fontStretch: '108%', letterSpacing: '-.03em', lineHeight: 1, padding: '10px 28px 14px', borderRadius: 18, boxShadow: '0 18px 50px rgba(2,6,14,.7)', scale: String(ip(t, [0, 0.12, 0.35], [1.12, 0.97, 1])), transformOrigin: '0% 50%' }}>{amount}</div>
       <div style={{ fontSize: 36, fontWeight: 800, lineHeight: 1.05, letterSpacing: '.06em', textTransform: 'uppercase', color: '#fff', textShadow: SHADOW }}>i kontrol-<br />afgift</div>
     </div>
   );
@@ -369,6 +370,21 @@ const Sound: React.FC<{ voice: boolean; stem: Stem }> = ({ voice, stem }) => (
   </>
 );
 
+/* ------------------------------------------------------------------ back to the start (after the hook): a short rewind */
+const Rewind: React.FC<{ t: number; at: number }> = ({ t, at }) => {
+  const a = at - 0.18, b = at + 0.55;
+  if (t < a || t > b) return null;
+  const k = ip(t, [a, at, b], [0, 1, 0], LIN);
+  return (
+    <>
+      <div style={{ ...abs, inset: 0, background: 'repeating-linear-gradient(0deg, rgba(255,255,255,.07) 0 2px, rgba(0,0,0,0) 2px 7px)', opacity: k }} />
+      <div style={{ ...abs, inset: 0, background: '#cfe0ff', opacity: 0.5 * ip(t, [a, at, at + 0.12], [0, 1, 0], LIN), mixBlendMode: 'screen' }} />
+      <div style={{ ...abs, right: 70, top: 700, opacity: k }}>
+        <svg width={70} height={44} viewBox="0 0 70 44"><path d="M34 2 L4 22 L34 42 Z M68 2 L38 22 L68 42 Z" fill="#fff" /></svg>
+      </div>
+    </>
+  );
+};
 /* ------------------------------------------------------------------ the composition */
 export const Reel5: React.FC<Reel5Props> = ({ voice, stem = 'all' }) => {
   const frame = useCurrentFrame();
@@ -386,7 +402,8 @@ export const Reel5: React.FC<Reel5Props> = ({ voice, stem = 'all' }) => {
       <Complaint t={t} frame={frame} />
       <Rule t={t} frame={frame} />
       <NoneOf14 t={t} frame={frame} />
-      <Stake t={t} until={2.5} top={1340} />
+      {/* no red stake badge: the slip shows the amount right after the hook (Mads, 30 Nov) */}
+      <Rewind t={t} at={4.5} />
       <Tag t={t} />
       <Captions t={t} />
       <EndCard t={t} />

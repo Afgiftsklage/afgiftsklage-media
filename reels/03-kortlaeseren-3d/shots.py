@@ -10,22 +10,27 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'pipeline3d', 'blender'))
 import kit
 from kit import *
-kit.configure(dur=34.2, workdir=HERE, seed=3)
+kit.configure(dur=37.7, workdir=HERE, seed=3)
 DUR = kit.DUR; NF = kit.NF
 
 # ---------- timeline (seconds) ----------
-T_TAP1, T_ERR1 = 1.3, 1.75          # first tap, first "Fejl" (voice: "fejl" 1.8)
-T_STOP, T_DOORS, T_BOARD = 3.5, 3.65, 4.35
-T_TAP2, T_ERR2 = 6.45, 6.88         # second tap, second "Fejl" (voice: "Samme" 6.88): the one moment
-T_APP, T_OK = 8.55, 9.75            # app check-in pressed, then confirmed
-T_CLOSE, T_GO = 9.85, 10.35
-T_KONTROL, T_SLIP, T_SLIPLAND = 12.55, 14.0, 15.0
-T_TK0, T_WIN, T_LOSE = 22.55, 24.0, 24.68
-T_FLASH = 28.1
-T_GO2 = 31.0
-SHOTS = [('s01', 0.0, 2.6), ('s02', 2.6, 5.4), ('s03', 5.4, 6.75), ('s04', 6.75, 7.95), ('s05', 7.95, 10.2), ('s06', 10.2, 12.2),
-         ('s07', 12.2, 13.95), ('s08', 13.95, 15.6), ('s09', 15.6, 17.0), ('s10', 17.0, 22.45), ('s11', 22.45, 27.35),
-         ('s12', 27.35, 30.4), ('s13', 30.4, DUR)]
+# Voice: vo_a lines 1-2 (the hook), then board_fejl_a.mp3 at 5.45 ("Du stiger på bussen, og kortlæseren siger fejl."),
+# then vo_a from 5.29 s onwards placed at 8.75 (so everything after line 2 is 3.46 s later than in vo_a).
+D = 3.46
+T_TAP1, T_ERR1 = 1.3, 1.75          # hook: a tap and "Fejl" (voice: "fejl" 1.8)
+T_SLIP0, T_SLIPL0 = 2.75, 3.7       # hook: the slip, 1.000 kr. (voice: "1.000" 3.14)
+T_STOP, T_DOORS, T_BOARD = 5.0, 5.1, 5.85   # back to the start: the bus is at the stop, you get on ("Du stiger på bussen" 5.53)
+T_TAPA, T_ERRA = 7.85, 8.30         # first try ("og kortlæseren siger fejl", "fejl" 8.30)
+T_TAP2, T_ERR2 = 6.45 + D, 6.88 + D # second try, second "Fejl" ("Samme" 10.34): the one moment
+T_APP, T_OK = 8.55 + D, 9.75 + D    # app check-in pressed, then confirmed
+T_CLOSE, T_GO = 9.85 + D, 10.35 + D
+T_KONTROL, T_SLIP, T_SLIPLAND = 12.55 + D, 14.0 + D, 15.0 + D
+T_TK0, T_WIN, T_LOSE = 22.55 + D, 24.0 + D, 24.68 + D
+T_FLASH = 28.1 + D
+T_GO2 = 31.0 + D
+SHOTS = [('s01', 0.0, 2.6), ('s02', 2.6, 5.45), ('s03', 5.45, 6.9), ('s04', 6.9, 10.21), ('s05', 10.21, 11.41), ('s06', 11.41, 13.66),
+         ('s07', 13.66, 15.66), ('s08', 15.66, 17.41), ('s09', 17.41, 19.06), ('s10', 19.06, 20.46), ('s11', 20.46, 25.91),
+         ('s12', 25.91, 30.81), ('s13', 30.81, 33.86), ('s14', 33.86, DUR)]
 def shot_at(t): return kit.shot_at(SHOTS, t)
 
 # ---------- interior cutaway (far from the street), with the card reader ----------
@@ -138,29 +143,29 @@ def camera(t):
     scr = rd_world()
     if sid == 's01':     # reader close-up; the card comes in from the right
         return tuple(IO + Vector(lerp3((2.95, -1.12, 1.92), (2.82, -1.02, 1.86), eo(u)))), tuple(scr + Vector((0, 0, -0.04))), 50, 2.2, scr, 0.35
-    if sid == 's02':     # the stop: the bus pulls in, you get on
+    if sid == 's03':     # the stop: the bus pulls in, you get on
         return lerp3((6.8, -10.0, 2.6), (6.2, -9.2, 2.35), eo(u)), lerp3((1.4, -2.8, 1.6), (2.2, -3.0, 1.45), eo(u)), 36, 1.8, Vector((2.85, -3.4, 1.2)), 1.0
-    if sid == 's03':     # over your shoulder at the reader
+    if sid == 's04':     # over your shoulder at the reader
         return tuple(IO + Vector(lerp3((3.75, -1.55, 2.35), (3.62, -1.45, 2.25), eo(u)))), tuple(scr + Vector((0.03, 0.0, -0.1))), 32, 2.0, scr, 0.6
-    if sid == 's04':     # punch-in on the second "Fejl"
+    if sid == 's05':     # punch-in on the second "Fejl"
         k = eo(rm(t, T_ERR2 - 0.02, T_ERR2 + 0.22))
         return tuple(IO + Vector(lerp3((2.85, -0.98, 1.84), (2.62, -0.86, 1.77), k))), tuple(scr + Vector((0, 0, -0.04))), lerp(50, 53, k), 2.4, scr, 0.3
-    if sid == 's05':     # point of view: your phone, the reader behind it
+    if sid == 's06':     # point of view: your phone, the reader behind it
         return tuple(IO + Vector(lerp3((3.36, -0.47, 1.76), (3.3, -0.47, 1.73), eio(u)))), tuple(IO + Vector((1.9, -0.6, 1.2))), 21, 1.4, IO + Vector((2.45, -0.55, 1.42)), 0.4
-    if sid == 's06':     # the bus pulls away with you inside
+    if sid == 's07':     # the bus pulls away with you inside
         return lerp3((9.5, -9.0, 2.2), (8.6, -8.3, 2.0), u), (min(bx, 14) * 0.7 + 0.5, -1.6, 1.7), 30, 1.8, Vector((bx + 1.0, -2.6, 1.5)), 1.0
-    if sid == 's07':     # the cutaway: the inspector comes down the aisle
+    if sid == 's08':     # the cutaway: the inspector comes down the aisle
         return tuple(IO + Vector(lerp3((5.6, -6.8, 5.4), (4.9, -6.0, 4.9), eo(u)))), tuple(IO + Vector((-0.2, 0.1, 1.0))), 50, 1.8, IO + Vector((0.0, 0, 1.2)), 1.0
-    if sid == 's08':     # the slip flies into the lens
+    if sid in ('s02', 's09'):     # the slip flies into the lens
         return tuple(IO + Vector(lerp3((4.9, -6.0, 4.9), (3.9, -5.0, 3.6), eio(rm(t, a, a + 1.2))))), tuple(IO + Vector((0.0, 0.0, 1.2))), 45, 2.8, IO + Vector((0.0, 0, 1.2)), 1.0
-    if sid == 's09':     # the complaint: slow push on the reader
+    if sid == 's10':     # the complaint: slow push on the reader
         return tuple(IO + Vector(lerp3((3.55, -1.7, 2.1), (3.25, -1.45, 1.98), eio(u)))), tuple(scr + Vector((0.1, 0, -0.12))), 40, 2.0, scr, 0.5
-    if sid == 's10':     # "Virkede kortlæseren?": a slow arc round the reader
+    if sid == 's11':     # "Virkede kortlæseren?": a slow arc round the reader
         ang = lerp(-0.62, -0.25, eio(u)); r = lerp(1.6, 1.42, eio(u))
         return tuple(scr + Vector((r * math.cos(ang), r * math.sin(ang), 0.14))), tuple(scr + Vector((0, 0, -0.13))), 45, 2.2, scr, 0.35
-    if sid == 's11':     # six figures
+    if sid == 's12':     # six figures
         return lerp3((CO.x + 0.6, CO.y - 7.6, 4.2), (CO.x + 0.4, CO.y - 6.6, 3.6), eio(u)), (CO.x + 0.15, CO.y + 0.7, 0.7), 40, 2.6, Vector((CO.x, CO.y + 0.6, 0.8)), 0.6
-    if sid == 's12':     # you photograph the error
+    if sid == 's13':     # you photograph the error
         return tuple(IO + Vector(lerp3((3.35, -1.45, 1.98), (3.25, -1.38, 1.94), eo(u)))), tuple(scr + Vector((0.2, 0.05, -0.15))), 30, 2.0, IO + Vector((2.45, -0.55, 1.5)), 0.5
     e = eio(rm(t, a, DUR))   # end card: the empty stop, the camera rises
     return lerp3((6.2, -9.0, 2.3), (8.0, -13.5, 6.2), e), lerp3((2.4, -2.6, 1.6), (3.5, -1.5, 1.4), e), 36, 1.8, Vector((2.85, -3.8, 1.2)), 1.0
@@ -189,10 +194,10 @@ def pose(scene, *args):
     h1 = rm(t, T_BOARD, T_BOARD + 0.36); h2 = rm(t, T_BOARD + 0.38, T_BOARD + 0.78)
     loc = Vector(STOP); loc.y += 0.85 * eio(h1) + 0.95 * eio(h2); loc.z += 0.2 * eio(h2)
     vis = 1 - rm(t, T_BOARD + 0.66, T_BOARD + 0.8)
-    if t > 12: vis = 0.0
+    if t > 12 + D: vis = 0.0
     pose_pawn(you, loc, face, 0.015 * math.sin(t * 2.2) + hop(h1, 0.34) + hop(h2, 0.38), 0, vis)
     you['ph'].scale = (0.0001, 0.0001, 0.0001)
-    pose_pawn(S['pB'], (-3.4, -6.2, 0.15), math.radians(80), 0.012 * math.sin(t * 1.7 + 1), 0, 1.0 if t < 12 else 0.0)
+    pose_pawn(S['pB'], (-3.4, -6.2, 0.15), math.radians(80), 0.012 * math.sin(t * 1.7 + 1), 0, 1.0 if t < 12 + D else 0.0)
     # ----- interior: bus shake only once it drives
     moving = t > T_GO
     I['shake'].location = (0, 0, (0.012 * math.sin(t * 31) + 0.008 * math.sin(t * 47 + 1)) if moving else 0.0)
@@ -201,52 +206,52 @@ def pose(scene, *args):
         ph = ((t * 0.55 + i * 0.5) % 1.0); lg.location = (lerp(14, -14, ph), -3.4, 4.6); lg.data.energy = (1500 * math.sin(ph * math.pi)) if moving else 0.0
     for i, dd in enumerate(I['dashes']): dd.location.x = 20 - (((t - T_GO) * 11 if moving else 0) + i * 5.5) % 44
     # reader screen: idle / error
-    err = (T_ERR1 <= t < T_ERR1 + 0.9 and sid == 's01') or (T_ERR2 <= t < 9.0 and sid in ('s04',)) or sid == 's12'
-    if sid in ('s09', 's10'): col = RD_OFF
+    err = (T_ERR1 <= t < T_ERR1 + 0.9 and sid == 's01') or (T_ERRA <= t < T_ERRA + 0.9 and sid == 's04') or (T_ERR2 <= t < 9.0 + D and sid in ('s05',)) or sid == 's13'
+    if sid in ('s10', 's11'): col = RD_OFF
     elif err:
-        fl = 1.0 if sid == 's12' else (0.75 + 0.25 * math.cos((t - (T_ERR2 if sid == 's04' else T_ERR1)) * 18))
+        fl = 1.0 if sid == 's13' else (0.75 + 0.25 * math.cos((t - (T_ERR2 if sid == 's05' else T_ERRA if sid == 's04' else T_ERR1)) * 18))
         col = (RD_ERR[0], RD_ERR[1], RD_ERR[2], RD_ERR[3] * fl)
     else: col = RD_IDLE
     I['rscreen'].color = col; I['rlight'].data.energy = 9.0 * col[3] if err else 0.0
     # card: visible in the tap shots
     if sid == 's01': card_pose(I, t, T_TAP1); cvis = True
-    elif sid in ('s03', 's04'): card_pose(I, t, T_TAP2); cvis = True
+    elif sid in ('s04', 's05'): card_pose(I, t, T_TAPA if t < T_TAPA + 1.1 else T_TAP2); cvis = True
     else: cvis = False
     if not cvis: I['card'].location = (0, 0, -40)
     # you inside: at the reader until the bus drives, then in the aisle
     yi = I['you']
-    at_reader = sid in ('s01', 's03', 's04', 's05', 's09', 's10', 's12')
+    at_reader = sid in ('s01', 's04', 's05', 's06', 's10', 's11', 's13')
     if at_reader:
-        nod = 0.12 * math.sin(rm(t, T_APP - 0.12, T_APP + 0.3) * math.pi) if sid == 's05' else 0.0
-        jolt = -0.08 * math.sin(rm(t, T_ERR2, T_ERR2 + 0.35) * math.pi) if sid == 's04' else 0.0
+        nod = 0.12 * math.sin(rm(t, T_APP - 0.12, T_APP + 0.3) * math.pi) if sid == 's06' else 0.0
+        jolt = -0.08 * math.sin(rm(t, T_ERR2, T_ERR2 + 0.35) * math.pi) if sid == 's05' else 0.0
         pose_pawn(yi, YR, math.pi, 0.01 * math.sin(t * 2.4), nod + jolt)
-        state = 'ok' if (sid == 's05' and t >= T_OK) else ('wait' if sid == 's05' and t >= T_APP else 'idle')
-        if sid == 's12': state = 'ok'
+        state = 'ok' if (sid == 's06' and t >= T_OK) else ('wait' if sid == 's06' and t >= T_APP else 'idle')
+        if sid == 's13': state = 'ok'
         pose_phone(yi, state, t)
-        show_phone = sid in ('s05', 's12')
+        show_phone = sid in ('s06', 's13')
         yi['ph'].scale = (1, 1, 1) if show_phone else (0.0001, 0.0001, 0.0001)
-        if sid == 's12':   # phone raised towards the reader, a flash on "billede"
+        if sid == 's13':   # phone raised towards the reader, a flash on "billede"
             yi['ph'].location = (0.6, -0.3, 1.2); yi['ph'].rotation_euler = (0, 0.05, -0.6)
             fl = math.exp(-max(0.0, t - T_FLASH) * 14) if t >= T_FLASH else 0.0
             yi['plight'].data.energy = 46 + 900 * fl; yi['plight'].data.color = (1, 1, 1) if fl > 0.02 else (0.3, 1.0, 0.55)
         else:
             yi['ph'].location = (0.55, 0, 1.0); yi['ph'].rotation_euler = (0, 0.3, 0)
     else:
-        pose_pawn(yi, (0.6, -0.32, 0.45), math.pi, 0.01 * math.sin(t * 6), 0.1 * math.sin(rm(t, 13.2, 13.9) * math.pi))
+        pose_pawn(yi, (0.6, -0.32, 0.45), math.pi, 0.01 * math.sin(t * 6), 0.1 * math.sin(rm(t, 13.2 + D, 13.9 + D) * math.pi))
         pose_phone(yi, 'ok', t); yi['ph'].scale = (1, 1, 1); yi['ph'].location = (0.55, 0, 1.0); yi['ph'].rotation_euler = (0, 0.3, 0)
-    pov = sid == 's05'
-    hide = pov or sid == 's10'      # s10 arcs round the reader; your figure would hide its screen (and the overlay can't be hidden behind it)
+    pov = sid == 's06'
+    hide = pov or sid == 's11'      # s10 arcs round the reader; your figure would hide its screen (and the overlay can't be hidden behind it)
     for o_ in yi['mesh']: o_.scale = (0.0001, 0.0001, 0.0001) if hide else (1, 1, 1)
     if pov: c_ = yi['screen'].color; yi['screen'].color = (c_[0], c_[1], c_[2], c_[3] * 0.25)
     # inspector
-    rx = lerp(-3.2, -0.55, eio(rm(t, 12.05, 13.45)))
-    pose_pawn(I['red'], (rx, -0.32, 0.45), 0.0, hop((rm(t, 12.05, 13.45) * 4) % 1.0, 0.07) if t < 13.45 else 0.0, -0.12 * math.sin(rm(t, 13.45, 14.1) * math.pi), 1.0 if sid in ('s07', 's08') else 0.0)
+    rx = lerp(-3.2, -0.55, eio(rm(t, 12.05 + D, 13.45 + D))) if sid != 's02' else -0.55
+    pose_pawn(I['red'], (rx, -0.32, 0.45), 0.0, hop((rm(t, 12.05 + D, 13.45 + D) * 4) % 1.0, 0.07) if 12.05 + D < t < 13.45 + D else 0.0, -0.12 * math.sin(rm(t, 13.45 + D, 14.1 + D) * math.pi), 1.0 if sid in ('s02', 's08', 's09') else 0.0)
     # slip: from the inspector into the lens
     sl = I['slip']; cam = S['cam']
     cl_, tg, lens, fs, fp, shk = camera(t)
     cm = Matrix.Translation(Vector(cl_)) @ (Vector(tg) - Vector(cl_)).to_track_quat('-Z', 'Y').to_matrix().to_4x4()
-    us = rm(t, T_SLIP, T_SLIPLAND)
-    if sid == 's08' and us > 0:
+    us = rm(t, T_SLIP0, T_SLIPL0) if sid == 's02' else rm(t, T_SLIP, T_SLIPLAND)
+    if sid in ('s02', 's09') and us > 0:
         e = eo(us)
         start = Matrix.Translation(IO + Vector((-0.45, -0.5, 1.5))) @ Euler((math.radians(70), 0, math.radians(40))).to_matrix().to_4x4()
         end = cm @ Matrix.Translation(Vector((0.0, -0.1, -3.4))) @ Euler((math.radians(-4), math.radians(7), math.radians(-3.5))).to_matrix().to_4x4()
@@ -259,7 +264,7 @@ def pose(scene, *args):
     pose_tokens(S['tok'], t)
     # ----- camera (a small shake on the second error)
     kick = 0.0
-    if sid == 's04': kick = 0.02 * math.exp(-max(0, t - T_ERR2) * 7) * math.sin((t - T_ERR2) * 60) if t >= T_ERR2 else 0.0
+    if sid == 's05': kick = 0.02 * math.exp(-max(0, t - T_ERR2) * 7) * math.sin((t - T_ERR2) * 60) if t >= T_ERR2 else 0.0
     aim_camera(cam, Vector(cl_) + Vector((0, 0, kick)), tg, lens, fs, fp, t, shake=shk)
 
 def build_scene(mblur=True):

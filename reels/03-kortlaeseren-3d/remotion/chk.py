@@ -10,7 +10,7 @@ def corr(a,b):
     a=a.ravel()-a.mean(); b=b.ravel()-b.mean(); return (a*b).sum()/(np.sqrt((a*a).sum()*(b*b).sum())+1e-9)
 bad=[]
 for i in range(len(c)):
-    pov = 239<=i<=305   # s05, the phone POV (zoomed 1.18 in the composite)
+    pov = 342<=i<=409   # s06, the phone POV (zoomed 1.18 in the composite)
     if pov:
         # composite is the plate zoomed 1.18 around (540,1500): compare the centre-cropped plate
         import math
