@@ -1,0 +1,541 @@
+{
+ "file": "vo_b.mp3",
+ "voice": "ElevenLabs Isabella (gIfqD5jrnhkFu8ENVbXC), eleven_v4, 30 Nov 2026",
+ "note": "Times in seconds from a speech-to-text pass lined up with the script (about 0.1 s). Text is the script, not what was heard.",
+ "lines": [
+  {
+   "n": 1,
+   "start": 0.0,
+   "end": 2.36,
+   "shown": "Én zone manglede på pendlerkortet.",
+   "spoken": "Én zone manglede på pendlerkortet."
+  },
+  {
+   "n": 2,
+   "start": 2.56,
+   "end": 4.32,
+   "shown": "Det kostede 1.000 kr.",
+   "spoken": "Det kostede tusind kroner."
+  },
+  {
+   "n": 3,
+   "start": 4.56,
+   "end": 8.82,
+   "shown": "Du har pendlerkort i appen, og i dag stiger du på et andet sted end normalt.",
+   "spoken": "Du har pendlerkort i appen, og i dag stiger du på et andet sted end normalt."
+  },
+  {
+   "n": 4,
+   "start": 9.16,
+   "end": 11.16,
+   "shown": "Stoppestedet ligger i zone 33.",
+   "spoken": "Stoppestedet ligger i zone treogtredive."
+  },
+  {
+   "n": 5,
+   "start": 11.72,
+   "end": 15.86,
+   "shown": "Dit kort gælder i zone 1, 2, 32 og 42.",
+   "spoken": "Dit kort gælder i zone et, to, toogtredive og toogfyrre."
+  },
+  {
+   "n": 6,
+   "start": 16.62,
+   "end": 19.48,
+   "shown": "Passageren klagede: Zonen var blevet overset.",
+   "spoken": "Passageren klagede: Zonen var blevet overset."
+  },
+  {
+   "n": 7,
+   "start": 19.8,
+   "end": 21.72,
+   "shown": "Men afgiften blev fastholdt.",
+   "spoken": "Men afgiften blev fastholdt."
+  },
+  {
+   "n": 8,
+   "start": 21.86,
+   "end": 25.08,
+   "shown": "En kontrolafgift kræver ikke, at du har snydt med vilje.",
+   "spoken": "En kontrolafgift kræver ikke, at du har snydt med vilje."
+  },
+  {
+   "n": 9,
+   "start": 25.36,
+   "end": 29.04,
+   "shown": "Ingen af 14 sager om for få zoner blev vundet hos Ankenævnet.",
+   "spoken": "Ingen af fjorten sager om for få zoner blev vundet hos Ankenævnet."
+  },
+  {
+   "n": 10,
+   "start": 29.04,
+   "end": 32.3,
+   "shown": "Så tjek zonerne, før du stiger på et nyt sted.",
+   "spoken": "Så tjek zonerne, før du stiger på et nyt sted."
+  },
+  {
+   "n": 11,
+   "start": 32.5,
+   "end": 35.0,
+   "shown": "Mangler der en, så køb en ekstra billet først.",
+   "spoken": "Mangler der en, så køb en ekstra billet først."
+  }
+ ],
+ "words": [
+  {
+   "line": 1,
+   "w": "Én",
+   "t": 0.0
+  },
+  {
+   "line": 1,
+   "w": "zone",
+   "t": 0.36
+  },
+  {
+   "line": 1,
+   "w": "manglede",
+   "t": 0.7
+  },
+  {
+   "line": 1,
+   "w": "på",
+   "t": 1.22
+  },
+  {
+   "line": 1,
+   "w": "pendlerkortet.",
+   "t": 1.42
+  },
+  {
+   "line": 2,
+   "w": "Det",
+   "t": 2.56
+  },
+  {
+   "line": 2,
+   "w": "kostede",
+   "t": 2.64
+  },
+  {
+   "line": 2,
+   "w": "1.000",
+   "t": 3.08
+  },
+  {
+   "line": 2,
+   "w": "kr.",
+   "t": 3.54
+  },
+  {
+   "line": 3,
+   "w": "Du",
+   "t": 4.56
+  },
+  {
+   "line": 3,
+   "w": "har",
+   "t": 4.6
+  },
+  {
+   "line": 3,
+   "w": "pendlerkort",
+   "t": 4.74
+  },
+  {
+   "line": 3,
+   "w": "i",
+   "t": 5.36
+  },
+  {
+   "line": 3,
+   "w": "appen,",
+   "t": 5.56
+  },
+  {
+   "line": 3,
+   "w": "og",
+   "t": 6.02
+  },
+  {
+   "line": 3,
+   "w": "i",
+   "t": 6.16
+  },
+  {
+   "line": 3,
+   "w": "dag",
+   "t": 6.3
+  },
+  {
+   "line": 3,
+   "w": "stiger",
+   "t": 6.48
+  },
+  {
+   "line": 3,
+   "w": "du",
+   "t": 6.72
+  },
+  {
+   "line": 3,
+   "w": "på",
+   "t": 6.84
+  },
+  {
+   "line": 3,
+   "w": "et",
+   "t": 7.06
+  },
+  {
+   "line": 3,
+   "w": "andet",
+   "t": 7.24
+  },
+  {
+   "line": 3,
+   "w": "sted",
+   "t": 7.62
+  },
+  {
+   "line": 3,
+   "w": "end",
+   "t": 7.82
+  },
+  {
+   "line": 3,
+   "w": "normalt.",
+   "t": 8.02
+  },
+  {
+   "line": 4,
+   "w": "Stoppestedet",
+   "t": 9.16
+  },
+  {
+   "line": 4,
+   "w": "ligger",
+   "t": 9.68
+  },
+  {
+   "line": 4,
+   "w": "i",
+   "t": 9.92
+  },
+  {
+   "line": 4,
+   "w": "zone",
+   "t": 10.16
+  },
+  {
+   "line": 4,
+   "w": "33.",
+   "t": 10.38
+  },
+  {
+   "line": 5,
+   "w": "Dit",
+   "t": 11.72
+  },
+  {
+   "line": 5,
+   "w": "kort",
+   "t": 11.9
+  },
+  {
+   "line": 5,
+   "w": "gælder",
+   "t": 12.18
+  },
+  {
+   "line": 5,
+   "w": "i",
+   "t": 12.54
+  },
+  {
+   "line": 5,
+   "w": "zone",
+   "t": 12.7
+  },
+  {
+   "line": 5,
+   "w": "1,",
+   "t": 12.96
+  },
+  {
+   "line": 5,
+   "w": "2,",
+   "t": 13.58
+  },
+  {
+   "line": 5,
+   "w": "32",
+   "t": 14.2
+  },
+  {
+   "line": 5,
+   "w": "og",
+   "t": 14.86
+  },
+  {
+   "line": 5,
+   "w": "42.",
+   "t": 15.18
+  },
+  {
+   "line": 6,
+   "w": "Passageren",
+   "t": 16.62
+  },
+  {
+   "line": 6,
+   "w": "klagede:",
+   "t": 17.14
+  },
+  {
+   "line": 6,
+   "w": "Zonen",
+   "t": 18.14
+  },
+  {
+   "line": 6,
+   "w": "var",
+   "t": 18.46
+  },
+  {
+   "line": 6,
+   "w": "blevet",
+   "t": 18.62
+  },
+  {
+   "line": 6,
+   "w": "overset.",
+   "t": 18.86
+  },
+  {
+   "line": 7,
+   "w": "Men",
+   "t": 19.8
+  },
+  {
+   "line": 7,
+   "w": "afgiften",
+   "t": 20.06
+  },
+  {
+   "line": 7,
+   "w": "blev",
+   "t": 20.64
+  },
+  {
+   "line": 7,
+   "w": "fastholdt.",
+   "t": 20.86
+  },
+  {
+   "line": 8,
+   "w": "En",
+   "t": 21.86
+  },
+  {
+   "line": 8,
+   "w": "kontrolafgift",
+   "t": 22.1
+  },
+  {
+   "line": 8,
+   "w": "kræver",
+   "t": 22.84
+  },
+  {
+   "line": 8,
+   "w": "ikke,",
+   "t": 23.18
+  },
+  {
+   "line": 8,
+   "w": "at",
+   "t": 23.72
+  },
+  {
+   "line": 8,
+   "w": "du",
+   "t": 23.76
+  },
+  {
+   "line": 8,
+   "w": "har",
+   "t": 23.88
+  },
+  {
+   "line": 8,
+   "w": "snydt",
+   "t": 24.06
+  },
+  {
+   "line": 8,
+   "w": "med",
+   "t": 24.32
+  },
+  {
+   "line": 8,
+   "w": "vilje.",
+   "t": 24.56
+  },
+  {
+   "line": 9,
+   "w": "Ingen",
+   "t": 25.36
+  },
+  {
+   "line": 9,
+   "w": "af",
+   "t": 25.66
+  },
+  {
+   "line": 9,
+   "w": "14",
+   "t": 25.82
+  },
+  {
+   "line": 9,
+   "w": "sager",
+   "t": 26.22
+  },
+  {
+   "line": 9,
+   "w": "om",
+   "t": 26.56
+  },
+  {
+   "line": 9,
+   "w": "for",
+   "t": 26.78
+  },
+  {
+   "line": 9,
+   "w": "få",
+   "t": 27.02
+  },
+  {
+   "line": 9,
+   "w": "zoner",
+   "t": 27.24
+  },
+  {
+   "line": 9,
+   "w": "blev",
+   "t": 27.68
+  },
+  {
+   "line": 9,
+   "w": "vundet",
+   "t": 27.88
+  },
+  {
+   "line": 9,
+   "w": "hos",
+   "t": 28.2
+  },
+  {
+   "line": 9,
+   "w": "Ankenævnet.",
+   "t": 28.42
+  },
+  {
+   "line": 10,
+   "w": "Så",
+   "t": 29.04
+  },
+  {
+   "line": 10,
+   "w": "tjek",
+   "t": 29.62
+  },
+  {
+   "line": 10,
+   "w": "zonerne,",
+   "t": 29.88
+  },
+  {
+   "line": 10,
+   "w": "før",
+   "t": 30.54
+  },
+  {
+   "line": 10,
+   "w": "du",
+   "t": 30.72
+  },
+  {
+   "line": 10,
+   "w": "stiger",
+   "t": 30.9
+  },
+  {
+   "line": 10,
+   "w": "på",
+   "t": 31.14
+  },
+  {
+   "line": 10,
+   "w": "et",
+   "t": 31.4
+  },
+  {
+   "line": 10,
+   "w": "nyt",
+   "t": 31.56
+  },
+  {
+   "line": 10,
+   "w": "sted.",
+   "t": 31.78
+  },
+  {
+   "line": 11,
+   "w": "Mangler",
+   "t": 32.5
+  },
+  {
+   "line": 11,
+   "w": "der",
+   "t": 32.82
+  },
+  {
+   "line": 11,
+   "w": "en,",
+   "t": 32.94
+  },
+  {
+   "line": 11,
+   "w": "så",
+   "t": 33.38
+  },
+  {
+   "line": 11,
+   "w": "køb",
+   "t": 33.54
+  },
+  {
+   "line": 11,
+   "w": "en",
+   "t": 33.78
+  },
+  {
+   "line": 11,
+   "w": "ekstra",
+   "t": 33.92
+  },
+  {
+   "line": 11,
+   "w": "billet",
+   "t": 34.24
+  },
+  {
+   "line": 11,
+   "w": "først.",
+   "t": 34.54
+  }
+ ]
+}

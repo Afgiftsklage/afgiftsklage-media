@@ -235,7 +235,8 @@ def pose(scene, *args):
         pose_pawn(yi, (0.6, -0.32, 0.45), math.pi, 0.01 * math.sin(t * 6), 0.1 * math.sin(rm(t, 13.2, 13.9) * math.pi))
         pose_phone(yi, 'ok', t); yi['ph'].scale = (1, 1, 1); yi['ph'].location = (0.55, 0, 1.0); yi['ph'].rotation_euler = (0, 0.3, 0)
     pov = sid == 's05'
-    for o_ in yi['mesh']: o_.scale = (0.0001, 0.0001, 0.0001) if pov else (1, 1, 1)
+    hide = pov or sid == 's10'      # s10 arcs round the reader; your figure would hide its screen (and the overlay can't be hidden behind it)
+    for o_ in yi['mesh']: o_.scale = (0.0001, 0.0001, 0.0001) if hide else (1, 1, 1)
     if pov: c_ = yi['screen'].color; yi['screen'].color = (c_[0], c_[1], c_[2], c_[3] * 0.25)
     # inspector
     rx = lerp(-3.2, -0.55, eio(rm(t, 12.05, 13.45)))

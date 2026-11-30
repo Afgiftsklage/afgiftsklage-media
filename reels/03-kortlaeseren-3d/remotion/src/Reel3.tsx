@@ -67,6 +67,16 @@ const Captions: React.FC<{ t: number }> = ({ t }) => {
   );
 };
 
+/* ------------------------------------------------------------------ the stake, on screen from the first frame (Reel 1 stats, 30 Nov: 34 % skipped in the first 3 s) */
+const Stake: React.FC<{ t: number; until: number; top: number }> = ({ t, until, top }) => {
+  if (t >= until) return null;
+  return (
+    <div style={{ ...abs, left: 76, top, display: 'flex', alignItems: 'center', gap: 22, opacity: ip(t, [until - 0.25, until], [1, 0], LIN) }}>
+      <div style={{ background: C.lose, color: '#fff', fontSize: 100, fontWeight: 900, fontStretch: '108%', letterSpacing: '-.03em', lineHeight: 1, padding: '10px 28px 14px', borderRadius: 18, boxShadow: '0 18px 50px rgba(2,6,14,.7)', scale: String(ip(t, [0, 0.12, 0.35], [1.12, 0.97, 1])), transformOrigin: '0% 50%' }}>1.000 kr.</div>
+      <div style={{ fontSize: 36, fontWeight: 800, lineHeight: 1.05, letterSpacing: '.06em', textTransform: 'uppercase', color: '#fff', textShadow: SHADOW }}>i kontrol-<br />afgift</div>
+    </div>
+  );
+};
 /* ------------------------------------------------------------------ small parts */
 const Spinner: React.FC<{ t: number; size: number; w: number; color?: string }> = ({ t, size, w, color = '#fff' }) => {
   const r = (size - w) / 2, c = 2 * Math.PI * r;
@@ -226,20 +236,20 @@ const SlipText: React.FC<{ t: number; frame: number }> = ({ t, frame }) => {
     <div style={{ ...abs, left: 0, top: 0, width: SW, height: SH, transformOrigin: '0 0', transform: quadTransform(SW, SH, q), color: C.ink, opacity: ip(t, [T.slip, T.slip + 0.2], [0, 1], LIN) }}>
       <div style={{ ...abs, left: 40, right: 40, top: 46, fontSize: 43, fontWeight: 900, fontStretch: '100%', letterSpacing: '.045em', whiteSpace: 'nowrap' }}>KONTROLAFGIFT</div>
       <div style={{ ...abs, left: 40, right: 40, top: 112, height: 5, background: C.ink }} />
-      <div style={{ ...abs, left: 40, right: 40, top: 142, fontSize: 28, fontWeight: 600, lineHeight: 1.5, color: '#3d4856' }}>
+      <div style={{ ...abs, left: 40, right: 40, top: 142, fontSize: 28, fontWeight: 600, lineHeight: 1.25, color: '#3d4856' }}>
         <div>Årsag</div>
-        <div style={{ fontWeight: 800, color: C.lose, fontSize: 34 }}>Check-in efter påstigning</div>
+        <div style={{ fontWeight: 800, color: C.lose, fontSize: 30, lineHeight: 1.15, marginTop: 4 }}>Check-in efter påstigning</div>
       </div>
-      <div style={{ ...abs, left: 40, right: 40, top: 250, borderTop: '3px dashed #9aa3ad' }} />
-      <div style={{ ...abs, left: 40, right: 40, top: 286, fontSize: 30, fontWeight: 700, letterSpacing: '.1em', color: '#3d4856' }}>BELØB</div>
-      <div style={{ ...abs, left: 36, right: 20, top: 324, fontSize: 112, fontWeight: 900, fontStretch: '100%', letterSpacing: '-.04em', lineHeight: 1, whiteSpace: 'nowrap' }}>1.000 kr.</div>
+      <div style={{ ...abs, left: 40, right: 40, top: 272, borderTop: '3px dashed #9aa3ad' }} />
+      <div style={{ ...abs, left: 40, right: 40, top: 296, fontSize: 30, fontWeight: 700, letterSpacing: '.1em', color: '#3d4856' }}>BELØB</div>
+      <div style={{ ...abs, left: 40, right: 30, top: 334, fontSize: 100, fontWeight: 900, fontStretch: '100%', letterSpacing: '-.04em', lineHeight: 1, whiteSpace: 'nowrap' }}>1.000 kr.</div>
       <div style={{ ...abs, left: 40, right: 40, top: 482, borderTop: '3px dashed #9aa3ad' }} />
       <div style={{ ...abs, left: 40, top: 520, display: 'flex', gap: 5, height: 92, alignItems: 'stretch' }}>
         {[5, 2, 7, 3, 3, 8, 2, 5, 4, 9, 2, 6, 3, 7].map((w, i) => <i key={i} style={{ display: 'block', width: w * 1.6, background: C.ink, opacity: 0.85 }} />)}
       </div>
       {t >= stamp ? (
-        <div style={{ ...abs, left: 330, top: 572, opacity: ip(t, [stamp, stamp + 0.16], [0, 1], LIN), transform: `translate(-50%,-50%) rotate(${ip(t, [stamp, stamp + 0.26], [-20, -11])}deg) scale(${s})` }}>
-          <div style={{ border: `8px solid ${C.lose}`, color: C.lose, fontSize: 50, fontWeight: 900, letterSpacing: '.06em', padding: '6px 22px 4px', borderRadius: 12, whiteSpace: 'nowrap' }}>FOR SENT</div>
+        <div style={{ ...abs, left: 250, top: 572, opacity: ip(t, [stamp, stamp + 0.16], [0, 1], LIN), transform: `translate(-50%,-50%) rotate(${ip(t, [stamp, stamp + 0.26], [-20, -11])}deg) scale(${s})` }}>
+          <div style={{ border: `8px solid ${C.lose}`, color: C.lose, fontSize: 44, fontWeight: 900, letterSpacing: '.06em', padding: '6px 20px 4px', borderRadius: 12, whiteSpace: 'nowrap' }}>FOR SENT</div>
         </div>
       ) : null}
     </div>
@@ -432,6 +442,7 @@ export const Reel3: React.FC<Reel3Props> = ({ voice, stem = 'all' }) => {
       <Complaint t={t} frame={frame} />
       <Verdict t={t} frame={frame} />
       <OneOfSix t={t} frame={frame} />
+      <Stake t={t} until={2.6} top={1385} />
       <Tag t={t} />
       <Captions t={t} />
       <EndCard t={t} />

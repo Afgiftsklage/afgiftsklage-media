@@ -37,7 +37,7 @@ function buildLines(): Line[] {
     const ws = WORDS.filter((w) => w.line === l.n);
     // long lines are shown in two parts, split after a comma near the middle
     let cut = ws.length;
-    if (ws.length > 9) { const mid = ws.length / 2; let best = -1; ws.forEach((w, i) => { if (/,$/.test(w.w) && i < ws.length - 2 && (best < 0 || Math.abs(i + 1 - mid) < Math.abs(best - mid))) best = i + 1; }); cut = best > 0 ? best : Math.ceil(mid); }
+    if (ws.length > 9) { const mid = ws.length / 2; let best = -1; ws.forEach((w, i) => { if (/,$/.test(w.w) && i < ws.length - 2 && (best < 0 || Math.abs(i + 1 - mid) <= Math.abs(best - mid))) best = i + 1; }); cut = best > 0 ? best : Math.ceil(mid); }
     const parts = cut < ws.length ? [ws.slice(0, cut), ws.slice(cut)] : [ws];
     parts.forEach((p, k) => {
       const next = k === 0 && parts.length > 1 ? parts[1][0].t : (VLINES.find((x) => x.n === l.n + 1)?.start ?? l.end + 0.4);
