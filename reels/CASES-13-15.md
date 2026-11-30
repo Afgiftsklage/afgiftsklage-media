@@ -1,7 +1,7 @@
 # Case Reels 13, 14 and 15 (scripts + voice, not built)
 
-Written 30 Nov 2026 from ideas 1, 4 and 2 of the 30-idea list. **Not approved yet:** Mads listens and says yes
-before anything is built, rendered or scheduled. Everything in REMAKE-PLAN.md (sections 2 and 3) and
+Written 30 Nov 2026 from ideas 1, 4 and 2 of the 30-idea list. **APPROVED by Mads 30 Nov 2026 22:53 CET** ("They are all a yes"), all three, with the take as recorded.
+Build in the order below; the cut lines are suggestions for the edit. Scheduling still goes through the coordinator. Everything in REMAKE-PLAN.md (sections 2 and 3) and
 PIPELINE-3D.md applies: voice in front, text inside the Instagram safe zone, no company logos, colours or uniforms,
 no AI video, the hook shows only the stake and nobody boards before the rewind line.
 
@@ -229,7 +229,6 @@ stå." Then caption paragraphs 3 and 4 (without "Tag en …"), Guide and Kilde. 
 
 ## Open
 
-- Mads listens to the three takes and says yes (or which lines to change) before anything is built.
 - Kit: Reel 14 needs the metro set that is still missing (REMAKE-PLAN.md section 14). Reels 13 and 15 use the bus kit;
   Reel 13 needs a second, differently coloured bus and a driver's window.
 - No slots yet. The idea list suggests 13 and 14 right after Reel 8 (5 Dec), then 15 a few days later.
