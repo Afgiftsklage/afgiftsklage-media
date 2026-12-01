@@ -11,3 +11,6 @@ __pycache__/
 # they live in the project files, see each Reel's README
 **/remotion/public/sfx/
 **/remotion/public/vo/
+# the asset kit is copied into a Reel by pipeline3d/assets/install.sh; its home is pipeline3d/assets/
+reels/**/remotion/public/kit/
+reels/**/remotion/src/kit.tsx
