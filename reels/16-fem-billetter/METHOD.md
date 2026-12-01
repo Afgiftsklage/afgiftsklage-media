@@ -172,13 +172,81 @@ identical to a full render. The last fix to this Reel was made that way.
 
 **Working loop:** change code, render 4 to 8 chosen moments into ONE tiled image (`remotion/sheet.sh`), look at that
 one image, fix, repeat. Fourteen contact sheets were looked at for this Reel, the last one cut from the finished file. One small sheet instead of many big
-frames keeps the review cheap, and looking at the actual picture is what catches the real problems (see section 8).
+frames keeps the review cheap, and looking at the actual picture is what catches the real problems (see section 9).
 
 **When to use which pipeline:** this one for anything that must be made in the cloud or changed fast, and for
 stylised scenes. The Blender kit when the PC is on and the scene needs soft global light, reflections or the
 existing vehicle models.
 
-## 7. Sound
+## 7. How the animation is made
+
+There is no timeline editor and no keyframes. Every moving thing is a small formula of time, built from about ten
+helpers in `remotion/src/lib.ts`. This is the whole toolbox:
+
+| Helper | What it does | Used for |
+|---|---|---|
+| `seg(t, a, b)` | Progress 0 to 1 between two times | The base of everything |
+| `E.out` | Fast start, soft landing | Camera moves, things arriving |
+| `E.in` | Slow start, fast end | Things leaving, lifting, the rewind pull-away |
+| `E.inOut` | Soft at both ends | Walks, doors, the pull-back from the tray |
+| `E.back` | Overshoots a little, then settles | Pop-ins: chips, the ticket fan, the count pips, the green ring |
+| `E.bounce` | Lands and bounces | A ticket dropping into the tray |
+| `tw(t, t0, t1, a, b, ease)` | A value going from a to b | Any single move in one line |
+| `ring(t, t0, amp, freq, decay)` | A wobble that dies out | Impacts: camera shake on a slam, a figure flinching when its slip lands |
+| `pulse(t, t0, len)` | Up and back down once | A button press, a reach, a startle |
+| `hop(t, t0, t1, n)` | n little jumps | How the figures walk |
+| `drift(t, seed, amp)` | Slow, never-repeating sway | Hand-held life on the camera |
+| `rnd(n)` | The same "random" number every time | Variation that is identical on every render |
+
+**The rules behind the motion**
+
+1. **Times come from the voice, never from guessing.** A move starts at a named cue (`CUE.drop2`, `CUE.stamp`), and
+   the cue is a word in the voice file. Ticket 2 lands on the word "færdig". The stamp hits on "stå". When a pause
+   changes, every move follows.
+2. **Nothing moves at constant speed.** Arrivals ease out, departures ease in. Linear motion is what makes code
+   animation look like code.
+3. **Anticipation, action, reaction.** Before the reveal the tray light blinks once in the pause (anticipation). The
+   ticket drops and bounces (action). The camera gives a small shake (reaction). A slam without
+   a reaction looks weightless.
+4. **Weight comes from squash and from shake.** The figures squash a little when they land from a hop and lean into
+   the direction they walk. A slip that lands gives the camera a 2 cm shake that dies in a quarter of a second
+   (`ring(t, cue, 0.02, 11, 12)`). Small numbers: the shake should be felt, not seen.
+5. **Stagger everything that comes in a group.** Five tickets, four slips and five figures never move at the same
+   instant. Each starts 0.09 to 0.27 s after the last (`cue + i * 0.09`), and the walkers leave one after another, the
+   buyer last. One line of code, and a group stops looking like a copy-paste.
+6. **The camera is always moving, a little.** Every shot is a slow push from one framing to a slightly tighter one
+   with `E.out`, plus `drift` of about 1 cm. A locked-off 3D camera looks dead on a phone. The moves are small on
+   purpose: at 17 shots in 32 seconds the cuts give the energy, the camera only keeps the frame alive.
+7. **Two special camera moves carry the story.** The rewind: the camera is pulled up and away with `E.in` and the
+   next shot whips in and settles in 0.4 s with `E.out5`, so the jump back in time reads without a spoken "spol
+   tilbage". The moment and its echo (the empty station) are the only slow `E.inOut` camera moves in the film, so they feel different from everything around them.
+8. **Figures act with three things only:** hop (walk), lean (intent) and squash (weight), plus a `pulse` for a
+   press or a reach. No arms, no faces. If an action cannot be read with those, the shot is changed, not the figure.
+9. **Light is animated like an object.** The tray light is the main actor in the station: it blinks while printing,
+   and is the only warm thing in the empty station. Intensity is just another value with
+   a cue and an easing.
+10. **Text moves less than the picture.** Captions appear word by word in time with the voice and do not fly.
+    Chips pop once with `E.back` and then stand still. Moving text plus moving picture is unreadable at this pace.
+
+**What one move looks like in code** (the camera for the hook shot, from `story.tsx`):
+
+```ts
+// a slow push-in over the whole shot, soft landing
+c = mix(cs([0, 2.42, 0.84], [0, 0, -0.14], 30), cs([0, 2.24, 0.8], [0, 0, -0.14], 30), E.out(k));
+// plus a small shake for each of the four slips that slam down
+const sk = SLAMS.reduce((a, s) => a + ring(t, s, 0.02, 11, 12), 0);
+c.p[1] += sk; c.roll += sk * 0.8;
+```
+
+`cs(position, lookAt, lens)` is one camera state, `mix` blends two, `k` is the progress through the shot. Every one
+of the 17 shots is a line like this in `camAt(t)`, and every object's pose is written the same way in the shot
+components below it. To change a move you change a number and render one test frame.
+
+**How to build a shot, in order:** place the camera on the end framing and check a still. Add the start framing and
+the easing. Add the action on its cue. Add the reaction (shake, light, squash). Stagger anything that is plural. Look
+at three frames of the shot: first, middle, last. Only then move to the next shot.
+
+## 8. Sound
 
 `tools/make_sound.py` builds every sound from sine waves and noise (slap, boom, printer, bell, door chime, train,
 room tone, a low pad) and places them on the same cue names the picture uses. Then it applies the house mix rule in
@@ -190,7 +258,7 @@ code: beds at 7 % and hits at 15 % while the voice speaks, with 0.2 s ramps.
 - `pipeline3d/check-mix.py` passed: voice 24.8 dB above the rest in the median, 13.0 dB at the lowest point
   (required 14 and 10).
 
-## 8. Mistakes made on the way, and what they teach
+## 9. Mistakes made on the way, and what they teach
 
 | What went wrong | Why | Rule for next time |
 |---|---|---|
@@ -210,7 +278,7 @@ code: beds at 7 % and hits at 15 % while the voice speaks, with 0.2 s ramps.
 
 Most of these were found by looking at contact sheets, not by reading the code.
 
-## 9. What to reuse
+## 10. What to reuse
 
 Everything is in this folder. For the next Reel, copy the folder and change:
 
@@ -237,14 +305,14 @@ Habits worth keeping:
 - One timeline file. Never type a time in two places.
 - Review on tiled contact sheets.
 
-## 10. Open questions for Mads
+## 11. Open questions for Mads
 
-1. **The send line** (line 15): keep it, or end on "Tæl billetterne, før du går"? See section 3.
+1. **The send line** (line 15): answered by Mads on 1 Dec 2026. Keep it as the ending, with "Læs mere på afgiftsklage.dk" on the end card.
 2. **"Efter Christianshavn St."** is on a chip. It is in the decision. Fine to keep, easy to drop.
 3. **The cloud look as the new standard?** It is faster to make and change. The Blender Reels have softer light.
    Worth comparing the two on stats before deciding.
 
-## 11. What I would do next with more time
+## 12. What I would do next with more time
 
 - A bus and a train platform in `parts.tsx`, so the next Reels in other vehicles start from the same kit.
 - A second hook variant (the runner-up) as a Trial Reel, when Trial Reels become available.
