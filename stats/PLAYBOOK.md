@@ -4,7 +4,7 @@ Read `stats/README.md` first. Keep every run **light**: no screenshots, no image
 Write nothing outside `stats/` and `tools/stats_*.py` without a reason. Never change a scheduled post, create a Reel or reply to a comment in these jobs.
 Times: Copenhagen (CET, UTC+1). Reels normally post at 19:00 CET.
 
-## Job PULL (3 times a day: about 07:00, 15:00, 21:00 CET; the morning run also does Job DAILY and its final reply is Mads morning summary)
+## Job PULL (2 times a day: about 07:00 and 21:00 CET, Mads 1 Dec 2026; the morning run also does Job DAILY and its final reply is Mads morning summary)
 1. `git pull`, read `stats/reels.csv` (which Reels exist).
 2. **Windsor, Instagram**: `get_data` connector `instagram`, account `17841418825142546`, `date_from` = 14 days ago, `date_to` = today, fields
    `media_id, timestamp, media_views, media_reach, media_reel_avg_watch_time, media_reel_skip_rate, media_shares, media_saved, media_caption`.
