@@ -113,7 +113,7 @@ const Extras: React.FC<{ t: number }> = ({ t }) => {
     if (s > 0) out.push(<Chip key="src" x={76} y={1428} s={s} o={clamp(s * 2)} size={34}><span style={{ color: C.muted }}>Ankenævnet for Bus, Tog og Metro</span><span>sag 25-0459</span></Chip>);
   }
   if (id === 'send') {
-    const a = S.send.start + 1.0; const k = E.out(seg(t, a, a + 0.4));
+    const a = S.send.start + 1.9; const k = E.out(seg(t, a, a + 0.4));   // after the group has started walking, so the end card is not on top of the tickets
     out.push(
       <div key="end" style={{ ...abs, left: 76, top: 1318, opacity: k, translate: `0 ${(1 - k) * 24}px`, textShadow: SHADOW }}>
         <div style={{ fontSize: 88, fontWeight: 900, fontStretch: '108%', letterSpacing: '-.035em', lineHeight: 1 }}>afgiftsklage.dk</div>

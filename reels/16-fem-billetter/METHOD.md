@@ -12,7 +12,7 @@ Read this together with [README.md](README.md) (the checked facts, the script, t
   four fines of 750 kr. = 3.000 kr., all four upheld.
 - **Length:** 32.5 s, 17 shots, 15 spoken lines, one voice take.
 - **New in this Reel:** the whole thing is code and it renders in the cloud. Real 3D (three.js) runs inside Remotion,
-  so there is no Blender step, no plates and no tracking file. A full render takes about 7 minutes in the cloud container,
+  so there is no Blender step, no plates and no tracking file. A full render takes about 9 minutes in the cloud container,
   a test frame about 2 seconds. The sound effects are synthesised in code too, so there are no third-party sound files.
 - **Order of work:** concept, facts, script, voice, voice edit, timeline, picture, sound, render, checks, post text.
   The voice edit comes before any picture, because the edited voice is the clock everything else follows.
@@ -164,10 +164,10 @@ fast was off. Instead of waiting, the 3D scene is drawn with three.js inside Rem
 - Glow is done with soft additive sprites and the grade with gradients and grain, so no heavy post-processing.
 
 **Speeds in the cloud container (4 cores, software GL):** half-size test frame about 2 s, eight frames tiled into
-one contact sheet about 25 s, the full 975-frame render about 7 minutes.
+one contact sheet about 25 s, the full 975-frame render about 9 minutes (measured: 522 s).
 
 **Working loop:** change code, render 4 to 8 chosen moments into ONE tiled image (`remotion/sheet.sh`), look at that
-one image, fix, repeat. Eleven contact sheets were looked at for this Reel. One small sheet instead of many big
+one image, fix, repeat. Fourteen contact sheets were looked at for this Reel, the last one cut from the finished file. One small sheet instead of many big
 frames keeps the review cheap, and looking at the actual picture is what catches the real problems (see section 8).
 
 **When to use which pipeline:** this one for anything that must be made in the cloud or changed fast, and for
@@ -199,6 +199,8 @@ code: beds at 7 % and hits at 15 % while the voice speaks, with 0.2 s ramps.
 | A pole cut the ticket in half | Wider lens brought a foreground pole into frame | After any lens or camera change, look at the first, middle and last frame of the shot |
 | The ticket fan covered the last caption | It was held above the head, where the caption is | The top third belongs to the captions. Props go in the middle |
 | The green "betalt" light flooded the whole frame | Light strength set by guess | Start lights low and raise them while looking at a frame |
+| The finished file showed a caption on top of the letter's heading, and the end card on top of the tickets | Both shots had only been checked at one moment | Cut one frame per shot from the FINISHED file and look at that sheet before calling it done |
+| The first final file was 80 MB | The render is near-lossless on purpose | `tools/finish.sh` re-encodes once (about 11 MB) |
 | An invented line of text on the machine screen, and an inference worded as a fact in the log panel | Props were written while building, after the fact check of the script | Do a last fact pass on every word visible in the frame, against the PDF, before the final render |
 
 Most of these were found by looking at contact sheets, not by reading the code.

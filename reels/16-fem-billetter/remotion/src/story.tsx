@@ -53,7 +53,7 @@ export const camAt = (t: number): CamState => {
       c = mix(cs([1.0, 1.58, 0.0], [4.5, 0.76, 0.0], 32), cs([1.3, 1.54, 0.0], [4.5, 0.76, 0.0], 32), E.out(k));
       const sk = FINES.reduce((a, s) => a + ring(t, s, 0.016, 11, 12), 0); c.p[1] += sk; c.roll += sk; break;
     }
-    case 'complaint': c = mix(cs([0.1, 2.0, 0.88], [0.0, 0, -0.07], 30, 0.04), cs([0.05, 1.88, 0.82], [0.0, 0, -0.07], 30, 0), E.out(k)); break;
+    case 'complaint': c = mix(cs([0.1, 2.0, 0.77], [0.0, 0, -0.18], 30, 0.04), cs([0.05, 1.88, 0.71], [0.0, 0, -0.18], 30, 0), E.out(k)); break;
     case 'alone': c = mix(cs([0.0, 2.1, 1.7], [0, 0.7, 0.38], 38), cs([0.0, 1.3, 5.2], [0, 1.38, 0.3], 36), E.inOut(k)); break;
     case 'holder': c = mix(cs([2.1, 1.5, 1.1], [4.8, 1.25, 0.5], 36), cs([2.35, 1.48, 1.05], [4.8, 1.25, 0.5], 36), E.out(k)); break;
     case 'verdict': {
@@ -147,7 +147,7 @@ const StationShots: React.FC<{ tex: Tex; t: number; id: string }> = ({ tex, t, i
   let people: React.ReactNode = null;
   if (id === 'send') {
     const base = [[-0.2, 1.7], [-0.95, 1.2], [0.75, 1.3], [-0.75, 2.5], [0.6, 2.6]];
-    const go = CUE.sendIn + 1.7;
+    const go = CUE.sendIn + 1.0;
     people = WHO.map((w, i) => {
       const joy = hop(t, CUE.sendIn + i * 0.09, CUE.sendIn + i * 0.09 + 0.42, 1);
       const m = sendWalk(i, t, base[i], go + (4 - i) * 0.1);
@@ -157,7 +157,7 @@ const StationShots: React.FC<{ tex: Tex; t: number; id: string }> = ({ tex, t, i
     const m0 = sendWalk(0, t, base[0], go + 0.4);
     const joy0 = hop(t, CUE.sendIn, CUE.sendIn + 0.42, 1);
     const fanIn = E.back(seg(t, CUE.sendIn + 0.1, CUE.sendIn + 0.55));
-    const lift = E.inOut(seg(t, go + 0.3, go + 0.9));   // held at the chest while they stand near the camera (clear of the caption), over the head once they walk
+    const lift = E.inOut(seg(t, go + 0.7, go + 1.4));   // held at the chest while they stand near the camera (clear of the caption), over the head once they walk
     people = <>{people}{[0, 1, 2, 3, 4].map((i) => {
       const a = (i - 2) * 0.27 * fanIn;
       return <group key={i} position={[m0.x, lerp(0.62, 1.72, lift) + m0.y + joy0 * 0.26, m0.z + lerp(0.34, 0, lift)]}>

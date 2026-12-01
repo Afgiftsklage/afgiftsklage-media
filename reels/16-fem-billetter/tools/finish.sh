@@ -7,7 +7,9 @@ pic="${1:-remotion/out/Reel16.mp4}"; out="${2:-out/reel-16.mp4}"; mix="out/mix.w
 lufs=$(ffmpeg -hide_banner -nostats -i "$mix" -af ebur128=peak=true -f null - 2>&1 | grep -A8 "Summary" | grep "I:" | awk '{print $2}')
 gain=$(python3 -c "print(round(-16.0 - ($lufs), 2))")
 echo "mix is $lufs LUFS, gain $gain dB"
-ffmpeg -v error -y -i "$pic" -i "$mix" -map 0:v -map 1:a -c:v copy \
+# the render is near-lossless (about 80 MB); re-encode once to a size that uploads everywhere (CRF=23 by default)
+ffmpeg -v error -y -i "$pic" -i "$mix" -map 0:v -map 1:a -c:v libx264 -preset slow -crf "${CRF:-23}" -pix_fmt yuv420p -profile:v high \
+  -color_primaries bt709 -color_trc bt709 -colorspace bt709 \
   -af "volume=${gain}dB,alimiter=limit=0.89:attack=3:release=60:level=disabled" -c:a aac -b:a 192k -ar 48000 \
   -movflags +faststart -shortest "$out"
 ffmpeg -hide_banner -nostats -i "$out" -af ebur128=peak=true -f null - 2>&1 | grep -A12 "Summary" | grep -E "I:|Peak:"

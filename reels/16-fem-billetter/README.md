@@ -64,7 +64,7 @@ python3 tools/timeline.py                        # writes remotion/src/timeline.
 # 2. picture: look at chosen moments on one tiled sheet, then render everything
 cd remotion
 ./sheet.sh Reel16 out/sheet.jpg 0.3 5.0 9.8 12.4 17.9 24.4 29.3 31.9
-CONC=4 node render.mjs Reel16 out/Reel16.mp4     # about 10 min in the cloud container
+CONC=4 node render.mjs Reel16 out/Reel16.mp4     # about 9 min in the cloud container
 cd ..
 
 # 3. sound, mix check, final file
