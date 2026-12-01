@@ -3,7 +3,7 @@
 Five people, five tickets paid at the metro ticket machine, one ticket taken, four fines. 32.5 s, 1080 x 1920, 30 fps.
 
 - **How and why it was made:** [METHOD.md](METHOD.md). Start there before making the next Reel.
-- **Status:** made 1 Dec 2026 as a quality benchmark. Not posted. Mads reviews first.
+- **Status:** made 1 Dec 2026 as a quality benchmark. Approved by Mads 1 Dec 2026. Not posted yet (planned for Fri 11 Dec 2026 19:00; check Buffer for the real slot).
 - **Pipeline:** real 3D (three.js) inside Remotion, rendered in the cloud. No Blender, no plates, no sound files.
 
 ## Checked facts (Ankenævnet for Bus, Tog og Metro, decision 25-0459, 26 Feb 2026)
