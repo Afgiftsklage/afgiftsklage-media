@@ -107,7 +107,8 @@ drops = [CUE['drop1'], CUE['drop2'], CUE['drop3'], CUE['drop4'], CUE['drop5']]
 put(hits, printer(CUE['drop1'] - CUE['print1']), CUE['print1'], 0.5); put(hits, tick(1700), drops[0], 0.7)
 put(hits, swish(0.22, 1500, 4000), CUE['takeUp'], 0.35)
 put(hits, hiss(0.5), CUE['doorsOpen'], 0.4)
-for i, k in enumerate(np.arange(8.62, 10.4, 0.115)): put(hits, step(), k + (rng.random() - 0.5) * 0.03, 0.28 + 0.12 * rng.random())
+# footsteps while the doors are open (from the cues, so they move with the timeline; same 16 steps as before)
+for i, k in enumerate(np.arange(CUE['doorsOpen'] + 0.04, CUE['doorsClose'] - 0.07, 0.115)): put(hits, step(), k + (rng.random() - 0.5) * 0.03, 0.28 + 0.12 * rng.random())
 # the moment: the machine's own beep with the blinking light, the doors, the train leaving, and four more tickets
 for k in np.arange(CUE['blink'], CUE['drop5'] + 0.25, 1 / 3.1): put(hits, blip(660, 0.06), k, 0.2)
 for i in range(3): put(hits, blip(1900, 0.07), CUE['doorChime'] + i * 0.13, 0.3)
