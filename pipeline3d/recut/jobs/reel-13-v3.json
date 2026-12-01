@@ -1,0 +1,56 @@
+{
+ "src": "reel-13-v2.mp4",
+ "out": "reel-13-v3.mp4",
+ "end_from": 34.0,
+ "send": {
+  "wav": "send/r13.wav",
+  "words": [
+   [
+    "Send",
+    0.03
+   ],
+   [
+    "den",
+    0.32
+   ],
+   [
+    "til",
+    0.44
+   ],
+   [
+    "en,",
+    0.66
+   ],
+   [
+    "der",
+    0.9
+   ],
+   [
+    "skal",
+    0.92
+   ],
+   [
+    "besøge",
+    1.1
+   ],
+   [
+    "Aarhus.",
+    1.54
+   ]
+  ],
+  "hi": [
+   6,
+   7
+  ],
+  "dur": 1.97
+ },
+ "gain_db": 1.2,
+ "patches": [
+  {
+   "dir": "work/reel-13-v3_patch",
+   "from": 201,
+   "n": 72
+  }
+ ],
+ "work": "work"
+}

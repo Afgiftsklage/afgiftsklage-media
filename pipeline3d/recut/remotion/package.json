@@ -1,0 +1,20 @@
+{
+  "name": "reel-recut-overlays",
+  "version": "1.0.0",
+  "description": "Transparent overlays (end caption, sign patch) for recut.py, rendered as PNG frames with Remotion",
+  "license": "UNLICENSED",
+  "private": true,
+  "engines": { "node": "^20.19.0 || ^22.13.0 || >=24" },
+  "dependencies": {
+    "@remotion/bundler": "4.0.546",
+    "@remotion/fonts": "4.0.546",
+    "@remotion/renderer": "4.0.546",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "remotion": "4.0.546"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.0",
+    "typescript": "5.9.3"
+  }
+}
