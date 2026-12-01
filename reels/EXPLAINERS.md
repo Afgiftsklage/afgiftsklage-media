@@ -13,8 +13,7 @@ REMAKE-PLAN.md): `reels/11-ikke-betale/vo/vo_a|b.mp3 + .json`, `reels/12-saadan-
 The end line "Læs mere på afgiftsklage.dk" is already the last line of each take, in Mads's voice, so do NOT add
 `_shared/vo/end_*.mp3` (that is Isabella).
 
-**AI label (required):** the voice is an AI version of Mads, so the caption says "Stemme: AI-version af Mads".
-An on-screen corner tag with the same words is welcome too.
+**No AI label** (Mads, 30 Nov 2026): no "Stemme: AI-version af Mads" line in the caption and no tag on screen.
 
 ## Look (direction brief)
 
@@ -79,7 +78,7 @@ Synes du, afgiften er forkert, så klag hurtigt i stedet for at vente.
 
 Guide: afgiftsklage.dk
 Kilde: Fælles landsdækkende rejseregler, pkt. 2.7.6. Ankenævnet for Bus, Tog og Metro, sag 25-0057.
-Stemme: AI-version af Mads. #danmark #kontrolafgift
+#danmark #kontrolafgift
 
 YouTube title: Du lader kontrolafgiften ligge. Hvad sker der så?
 
@@ -94,6 +93,6 @@ Vær ærlig over for dig selv: I nævnet blev kun 5 ud af 216 afgifter annullere
 
 Guide: afgiftsklage.dk
 Kilde: Fælles landsdækkende rejseregler, pkt. 16. Ankenævnet for Bus, Tog og Metro. Movia, aktindsigt okt. 2026.
-Stemme: AI-version af Mads. #danmark #kontrolafgift
+#danmark #kontrolafgift
 
 YouTube title: Sådan klager du over en kontrolafgift (3 trin)
