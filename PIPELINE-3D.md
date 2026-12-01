@@ -43,6 +43,12 @@ script (case, rule, outcome)             reels/NN-name/publish.md + script lines
    - Then the video: `CONC=1 node render.mjs <Id>`, `./level.sh out/<id>.mp4 out/final.mp4`, `python3 chk.py out/<id>.mp4`.
 10. **Publish**: fill `publish.md` from PUBLISHING.md, push the final mp4 to the `uploads` branch, upload/schedule with Windsor.ai, schedule IG + FB in Meta Business Suite.
 
+## The cloud pipeline (no Blender)
+Reel 16 draws its 3D scene with three.js inside Remotion, so the whole Reel is one code project that renders in the
+cloud container in about 10 minutes (a test frame takes about 2 seconds). Use it when the PC is off, when a Reel has
+to change fast, or for stylised scenes. The method, the reusable parts and the commands are in
+[reels/16-fem-billetter/METHOD.md](reels/16-fem-billetter/METHOD.md) and its README.
+
 ## Where to render
 | Machine | Stills, track, Remotion | Full Blender shots |
 |---|---|---|
@@ -59,7 +65,7 @@ Measured 29 Nov 2026. The refactor into `kit.py` + `shots.py` was checked agains
 - Darker, less white looks than the first drawn Reels; vary the look between batches (Mads, 24 Nov 2026).
 - Instagram safe zones: text between y 250 and 1520; keep the right edge clear at y 1100-1700.
 - **The voice is always in front** (feedback from Mads's friends on Reel 1, 29 Nov 2026: the narrator was drowned out by the effects). Use `mix.ts`: under the voice, beds drop to 7 % and hits to 15 %; between lines the effects play at full level. `check-mix.py` must pass: at least 10 dB voice-over-background in every spoken segment and 14 dB in the median. The posted Reel 1 measured 1.9 dB median; the remix 15.7 dB.
-- Sound: CC0/Mixkit/ElevenLabs only, listed in `CREDITS.txt`. Sound files are never committed (this repo is public); keep them in the project files.
+- Sound: CC0/Mixkit/ElevenLabs only, listed in `CREDITS.txt`. Third-party sound files are never committed (this repo is public); keep them in the project files. Our own ElevenLabs voice takes may be committed, in `reels/NN-name/vo/` (see `reels/REMAKE-PLAN.md`).
 - Honest: the case, amount and outcome on screen must match the decision. If a style choice changes a fact (Reel 1 is at night, the case was at 14:15), say so to Mads.
 
 ## Lessons from Reel 1 (pitfalls)

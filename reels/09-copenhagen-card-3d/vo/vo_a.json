@@ -1,0 +1,686 @@
+{
+ "file": "vo_a.mp3",
+ "voice": "ElevenLabs Isabella (gIfqD5jrnhkFu8ENVbXC), eleven_v4, 30 Nov 2026",
+ "note": "Times in seconds from a speech-to-text pass lined up with the script (about 0.1 s). Text is the script, not what was heard.",
+ "lines": [
+  {
+   "n": 1,
+   "start": 0.0,
+   "end": 3.8,
+   "shown": "750 kr. i kontrolafgift i metroen.",
+   "spoken": "Syvhundrede og halvtreds kroner i kontrolafgift i metroen."
+  },
+  {
+   "n": 2,
+   "start": 3.92,
+   "end": 7.52,
+   "shown": "Det endte med at koste Metro Service 10.000 kr.",
+   "spoken": "Det endte med at koste Metro Service ti tusind kroner."
+  },
+  {
+   "n": 3,
+   "start": 7.74,
+   "end": 9.06,
+   "shown": "Du stiger på metroen.",
+   "spoken": "Du stiger på metroen."
+  },
+  {
+   "n": 4,
+   "start": 9.24,
+   "end": 13.7,
+   "shown": "Du har betalt for to Copenhagen Cards, men kun det ene kommer frem i appen.",
+   "spoken": "Du har betalt for to Copenhagen Cards, men kun det ene kommer frem i appen."
+  },
+  {
+   "n": 5,
+   "start": 13.8,
+   "end": 16.22,
+   "shown": "Du er på vej til kundecentret for at få hjælp.",
+   "spoken": "Du er på vej til kundecentret for at få hjælp."
+  },
+  {
+   "n": 6,
+   "start": 16.32,
+   "end": 17.8,
+   "shown": "Så kommer billetkontrollen.",
+   "spoken": "Så kommer billetkontrollen."
+  },
+  {
+   "n": 7,
+   "start": 17.94,
+   "end": 19.9,
+   "shown": "Du viser kvitteringen for begge kort.",
+   "spoken": "Du viser kvitteringen for begge kort."
+  },
+  {
+   "n": 8,
+   "start": 20.3,
+   "end": 22.12,
+   "shown": "Du får kontrolafgift alligevel.",
+   "spoken": "Du får kontrolafgift alligevel."
+  },
+  {
+   "n": 9,
+   "start": 22.6,
+   "end": 23.89,
+   "shown": "Passageren klagede.",
+   "spoken": "Passageren klagede."
+  },
+  {
+   "n": 10,
+   "start": 23.89,
+   "end": 27.5,
+   "shown": "Ankenævnet satte afgiften ned til 125 kr.",
+   "spoken": "Ankenævnet satte afgiften ned til hundrede og femogtyve kroner."
+  },
+  {
+   "n": 11,
+   "start": 27.5,
+   "end": 30.78,
+   "shown": "Og Metro Service skulle betale 10.000 kr. for sagen.",
+   "spoken": "Og Metro Service skulle betale ti tusind kroner for sagen."
+  },
+  {
+   "n": 12,
+   "start": 31.12,
+   "end": 33.82,
+   "shown": "De havde ikke undersøgt, hvorfor kortet manglede.",
+   "spoken": "De havde ikke undersøgt, hvorfor kortet manglede."
+  },
+  {
+   "n": 13,
+   "start": 33.94,
+   "end": 34.84,
+   "shown": "Men det er sjældent.",
+   "spoken": "Men det er sjældent."
+  },
+  {
+   "n": 14,
+   "start": 35.08,
+   "end": 39.5,
+   "shown": "Af 15 sager om en billet, der ikke kunne vises, satte Ankenævnet 2 ned.",
+   "spoken": "Af femten sager om en billet, der ikke kunne vises, satte Ankenævnet to ned."
+  },
+  {
+   "n": 15,
+   "start": 39.84,
+   "end": 41.12,
+   "shown": "Ingen blev annulleret.",
+   "spoken": "Ingen blev annulleret."
+  },
+  {
+   "n": 16,
+   "start": 41.38,
+   "end": 44.62,
+   "shown": "Så få hjælp, før du stiger på, og gem kvitteringen.",
+   "spoken": "Så få hjælp, før du stiger på, og gem kvitteringen."
+  }
+ ],
+ "words": [
+  {
+   "line": 1,
+   "w": "750",
+   "t": 0.0
+  },
+  {
+   "line": 1,
+   "w": "kr.",
+   "t": 0.84
+  },
+  {
+   "line": 1,
+   "w": "i",
+   "t": 1.7
+  },
+  {
+   "line": 1,
+   "w": "kontrolafgift",
+   "t": 1.98
+  },
+  {
+   "line": 1,
+   "w": "i",
+   "t": 2.7
+  },
+  {
+   "line": 1,
+   "w": "metroen.",
+   "t": 2.88
+  },
+  {
+   "line": 2,
+   "w": "Det",
+   "t": 3.92
+  },
+  {
+   "line": 2,
+   "w": "endte",
+   "t": 3.98
+  },
+  {
+   "line": 2,
+   "w": "med",
+   "t": 4.24
+  },
+  {
+   "line": 2,
+   "w": "at",
+   "t": 4.44
+  },
+  {
+   "line": 2,
+   "w": "koste",
+   "t": 4.62
+  },
+  {
+   "line": 2,
+   "w": "Metro",
+   "t": 4.96
+  },
+  {
+   "line": 2,
+   "w": "Service",
+   "t": 5.51
+  },
+  {
+   "line": 2,
+   "w": "10.000",
+   "t": 6.05
+  },
+  {
+   "line": 2,
+   "w": "kr.",
+   "t": 6.6
+  },
+  {
+   "line": 3,
+   "w": "Du",
+   "t": 7.74
+  },
+  {
+   "line": 3,
+   "w": "stiger",
+   "t": 7.78
+  },
+  {
+   "line": 3,
+   "w": "på",
+   "t": 8.06
+  },
+  {
+   "line": 3,
+   "w": "metroen.",
+   "t": 8.28
+  },
+  {
+   "line": 4,
+   "w": "Du",
+   "t": 9.24
+  },
+  {
+   "line": 4,
+   "w": "har",
+   "t": 9.34
+  },
+  {
+   "line": 4,
+   "w": "betalt",
+   "t": 9.52
+  },
+  {
+   "line": 4,
+   "w": "for",
+   "t": 9.8
+  },
+  {
+   "line": 4,
+   "w": "to",
+   "t": 10.06
+  },
+  {
+   "line": 4,
+   "w": "Copenhagen",
+   "t": 10.3
+  },
+  {
+   "line": 4,
+   "w": "Cards,",
+   "t": 10.86
+  },
+  {
+   "line": 4,
+   "w": "men",
+   "t": 11.4
+  },
+  {
+   "line": 4,
+   "w": "kun",
+   "t": 11.64
+  },
+  {
+   "line": 4,
+   "w": "det",
+   "t": 11.86
+  },
+  {
+   "line": 4,
+   "w": "ene",
+   "t": 12.18
+  },
+  {
+   "line": 4,
+   "w": "kommer",
+   "t": 12.48
+  },
+  {
+   "line": 4,
+   "w": "frem",
+   "t": 12.62
+  },
+  {
+   "line": 4,
+   "w": "i",
+   "t": 12.94
+  },
+  {
+   "line": 4,
+   "w": "appen.",
+   "t": 13.1
+  },
+  {
+   "line": 5,
+   "w": "Du",
+   "t": 13.8
+  },
+  {
+   "line": 5,
+   "w": "er",
+   "t": 13.92
+  },
+  {
+   "line": 5,
+   "w": "på",
+   "t": 13.96
+  },
+  {
+   "line": 5,
+   "w": "vej",
+   "t": 14.14
+  },
+  {
+   "line": 5,
+   "w": "til",
+   "t": 14.32
+  },
+  {
+   "line": 5,
+   "w": "kundecentret",
+   "t": 14.44
+  },
+  {
+   "line": 5,
+   "w": "for",
+   "t": 15.18
+  },
+  {
+   "line": 5,
+   "w": "at",
+   "t": 15.38
+  },
+  {
+   "line": 5,
+   "w": "få",
+   "t": 15.38
+  },
+  {
+   "line": 5,
+   "w": "hjælp.",
+   "t": 15.56
+  },
+  {
+   "line": 6,
+   "w": "Så",
+   "t": 16.32
+  },
+  {
+   "line": 6,
+   "w": "kommer",
+   "t": 16.48
+  },
+  {
+   "line": 6,
+   "w": "billetkontrollen.",
+   "t": 16.78
+  },
+  {
+   "line": 7,
+   "w": "Du",
+   "t": 17.94
+  },
+  {
+   "line": 7,
+   "w": "viser",
+   "t": 18.06
+  },
+  {
+   "line": 7,
+   "w": "kvitteringen",
+   "t": 18.38
+  },
+  {
+   "line": 7,
+   "w": "for",
+   "t": 18.98
+  },
+  {
+   "line": 7,
+   "w": "begge",
+   "t": 19.26
+  },
+  {
+   "line": 7,
+   "w": "kort.",
+   "t": 19.68
+  },
+  {
+   "line": 8,
+   "w": "Du",
+   "t": 20.3
+  },
+  {
+   "line": 8,
+   "w": "får",
+   "t": 20.44
+  },
+  {
+   "line": 8,
+   "w": "kontrolafgift",
+   "t": 20.6
+  },
+  {
+   "line": 8,
+   "w": "alligevel.",
+   "t": 21.46
+  },
+  {
+   "line": 9,
+   "w": "Passageren",
+   "t": 22.6
+  },
+  {
+   "line": 9,
+   "w": "klagede.",
+   "t": 23.12
+  },
+  {
+   "line": 10,
+   "w": "Ankenævnet",
+   "t": 23.89
+  },
+  {
+   "line": 10,
+   "w": "satte",
+   "t": 24.66
+  },
+  {
+   "line": 10,
+   "w": "afgiften",
+   "t": 24.96
+  },
+  {
+   "line": 10,
+   "w": "ned",
+   "t": 25.48
+  },
+  {
+   "line": 10,
+   "w": "til",
+   "t": 25.7
+  },
+  {
+   "line": 10,
+   "w": "125",
+   "t": 25.92
+  },
+  {
+   "line": 10,
+   "w": "kr.",
+   "t": 26.78
+  },
+  {
+   "line": 11,
+   "w": "Og",
+   "t": 27.5
+  },
+  {
+   "line": 11,
+   "w": "Metro",
+   "t": 27.86
+  },
+  {
+   "line": 11,
+   "w": "Service",
+   "t": 28.18
+  },
+  {
+   "line": 11,
+   "w": "skulle",
+   "t": 28.5
+  },
+  {
+   "line": 11,
+   "w": "betale",
+   "t": 28.72
+  },
+  {
+   "line": 11,
+   "w": "10.000",
+   "t": 29.24
+  },
+  {
+   "line": 11,
+   "w": "kr.",
+   "t": 29.94
+  },
+  {
+   "line": 11,
+   "w": "for",
+   "t": 30.32
+  },
+  {
+   "line": 11,
+   "w": "sagen.",
+   "t": 30.56
+  },
+  {
+   "line": 12,
+   "w": "De",
+   "t": 31.12
+  },
+  {
+   "line": 12,
+   "w": "havde",
+   "t": 31.24
+  },
+  {
+   "line": 12,
+   "w": "ikke",
+   "t": 31.46
+  },
+  {
+   "line": 12,
+   "w": "undersøgt,",
+   "t": 31.76
+  },
+  {
+   "line": 12,
+   "w": "hvorfor",
+   "t": 32.46
+  },
+  {
+   "line": 12,
+   "w": "kortet",
+   "t": 32.78
+  },
+  {
+   "line": 12,
+   "w": "manglede.",
+   "t": 33.14
+  },
+  {
+   "line": 13,
+   "w": "Men",
+   "t": 33.94
+  },
+  {
+   "line": 13,
+   "w": "det",
+   "t": 34.08
+  },
+  {
+   "line": 13,
+   "w": "er",
+   "t": 34.26
+  },
+  {
+   "line": 13,
+   "w": "sjældent.",
+   "t": 34.38
+  },
+  {
+   "line": 14,
+   "w": "Af",
+   "t": 35.08
+  },
+  {
+   "line": 14,
+   "w": "15",
+   "t": 35.24
+  },
+  {
+   "line": 14,
+   "w": "sager",
+   "t": 35.66
+  },
+  {
+   "line": 14,
+   "w": "om",
+   "t": 36.0
+  },
+  {
+   "line": 14,
+   "w": "en",
+   "t": 36.2
+  },
+  {
+   "line": 14,
+   "w": "billet,",
+   "t": 36.38
+  },
+  {
+   "line": 14,
+   "w": "der",
+   "t": 36.7
+  },
+  {
+   "line": 14,
+   "w": "ikke",
+   "t": 36.86
+  },
+  {
+   "line": 14,
+   "w": "kunne",
+   "t": 37.12
+  },
+  {
+   "line": 14,
+   "w": "vises,",
+   "t": 37.36
+  },
+  {
+   "line": 14,
+   "w": "satte",
+   "t": 38.06
+  },
+  {
+   "line": 14,
+   "w": "Ankenævnet",
+   "t": 38.34
+  },
+  {
+   "line": 14,
+   "w": "2",
+   "t": 38.75
+  },
+  {
+   "line": 14,
+   "w": "ned.",
+   "t": 39.16
+  },
+  {
+   "line": 15,
+   "w": "Ingen",
+   "t": 39.84
+  },
+  {
+   "line": 15,
+   "w": "blev",
+   "t": 40.2
+  },
+  {
+   "line": 15,
+   "w": "annulleret.",
+   "t": 40.36
+  },
+  {
+   "line": 16,
+   "w": "Så",
+   "t": 41.38
+  },
+  {
+   "line": 16,
+   "w": "få",
+   "t": 41.66
+  },
+  {
+   "line": 16,
+   "w": "hjælp,",
+   "t": 41.86
+  },
+  {
+   "line": 16,
+   "w": "før",
+   "t": 42.36
+  },
+  {
+   "line": 16,
+   "w": "du",
+   "t": 42.5
+  },
+  {
+   "line": 16,
+   "w": "stiger",
+   "t": 42.7
+  },
+  {
+   "line": 16,
+   "w": "på,",
+   "t": 42.94
+  },
+  {
+   "line": 16,
+   "w": "og",
+   "t": 43.62
+  },
+  {
+   "line": 16,
+   "w": "gem",
+   "t": 43.78
+  },
+  {
+   "line": 16,
+   "w": "kvitteringen.",
+   "t": 43.94
+  }
+ ]
+}

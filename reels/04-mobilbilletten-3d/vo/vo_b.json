@@ -1,0 +1,501 @@
+{
+ "file": "vo_b.mp3",
+ "voice": "ElevenLabs Isabella (gIfqD5jrnhkFu8ENVbXC), eleven_v4, 30 Nov 2026",
+ "note": "Times in seconds from a speech-to-text pass lined up with the script (about 0.1 s). Text is the script, not what was heard.",
+ "lines": [
+  {
+   "n": 1,
+   "start": 0.0,
+   "end": 3.18,
+   "shown": "Billetten kom 10 sekunder efter, at bussen kørte.",
+   "spoken": "Billetten kom ti sekunder efter, at bussen kørte."
+  },
+  {
+   "n": 2,
+   "start": 3.38,
+   "end": 4.68,
+   "shown": "Det kostede 1.000 kr.",
+   "spoken": "Det kostede tusind kroner."
+  },
+  {
+   "n": 3,
+   "start": 5.34,
+   "end": 7.94,
+   "shown": "Bussen kommer, og du køber billet i appen.",
+   "spoken": "Bussen kommer, og du køber billet i appen."
+  },
+  {
+   "n": 4,
+   "start": 8.16,
+   "end": 10.32,
+   "shown": "Betalingen kører stadig, da du stiger på.",
+   "spoken": "Betalingen kører stadig, da du stiger på."
+  },
+  {
+   "n": 5,
+   "start": 10.66,
+   "end": 13.64,
+   "shown": "10 sekunder efter, at bussen er kørt, lander billetten.",
+   "spoken": "Ti sekunder efter, at bussen er kørt, lander billetten."
+  },
+  {
+   "n": 6,
+   "start": 14.16,
+   "end": 15.98,
+   "shown": "Kontrolløren er allerede i bussen.",
+   "spoken": "Kontrolløren er allerede i bussen."
+  },
+  {
+   "n": 7,
+   "start": 16.32,
+   "end": 17.96,
+   "shown": "Du kan vise en gyldig billet.",
+   "spoken": "Du kan vise en gyldig billet."
+  },
+  {
+   "n": 8,
+   "start": 18.22,
+   "end": 19.12,
+   "shown": "Det hjælper ikke.",
+   "spoken": "Det hjælper ikke."
+  },
+  {
+   "n": 9,
+   "start": 19.4,
+   "end": 22.46,
+   "shown": "En mobilbillet skal være modtaget, før du stiger på.",
+   "spoken": "En mobilbillet skal være modtaget, før du stiger på."
+  },
+  {
+   "n": 10,
+   "start": 22.8,
+   "end": 25.67,
+   "shown": "Ingen af 29 sager om det blev vundet hos Ankenævnet.",
+   "spoken": "Ingen af niogtyve sager om det blev vundet hos Ankenævnet."
+  },
+  {
+   "n": 11,
+   "start": 25.67,
+   "end": 30.06,
+   "shown": "Så køb billetten, mens du venter, og stig først på, når appen viser den.",
+   "spoken": "Så køb billetten, mens du venter, og stig først på, når appen viser den."
+  }
+ ],
+ "words": [
+  {
+   "line": 1,
+   "w": "Billetten",
+   "t": 0.0
+  },
+  {
+   "line": 1,
+   "w": "kom",
+   "t": 0.48
+  },
+  {
+   "line": 1,
+   "w": "10",
+   "t": 0.76
+  },
+  {
+   "line": 1,
+   "w": "sekunder",
+   "t": 1.14
+  },
+  {
+   "line": 1,
+   "w": "efter,",
+   "t": 1.58
+  },
+  {
+   "line": 1,
+   "w": "at",
+   "t": 2.22
+  },
+  {
+   "line": 1,
+   "w": "bussen",
+   "t": 2.22
+  },
+  {
+   "line": 1,
+   "w": "kørte.",
+   "t": 2.5
+  },
+  {
+   "line": 2,
+   "w": "Det",
+   "t": 3.38
+  },
+  {
+   "line": 2,
+   "w": "kostede",
+   "t": 3.46
+  },
+  {
+   "line": 2,
+   "w": "1.000",
+   "t": 3.9
+  },
+  {
+   "line": 2,
+   "w": "kr.",
+   "t": 4.34
+  },
+  {
+   "line": 3,
+   "w": "Bussen",
+   "t": 5.34
+  },
+  {
+   "line": 3,
+   "w": "kommer,",
+   "t": 5.66
+  },
+  {
+   "line": 3,
+   "w": "og",
+   "t": 6.3
+  },
+  {
+   "line": 3,
+   "w": "du",
+   "t": 6.38
+  },
+  {
+   "line": 3,
+   "w": "køber",
+   "t": 6.48
+  },
+  {
+   "line": 3,
+   "w": "billet",
+   "t": 6.78
+  },
+  {
+   "line": 3,
+   "w": "i",
+   "t": 7.14
+  },
+  {
+   "line": 3,
+   "w": "appen.",
+   "t": 7.36
+  },
+  {
+   "line": 4,
+   "w": "Betalingen",
+   "t": 8.16
+  },
+  {
+   "line": 4,
+   "w": "kører",
+   "t": 8.76
+  },
+  {
+   "line": 4,
+   "w": "stadig,",
+   "t": 9.02
+  },
+  {
+   "line": 4,
+   "w": "da",
+   "t": 9.48
+  },
+  {
+   "line": 4,
+   "w": "du",
+   "t": 9.6
+  },
+  {
+   "line": 4,
+   "w": "stiger",
+   "t": 9.78
+  },
+  {
+   "line": 4,
+   "w": "på.",
+   "t": 9.96
+  },
+  {
+   "line": 5,
+   "w": "10",
+   "t": 10.66
+  },
+  {
+   "line": 5,
+   "w": "sekunder",
+   "t": 10.9
+  },
+  {
+   "line": 5,
+   "w": "efter,",
+   "t": 11.36
+  },
+  {
+   "line": 5,
+   "w": "at",
+   "t": 11.78
+  },
+  {
+   "line": 5,
+   "w": "bussen",
+   "t": 12.0
+  },
+  {
+   "line": 5,
+   "w": "er",
+   "t": 12.24
+  },
+  {
+   "line": 5,
+   "w": "kørt,",
+   "t": 12.48
+  },
+  {
+   "line": 5,
+   "w": "lander",
+   "t": 12.92
+  },
+  {
+   "line": 5,
+   "w": "billetten.",
+   "t": 13.2
+  },
+  {
+   "line": 6,
+   "w": "Kontrolløren",
+   "t": 14.16
+  },
+  {
+   "line": 6,
+   "w": "er",
+   "t": 14.7
+  },
+  {
+   "line": 6,
+   "w": "allerede",
+   "t": 15.0
+  },
+  {
+   "line": 6,
+   "w": "i",
+   "t": 15.5
+  },
+  {
+   "line": 6,
+   "w": "bussen.",
+   "t": 15.64
+  },
+  {
+   "line": 7,
+   "w": "Du",
+   "t": 16.32
+  },
+  {
+   "line": 7,
+   "w": "kan",
+   "t": 16.44
+  },
+  {
+   "line": 7,
+   "w": "vise",
+   "t": 16.6
+  },
+  {
+   "line": 7,
+   "w": "en",
+   "t": 16.92
+  },
+  {
+   "line": 7,
+   "w": "gyldig",
+   "t": 17.14
+  },
+  {
+   "line": 7,
+   "w": "billet.",
+   "t": 17.5
+  },
+  {
+   "line": 8,
+   "w": "Det",
+   "t": 18.22
+  },
+  {
+   "line": 8,
+   "w": "hjælper",
+   "t": 18.38
+  },
+  {
+   "line": 8,
+   "w": "ikke.",
+   "t": 18.74
+  },
+  {
+   "line": 9,
+   "w": "En",
+   "t": 19.4
+  },
+  {
+   "line": 9,
+   "w": "mobilbillet",
+   "t": 19.58
+  },
+  {
+   "line": 9,
+   "w": "skal",
+   "t": 20.26
+  },
+  {
+   "line": 9,
+   "w": "være",
+   "t": 20.58
+  },
+  {
+   "line": 9,
+   "w": "modtaget,",
+   "t": 20.82
+  },
+  {
+   "line": 9,
+   "w": "før",
+   "t": 21.42
+  },
+  {
+   "line": 9,
+   "w": "du",
+   "t": 21.64
+  },
+  {
+   "line": 9,
+   "w": "stiger",
+   "t": 21.82
+  },
+  {
+   "line": 9,
+   "w": "på.",
+   "t": 22.04
+  },
+  {
+   "line": 10,
+   "w": "Ingen",
+   "t": 22.8
+  },
+  {
+   "line": 10,
+   "w": "af",
+   "t": 23.06
+  },
+  {
+   "line": 10,
+   "w": "29",
+   "t": 23.24
+  },
+  {
+   "line": 10,
+   "w": "sager",
+   "t": 23.9
+  },
+  {
+   "line": 10,
+   "w": "om",
+   "t": 24.24
+  },
+  {
+   "line": 10,
+   "w": "det",
+   "t": 24.46
+  },
+  {
+   "line": 10,
+   "w": "blev",
+   "t": 24.64
+  },
+  {
+   "line": 10,
+   "w": "vundet",
+   "t": 24.84
+  },
+  {
+   "line": 10,
+   "w": "hos",
+   "t": 25.14
+  },
+  {
+   "line": 10,
+   "w": "Ankenævnet.",
+   "t": 25.38
+  },
+  {
+   "line": 11,
+   "w": "Så",
+   "t": 25.67
+  },
+  {
+   "line": 11,
+   "w": "køb",
+   "t": 26.46
+  },
+  {
+   "line": 11,
+   "w": "billetten,",
+   "t": 26.86
+  },
+  {
+   "line": 11,
+   "w": "mens",
+   "t": 27.3
+  },
+  {
+   "line": 11,
+   "w": "du",
+   "t": 27.42
+  },
+  {
+   "line": 11,
+   "w": "venter,",
+   "t": 27.6
+  },
+  {
+   "line": 11,
+   "w": "og",
+   "t": 28.26
+  },
+  {
+   "line": 11,
+   "w": "stig",
+   "t": 28.28
+  },
+  {
+   "line": 11,
+   "w": "først",
+   "t": 28.48
+  },
+  {
+   "line": 11,
+   "w": "på,",
+   "t": 28.88
+  },
+  {
+   "line": 11,
+   "w": "når",
+   "t": 29.12
+  },
+  {
+   "line": 11,
+   "w": "appen",
+   "t": 29.32
+  },
+  {
+   "line": 11,
+   "w": "viser",
+   "t": 29.6
+  },
+  {
+   "line": 11,
+   "w": "den.",
+   "t": 29.96
+  }
+ ]
+}

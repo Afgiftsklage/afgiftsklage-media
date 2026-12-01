@@ -1,0 +1,55 @@
+{
+ "voice": "ElevenLabs Isabella (gIfqD5jrnhkFu8ENVbXC), eleven_v4, 30 Nov 2026, same level as vo_a/vo_b (mean about -30 dB)",
+ "why": "Mads, 30 Nov 2026: after the hook the story goes back to the start, and the figure boards only now.",
+ "note": "Cut vo at cut_at, play one board file, leave about 0.35 s before line 3. board_fejl_* is the longer variant: with it, \"Du prøver igen\" has the error to point back to. Times in seconds; speech_start/end are where the voice is inside the file.",
+ "files": [
+  {
+   "file": "board_a.mp3",
+   "text": "Du stiger på bussen.",
+   "speech_start": 0.09,
+   "speech_end": 1.1,
+   "file_length": 1.567
+  },
+  {
+   "file": "board_b.mp3",
+   "text": "Du stiger på bussen.",
+   "speech_start": 0.08,
+   "speech_end": 1.06,
+   "file_length": 1.306
+  },
+  {
+   "file": "board_fejl_a.mp3",
+   "text": "Du stiger på bussen, og kortlæseren siger fejl.",
+   "speech_start": 0.08,
+   "speech_end": 3.16,
+   "file_length": 3.474
+  },
+  {
+   "file": "board_fejl_b.mp3",
+   "text": "Du stiger på bussen, og kortlæseren siger fejl.",
+   "speech_start": 0.08,
+   "speech_end": 3.23,
+   "file_length": 3.553
+  }
+ ],
+ "splice": {
+  "vo_a.mp3": {
+   "after_line": 2,
+   "cut_between": [
+    5.08,
+    5.5
+   ],
+   "cut_at": 5.29,
+   "then_continue_with_line": 3
+  },
+  "vo_b.mp3": {
+   "after_line": 2,
+   "cut_between": [
+    5.08,
+    5.52
+   ],
+   "cut_at": 5.3,
+   "then_continue_with_line": 3
+  }
+ }
+}

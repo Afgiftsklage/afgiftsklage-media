@@ -1,0 +1,680 @@
+{
+ "file": "vo.mp3",
+ "voice": "ElevenLabs Isabella gIfqD5jrnhkFu8ENVbXC, eleven_v4, one take, 1 Dec 2026",
+ "tempo": 1.08,
+ "duration": 32.515,
+ "note": "Times are in the edited audio (pauses set by tools/edit_vo.py). Word times come from faster-whisper on the raw take, mapped through the edit.",
+ "lines": [
+  {
+   "n": 1,
+   "start": 0.023,
+   "end": 2.038,
+   "shown": "3.000 kr. i kontrolafgift.",
+   "spoken": "Tre tusind kroner i kontrolafgift."
+  },
+  {
+   "n": 2,
+   "start": 2.227,
+   "end": 3.959,
+   "shown": "Og alle 5 billetter var betalt.",
+   "spoken": "Og alle fem billetter var betalt."
+  },
+  {
+   "n": 3,
+   "start": 4.328,
+   "end": 5.901,
+   "shown": "I er 5, der skal med metroen.",
+   "spoken": "I er fem, der skal med metroen."
+  },
+  {
+   "n": 4,
+   "start": 6.09,
+   "end": 7.71,
+   "shown": "Du køber billetterne i automaten.",
+   "spoken": "Du køber billetterne i automaten."
+  },
+  {
+   "n": 5,
+   "start": 7.98,
+   "end": 9.549,
+   "shown": "Du tager billetten, og I stiger på.",
+   "spoken": "Du tager billetten, og I stiger på."
+  },
+  {
+   "n": 6,
+   "start": 10.019,
+   "end": 11.745,
+   "shown": "Men automaten er ikke færdig.",
+   "spoken": "Men automaten er ikke færdig."
+  },
+  {
+   "n": 7,
+   "start": 11.964,
+   "end": 13.485,
+   "shown": "Den printer 4 billetter mere.",
+   "spoken": "Den printer fire billetter mere."
+  },
+  {
+   "n": 8,
+   "start": 14.255,
+   "end": 15.207,
+   "shown": "Så kommer kontrollen.",
+   "spoken": "Så kommer kontrollen."
+  },
+  {
+   "n": 9,
+   "start": 15.426,
+   "end": 16.518,
+   "shown": "Billetten gælder for én.",
+   "spoken": "Billetten gælder for én."
+  },
+  {
+   "n": 10,
+   "start": 16.737,
+   "end": 18.36,
+   "shown": "Det giver 4 kontrolafgifter.",
+   "spoken": "Det giver fire kontrolafgifter."
+  },
+  {
+   "n": 11,
+   "start": 18.83,
+   "end": 20.904,
+   "shown": "Du klager og viser, at du har betalt.",
+   "spoken": "Du klager og viser, at du har betalt."
+  },
+  {
+   "n": 12,
+   "start": 21.123,
+   "end": 24.32,
+   "shown": "Men en billet fra automaten gælder kun for den, der har den i hånden.",
+   "spoken": "Men en billet fra automaten gælder kun for den, der har den i hånden."
+  },
+  {
+   "n": 13,
+   "start": 24.639,
+   "end": 26.841,
+   "shown": "Ankenævnet lod alle 4 afgifter stå.",
+   "spoken": "Ankenævnet lod alle fire afgifter stå."
+  },
+  {
+   "n": 14,
+   "start": 27.31,
+   "end": 28.646,
+   "shown": "Tæl billetterne, før du går.",
+   "spoken": "Tæl billetterne, før du går."
+  },
+  {
+   "n": 15,
+   "start": 29.015,
+   "end": 31.969,
+   "shown": "Send den til den, der altid køber billetter til hele flokken.",
+   "spoken": "Send den til den, der altid køber billetter til hele flokken."
+  }
+ ],
+ "words": [
+  {
+   "line": 1,
+   "w": "3.000",
+   "s": 0.0,
+   "e": 0.722
+  },
+  {
+   "line": 1,
+   "w": "kr.",
+   "s": 0.722,
+   "e": 1.056
+  },
+  {
+   "line": 1,
+   "w": "i",
+   "s": 1.056,
+   "e": 1.333
+  },
+  {
+   "line": 1,
+   "w": "kontrolafgift.",
+   "s": 1.333,
+   "e": 2.084
+  },
+  {
+   "line": 2,
+   "w": "Og",
+   "s": 2.31,
+   "e": 2.495
+  },
+  {
+   "line": 2,
+   "w": "alle",
+   "s": 2.495,
+   "e": 2.791
+  },
+  {
+   "line": 2,
+   "w": "5",
+   "s": 2.791,
+   "e": 3.032
+  },
+  {
+   "line": 2,
+   "w": "billetter",
+   "s": 3.032,
+   "e": 3.347
+  },
+  {
+   "line": 2,
+   "w": "var",
+   "s": 3.347,
+   "e": 3.551
+  },
+  {
+   "line": 2,
+   "w": "betalt.",
+   "s": 3.551,
+   "e": 4.005
+  },
+  {
+   "line": 3,
+   "w": "I",
+   "s": 4.468,
+   "e": 4.487
+  },
+  {
+   "line": 3,
+   "w": "er",
+   "s": 4.487,
+   "e": 4.727
+  },
+  {
+   "line": 3,
+   "w": "5,",
+   "s": 4.727,
+   "e": 4.987
+  },
+  {
+   "line": 3,
+   "w": "der",
+   "s": 5.116,
+   "e": 5.116
+  },
+  {
+   "line": 3,
+   "w": "skal",
+   "s": 5.116,
+   "e": 5.301
+  },
+  {
+   "line": 3,
+   "w": "med",
+   "s": 5.301,
+   "e": 5.468
+  },
+  {
+   "line": 3,
+   "w": "metroen.",
+   "s": 5.468,
+   "e": 5.947
+  },
+  {
+   "line": 4,
+   "w": "Du",
+   "s": 6.137,
+   "e": 6.211
+  },
+  {
+   "line": 4,
+   "w": "køber",
+   "s": 6.211,
+   "e": 6.489
+  },
+  {
+   "line": 4,
+   "w": "billetterne",
+   "s": 6.489,
+   "e": 7.045
+  },
+  {
+   "line": 4,
+   "w": "i",
+   "s": 7.045,
+   "e": 7.267
+  },
+  {
+   "line": 4,
+   "w": "automaten.",
+   "s": 7.267,
+   "e": 7.757
+  },
+  {
+   "line": 5,
+   "w": "Du",
+   "s": 7.973,
+   "e": 8.121
+  },
+  {
+   "line": 5,
+   "w": "tager",
+   "s": 8.121,
+   "e": 8.325
+  },
+  {
+   "line": 5,
+   "w": "billetten,",
+   "s": 8.325,
+   "e": 8.77
+  },
+  {
+   "line": 5,
+   "w": "og",
+   "s": 8.955,
+   "e": 9.01
+  },
+  {
+   "line": 5,
+   "w": "I",
+   "s": 9.01,
+   "e": 9.177
+  },
+  {
+   "line": 5,
+   "w": "stiger",
+   "s": 9.177,
+   "e": 9.399
+  },
+  {
+   "line": 5,
+   "w": "på.",
+   "s": 9.399,
+   "e": 9.596
+  },
+  {
+   "line": 6,
+   "w": "Men",
+   "s": 10.132,
+   "e": 10.391
+  },
+  {
+   "line": 6,
+   "w": "automaten",
+   "s": 10.391,
+   "e": 10.946
+  },
+  {
+   "line": 6,
+   "w": "er",
+   "s": 10.946,
+   "e": 11.113
+  },
+  {
+   "line": 6,
+   "w": "ikke",
+   "s": 11.113,
+   "e": 11.409
+  },
+  {
+   "line": 6,
+   "w": "færdig.",
+   "s": 11.409,
+   "e": 11.791
+  },
+  {
+   "line": 7,
+   "w": "Den",
+   "s": 11.962,
+   "e": 12.129
+  },
+  {
+   "line": 7,
+   "w": "printer",
+   "s": 12.129,
+   "e": 12.407
+  },
+  {
+   "line": 7,
+   "w": "4",
+   "s": 12.407,
+   "e": 12.796
+  },
+  {
+   "line": 7,
+   "w": "billetter",
+   "s": 12.796,
+   "e": 13.184
+  },
+  {
+   "line": 7,
+   "w": "mere.",
+   "s": 13.184,
+   "e": 13.532
+  },
+  {
+   "line": 8,
+   "w": "Så",
+   "s": 14.304,
+   "e": 14.452
+  },
+  {
+   "line": 8,
+   "w": "kommer",
+   "s": 14.452,
+   "e": 14.73
+  },
+  {
+   "line": 8,
+   "w": "kontrollen.",
+   "s": 14.73,
+   "e": 15.253
+  },
+  {
+   "line": 9,
+   "w": "Billetten",
+   "s": 15.441,
+   "e": 15.774
+  },
+  {
+   "line": 9,
+   "w": "gælder",
+   "s": 15.774,
+   "e": 16.071
+  },
+  {
+   "line": 9,
+   "w": "for",
+   "s": 16.071,
+   "e": 16.33
+  },
+  {
+   "line": 9,
+   "w": "én.",
+   "s": 16.33,
+   "e": 16.564
+  },
+  {
+   "line": 10,
+   "w": "Det",
+   "s": 16.718,
+   "e": 16.866
+  },
+  {
+   "line": 10,
+   "w": "giver",
+   "s": 16.866,
+   "e": 17.181
+  },
+  {
+   "line": 10,
+   "w": "4",
+   "s": 17.181,
+   "e": 17.551
+  },
+  {
+   "line": 10,
+   "w": "kontrolafgifter.",
+   "s": 17.551,
+   "e": 18.384
+  },
+  {
+   "line": 11,
+   "w": "Du",
+   "s": 18.807,
+   "e": 19.028
+  },
+  {
+   "line": 11,
+   "w": "klager",
+   "s": 19.028,
+   "e": 19.38
+  },
+  {
+   "line": 11,
+   "w": "og",
+   "s": 19.38,
+   "e": 19.676
+  },
+  {
+   "line": 11,
+   "w": "viser,",
+   "s": 19.676,
+   "e": 19.991
+  },
+  {
+   "line": 11,
+   "w": "at",
+   "s": 20.046,
+   "e": 20.102
+  },
+  {
+   "line": 11,
+   "w": "du",
+   "s": 20.102,
+   "e": 20.269
+  },
+  {
+   "line": 11,
+   "w": "har",
+   "s": 20.269,
+   "e": 20.509
+  },
+  {
+   "line": 11,
+   "w": "betalt.",
+   "s": 20.509,
+   "e": 20.95
+  },
+  {
+   "line": 12,
+   "w": "Men",
+   "s": 21.196,
+   "e": 21.381
+  },
+  {
+   "line": 12,
+   "w": "en",
+   "s": 21.381,
+   "e": 21.64
+  },
+  {
+   "line": 12,
+   "w": "billet",
+   "s": 21.64,
+   "e": 21.862
+  },
+  {
+   "line": 12,
+   "w": "fra",
+   "s": 21.862,
+   "e": 22.084
+  },
+  {
+   "line": 12,
+   "w": "automaten",
+   "s": 22.084,
+   "e": 22.603
+  },
+  {
+   "line": 12,
+   "w": "gælder",
+   "s": 22.603,
+   "e": 22.936
+  },
+  {
+   "line": 12,
+   "w": "kun",
+   "s": 22.936,
+   "e": 23.177
+  },
+  {
+   "line": 12,
+   "w": "for",
+   "s": 23.177,
+   "e": 23.399
+  },
+  {
+   "line": 12,
+   "w": "den,",
+   "s": 23.399,
+   "e": 23.547
+  },
+  {
+   "line": 12,
+   "w": "der",
+   "s": 23.696,
+   "e": 23.696
+  },
+  {
+   "line": 12,
+   "w": "har",
+   "s": 23.696,
+   "e": 23.844
+  },
+  {
+   "line": 12,
+   "w": "den",
+   "s": 23.844,
+   "e": 23.973
+  },
+  {
+   "line": 12,
+   "w": "i",
+   "s": 23.973,
+   "e": 24.14
+  },
+  {
+   "line": 12,
+   "w": "hånden.",
+   "s": 24.14,
+   "e": 24.366
+  },
+  {
+   "line": 13,
+   "w": "Ankenævnet",
+   "s": 24.616,
+   "e": 25.292
+  },
+  {
+   "line": 13,
+   "w": "lod",
+   "s": 25.292,
+   "e": 25.625
+  },
+  {
+   "line": 13,
+   "w": "alle",
+   "s": 25.625,
+   "e": 25.903
+  },
+  {
+   "line": 13,
+   "w": "4",
+   "s": 25.903,
+   "e": 26.181
+  },
+  {
+   "line": 13,
+   "w": "afgifter",
+   "s": 26.181,
+   "e": 26.662
+  },
+  {
+   "line": 13,
+   "w": "stå.",
+   "s": 26.662,
+   "e": 26.887
+  },
+  {
+   "line": 14,
+   "w": "Tæl",
+   "s": 27.44,
+   "e": 27.607
+  },
+  {
+   "line": 14,
+   "w": "billetterne,",
+   "s": 27.607,
+   "e": 28.199
+  },
+  {
+   "line": 14,
+   "w": "før",
+   "s": 28.199,
+   "e": 28.347
+  },
+  {
+   "line": 14,
+   "w": "du",
+   "s": 28.347,
+   "e": 28.496
+  },
+  {
+   "line": 14,
+   "w": "går.",
+   "s": 28.496,
+   "e": 28.692
+  },
+  {
+   "line": 15,
+   "w": "Send",
+   "s": 29.129,
+   "e": 29.277
+  },
+  {
+   "line": 15,
+   "w": "den",
+   "s": 29.277,
+   "e": 29.462
+  },
+  {
+   "line": 15,
+   "w": "til",
+   "s": 29.462,
+   "e": 29.684
+  },
+  {
+   "line": 15,
+   "w": "den,",
+   "s": 29.684,
+   "e": 29.814
+  },
+  {
+   "line": 15,
+   "w": "der",
+   "s": 29.851,
+   "e": 30.055
+  },
+  {
+   "line": 15,
+   "w": "altid",
+   "s": 30.055,
+   "e": 30.462
+  },
+  {
+   "line": 15,
+   "w": "køber",
+   "s": 30.462,
+   "e": 30.74
+  },
+  {
+   "line": 15,
+   "w": "billetter",
+   "s": 30.74,
+   "e": 31.11
+  },
+  {
+   "line": 15,
+   "w": "til",
+   "s": 31.11,
+   "e": 31.37
+  },
+  {
+   "line": 15,
+   "w": "hele",
+   "s": 31.37,
+   "e": 31.684
+  },
+  {
+   "line": 15,
+   "w": "flokken.",
+   "s": 31.684,
+   "e": 32.015
+  }
+ ]
+}
