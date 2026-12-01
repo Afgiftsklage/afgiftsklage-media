@@ -9,3 +9,13 @@ captured_at_utc,platform,item_id,reel,kind,posted_at_utc,age_h,views,reach,avg_w
 2026-11-30T21:35Z,ig,18130607848864568,post-text,post,2026-11-23T18:00:11Z,171.6,51,24,,,,,0,0,windsor,non-Reel post (baseline): 2.4.3 slide
 2026-11-30T21:35Z,ig,18118527818519442,post-text,post,2026-11-26T18:00:08Z,99.6,53,19,,,,,0,0,windsor,non-Reel post (baseline): DSB aktindsigt
 2026-11-30T21:35Z,ig,18226431163342603,post-text,post,2026-11-30T18:00:09Z,3.6,20,9,,,,,0,0,windsor,non-Reel post (baseline): Metro aktindsigt
+2026-12-01T05:50Z,ig,18030045680920793,01-kender-du-det-3d,reel,2026-11-29T18:00:51Z,35.8,7705,6105,21.88,0.337,,,43,18,windsor,
+2026-12-01T05:50Z,ig,18129999787929290,03-kortlaeseren-3d,reel,2026-11-30T18:05:37Z,11.8,3506,2882,19.47,0.356,,,7,10,windsor,
+2026-12-01T05:50Z,ig,17982481245133779,02-telefonen-doede-drawn,reel,2026-11-25T18:00:40Z,131.8,359,271,14.57,0.507,,,0,0,windsor,
+2026-12-01T05:50Z,ig,18197514982397796,post-text,post,2026-11-22T18:00:08Z,203.8,51,22,,,,,0,0,windsor,non-Reel post (baseline): historien bag siden
+2026-12-01T05:50Z,ig,18130607848864568,post-text,post,2026-11-23T18:00:11Z,179.8,58,28,,,,,0,0,windsor,non-Reel post (baseline): 2.4.3 slide
+2026-12-01T05:50Z,ig,18118527818519442,post-text,post,2026-11-26T18:00:08Z,107.8,61,23,,,,,0,0,windsor,non-Reel post (baseline): DSB aktindsigt
+2026-12-01T05:50Z,ig,18226431163342603,post-text,post,2026-11-30T18:00:09Z,11.8,38,17,,,,,0,0,windsor,non-Reel post (baseline): Metro aktindsigt
+2026-12-01T05:50Z,ig,account-2026-11-29,,account,,,4489,3471,,,,,,,windsor,"IG account day total 29 Nov: views from non-followers 4447 (99.1%), reach non-followers 3471"
+2026-12-01T05:50Z,ig,account-2026-11-30,,account,,,7077,5285,,,,,,,windsor,"IG account day total 30 Nov: views from non-followers 6964 (98.4%), reach non-followers 5267; followers_count 35 on 1 Dec (31 on 30 Nov)"
+2026-12-01T05:50Z,fb,6b0d41b6437d7cc6de004f6d,02-telefonen-doede-drawn,reel,2026-11-25T18:00:40Z,131.8,84,80,,,1,0,0,,buffer,views = Buffer impressions; Buffer metrics last refreshed 30 Nov 09:28 UTC
