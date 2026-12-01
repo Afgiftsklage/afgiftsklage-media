@@ -109,7 +109,11 @@ export const makeTextures = () => {
   const stampTex = (label: string, col: string) => make(760, 250, (c) => {
     c.clearRect(0, 0, 760, 250);
     c.strokeStyle = col; c.lineWidth = 18; rr(c, 14, 14, 732, 222, 30); c.stroke();
-    text(c, label, 380, 176, 132, 900, col, 'center', 6);
+    /* fit the word inside the frame, whatever its length (FASTHOLDT at full size was cut to ASTHOLD) */
+    let size = 132; (c as any).letterSpacing = '6px';
+    for (; size > 60; size -= 2) { c.font = `900 ${size}px ${F}`; if (c.measureText(label).width <= 650) break; }
+    (c as any).letterSpacing = '0px';
+    text(c, label, 380, 125 + size * 0.36, size, 900, col, 'center', 6);
     c.globalCompositeOperation = 'destination-out';   // worn ink: a few scratches
     for (let i = 0; i < 46; i++) { const x = (Math.sin(i * 91.7) * 0.5 + 0.5) * 760, y = (Math.sin(i * 37.3) * 0.5 + 0.5) * 250; c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(x, y, 30 + (i % 5) * 16, 3); }
   }, { alpha: true });

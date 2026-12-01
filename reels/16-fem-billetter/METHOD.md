@@ -166,6 +166,10 @@ fast was off. Instead of waiting, the 3D scene is drawn with three.js inside Rem
 **Speeds in the cloud container (4 cores, software GL):** half-size test frame about 2 s, eight frames tiled into
 one contact sheet about 25 s, the full 975-frame render about 9 minutes (measured: 522 s).
 
+**Re-rendering one shot:** `FRAMES=737-815 node render.mjs Reel16 out/seg.mp4` renders only those frames (30 s for
+a shot). Because every frame is a pure function of time, the piece can be spliced into the master with ffmpeg and is
+identical to a full render. The last fix to this Reel was made that way.
+
 **Working loop:** change code, render 4 to 8 chosen moments into ONE tiled image (`remotion/sheet.sh`), look at that
 one image, fix, repeat. Fourteen contact sheets were looked at for this Reel, the last one cut from the finished file. One small sheet instead of many big
 frames keeps the review cheap, and looking at the actual picture is what catches the real problems (see section 8).
@@ -200,6 +204,7 @@ code: beds at 7 % and hits at 15 % while the voice speaks, with 0.2 s ramps.
 | The ticket fan covered the last caption | It was held above the head, where the caption is | The top third belongs to the captions. Props go in the middle |
 | The green "betalt" light flooded the whole frame | Light strength set by guess | Start lights low and raise them while looking at a frame |
 | The finished file showed a caption on top of the letter's heading, and the end card on top of the tickets | Both shots had only been checked at one moment | Cut one frame per shot from the FINISHED file and look at that sheet before calling it done |
+| The stamp read "ASTHOLD": the word was wider than its texture | The stamp was sized for "BETALT" (6 letters), then reused for "FASTHOLDT" (9) | Text drawn in code must measure itself and shrink to fit. `stampTex` now does. Found only on the finished-file sheet, zoomed in |
 | The first final file was 80 MB | The render is near-lossless on purpose | `tools/finish.sh` re-encodes once (about 11 MB) |
 | An invented line of text on the machine screen, and an inference worded as a fact in the log panel | Props were written while building, after the fact check of the script | Do a last fact pass on every word visible in the frame, against the PDF, before the final render |
 
