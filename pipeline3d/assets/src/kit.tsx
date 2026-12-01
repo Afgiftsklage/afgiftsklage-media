@@ -23,16 +23,17 @@ export type Kit = {
 /* ------------------------------------------------------------------ loading */
 const loaded = new Map<string, THREE.Group>();
 const pending = new Map<string, Promise<THREE.Group>>();
-const NO_SHADOW = new Set(['glass', 'shadow', 'sign', 'screen']);
+const isShadow = (n: string) => n.startsWith('shadow');
+const isFlat = (n: string) => isShadow(n) || n === 'glass' || n === 'sign' || n === 'screen';
 
 const prepare = (scene: THREE.Group) => {
   scene.traverse((o) => {
     const m = o as THREE.Mesh;
     if (!m.isMesh) return;
     const mat = m.material as THREE.MeshStandardMaterial;
-    const plain = !NO_SHADOW.has(mat.name);
+    const plain = !isFlat(mat.name);
     m.castShadow = plain; m.receiveShadow = plain;
-    if (mat.name === 'shadow') { mat.depthWrite = false; mat.transparent = true; m.renderOrder = -1; mat.polygonOffset = true; mat.polygonOffsetFactor = -2; mat.polygonOffsetUnits = -2; }
+    if (isShadow(mat.name)) { mat.depthWrite = false; mat.transparent = true; m.renderOrder = -1; mat.polygonOffset = true; mat.polygonOffsetFactor = -2; mat.polygonOffsetUnits = -2; }
     if (mat.name === 'glass') { mat.transparent = true; mat.depthWrite = false; m.renderOrder = 2; }
     if (mat.map) { mat.map.anisotropy = 8; }
   });
@@ -91,14 +92,21 @@ export const glow = (k: Kit, material: string, intensity: number, color?: string
   for (const m of k.mats[material] ?? []) { if (color) m.emissive.set(color); else if (m.emissive.getHex() === 0) m.emissive.copy(m.color); m.emissiveIntensity = intensity; }
 };
 export const show = (k: Kit, part: string, on: boolean) => { const o = k.parts[part]; if (o) o.visible = on; };
-/** put a texture made in code (CanvasTexture) on a sign or screen panel. lit = how strongly it shines by itself. */
+/** A display that shines by itself (line sign, phone screen, reader screen): the texture is shown as drawn, not
+ *  shaded by the scene's lights. lit = brightness (1 = the colours as drawn). */
 export const screen = (k: Kit, part: string, map: THREE.Texture | null | undefined, lit = 1) => {
   const o = k.parts[part] as THREE.Mesh | undefined;
-  if (!o || !o.isMesh) return;
+  if (!o || !o.isMesh || !map) return;
   const m = o.material as THREE.MeshStandardMaterial;
-  if (!map) { m.map = null; m.emissiveMap = null; m.emissiveIntensity = 0; m.needsUpdate = true; return; }
-  if (m.map !== map) { m.map = map; m.emissiveMap = map; m.color.set('#ffffff'); m.emissive.set('#ffffff'); m.needsUpdate = true; }
-  m.emissiveIntensity = lit; m.toneMapped = lit < 1;
+  if (m.emissiveMap !== map) { m.map = null; m.emissiveMap = map; m.color.set('#000000'); m.emissive.set('#ffffff'); m.toneMapped = false; m.needsUpdate = true; }
+  m.emissiveIntensity = lit;
+};
+/** A printed surface (stop flag, poster, timetable): the texture is the paint, lit by the scene like everything else. */
+export const label = (k: Kit, part: string, map: THREE.Texture | null | undefined) => {
+  const o = k.parts[part] as THREE.Mesh | undefined;
+  if (!o || !o.isMesh || !map) return;
+  const m = o.material as THREE.MeshStandardMaterial;
+  if (m.map !== map) { m.map = map; m.color.set('#ffffff'); m.needsUpdate = true; }
 };
 
 /* ------------------------------------------------------------------ the generic wrapper */
@@ -124,10 +132,10 @@ export const Asset: React.FC<{
 export const Bus: React.FC<{
   x?: number; y?: number; z?: number; heading?: number; travel?: number;
   doors?: number | { front?: number; mid?: number };
-  color?: string; sign?: THREE.Texture | null; signLit?: number;
+  color?: string; sign?: THREE.Texture | null; signSide?: THREE.Texture | null; signRear?: THREE.Texture | null; signLit?: number;
   head?: number; tail?: number; cabin?: number; indicator?: number;
-  lean?: number; pitch?: number; interior?: boolean; shadow?: boolean; children?: React.ReactNode;
-}> = ({ x = 0, y = 0, z = 0, heading = 0, travel = 0, doors = 0, color, sign, signLit = 1.6, head = 1.2, tail = 0.8, cabin = 0.6, indicator = 0, lean = 0, pitch = 0, interior = true, shadow = true, children }) => {
+  lean?: number; pitch?: number; interior?: boolean; driver?: boolean; shadow?: boolean; children?: React.ReactNode;
+}> = ({ x = 0, y = 0, z = 0, heading = 0, travel = 0, doors = 0, color, sign, signSide, signRear, signLit = 1, head = 1.2, tail = 0.8, cabin = 0.6, indicator = 0, lean = 0, pitch = 0, interior = true, driver = true, shadow = true, children }) => {
   const k = useKit('bus');
   if (!k) return null;
   const d = typeof doors === 'number' ? { front: doors, mid: doors } : { front: doors.front ?? 0, mid: doors.mid ?? 0 };
@@ -139,8 +147,8 @@ export const Bus: React.FC<{
   for (const w of ['wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr']) if (k.parts[w]) k.parts[w].rotation.z = roll;
   if (color) tint(k, 'paint', color);
   glow(k, 'light_head', head); glow(k, 'light_tail', tail); glow(k, 'light_cabin', cabin); glow(k, 'light_ind', indicator, '#ff9a1a');
-  for (const sgn of ['sign_front', 'sign_side', 'sign_rear']) screen(k, sgn, sign, signLit);
-  show(k, 'interior', interior); show(k, 'shadow', shadow);
+  screen(k, 'sign_front', sign, signLit); screen(k, 'sign_side', signSide ?? sign, signLit); screen(k, 'sign_rear', signRear ?? sign, signLit);
+  show(k, 'interior', interior); show(k, 'driver', driver); show(k, 'shadow', shadow);
   /* the body leans and pitches on its springs; wheels and shadow stay on the road */
   if (k.parts.chassis) k.parts.chassis.rotation.set(lean, 0, pitch);
   return (
@@ -149,6 +157,153 @@ export const Bus: React.FC<{
       <group rotation={[lean, 0, pitch]}>{children}</group>
     </group>
   );
+};
+
+/* ------------------------------------------------------------------ metro and train
+   One car: kind 'metro' or 'train', as an end car (with a nose, front = +X) or `mid`. Doors on both sides:
+   r = the +Z side, l = the -Z side; `doors` 0..1 opens both sides, or give { r, l }. The leaves slide apart.
+   The origin is at PLATFORM level: figures on a platform and the car's floor (y = 0.06) are both near y = 0, the
+   rails are at y = -0.95. Children ride along in the car's own space. */
+export const RAIL = { metro: { length: 13.0, width: 2.65, trackZ: -1.45 }, train: { length: 18.6, width: 2.95, trackZ: -1.6 } } as const;
+export type RailKind = keyof typeof RAIL;
+export const RailCar: React.FC<{
+  kind: RailKind; mid?: boolean; x?: number; y?: number; z?: number; heading?: number;
+  doors?: number | { r?: number; l?: number };
+  color?: string; accent?: string; doorColor?: string; sign?: THREE.Texture | null; signLit?: number;
+  head?: number; tail?: number; cabin?: number; interior?: boolean; shadow?: boolean; children?: React.ReactNode;
+}> = ({ kind, mid, x = 0, y = 0, z = 0, heading = 0, doors = 0, color, accent, doorColor, sign, signLit = 1, head = 1.2, tail = 0, cabin = 0.7, interior = true, shadow = true, children }) => {
+  const k = useKit(mid ? `${kind}_mid` : kind);
+  if (!k) return null;
+  const d = typeof doors === 'number' ? { r: doors, l: doors } : { r: doors.r ?? 0, l: doors.l ?? 0 };
+  for (const side of ['r', 'l'] as const) for (const n of [1, 2]) for (const leaf of ['a', 'b']) {
+    const o = k.parts[`door_${side}${n}_${leaf}`];
+    if (!o) continue;
+    const u = o.userData as { slide: number; out: number; x0?: number; z0?: number };
+    u.x0 ??= o.position.x; u.z0 ??= o.position.z;
+    const e = d[side]; const out = Math.min(1, e * 5) * u.out * (side === 'r' ? 1 : -1);   // first out, then along
+    o.position.x = u.x0 + u.slide * Math.max(0, (e - 0.12) / 0.88); o.position.z = u.z0 + out;
+  }
+  if (color) tint(k, 'paint', color);
+  if (accent) tint(k, 'accent', accent);
+  if (doorColor) tint(k, 'door', doorColor);
+  glow(k, 'light_head', head); glow(k, 'light_tail', tail); glow(k, 'light_cabin', cabin);
+  for (const sgn of ['sign_front', 'sign_r', 'sign_l']) screen(k, sgn, sign, signLit);
+  show(k, 'interior', interior); show(k, 'shadow', shadow);
+  return <group position={[x, y, z]} rotation={[0, heading, 0]}><primitive object={k.root} />{children}</group>;
+};
+
+/* A whole train: an end car in front (nose towards +X), middle cars, and an end car turned round at the back.
+   x is the middle of the train. `doors` are given for the train as a whole (r = the +Z side). */
+export const Trainset: React.FC<{
+  kind: RailKind; cars?: number; x?: number; y?: number; z?: number; heading?: number;
+  doors?: number | { r?: number; l?: number };
+  color?: string; accent?: string; doorColor?: string; sign?: THREE.Texture | null;
+  lights?: number; cabin?: number; interior?: boolean; shadow?: boolean;
+}> = ({ kind, cars = kind === 'metro' ? 3 : 4, x = 0, y = 0, z = 0, heading = 0, doors = 0, lights = 1.2, ...rest }) => {
+  const L = RAIL[kind].length + 0.3; const d = typeof doors === 'number' ? { r: doors, l: doors } : { r: doors.r ?? 0, l: doors.l ?? 0 };
+  const out = [];
+  for (let i = 0; i < cars; i++) {
+    const cx = ((cars - 1) / 2 - i) * L; const last = i === cars - 1 && cars > 1;
+    out.push(<RailCar key={i} kind={kind} mid={i > 0 && !last} x={cx} heading={last ? Math.PI : 0}
+      doors={last ? { r: d.l, l: d.r } : d} head={i === 0 ? lights : 0} tail={last ? lights * 0.8 : 0} {...rest} />);
+  }
+  return <group position={[x, y, z]} rotation={[0, heading, 0]}>{out}</group>;
+};
+
+/* The platform: its edge is at z = 0, its top at y = 0, it runs towards +Z; the track centre is at z = -1.6.
+   Put a train at z = RAIL.train.trackZ or a metro at z = RAIL.metro.trackZ. Movable: bench, lamp_a, lamp_b, sign. */
+export const Platform: React.FC<{
+  x?: number; y?: number; z?: number; heading?: number; sign?: THREE.Texture | null; lamps?: number;
+  hide?: string[]; pose?: (k: Kit) => void; children?: React.ReactNode;
+}> = ({ x = 0, y = 0, z = 0, heading = 0, sign, lamps = 0.6, hide, pose, children }) => {
+  const k = useKit('platform');
+  if (!k) return null;
+  for (const n of ['platform', 'track', 'bench', 'lamp_a', 'lamp_b', 'sign']) show(k, n, !(hide ?? []).includes(n));
+  label(k, 'sign_front', sign); label(k, 'sign_back', sign);
+  glow(k, 'light_lamp', lamps);
+  pose?.(k);
+  return <group position={[x, y, z]} rotation={[0, heading, 0]}><primitive object={k.root} />{children}</group>;
+};
+
+/* ------------------------------------------------------------------ people: the game-piece figure
+   Same size and the same props as the Pawn in Reel 16 (y = hop height, squash flattens it on landing, lean tilts
+   it), so it can replace it one for one. Front = +Z at turn 0.
+   wear: 'backpack' | 'bag' | 'scarf' | 'beanie' | 'headphones' | 'hair_short' | 'hair_long' (and for the inspector
+   'cap' | 'collar' | 'badge' | 'scanner', which `inspector` switches on). colors re-tints any material by name. */
+export const WEARABLES = ['cap', 'collar', 'badge', 'scanner', 'backpack', 'bag', 'scarf', 'beanie', 'headphones', 'hair_short', 'hair_long'] as const;
+export type Wearable = typeof WEARABLES[number];
+export const Person: React.FC<{
+  x?: number; y?: number; z?: number; color?: string; headColor?: string; inspector?: boolean;
+  wear?: Wearable[]; colors?: Record<string, string>;
+  squash?: number; lean?: number; leanX?: number; turn?: number; scale?: number; shadow?: boolean;
+}> = ({ x = 0, y = 0, z = 0, color = '#ef6a4e', headColor, inspector, wear = [], colors, squash = 0, lean = 0, leanX = 0, turn = 0, scale = 1, shadow = true }) => {
+  const k = useKit('person');
+  if (!k) return null;
+  const on = new Set<string>(inspector ? ['cap', 'collar', 'badge', ...wear] : wear);
+  for (const w of WEARABLES) show(k, w, on.has(w));
+  tint(k, 'body', inspector ? '#1b2946' : color);
+  tint(k, 'head', headColor ?? (inspector ? '#eadfc9' : color));
+  if (colors) for (const m of Object.keys(colors)) tint(k, m, colors[m]);
+  /* the figure hops, squashes and leans; its shadow stays flat on the ground and fades as it leaves the ground */
+  const sy = 1 - squash, sxz = 1 / Math.sqrt(Math.max(0.4, sy));
+  const sh = k.parts.shadow;
+  for (const c of k.root.children[0]?.children ?? []) {
+    if (c === sh) continue;
+    c.position.y = y / scale; c.rotation.set(leanX, 0, lean); c.scale.set(sxz, sy, sxz);
+  }
+  if (sh) {
+    sh.visible = shadow; const f = Math.max(0, 1 - y * 1.6);
+    sh.scale.setScalar(0.75 + 0.25 * f);
+    for (const m of k.mats.shadow ?? []) m.opacity = f;
+  }
+  return <group position={[x, 0, z]} rotation={[0, turn, 0]} scale={scale}><primitive object={k.root} /></group>;
+};
+
+/* ------------------------------------------------------------------ phone and card reader
+   The phone is real size (74 x 152 mm): give it a scale (s = 6..10 for a hero close-up). Its origin is its
+   centre and the screen faces +Z. The screen panel has rounded corners and takes any canvas texture. */
+export const Phone: React.FC<{ p?: V3; r?: V3; s?: number; screen?: THREE.Texture | null; lit?: number; color?: string }> =
+  ({ p = [0, 0, 0], r = [0, 0, 0], s = 1, screen: map, lit = 1, color }) => {
+    const k = useKit('phone');
+    if (!k) return null;
+    screen(k, 'screen', map, lit);
+    if (color) tint(k, 'phone_body', color);
+    return <group position={p} rotation={r} scale={s}><primitive object={k.root} /></group>;
+  };
+
+/* The card reader: front = +Z. ring = colour of the light ring (idle teal, '#35c27a' ok, '#ea4b3c' error),
+   ringPower = how strongly it shines. stand={false} leaves only the head, with its pivot in the middle of its
+   back, to mount on a pole or a wall. */
+export const Reader: React.FC<{
+  x?: number; y?: number; z?: number; turn?: number; s?: number;
+  screen?: THREE.Texture | null; lit?: number; ring?: string; ringPower?: number; stand?: boolean; shadow?: boolean;
+}> = ({ x = 0, y = 0, z = 0, turn = 0, s = 1, screen: map, lit = 1, ring, ringPower = 1.4, stand = true, shadow = true }) => {
+  const k = useKit('reader');
+  if (!k) return null;
+  screen(k, 'screen', map, lit);
+  glow(k, 'light_ring', ringPower, ring);
+  if (ring) tint(k, 'light_ring', ring);
+  show(k, 'stand', stand); show(k, 'shadow', shadow && stand);
+  return <group position={[x, y, z]} rotation={[0, turn, 0]} scale={s}><primitive object={k.root} /></group>;
+};
+
+/* ------------------------------------------------------------------ the bus stop
+   The kerb face is at z = 0 and the pavement runs towards +Z. Beside a bus that drives along X at z = 0, put the
+   stop at z = 1.45. The pavement top is at y = 0.14 (figures on it stand at y = 0.14).
+   Movable parts, each with its pivot at its own base: shelter, pole, bin, tree. */
+export const Stop: React.FC<{
+  x?: number; y?: number; z?: number; heading?: number;
+  sign?: THREE.Texture | null; poster?: THREE.Texture | null; timetable?: THREE.Texture | null;
+  hide?: string[]; pose?: (k: Kit) => void; children?: React.ReactNode;
+}> = ({ x = 0, y = 0, z = 0, heading = 0, sign, poster, timetable, hide, pose, children }) => {
+  const k = useKit('stop');
+  if (!k) return null;
+  for (const n of ['shelter', 'pole', 'bin', 'tree', 'pavement']) show(k, n, !(hide ?? []).includes(n));
+  label(k, 'sign_front', sign); label(k, 'sign_back', sign);
+  label(k, 'poster', poster); label(k, 'poster_back', poster);
+  label(k, 'timetable', timetable);
+  pose?.(k);
+  return <group position={[x, y, z]} rotation={[0, heading, 0]}><primitive object={k.root} />{children}</group>;
 };
 
 /* ------------------------------------------------------------------ a line sign made in code: amber dots on black */
@@ -175,6 +330,41 @@ export const lineSign = (line: string, dest = '', opts: { w?: number; h?: number
   for (let i = 0; i < w; i += 5) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i, h); g.stroke(); }
   for (let j = 0; j < h; j += 5) { g.beginPath(); g.moveTo(0, j); g.lineTo(w, j); g.stroke(); }
   g.globalCompositeOperation = 'destination-over'; g.fillStyle = '#050607'; g.fillRect(0, 0, w, h);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return t;
+};
+
+/* a generic stop flag: a simple bus pictogram and the line numbers. Not any company's sign. */
+export const stopSign = (lines: string[], opts: { bg?: string; fg?: string; font?: string } = {}) => {
+  const { bg = '#1c2f55', fg = '#ffffff', font = 'Arial, Helvetica, sans-serif' } = opts;
+  const w = 496, h = 368; const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d')!;
+  g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  /* pictogram: a bus seen from the side */
+  g.fillStyle = fg; g.beginPath(); g.roundRect(150, 34, 196, 96, 18); g.fill();
+  g.fillStyle = bg; for (let i = 0; i < 4; i++) g.fillRect(166 + i * 43, 50, 35, 34);
+  g.beginPath(); g.arc(196, 132, 20, 0, Math.PI * 2); g.arc(300, 132, 20, 0, Math.PI * 2); g.fill();
+  g.fillStyle = fg; g.beginPath(); g.arc(196, 132, 11, 0, Math.PI * 2); g.arc(300, 132, 11, 0, Math.PI * 2); g.fill();
+  g.fillRect(28, 178, w - 56, 4);
+  /* line numbers */
+  g.textAlign = 'center'; g.textBaseline = 'middle';
+  let size = 130; g.font = `700 ${size}px ${font}`; const txt = lines.join('  ');
+  while (g.measureText(txt).width > w - 60 && size > 20) { size -= 4; g.font = `700 ${size}px ${font}`; }
+  g.fillText(txt, w / 2, 278);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return t;
+};
+
+/* a generic station name board (white on dark blue). Not any operator's sign. */
+export const stationSign = (name: string, opts: { bg?: string; fg?: string; font?: string } = {}) => {
+  const { bg = '#1c2f55', fg = '#ffffff', font = 'Arial, Helvetica, sans-serif' } = opts;
+  const w = 1160, h = 220; const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d')!;
+  g.fillStyle = bg; g.fillRect(0, 0, w, h);
+  g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle';
+  let size = 130; g.font = `700 ${size}px ${font}`;
+  while (g.measureText(name).width > w - 100 && size > 20) { size -= 4; g.font = `700 ${size}px ${font}`; }
+  g.fillText(name, w / 2, h * 0.53);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   return t;
 };

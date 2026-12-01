@@ -143,15 +143,24 @@ def sphere(name, r, loc, m, seg=32, rings=20, scale=(1, 1, 1)):
     o = obj_from_bm(name, bm, m, loc); shade(o, 80)
     return o
 
-def plane_uv(name, w, h, center, normal, m, up=(0, 0, 1)):
+def plane_uv(name, w, h, center, normal, m, up=(0, 0, 1), radius=0.0, rseg=6):
     """A flat panel for a texture made in code (line sign, phone screen). Its UVs fill 0..1 the same way a three.js
     PlaneGeometry does, so a CanvasTexture can be put on it without flipping: the text reads the right way round
-    when you look at the face the normal points out of."""
+    when you look at the face the normal points out of. radius rounds the corners (the texture is not distorted)."""
     n = Vector(normal).normalized(); u = Vector(up).normalized()
     right = (-n).cross(u).normalized(); u = right.cross(-n).normalized()
     c = Vector(center)
+    pts = []
+    if radius > 0:
+        for (sx, sy, a0) in ((1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270)):
+            cx, cy = sx * (w / 2 - radius), sy * (h / 2 - radius)
+            for i in range(rseg + 1):
+                a = math.radians(a0 + 90 * i / rseg)
+                pts.append((cx + radius * math.cos(a), cy + radius * math.sin(a)))
+    else:
+        pts = [(-w / 2, -h / 2), (w / 2, -h / 2), (w / 2, h / 2), (-w / 2, h / 2)]
     bm = bmesh.new()
-    vs = [bm.verts.new(c + right * (sx * w / 2) + u * (sy * h / 2)) for sx, sy in ((-1, -1), (1, -1), (1, 1), (-1, 1))]
+    vs = [bm.verts.new(c + right * px + u * py) for px, py in pts]
     f = bm.faces.new(vs)
     if f.normal.dot(n) < 0: f.normal_flip()
     uv = bm.loops.layers.uv.new('UVMap')
@@ -160,6 +169,12 @@ def plane_uv(name, w, h, center, normal, m, up=(0, 0, 1)):
         d = l.vert.co - c
         l[uv].uv = (0.5 + d.dot(right) / w, 1.0 - (0.5 + d.dot(u) / h))
     return obj_from_bm(name, bm, m)
+
+def rot_about(o, center, axis, angle):
+    """turn the mesh itself around a point (axis 'X', 'Y' or 'Z')"""
+    c = Vector(center)
+    o.data.transform(Matrix.Translation(c) @ Matrix.Rotation(angle, 4, axis) @ Matrix.Translation(-c))
+    return o
 
 def shade(o, angle=38):
     """smooth shading, with edges sharper than the angle kept crisp"""
@@ -221,9 +236,9 @@ def empty(name, loc=(0, 0, 0)):
     e = bpy.data.objects.new(name, None); link(e); e.location = loc; e.empty_display_size = 0.2
     return e
 
-def parent(o, p):
-    """parent without moving"""
-    o.parent = p; o.matrix_parent_inverse = p.matrix_world.inverted() if p.matrix_world != Matrix.Identity(4) else Matrix.Translation(-p.location)
+def child(o, p):
+    """make o a child of p, sharing p's pivot, without moving the mesh (p must sit directly under an unmoved root)"""
+    set_origin(o, p.location); o.parent = p; o.location = (0, 0, 0)
     return o
 
 def instance(name, src, loc, rot_z=0.0):
@@ -236,6 +251,54 @@ def tris(objs):
     for o in objs:
         if o.type == 'MESH': n += sum(len(p.vertices) - 2 for p in o.data.polygons)
     return n
+
+def uv_planar(o, scale=1.0, axes=(0, 1)):
+    """UVs straight from two world axes (metres * scale): for materials with a repeating texture"""
+    me = o.data
+    if not me.uv_layers: me.uv_layers.new(name='UVMap')
+    uv = me.uv_layers.active.data
+    for poly in me.polygons:
+        for li in poly.loop_indices:
+            co = me.vertices[me.loops[li].vertex_index].co
+            uv[li].uv = (co[axes[0]] * scale, co[axes[1]] * scale)
+
+def mat_image(name, pil_image, rough=0.8, quality=85):
+    """A material whose colour is a texture drawn in code (PIL image, repeats). Not AO-baked."""
+    path = os.path.join(TMP, name + '.jpg'); pil_image.convert('RGB').save(path, quality=quality, optimize=True)
+    m = mat(name, '#ffffff', rough=rough, bake=False)
+    img = bpy.data.images.load(path); img.pack()
+    nt = m.node_tree; n = nt.nodes.new('ShaderNodeTexImage'); n.image = img
+    nt.links.new(n.outputs['Color'], nt.nodes['Principled BSDF'].inputs['Base Color'])
+    return m
+
+def paving_image(size=512, n=4, base=(150, 150, 145), groove=(96, 97, 95), var=9, seed=3, brick=False):
+    """n x n paving slabs with dark joints and a little variation per slab"""
+    rng = np.random.default_rng(seed)
+    a = np.zeros((size, size, 3), np.float32)
+    c = size // n; g = max(2, size // 128)
+    for j in range(n):
+        for i in range(n):
+            col = np.array(base, np.float32) + rng.normal(0, var)
+            off = (c // 2 if (brick and j % 2) else 0)
+            x0 = (i * c + off) % size
+            for xs in ((x0, min(size, x0 + c)), (0, max(0, x0 + c - size))):
+                a[j * c:(j + 1) * c, xs[0]:xs[1]] = col
+    a += rng.normal(0, 2.2, (size, size, 1))
+    for j in range(n):
+        a[j * c:j * c + g, :] = groove
+        off = (c // 2 if (brick and j % 2) else 0)
+        for i in range(n):
+            x = (i * c + off) % size
+            a[j * c:(j + 1) * c, x:x + g] = groove
+    return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8), 'RGB').filter(ImageFilter.GaussianBlur(0.7))
+
+def gravel_image(size=256, base=(92, 84, 76), var=26, seed=5):
+    """track ballast: coarse grey-brown noise"""
+    rng = np.random.default_rng(seed)
+    small = rng.normal(0, 1, (size // 4, size // 4))
+    a = np.kron(small, np.ones((4, 4))) * var * 0.6 + rng.normal(0, var * 0.5, (size, size))
+    rgb = np.clip(np.array(base, np.float32)[None, None, :] + a[..., None], 0, 255).astype(np.uint8)
+    return Image.fromarray(rgb, 'RGB').filter(ImageFilter.GaussianBlur(0.9))
 
 # ------------------------------------------------------------------ baking
 def _unwrap(objs, margin=0.004, weights=None):
@@ -274,14 +337,26 @@ def _bake_node(m, img):
     n.select = True; nt.nodes.active = n
     return n
 
+def weld(o, dist=0.0015):
+    """Merge vertices closer than dist. Booleans can leave edges under a millimetre long; the needle-thin
+    triangles they make across a large flat face bake as dark lines."""
+    bm = bmesh.new(); bm.from_mesh(o.data)
+    n = len(bm.verts)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=dist)
+    bmesh.ops.dissolve_degenerate(bm, dist=dist / 4, edges=bm.edges)
+    bm.normal_update(); bm.to_mesh(o.data); k = n - len(bm.verts); bm.free(); o.data.update()
+    return k
+
 def bake_ao(name, objs, size=2048, samples=128, dist=1.2, isolated=(), ground=0.0, lo=0.18, gamma=0.9, weights=None, quality=82, occluders=()):
     """Unwrap objs (and isolated) into one atlas and bake ambient occlusion into it.
-    isolated: parts that turn (wheels): baked alone, so their shading is the same all the way round.
+    isolated: parts that turn (wheels) or can be switched off (accessories): baked alone, so their shading does
+              not depend on the rest. An entry can be (object, [occluders]) to keep some parts in the picture.
     occluders: extra objects that cast occlusion but are not baked.
     The texture is grey: it multiplies each material's own colour, so colours can still be changed in code."""
     if QUICK: size, samples = min(size, 512), 12
     s = bpy.context.scene
-    allb = list(objs) + list(isolated)
+    iso = [(e if isinstance(e, (tuple, list)) else (e, [])) for e in isolated]     # (object, [occluders])
+    allb = list(objs) + [e[0] for e in iso]
     _unwrap(allb, weights=weights)
     img = bpy.data.images.new(name + '_bake', size, size, alpha=False, float_buffer=True)
     img.colorspace_settings.name = 'Non-Color'
@@ -300,15 +375,15 @@ def bake_ao(name, objs, size=2048, samples=128, dist=1.2, isolated=(), ground=0.
         gp = box('_ground', (60, 60, 0.02), (0, 0, ground - 0.01), mat('_g', '#808080'))
     vis = {o.name: o.hide_render for o in s.objects}
     for o in s.objects:
-        o.hide_render = not (o in objs or o in occluders or o is gp or o in isolated)
+        o.hide_render = not (o in objs or o in occluders or o is gp)
     t = time.time()
     sel(list(objs), objs[0]); bpy.ops.object.bake(type='AO')
     s.render.bake.use_clear = False
     done = set()
-    for w in isolated:
+    for w, occ in iso:
         if w.data.name in done: continue
         done.add(w.data.name)
-        for o in s.objects: o.hide_render = o is not w
+        for o in s.objects: o.hide_render = not (o is w or o in occ)
         sel([w], w); bpy.ops.object.bake(type='AO')
     for o in s.objects: o.hide_render = vis.get(o.name, False)
     if gp: bpy.data.objects.remove(gp, do_unlink=True)
@@ -374,7 +449,7 @@ def contact_shadow(name, casters, sx, sy, center=(0, 0), res=256, dist=3.0, stre
     nt.links.new(n.outputs['Alpha'], b.inputs['Alpha'])
     try: m.surface_render_method = 'BLENDED'
     except Exception: pass
-    m.name = 'shadow'; m['bake'] = False
+    m.name = 'shadow'; m['bake'] = False      # a second one in the same file becomes shadow.001: kit.tsx matches the prefix
     return pl
 
 # ------------------------------------------------------------------ export
@@ -413,7 +488,7 @@ def fix_glb(path):
         pbr = m.setdefault('pbrMetallicRoughness', {})
         if src is not None and src.get('bake') and 'baseColorTexture' in pbr and 'baseColorFactor' not in pbr:
             pbr['baseColorFactor'] = [*srgb(src['col']), 1.0]
-        if m['name'] == 'shadow':
+        if m['name'].startswith('shadow'):
             m['alphaMode'] = 'BLEND'
     write_glb(path, js, rest)
 

@@ -1,7 +1,7 @@
 # bus.py: a generic low-floor city bus, plain yellow (no logo, no livery details of any company).
 #   ~/bpyenv/bin/python pipeline3d/assets/build/bus.py          -> pipeline3d/assets/public/kit/bus.glb
 # 10.4 m long, 2.55 m wide, 3.0 m high. Front = +X, doors on -Y (three.js: +Z).
-# Nodes: body, interior, glass, door_front_a/b, door_mid_a/b (+ *_glass), wheel_fl/fr/rl/rr,
+# Nodes: body, interior, glass, driver, door_front_a/b, door_mid_a/b (+ *_glass), wheel_fl/fr/rl/rr,
 #        sign_front, sign_side, sign_rear (UV 0..1 for a canvas texture), shadow, mount_reader, mount_driver.
 #        Everything except the wheels and the shadow sits under 'chassis'.
 # Materials to change in code: paint (body colour), light_head, light_tail, light_ind, light_cabin, sign.
@@ -140,8 +140,8 @@ def build():
     add(box('_grille', (0.03, 1.36, 0.42), (XR + 0.004, 0, 0.98), dark, bevel=0.012, seg=1))
     for i in range(5): add(box('_slat', (0.02, 1.24, 0.02), (XR - 0.012, 0, 0.84 + i * 0.07), black))
     add(box('_signbox', (0.04, 1.92, 0.30), (XF - 0.006, 0, 2.675), band, bevel=0.015, seg=1))
-    add(box('_sideSign', (1.10, 0.03, 0.22), (2.30, YD + 0.004, 2.675), band, bevel=0.012, seg=1))
-    add(box('_rearSign', (0.03, 0.62, 0.24), (XR + 0.004, 0, 2.675), band, bevel=0.012, seg=1))
+    add(box('_sideSign', (1.74, 0.03, 0.28), (2.28, YD + 0.004, 2.675), band, bevel=0.012, seg=1))
+    add(box('_rearSign', (0.03, 1.92, 0.30), (XR + 0.006, 0, 2.675), band, bevel=0.015, seg=1))
     # wipers
     for sy in (-1, 1): add(box('_wip', (0.02, 0.62, 0.022), (XF + 0.012, sy * 0.42, 1.29), black, rot=('X', sy * 0.12)))
     # roof: cooling unit, hatches
@@ -184,6 +184,13 @@ def build():
 
     glass = join(glass_parts, 'glass')
 
+    # ---------------- a seated driver: a short figure in the driver's seat (hide the node 'driver' for an empty cab)
+    drv_m = mat('driver', '#3d4654', rough=0.5); drvh_m = mat('driver_head', '#e3cdb0', rough=0.5)
+    dz = FLOOR + 0.58
+    dp = [lathe('_dbody', [(0, 0), (0.185, 0), (0.205, 0.05), (0.195, 0.20), (0.165, 0.38), (0.130, 0.50), (0.07, 0.545), (0, 0.55)], drv_m, seg=24, loc=(4.11, 0.72, dz)),
+          sphere('_dhead', 0.16, (4.11, 0.72, dz + 0.70), drvh_m, seg=20, rings=14)]
+    driver = join(dp, 'driver')
+
     # ---------------- doors: two leaves each, hinged at their outer edge, folding inwards
     doors = []
     for dn, (dx, dw) in DOORS.items():
@@ -221,18 +228,18 @@ def build():
 
     # ---------------- signs (a canvas texture goes on these in code)
     signs = [plane_uv('sign_front', 1.80, 0.24, (XF + 0.0155, 0, 2.675), (1, 0, 0), sign_m),
-             plane_uv('sign_side', 1.00, 0.17, (2.30, YD - 0.0125, 2.675), (0, -1, 0), sign_m),
-             plane_uv('sign_rear', 0.54, 0.19, (XR - 0.0125, 0, 2.675), (-1, 0, 0), sign_m)]
+             plane_uv('sign_side', 1.65, 0.22, (2.28, YD - 0.0125, 2.675), (0, -1, 0), sign_m),
+             plane_uv('sign_rear', 1.80, 0.24, (XR - 0.0105, 0, 2.675), (-1, 0, 0), sign_m)]
 
     log('built: triangles', tris([body, interior, glass] + doors + wheels))
 
     # ---------------- bake and export
-    bake_ao('bus', [body, interior] + doors, size=2048, samples=160, dist=1.3, isolated=[wheel], weights={'interior': 0.55})
+    bake_ao('bus', [body, interior] + doors, size=2048, samples=160, dist=1.3, isolated=[wheel, (driver, [interior])], weights={'interior': 0.55})
     shadow = contact_shadow('shadow', [body] + wheels, 14.0, 6.0, res=256, dist=2.4, strength=0.9)
 
     # chassis = everything that rides on the springs (leans in a turn, dips when braking); wheels and shadow stay level
     root = empty('bus'); chassis = empty('chassis'); chassis.parent = root
-    for o in [body, interior, glass] + doors + signs: o.parent = chassis
+    for o in [body, interior, glass, driver] + doors + signs: o.parent = chassis
     for o in [shadow] + wheels: o.parent = root
     for nm, loc in (('mount_reader', (fx - 0.62, -0.62, FLOOR)), ('mount_driver', (4.12, 0.72, FLOOR + 0.20)), ('mount_passenger', (fx, -0.55, FLOOR))):
         e = empty(nm, loc); e.parent = chassis
