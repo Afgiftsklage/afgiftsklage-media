@@ -1,0 +1,537 @@
+{
+ "file": "vo_b.mp3",
+ "voice": "ElevenLabs 'Mads' (Mads's own instant voice clone, ugIthQUCwDXO4TNdQHxm), eleven_v4, 30 Nov 2026",
+ "note": "Times in seconds from a speech-to-text pass lined up with the script (about 0.1 s). Text is the script, not what was heard. null = word not matched; use the neighbours.",
+ "lines": [
+  {
+   "n": 1,
+   "start": 0.0,
+   "end": 2.76,
+   "shown": "Du har fået en kontrolafgift på 1.000 kr.",
+   "spoken": "Du har fået en kontrolafgift på tusind kroner."
+  },
+  {
+   "n": 2,
+   "start": 2.86,
+   "end": 4.1,
+   "shown": "Og du lader den bare ligge.",
+   "spoken": "Og du lader den bare ligge."
+  },
+  {
+   "n": 3,
+   "start": 4.3,
+   "end": 4.96,
+   "shown": "Hvad sker der så?",
+   "spoken": "Hvad sker der så?"
+  },
+  {
+   "n": 4,
+   "start": 5.38,
+   "end": 6.88,
+   "shown": "Først kommer der en rykker.",
+   "spoken": "Først kommer der en rykker."
+  },
+  {
+   "n": 5,
+   "start": 7.06,
+   "end": 8.3,
+   "shown": "Den kan koste et gebyr.",
+   "spoken": "Den kan koste et gebyr."
+  },
+  {
+   "n": 6,
+   "start": 8.66,
+   "end": 11.6,
+   "shown": "I en sag ved Ankenævnet kom der 100 kr. oveni.",
+   "spoken": "I en sag ved Ankenævnet kom der hundrede kroner oveni."
+  },
+  {
+   "n": 7,
+   "start": 11.88,
+   "end": 14.56,
+   "shown": "Betaler du stadig ikke, sender selskabet regningen til Gældsstyrelsen.",
+   "spoken": "Betaler du stadig ikke, sender selskabet regningen til Gældsstyrelsen."
+  },
+  {
+   "n": 8,
+   "start": 15.62,
+   "end": 18.38,
+   "shown": "Og Gældsstyrelsen lægger sit eget gebyr oveni.",
+   "spoken": "Og Gældsstyrelsen lægger sit eget gebyr oveni."
+  },
+  {
+   "n": 9,
+   "start": 18.58,
+   "end": 21.88,
+   "shown": "Når du så betaler, går pengene først til gebyrer og renter.",
+   "spoken": "Når du så betaler, går pengene først til gebyrer og renter."
+  },
+  {
+   "n": 10,
+   "start": 22.2,
+   "end": 24.18,
+   "shown": "Resten går til selve afgiften.",
+   "spoken": "Resten går til selve afgiften."
+  },
+  {
+   "n": 11,
+   "start": 24.34,
+   "end": 26.62,
+   "shown": "Synes du, afgiften er forkert, så klag.",
+   "spoken": "Synes du, afgiften er forkert, så klag."
+  },
+  {
+   "n": 12,
+   "start": 26.62,
+   "end": 27.84,
+   "shown": "Og gør det hurtigt.",
+   "spoken": "Og gør det hurtigt."
+  },
+  {
+   "n": 13,
+   "start": 27.84,
+   "end": 29.56,
+   "shown": "Hvis du bare venter, bliver det kun dyrere.",
+   "spoken": "Hvis du bare venter, bliver det kun dyrere."
+  },
+  {
+   "n": 14,
+   "start": 30.52,
+   "end": 31.2,
+   "shown": "Læs mere på afgiftsklage.dk",
+   "spoken": "Læs mere på afgiftsklage.dk."
+  }
+ ],
+ "words": [
+  {
+   "line": 1,
+   "word": "Du",
+   "start": 0.0
+  },
+  {
+   "line": 1,
+   "word": "har",
+   "start": 0.14
+  },
+  {
+   "line": 1,
+   "word": "fået",
+   "start": 0.28
+  },
+  {
+   "line": 1,
+   "word": "en",
+   "start": 0.44
+  },
+  {
+   "line": 1,
+   "word": "kontrolafgift",
+   "start": 0.68
+  },
+  {
+   "line": 1,
+   "word": "på",
+   "start": 1.42
+  },
+  {
+   "line": 1,
+   "word": "kroner.",
+   "start": 2.06
+  },
+  {
+   "line": 2,
+   "word": "Og",
+   "start": 2.86
+  },
+  {
+   "line": 2,
+   "word": "du",
+   "start": 2.96
+  },
+  {
+   "line": 2,
+   "word": "lader",
+   "start": 3.1
+  },
+  {
+   "line": 2,
+   "word": "den",
+   "start": 3.18
+  },
+  {
+   "line": 2,
+   "word": "bare",
+   "start": 3.28
+  },
+  {
+   "line": 2,
+   "word": "ligge.",
+   "start": 3.58
+  },
+  {
+   "line": 3,
+   "word": "Hvad",
+   "start": 4.3
+  },
+  {
+   "line": 3,
+   "word": "sker",
+   "start": 4.4
+  },
+  {
+   "line": 3,
+   "word": "der",
+   "start": 4.6
+  },
+  {
+   "line": 3,
+   "word": "så?",
+   "start": 4.74
+  },
+  {
+   "line": 4,
+   "word": "Først",
+   "start": 5.38
+  },
+  {
+   "line": 4,
+   "word": "kommer",
+   "start": 5.84
+  },
+  {
+   "line": 4,
+   "word": "der",
+   "start": 6.08
+  },
+  {
+   "line": 4,
+   "word": "en",
+   "start": 6.2
+  },
+  {
+   "line": 4,
+   "word": "rykker.",
+   "start": 6.3
+  },
+  {
+   "line": 5,
+   "word": "Den",
+   "start": 7.06
+  },
+  {
+   "line": 5,
+   "word": "kan",
+   "start": 7.22
+  },
+  {
+   "line": 5,
+   "word": "koste",
+   "start": 7.44
+  },
+  {
+   "line": 5,
+   "word": "et",
+   "start": 7.68
+  },
+  {
+   "line": 5,
+   "word": "gebyr.",
+   "start": 7.86
+  },
+  {
+   "line": 6,
+   "word": "I",
+   "start": 8.66
+  },
+  {
+   "line": 6,
+   "word": "en",
+   "start": 8.82
+  },
+  {
+   "line": 6,
+   "word": "sag",
+   "start": 9.02
+  },
+  {
+   "line": 6,
+   "word": "ved",
+   "start": 9.14
+  },
+  {
+   "line": 6,
+   "word": "kom",
+   "start": 9.9
+  },
+  {
+   "line": 6,
+   "word": "der",
+   "start": 10.12
+  },
+  {
+   "line": 6,
+   "word": "kroner",
+   "start": 10.66
+  },
+  {
+   "line": 6,
+   "word": "oveni.",
+   "start": 11.1
+  },
+  {
+   "line": 7,
+   "word": "Betaler",
+   "start": 11.88
+  },
+  {
+   "line": 7,
+   "word": "du",
+   "start": 12.2
+  },
+  {
+   "line": 7,
+   "word": "stadig",
+   "start": 12.36
+  },
+  {
+   "line": 7,
+   "word": "ikke,",
+   "start": 12.78
+  },
+  {
+   "line": 7,
+   "word": "sender",
+   "start": 13.2
+  },
+  {
+   "line": 7,
+   "word": "selskabet",
+   "start": 13.4
+  },
+  {
+   "line": 7,
+   "word": "regningen",
+   "start": 13.92
+  },
+  {
+   "line": 7,
+   "word": "til",
+   "start": 14.36
+  },
+  {
+   "line": 8,
+   "word": "Og",
+   "start": 15.62
+  },
+  {
+   "line": 8,
+   "word": "lægger",
+   "start": 16.48
+  },
+  {
+   "line": 8,
+   "word": "sit",
+   "start": 16.76
+  },
+  {
+   "line": 8,
+   "word": "eget",
+   "start": 17.0
+  },
+  {
+   "line": 8,
+   "word": "gebyr",
+   "start": 17.32
+  },
+  {
+   "line": 8,
+   "word": "oveni.",
+   "start": 17.78
+  },
+  {
+   "line": 9,
+   "word": "Når",
+   "start": 18.58
+  },
+  {
+   "line": 9,
+   "word": "du",
+   "start": 18.7
+  },
+  {
+   "line": 9,
+   "word": "så",
+   "start": 18.8
+  },
+  {
+   "line": 9,
+   "word": "betaler,",
+   "start": 19.04
+  },
+  {
+   "line": 9,
+   "word": "går",
+   "start": 19.66
+  },
+  {
+   "line": 9,
+   "word": "pengene",
+   "start": 19.8
+  },
+  {
+   "line": 9,
+   "word": "først",
+   "start": 20.2
+  },
+  {
+   "line": 9,
+   "word": "til",
+   "start": 20.54
+  },
+  {
+   "line": 9,
+   "word": "gebyrer",
+   "start": 20.72
+  },
+  {
+   "line": 9,
+   "word": "og",
+   "start": 21.3
+  },
+  {
+   "line": 9,
+   "word": "renter.",
+   "start": 21.48
+  },
+  {
+   "line": 10,
+   "word": "Resten",
+   "start": 22.2
+  },
+  {
+   "line": 10,
+   "word": "går",
+   "start": 22.58
+  },
+  {
+   "line": 10,
+   "word": "til",
+   "start": 22.8
+  },
+  {
+   "line": 10,
+   "word": "selve",
+   "start": 23.04
+  },
+  {
+   "line": 10,
+   "word": "afgiften.",
+   "start": 23.38
+  },
+  {
+   "line": 11,
+   "word": "Synes",
+   "start": 24.34
+  },
+  {
+   "line": 11,
+   "word": "du,",
+   "start": 24.56
+  },
+  {
+   "line": 11,
+   "word": "afgiften",
+   "start": 24.66
+  },
+  {
+   "line": 11,
+   "word": "er",
+   "start": 25.14
+  },
+  {
+   "line": 11,
+   "word": "forkert,",
+   "start": 25.3
+  },
+  {
+   "line": 11,
+   "word": "så",
+   "start": 26.02
+  },
+  {
+   "line": 11,
+   "word": "klag.",
+   "start": 26.24
+  },
+  {
+   "line": 12,
+   "word": "Og",
+   "start": 26.62
+  },
+  {
+   "line": 12,
+   "word": "gør",
+   "start": 26.86
+  },
+  {
+   "line": 12,
+   "word": "det",
+   "start": 27.0
+  },
+  {
+   "line": 12,
+   "word": "hurtigt.",
+   "start": 27.22
+  },
+  {
+   "line": 13,
+   "word": "Hvis",
+   "start": 27.84
+  },
+  {
+   "line": 13,
+   "word": "du",
+   "start": 28.04
+  },
+  {
+   "line": 13,
+   "word": "bare",
+   "start": 28.16
+  },
+  {
+   "line": 13,
+   "word": "venter,",
+   "start": 28.4
+  },
+  {
+   "line": 13,
+   "word": "bliver",
+   "start": 29.02
+  },
+  {
+   "line": 13,
+   "word": "det",
+   "start": 29.04
+  },
+  {
+   "line": 13,
+   "word": "kun",
+   "start": 29.26
+  },
+  {
+   "line": 14,
+   "word": "Læs",
+   "start": 30.52
+  },
+  {
+   "line": 14,
+   "word": "mere",
+   "start": 30.74
+  },
+  {
+   "line": 14,
+   "word": "på",
+   "start": 30.94
+  }
+ ]
+}

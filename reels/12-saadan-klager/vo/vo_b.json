@@ -1,0 +1,605 @@
+{
+ "file": "vo_b.mp3",
+ "voice": "ElevenLabs 'Mads' (Mads's own instant voice clone, ugIthQUCwDXO4TNdQHxm), eleven_v4, 30 Nov 2026",
+ "note": "Times in seconds from a speech-to-text pass lined up with the script (about 0.1 s). Text is the script, not what was heard. null = word not matched; use the neighbours.",
+ "lines": [
+  {
+   "n": 1,
+   "start": null,
+   "end": null,
+   "shown": "750 kr.",
+   "spoken": "Syvhundrede og halvtreds kroner."
+  },
+  {
+   "n": 2,
+   "start": 2.14,
+   "end": 4.38,
+   "shown": "Du synes, kontrolafgiften er forkert.",
+   "spoken": "Du synes, kontrolafgiften er forkert."
+  },
+  {
+   "n": 3,
+   "start": 4.62,
+   "end": 6.64,
+   "shown": "Sådan klager du, i 3 trin.",
+   "spoken": "Sådan klager du, i tre trin."
+  },
+  {
+   "n": 4,
+   "start": 6.86,
+   "end": 7.06,
+   "shown": "Trin 1",
+   "spoken": "Trin et."
+  },
+  {
+   "n": 5,
+   "start": 7.84,
+   "end": 10.04,
+   "shown": "Klag til det selskab, der gav dig afgiften.",
+   "spoken": "Klag til det selskab, der gav dig afgiften."
+  },
+  {
+   "n": 6,
+   "start": 10.28,
+   "end": 13.4,
+   "shown": "Ikke Rejsekort. Ikke Ankenævnet. Selskabet.",
+   "spoken": "Ikke Rejsekort. Ikke Ankenævnet. Selskabet."
+  },
+  {
+   "n": 7,
+   "start": 13.88,
+   "end": 14.12,
+   "shown": "Trin 2",
+   "spoken": "Trin to."
+  },
+  {
+   "n": 8,
+   "start": 14.76,
+   "end": 16.2,
+   "shown": "Skriv præcist, hvad der skete.",
+   "spoken": "Skriv præcist, hvad der skete."
+  },
+  {
+   "n": 9,
+   "start": 16.64,
+   "end": 18.42,
+   "shown": "Hvornår, hvor og hvorfor.",
+   "spoken": "Hvornår, hvor og hvorfor."
+  },
+  {
+   "n": 10,
+   "start": 19.42,
+   "end": 20.38,
+   "shown": "Send skærmbilleder med, hvis du har dem.",
+   "spoken": "Send skærmbilleder med, hvis du har dem."
+  },
+  {
+   "n": 11,
+   "start": 20.72,
+   "end": 21.06,
+   "shown": "Trin 3",
+   "spoken": "Trin tre."
+  },
+  {
+   "n": 12,
+   "start": 21.68,
+   "end": 25.14,
+   "shown": "Får du afslag: Ankenævnet for Bus, Tog og Metro.",
+   "spoken": "Får du afslag, kan du klage til Ankenævnet for Bus, Tog og Metro."
+  },
+  {
+   "n": 13,
+   "start": 25.48,
+   "end": 25.94,
+   "shown": "Det koster 160 kr.",
+   "spoken": "Det koster hundrede og tres kroner."
+  },
+  {
+   "n": 14,
+   "start": 26.92,
+   "end": 30.04,
+   "shown": "Dem får du tilbage, hvis du får helt eller delvist medhold.",
+   "spoken": "Dem får du tilbage, hvis du får helt eller delvist medhold."
+  },
+  {
+   "n": 15,
+   "start": 30.44,
+   "end": 34.96,
+   "shown": "I nævnet: kun 5 ud af 216 annulleret eller sat ned.",
+   "spoken": "Men i nævnet blev kun fem ud af to hundrede og seksten afgifter annulleret eller sat ned."
+  },
+  {
+   "n": 16,
+   "start": 35.28,
+   "end": 38.56,
+   "shown": "Hos Movia: 39 % af de besvarede klager.",
+   "spoken": "Hos Movia skete det for niogtredive procent af de besvarede klager."
+  },
+  {
+   "n": 17,
+   "start": 38.94,
+   "end": 40.94,
+   "shown": "Så læg kræfterne i det første brev.",
+   "spoken": "Så læg kræfterne i det første brev."
+  },
+  {
+   "n": 18,
+   "start": 41.06,
+   "end": 41.82,
+   "shown": "Læs mere på afgiftsklage.dk",
+   "spoken": "Læs mere på afgiftsklage.dk."
+  }
+ ],
+ "words": [
+  {
+   "line": 2,
+   "word": "Du",
+   "start": 2.14
+  },
+  {
+   "line": 2,
+   "word": "synes,",
+   "start": 2.28
+  },
+  {
+   "line": 2,
+   "word": "kontrolafgiften",
+   "start": 2.6
+  },
+  {
+   "line": 2,
+   "word": "er",
+   "start": 3.48
+  },
+  {
+   "line": 2,
+   "word": "forkert.",
+   "start": 3.7
+  },
+  {
+   "line": 3,
+   "word": "Sådan",
+   "start": 4.62
+  },
+  {
+   "line": 3,
+   "word": "klager",
+   "start": 4.86
+  },
+  {
+   "line": 3,
+   "word": "du,",
+   "start": 5.1
+  },
+  {
+   "line": 3,
+   "word": "i",
+   "start": 5.72
+  },
+  {
+   "line": 3,
+   "word": "tre",
+   "start": 5.8
+  },
+  {
+   "line": 3,
+   "word": "trin.",
+   "start": 6.06
+  },
+  {
+   "line": 4,
+   "word": "Trin",
+   "start": 6.86
+  },
+  {
+   "line": 5,
+   "word": "Klag",
+   "start": 7.84
+  },
+  {
+   "line": 5,
+   "word": "til",
+   "start": 7.94
+  },
+  {
+   "line": 5,
+   "word": "det",
+   "start": 8.18
+  },
+  {
+   "line": 5,
+   "word": "selskab,",
+   "start": 8.32
+  },
+  {
+   "line": 5,
+   "word": "der",
+   "start": 8.94
+  },
+  {
+   "line": 5,
+   "word": "gav",
+   "start": 8.94
+  },
+  {
+   "line": 5,
+   "word": "dig",
+   "start": 9.14
+  },
+  {
+   "line": 5,
+   "word": "afgiften.",
+   "start": 9.24
+  },
+  {
+   "line": 6,
+   "word": "Ikke",
+   "start": 10.28
+  },
+  {
+   "line": 6,
+   "word": "Rejsekort.",
+   "start": 10.5
+  },
+  {
+   "line": 6,
+   "word": "Ikke",
+   "start": 11.48
+  },
+  {
+   "line": 6,
+   "word": "Selskabet.",
+   "start": 12.9
+  },
+  {
+   "line": 7,
+   "word": "Trin",
+   "start": 13.88
+  },
+  {
+   "line": 8,
+   "word": "Skriv",
+   "start": 14.76
+  },
+  {
+   "line": 8,
+   "word": "præcist,",
+   "start": 15.0
+  },
+  {
+   "line": 8,
+   "word": "hvad",
+   "start": 15.72
+  },
+  {
+   "line": 8,
+   "word": "der",
+   "start": 15.74
+  },
+  {
+   "line": 8,
+   "word": "skete.",
+   "start": 15.86
+  },
+  {
+   "line": 9,
+   "word": "Hvornår,",
+   "start": 16.64
+  },
+  {
+   "line": 9,
+   "word": "hvor",
+   "start": 17.26
+  },
+  {
+   "line": 9,
+   "word": "og",
+   "start": 17.58
+  },
+  {
+   "line": 9,
+   "word": "hvorfor.",
+   "start": 17.86
+  },
+  {
+   "line": 10,
+   "word": "med,",
+   "start": 19.42
+  },
+  {
+   "line": 10,
+   "word": "hvis",
+   "start": 19.72
+  },
+  {
+   "line": 10,
+   "word": "du",
+   "start": 19.84
+  },
+  {
+   "line": 10,
+   "word": "har",
+   "start": 19.98
+  },
+  {
+   "line": 10,
+   "word": "dem.",
+   "start": 20.14
+  },
+  {
+   "line": 11,
+   "word": "Trin",
+   "start": 20.72
+  },
+  {
+   "line": 12,
+   "word": "Får",
+   "start": 21.68
+  },
+  {
+   "line": 12,
+   "word": "du",
+   "start": 21.74
+  },
+  {
+   "line": 12,
+   "word": "afslag,",
+   "start": 21.88
+  },
+  {
+   "line": 12,
+   "word": "kan",
+   "start": 22.48
+  },
+  {
+   "line": 12,
+   "word": "du",
+   "start": 22.56
+  },
+  {
+   "line": 12,
+   "word": "klage",
+   "start": 22.72
+  },
+  {
+   "line": 12,
+   "word": "til",
+   "start": 22.92
+  },
+  {
+   "line": 12,
+   "word": "for",
+   "start": 23.66
+  },
+  {
+   "line": 12,
+   "word": "Bus,",
+   "start": 23.9
+  },
+  {
+   "line": 12,
+   "word": "Tog",
+   "start": 24.38
+  },
+  {
+   "line": 12,
+   "word": "og",
+   "start": 24.6
+  },
+  {
+   "line": 12,
+   "word": "Metro.",
+   "start": 24.78
+  },
+  {
+   "line": 13,
+   "word": "Det",
+   "start": 25.48
+  },
+  {
+   "line": 13,
+   "word": "koster",
+   "start": 25.66
+  },
+  {
+   "line": 14,
+   "word": "Dem",
+   "start": 26.92
+  },
+  {
+   "line": 14,
+   "word": "får",
+   "start": 27.44
+  },
+  {
+   "line": 14,
+   "word": "du",
+   "start": 27.6
+  },
+  {
+   "line": 14,
+   "word": "tilbage,",
+   "start": 27.72
+  },
+  {
+   "line": 14,
+   "word": "hvis",
+   "start": 28.16
+  },
+  {
+   "line": 14,
+   "word": "du",
+   "start": 28.28
+  },
+  {
+   "line": 14,
+   "word": "får",
+   "start": 28.38
+  },
+  {
+   "line": 14,
+   "word": "helt",
+   "start": 28.56
+  },
+  {
+   "line": 14,
+   "word": "eller",
+   "start": 28.9
+  },
+  {
+   "line": 14,
+   "word": "delvist",
+   "start": 29.14
+  },
+  {
+   "line": 14,
+   "word": "medhold.",
+   "start": 29.64
+  },
+  {
+   "line": 15,
+   "word": "Men",
+   "start": 30.44
+  },
+  {
+   "line": 15,
+   "word": "i",
+   "start": 30.68
+  },
+  {
+   "line": 15,
+   "word": "nævnet",
+   "start": 30.92
+  },
+  {
+   "line": 15,
+   "word": "blev",
+   "start": 31.16
+  },
+  {
+   "line": 15,
+   "word": "kun",
+   "start": 31.3
+  },
+  {
+   "line": 15,
+   "word": "ud",
+   "start": 31.92
+  },
+  {
+   "line": 15,
+   "word": "af",
+   "start": 32.08
+  },
+  {
+   "line": 15,
+   "word": "afgifter",
+   "start": 33.28
+  },
+  {
+   "line": 15,
+   "word": "eller",
+   "start": 34.3
+  },
+  {
+   "line": 15,
+   "word": "sat",
+   "start": 34.48
+  },
+  {
+   "line": 15,
+   "word": "ned.",
+   "start": 34.66
+  },
+  {
+   "line": 16,
+   "word": "Hos",
+   "start": 35.28
+  },
+  {
+   "line": 16,
+   "word": "Movia",
+   "start": 35.44
+  },
+  {
+   "line": 16,
+   "word": "skete",
+   "start": 35.88
+  },
+  {
+   "line": 16,
+   "word": "det",
+   "start": 36.2
+  },
+  {
+   "line": 16,
+   "word": "for",
+   "start": 36.32
+  },
+  {
+   "line": 16,
+   "word": "af",
+   "start": 37.54
+  },
+  {
+   "line": 16,
+   "word": "de",
+   "start": 37.68
+  },
+  {
+   "line": 16,
+   "word": "klager.",
+   "start": 38.22
+  },
+  {
+   "line": 17,
+   "word": "Så",
+   "start": 38.94
+  },
+  {
+   "line": 17,
+   "word": "læg",
+   "start": 39.08
+  },
+  {
+   "line": 17,
+   "word": "kræfterne",
+   "start": 39.2
+  },
+  {
+   "line": 17,
+   "word": "i",
+   "start": 39.72
+  },
+  {
+   "line": 17,
+   "word": "det",
+   "start": 39.88
+  },
+  {
+   "line": 17,
+   "word": "første",
+   "start": 39.98
+  },
+  {
+   "line": 17,
+   "word": "brev.",
+   "start": 40.36
+  },
+  {
+   "line": 18,
+   "word": "Læs",
+   "start": 41.06
+  },
+  {
+   "line": 18,
+   "word": "mere",
+   "start": 41.32
+  },
+  {
+   "line": 18,
+   "word": "på",
+   "start": 41.52
+  }
+ ]
+}
