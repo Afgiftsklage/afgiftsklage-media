@@ -14,3 +14,17 @@ Video production for Afgiftsklage's Reels and YouTube Shorts.
 Branches:
 - `main`: the pipeline and the Reels' source.
 - `uploads`: the finished video files for the current batch. Windsor.ai uploads them to YouTube from their raw GitHub URL. This branch is replaced every batch, so it never grows.
+
+## Reels index (1 Dec 2026)
+
+| Folder / file | Status |
+|---|---|
+| `reels/01-kender-du-det-3d` | posted 29-30 Nov |
+| `reels/02`-`09` | rendered; 3 posted 30 Nov, 5/7/2/9/8 scheduled 1-5 Dec, 6 queued for 4 Jan 2027 |
+| `reels/04-mobilbilletten-3d` | shelved (same scenario as Reel 1); script and voice kept |
+| `reels/10-checkede-ud-3d` | dropped for now (one train Reel only); script and voice kept |
+| `reels/11`, `reels/12` (branch `claude/project-thread-s7ba27`) | explainers in Mads's voice, rendered (v2, no AI label), not scheduled |
+| `reels/13`-`15` (branch `claude/project-thread-a4jbdc`) | case Reels, rendered 30 Nov night, not scheduled |
+| [LOOP.md](LOOP.md) + `pipeline3d/verify.py` | the verification loop: check a render, fix, render again (max 3 rounds) |
+| [TIDY.md](TIDY.md) | which branches and PRs to merge or close |
+
