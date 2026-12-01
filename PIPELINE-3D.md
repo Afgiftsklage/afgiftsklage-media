@@ -43,6 +43,12 @@ script (case, rule, outcome)             reels/NN-name/publish.md + script lines
    - Then the video: `CONC=1 node render.mjs <Id>`, `./level.sh out/<id>.mp4 out/final.mp4`, `python3 chk.py out/<id>.mp4`.
 10. **Publish**: fill `publish.md` from PUBLISHING.md, push the final mp4 to the `uploads` branch, upload/schedule with Windsor.ai, schedule IG + FB in Meta Business Suite.
 
+## The cloud pipeline (no Blender)
+Reel 16 draws its 3D scene with three.js inside Remotion, so the whole Reel is one code project that renders in the
+cloud container in about 10 minutes (a test frame takes about 2 seconds). Use it when the PC is off, when a Reel has
+to change fast, or for stylised scenes. The method, the reusable parts and the commands are in
+[reels/16-fem-billetter/METHOD.md](reels/16-fem-billetter/METHOD.md) and its README.
+
 ## Where to render
 | Machine | Stills, track, Remotion | Full Blender shots |
 |---|---|---|
