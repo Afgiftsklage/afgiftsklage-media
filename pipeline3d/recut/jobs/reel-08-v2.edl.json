@@ -1,0 +1,10 @@
+{
+ "src": "reel-08.mp4",
+ "out": "reel-08-v2.mp4",
+ "trims": [],
+ "end": {
+  "from": 34.225,
+  "lead": 0.1,
+  "tail": 0.5
+ }
+}
