@@ -1,0 +1,11 @@
+captured_at_utc,platform,item_id,reel,kind,posted_at_utc,age_h,views,reach,avg_watch_s,skip_rate,likes,comments,shares,saves,source,note
+2026-11-30T21:35Z,ig,18030045680920793,01-kender-du-det-3d,reel,2026-11-29T18:00:51Z,27.6,7421,5852,21.66,0.336,,,41,17,windsor,
+2026-11-30T21:35Z,ig,18129999787929290,03-kortlaeseren-3d,reel,2026-11-30T18:05:37Z,3.5,2635,2133,19.15,0.356,,,2,6,windsor,
+2026-11-30T21:35Z,ig,17982481245133779,02-telefonen-doede-drawn,reel,2026-11-25T18:00:40Z,123.6,337,254,14.21,0.525,,,0,0,windsor,
+2026-11-30T21:35Z,ig,6b0d41819ea85151beaabfcf,01-kender-du-det-3d,reel,2026-11-29T18:00:51Z,27.6,4626,3630,21.16,,83,4,24,10,buffer,Buffer metrics last refreshed 30 Nov 09:27 UTC (stale vs Windsor)
+2026-11-30T21:35Z,fb,6b0d41b6437d7cc6de004f68,01-kender-du-det-3d,reel,2026-11-29T18:00:51Z,27.6,39,36,,,1,0,0,,buffer,views = Buffer impressions
+2026-11-30T21:35Z,yt,6b0d41cbf5c77b7186ba5d7d,01-kender-du-det-3d,reel,2026-11-29T18:00:51Z,27.6,2,,,,0,0,,,buffer,Buffer metrics refreshed 30 Nov 09:28 UTC
+2026-11-30T21:35Z,ig,18197514982397796,post-text,post,2026-11-22T18:00:08Z,195.6,43,18,,,,,0,0,windsor,non-Reel post (baseline): historien bag siden
+2026-11-30T21:35Z,ig,18130607848864568,post-text,post,2026-11-23T18:00:11Z,171.6,51,24,,,,,0,0,windsor,non-Reel post (baseline): 2.4.3 slide
+2026-11-30T21:35Z,ig,18118527818519442,post-text,post,2026-11-26T18:00:08Z,99.6,53,19,,,,,0,0,windsor,non-Reel post (baseline): DSB aktindsigt
+2026-11-30T21:35Z,ig,18226431163342603,post-text,post,2026-11-30T18:00:09Z,3.6,20,9,,,,,0,0,windsor,non-Reel post (baseline): Metro aktindsigt
