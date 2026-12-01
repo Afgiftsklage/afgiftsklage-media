@@ -115,7 +115,8 @@ const Extras: React.FC<{ t: number }> = ({ t }) => {
   if (id === 'send') {
     const a = S.send.start + 1.9; const k = E.out(seg(t, a, a + 0.4));   // after the group has started walking, so the end card is not on top of the tickets
     out.push(
-      <div key="end" style={{ ...abs, left: 76, top: 1318, opacity: k, translate: `0 ${(1 - k) * 24}px`, textShadow: SHADOW }}>
+      <div key="end" style={{ ...abs, left: 76, top: 1262, opacity: k, translate: `0 ${(1 - k) * 24}px`, textShadow: SHADOW }}>
+        <div style={{ fontSize: 42, fontWeight: 750 as any, color: C.signal, lineHeight: 1.2, marginBottom: 6 }}>Læs mere på</div>
         <div style={{ fontSize: 88, fontWeight: 900, fontStretch: '108%', letterSpacing: '-.035em', lineHeight: 1 }}>afgiftsklage.dk</div>
         <div style={{ marginTop: 14, fontSize: 30, fontWeight: 600, color: 'rgba(255,255,255,.82)', lineHeight: 1.3 }}>Kilde: Ankenævnet for Bus, Tog og Metro,<br />afgørelse 25-0459. Metro, 4 × 750 kr.</div>
       </div>);
