@@ -59,6 +59,7 @@ to change fast, or for stylised scenes. The method, the reusable parts and the c
 Measured 29 Nov 2026. The refactor into `kit.py` + `shots.py` was checked against the original Reel 1 script: test stills at 3.2 s, 14.2 s and 24.5 s are pixel-identical, and 33.5 s differs only by EEVEE's own frame-to-frame noise.
 
 ## Rules that every Reel follows
+- Write, direct and judge every Reel by [REEL-CRAFT.md](REEL-CRAFT.md): script skill, 5 hooks, direction brief, eye-trace cuts, Trial Reels, the four stat checks.
 - Animated only (Blender, Remotion, motion graphics). No AI-generated video.
 - No DSB, Movia or Metro logos, uniforms or colours. The inspector is a generic navy uniform.
 - Darker, less white looks than the first drawn Reels; vary the look between batches (Mads, 24 Nov 2026).
