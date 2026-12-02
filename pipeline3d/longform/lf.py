@@ -84,16 +84,20 @@ def extra_materials():
 TEXDIR = None
 def png(name, w, h, draw):
     """draw(img, d, F) with PIL; F(size, weight=800, width=100) returns the brand font. Returns a bpy image."""
-    from PIL import Image, ImageDraw, ImageFont
     global TEXDIR
     TEXDIR = TEXDIR or os.path.join(kit.W, 'tex'); os.makedirs(TEXDIR, exist_ok=True)
+    p = os.path.join(TEXDIR, name + '.png')
+    try:
+        from PIL import Image, ImageDraw, ImageFont
+    except ImportError:          # Blender's own Python (the PC) has no PIL: use the committed PNG
+        im = bpy.data.images.load(p, check_existing=True); im.name = name + '.png'; return im
     def F(size, weight=800, width=100):
         f = ImageFont.truetype(FONT, size)
         try: f.set_variation_by_axes([weight, width])
         except Exception: pass
         return f
     img = Image.new('RGBA', (w, h), (0, 0, 0, 0)); d = ImageDraw.Draw(img); draw(img, d, F)
-    p = os.path.join(TEXDIR, name + '.png'); img.save(p)
+    img.save(p)
     im = bpy.data.images.get(name + '.png')
     if im: im.reload()
     else: im = bpy.data.images.load(p); im.name = name + '.png'
@@ -189,6 +193,8 @@ def build_station(o=(0, 0, 0), length=60):
     box('st_warmline', (length, 0.04, 0.1), (0, -4.43, 1.6), M['warmstrip'], root)
     box('st_wallB', (length, 0.3, 5.2), (0, 14.0, 2.3), M['stwall'], root)
     box('st_ceil', (length, 19, 0.2), (0, 4.7, 4.5), M['stceil'], root)
+    for ex in (-length / 2, length / 2):     # tunnel mouths at both ends: dark, with a faint warm light far inside
+        box('st_end', (0.3, 14, 5.2), (ex, 7.3, 2.3), M['stwall'], root); box('st_tunnel', (0.3, 4.6, 5.2), (ex + (1 if ex > 0 else -1) * 6, -2.4, 2.3), M['black'], root)
     for x in range(-int(length / 2) + 4, int(length / 2), 9): box('pillar', (0.8, 0.8, 4.4), (x + 2.2, 4.4, 2.2), M['pillar'], root, bevel=0.04)
     for yy in (-1.3, 2.6, 6.4, 10.0):
         for x in range(-int(length / 2) + 2, int(length / 2), 5):
@@ -280,7 +286,7 @@ def build_machine(o=(0, 0, 0), face=0.0, parent=None):
     MC['scr_idle'] = screen_img('mscr_idle', 'TICKETS', [('Single ticket', '1 adult · 2 zones', True), ('Day pass', '24 hours', False), ('City Pass', 'zones 1-4', False)])
     MC['scr_print'] = screen_img('mscr_print', 'PRINTING', [('Printing ticket', 'please take your ticket', True), ('', '', False), ('', '', False)], accent=(224, 73, 61))
     MC['scr_mat'] = tex_mat('m_scrm', MC['scr_idle'], emit=2.2)
-    plane('m_screen', 0.62, 0.465, (0, 0.306, 1.36), MC['scr_mat'], root, rot=(math.pi / 2 - math.radians(6), 0, math.pi))
+    plane('m_screen', 0.62, 0.465, (0, 0.335, 1.36), MC['scr_mat'], root, rot=(math.pi / 2 - math.radians(6), 0, math.pi))
     light('m_scrlight', 'POINT', (0, 0.9, 1.0), 12, AMBER, root, shadow=False)
     box('m_reader', (0.15, 0.07, 0.2), (-0.33, 0.31, 0.99), M['black'], root, bevel=0.01)
     box('m_led', (0.1, 0.004, 0.012), (-0.33, 0.348, 1.06), M['greenled'], root)
@@ -345,7 +351,7 @@ def close_rig(who_loc, face, side=1.0):
     target = phone + fw * 0.15 - rt * 0.05 + Vector((0, 0, -0.06))
     return eye, target, phone, head
 
-def pose_close_phone(who_loc, face, up, t, screen=None, side=1.0):
+def pose_close_phone(who_loc, face, up, t, screen=None, side=1.0, press=0.0):
     """places the phone (hidden when up = 0). Returns (eye, target, phone) for the camera."""
     eye, target, phone, head = close_rig(who_loc, face, side)
     r = PH['root']
@@ -357,6 +363,10 @@ def pose_close_phone(who_loc, face, up, t, screen=None, side=1.0):
     q = (p - look).to_track_quat('Y', 'Z')
     r.location = p; r.rotation_euler = q.to_euler()
     if screen: set_image(PH['mat'], PH['screens'][screen])
+    # thumb: rests on the edge, press (0..1) brings it onto the button in the lower middle of the screen
+    k = math.sin(clamp(press) * math.pi) if press < 1 else 0.0
+    PH['thumb'].location = Vector((-0.038, -0.013, -0.045)).lerp(Vector((-0.004, -0.03, -0.03)), k)
+    PH['thumb'].rotation_euler = (0, math.radians(-50 + 35 * k), 0)
     # forearm from just below her shoulder to the fist
     fw = Vector((math.cos(face), math.sin(face), 0)); rt = Vector((math.sin(face), -math.cos(face), 0)) * side
     bpy.context.view_layer.update()

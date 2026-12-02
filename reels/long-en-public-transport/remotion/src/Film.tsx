@@ -1,6 +1,6 @@
 /* The long-form film (16:9): 3D (three.js via @remotion/three) underneath, flat text on top. */
 import React from 'react';
-import { AbsoluteFill, continueRender, delayRender, staticFile } from 'remotion';
+import { AbsoluteFill, OffthreadVideo, continueRender, delayRender, staticFile } from 'remotion';
 import { loadFont } from '@remotion/fonts';
 import { ThreeCanvas } from '@remotion/three';
 import * as THREE from 'three';
@@ -8,6 +8,8 @@ import { Story } from './story';
 import { Overlay, makeGrain } from './overlay';
 
 export const W = 1920, H = 1080;
+// cut 4: the 3D picture comes from Blender (blender/out/*.mp4 joined into public/plates/plates.mp4 by tools/join_plates.sh)
+export const PLATES = true;
 export const Film: React.FC<{ clean?: boolean }> = ({ clean }) => {
   const [ok, setOk] = React.useState(false);
   const [grain, setGrain] = React.useState('');
@@ -20,10 +22,10 @@ export const Film: React.FC<{ clean?: boolean }> = ({ clean }) => {
   if (!ok) return <AbsoluteFill style={{ background: '#06090c' }} />;
   return (
     <AbsoluteFill style={{ background: '#06090c' }}>
-      <ThreeCanvas width={W} height={H} shadows={{ type: THREE.PCFShadowMap }} camera={{ fov: 30, position: [0, 2, 6] }} gl={{ antialias: true }}
+      {PLATES ? <OffthreadVideo src={staticFile('plates/plates.mp4')} muted style={{ width: W, height: H }} /> : <ThreeCanvas width={W} height={H} shadows={{ type: THREE.PCFShadowMap }} camera={{ fov: 30, position: [0, 2, 6] }} gl={{ antialias: true }}
         onCreated={({ gl }) => { gl.toneMapping = THREE.ACESFilmicToneMapping; gl.toneMappingExposure = 1.0; }}>
         <Story />
-      </ThreeCanvas>
+      </ThreeCanvas>}
       <Overlay grain={grain} clean={clean} />
     </AbsoluteFill>
   );
