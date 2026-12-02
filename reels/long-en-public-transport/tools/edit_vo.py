@@ -72,14 +72,22 @@ for li, l in enumerate(lines):
         ii = [i for i in idx if script[i][2] == ti]
         l['tt'].append((ts[ii[0]][0], ts[ii[-1]][1]) if ii else None)
 out, t = [], 0.0; fade = int(0.01 * SR); res_lines = []
+# "Section x.y." lines were recorded but are NOT spoken in the film (Mads, 2 Dec 2026): they stay in the list, silent,
+# so the picture can show the reference as a chip while the rule itself is being said. Line numbers stay the same.
+silent = [' '.join(tk[0] for tk in l['toks']).startswith('Section') for l in lines]
+def next_spoken(li): return next((j for j in range(li + 1, len(lines)) if not silent[j]), None)
 for li, l in enumerate(lines):
+    if silent[li]:
+        prev = res_lines[-1]; at = round(prev['start'] + min(0.4, (prev['end'] - prev['start']) / 2), 3)
+        res_lines.append({'n': li + 1, 'section': l['section'], 'start': at, 'end': at, 'shown': ' '.join(tk[0] for tk in l['toks']), 'words': [], 'silent': True})
+        continue
     prev_e = lines[li - 1]['re'] if li else 0.0; next_s = lines[li + 1]['rs'] if li + 1 < len(lines) else total
     s0 = max(l['rs'] - PRE, (prev_e + l['rs']) / 2 if li else 0.0, 0.0); e0 = min(l['re'] + POST, (l['re'] + next_s) / 2 if li + 1 < len(lines) else total)
     seg = a[int(s0 * SR):int(e0 * SR)].copy()
     seg[:fade] *= np.linspace(0, 1, fade); seg[-fade:] *= np.linspace(1, 0, fade)
     shown = ' '.join(tk[0] for tk in l['toks'])
-    new_section = li + 1 < len(lines) and lines[li + 1]['section'] != l['section']
-    gap = TAIL if li + 1 == len(lines) else GAP_NEW if new_section else GAP_SECTION_REF if shown.startswith('Section') else GAP_Q if shown.endswith('?') else GAP
+    nx = next_spoken(li); new_section = nx is not None and lines[nx]['section'] != l['section']
+    gap = TAIL if nx is None else GAP_NEW if new_section else GAP_SECTION_REF if (li + 1 < len(lines) and silent[li + 1]) else GAP_Q if shown.endswith('?') else GAP
     words = []
     for (tk, _), tt in zip(l['toks'], l['tt']):
         ws, we = (tt if tt else (l['rs'], l['re']))
@@ -90,7 +98,7 @@ x = np.concatenate(out)
 for name, extra in (('vo/vo.wav', []), ('vo/vo.mp3', ['-c:a', 'libmp3lame', '-b:a', '192k'])):
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-ar', '48000', *extra, name], input=x.tobytes(), check=True)
 for s in sections:
-    ls = [l for l in res_lines if l['section'] == s['id']]; s['start'] = ls[0]['start']; s['end'] = ls[-1]['end']
+    ls = [l for l in res_lines if l['section'] == s['id']]; s['start'] = ls[0]['start']; s['end'] = max(l['end'] for l in ls)
 json.dump({'voice': 'ElevenLabs Isabella gIfqD5jrnhkFu8ENVbXC, eleven_v4, one take in two parts (5,000 character limit), 2 Dec 2026',
            'duration': round(t, 3), 'sections': sections, 'lines': res_lines}, open('vo/vo.json', 'w'), ensure_ascii=False, indent=1)
 for s in sections: print(f"{s['id']:6s} {s['start']:7.2f}-{s['end']:7.2f}  {s['title']}")

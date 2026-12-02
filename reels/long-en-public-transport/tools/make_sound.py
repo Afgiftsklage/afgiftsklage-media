@@ -106,7 +106,7 @@ while i < len(SHOTS):
     a, b, k = SHOTS[i]['start'], SHOTS[j]['end'], kind(SHOTS[i]); d = b - a + 0.2
     if k == 'day': bedput(air(d), a, b, 0.5)
     elif k == 'ride': bedput(ride(d), a, b, 0.7, 0.05, 0.2)
-    else: bedput(drone(d, (49.0, 73.42, 98.0)), a, b, 0.6, 0.3, 0.3); bedput(air(d, 900), a, b, 0.18)
+    else: bedput(drone(d, (49.0, 73.42, 98.0)), a, b, 0.3, 0.3, 0.3); bedput(air(d, 900), a, b, 0.18)   # low, the music carries the dark shots
     i = j + 1
 # cuts: a soft swish into every shot; a chapter start gets a low boom and a two-note bell
 chap = {round(c['start'], 2) for c in T['chapters']}
@@ -157,13 +157,28 @@ hits = hits + signal.fftconvolve(hits, ir)[:N] * 0.16
 voice_raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', 'vo/vo.wav', '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
 v = np.frombuffer(voice_raw, np.float32).astype(np.float64); voice = np.zeros(N); voice[:min(N, len(v))] = v[:N]
 voice *= db(-3.0) / np.max(np.abs(voice))
-BED_UNDER, HIT_UNDER, RAMP = 0.28, 0.3, 0.2   # this film talks almost without a break, so the under-voice level is what you hear
+BED_UNDER, HIT_UNDER, RAMP = 0.28, 0.24, 0.2   # this film talks almost without a break, so the under-voice level is what you hear
 t = np.arange(N) / SR; gb = np.ones(N); gh = np.ones(N)
 for l in T['lines']:
     a, b = l['start'], l['end']
     k = np.clip(np.minimum((t - (a - RAMP)) / RAMP, ((b + RAMP) - t) / RAMP), 0, 1)   # 0 outside, 1 while speaking
     gb = np.minimum(gb, 1 - k * (1 - BED_UNDER)); gh = np.minimum(gh, 1 - k * (1 - HIT_UNDER))
 bg = beds * db(-21) * gb + hits * db(-9) * gh
+# background music (Mads, 2 Dec 2026): an instrumental bed made with ElevenLabs Music (Creator plan). The file stays out of
+# this public repo: /mnt/project-files/youtube-long/music/bed-en-v1.mp3, or set MUSIC=path. It is looped with a 4 s
+# crossfade, sits about 19 dB under the voice and comes up 6 dB in the pauses between chapters.
+import os
+MUSIC = os.environ.get('MUSIC', '/mnt/project-files/youtube-long/music/bed-en-v1.mp3')
+if os.path.exists(MUSIC):
+    m = np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', MUSIC, '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout, np.float32).astype(np.float64)
+    m /= np.sqrt(np.mean(m ** 2)); X = 4 * SR; mus = np.zeros(N + len(m)); pos = 0
+    while pos < N:
+        e = np.ones(len(m)); e[:X] = np.linspace(0, 1, X) ** 0.5 if pos else 1; e[-X:] = np.linspace(1, 0, X) ** 0.5
+        mus[pos:pos + len(m)] += m * e; pos += len(m) - X
+    mus = mus[:N]
+    gm = db(-43) + (db(-37) - db(-43)) * (gb - BED_UNDER) / (1 - BED_UNDER)      # follows the same ducking curve as the beds
+    bg += mus * gm * np.clip(t / 1.5, 0, 1) * np.clip((DUR - t) / 2.5, 0, 1)
+else: print('NO MUSIC FILE at', MUSIC, '- mixing without music')
 end = np.clip((DUR - t) / 0.35, 0, 1); bg *= end
 bg = np.tanh(bg * 1.2) / 1.2          # soft ceiling so a stack of hits can't clip
 mix = voice + bg

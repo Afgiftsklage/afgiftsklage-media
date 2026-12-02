@@ -323,7 +323,7 @@ export const B: Record<string, Def> = {
         </DarkSet>
       );
     },
-    flat: ({ t }) => <PopChip t={t} a={W('odds', 6, '160') - 0.1} x={56} y={150} size={40}><Dot c={C.signal} /><span>160 kr. Refunded if you win fully or partly</span></PopChip>,
+    flat: ({ t }) => <PopChip t={t} a={W('odds', 6, '160') - 0.1} x={56} y={760} size={40}><Dot c={C.signal} /><span>160 kr. Refunded if you win fully or partly</span></PopChip>,
   },
   od_field: {
     look: 'dark',

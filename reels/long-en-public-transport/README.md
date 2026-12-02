@@ -1,4 +1,4 @@
-# Using public transport in Denmark? Know this first (English, 16:9, 6:53)
+# Using public transport in Denmark? Know this first (English, 16:9, 6:28)
 
 The first long-form YouTube video: six rules for visitors, what an inspection looks like, what a fine costs and what to do
 with one. Horizontal 1920x1080, 3D (three.js inside Remotion, the asset kit in `pipeline3d/assets`), voice Isabella (ElevenLabs),
@@ -12,6 +12,11 @@ burned-in English captions, chapters. Same method as `reels/16-fem-billetter/MET
   carry seconds: every cue is a spoken word, `W('r1', 6, 'finished')`.
 - **One shot = one entry** in `remotion/src/shotsA.tsx` / `shotsB.tsx`: `look`, `cam(t, k)`, `three({t})`, `flat({t})`.
   Captions, the chapter badge and the "Section x" chip (top right, whenever the voice says a section) come by themselves from the timeline.
+- **"Section x.y." lines are silent** (Mads, 2 Dec 2026): they were recorded but are cut from the voice by `edit_vo.py`;
+  they stay in `lines.txt` and show as a chip top right while the rule is said.
+- **Daylight shots stand in a town** (`Town` in `props.tsx`: sky dome, house fronts, trees), dark shots have pools of warm and cool light.
+- **Music**: an instrumental bed from ElevenLabs Music, about 19 dB under the voice. The file is not in this repo
+  (`/mnt/project-files/youtube-long/music/bed-en-v1.mp3`, or `MUSIC=path`); `sound/mix.flac` is the finished mix.
 - **Sound** is synthesised by `tools/make_sound.py` from the same timeline: a bed per kind of room, a swish on every cut,
   a boom and bell on chapter starts, a weight under every spoken amount.
 

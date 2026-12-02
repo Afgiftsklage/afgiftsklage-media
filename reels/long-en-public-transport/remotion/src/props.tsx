@@ -248,14 +248,60 @@ export const Sky: React.FC<{ bg: string; ground: string; groundY?: number; far?:
     <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, groundY, 0]} receiveShadow><planeGeometry args={[400, 400]} /><meshStandardMaterial color={ground} roughness={0.92} /></mesh>
   </>
 );
+/* the town around every daylight shot (same idea as Reel 17's street): a sky dome, a row of house fronts, trees,
+   lamps. groundY = where the street level is, back = how far behind the action the houses stand. */
+const skyTex = () => tex('sky', 64, 512, (g) => {
+  const gr = g.createLinearGradient(0, 0, 0, 512);
+  gr.addColorStop(0, '#2f6fc4'); gr.addColorStop(0.3, '#5c9ade'); gr.addColorStop(0.46, '#a9d0ec'); gr.addColorStop(0.52, '#e3eff3'); gr.addColorStop(0.56, '#9aa1a6'); gr.addColorStop(1, '#6a7178');
+  g.fillStyle = gr; g.fillRect(0, 0, 64, 512);
+});
+const facade = (cols: number, rows: number, seed: number) => tex(`facade${seed}`, 512, 1024, (g) => {
+  g.fillStyle = '#e8e2d6'; g.fillRect(0, 0, 512, 1024);
+  const w = 512 / cols, h = 900 / rows;
+  for (let y = 0; y < rows; y++) for (let x = 0; x < cols; x++) {
+    const v = rnd(x * 13 + y * 79 + seed * 5);
+    g.fillStyle = v > 0.82 ? '#9db8c6' : v > 0.4 ? '#3d5464' : '#2b3e4b';
+    g.fillRect(x * w + w * 0.2, 40 + y * h + h * 0.16, w * 0.6, h * 0.62);
+    g.fillStyle = 'rgba(255,255,255,.5)'; g.fillRect(x * w + w * 0.2, 40 + y * h + h * 0.78, w * 0.6, h * 0.05);
+  }
+  g.fillStyle = '#3a3f44'; g.fillRect(0, 940, 512, 84);
+  for (let x = 0; x < 3; x++) { g.fillStyle = '#7f9aa8'; g.fillRect(x * 171 + 22, 954, 126, 60); }
+});
+const HOUSES = [['#c9795b', 11, 0], ['#d9c9a3', 8.5, 1], ['#7d93a1', 12.5, 2], ['#b5533f', 9.5, 0], ['#e0d6c2', 13, 1], ['#8a6f5a', 8, 2], ['#c58f4e', 10.5, 1], ['#9aa58c', 12, 0], ['#d4b08a', 9, 2], ['#6f8792', 11.5, 1], ['#bf6a50', 8.5, 0], ['#d9d2bf', 12.5, 2], ['#c9795b', 10, 1], ['#7d93a1', 9, 0], ['#e0d6c2', 12, 2], ['#b5533f', 11, 1]] as const;
+export const Town: React.FC<{ groundY?: number; back?: number; trees?: number; front?: boolean }> = ({ groundY = 0, back = -19, trees = -8, front = true }) => {
+  const sky = skyTex(); const fs = [facade(4, 5, 1), facade(5, 6, 2), facade(3, 4, 3)];
+  const items: React.ReactNode[] = []; let n = 0;
+  const row = (z: number, flip: number) => HOUSES.forEach(([col, h, v], i) => {
+    const x = (i - HOUSES.length / 2 + 0.5) * 7.2 + flip * 3.1; const hh = h * 0.78;
+    items.push(<mesh key={n++} position={[x, groundY + hh / 2, z]} castShadow receiveShadow><boxGeometry args={[7.0, hh, 6]} /><meshStandardMaterial color={col} roughness={0.8} map={fs[(v + flip) % 3]} /></mesh>);
+    items.push(<mesh key={n++} position={[x, groundY + hh + 0.12, z]}><boxGeometry args={[7.2, 0.24, 6.2]} /><meshStandardMaterial color="#4b4f54" roughness={0.8} /></mesh>);
+  });
+  row(back, 0); if (front) row(-back + 14, 1);
+  for (let i = 0; i < 12; i++) {
+    const x = (i - 5.5) * 9.6 + 3; const k = 0.9 + rnd(i + 2) * 0.35;
+    items.push(<mesh key={n++} position={[x, groundY + 1.3, trees]} castShadow><cylinderGeometry args={[0.11, 0.15, 2.6, 10]} /><meshStandardMaterial color="#4a3a2c" roughness={0.9} /></mesh>);
+    items.push(<mesh key={n++} position={[x, groundY + 3.5 * k, trees]} scale={[1.5 * k, 1.7 * k, 1.5 * k]} castShadow><icosahedronGeometry args={[1, 1]} /><meshStandardMaterial color={i % 2 ? '#3f7a45' : '#4f8f4a'} roughness={0.9} flatShading /></mesh>);
+  }
+  return (
+    <>
+      <color attach="background" args={['#a9d0ec']} />
+      <fog attach="fog" args={['#cfe2ee', 45, 160]} />
+      <mesh><sphereGeometry args={[110, 24, 16]} /><meshBasicMaterial map={sky} side={THREE.BackSide} fog={false} toneMapped={false} /></mesh>
+      <hemisphereLight args={['#d6e8fa', '#8a8478', 0.75]} />
+      {items}
+    </>
+  );
+};
 /* the open-air metro platform in daylight. trainX = where the middle car's door is (0 = at the visitor), doors 0..1 */
 export const PlatformSet: React.FC<{ trainX?: number | null; doors?: number; machine?: boolean; tray?: number; children?: React.ReactNode }> = ({ trainX = 0, doors = 1, machine, tray, children }) => {
   const sign = React.useMemo(() => lineSign('M', 'City'), []); const board = React.useMemo(() => stationSign('Central St.'), []);
   return (
     <>
-      <Sky bg="#b9d4ea" ground="#62676b" groundY={-1.2} />
-      <KitEnv mode="day" intensity={0.9} />
-      <DayLight sun={[8, 14, 9]} power={3.2} fill={0.5} area={18} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.2, 0]} receiveShadow><planeGeometry args={[400, 400]} /><meshStandardMaterial color="#7d7a70" roughness={0.92} /></mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -1.19, -1.5]} receiveShadow><planeGeometry args={[400, 5.2]} /><meshStandardMaterial color="#5a5650" roughness={0.95} /></mesh>
+      <Town groundY={-1.2} back={-20} trees={-9.5} />
+      <KitEnv mode="day" intensity={0.7} />
+      <DayLight sun={[-11, 18, 12]} power={3.5} fill={0.45} area={22} />
       <Platform hide={['sign']} lamps={0.4} /><Platform x={-26} sign={board} hide={['bench']} lamps={0.4} /><Platform x={26} hide={['sign', 'bench']} lamps={0.4} />
       {trainX === null ? null : <Trainset kind="metro" cars={3} x={trainX - 3.25} z={RAIL.metro.trackZ} doors={{ r: doors }} sign={sign} />}
       {machine ? <Machine p={[-3.4, 0, 3.6]} turn={0.5} tray={tray} /> : null}
@@ -268,9 +314,13 @@ export const BusSet: React.FC<{ busX?: number | null; doors?: number; children?:
   const sign = React.useMemo(() => lineSign('5', 'City'), []); const flag = React.useMemo(() => stopSign(['5', '12']), []);
   return (
     <>
-      <Sky bg="#b9d4ea" ground="#5d6266" />
-      <KitEnv mode="day" intensity={0.9} />
-      <DayLight sun={[8, 14, 9]} power={3.2} fill={0.5} area={18} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow><planeGeometry args={[400, 400]} /><meshStandardMaterial color="#4c5257" roughness={0.8} /></mesh>
+      <mesh position={[0, 0.07, -17]} receiveShadow><boxGeometry args={[400, 0.14, 20]} /><meshStandardMaterial color="#a9a498" roughness={0.9} /></mesh>
+      <mesh position={[0, 0.07, 14]} receiveShadow><boxGeometry args={[400, 0.14, 25]} /><meshStandardMaterial color="#b3aea2" roughness={0.9} /></mesh>
+      {Array.from({ length: 40 }, (_, i) => <mesh key={i} position={[(i - 20) * 4, 0.006, -3.4]}><boxGeometry args={[1.7, 0.012, 0.13]} /><meshStandardMaterial color="#d9d6cc" roughness={0.8} /></mesh>)}
+      <Town back={-20} trees={-8.2} />
+      <KitEnv mode="day" intensity={0.7} />
+      <DayLight sun={[-11, 18, 12]} power={3.5} fill={0.45} area={22} />
       {busX === null ? null : <Bus x={busX} travel={busX} doors={{ front: doors }} sign={sign} />}
       <Stop z={1.45} sign={flag} />
       {children}
@@ -285,6 +335,11 @@ export const DarkSet: React.FC<{ spot?: V3; power?: number; warm?: V3 | null; fl
     <hemisphereLight args={['#8fb8c8', '#0a0f12', 0.9]} />
     <spotLight position={spot} angle={0.75} penumbra={0.85} intensity={power} color="#cfeef5" castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} />
     {warm ? <pointLight position={warm} intensity={14} color={C.amber} distance={8} /> : null}
+    <Glow p={[-9, 3.5, -12]} s={22} color={C.amber} o={0.13} /><Glow p={[10, 4, -13]} s={24} color="#2fb7c9" o={0.12} />
+    {/* pools of light on the floor: warm on the left, cool on the right (the dark, glowing look of the Reels) */}
+    {([[-1.6, 0.6, C.amber, 0.3, 7], [2.2, -0.8, '#2fb7c9', 0.2, 8]] as const).map(([x, z, col, o, sz], i) => (
+      <mesh key={i} position={[x, 0.004, z]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[sz, sz]} /><meshBasicMaterial map={T.glow()} color={col} transparent opacity={o} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} /></mesh>
+    ))}
     {children}
   </>
 );

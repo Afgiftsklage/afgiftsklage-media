@@ -39,7 +39,7 @@ for s in vo['sections']:
 for i, c in enumerate(chapters): c['end'] = chapters[i + 1]['start'] if i + 1 < len(chapters) else DUR
 json.dump({'fps': FPS, 'duration': DUR, 'sections': vo['sections'], 'chapters': chapters, 'lines': vo['lines'], 'shots': shots},
           open('remotion/src/timeline.json', 'w'), ensure_ascii=False, indent=0)
-voice = ', '.join(f"[{l['start']}, {l['end']}]" for l in vo['lines'])
+voice = ', '.join(f"[{l['start']}, {l['end']}]" for l in vo['lines'] if l['words'])
 open('remotion/src/voice.ts', 'w').write('/* written by tools/timeline.py: when the voice speaks (seconds). Read by pipeline3d/check-mix.py */\n'
                                           f'export const VOICE: [number, number][] = [{voice}];\n')
 for sh in shots: print(f"{sh['id']:11s} {sh['start']:7.2f}-{sh['end']:7.2f}  {sh['end'] - sh['start']:5.2f} s")

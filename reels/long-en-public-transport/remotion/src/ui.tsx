@@ -25,7 +25,8 @@ const pagesOf = (l: Line, next?: Line): Page[] => {
   const lineEnd = Math.min((next?.start ?? 1e9) - 0.06, l.end + 0.7);
   return pages.map((p, i) => ({ words: p, start: p[0].s - 0.06, end: i + 1 < pages.length ? pages[i + 1][0].s - 0.06 : lineEnd }));
 };
-const PAGES: Page[] = LINES.flatMap((l, i) => pagesOf(l, LINES[i + 1]));
+const SPOKEN = LINES.filter((l) => l.words.length);   // "Section x" lines are silent: a chip, no caption
+const PAGES: Page[] = SPOKEN.flatMap((l, i) => pagesOf(l, SPOKEN[i + 1]));
 const hue = (w: string) => (/\d/.test(w) || w === 'kroner' || w === '%' ? C.signal : '#fff');
 export const Captions: React.FC<{ t: number }> = ({ t }) => {
   const p = PAGES.find((x) => t >= x.start && t < x.end);
@@ -65,7 +66,7 @@ export const Chapter: React.FC<{ t: number }> = ({ t }) => {
   );
 };
 
-/* ---------------------------------------------------------------- rule references: any spoken "Section x" becomes a chip (top right) */
+/* ---------------------------------------------------------------- rule references: every "Section x" line in the script becomes a chip (top right) */
 const REFS = LINES.filter((l) => l.shown.startsWith('Section')).map((l) => {
   const sh = SHOTS.find((s) => l.start >= s.start - 0.2 && l.start < s.end) ?? SHOTS[0];
   return { at: l.start - 0.1, to: Math.min(sh.end, l.start + 6), no: l.shown.replace('Section ', '').replace(/\.$/, '') };
