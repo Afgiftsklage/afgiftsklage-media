@@ -1,0 +1,5 @@
+frames/
+tex/
+out/
+log_*.json
+progress.json

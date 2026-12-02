@@ -3,6 +3,7 @@ import React from 'react';
 import { C, E, L, S, W, clamp, lerp, pulse, ring, seg, tw } from './lib';
 import { Bus, BusSet, CarSet, DarkSet, Field, Glow, Held, HeroPhone, Machine, Person, PlatformSet, RailCar, Sheet, Suitcase, T, Tourist } from './props';
 import { Reader } from './kit';
+import { walk, metroIn } from './longform';
 import { Big, Case, Dot, List, Meter, PopChip, SHADOW, abs, pop } from './ui';
 import { Drop, Hold, Mark, Stamp, cs, go, mix, type Def } from './shotsA';
 
@@ -27,16 +28,15 @@ export const B: Record<string, Def> = {
     look: 'day',
     cam: (t, k) => mix(cs([3.9, 2.4, 11.6], [-1.4, 1.1, 2.6], 30), cs([3.0, 2.1, 10.2], [-1.6, 1.1, 2.6], 30), E.out(k)),
     three: ({ t }) => {
-      const paid = W('cold', 0, 'paid'); const took = W('cold', 1, 'took'); const got = W('cold', 1, 'got') - 0.2; const dep = got + 2.3;
+      const paid = W('cold', 0, 'paid'); const took = W('cold', 1, 'took'); const got = W('cold', 1, 'got') - 0.2; const dep = got + 1.1 + 3.6;
       const spots = [[-2.7, 4.9], [-3.4, 5.5], [-2.0, 5.5], [-3.0, 6.2], [-2.2, 6.3]];
       const k1 = pop(t, took - 0.5, 0.3); const taken = E.inOut(seg(t, took, took + 0.5));
       return (
-        <PlatformSet trainX={tw(t, dep, dep + 3.2, 0, 46, E.in)} doors={1 - seg(t, dep - 0.7, dep - 0.2)} machine tray={0.25 + pulse(t, paid, 0.8)}>
+        <PlatformSet trainX={tw(t, dep, dep + 3.2, 0, 46, E.in)} doors={1 - seg(t, dep - 0.7, dep - 0.2)} machine active={seg(t, paid - 0.6, paid)} print={seg(t, paid + 0.3, took - 0.3)} take={seg(t, took, took + 0.5)}>
           {FIVE.map((col, i) => {
-            const m = go(t, got + i * 0.14, got + i * 0.14 + 2.0, spots[i], [(i - 2) * 0.22, -1.3 - (i % 2) * 0.5], 5);
-            return <Person key={i} x={m.x} z={m.z} y={m.y + (m.z < 0 ? 0.06 : 0) + pulse(t, 0.25 + i * 0.1, 0.3) * 0.12} color={col} squash={m.squash} leanX={m.leanX} turn={m.k > 0 ? Math.PI : Math.PI + 0.5 - (i - 2) * 0.1} wear={i === 0 ? ['backpack', 'hair_short'] : i === 2 ? ['scarf'] : i === 3 ? ['hair_long'] : []} />;
+            const m = walk(t, got + [0, 0.5, 0.25, 0.85, 1.1][i], metroIn(spots[i] as [number, number], 0, [[-0.7, 0.5, 0.1, -0.3, 0.7][i], [-1.2, -1.5, -1.0, -1.45, -1.25][i]]), { speed: 2.0, face1: [1.6, 2.6, -2.4, 3.0, -1.6][i] });
+            return <Person key={i} x={m.x} z={m.z} y={m.y + pulse(t, 0.25 + i * 0.1, 0.3) * 0.12} color={col} squash={m.squash} leanX={m.leanX} turn={m.k > 0 ? m.turn : Math.PI + 0.5 - (i - 2) * 0.1} wear={i === 0 ? ['backpack', 'hair_short'] : i === 2 ? ['scarf'] : i === 3 ? ['hair_long'] : []} />;
           })}
-          {k1 > 0 && taken < 1 ? <Sheet map={T.ticket()} w={0.42} h={0.235} p={[lerp(-3.05, -2.75, taken), lerp(1.2, 1.6, taken), lerp(4.25, 4.8, taken)]} flat={false} r={[0, 0.5, 0]} s={k1 * (1 - taken * 0.6)} /> : null}
         </PlatformSet>
       );
     },
@@ -78,16 +78,15 @@ export const B: Record<string, Def> = {
       return mix(a, b, E.inOut(seg(t, L('r6', 3).start - 0.6, L('r6', 3).start + 0.8)));
     },
     three: ({ t }) => {
-      const paid = W('r6', 1, 'paid'); const took = W('r6', 2, 'took'); const got = W('r6', 2, 'got') - 0.2; const dep = got + 2.6; const log = L('r6', 3).start;
+      const paid = W('r6', 1, 'paid'); const took = W('r6', 2, 'took'); const got = W('r6', 2, 'got') - 0.2; const dep = got + 1.1 + 3.6; const log = L('r6', 3).start;
       const spots = [[-2.7, 4.9], [-3.4, 5.5], [-2.0, 5.5], [-3.0, 6.2], [-2.2, 6.3]];
       const k1 = pop(t, took - 0.5, 0.3); const taken = E.inOut(seg(t, took, took + 0.5));
       return (
-        <PlatformSet trainX={tw(t, dep, dep + 3.2, 0, 46, E.in)} doors={1 - seg(t, dep - 0.7, dep - 0.2)} machine tray={0.25 + pulse(t, paid, 0.8) + (t > log ? 0.5 + 0.4 * Math.sin(t * 16) : 0)}>
+        <PlatformSet trainX={tw(t, dep, dep + 3.2, 0, 46, E.in)} doors={1 - seg(t, dep - 0.7, dep - 0.2)} machine active={seg(t, paid - 0.6, paid) + (t > log ? 1 : 0)} print={t > log ? seg(t, log + 0.3, log + 1.0) : seg(t, paid + 0.3, took - 0.3)} take={t > log ? 0 : seg(t, took, took + 0.5)}>
           {FIVE.map((col, i) => {
-            const m = go(t, got + i * 0.14, got + i * 0.14 + 2.0, spots[i], [(i - 2) * 0.22, -1.3 - (i % 2) * 0.5], 5);
-            return <Person key={i} x={m.x} z={m.z} y={m.y + (m.z < 0 ? 0.06 : 0)} color={col} squash={m.squash} leanX={m.leanX} turn={m.k > 0 ? Math.PI : Math.PI + 0.5 - (i - 2) * 0.1} wear={i === 0 ? ['backpack', 'hair_short'] : i === 2 ? ['scarf'] : i === 3 ? ['hair_long'] : []} />;
+            const m = walk(t, got + [0, 0.5, 0.25, 0.85, 1.1][i], metroIn(spots[i] as [number, number], 0, [[-0.7, 0.5, 0.1, -0.3, 0.7][i], [-1.2, -1.5, -1.0, -1.45, -1.25][i]]), { speed: 2.0, face1: [1.6, 2.6, -2.4, 3.0, -1.6][i] });
+            return <Person key={i} x={m.x} z={m.z} y={m.y} color={col} squash={m.squash} leanX={m.leanX} turn={m.k > 0 ? m.turn : Math.PI + 0.5 - (i - 2) * 0.1} wear={i === 0 ? ['backpack', 'hair_short'] : i === 2 ? ['scarf'] : i === 3 ? ['hair_long'] : []} />;
           })}
-          {k1 > 0 && taken < 1 ? <Sheet map={T.ticket()} w={0.42} h={0.235} p={[lerp(-3.05, -2.75, taken), lerp(1.2, 1.6, taken), lerp(4.25, 4.8, taken)]} flat={false} r={[0, 0.5, 0]} s={k1 * (1 - taken * 0.6)} /> : null}
           {[0, 1, 2, 3].map((i) => { const k = pop(t, log + 0.5 + i * 0.32, 0.35); return k > 0 ? <Sheet key={i} map={T.ticket()} w={0.42} h={0.235} p={[-3.05 + (i - 1.5) * 0.3, 1.2 + k * 0.42 + (i % 2) * 0.1, 4.25 + (i - 1.5) * 0.16]} flat={false} r={[0, 0.5, (i - 1.5) * 0.12]} s={k} /> : null; })}
         </PlatformSet>
       );
@@ -111,12 +110,12 @@ export const B: Record<string, Def> = {
     cam: (t, k) => mix(cs([10.2, 2.1, 8.6], [4.3, 1.0, 2.4], 30), cs([9.4, 1.9, 7.8], [4.3, 1.0, 2.4], 30), E.out(k)),
     three: ({ t }) => {
       const free = W('r6', 8, 'free') - 0.2; const third = W('r6', 9, 'third') - 0.4; const need = W('r6', 9, 'need'); const fine = W('r6', 9, 'adult');
-      const m = go(t, third, third + 1.0, [8.6, 3.6], [5.6, 3.1], 4);
+      const m = walk(t, third - 0.3, [[8.9, 3.7], [5.6, 3.1]], { speed: 2.6, face1: -0.9 });
       return (
         <BusSet doors={1}>
           <Person x={3.6} z={2.5} y={0.14} color={C.p3} turn={0.4} wear={['scarf', 'hair_long']} />
           <Person x={4.4} z={2.9} y={0.14} color={C.p2} scale={0.62} turn={0.4} wear={['beanie']} /><Person x={5.0} z={2.6} y={0.14} color={C.p4} scale={0.62} turn={0.4} />
-          {t > third ? <Person x={m.x} z={m.z} y={0.14 + m.y} color="#7fc28a" scale={0.62} turn={-0.9} squash={m.squash} wear={['backpack']} /> : null}
+          {t > third ? <Person x={m.x} z={m.z} y={0.14 + m.hopY} color="#7fc28a" scale={0.62} turn={m.turn} squash={m.squash} wear={['backpack']} /> : null}
           <Mark t={t} at={free} ok p={[4.4, 1.5, 2.9]} s={0.42} /><Mark t={t} at={free + 0.15} ok p={[5.0, 1.5, 2.6]} s={0.42} />
           {pop(t, need, 0.3) > 0 ? <Sheet map={T.ticket()} w={0.5} h={0.28} p={[5.6, 1.55, 3.1]} flat={false} r={[0, 0.5, 0.06]} s={pop(t, need, 0.3)} /> : null}
           {pop(t, fine, 0.3) > 0 ? <Sheet map={T.slip('500 kr.', 'Bus · child rate')} w={0.42} h={0.59} p={[3.6, 2.45, 2.5]} flat={false} r={[0, 0.5, -0.05]} s={pop(t, fine, 0.3)} /> : null}
@@ -130,10 +129,10 @@ export const B: Record<string, Def> = {
     look: 'dark',
     cam: (t, k) => mix(cs([1.3, 1.62, 0.34], [-4, 1.15, -0.05], 46), CAR, E.out(k)),
     three: ({ t, c }) => {
-      const s0 = S.in_car.start; const m = go(t, s0 + 1.2, s0 + 4.6, [-6.4, -0.1], [-2.4, -0.1], 8);
+      const s0 = S.in_car.start; const m = walk(t, s0 + 1.2, [[-6.4, -0.1], [-2.4, -0.1]], { speed: 1.1, face0: Math.PI / 2, face1: Math.PI / 2 + 0.25 });
       return (
         <CarSet>
-          <Person x={m.x} z={m.z} y={0.06 + m.y} inspector wear={['scanner']} turn={Math.PI / 2} squash={m.squash} />
+          <Person x={m.x} z={m.z} y={0.06 + m.hopY} inspector wear={['scanner']} turn={m.turn} squash={m.squash} leanX={m.leanX} />
           <Tourist x={-1.4} z={0.45} ground={0.06} turn={-1.2} case={false} />
           <Person x={-4.4} z={0.6} y={0.06} color={C.p2} turn={-1.6} wear={['headphones']} /><Person x={-5.3} z={-0.62} y={0.06} color={C.p4} turn={1.5} wear={['hair_long']} /><Person x={-3.4} z={-0.62} y={0.06} color={C.p5} turn={1.5} wear={['beanie']} />
           <Hold c={c} up={seg(t, s0 + 3.6, s0 + 4.1)}><HeroPhone kind="ticket" t={t} /><Glow p={[0, 0.02, 0.02]} s={0.16} color={C.win} o={pulse(t, s0 + 5, 0.6)} /></Hold>
@@ -145,10 +144,10 @@ export const B: Record<string, Def> = {
     look: 'day',
     cam: (t, k) => mix(PLAT, cs([5.0, 1.8, 6.0], [-0.2, 1.2, 0.2], 30), E.out(k)),
     three: ({ t }) => {
-      const a = W('insp', 2, 'after') - 0.9; const m = go(t, a, a + 1.5, [0, -1.25], [0, 1.6], 4);
+      const a = W('insp', 2, 'after') - 0.9; const m = walk(t, a, [[0.55, -1.3, 0.06], [0, -0.45, 0.06], [0, 0.25, 0], [0.2, 1.6, 0]], { speed: 1.6, face0: -2.2, face1: 0.4 });
       return (
         <PlatformSet>
-          <Tourist x={m.x} z={m.z} y={m.y} ground={m.z < 0 ? 0.06 : 0} squash={m.squash} turn={0} />
+          <Tourist x={m.x} z={m.z} y={m.hopY} ground={m.ground} squash={m.squash} leanX={m.leanX} turn={m.turn} />
           <Person x={1.7} z={2.0} inspector wear={['scanner']} turn={-1.2} y={pulse(t, a + 1.7, 0.3) * 0.08} />
         </PlatformSet>
       );
@@ -374,12 +373,12 @@ export const B: Record<string, Def> = {
     look: 'day',
     cam: (t, k) => mix(cs([6.4, 2.0, 7.4], [-0.6, 1.2, -0.4], 30), cs([5.6, 1.85, 6.6], [-0.6, 1.2, -0.5], 30), E.out(k)),
     three: ({ t, c }) => {
-      const ok = W('sum', 0, 'worked') - 0.3; const on = ok + 0.9; const m = go(t, on, on + 1.6, [0, 1.5], [0, -1.25], 4);
+      const ok = W('sum', 0, 'worked') - 0.3; const on = ok + 0.9; const m = walk(t, on, [[0, 1.5, 0], [0, 0.25, 0], [0, -0.45, 0.06], [0.55, -1.3, 0.06]], { speed: 1.5, face0: Math.PI, face1: -2.2 });
       return (
         <PlatformSet>
-          <Tourist x={m.x} z={m.z} y={m.y} ground={m.z < 0 ? 0.06 : 0} squash={m.squash} leanX={m.leanX} />
+          <Tourist x={m.x} z={m.z} y={m.hopY} ground={m.ground} squash={m.squash} leanX={m.leanX} turn={m.turn} />
           <Person x={-5.2} z={2.4} color={C.p2} wear={['scarf']} turn={2.4} />
-          <Hold c={c} up={Math.min(seg(t, S.su_plat.start + 1.5, S.su_plat.start + 2.0), 1 - seg(t, on - 0.2, on + 0.2))}><HeroPhone kind="checkin" k={seg(t, ok - 1.2, ok)} t={t} /></Hold>
+          <Hold c={c} up={seg(t, S.su_plat.start + 1.5, S.su_plat.start + 1.51) * (1 - seg(t, on - 0.25, on - 0.24))}><HeroPhone kind="checkin" k={seg(t, ok - 1.2, ok)} t={t} /></Hold>
         </PlatformSet>
       );
     },

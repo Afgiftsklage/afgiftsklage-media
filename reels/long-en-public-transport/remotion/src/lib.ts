@@ -14,7 +14,7 @@ export const S = Object.fromEntries(SHOTS.map((s) => [s.id, s])) as Record<strin
 /* line i of a section, and the moment a word in it is spoken: every cue in the film is one of these */
 export const L = (sec: string, i: number): Line => LINES.filter((l) => l.section === sec)[i] ?? LINES[LINES.length - 1];
 export const W = (sec: string, i: number, word: string, nth = 0): number => {
-  const l = L(sec, i); const hits = l.words.filter((w) => w.w.toLowerCase().replace(/[.,:;?!"]/g, '').startsWith(word.toLowerCase()));
+  const l = L(sec, i); const norm = (s: string) => s.toLowerCase().replace(/[.,:;?!"]/g, ''); const hits = l.words.filter((w) => norm(w.w).startsWith(norm(word)));
   return (hits[nth] ?? hits[0] ?? l.words[0]).s;
 };
 

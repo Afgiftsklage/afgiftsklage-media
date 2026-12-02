@@ -1,7 +1,7 @@
 /* Shots, part A: intro to rule 5. Each shot = a camera, what the actors do (3D) and what is written on top (flat).
    Every time is a spoken word: W(section, line, 'word') or L(section, line).start. */
 import React from 'react';
-import { useThree } from '@react-three/fiber';
+import { PhoneClose, walk, metroIn, busIn, type WP } from './longform';
 import * as THREE from 'three';
 import { C, E, L, S, W, clamp, hop, lerp, lerp3, pulse, ring, seg, tw } from './lib';
 import { useCurrentFrame } from 'remotion';
@@ -22,42 +22,12 @@ export const Mark: React.FC<{ p: V3; ok: boolean; s?: number; at: number; t: num
 };
 /* Her phone. With a traveller in the scene the camera swings in over her shoulder (`up` 0..1) and the phone in her hand
    becomes the readable one. With nobody in the scene (`far`), the phone is held up at the right of the frame instead. */
-export const Hold: React.FC<{ c: CamState; up?: number; x?: number; children: React.ReactNode; s?: number; far?: boolean; side?: number }> = ({ c, up = 1, x = 0.17, children, s = 1, far = false, side = 1 }) => {
-  const frame = useCurrentFrame(); const camera = useThree((st) => st.camera) as THREE.PerspectiveCamera;
-  const linked = !far && HAND.frame === frame; const k = E.inOut(clamp(up));
-  const fw = new THREE.Vector3(Math.sin(HAND.turn), 0, Math.cos(HAND.turn)); const rt = new THREE.Vector3(-fw.z, 0, fw.x).multiplyScalar(side);
-  const hand = new THREE.Vector3(...HAND.p);
-  const pos = hand.clone().addScaledVector(fw, 0.33 * k).add(new THREE.Vector3(0, 0.05 * k, 0));   // she holds it out as the camera comes round
-  const eye = hand.clone().addScaledVector(fw, -1.55).addScaledVector(rt, 1.25).add(new THREE.Vector3(0, 0.95, 0));
-  const aim = hand.clone().addScaledVector(fw, 0.33).addScaledVector(rt, -0.1).add(new THREE.Vector3(0, 0.1, 0));
-  React.useLayoutEffect(() => {
-    if (linked && HAND.mini) HAND.mini.visible = false;   // the readable phone replaces the small one in her hand
-    if (!linked || k <= 0) return;
-    const p = new THREE.Vector3(...c.p).lerp(eye, k), l = new THREE.Vector3(...c.l).lerp(aim, k);
-    camera.position.copy(p); camera.up.set(0, 1, 0); camera.lookAt(l); camera.rotateZ(c.roll);
-    camera.fov = lerp(c.fov, 22, k); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
-  });
-  if (!linked) {
-    const f = Math.tan((c.fov * Math.PI) / 360) / Math.tan(Math.PI / 12);   // keeps the same size on screen at any lens
-    return <Held c={c} x={x * f} y={lerp(-0.42, -0.012, E.out(clamp(up))) * f} d={0.62} yaw={-0.22} roll={0.04}><group scale={1.45 * f * s}>{children}</group></Held>;
-  }
-  /* the big phone sits in her hand and faces the lens */
-  const m = new THREE.Matrix4().lookAt(eye, pos, new THREE.Vector3(0, 1, 0)); const q = new THREE.Quaternion().setFromRotationMatrix(m);
-  /* her arm and hand, so the phone is clearly held: shoulder -> fist under the phone, thumb over its lower edge */
-  const sc = lerp(1.9, 3.9, k) * s; const toEye = eye.clone().sub(pos).normalize();
-  const sh = hand.clone().addScaledVector(fw, -0.3).addScaledVector(rt, 0.2).add(new THREE.Vector3(0, 0.14, 0));
-  const fist = pos.clone().add(new THREE.Vector3(0, -0.088 * sc, 0)).addScaledVector(rt, 0.014 * sc).addScaledVector(toEye, -0.03);
-  const mid = sh.clone().add(fist).multiplyScalar(0.5); const len = sh.distanceTo(fist);
-  const aq = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), fist.clone().sub(sh).normalize());
-  const skin = <meshStandardMaterial color={C.you} roughness={0.55} />;
-  return (
-    <>
-      <mesh position={mid} quaternion={aq} castShadow><capsuleGeometry args={[0.06, len, 6, 14]} />{skin}</mesh>
-      <mesh position={fist} castShadow><sphereGeometry args={[0.1, 18, 14]} />{skin}</mesh>
-      <mesh position={fist.clone().addScaledVector(toEye, 0.085).add(new THREE.Vector3(0, 0.045, 0)).addScaledVector(rt, 0.03)} quaternion={q} rotation-z={0.5}><capsuleGeometry args={[0.03, 0.05, 4, 10]} />{skin}</mesh>
-      <group position={pos} quaternion={q}><group rotation={[-0.12, 0, 0.03]} scale={sc}>{children}</group></group>
-    </>
-  );
+export const Hold: React.FC<{ c: CamState; up?: number; x?: number; children: React.ReactNode; s?: number; far?: boolean; side?: number; t?: number }> = ({ c, up = 1, x = 0.17, children, s = 1, far = false, side = 1 }) => {
+  const frame = useCurrentFrame(); const linked = !far && HAND.frame === frame;
+  React.useLayoutEffect(() => { if (linked && HAND.mini) HAND.mini.visible = up <= 0.001; });
+  if (linked) return <PhoneClose who={HAND.who} up={clamp(up)} t={frame / 30} side={side}>{children}</PhoneClose>;
+  const f = Math.tan((c.fov * Math.PI) / 360) / Math.tan(Math.PI / 12);   // keeps the same size on screen at any lens
+  return <Held c={c} x={x * f} y={lerp(-0.42, -0.012, E.out(clamp(up))) * f} d={0.62} yaw={-0.22} roll={0.04}><group scale={1.45 * f * s}>{children}</group></Held>;
 };
 /* a sheet that drops onto the desk at time `at` */
 export const Drop: React.FC<{ t: number; at: number; map: THREE.Texture; w: number; h: number; p: V3; rz?: number }> = ({ t, at, map, w, h, p, rz = 0 }) => {
@@ -76,8 +46,9 @@ const AT_DOOR = [0, 1.5], IN_CAR = [0, -1.25], AT_STOP = [4.3, 2.35];
 const others = (t: number) => <><Person x={-5.2} z={2.4} color={C.p2} wear={['scarf']} turn={2.4} /><Person x={-6.1} z={2.1} color={C.p4} wear={['bag', 'hair_long']} turn={-2.2} /></>;
 /* the visitor steps on (0 = on the platform, 1 = inside); the car floor is 6 cm up */
 const Boarder: React.FC<{ t: number; t0: number; dur?: number; back?: boolean; x?: number; color?: string; withCase?: boolean }> = ({ t, t0, dur = 1.6, back, x = 0, color, withCase = true }) => {
-  const m = go(t, t0, t0 + dur, back ? [x, IN_CAR[1]] : [x, AT_DOOR[1]], back ? [x, AT_DOOR[1]] : [x, IN_CAR[1]], 4);
-  return <Tourist x={m.x} z={m.z} y={m.y} ground={m.z < 0 ? 0.06 : 0} squash={m.squash} leanX={m.leanX} turn={back ? 0 : Math.PI} case={withCase} color={color} />;
+  const inP: WP[] = [[x, AT_DOOR[1], 0], [x, 0.25, 0], [x, -0.45, 0.06], [x + 0.55, -1.3, 0.06]];
+  const m = walk(t, t0, back ? [...inP].reverse() : inP, { speed: 3.1 / Math.max(0.6, dur - 0.25), face0: back ? -2.5 : Math.PI, face1: back ? 0 : -2.2 });
+  return <Tourist x={m.x} z={m.z} y={m.hopY} ground={m.ground} squash={m.squash} leanX={m.leanX} turn={m.turn} case={withCase} color={color} />;
 };
 
 export const A: Record<string, Def> = {
@@ -161,8 +132,8 @@ export const A: Record<string, Def> = {
         <PlatformSet>
           {cols.map((col, i) => {
             const from = [doorX[i] + (i % 3 - 1) * 1.6 + 0.8, 2.6 + (i % 4) * 0.55]; const t0 = s0 + 0.8 + i * 0.95;
-            const m = go(t, t0, t0 + 2.2, from, [doorX[i] + (i % 2) * 0.3 - 0.15, -1.3 - (i % 2) * 0.4], 5);
-            return <Person key={i} x={m.x} z={m.z} y={m.y + (m.z < 0 ? 0.06 : 0)} color={col} squash={m.squash} leanX={m.leanX} turn={Math.PI} wear={i % 3 === 0 ? ['backpack'] : i % 3 === 1 ? ['scarf', 'hair_long'] : ['beanie']} />;
+            const m = walk(t, t0, metroIn(from as [number, number], doorX[i], [doorX[i] + (i % 2 ? -0.6 : 0.6), -1.3 - (i % 2) * 0.25]), { speed: 1.35 + (i % 3) * 0.12, face0: Math.PI + 0.3 * ((i % 3) - 1), face1: i % 2 ? Math.PI / 2 : -Math.PI / 2 });
+            return <Person key={i} x={m.x} z={m.z} y={m.y} color={col} squash={m.squash} leanX={m.leanX} turn={m.turn} wear={i % 3 === 0 ? ['backpack'] : i % 3 === 1 ? ['scarf', 'hair_long'] : ['beanie']} />;
           })}
         </PlatformSet>
       );
@@ -175,9 +146,8 @@ export const A: Record<string, Def> = {
     three: ({ t, c }) => {
       const a = W('r1', 4, 'machines') - 0.2, b = W('r1', 4, 'apps') - 0.5; const k = pop(t, a + 0.3, 0.4);
       return (
-        <PlatformSet trainX={null} machine tray={0.3 + pulse(t, a, 0.9) * 0.9}>
-          <Tourist x={-2.7} z={4.9} turn={Math.PI + 0.5} />
-          {k > 0 ? <Sheet map={T.ticket()} w={0.5} h={0.28} p={[-3.05, 0.95 + 0.55 * clamp(k), 4.3]} flat={false} r={[0, 0.5, -0.08]} s={clamp(k)} /> : null}
+        <PlatformSet trainX={null} machine active={seg(t, a - 0.4, a)} print={seg(t, a + 0.1, a + 1.1)} take={seg(t, a + 1.6, a + 2.2)}>
+          <Tourist x={-2.7} z={4.9} turn={Math.PI + 0.5} y={pulse(t, a + 1.6, 0.4) * 0.05} leanX={-0.12 * pulse(t, a + 1.5, 0.7)} />
           <Hold c={c} up={seg(t, b, b + 0.45)}><HeroPhone kind="ticket" t={t} /></Hold>
         </PlatformSet>
       );
@@ -187,13 +157,13 @@ export const A: Record<string, Def> = {
     look: 'day',
     cam: (t, k) => mix(BUS, cs([9.8, 2.0, 8.0], [3.2, 1.35, 1.0], 30), E.out(k)),
     three: ({ t, c }) => {
-      const a = W('r1', 6, 'check-in', 1) - 0.4; const b = W('r1', 6, 'before'); const leave = L('r1', 7).start + 0.9;
-      const m = go(t, b, b + 1.3, AT_STOP, [4.15, 0.55], 3); const busX = tw(t, leave, leave + 3, 0, 42, E.in);
+      const a = W('r1', 6, 'check-in', 1) - 0.4; const b = W('r1', 6, 'finished') - 0.05;
+      const m = walk(t, b, busIn(AT_STOP as [number, number]), { speed: 1.4, face0: Math.PI, face1: Math.PI / 2 }); const leave = m.t1 + 0.35; const busX = tw(t, leave, leave + 3, 0, 42, E.in);
       const inside = m.k >= 1;
       return (
         <BusSet busX={busX} doors={1 - seg(t, leave - 0.5, leave)}>
-          <group position={[inside ? busX : 0, 0, 0]}><Tourist off={[inside ? busX : 0, 0, 0]} x={m.x} z={m.z} y={m.y} ground={lerp(0.14, 0.4, m.k)} squash={m.squash} leanX={m.leanX} /></group>
-          <Hold c={c} up={Math.min(seg(t, S.r1_checkin.start + 0.4, S.r1_checkin.start + 0.9), 1 - seg(t, leave + 0.6, leave + 1))}><HeroPhone kind="checkin" k={seg(t, a, a + 1.1)} t={t} /></Hold>
+          <group position={[inside ? busX : 0, 0, 0]}><Tourist off={[inside ? busX : 0, 0, 0]} x={m.x} z={m.z} y={m.hopY} ground={m.ground} squash={m.squash} leanX={m.leanX} turn={m.turn} /></group>
+          <Hold c={c} up={seg(t, S.r1_checkin.start + 0.4, S.r1_checkin.start + 0.41) * (1 - seg(t, b - 0.15, b - 0.14))}><HeroPhone kind="checkin" k={seg(t, a, a + 1.1)} t={t} /></Hold>
         </BusSet>
       );
     },
@@ -238,10 +208,10 @@ export const A: Record<string, Def> = {
     /* the app fails: she walks to the machine and the camera goes in on it (what you CAN do, shown) */
     cam: (t, k) => { const a = W('stat', 6, 'buy') - 0.2; return mix(mix(cs([5.2, 2.5, 10.2], [-1.6, 1.1, 1.2], 32), cs([4.6, 2.3, 9.4], [-1.8, 1.1, 1.4], 32), E.out(k)), cs([1.3, 2.1, 7.6], [-3.3, 1.25, 3.7], 30), E.inOut(seg(t, a + 0.7, a + 2.3))); },
     three: ({ t, c }) => {
-      const a = W('stat', 6, 'buy') - 0.2; const dep = W('stat', 6, 'wait') - 0.6; const m = go(t, a, a + 2.0, AT_DOOR, [-2.7, 4.9], 5);
+      const a = W('stat', 6, 'buy') - 0.2; const dep = W('stat', 6, 'wait') - 0.6; const m = walk(t, a, [[AT_DOOR[0], AT_DOOR[1]], [-1.2, 3.6], [-2.6, 4.75]], { speed: 1.5, face1: -2.6 });
       return (
-        <PlatformSet trainX={tw(t, dep, dep + 3, 0, 44, E.in)} doors={1 - seg(t, dep - 0.7, dep - 0.2)} machine tray={0.3 + pulse(t, a + 2, 0.8)}>
-          <Tourist x={m.x} z={m.z} y={m.y} squash={m.squash} leanX={m.leanX} turn={m.k > 0 ? Math.PI + 0.9 : Math.PI} />
+        <PlatformSet trainX={tw(t, dep, dep + 3, 0, 44, E.in)} doors={1 - seg(t, dep - 0.7, dep - 0.2)} machine active={seg(t, m.t1 - 0.2, m.t1)}>
+          <Tourist x={m.x} z={m.z} y={m.hopY} squash={m.squash} leanX={m.leanX} turn={m.turn} />
           <Hold c={c} up={Math.min(seg(t, S.st_wait.start + 0.2, S.st_wait.start + 0.7), 1 - seg(t, a + 0.4, a + 0.8))}><HeroPhone kind="error" t={t} /></Hold>
         </PlatformSet>
       );
@@ -252,12 +222,12 @@ export const A: Record<string, Def> = {
     look: 'day',
     cam: (t, k) => mix(cs([4.6, 1.9, 6.0], [-0.5, 1.2, -0.4], 30), cs([3.6, 1.75, 5.0], [-0.4, 1.22, -0.4], 30), E.out(k)),
     three: ({ t, c }) => {
-      const got = W('r2', 2, 'received') + 0.1; const board = L('r2', 3).start + 0.5; const imp = W('r2', 1, 'Starting');
-      const m = go(t, board, board + 1.5, AT_DOOR, IN_CAR, 4);
+      const got = W('r2', 2, 'received') + 0.1; const board = W('r2', 2, 'get') - 0.45; const imp = W('r2', 1, 'Starting');
+      const m = walk(t, board, [[0, AT_DOOR[1], 0], [0, 0.25, 0], [0, -0.45, 0.06], [0.55, -1.3, 0.06]], { speed: 1.75, face0: Math.PI, face1: -2.2 });
       return (
         <PlatformSet>
-          <Tourist x={m.x} z={m.z} y={m.y + hop(t, imp, imp + 0.9, 2) * 0.1} ground={m.z < 0 ? 0.06 : 0} squash={m.squash} leanX={m.leanX} />
-          <Hold c={c} up={seg(t, S.r2_spin.start + 1.6, S.r2_spin.start + 2.1)}><HeroPhone kind={t < got ? 'spinner' : 'ticket'} t={t} /></Hold>
+          <Tourist x={m.x} z={m.z} y={m.hopY + hop(t, imp, imp + 0.9, 2) * 0.1} ground={m.ground} squash={m.squash} leanX={m.leanX} turn={m.turn} />
+          <Hold c={c} up={seg(t, S.r2_spin.start + 1.6, S.r2_spin.start + 2.1) * (1 - seg(t, board - 0.2, board - 0.19))}><HeroPhone kind={t < got ? 'spinner' : 'ticket'} t={t} /></Hold>
         </PlatformSet>
       );
     },

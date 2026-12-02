@@ -1,6 +1,7 @@
 /* Props and sets drawn in code, next to the Blender-built kit models (kit.tsx). Every text on a prop is drawn on a
    canvas here. Nothing imitates a real company's app, ticket, slip, logo or colours (house rule). */
 import React from 'react';
+import { TicketMachine } from './longform';
 import * as THREE from 'three';
 import { useCurrentFrame } from 'remotion';
 import { C, clamp, lerp, rnd } from './lib';
@@ -204,12 +205,12 @@ export const Suitcase: React.FC<{ p: V3; turn?: number; color?: string; tilt?: n
 /* the visitor: a figure with a backpack and the yellow suitcase rolling beside it */
 /* where the visitor's own phone is in the world on this frame. The big phone on screen (Hold in shotsA.tsx) reads
    it and draws a beam of light from her phone to the big one: the big phone IS the one in her hand (Mads, 2 Dec 2026). */
-export const HAND: { frame: number; p: V3; turn: number; mini: THREE.Object3D | null } = { frame: -1, p: [0, 0, 0], turn: Math.PI, mini: null };
+export const HAND: { frame: number; p: V3; turn: number; mini: THREE.Object3D | null; who: { x: number; z: number; turn: number; ground: number } } = { frame: -1, p: [0, 0, 0], turn: Math.PI, mini: null, who: { x: 0, z: 0, turn: Math.PI, ground: 0 } };
 const miniScreen = () => tex('mini', 204, 438, (g) => { g.fillStyle = '#f4f0e6'; g.fillRect(0, 0, 204, 438); g.fillStyle = '#142030'; g.fillRect(0, 0, 204, 32); g.fillStyle = '#ffffff'; rr(g, 22, 60, 160, 200, 12); g.fill(); code(g, 52, 84, 100, 9); g.fillStyle = C.win; rr(g, 22, 286, 160, 44, 10); g.fill(); });
 export const Tourist: React.FC<{ x: number; z: number; y?: number; ground?: number; turn?: number; squash?: number; leanX?: number; case?: boolean; color?: string; phone?: boolean; off?: V3 }> = ({ x, z, y = 0, ground = 0, turn = Math.PI, squash = 0, leanX = 0, case: withCase = true, color = C.you, phone, off = [0, 0, 0] }) => {
   const frame = useCurrentFrame(); const has = phone ?? color === C.you;
   const hx = x + Math.sin(turn) * 0.33, hz = z + Math.cos(turn) * 0.33, hy = ground + y + 0.93;
-  if (has) { HAND.frame = frame; HAND.p = [hx + off[0], hy + off[1], hz + off[2]]; HAND.turn = turn; }
+  if (has) { HAND.frame = frame; HAND.p = [hx + off[0], hy + off[1], hz + off[2]]; HAND.turn = turn; HAND.who = { x: x + off[0], z: z + off[2], turn, ground: ground + y + off[1] }; }
   const mini = React.useRef<THREE.Group>(null);
   React.useLayoutEffect(() => { if (mini.current) { mini.current.visible = true; if (has) HAND.mini = mini.current; } });
   return (
@@ -306,7 +307,8 @@ export const Town: React.FC<{ groundY?: number; back?: number; trees?: number; f
   );
 };
 /* the open-air metro platform in daylight. trainX = where the middle car's door is (0 = at the visitor), doors 0..1 */
-export const PlatformSet: React.FC<{ trainX?: number | null; doors?: number; machine?: boolean; tray?: number; children?: React.ReactNode }> = ({ trainX = 0, doors = 1, machine, tray, children }) => {
+export const PlatformSet: React.FC<{ trainX?: number | null; doors?: number; machine?: boolean; tray?: number; print?: number; take?: number; active?: number; children?: React.ReactNode }> = ({ trainX = 0, doors = 1, machine, tray, print = 0, take = 0, active, children }) => {
+  const frame = useCurrentFrame();
   const sign = React.useMemo(() => lineSign('M', 'City'), []); const board = React.useMemo(() => stationSign('Central St.'), []);
   return (
     <>
@@ -317,7 +319,7 @@ export const PlatformSet: React.FC<{ trainX?: number | null; doors?: number; mac
       <DayLight sun={[-11, 18, 12]} power={3.5} fill={0.45} area={22} />
       <Platform hide={['sign']} lamps={0.4} /><Platform x={-26} sign={board} hide={['bench']} lamps={0.4} /><Platform x={26} hide={['sign', 'bench']} lamps={0.4} />
       {trainX === null ? null : <Trainset kind="metro" cars={3} x={trainX - 3.25} z={RAIL.metro.trackZ} doors={{ r: doors }} sign={sign} />}
-      {machine ? <Machine p={[-3.4, 0, 3.6]} turn={0.5} tray={tray} /> : null}
+      {machine ? <TicketMachine p={[-3.4, 0, 3.6]} turn={0.5} print={print} take={take} active={active ?? clamp((tray ?? 0.3) - 0.3)} t={frame / 30} /> : null}
       {children}
     </>
   );
