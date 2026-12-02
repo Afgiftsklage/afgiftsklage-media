@@ -99,6 +99,18 @@ export const Fig: React.FC<{ x: number; y0: number; z: number; hopY?: number } &
 const YOU = { color: C.you, wear: ['backpack'] as any, colors: { backpack: '#2b3e52' } };
 /* One boarding place with you in it. go = when you step on (Infinity = you wait); screen = what the phone beside you shows;
    pop = a time when the phone gives a little jump (the swipe lands). */
+/* the arm that holds the phone in the over-the-shoulder shots (Mads 2 Dec: the phone must look held, not floating) */
+const HoldArm: React.FC<{ from: V3; to: V3; color: string }> = ({ from, to, color }) => {
+  const a = new THREE.Vector3(...from), b = new THREE.Vector3(...to); const d = b.clone().sub(a); const len = d.length();
+  const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize());
+  const mid = a.clone().add(b).multiplyScalar(0.5);
+  return (
+    <group>
+      <mesh position={mid} quaternion={q} castShadow><capsuleGeometry args={[0.075, len, 6, 14]} /><meshStandardMaterial color={color} roughness={0.55} /></mesh>
+      <mesh position={[to[0], to[1], to[2]]} scale={[1.25, 0.9, 0.7]} castShadow><sphereGeometry args={[0.115, 20, 14]} /><meshStandardMaterial color={color} roughness={0.55} /></mesh>
+      <mesh position={[to[0] - 0.13, to[1] + 0.09, to[2] + 0.05]} rotation={[0, 0, -0.5]} castShadow><capsuleGeometry args={[0.04, 0.12, 4, 10]} /><meshStandardMaterial color={color} roughness={0.55} /></mesh>
+    </group>);
+};
 export const Board: React.FC<{ tex: Tex; t: number; mode: Mode; go?: number; screen: THREE.Texture | null; pop?: number; others?: boolean; doors?: number; phone?: number; prop?: React.ReactNode; tall?: boolean; ots?: boolean }> =
   ({ tex, t, mode, go = Infinity, screen, pop = -9, others = true, doors = 1, phone = 7.5, prop, tall, ots }) => {
     const m = stepOn(mode, t, go - 0.3);
@@ -106,7 +118,7 @@ export const Board: React.FC<{ tex: Tex; t: number; mode: Mode; go?: number; scr
     const j = 1 + 0.12 * Math.max(0, Math.sin(seg(t, pop, pop + 0.3) * Math.PI));
     const gy = mode === 'bus' ? WALK_Y : 0;
     const p0 = PATH[mode][0];
-    const ph = prop ?? (ots ? <KitPhone p={[m.x + 0.6, m.y + 1.3, m.z + 0.25]} r={[-0.2, 0.28, 0.03]} s={4.4 * j} screen={screen} /> : tall ? <KitPhone p={[p0[0] + 0.72, p0[1] + 1.95, p0[2] + 1.6]} r={[-0.05, 0.3, 0.04]} s={6.6 * j} screen={screen} /> : <KitPhone p={[p0[0] + 0.95, p0[1] + 1.3, p0[2] + 0.45]} r={[-0.05, 0.42, 0.05]} s={phone * j} screen={screen} />);
+    const ph = prop ?? (ots ? <><KitPhone p={[m.x + 0.6, m.y + 1.3, m.z + 0.25]} r={[-0.2, 0.28, 0.03]} s={4.4 * j} screen={screen} /><HoldArm from={[m.x + 0.3, m.y + 0.98, m.z + 0.05]} to={[m.x + 0.63, m.y + 0.96, m.z + 0.3]} color={C.you} /></> : tall ? <KitPhone p={[p0[0] + 0.72, p0[1] + 1.95, p0[2] + 1.6]} r={[-0.05, 0.3, 0.04]} s={6.6 * j} screen={screen} /> : <KitPhone p={[p0[0] + 0.95, p0[1] + 1.3, p0[2] + 0.45]} r={[-0.05, 0.42, 0.05]} s={phone * j} screen={screen} />);
     const crowd = others ? (
       <>
         <Fig x={-3.3} z={2.5} y0={gy} color={C.p2} wear={['scarf']} turn={-0.5} />
