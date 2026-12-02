@@ -235,7 +235,8 @@ export const A: Record<string, Def> = {
   },
   st_wait: {
     look: 'day',
-    cam: (t, k) => mix(cs([5.2, 2.5, 10.2], [-1.6, 1.1, 1.2], 32), cs([4.6, 2.3, 9.4], [-1.8, 1.1, 1.4], 32), E.out(k)),
+    /* the app fails: she walks to the machine and the camera goes in on it (what you CAN do, shown) */
+    cam: (t, k) => { const a = W('stat', 6, 'buy') - 0.2; return mix(mix(cs([5.2, 2.5, 10.2], [-1.6, 1.1, 1.2], 32), cs([4.6, 2.3, 9.4], [-1.8, 1.1, 1.4], 32), E.out(k)), cs([-0.4, 1.95, 8.9], [-3.0, 1.2, 3.8], 30), E.inOut(seg(t, a + 0.7, a + 2.3))); },
     three: ({ t, c }) => {
       const a = W('stat', 6, 'buy') - 0.2; const dep = W('stat', 6, 'wait') - 0.6; const m = go(t, a, a + 2.0, AT_DOOR, [-2.7, 4.9], 5);
       return (
