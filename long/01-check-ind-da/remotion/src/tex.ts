@@ -110,6 +110,7 @@ export const makeTextures = () => {
     slow: msg('11:28', 'dots', ['Checker ind', 'vent ...']), zones: msg('08:14', 'tick', ['Alle zoner', 'på turen'], '#0c2219'),
     pendler: msg('08:14', 'tick', ['Pendlerkort', 'gyldigt'], '#0c2219'), klage: msg('08:14', 'none', ['Klag til selskabet', 'først'], '#12313b'),
     paid: msg('17:40', 'tick', ['Rejsen er betalt'], '#0c2219'),
+    note: msg('08:14', 'none', ['Kl. 08:14', 'Linje 12'], '#12313b'),
   };
   /* the card reader's small screen */
   const rscr = (label: string, bg: string, col = '#ffffff') => make(256, 160, (c) => { c.fillStyle = bg; c.fillRect(0, 0, 256, 160); let size = 60; c.font = `900 ${size}px ${F}`; while (c.measureText(label).width > 226 && size > 20) { size -= 2; c.font = `900 ${size}px ${F}`; } text(c, label, 128, 80 + size * 0.36, size, 900, col, 'center'); });

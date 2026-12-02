@@ -6,7 +6,7 @@
 # and anyone can rebuild it. The house mix rule is applied here: while the voice speaks, beds drop to 7 % and
 # hits to 15 %, with 0.2 s ramps; between lines everything plays at full level.
 # Usage: python3 tools/make_sound.py    (needs numpy + scipy)
-import json, subprocess, sys
+import os, json, subprocess, sys
 import numpy as np
 from scipy import signal
 SR = 48000
@@ -104,7 +104,7 @@ STREET, INSIDE, LEAVE, CHIME, STAMP, SW, DOPEN, DCLOSE = (clip(k) for k in ('str
 # ---- the cues: every sound follows the timeline ----------------------------------------------------------
 S = lambda k: SH[k]['start']; E = lambda k: SH[k]['end']
 SHOTS = T['shots']
-DARK = {'rule2', 'log2', 'slips3', 'why3', 'slow3', 'kort4', 'buy5', 'land5', 'dead6', 'after6', 'fyn6', 'zone7', 'add7', 'pend8', 'cal8', 'exp8', 'price9', 'route10', 'form10', 'write10', 'reason10', 'movia10', 'dsb10', 'not10', 'fee10', 'gaeld10', 'end'}
+DARK = {'site10', 'rule2', 'log2', 'slips3', 'why3', 'slow3', 'kort4', 'buy5', 'land5', 'dead6', 'after6', 'fyn6', 'zone7', 'add7', 'pend8', 'cal8', 'exp8', 'price9', 'route10', 'form10', 'write10', 'reason10', 'movia10', 'dsb10', 'not10', 'fee10', 'gaeld10', 'end'}
 for s in SHOTS:
     i, a, b = s['id'], s['start'], s['end']; d = b - a
     if d < 0.6: continue
@@ -126,9 +126,9 @@ for k in ('hopOn', 'triHop', 'endHop'):
     if has(k):
         for n in range(3): put(hits, step(), CUE[k] + n * 0.13, 0.35)
 put(hits, boom(46, 1.0, 0.3), CUE['slip1'], 0.8); put(hits, slap(0.9, 1.3), CUE['slip1'], 0.8)
-for k in ('aStamp', 'bStamp', 'cStamp', 'dStamp', 'stamp4', 'stamp4b'):
+for k in ('hStamp', 'aStamp', 'bStamp', 'cStamp', 'dStamp', 'stamp4', 'stamp4b'):
     put(hits, STAMP, CUE[k], 0.75); put(hits, boom(44, 0.8, 0.25), CUE[k], 0.5)
-for g, st in (('aGo', 'aStop'), ('bGo', 'bStop'), ('cGo', 'cStop'), ('dOn', 'dStop')):       # the stopwatch runs, then one click
+for g, st in (('hGo', 'hStop'), ('aGo', 'aStop'), ('bGo', 'bStop'), ('cGo', 'cStop'), ('dOn', 'dStop')):       # the stopwatch runs, then one click
     a, b = CUE[g], CUE[st]
     for n, k in enumerate(np.arange(a, b, 0.125)): put(hits, tick(2200 if n % 2 else 1800), k, 0.3)
     put(hits, thunk(), b, 0.5); put(hits, bell(((1760, 0.5), (2637, 0.2)), 0.5, 0.15), b, 0.35)
@@ -160,10 +160,23 @@ for l in T['lines']:
     k = np.clip(np.minimum((t - (a - RAMP)) / RAMP, ((b + RAMP) - t) / RAMP), 0, 1)   # 0 outside, 1 while speaking
     gb = np.minimum(gb, 1 - k * (1 - BED_UNDER)); gh = np.minimum(gh, 1 - k * (1 - HIT_UNDER))
 bg = beds * db(-21) * gb + hits * db(-9) * gh
+# music bed (ElevenLabs Music, instrumental; kept outside the repo): about 23 dB under the voice while it speaks, a little up in the gaps
+MUSIC = os.environ.get('MUSIC', '/mnt/project-files/youtube-long/music/bed-en-v1.mp3')
+if os.path.exists(MUSIC):
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', MUSIC, '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
+    m = np.frombuffer(raw, np.float32).astype(np.float64); xf = SR * 3; mus = np.zeros(N + len(m)); w = np.ones(len(m)); w[:xf] = np.linspace(0, 1, xf); w[-xf:] = np.linspace(1, 0, xf); i = 0
+    while i < N: mus[i:i + len(m)] += m * w; i += len(m) - xf
+    mus = mus[:N]; mus[:SR] *= np.linspace(0, 1, SR)
+    vr = np.sqrt(np.mean(voice[np.abs(voice) > 0.02] ** 2)); mus *= vr * db(-23) / np.sqrt(np.mean(mus ** 2))
+    gm = 1 + (gb - BED_UNDER) / (1 - BED_UNDER) * (db(5) - 1)
+    for k in ('slip1', 'f62', 'f63b', 'f5', 'p1000'):            # the music steps back under the big numbers
+        if k in CUE: gm *= 1 - 0.85 * np.clip(np.minimum((t - (CUE[k] - 0.6)) / 0.4, (CUE[k] + 2.6 - t) / 0.8), 0, 1)
+    bg = bg + mus * gm
+    print('music under voice: -23 dB, +5 dB in gaps')
 end = np.clip((DUR - t) / 0.35, 0, 1); bg *= end
 bg = np.tanh(bg * 1.2) / 1.2          # soft ceiling so a stack of hits can't clip
 mix = voice + bg
-import os; os.makedirs('out', exist_ok=True)
+os.makedirs('out', exist_ok=True)
 def save(name, x):
     x = x[:int(DUR * SR)]
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f64le', '-ar', str(SR), '-ac', '1', '-i', '-', '-ac', '2', '-c:a', 'pcm_s24le', name], input=x.tobytes(), check=True)

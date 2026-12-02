@@ -24,6 +24,22 @@
   "end": "line"
  },
  {
+  "key": "c1_3b",
+  "ch": 1,
+  "title": "Reglen",
+  "shown": "En mand løb hen til bussen og checkede ind 4 sekunder efter, at den var kørt fra stoppestedet.",
+  "spoken": "En mand løb hen til bussen og checkede ind fire sekunder efter, at den var kørt fra stoppestedet.",
+  "end": "sent"
+ },
+ {
+  "key": "c1_3c",
+  "ch": 1,
+  "title": "Reglen",
+  "shown": "Afgiften blev stående.",
+  "spoken": "Afgiften blev stående.",
+  "end": "line"
+ },
+ {
   "key": "c1_4",
   "ch": 1,
   "title": "Reglen",
@@ -800,6 +816,14 @@
   "end": "line"
  },
  {
+  "key": "c10_3b",
+  "ch": 10,
+  "title": "Kan du klage?",
+  "shown": "Du kan læse mere om at klage på afgiftsklage.dk.",
+  "spoken": "Du kan læse mere om at klage på afgiftsklage.dk.",
+  "end": "line"
+ },
+ {
   "key": "c10_4",
   "ch": 10,
   "title": "Kan du klage?",
@@ -997,6 +1021,14 @@
   "title": "Det vigtigste",
   "shown": "Du kan læse mere på afgiftsklage.dk.",
   "spoken": "Du kan læse mere på afgiftsklage.dk.",
+  "end": "line"
+ },
+ {
+  "key": "c11_7",
+  "ch": 11,
+  "title": "Det vigtigste",
+  "shown": "Send den til en, du kender, der tager bussen hver dag.",
+  "spoken": "Send den til en, du kender, der tager bussen hver dag.",
   "end": "last"
  }
 ]

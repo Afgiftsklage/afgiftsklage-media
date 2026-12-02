@@ -95,7 +95,7 @@ const caseStrip = (sag: string, who = 'Movia · bus · 1.000 kr.') => `Sag ${sag
 const META: Record<string, Meta> = {
   hook: { strip: 'Eksemplet: Movia · bus · 1.000 kr.' }, tr1: { strip: ALL, rule: '2.4.3' }, me1: { strip: ALL, rule: '2.4.3' }, tri1: { strip: ALL, rule: '2.4.3' },
   rule2: { strip: ALL, rule: '2.4.3' }, no2a: { strip: ALL, rule: '2.4.3' }, no2b: { strip: ALL, rule: '2.4.3' }, yes2: { strip: ALL, rule: '2.4.3' }, log2: { strip: ALL },
-  slips3: { strip: 'De fire sager: Movia · bus · 1.000 kr.' }, caseA: { strip: caseStrip('25-0294') }, caseB: { strip: caseStrip('25-0352') }, caseC: { strip: caseStrip('25-0411') }, caseD: { strip: caseStrip('26-0192') },
+  slips3: { strip: 'De fire sager: Movia · bus · 1.000 kr.' }, caseA: { strip: caseStrip('25-0294') }, caseB: { strip: caseStrip('25-0352') }, caseC: { strip: caseStrip('25-0411') }, case1: { strip: caseStrip('25-0411') }, caseD: { strip: caseStrip('26-0192') },
   why3: { strip: ALL, rule: '2.4.3' }, slow3: { strip: 'Bl.a. sag 26-0119 og 25-0489' },
   kort4: { strip: ALL, rule: '2.4.3' }, late4: { strip: 'Gælder, når kortlæseren sidder inde i køretøjet', rule: '2.4.3' }, won4: { strip: caseStrip('26-0012') }, lost4: { strip: caseStrip('25-0081') }, tips4: { strip: BUSONLY },
   buy5: { strip: ALL, rule: '2.4.2' }, tri5: { strip: ALL, rule: '2.4.2' }, land5: { strip: ALL, rule: '2.4.2' },
@@ -229,25 +229,40 @@ const FieldHead: React.FC<{ t: number; lines: FLine[] }> = ({ t, lines }) => (
 
 /* ------------------------------------------------------------------ chapter 7: the zones */
 const Zones: React.FC<{ t: number; lit: number; far: number; add?: number }> = ({ t, lit, far, add = 1e9 }) => {
-  const names = ['Zone A', 'Zone B', 'Zone C', 'Zone D']; const farK = ap(t, far), addK = ap(t, add);
+  /* A map with one example trip: home in zone A, work in zone D, a ticket for three zones. Made-up zones, so no real fare is claimed. */
+  const farK = ap(t, far), addK = ap(t, add); const go = ap(t, lit, 2.2);
+  const Z = [
+    { n: 'A', pts: '40,250 150,70 400,50 470,210 390,400 140,430', lx: 250, ly: 150 },
+    { n: 'B', pts: '400,50 700,30 800,190 720,380 470,210', lx: 610, ly: 130 },
+    { n: 'C', pts: '470,210 720,380 800,190 1080,230 1100,440 800,500 390,400', lx: 800, ly: 420 },
+    { n: 'D', pts: '800,190 700,30 1120,20 1420,120 1440,380 1100,440 1080,230', lx: 1230, ly: 130 },
+  ];
+  const route: [number, number][] = [[210, 290], [430, 240], [620, 230], [830, 330], [1010, 320], [1260, 270]];
+  const len = route.slice(1).map((p, i) => Math.hypot(p[0] - route[i][0], p[1] - route[i][1])); const total = len.reduce((a, b) => a + b, 0);
+  const at = (k: number): [number, number] => { let d = k * total; for (let i = 0; i < len.length; i++) { if (d <= len[i]) return [route[i][0] + (route[i + 1][0] - route[i][0]) * d / len[i], route[i][1] + (route[i + 1][1] - route[i][1]) * d / len[i]]; d -= len[i]; } return route[route.length - 1]; };
+  const bus = at(go); const path = 'M' + route.map((p) => p.join(',')).join(' L');
+  const dCol = addK > 0.5 ? C.win : farK > 0.5 ? C.lose : '#8d99a3';
   return (
-    <Mid top={250} w={1500}>
-      <div style={{ position: 'relative', display: 'flex', gap: 18 }}>
-        {names.map((n, i) => {
-          const k = ap(t, lit + i * 0.22); const last = i === 3;
-          const col = last ? (addK > 0.5 ? C.win : farK > 0.5 ? C.lose : 'rgba(255,255,255,.28)') : k > 0.5 ? C.win : 'rgba(255,255,255,.28)';
+    <Mid top={150} w={1500}>
+      <Sub t={t} at={lit - 0.5} size={40} color="#fff"><span style={{ display: 'block', textAlign: 'center', marginBottom: 8 }}>Eksempel: fra hjem til arbejde gennem fire zoner. Billetten gælder til tre.</span></Sub>
+      <svg width={1500} height={540} viewBox="0 0 1500 540" style={{ display: 'block', opacity: ap(t, lit - 0.6), overflow: 'visible' }}>
+        {Z.map((z, i) => {
+          const on = i < 3 ? ap(t, lit + i * 0.55) : 0; const col = i < 3 ? (on > 0.5 ? C.win : '#8d99a3') : dCol;
           return (
-            <div key={n} style={{ flex: 1, height: 250, borderRadius: 26, background: FACE, border: `5px solid ${col}`, padding: '20px 24px', scale: String(1 + (last ? 0.06 * Math.sin(seg(t, far, far + 0.4) * Math.PI) : 0)), boxShadow: last && farK > 0.5 && addK < 0.5 ? `0 0 60px ${C.lose}66` : 'none' }}>
-              <div style={{ fontSize: 40, fontWeight: 900 }}>{n}</div>
-              <div style={{ fontSize: 30, fontWeight: 700, color: col === 'rgba(255,255,255,.28)' ? C.muted : col, marginTop: 6 }}>{last ? (addK > 0.5 ? 'Tilkøb købt i tide' : farK > 0.5 ? 'Ikke på billetten' : 'Den fjerneste') : k > 0.5 ? 'På billetten' : ''}</div>
-            </div>
-          );
+            <g key={z.n}>
+              <polygon points={z.pts} fill={col} fillOpacity={i < 3 ? 0.1 + 0.16 * on : 0.1 + 0.2 * Math.max(farK, addK)} stroke={col} strokeWidth={5} strokeLinejoin="round" />
+              <text x={z.lx} y={z.ly} fontSize={46} fontWeight={900} fill="#fff" textAnchor="middle">Zone {z.n}</text>
+              <text x={z.lx} y={z.ly + 38} fontSize={28} fontWeight={700} fill={col} textAnchor="middle">{i < 3 ? (on > 0.5 ? 'på billetten' : '') : addK > 0.5 ? 'tilkøb købt i tide' : farK > 0.5 ? 'ikke på billetten' : ''}</text>
+            </g>);
         })}
-        {/* the trip: a line through all four zones */}
-        <div style={{ ...abs, left: 60, top: 178, height: 12, borderRadius: 12, background: C.signal, width: `${ap(t, lit, 1.1) * 92}%`, boxShadow: `0 0 26px ${C.signal}` }} />
-        {[0, 1].map((i) => <div key={i} style={{ ...abs, left: i ? '95.2%' : 44, top: 166, width: 36, height: 36, borderRadius: 36, background: '#fff', border: `8px solid ${C.signal}`, opacity: i ? ap(t, lit + 0.9) : 1 }} />)}
-      </div>
-      <Sub t={t} at={lit - 0.3} size={40}><span style={{ display: 'block', marginTop: 26, textAlign: 'center' }}>Turen går gennem fire zoner. Billetten skal gælde i dem alle.</span></Sub>
+        <path d={path} fill="none" stroke="rgba(255,255,255,.3)" strokeWidth={10} strokeLinecap="round" strokeLinejoin="round" strokeDasharray="2 22" />
+        <path d={path} fill="none" stroke={C.signal} strokeWidth={10} strokeLinecap="round" strokeLinejoin="round" pathLength={1} strokeDasharray={`${go} 1`} />
+        {route.slice(1, -1).map((p, i) => <circle key={i} cx={p[0]} cy={p[1]} r={9} fill="#11161b" stroke="#fff" strokeWidth={4} />)}
+        {[[route[0], 'Hjem'], [route[route.length - 1], 'Arbejde']].map(([p, n]: any) => (
+          <g key={n}><circle cx={p[0]} cy={p[1]} r={20} fill="#fff" stroke={C.signal} strokeWidth={8} /><rect x={p[0] - 74} y={p[1] + 34} width={148} height={44} rx={10} fill="#0b1217" /><text x={p[0]} y={p[1] + 66} fontSize={30} fontWeight={800} fill="#fff" textAnchor="middle">{n}</text></g>))}
+        <g transform={`translate(${bus[0]},${bus[1]})`} opacity={ap(t, lit)}><rect x={-34} y={-22} width={68} height={38} rx={9} fill={C.signal} stroke="#11161b" strokeWidth={4} /><rect x={-26} y={-15} width={52} height={14} rx={3} fill="#11161b" /><circle cx={-18} cy={18} r={7} fill="#11161b" /><circle cx={18} cy={18} r={7} fill="#11161b" /></g>
+        {farK > 0.5 && addK < 0.5 ? <g opacity={farK}><rect x={1090} y={300} width={330} height={62} rx={14} fill={C.lose} /><text x={1255} y={343} fontSize={34} fontWeight={900} fill="#fff" textAnchor="middle">Kontrolafgift her</text></g> : null}
+      </svg>
     </Mid>
   );
 };
@@ -325,6 +340,7 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
       </Mid>);
     case 'caseA': return <Stopwatch t={t} at={start} go={CUE.aGo} stop={CUE.aStop} n={41} from="efter, at bussen forlod stoppestedet" a="Bussen kørte|09:06:15" b="09:06:56" why="Talte i telefon med sin mor" stamp={CUE.aStamp} />;
     case 'caseB': return <Stopwatch t={t} at={start} go={CUE.bGo} stop={CUE.bStop} n={8} from="efter, at bussen forlod stoppestedet" a="Bussen kørte|13:38:23" b="13:38:31" why="16 år · vant til det fysiske kort" stamp={CUE.bStamp} />;
+    case 'case1': return <Stopwatch t={t} at={start} go={CUE.hGo} stop={CUE.hStop} n={4} from="efter, at bussen kørte" a="Bussen kørte|13:38:25" b="13:38:29" why="Løb for at nå bussen" stamp={CUE.hStamp} />;
     case 'caseC': return <Stopwatch t={t} at={start} go={CUE.cGo} stop={CUE.cStop} n={4} from="efter, at bussen kørte" a="Bussen kørte|13:38:25" b="13:38:29" why="Løb for at nå bussen" stamp={CUE.cStamp} />;
     case 'caseD': return (
       <>
@@ -365,7 +381,7 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
     case 'late4': return <div style={{ ...abs, left: 60, top: 180, background: 'rgba(8,12,16,.74)', borderRadius: 22, padding: '22px 30px 24px' }}><Row t={t} at={CUE.x4a} size={56}>Ikke når du har sat bagagen</Row><Row t={t} at={CUE.x4b} size={56}>Ikke når kortet er fundet frem på sædet</Row></div>;
     case 'field4': return <FieldHead t={t} lines={[{ at: CUE.f11, big: '11 af 216', text: 'kort ikke checket ind med det samme' }, { at: CUE.f11red, big: 'Alle 11', text: 'afgiften blev stående', color: C.lose, small: true }]} />;
     case 'won4': return (
-      <div style={{ ...abs, left: 60, top: 180, width: 760, background: 'rgba(8,12,16,.74)', borderRadius: 22, padding: '22px 30px 24px' }}>
+      <div style={{ ...abs, left: 1100, top: 180, width: 760, background: 'rgba(8,12,16,.74)', borderRadius: 22, padding: '22px 30px 24px' }}>
         <Sub t={t} at={LINES.find((l) => l.key === 'c4_9')!.start} size={34} color={C.signal}><span style={{ letterSpacing: '.1em', fontWeight: 800 }}>EN AF DE FÅ SAGER, PASSAGEREN VANDT</span></Sub>
         <Row t={t} at={CUE.err4} size={46}>Kortlæseren fejlede</Row>
         <Row t={t} at={CUE.app4} ok size={46}>Checkede ind i appen i stedet</Row>
@@ -373,15 +389,20 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
         <Stamp t={t} at={CUE.stamp4} label="ANNULLERET" color={C.win} x={120} y={470} size={84} />
       </div>);
     case 'lost4': return (
-      <div style={{ ...abs, left: 60, top: 180, width: 760, background: 'rgba(8,12,16,.74)', borderRadius: 22, padding: '22px 30px 24px' }}>
+      <div style={{ ...abs, left: 1100, top: 180, width: 760, background: 'rgba(8,12,16,.74)', borderRadius: 22, padding: '22px 30px 24px' }}>
         <Row t={t} at={CUE.start4} size={46} mark={false}>Kortlæseren viste “Starter”</Row>
         <Row t={t} at={CUE.logOk4} size={46}>Loggen: læseren ved fordøren virkede</Row>
         <Stamp t={t} at={CUE.stamp4b} label="FASTHOLDT" color={C.lose} x={120} y={300} size={84} />
       </div>);
     case 'tips4': return (
-      <div style={{ ...abs, left: 60, top: 180, width: 800, background: 'rgba(8,12,16,.74)', borderRadius: 22, padding: '22px 30px 24px' }}>
+      <div style={{ ...abs, left: 1100, top: 180, width: 760, background: 'rgba(8,12,16,.74)', borderRadius: 22, padding: '22px 30px 24px' }}>
         <Head t={t} at={s0} size={60}>Kortlæseren er i stykker?</Head>
         {[['Prøv en anden læser', CUE.tip1], ['Sig det til chaufføren', CUE.tip2], ['Skriv tid og buslinje ned', CUE.tip3]].map(([x, at], i) => <Row key={i} t={t} at={at as number} ok size={50}>{x}</Row>)}
+        <Pop t={t} at={CUE.tip3 + 0.7} style={{ fontSize: 30, fontWeight: 700, color: C.muted, marginTop: 10 }}>Det er dokumentation, ikke en garanti</Pop>
+        <Pop t={t} at={CUE.tip2 + 0.35} style={{ ...abs, left: -560, top: 60, opacity: 1 - seg(t, CUE.tip3 - 0.2, CUE.tip3 + 0.1) }}>
+          <div style={{ position: 'relative', background: '#fff', color: '#11161b', borderRadius: 26, padding: '14px 26px 12px', fontSize: 40, fontWeight: 800, boxShadow: '0 14px 40px rgba(0,0,0,.45)', whiteSpace: 'nowrap' }}>Kortlæseren virker ikke
+            <div style={{ ...abs, left: 60, bottom: -20, width: 0, height: 0, borderLeft: '16px solid transparent', borderRight: '16px solid transparent', borderTop: '24px solid #fff' }} /></div>
+        </Pop>
       </div>);
     case 'buy5': return <Right><Head t={t} at={s0}>Mobilbillet</Head><Sub t={t} at={CUE.buy5}>Samme regel, når du køber billetten på telefonen</Sub></Right>;
     case 'land5': {
@@ -440,7 +461,7 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
         </div>
       </Mid>);
     case 'glemt8': return (
-      <div style={{ ...abs, left: 60, top: 180, width: 800, background: 'rgba(8,12,16,.74)', borderRadius: 22, padding: '22px 30px 24px' }}>
+      <div style={{ ...abs, left: 1100, top: 180, width: 760, background: 'rgba(8,12,16,.74)', borderRadius: 22, padding: '22px 30px 24px' }}>
         <Pop t={t} at={CUE.glemt8}><Panel tone={C.signal}>
           <div style={{ fontSize: 28, fontWeight: 800, letterSpacing: '.14em', color: C.signal }}>KUN HOS DSB</div>
           <div style={{ fontSize: 76, fontWeight: 900, lineHeight: 1.05 }}>Glemt Kort-ordning</div>
@@ -474,6 +495,11 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
         </>);
     }
     case 'route10': return <Mid top={260}><div style={{ textAlign: 'center' }}><Head t={t} at={s0} size={120}>Kan du klage?</Head><Head t={t} at={CUE.yes10} size={170} color={C.signal}>Ja.</Head></div></Mid>;
+    case 'site10': return (
+      <Mid top={300}><div style={{ textAlign: 'center' }}>
+        <Sub t={t} at={s0} size={52} color="#fff">Læs mere om at klage på</Sub>
+        <Pop t={t} at={s0 + 0.5}><div style={{ fontSize: 170, fontWeight: 900, fontStretch: '110%', letterSpacing: '-.03em', lineHeight: 1.05, textShadow: SHADOW }}>afgiftsklage<span style={{ color: C.signal }}>.dk</span></div></Pop>
+      </div></Mid>);
     case 'form10': case 'fee10': {
       const two = id === 'fee10';
       const step = (n: string, title: string, sub: string, on: boolean, at: number) => (
@@ -489,7 +515,7 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
           {!two ? (<><Row t={t} at={CUE.form10} ok size={52}>Brug selskabets klageformular</Row><Row t={t} at={CUE.fast10} ok size={52} color={C.signal}>Gør det hurtigt</Row></>) : (
             <div style={{ display: 'flex', alignItems: 'center', gap: 34 }}>
               <Pop t={t} at={CUE.fee160}><div style={{ width: 230, height: 230, borderRadius: 230, background: `radial-gradient(circle at 35% 30%, #ffe58a, ${C.signal} 60%, #b98c08)`, border: '10px solid #b98c08', color: '#11161b', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', boxShadow: '0 20px 60px rgba(0,0,0,.5)', translate: `${Math.sin(ap(t, CUE.back160, 0.7) * Math.PI) * 120}px 0`, rotate: `${Math.sin(ap(t, CUE.back160, 0.7) * Math.PI) * 30}deg` }}><div style={{ fontSize: 92, fontWeight: 900, lineHeight: 0.95 }}>160</div><div style={{ fontSize: 40, fontWeight: 900 }}>kr.</div></div></Pop>
-              <div><Sub t={t} at={CUE.fee160} size={48} color="#fff">Det koster 160 kr. at klage til Ankenævnet</Sub><Row t={t} at={CUE.back160} ok size={48}>Du får dem tilbage, hvis du får medhold</Row></div>
+              <div><Sub t={t} at={CUE.fee160} size={48} color="#fff">Det koster 160 kr. at klage til Ankenævnet</Sub><Row t={t} at={CUE.back160} ok size={48}>Du får dem tilbage, hvis du får medhold</Row><Sub t={t} at={CUE.back160 + 0.5} size={34}>Ankenævnet: næste skridt efter selskabet · medhold = du fik ret</Sub></div>
             </div>)}
         </Mid>);
     }
@@ -512,24 +538,29 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
               <div style={{ fontSize: 210, fontWeight: 900, fontStretch: '108%', letterSpacing: '-.04em', lineHeight: 1, whiteSpace: 'nowrap', flexShrink: 0, opacity: ap(t, at), scale: String(lerp(1.3, 1, ap(t, at))), transformOrigin: 'left center' }}>{mv ? '39' : '64'}<span style={{ fontSize: 110 }}> %</span></div>
               <div style={{ fontSize: 46, fontWeight: 750 as any, lineHeight: 1.16, opacity: ap(t, mv ? CUE.m39b : at + 1.2) }}>{mv ? 'endte med, at afgiften blev annulleret eller sat ned' : 'endte med, at afgiften blev annulleret eller sat ned'}</div>
             </div>
-            <div style={{ fontSize: 27, fontWeight: 650 as any, color: C.muted, marginTop: 10 }}>Kilde: aktindsigt hos {mv ? 'Movia' : 'DSB'}, okt. 2026 · Tal for dem, der klagede</div>
+            <div style={{ fontSize: 27, fontWeight: 650 as any, color: C.muted, marginTop: 10 }}>Kilde: aktindsigt hos {mv ? 'Movia' : 'DSB'}, okt. 2026</div>
+            <div style={{ fontSize: 36, fontWeight: 800, color: C.signal, marginTop: 14 }}>Tal for dem, der klagede. Ikke din chance.</div>
           </Panel></Pop>
           {!mv ? <div style={{ marginTop: 22 }}><Sub t={t} at={CUE.d64b} size={44} color="#fff">Mange af dem handlede om glemt pendlerkort.</Sub></div> : null}
         </Mid>);
     }
     case 'not10': return <Mid top={270}><div style={{ textAlign: 'center' }}><Head t={t} at={s0} size={84}>Det er tal for dem, der klagede.</Head><Head t={t} at={CUE.not10} size={130} color={C.signal}>Det er ikke din chance.</Head></div></Mid>;
-    case 'field10': return <FieldHead t={t} lines={[{ at: start + 0.1, text: 'Vær ærlig over for dig selv', small: true }, { at: CUE.f5, big: '5 af 216', text: 'passageren fik medhold i Ankenævnet' }, { at: CUE.f5 + 0.8, text: '3 annulleret · 2 sat ned', small: true }, { at: CUE.f63b, big: '62 af 63', text: 'for sent check-in i appen: afgiften blev stående', color: C.lose, small: true }]} />;
+    case 'field10': return <FieldHead t={t} lines={[{ at: start + 0.1, text: 'Vær ærlig over for dig selv', small: true }, { at: CUE.f5, big: '5 af 216', text: 'passageren fik medhold (fik ret) i Ankenævnet' }, { at: CUE.f5 + 0.8, text: '3 annulleret · 2 sat ned', small: true }, { at: CUE.f63b, big: '62 af 63', text: 'for sent check-in i appen: afgiften blev stående', color: C.lose, small: true }]} />;
     case 'gaeld10': return <Mid top={240} w={1400}><Head t={t} at={s0} size={74}>Betaler du ikke?</Head><div style={{ display: 'flex', alignItems: 'center', gap: 30, marginTop: 20 }}><Pop t={t} at={CUE.gaeld}><Panel tone={C.lose} style={{ fontSize: 70, fontWeight: 900 }}>Gældsstyrelsen</Panel></Pop><Pop t={t} at={CUE.gebyr} style={{ fontSize: 64, fontWeight: 900, color: C.lose, textShadow: SHADOW }}>+ ekstra gebyr</Pop></div></Mid>;
     case 'tri5': case 'tri6': case 'tri7': case 'tri8': case 'tri10': case 'tri11': return <Tri t={t} id={id} start={start} />;
     case 'end': {
-      const k = ap(t, CUE.endCard, 0.5);
+      const k = ap(t, CUE.endCard, 0.5); const pl = seg(t, CUE.plate, CUE.plate + 0.7);   // after the last word: a clean plate for YouTube's end screen
       return (
-        <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'center', opacity: k }}>
-          <div style={{ fontSize: 44, fontWeight: 800, letterSpacing: '.02em', color: C.muted, translate: `0 ${(1 - k) * 20}px` }}>Check ind i appen, <span style={{ color: C.signal }}>før</span> du stiger på</div>
-          <div style={{ fontSize: 150, fontWeight: 900, fontStretch: '108%', letterSpacing: '-.03em', lineHeight: 1.1, margin: '6px 0 4px' }}>afgiftsklage<span style={{ color: C.signal }}>.dk</span></div>
-          <div style={{ fontSize: 50, fontWeight: 800 }}>Læs mere på afgiftsklage.dk</div>
-          <div style={{ ...abs, left: 200, right: 200, bottom: 150, textAlign: 'center', fontSize: 27, fontWeight: 600, lineHeight: 1.35, color: C.muted, opacity: ap(t, CUE.endCard + 0.8) }}>Ikke juridisk rådgivning. Kilder: Fælles landsdækkende rejseregler, gældende fra 1. sep. 2026. Ankenævnet for Bus, Tog og Metro, afgørelser aug. 2025 til sep. 2026. Aktindsigt hos Movia og DSB, okt. 2026.</div>
-        </AbsoluteFill>);
+        <>
+          <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'center', opacity: k * (1 - pl) }}>
+            <div style={{ fontSize: 44, fontWeight: 800, letterSpacing: '.02em', color: C.muted, translate: `0 ${(1 - k) * 20}px` }}>Check ind i appen, <span style={{ color: C.signal }}>før</span> du stiger på</div>
+            <div style={{ fontSize: 150, fontWeight: 900, fontStretch: '108%', letterSpacing: '-.03em', lineHeight: 1.1, margin: '6px 0 4px' }}>afgiftsklage<span style={{ color: C.signal }}>.dk</span></div>
+            <div style={{ fontSize: 50, fontWeight: 800 }}>Læs mere på afgiftsklage.dk</div>
+            <div style={{ ...abs, left: 200, right: 200, bottom: 150, textAlign: 'center', fontSize: 27, fontWeight: 600, lineHeight: 1.35, color: C.muted, opacity: ap(t, CUE.endCard + 0.8) * (1 - seg(t, CUE.send11 - 0.3, CUE.send11)) }}>Ikke juridisk rådgivning. Kilder: Fælles landsdækkende rejseregler, gældende fra 1. sep. 2026. Ankenævnet for Bus, Tog og Metro, afgørelser aug. 2025 til sep. 2026. Aktindsigt hos Movia og DSB, okt. 2026.</div>
+          </AbsoluteFill>
+          <div style={{ ...abs, left: 0, right: 0, top: 70, textAlign: 'center', fontSize: 64, fontWeight: 900, fontStretch: '108%', letterSpacing: '-.03em', opacity: pl }}>afgiftsklage<span style={{ color: C.signal }}>.dk</span></div>
+          <div style={{ ...abs, left: 0, right: 0, bottom: 60, textAlign: 'center', fontSize: 24, fontWeight: 600, color: C.muted, opacity: pl }}>Ikke juridisk rådgivning. Afgiftsklage er uafhængig af trafikselskaberne.</div>
+        </>);
     }
   }
   void end; void S;

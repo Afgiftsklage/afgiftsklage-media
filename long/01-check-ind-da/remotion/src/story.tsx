@@ -37,11 +37,17 @@ const FIELD: [CamState, CamState] = [cs([0, 12.5, 13.2], [0, 0, -1.4], 42), cs([
 const CMPL: [CamState, CamState] = [cs([2.5, 1.62, 6.6], [0.35, 1.4, -0.4], 36), cs([2.3, 1.6, 6.2], [0.35, 1.4, -0.4], 36)];
 const CMPR: [CamState, CamState] = [cs([3.4, 1.62, 7.4], [0.7, 1.35, 0], 38), cs([3.2, 1.6, 7.0], [0.7, 1.35, 0], 38)];
 const TRAINW: [CamState, CamState] = [cs([7.2, 1.9, 8.4], [-1.6, 1.5, -0.6], 34), cs([6.4, 1.8, 7.6], [-1.4, 1.5, -0.6], 34)];
+const TIPS: [CamState, CamState] = [cs([-1.0, 1.72, 3.7], [0.0, 1.5, -0.6], 32), cs([-0.9, 1.7, 3.3], [0.0, 1.5, -0.6], 32)];
 const BY: Record<string, [CamState, CamState]> = {
-  hook: WIDE.bus, tr1: WIDE.train, me1: WIDE.metro, no2a: DOOR, no2b: RIDE, yes2: WIDE.bus, caseA: RIDE, caseB: RIDE, caseC: RIDE, caseD: DOOR,
+  hook: WIDE.bus, tr1: WIDE.train, me1: WIDE.metro, no2a: DOOR, no2b: RIDE, yes2: WIDE.bus, caseA: RIDE, caseB: RIDE, caseC: RIDE, case1: RIDE, caseD: DOOR,
   field3: FIELD, field4: FIELD, field5: FIELD, field6: FIELD, field7: FIELD, field8: FIELD, field10: FIELD,
-  late4: DOOR, won4: DOOR, lost4: DOOR, tips4: DOOR, glemt8: TRAINW, bus11: WIDE.bus,
+  late4: DOOR, won4: DOOR, lost4: DOOR, tips4: TIPS, glemt8: TRAINW, bus11: WIDE.bus,
 };
+/* over the shoulder, like in the Reels: the camera stands behind you and looks at the phone in your hand, the vehicle beyond */
+const OTSID: Record<string, Mode> = { tr1: 'train', me1: 'metro', yes2: 'bus', glemt8: 'train' };
+const ots = (m: Mode): [CamState, CamState] => { const [x, y, z] = PATH[m][0]; return [cs([x + 0.95, y + 1.86, z + 1.9], [x + 0.1, y + 1.18, z - 1.0], 40), cs([x + 0.82, y + 1.78, z + 1.55], [x + 0.1, y + 1.18, z - 1.0], 40)]; };
+/* close on the card reader's screen inside the bus door */
+const ZOOMR = cs([-0.45, 1.74, 2.0], [0.42, 1.7, -0.2], 15);
 /* which set a view shows during a shot */
 export const modeOf = (id: string, view: View): Mode | null => {
   if (view === 'bus' || view === 'train' || view === 'metro') return view;
@@ -55,7 +61,9 @@ export const camAt = (t: number, view: View = 'main'): CamState => {
   if (view === 'L') c = mix(CMPL[0], CMPL[1], e);
   else if (view === 'R') c = mix(CMPR[0], CMPR[1], e);
   else if (view !== 'main' && m) c = mix(TALL[m][0], TALL[m][1], e);
-  else { const pair = BY[sh.id] ?? STAGE; c = mix(pair[0], pair[1], e); }
+  else { const pair = OTSID[sh.id] ? ots(OTSID[sh.id]) : BY[sh.id] ?? STAGE; c = mix(pair[0], pair[1], e); }
+  if (view === 'main' && sh.id === 'won4') c = mix(c, ZOOMR, E.inOut(seg(t, CUE.err4 - 0.25, CUE.err4 + 0.45)) - E.inOut(seg(t, CUE.app4 - 0.5, CUE.app4 + 0.2)));
+  if (view === 'main' && sh.id === 'lost4') c = mix(c, ZOOMR, E.inOut(seg(t, CUE.start4 - 0.35, CUE.start4 + 0.35)) - E.inOut(seg(t, CUE.logOk4 - 0.3, CUE.logOk4 + 0.4)));
   c.p = [c.p[0] + drift(t, 1, 0.012), c.p[1] + drift(t, 2, 0.008), c.p[2] + drift(t, 3, 0.012)];
   c.roll += drift(t, 4, 0.002);
   return c;
@@ -78,7 +86,7 @@ const PATH: Record<Mode, V3[]> = {
   metro: [[0.5, 0, 1.7], [0.1, 0, 0.5], [0, 0.06, -0.7], [-0.3, 0.06, -1.4]],
 };
 const stepOn = (mode: Mode, t: number, go: number, dur = 0.75) => {
-  const k = seg(t, go, go + dur); const e = E.inOut(k); const pts = PATH[mode];
+  const k = Number.isFinite(go) ? seg(t, go, go + dur) : 0; const e = E.inOut(k); const pts = PATH[mode];   // go = Infinity: you wait (seg would give NaN and hide you)
   const cut = [0, 0.45, 0.8, 1]; let n = 0; while (n < 2 && e > cut[n + 1]) n++;
   const f = (e - cut[n]) / (cut[n + 1] - cut[n]);
   const h = k > 0 && k < 1 ? hop(t, go, go + dur, 3) : 0;
@@ -91,14 +99,14 @@ export const Fig: React.FC<{ x: number; y0: number; z: number; hopY?: number } &
 const YOU = { color: C.you, wear: ['backpack'] as any, colors: { backpack: '#2b3e52' } };
 /* One boarding place with you in it. go = when you step on (Infinity = you wait); screen = what the phone beside you shows;
    pop = a time when the phone gives a little jump (the swipe lands). */
-export const Board: React.FC<{ tex: Tex; t: number; mode: Mode; go?: number; screen: THREE.Texture | null; pop?: number; others?: boolean; doors?: number; phone?: number; prop?: React.ReactNode; tall?: boolean }> =
-  ({ tex, t, mode, go = Infinity, screen, pop = -9, others = true, doors = 1, phone = 7.5, prop, tall }) => {
+export const Board: React.FC<{ tex: Tex; t: number; mode: Mode; go?: number; screen: THREE.Texture | null; pop?: number; others?: boolean; doors?: number; phone?: number; prop?: React.ReactNode; tall?: boolean; ots?: boolean }> =
+  ({ tex, t, mode, go = Infinity, screen, pop = -9, others = true, doors = 1, phone = 7.5, prop, tall, ots }) => {
     const m = stepOn(mode, t, go - 0.3);
     const you = <Fig x={m.x} z={m.z} y0={m.y} {...YOU} leanX={m.leanX} squash={m.squash} turn={Math.PI} />;
     const j = 1 + 0.12 * Math.max(0, Math.sin(seg(t, pop, pop + 0.3) * Math.PI));
     const gy = mode === 'bus' ? WALK_Y : 0;
     const p0 = PATH[mode][0];
-    const ph = prop ?? (tall ? <KitPhone p={[p0[0] + 0.72, p0[1] + 1.95, p0[2] + 1.6]} r={[-0.05, 0.3, 0.04]} s={6.6 * j} screen={screen} /> : <KitPhone p={[p0[0] + 0.95, p0[1] + 1.3, p0[2] + 0.45]} r={[-0.05, 0.42, 0.05]} s={phone * j} screen={screen} />);
+    const ph = prop ?? (ots ? <KitPhone p={[m.x + 0.6, m.y + 1.3, m.z + 0.25]} r={[-0.2, 0.28, 0.03]} s={4.4 * j} screen={screen} /> : tall ? <KitPhone p={[p0[0] + 0.72, p0[1] + 1.95, p0[2] + 1.6]} r={[-0.05, 0.3, 0.04]} s={6.6 * j} screen={screen} /> : <KitPhone p={[p0[0] + 0.95, p0[1] + 1.3, p0[2] + 0.45]} r={[-0.05, 0.42, 0.05]} s={phone * j} screen={screen} />);
     const crowd = others ? (
       <>
         <Fig x={-3.3} z={2.5} y0={gy} color={C.p2} wear={['scarf']} turn={-0.5} />
@@ -161,18 +169,18 @@ const Ride: React.FC<{ tex: Tex; t: number; t0: number; sign: THREE.Texture; scr
   );
 };
 /* the bus stands at the stop with its front door open and a card reader just inside it */
-const ReaderBus: React.FC<{ tex: Tex; t: number; rscreen: THREE.Texture; ring: string; fig: V3; tap?: number; extra?: React.ReactNode; phone?: THREE.Texture | null; pop?: number }> = ({ tex, t, rscreen, ring, fig, tap = -9, extra, phone, pop = -9 }) => {
+const ReaderBus: React.FC<{ tex: Tex; t: number; rscreen: THREE.Texture; ring: string; fig: V3; tap?: number; extra?: React.ReactNode; phone?: THREE.Texture | null; pop?: number; figTurn?: number; phoneAt?: V3; phoneS?: number }> = ({ tex, t, rscreen, ring, fig, tap = -9, extra, phone, pop = -9, figTurn = Math.PI * 0.75, phoneAt = [1.7, 1.55, 1.5], phoneS = 6.2 }) => {
   const lean = -0.22 * Math.max(0, Math.sin(seg(t, tap - 0.25, tap + 0.35) * Math.PI));
   const j = 1 + 0.12 * Math.max(0, Math.sin(seg(t, pop, pop + 0.3) * Math.PI));
   return (
     <Street tex={tex} stopX={0} lightAt={[0, 0, 0]}>
       <Bus tex={tex} x={0} driver sign={tex.signs['12']} open={1} inside={
         <>
-          <Reader x={0.5} y={BUS.floor} z={-0.2} turn={0.25} screen={rscreen} ring={ring} ringPower={2.4} s={1.15} />
-          <Fig x={fig[0]} y0={fig[1]} z={fig[2]} {...YOU} turn={Math.PI * 0.75} lean={lean} />
+          <Reader x={0.32} y={BUS.floor} z={-0.2} turn={0.25} screen={rscreen} ring={ring} ringPower={2.4} s={1.15} />
+          <Fig x={fig[0]} y0={fig[1]} z={fig[2]} {...YOU} turn={figTurn} lean={lean} />
           {extra}
         </>} />
-      {phone !== undefined ? <KitPhone p={[1.7, 1.55, 1.5]} r={[-0.05, 0.45, 0.03]} s={6.2 * j} screen={phone} /> : null}
+      {phone !== undefined ? <KitPhone p={phoneAt} r={[-0.05, phoneAt[0] > 1 ? 0.45 : -0.2, 0.03]} s={phoneS * j} screen={phone} /> : null}
     </Street>
   );
 };
@@ -225,13 +233,13 @@ export const Story: React.FC<{ tex: Tex; view?: View }> = ({ tex, view = 'main' 
   switch (id) {
     /* ---- 1 Reglen */
     case 'hook': scene = <Board tex={tex} t={t} mode="bus" go={CUE.hopOn} screen={t < CUE.swipe1 ? P.idleBus : P.done} pop={CUE.swipe1} />; break;
-    case 'tr1': scene = <Board tex={tex} t={t} mode="train" screen={P.idleTog} />; break;
-    case 'me1': scene = <Board tex={tex} t={t} mode="metro" screen={P.idleMetro} />; break;
+    case 'tr1': scene = <Board tex={tex} t={t} mode="train" screen={P.idleTog} ots />; break;
+    case 'me1': scene = <Board tex={tex} t={t} mode="metro" screen={P.idleMetro} ots />; break;
     case 'tri1': scene = <Board tex={tex} t={t} mode={m} go={CUE.triHop} screen={t < CUE.triOk ? idle[m] : P.done} pop={CUE.triOk} others={false} tall />; break;
     /* ---- 2 Hvad tæller som "før" */
     case 'no2a': scene = <ReaderBus tex={tex} t={t} rscreen={tex.reader.idle} ring="#2aa6b4" fig={[-0.9, BUS.floor, -1.5]} phone={P.idleBus} />; break;
     case 'no2b': scene = <Ride tex={tex} t={t} t0={sh.start - 2.2} sign={tex.signs.Centrum} screen={P.idleBus} you={inside()} />; break;
-    case 'yes2': scene = <Board tex={tex} t={t} mode="bus" screen={P.done} pop={CUE.ok2} />; break;
+    case 'yes2': scene = <Board tex={tex} t={t} mode="bus" screen={t < CUE.ok2 ? P.idleBus : P.done} pop={CUE.ok2} ots />; break;
     /* ---- 3 Sekunderne: four Movia bus cases */
     case 'slips3': scene = <SlipStage tex={tex} t={t} t0={sh.start + 0.5} />; break;
     case 'caseA': {
@@ -239,11 +247,12 @@ export const Story: React.FC<{ tex: Tex; view?: View }> = ({ tex, view = 'main' 
       scene = <Ride tex={tex} t={t} t0={CUE.aGo} sign={tex.signs['7A']} screen={t < CUE.aStop ? P.idle41 : P.done41} pop={CUE.aStop} open={1 - seg(t, CUE.aGo - 0.7, CUE.aGo - 0.25)} you={b.k >= 0.8 ? you : null} out={b.k < 0.8 ? you : null} />; break;
     }
     case 'caseB': scene = <Ride tex={tex} t={t} t0={CUE.bGo} sign={tex.signs['600S']} screen={t < CUE.bStop ? P.idle8 : P.done8} pop={CUE.bStop} open={1 - seg(t, CUE.bGo - 0.7, CUE.bGo - 0.25)} you={inside(0.86)} />; break;
-    case 'caseC': {
-      const on = CUE.cGo - 1.0; const run = seg(t, CUE.cRun, on); const b = stepOn('bus', t, on, 0.6);
-      const x = b.k > 0 ? b.x : lerp(-7.5, 0.5, E.lin(run)); const hh = b.k > 0 ? 0 : hop(t, CUE.cRun, on, 7) * 0.16;
+    case 'caseC': case 'case1': {
+      const Q = id === 'case1' ? { go: CUE.hGo, run: CUE.hRun, stop: CUE.hStop } : { go: CUE.cGo, run: CUE.cRun, stop: CUE.cStop };
+      const on = Q.go - 1.0; const run = seg(t, Q.run, on); const b = stepOn('bus', t, on, 0.6);
+      const x = b.k > 0 ? b.x : lerp(-7.5, 0.5, E.lin(run)); const hh = b.k > 0 ? 0 : hop(t, Q.run, on, 7) * 0.16;
       const you = <Fig x={x} z={b.k > 0 ? b.z : 1.6} y0={b.k > 0 ? b.y : WALK_Y} hopY={hh} {...YOU} leanX={b.leanX} lean={b.k > 0 ? 0 : -0.2} squash={b.squash} turn={b.k > 0 ? Math.PI : Math.PI / 2} />;
-      scene = <Ride tex={tex} t={t} t0={CUE.cGo} sign={tex.signs['2A']} screen={t < CUE.cStop ? P.idle4 : P.done4} pop={CUE.cStop} open={1 - seg(t, CUE.cGo - 0.35, CUE.cGo - 0.05)} you={b.k >= 0.8 ? you : null} out={b.k < 0.8 ? you : null} />; break;
+      scene = <Ride tex={tex} t={t} t0={Q.go} sign={tex.signs['2A']} screen={t < Q.stop ? P.idle4 : P.done4} pop={Q.stop} open={1 - seg(t, Q.go - 0.35, Q.go - 0.05)} you={b.k >= 0.8 ? you : null} out={b.k < 0.8 ? you : null} />; break;
     }
     case 'caseD': {
       const b = stepOn('bus', t, CUE.dOn - 0.3);
@@ -268,7 +277,13 @@ export const Story: React.FC<{ tex: Tex; view?: View }> = ({ tex, view = 'main' 
     case 'late4': { const k = E.inOut(seg(t, sh.start + 0.2, sh.start + 1.6)); scene = <ReaderBus tex={tex} t={t} rscreen={tex.reader.idle} ring="#2aa6b4" fig={[lerp(-0.2, -1.9, k), BUS.floor, lerp(-0.6, -1.6, k)]} />; break; }
     case 'won4': { const err = t > CUE.err4; scene = <ReaderBus tex={tex} t={t} rscreen={err ? tex.reader.fejl : tex.reader.idle} ring={err ? C.lose : '#2aa6b4'} fig={[-0.3, BUS.floor, -0.6]} tap={CUE.err4 - 0.1} phone={t < CUE.app4 ? P.idleBus : P.done} pop={CUE.app4} />; break; }
     case 'lost4': scene = <ReaderBus tex={tex} t={t} rscreen={tex.reader.starter} ring="#8a949a" fig={[-0.3, BUS.floor, -0.6]} tap={CUE.start4 - 0.2} />; break;
-    case 'tips4': scene = <ReaderBus tex={tex} t={t} rscreen={tex.reader.fejl} ring={C.lose} fig={[-0.3, BUS.floor, -0.6]} />; break;
+    case 'tips4': {   // the three things you CAN do, shown: another reader, tell the driver, write it down
+      const a = E.inOut(seg(t, CUE.tip1 - 0.1, CUE.tip1 + 0.5)), b = E.inOut(seg(t, CUE.tip2 - 0.15, CUE.tip2 + 0.45)); const ok = t > CUE.tip1 + 0.6;
+      const x = lerp(lerp(-0.3, -1.15, a), 0.2, b), z = lerp(lerp(-0.6, -0.75, a), -1.15, b);
+      scene = <ReaderBus tex={tex} t={t} rscreen={tex.reader.fejl} ring={C.lose} fig={[x, BUS.floor, z]} tap={CUE.tip1 + 0.55} figTurn={lerp(Math.PI * 0.75, Math.PI * 0.42, b)}
+        extra={<Reader x={-1.35} y={BUS.floor} z={-0.2} turn={0.25} screen={ok ? tex.reader.ok : tex.reader.idle} ring={ok ? C.win : '#2aa6b4'} ringPower={2.4} s={1.15} />}
+        phone={t > CUE.tip3 - 0.1 ? P.note : undefined} pop={CUE.tip3} phoneAt={[0.5, 1.48, 1.3]} phoneS={3.6} />; break;
+    }
     /* ---- 5 Mobilbillet */
     case 'buy5': scene = <PhoneStage tex={tex} t={t} screen={P.buying} pop={CUE.buy5} />; break;
     case 'tri5': scene = <Board tex={tex} t={t} mode={m} screen={P.ticket} pop={sh.start + 0.5} others={false} tall />; break;
@@ -283,7 +298,7 @@ export const Story: React.FC<{ tex: Tex; view?: View }> = ({ tex, view = 'main' 
     /* ---- 8 Pendlerkort */
     case 'pend8': scene = <CardStage tex={tex} t={t} map={tex.cards.pendler} />; break;
     case 'tri8': scene = <Board tex={tex} t={t} mode={m} screen={P.pendler} others={false} tall />; break;
-    case 'glemt8': scene = <Board tex={tex} t={t} mode="train" screen={P.lock} />; break;
+    case 'glemt8': scene = <Board tex={tex} t={t} mode="train" screen={P.lock} ots />; break;
     case 'exp8': scene = <CardStage tex={tex} t={t} map={tex.cards.pendler} dim={seg(t, CUE.exp8, CUE.exp8 + 0.4)} />; break;
     /* ---- 10 Kan du klage? */
     case 'tri10': scene = <Board tex={tex} t={t} mode={m} screen={null} others={false} tall prop={<Card map={tex.slip} w={0.62} h={0.87} p={[1.45, (m === 'bus' ? WALK_Y : 0) + 1.3, 2.1]} r={[-0.05, 0.42, 0.04]} emissive={0.15} />} />; break;

@@ -6,7 +6,7 @@ import json
 vo = json.load(open('vo/vo.json'))
 L = {l['key']: l for l in vo['lines']}
 FPS = 30
-DUR = round((L['c11_6']['end'] + 5.0) * FPS) / FPS      # the end card holds 5 s after the last word
+DUR = round((L['c11_7']['end'] + 13.0) * FPS) / FPS      # a clean plate for YouTube's end screen after the last word
 s = lambda k: L[k]['start']
 e = lambda k: L[k]['end']
 def w(key, word, nth=0):
@@ -17,11 +17,12 @@ def w(key, word, nth=0):
 P = 0.12
 SH = [
     ('hook', 'main', 0.0),                 # bus: you step on, THEN check in; the slip: Movia, 1.000 kr.
+    ('case1', 'main', s('c1_3b') - P),     # the 4-second case as the opening story (25-0411)
     ('tr1', 'main', s('c1_4') - P),        # the same moment at a train ...
     ('me1', 'main', s('c1_4') + 1.25),     # ... and in the metro
     ('tri1', 'tri', s('c1_4') + 2.45),     # all three side by side under the rule; then the agenda
     ('card2', 'main', e('c1_5') + 0.45),
-    ('rule2', 'main', s('c2_1') - 0.3),    # the rule text, pkt. 2.4.3
+    ('rule2', 'main', s('c2_2') - 0.3),    # the rule text, pkt. 2.4.3
     ('no2a', 'main', s('c2_3') - P),       # not when you have sat down
     ('no2b', 'main', s('c2_4') - P),       # not while the bus drives
     ('yes2', 'main', s('c2_5') - P),       # before
@@ -56,12 +57,12 @@ SH = [
     ('field6', 'main', s('c6_10') - P),    # 15, 2 reduced, 0 cancelled
     ('card7', 'main', e('c6_12') + 0.45),
     ('zone7', 'main', s('c7_1') - 0.3),    # the zone map
-    ('tri7', 'tri', s('c7_4') - 0.25),     # pkt. 2.4.1: everywhere
+    ('tri7', 'tri', e('c7_3') + 0.12),     # pkt. 2.4.1: everywhere
     ('add7', 'main', s('c7_5') - P),       # buy the add-on while the ticket is valid
     ('field7', 'main', s('c7_6') - P),     # 14
     ('card8', 'main', e('c7_7') + 0.45),
     ('pend8', 'main', s('c8_1') - 0.3),    # the pendlerkort: 125 kr. within 14 days
-    ('tri8', 'tri', s('c8_3') - 0.25),     # pkt. 2.7.5: every company
+    ('tri8', 'tri', w('c8_2', 'hvis') - 0.1),     # pkt. 2.7.5: every company
     ('cal8', 'main', s('c8_4') - P),       # 14 days from the day of the fine
     ('glemt8', 'main', s('c8_6') - P),     # Glemt Kort: only DSB
     ('exp8', 'main', s('c8_8') - P),       # expired / not activated
@@ -71,6 +72,7 @@ SH = [
     ('card10', 'main', e('c9_5') + 0.45),
     ('route10', 'main', s('c10_1') - 0.3), # company first, then Ankenævnet
     ('tri10', 'tri', s('c10_3') - P),      # the same route everywhere
+    ('site10', 'main', s('c10_3b') - P),   # afgiftsklage.dk: read more about complaining
     ('form10', 'main', s('c10_4') - P),    # the company's form, quickly
     ('write10', 'main', s('c10_7') - P),   # what to write and attach
     ('reason10', 'main', s('c10_9') - P),  # a good reason, with proof
@@ -80,7 +82,7 @@ SH = [
     ('fee10', 'main', s('c10_16') - P),    # Ankenævnet, 160 kr.
     ('field10', 'main', s('c10_18') - P),  # 5 of 216
     ('gaeld10', 'main', s('c10_21') - P),  # Gældsstyrelsen
-    ('card11', 'main', e('c10_22') + 0.45),
+    ('card11', 'main', e('c10_21') + 0.45),
     ('tri11', 'tri', s('c11_1') - 0.3),    # check in on the platform or at the stop, wait, then board
     ('bus11', 'main', s('c11_5') - P),     # ten seconds, 1.000 kr. (the bus alone)
     ('end', 'main', s('c11_6') - P),       # afgiftsklage.dk, sources
@@ -94,6 +96,7 @@ S = {sh['id']: sh['start'] for sh in shots}
 cues = {
     # ch1
     'hopOn': w('c1_1', 'stiger') + 0.05, 'swipe1': w('c1_2', 'checker') + 0.25, 'slip1': w('c1_3', 'kontrolafgift') - 0.05,
+    'hRun': s('c1_3b') - P, 'hGo': w('c1_3b', 'checkede') + 0.1, 'hStop': w('c1_3b', '4') + 0.3, 'hStamp': s('c1_3c') + 0.55, 'send11': s('c11_7') - 0.1, 'plate': e('c11_7') + 0.8,
     'triSwipe': S['tri1'] + 0.35, 'triOk': S['tri1'] + 0.85, 'triHop': w('c1_4', 'stiger') - 0.05, 'agenda': s('c1_5') - 0.05,
     'ag2': w('c1_5', 'de') - 0.02, 'ag3': w('c1_5', 'hvad') - 0.02,
     # ch2
@@ -113,7 +116,7 @@ cues = {
     'start4': w('c4_13', '"Starter".') - 0.05, 'logOk4': w('c4_14', 'fordøren') + 0.1, 'stamp4b': s('c4_15') + 0.6,
     'tip1': w('c4_16', 'Prøv'), 'tip2': w('c4_16', 'sig'), 'tip3': w('c4_16', 'skriv'),
     # ch5
-    'buy5': w('c5_1', 'køber'), 'press5': s('c5_3') + 0.2, 'rule5': s('c5_4'), 'land5': w('c5_5', 'lander') + 0.05, 'x5': s('c5_6') + 0.3,
+    'buy5': w('c5_1', 'køber'), 'press5': s('c5_3') + 0.2, 'rule5': e('c5_3'), 'land5': w('c5_5', 'lander') + 0.05, 'x5': s('c5_6') + 0.3,
     'f29': w('c5_7', '29') + 0.02, 'f29red': s('c5_8') + 0.4,
     # ch6
     'die6': w('c6_1', 'dør?') - 0.05, 'x6': w('c6_4', 'hjælper') + 0.1, 'fyn6': s('c6_7'), 'paid6': w('c6_8', 'betalt') + 0.1,

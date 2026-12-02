@@ -8,8 +8,8 @@ import json, re, subprocess, difflib, sys
 import numpy as np
 SR = 44100
 TEMPO = 1.0
-PAUSE = {'sent': 0.30, 'line': 0.50, 'chapter': 2.6, 'last': 4.5}   # chapter: room for the chapter card; last: the end card holds
-EXTRA = {}                                                          # key -> extra pause after that sentence (set by the picture)
+PAUSE = {'sent': 0.30, 'line': 0.50, 'chapter': 2.6, 'last': 13.0}   # chapter: room for the chapter card; last: the end card holds
+EXTRA = {'c7_3': 1.7, 'c8_2': 0.5}                                                          # key -> extra pause after that sentence (set by the picture)
 PRE, POST = 0.03, 0.06
 INS_KEY = 'c4_3'
 norm = lambda w: re.sub(r'[^a-zæøå0-9]', '', w.lower())
@@ -17,7 +17,10 @@ def load(f):
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', f, '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
     return np.frombuffer(raw, np.float32)
 L = json.load(open('vo/lines.json'))
-parts = {'a': [l for l in L if l['ch'] <= 4], 'b': [l for l in L if l['ch'] >= 5]}   # the Frederik take has the chapter 4 line in place
+INS = 'c10_3b'                       # one extra line recorded later: the site at "Kan du klage?"
+DROP = {'c2_1', 'c5_4', 'c6_3', 'c6_5', 'c7_4', 'c8_3', 'c10_6', 'c10_22'}   # the spoken "punkt 2.4.3" lines: Mads 2 Dec, they break the flow (shown as a small tag instead)
+INS2 = ('c1_3b', 'c1_3c', 'c11_7')   # council 2 Dec: the 4-second case in the opening, the send line at the end (one take)
+parts = {'a': [l for l in L if l['ch'] <= 4 and l['key'] not in INS2], 'b': [l for l in L if l['ch'] >= 5 and l['key'] != INS and l['key'] not in INS2], 'ins': [l for l in L if l['key'] == INS], 'ins2': [l for l in L if l['key'] in INS2]}   # the Frederik take has the chapter 4 line in place
 cut = {}; problems = []; found = []
 for name, sents in parts.items():
     a = load(f'vo/vo_{name}.mp3'); heard = [w for w in json.load(open(f'vo/heard_{name}.json')) if norm(w['w'])]
@@ -90,7 +93,13 @@ def shown_times(shown, spoken_toks):
         if res[k] is None:
             p = next((res[j] for j in range(k - 1, -1, -1) if res[j]), None); res[k] = (p[1], p[1] + 0.1) if p else (spoken_toks[0][0], spoken_toks[0][0] + 0.1)
     return list(zip(sh, res))
-for n, l in enumerate(L):
+RANK = {'sent': 0, 'line': 1, 'chapter': 2, 'last': 3}
+KEEP = [dict(l) for l in L if l['key'] not in DROP]
+for i, l in enumerate(L):                                    # a dropped line hands its pause to the sentence before it
+    if l['key'] in DROP:
+        prev = next(k for k in reversed(KEEP) if [x['key'] for x in L].index(k['key']) < i)
+        if RANK[l['end']] > RANK[prev['end']]: prev['end'] = l['end']
+for n, l in enumerate(KEEP):
     c = cut[l['key']]; a = c['audio']
     seg = a[int(c['raw_s'] * SR):int(c['raw_e'] * SR)].copy()
     seg[:fade] *= np.linspace(0, 1, fade); seg[-fade:] *= np.linspace(1, 0, fade)
