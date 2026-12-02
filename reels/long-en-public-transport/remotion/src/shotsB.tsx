@@ -317,8 +317,8 @@ export const B: Record<string, Def> = {
     cam: (t, k) => mix(cs([0.75, 3.5, 2.0], [0.75, 0, 0.05], 30), cs([0.75, 3.2, 1.9], [0.75, 0, 0.05], 30), E.out(k)),
     three: ({ t }) => (
       <DarkSet spot={[0, 6, 2.5]} power={150}>
-        <HeroPhone kind="error" t={t} p={[-0.55, 0.03, 0.05]} r={[-Math.PI / 2, 0, 0.12]} s={5} />
-        <Sheet map={T.slip('1,000 kr.', 'City bus')} w={0.5} h={0.7} p={[-1.25, 0.01, 0.2]} rz={-0.1} />
+        <HeroPhone kind="error" t={t} p={[-0.2, 0.03, 0.05]} r={[-Math.PI / 2, 0, 0.12]} s={5} />
+        <Sheet map={T.slip('1,000 kr.', 'City bus')} w={0.5} h={0.7} p={[-0.85, 0.01, 0.2]} rz={-0.1} />
       </DarkSet>
     ),
     flat: ({ t }) => (

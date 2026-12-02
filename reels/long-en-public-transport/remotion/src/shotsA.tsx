@@ -76,7 +76,7 @@ export const A: Record<string, Def> = {
       return (
         <PlatformSet>
           <Boarder t={t} t0={0.5} dur={1.7} />{others(t)}
-          <Hold c={c} up={seg(t, a, a + 0.45)}><HeroPhone kind="buy" k={seg(t, a + 0.9, a + 1.5)} t={t} /></Hold>
+          <Hold far c={c} up={seg(t, a, a + 0.45)}><HeroPhone kind="buy" k={seg(t, a + 0.9, a + 1.5)} t={t} /></Hold>
         </PlatformSet>
       );
     },
@@ -208,7 +208,7 @@ export const A: Record<string, Def> = {
       return (
         <BusSet busX={busX} doors={1 - seg(t, leave - 0.6, leave - 0.1)}>
           <group position={[busX, 0, 0]}><Tourist off={[busX, 0, 0]} x={4.15} z={0.55} ground={0.4} /></group>
-          <Hold c={c} up={seg(t, S.st_3sec.start + 0.3, S.st_3sec.start + 0.8)}><HeroPhone kind="late" k={seg(t, a, a + 1.5)} t={t} /></Hold>
+          <Hold far c={c} up={seg(t, S.st_3sec.start + 0.3, S.st_3sec.start + 0.8)}><HeroPhone kind="late" k={seg(t, a, a + 1.5)} t={t} /></Hold>
         </BusSet>
       );
     },
