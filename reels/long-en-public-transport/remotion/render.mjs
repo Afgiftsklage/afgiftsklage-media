@@ -16,7 +16,7 @@ fs.mkdirSync(path.dirname(out), { recursive: true });
 const t0 = Date.now(); let last = 0;
 await renderMedia({
   composition, serveUrl, codec: 'h264', outputLocation: out, inputProps: {}, puppeteerInstance: browser,
-  crf: 17, pixelFormat: 'yuv420p', imageFormat: 'jpeg', jpegQuality: 95, muted: true,
+  timeoutInMilliseconds: 180000, crf: 17, pixelFormat: 'yuv420p', imageFormat: 'jpeg', jpegQuality: 95, muted: true,
   concurrency: Number(process.env.CONC || 3), frameRange: range, chromiumOptions: { gl: process.env.GL || 'swangle' },
   onProgress: ({ renderedFrames, encodedFrames }) => {
     if (renderedFrames - last >= 60) { last = renderedFrames; console.log(`${renderedFrames} rendered, ${encodedFrames} encoded, ${((Date.now() - t0) / 1000).toFixed(0)} s`); }
