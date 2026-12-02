@@ -1,0 +1,9 @@
+vo/vo.wav
+remotion/out/
+out/
+node_modules/
+sfx/
+remotion/public/kit/
+remotion/src/kit.tsx
+vo/vo_raw.mp3
+vo/heard_raw.json
