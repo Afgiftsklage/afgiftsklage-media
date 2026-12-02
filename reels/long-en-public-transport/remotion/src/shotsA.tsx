@@ -43,7 +43,21 @@ export const Hold: React.FC<{ c: CamState; up?: number; x?: number; children: Re
   }
   /* the big phone sits in her hand and faces the lens */
   const m = new THREE.Matrix4().lookAt(eye, pos, new THREE.Vector3(0, 1, 0)); const q = new THREE.Quaternion().setFromRotationMatrix(m);
-  return <group position={pos} quaternion={q}><group rotation={[-0.12, 0, 0.03]} scale={lerp(1.9, 3.9, k) * s}>{children}</group></group>;
+  /* her arm and hand, so the phone is clearly held: shoulder -> fist under the phone, thumb over its lower edge */
+  const sc = lerp(1.9, 3.9, k) * s; const toEye = eye.clone().sub(pos).normalize();
+  const sh = hand.clone().addScaledVector(fw, -0.3).addScaledVector(rt, 0.2).add(new THREE.Vector3(0, 0.14, 0));
+  const fist = pos.clone().add(new THREE.Vector3(0, -0.088 * sc, 0)).addScaledVector(rt, 0.014 * sc).addScaledVector(toEye, -0.03);
+  const mid = sh.clone().add(fist).multiplyScalar(0.5); const len = sh.distanceTo(fist);
+  const aq = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), fist.clone().sub(sh).normalize());
+  const skin = <meshStandardMaterial color={C.you} roughness={0.55} />;
+  return (
+    <>
+      <mesh position={mid} quaternion={aq} castShadow><capsuleGeometry args={[0.06, len, 6, 14]} />{skin}</mesh>
+      <mesh position={fist} castShadow><sphereGeometry args={[0.1, 18, 14]} />{skin}</mesh>
+      <mesh position={fist.clone().addScaledVector(toEye, 0.085).add(new THREE.Vector3(0, 0.045, 0)).addScaledVector(rt, 0.03)} quaternion={q} rotation-z={0.5}><capsuleGeometry args={[0.03, 0.05, 4, 10]} />{skin}</mesh>
+      <group position={pos} quaternion={q}><group rotation={[-0.12, 0, 0.03]} scale={sc}>{children}</group></group>
+    </>
+  );
 };
 /* a sheet that drops onto the desk at time `at` */
 export const Drop: React.FC<{ t: number; at: number; map: THREE.Texture; w: number; h: number; p: V3; rz?: number }> = ({ t, at, map, w, h, p, rz = 0 }) => {
