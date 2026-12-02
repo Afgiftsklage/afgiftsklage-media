@@ -3,7 +3,8 @@
 import React from 'react';
 import * as THREE from 'three';
 import { C, E, L, S, W, clamp, hop, lerp, lerp3, pulse, ring, seg, tw } from './lib';
-import { BusSet, CarSet, DarkSet, Field, Glow, Held, HeroPhone, Hex, Machine, Person, Phone, PlatformSet, Sheet, T, Tourist, type CamState, type V3 } from './props';
+import { useCurrentFrame } from 'remotion';
+import { BusSet, CarSet, DarkSet, Field, Glow, HAND, Held, HeroPhone, Hex, Machine, Person, Phone, PlatformSet, Sheet, T, Tourist, type CamState, type V3 } from './props';
 import { Big, Case, Chip, Dot, List, PopChip, SHADOW, abs, pop } from './ui';
 
 export type Def = { look: 'day' | 'dark'; cam: (t: number, k: number) => CamState; three: React.FC<{ t: number; c: CamState }>; flat?: React.FC<{ t: number }> };
@@ -21,7 +22,35 @@ export const Mark: React.FC<{ p: V3; ok: boolean; s?: number; at: number; t: num
 /* the phone held up at the right of the frame; `up` 0..1 slides it in from below */
 export const Hold: React.FC<{ c: CamState; up?: number; x?: number; children: React.ReactNode; s?: number }> = ({ c, up = 1, x = 0.17, children, s = 1 }) => {
   const f = Math.tan((c.fov * Math.PI) / 360) / Math.tan(Math.PI / 12);   // keeps the same size on screen at any lens
-  return <Held c={c} x={x * f} y={lerp(-0.42, -0.012, E.out(clamp(up))) * f} d={0.62} yaw={-0.22} roll={0.04}><group scale={1.45 * f * s}>{children}</group></Held>;
+  const hx = x * f, hy = lerp(-0.42, -0.012, E.out(clamp(up))) * f, d = 0.62, sc = 1.45 * f * s;
+  const frame = useCurrentFrame(); const linked = HAND.frame === frame && up > 0.03;
+  const geo = React.useMemo(() => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(36), 3)); return g; }, []);
+  const edges = React.useMemo(() => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(24), 3)); return g; }, []);
+  if (linked) {
+    /* the beam: from her phone to the four corners of the big one (same maths as Held) */
+    const fw = new THREE.Vector3(c.l[0] - c.p[0], c.l[1] - c.p[1], c.l[2] - c.p[2]).normalize();
+    const r = new THREE.Vector3().crossVectors(fw, new THREE.Vector3(0, 1, 0)).normalize(); const u = new THREE.Vector3().crossVectors(r, fw);
+    const mid = new THREE.Vector3(...c.p).addScaledVector(fw, d + 0.004).addScaledVector(r, hx).addScaledVector(u, hy);
+    const w = 0.036 * sc, h = 0.075 * sc; const h0 = new THREE.Vector3(...HAND.p);
+    const cor = [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([a, b]) => mid.clone().addScaledVector(r, a * w).addScaledVector(u, b * h));
+    const P = geo.attributes.position as THREE.BufferAttribute, Q = edges.attributes.position as THREE.BufferAttribute;
+    cor.forEach((p0, i) => { const p1 = cor[(i + 1) % 4]; P.setXYZ(i * 3, h0.x, h0.y, h0.z); P.setXYZ(i * 3 + 1, p0.x, p0.y, p0.z); P.setXYZ(i * 3 + 2, p1.x, p1.y, p1.z); Q.setXYZ(i * 2, h0.x, h0.y, h0.z); Q.setXYZ(i * 2 + 1, p0.x, p0.y, p0.z); });
+    P.needsUpdate = true; Q.needsUpdate = true; geo.computeBoundingSphere(); edges.computeBoundingSphere();
+  }
+  const o = clamp(up * 1.4 - 0.3); const ringT = (frame / 30) % 1.6;
+  return (
+    <>
+      {linked ? (
+        <>
+          <mesh geometry={geo} frustumCulled={false} renderOrder={5}><meshBasicMaterial color="#bfeaf2" transparent opacity={0.13 * o} side={THREE.DoubleSide} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} /></mesh>
+          <lineSegments geometry={edges} frustumCulled={false} renderOrder={6}><lineBasicMaterial color="#e8fbff" transparent opacity={0.55 * o} depthWrite={false} toneMapped={false} /></lineSegments>
+          <Glow p={HAND.p} s={0.5 + ringT * 0.35} color="#9fe8f5" o={o * 0.8 * (1 - ringT / 1.6)} />
+          <Glow p={HAND.p} s={0.32} color="#ffffff" o={o * 0.7} />
+        </>
+      ) : null}
+      <Held c={c} x={hx} y={hy} d={d} yaw={-0.22} roll={0.04}><group scale={sc}>{children}</group></Held>
+    </>
+  );
 };
 /* a sheet that drops onto the desk at time `at` */
 export const Drop: React.FC<{ t: number; at: number; map: THREE.Texture; w: number; h: number; p: V3; rz?: number }> = ({ t, at, map, w, h, p, rz = 0 }) => {
@@ -156,7 +185,7 @@ export const A: Record<string, Def> = {
       const inside = m.k >= 1;
       return (
         <BusSet busX={busX} doors={1 - seg(t, leave - 0.5, leave)}>
-          <group position={[inside ? busX : 0, 0, 0]}><Tourist x={m.x} z={m.z} y={m.y} ground={lerp(0.14, 0.4, m.k)} squash={m.squash} leanX={m.leanX} /></group>
+          <group position={[inside ? busX : 0, 0, 0]}><Tourist off={[inside ? busX : 0, 0, 0]} x={m.x} z={m.z} y={m.y} ground={lerp(0.14, 0.4, m.k)} squash={m.squash} leanX={m.leanX} /></group>
           <Hold c={c} up={Math.min(seg(t, S.r1_checkin.start + 0.4, S.r1_checkin.start + 0.9), 1 - seg(t, leave + 0.6, leave + 1))}><HeroPhone kind="checkin" k={seg(t, a, a + 1.1)} t={t} /></Hold>
         </BusSet>
       );
@@ -185,7 +214,7 @@ export const A: Record<string, Def> = {
       const leave = L('stat', 3).start - 0.3; const busX = tw(t, leave, leave + 3.2, 0, 46, E.in); const a = W('stat', 3, 'registered') - 0.2;
       return (
         <BusSet busX={busX} doors={1 - seg(t, leave - 0.6, leave - 0.1)}>
-          <group position={[busX, 0, 0]}><Tourist x={4.15} z={0.55} ground={0.4} /></group>
+          <group position={[busX, 0, 0]}><Tourist off={[busX, 0, 0]} x={4.15} z={0.55} ground={0.4} /></group>
           <Hold c={c} up={seg(t, S.st_3sec.start + 0.3, S.st_3sec.start + 0.8)}><HeroPhone kind="late" k={seg(t, a, a + 1.5)} t={t} /></Hold>
         </BusSet>
       );
