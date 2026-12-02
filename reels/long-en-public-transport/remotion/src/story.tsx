@@ -10,7 +10,7 @@ import type { CamState } from './props';
 
 export const DEFS: Record<string, Def> = { ...A, ...B };
 export const defAt = (t: number) => DEFS[shotAt(t).id] ?? A.i_slips;
-const CLOSER: Record<string, number> = { r5_later: 0.8, r5_copies: 0.82, r5_pass: 0.82, in_id: 0.82, wk_kinds: 0.85, wk_never: 0.82, od_board: 0.82, np_remind: 0.93 };
+const CLOSER: Record<string, number> = { r5_later: 0.8, r5_copies: 0.82, in_id: 0.82, wk_kinds: 0.85, wk_never: 0.82, od_board: 0.82, np_remind: 0.93 };
 export const camAt = (t: number): CamState => {
   const sh = shotAt(t); const d = defAt(t); let c = d.cam(t, seg(t, sh.start, sh.end));
   // table-top shots on the dark stage: 20 % closer, so the props fill the wide frame

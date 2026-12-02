@@ -403,12 +403,13 @@ export const A: Record<string, Def> = {
   },
   r5_pass: {
     look: 'dark',
-    cam: (t, k) => { const c = mix(cs([0, 3.5, 2.0], [0, 0, 0.1], 30), DESK, E.out(k)); const sk = ring(t, W('r5', 6, 'Both'), 0.025, 10, 9); c.p[1] += sk; return c; },
+    cam: (t, k) => { const c = mix(cs([0, 2.7, 3.0], [0, 0.42, -0.25], 30), cs([0, 2.45, 2.75], [0, 0.42, -0.25], 30), E.out(k)); const sk = ring(t, W('r5', 6, 'Both'), 0.025, 10, 9); c.p[1] += sk; return c; },
     three: ({ t }) => {
       const a = L('r5', 5).start - 0.1; const k = E.out(seg(t, a, a + 0.6)); const b = W('r5', 6, 'Both');
       return (
         <DarkSet spot={[0, 6, 2.5]} power={160}>
           <Sheet map={T.card('CITY PASS', '#1e7b87', 'forgotten')} w={0.62} h={0.39} p={[-1.15, 0.01, -0.2]} rz={0.1} />
+          {[0, 1].map((i) => <Person key={i} x={-0.3 + i * 0.62} z={-0.62 - i * 0.1} color={[C.p2, C.p4][i]} scale={0.62} turn={0.15 - i * 0.3} y={pulse(t, S.r5_pass.start + 0.35 + i * 0.15, 0.3) * 0.12} wear={i ? ['hair_long'] : ['bag']} />)}
           {k > 0 ? <><Sheet map={T.copy()} w={0.5} h={0.64} p={[lerp(3, -0.2, k), 0.012, 0.1]} rz={-0.1} /><Sheet map={T.receipt()} w={0.36} h={0.64} p={[lerp(3.4, 0.22, k), 0.02, 0.16]} rz={0.12} /></> : null}
           <Drop t={t} at={b} map={T.slip('750 kr.', 'Metro')} w={0.5} h={0.7} p={[0.95, 0.01, 0.0]} rz={-0.06} />
           <Drop t={t} at={b + 0.25} map={T.slip('750 kr.', 'Metro')} w={0.5} h={0.7} p={[1.38, 0.014, 0.12]} rz={0.09} />
