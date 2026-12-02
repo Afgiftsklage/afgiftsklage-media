@@ -80,7 +80,7 @@ const Captions: React.FC<{ t: number }> = ({ t }) => {
   const i = LINES.findIndex((l, n) => t >= l.start - 0.08 && t < (LINES[n + 1]?.start ?? 999) - 0.08);
   if (i < 0) return null;
   const page = PAGES[LINES[i].key].find((p) => t >= p.s && t < p.e); if (!page) return null;
-  const o = clamp((Math.min(page.e, (LINES[i + 1]?.start ?? 999) - 0.08) - t) / 0.1);
+  const o = clamp((Math.min(page.e, (LINES[i + 1]?.start ?? 999) - 0.08, LINES[i].end + 0.4) - t) / 0.1);   // gone before a chapter card comes in
   return (
     <div style={{ ...abs, left: 150, right: 150, bottom: 122, textAlign: 'center', fontSize: 60, fontWeight: 800, fontStretch: '106%', lineHeight: 1.14, letterSpacing: '-.016em', textShadow: SHADOW, opacity: o }}>
       {page.words.map((w, n) => { const k = seg(t, w.s - 0.04, w.s + 0.05); return <span key={n} style={{ display: 'inline-block', opacity: 0.34 + 0.66 * k, translate: `0 ${(1 - E.out(k)) * 6}px`, color: k > 0.5 ? hue(w.w) : '#fff', marginRight: '0.24em' }}>{w.w}</span>; })}
