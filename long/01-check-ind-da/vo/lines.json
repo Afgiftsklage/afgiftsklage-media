@@ -1,0 +1,1002 @@
+[
+ {
+  "key": "c1_1",
+  "ch": 1,
+  "title": "Reglen",
+  "shown": "Du stiger på bussen.",
+  "spoken": "Du stiger på bussen.",
+  "end": "sent"
+ },
+ {
+  "key": "c1_2",
+  "ch": 1,
+  "title": "Reglen",
+  "shown": "Først derefter checker du ind i appen.",
+  "spoken": "Først derefter checker du ind i appen.",
+  "end": "line"
+ },
+ {
+  "key": "c1_3",
+  "ch": 1,
+  "title": "Reglen",
+  "shown": "Det er nok til en kontrolafgift på 1.000 kroner hos Movia.",
+  "spoken": "Det er nok til en kontrolafgift på tusind kroner hos Movia.",
+  "end": "line"
+ },
+ {
+  "key": "c1_4",
+  "ch": 1,
+  "title": "Reglen",
+  "shown": "Den korte regel er: check-in i appen skal være færdig, før du stiger på.",
+  "spoken": "Den korte regel er: check-in i appen skal være færdig, før du stiger på.",
+  "end": "line"
+ },
+ {
+  "key": "c1_5",
+  "ch": 1,
+  "title": "Reglen",
+  "shown": "Her får du reglen, de rigtige sager bag den, og hvad du kan gøre, hvis du allerede har fået en afgift.",
+  "spoken": "Her får du reglen, de rigtige sager bag den, og hvad du kan gøre, hvis du allerede har fået en afgift.",
+  "end": "chapter"
+ },
+ {
+  "key": "c2_1",
+  "ch": 2,
+  "title": "Hvad tæller som \"før\"",
+  "shown": "Det står i de fælles rejseregler, punkt 2.4.3.",
+  "spoken": "Det står i de fælles rejseregler, punkt to, fire, tre.",
+  "end": "line"
+ },
+ {
+  "key": "c2_2",
+  "ch": 2,
+  "title": "Hvad tæller som \"før\"",
+  "shown": "Det er dit ansvar, at check-in i appen er gennemført før påstigning.",
+  "spoken": "Det er dit ansvar, at check-in i appen er gennemført før påstigning.",
+  "end": "line"
+ },
+ {
+  "key": "c2_3",
+  "ch": 2,
+  "title": "Hvad tæller som \"før\"",
+  "shown": "Ikke når du har sat dig.",
+  "spoken": "Ikke når du har sat dig.",
+  "end": "sent"
+ },
+ {
+  "key": "c2_4",
+  "ch": 2,
+  "title": "Hvad tæller som \"før\"",
+  "shown": "Ikke mens bussen kører.",
+  "spoken": "Ikke mens bussen kører.",
+  "end": "sent"
+ },
+ {
+  "key": "c2_5",
+  "ch": 2,
+  "title": "Hvad tæller som \"før\"",
+  "shown": "Før.",
+  "spoken": "Før.",
+  "end": "line"
+ },
+ {
+  "key": "c2_6",
+  "ch": 2,
+  "title": "Hvad tæller som \"før\"",
+  "shown": "Og det bliver målt.",
+  "spoken": "Og det bliver målt.",
+  "end": "sent"
+ },
+ {
+  "key": "c2_7",
+  "ch": 2,
+  "title": "Hvad tæller som \"før\"",
+  "shown": "Appen gemmer tidspunktet for dit check-in på sekundet.",
+  "spoken": "Appen gemmer tidspunktet for dit check-in på sekundet.",
+  "end": "sent"
+ },
+ {
+  "key": "c2_8",
+  "ch": 2,
+  "title": "Hvad tæller som \"før\"",
+  "shown": "Bussen registrerer, hvornår den forlod stoppestedet.",
+  "spoken": "Bussen registrerer, hvornår den forlod stoppestedet.",
+  "end": "sent"
+ },
+ {
+  "key": "c2_9",
+  "ch": 2,
+  "title": "Hvad tæller som \"før\"",
+  "shown": "Kontrolløren registrerer, hvornår han selv steg på.",
+  "spoken": "Kontrolløren registrerer, hvornår han selv steg på.",
+  "end": "sent"
+ },
+ {
+  "key": "c2_10",
+  "ch": 2,
+  "title": "Hvad tæller som \"før\"",
+  "shown": "Kommer der en klage, bliver de tidspunkter lagt ved siden af hinanden.",
+  "spoken": "Kommer der en klage, bliver de tidspunkter lagt ved siden af hinanden.",
+  "end": "chapter"
+ },
+ {
+  "key": "c3_1",
+  "ch": 3,
+  "title": "Sekunderne",
+  "shown": "Hvor lidt skal der til?",
+  "spoken": "Hvor lidt skal der til?",
+  "end": "sent"
+ },
+ {
+  "key": "c3_2",
+  "ch": 3,
+  "title": "Sekunderne",
+  "shown": "Her er fire afgørelser fra Ankenævnet for Bus, Tog og Metro.",
+  "spoken": "Her er fire afgørelser fra Ankenævnet for Bus, Tog og Metro.",
+  "end": "sent"
+ },
+ {
+  "key": "c3_3",
+  "ch": 3,
+  "title": "Sekunderne",
+  "shown": "Alle fire er fra Movias busser, og alle fire var på 1.000 kroner.",
+  "spoken": "Alle fire er fra Movias busser, og alle fire var på tusind kroner.",
+  "end": "line"
+ },
+ {
+  "key": "c3_4",
+  "ch": 3,
+  "title": "Sekunderne",
+  "shown": "En mand talte i telefon med sin mor, da han steg på.",
+  "spoken": "En mand talte i telefon med sin mor, da han steg på.",
+  "end": "sent"
+ },
+ {
+  "key": "c3_5",
+  "ch": 3,
+  "title": "Sekunderne",
+  "shown": "Han checkede ind 41 sekunder efter, at bussen havde forladt stoppestedet.",
+  "spoken": "Han checkede ind enogfyrre sekunder efter, at bussen havde forladt stoppestedet.",
+  "end": "sent"
+ },
+ {
+  "key": "c3_6",
+  "ch": 3,
+  "title": "Sekunderne",
+  "shown": "Afgiften blev stående.",
+  "spoken": "Afgiften blev stående.",
+  "end": "line"
+ },
+ {
+  "key": "c3_7",
+  "ch": 3,
+  "title": "Sekunderne",
+  "shown": "En 16-årig, der var vant til det fysiske kort, checkede ind 8 sekunder efter.",
+  "spoken": "En sekstenårig, der var vant til det fysiske kort, checkede ind otte sekunder efter.",
+  "end": "sent"
+ },
+ {
+  "key": "c3_8",
+  "ch": 3,
+  "title": "Sekunderne",
+  "shown": "Afgiften blev stående.",
+  "spoken": "Afgiften blev stående.",
+  "end": "line"
+ },
+ {
+  "key": "c3_9",
+  "ch": 3,
+  "title": "Sekunderne",
+  "shown": "En mand kom løbende til en bus, der allerede holdt ved stoppestedet.",
+  "spoken": "En mand kom løbende til en bus, der allerede holdt ved stoppestedet.",
+  "end": "sent"
+ },
+ {
+  "key": "c3_10",
+  "ch": 3,
+  "title": "Sekunderne",
+  "shown": "Hans check-in kom 4 sekunder efter, at bussen kørte.",
+  "spoken": "Hans check-in kom fire sekunder efter, at bussen kørte.",
+  "end": "sent"
+ },
+ {
+  "key": "c3_11",
+  "ch": 3,
+  "title": "Sekunderne",
+  "shown": "Afgiften blev stående.",
+  "spoken": "Afgiften blev stående.",
+  "end": "line"
+ },
+ {
+  "key": "c3_12",
+  "ch": 3,
+  "title": "Sekunderne",
+  "shown": "Og en mand sad i bussen, da kontrolløren steg på.",
+  "spoken": "Og en mand sad i bussen, da kontrolløren steg på.",
+  "end": "sent"
+ },
+ {
+  "key": "c3_13",
+  "ch": 3,
+  "title": "Sekunderne",
+  "shown": "Han checkede ind 4 sekunder senere og forklarede, at han var steget på ved samme stoppested som kontrolløren.",
+  "spoken": "Han checkede ind fire sekunder senere og forklarede, at han var steget på ved samme stoppested som kontrolløren.",
+  "end": "sent"
+ },
+ {
+  "key": "c3_14",
+  "ch": 3,
+  "title": "Sekunderne",
+  "shown": "Nævnet lagde kontrollørens notat til grund.",
+  "spoken": "Nævnet lagde kontrollørens notat til grund.",
+  "end": "sent"
+ },
+ {
+  "key": "c3_15",
+  "ch": 3,
+  "title": "Sekunderne",
+  "shown": "Afgiften blev stående.",
+  "spoken": "Afgiften blev stående.",
+  "end": "line"
+ },
+ {
+  "key": "c3_16",
+  "ch": 3,
+  "title": "Sekunderne",
+  "shown": "Begrundelsen er den samme hver gang: Checker du først ind efter påstigning, har du ikke gyldig billet.",
+  "spoken": "Begrundelsen er den samme hver gang: Checker du først ind efter påstigning, har du ikke gyldig billet.",
+  "end": "sent"
+ },
+ {
+  "key": "c3_17",
+  "ch": 3,
+  "title": "Sekunderne",
+  "shown": "Også selv om du er checket ind, når kontrollen når hen til dig.",
+  "spoken": "Også selv om du er checket ind, når kontrollen når hen til dig.",
+  "end": "line"
+ },
+ {
+  "key": "c3_18",
+  "ch": 3,
+  "title": "Sekunderne",
+  "shown": "Det her er den mest almindelige grund til, at folk taber i Ankenævnet for Bus, Tog og Metro.",
+  "spoken": "Det her er den mest almindelige grund til, at folk taber i Ankenævnet for Bus, Tog og Metro.",
+  "end": "line"
+ },
+ {
+  "key": "c3_19",
+  "ch": 3,
+  "title": "Sekunderne",
+  "shown": "I 63 af de 216 afgørelser, vi har gennemgået, var check-in i appen for sent.",
+  "spoken": "I treogtres af de to hundrede og seksten afgørelser, vi har gennemgået, var check-in i appen for sent.",
+  "end": "line"
+ },
+ {
+  "key": "c3_20",
+  "ch": 3,
+  "title": "Sekunderne",
+  "shown": "I 62 af dem blev afgiften stående.",
+  "spoken": "I toogtres af dem blev afgiften stående.",
+  "end": "line"
+ },
+ {
+  "key": "c3_21",
+  "ch": 3,
+  "title": "Sekunderne",
+  "shown": "Det gælder også i toget og metroen.",
+  "spoken": "Det gælder også i toget og metroen.",
+  "end": "sent"
+ },
+ {
+  "key": "c3_22",
+  "ch": 3,
+  "title": "Sekunderne",
+  "shown": "12 af de 63 sager var fra metroen.",
+  "spoken": "Tolv af de treogtres sager var fra metroen.",
+  "end": "line"
+ },
+ {
+  "key": "c3_23",
+  "ch": 3,
+  "title": "Sekunderne",
+  "shown": "Flere forklarede, at appen eller nettet var langsomt.",
+  "spoken": "Flere forklarede, at appen eller nettet var langsomt.",
+  "end": "sent"
+ },
+ {
+  "key": "c3_24",
+  "ch": 3,
+  "title": "Sekunderne",
+  "shown": "Det ændrede ikke udfaldet.",
+  "spoken": "Det ændrede ikke udfaldet.",
+  "end": "chapter"
+ },
+ {
+  "key": "c4_1",
+  "ch": 4,
+  "title": "Basiskort og kortlæseren",
+  "shown": "Har du et Basiskort, skal du checke ind, inden rejsen starter.",
+  "spoken": "Har du et Basiskort, skal du checke ind, inden rejsen starter.",
+  "end": "sent"
+ },
+ {
+  "key": "c4_2",
+  "ch": 4,
+  "title": "Basiskort og kortlæseren",
+  "shown": "Står kortlæseren inde i bussen, skal du checke ind med det samme, inden du finder en plads.",
+  "spoken": "Står kortlæseren inde i bussen, skal du checke ind med det samme, inden du finder en plads.",
+  "end": "line"
+ },
+ {
+  "key": "c4_3",
+  "ch": 4,
+  "title": "Basiskort og kortlæseren",
+  "shown": "Står kortlæseren på stationen eller perronen, som ved metroen, skal du checke ind dér, før du stiger på.",
+  "spoken": "Står kortlæseren på stationen eller perronen, som ved metroen, skal du checke ind dér, før du stiger på.",
+  "end": "line"
+ },
+ {
+  "key": "c4_4",
+  "ch": 4,
+  "title": "Basiskort og kortlæseren",
+  "shown": "Ikke når du har sat bagagen.",
+  "spoken": "Ikke når du har sat bagagen.",
+  "end": "sent"
+ },
+ {
+  "key": "c4_5",
+  "ch": 4,
+  "title": "Basiskort og kortlæseren",
+  "shown": "Ikke når du har fundet kortet frem på sædet.",
+  "spoken": "Ikke når du har fundet kortet frem på sædet.",
+  "end": "sent"
+ },
+ {
+  "key": "c4_6",
+  "ch": 4,
+  "title": "Basiskort og kortlæseren",
+  "shown": "I 11 afgørelser handlede det om netop det.",
+  "spoken": "I elleve afgørelser handlede det om netop det.",
+  "end": "sent"
+ },
+ {
+  "key": "c4_7",
+  "ch": 4,
+  "title": "Basiskort og kortlæseren",
+  "shown": "Afgiften blev stående i alle 11.",
+  "spoken": "Afgiften blev stående i alle elleve.",
+  "end": "line"
+ },
+ {
+  "key": "c4_8",
+  "ch": 4,
+  "title": "Basiskort og kortlæseren",
+  "shown": "Og hvis kortlæseren ikke virker?",
+  "spoken": "Og hvis kortlæseren ikke virker?",
+  "end": "sent"
+ },
+ {
+  "key": "c4_9",
+  "ch": 4,
+  "title": "Basiskort og kortlæseren",
+  "shown": "Her findes en af de få sager, passageren vandt.",
+  "spoken": "Her findes en af de få sager, passageren vandt.",
+  "end": "sent"
+ },
+ {
+  "key": "c4_10",
+  "ch": 4,
+  "title": "Basiskort og kortlæseren",
+  "shown": "Kortlæseren i en Movia-bus fejlede, og passageren checkede i stedet ind i appen.",
+  "spoken": "Kortlæseren i en Movia-bus fejlede, og passageren checkede i stedet ind i appen.",
+  "end": "sent"
+ },
+ {
+  "key": "c4_11",
+  "ch": 4,
+  "title": "Basiskort og kortlæseren",
+  "shown": "Movia kunne ikke dokumentere, at kortlæseren virkede.",
+  "spoken": "Movia kunne ikke dokumentere, at kortlæseren virkede.",
+  "end": "sent"
+ },
+ {
+  "key": "c4_12",
+  "ch": 4,
+  "title": "Basiskort og kortlæseren",
+  "shown": "Afgiften på 1.000 kroner blev annulleret.",
+  "spoken": "Afgiften på tusind kroner blev annulleret.",
+  "end": "line"
+ },
+ {
+  "key": "c4_13",
+  "ch": 4,
+  "title": "Basiskort og kortlæseren",
+  "shown": "Men i en anden sag viste kortlæseren \"Starter\".",
+  "spoken": "Men i en anden sag viste kortlæseren Starter.",
+  "end": "sent"
+ },
+ {
+  "key": "c4_14",
+  "ch": 4,
+  "title": "Basiskort og kortlæseren",
+  "shown": "Loggen viste, at læseren ved fordøren virkede.",
+  "spoken": "Loggen viste, at læseren ved fordøren virkede.",
+  "end": "sent"
+ },
+ {
+  "key": "c4_15",
+  "ch": 4,
+  "title": "Basiskort og kortlæseren",
+  "shown": "Den afgift blev stående.",
+  "spoken": "Den afgift blev stående.",
+  "end": "line"
+ },
+ {
+  "key": "c4_16",
+  "ch": 4,
+  "title": "Basiskort og kortlæseren",
+  "shown": "Så hvis en kortlæser er i stykker: Prøv en anden læser, sig det til chaufføren, og skriv tid og buslinje ned.",
+  "spoken": "Så hvis en kortlæser er i stykker: Prøv en anden læser, sig det til chaufføren, og skriv tid og buslinje ned.",
+  "end": "chapter"
+ },
+ {
+  "key": "c5_1",
+  "ch": 5,
+  "title": "Mobilbillet: den skal være modtaget",
+  "shown": "Det samme gælder, hvis du køber en billet på telefonen.",
+  "spoken": "Det samme gælder, hvis du køber en billet på telefonen.",
+  "end": "line"
+ },
+ {
+  "key": "c5_2",
+  "ch": 5,
+  "title": "Mobilbillet: den skal være modtaget",
+  "shown": "Billetten skal være modtaget på telefonen, før du stiger på.",
+  "spoken": "Billetten skal være modtaget på telefonen, før du stiger på.",
+  "end": "sent"
+ },
+ {
+  "key": "c5_3",
+  "ch": 5,
+  "title": "Mobilbillet: den skal være modtaget",
+  "shown": "Det er ikke nok, at du er gået i gang med at købe den.",
+  "spoken": "Det er ikke nok, at du er gået i gang med at købe den.",
+  "end": "sent"
+ },
+ {
+  "key": "c5_4",
+  "ch": 5,
+  "title": "Mobilbillet: den skal være modtaget",
+  "shown": "Det står i punkt 2.4.2.",
+  "spoken": "Det står i punkt to, fire, to.",
+  "end": "line"
+ },
+ {
+  "key": "c5_5",
+  "ch": 5,
+  "title": "Mobilbillet: den skal være modtaget",
+  "shown": "Det er tidspunktet, hvor billetten lander på telefonen, der tæller.",
+  "spoken": "Det er tidspunktet, hvor billetten lander på telefonen, der tæller.",
+  "end": "sent"
+ },
+ {
+  "key": "c5_6",
+  "ch": 5,
+  "title": "Mobilbillet: den skal være modtaget",
+  "shown": "Ikke tidspunktet, hvor du trykkede køb.",
+  "spoken": "Ikke tidspunktet, hvor du trykkede køb.",
+  "end": "line"
+ },
+ {
+  "key": "c5_7",
+  "ch": 5,
+  "title": "Mobilbillet: den skal være modtaget",
+  "shown": "I 29 af afgørelserne kom mobilbilletten først efter påstigning.",
+  "spoken": "I niogtyve af afgørelserne kom mobilbilletten først efter påstigning.",
+  "end": "sent"
+ },
+ {
+  "key": "c5_8",
+  "ch": 5,
+  "title": "Mobilbillet: den skal være modtaget",
+  "shown": "Ingen af dem fik afgiften fjernet.",
+  "spoken": "Ingen af dem fik afgiften fjernet.",
+  "end": "chapter"
+ },
+ {
+  "key": "c6_1",
+  "ch": 6,
+  "title": "Telefonen døde",
+  "shown": "Hvad hvis telefonen dør?",
+  "spoken": "Hvad hvis telefonen dør?",
+  "end": "line"
+ },
+ {
+  "key": "c6_2",
+  "ch": 6,
+  "title": "Telefonen døde",
+  "shown": "Kan billetten ikke kontrolleres, fordi telefonen er løbet tør for strøm eller er gået i stykker, får du også en kontrolafgift.",
+  "spoken": "Kan billetten ikke kontrolleres, fordi telefonen er løbet tør for strøm eller er gået i stykker, får du også en kontrolafgift.",
+  "end": "sent"
+ },
+ {
+  "key": "c6_3",
+  "ch": 6,
+  "title": "Telefonen døde",
+  "shown": "Punkt 2.7.1.",
+  "spoken": "Punkt to, syv, et.",
+  "end": "line"
+ },
+ {
+  "key": "c6_4",
+  "ch": 6,
+  "title": "Telefonen døde",
+  "shown": "Og at vise billetten bagefter hjælper ikke.",
+  "spoken": "Og at vise billetten bagefter hjælper ikke.",
+  "end": "sent"
+ },
+ {
+  "key": "c6_5",
+  "ch": 6,
+  "title": "Telefonen døde",
+  "shown": "Punkt 2.6.",
+  "spoken": "Punkt to, seks.",
+  "end": "line"
+ },
+ {
+  "key": "c6_6",
+  "ch": 6,
+  "title": "Telefonen døde",
+  "shown": "Der er en enkelt undtagelse i afgørelserne.",
+  "spoken": "Der er en enkelt undtagelse i afgørelserne.",
+  "end": "sent"
+ },
+ {
+  "key": "c6_7",
+  "ch": 6,
+  "title": "Telefonen døde",
+  "shown": "En passager hos FynBus løb tør for strøm midt på turen.",
+  "spoken": "En passager hos FynBus løb tør for strøm midt på turen.",
+  "end": "sent"
+ },
+ {
+  "key": "c6_8",
+  "ch": 6,
+  "title": "Telefonen døde",
+  "shown": "Bagefter viste appen, at rejsen var betalt fuldt ud.",
+  "spoken": "Bagefter viste appen, at rejsen var betalt fuldt ud.",
+  "end": "sent"
+ },
+ {
+  "key": "c6_9",
+  "ch": 6,
+  "title": "Telefonen døde",
+  "shown": "Nævnet satte afgiften ned fra 1.000 til 125 kroner, fordi FynBus ikke havde mistet nogen indtægt.",
+  "spoken": "Nævnet satte afgiften ned fra tusind til hundrede og femogtyve kroner, fordi FynBus ikke havde mistet nogen indtægt.",
+  "end": "line"
+ },
+ {
+  "key": "c6_10",
+  "ch": 6,
+  "title": "Telefonen døde",
+  "shown": "Men regn ikke med det.",
+  "spoken": "Men regn ikke med det.",
+  "end": "sent"
+ },
+ {
+  "key": "c6_11",
+  "ch": 6,
+  "title": "Telefonen døde",
+  "shown": "I 15 afgørelser om billetter, der ikke kunne vises, satte nævnet afgiften ned i 2.",
+  "spoken": "I femten afgørelser om billetter, der ikke kunne vises, satte nævnet afgiften ned i to.",
+  "end": "sent"
+ },
+ {
+  "key": "c6_12",
+  "ch": 6,
+  "title": "Telefonen døde",
+  "shown": "Ingen blev annulleret.",
+  "spoken": "Ingen blev annulleret.",
+  "end": "chapter"
+ },
+ {
+  "key": "c7_1",
+  "ch": 7,
+  "title": "Zoner",
+  "shown": "Zonerne er den næste fælde.",
+  "spoken": "Zonerne er den næste fælde.",
+  "end": "line"
+ },
+ {
+  "key": "c7_2",
+  "ch": 7,
+  "title": "Zoner",
+  "shown": "Din billet eller dit pendlerkort skal gælde i alle de zoner, turen går igennem.",
+  "spoken": "Din billet eller dit pendlerkort skal gælde i alle de zoner, turen går igennem.",
+  "end": "sent"
+ },
+ {
+  "key": "c7_3",
+  "ch": 7,
+  "title": "Zoner",
+  "shown": "Også den fjerneste.",
+  "spoken": "Også den fjerneste.",
+  "end": "sent"
+ },
+ {
+  "key": "c7_4",
+  "ch": 7,
+  "title": "Zoner",
+  "shown": "Punkt 2.4.1.",
+  "spoken": "Punkt to, fire, et.",
+  "end": "line"
+ },
+ {
+  "key": "c7_5",
+  "ch": 7,
+  "title": "Zoner",
+  "shown": "Skal du længere, end billetten rækker, skal du købe tilkøbet, mens billetten stadig gælder.",
+  "spoken": "Skal du længere, end billetten rækker, skal du købe tilkøbet, mens billetten stadig gælder.",
+  "end": "line"
+ },
+ {
+  "key": "c7_6",
+  "ch": 7,
+  "title": "Zoner",
+  "shown": "I 14 afgørelser handlede det om zoner.",
+  "spoken": "I fjorten afgørelser handlede det om zoner.",
+  "end": "sent"
+ },
+ {
+  "key": "c7_7",
+  "ch": 7,
+  "title": "Zoner",
+  "shown": "Afgiften blev stående i alle 14.",
+  "spoken": "Afgiften blev stående i alle fjorten.",
+  "end": "chapter"
+ },
+ {
+  "key": "c8_1",
+  "ch": 8,
+  "title": "Pendlerkort",
+  "shown": "Pendlerkortet har sin egen regel.",
+  "spoken": "Pendlerkortet har sin egen regel.",
+  "end": "line"
+ },
+ {
+  "key": "c8_2",
+  "ch": 8,
+  "title": "Pendlerkort",
+  "shown": "Har du et gyldigt personligt pendlerkort, du bare ikke kunne vise, kan afgiften sættes ned til 125 kroner, hvis du sender en kopi til selskabet inden 14 dage.",
+  "spoken": "Har du et gyldigt personligt pendlerkort, du bare ikke kunne vise, kan afgiften sættes ned til hundrede og femogtyve kroner, hvis du sender en kopi til selskabet inden fjorten dage.",
+  "end": "sent"
+ },
+ {
+  "key": "c8_3",
+  "ch": 8,
+  "title": "Pendlerkort",
+  "shown": "Punkt 2.7.5.",
+  "spoken": "Punkt to, syv, fem.",
+  "end": "line"
+ },
+ {
+  "key": "c8_4",
+  "ch": 8,
+  "title": "Pendlerkort",
+  "shown": "Hold øje med de 14 dage.",
+  "spoken": "Hold øje med de fjorten dage.",
+  "end": "sent"
+ },
+ {
+  "key": "c8_5",
+  "ch": 8,
+  "title": "Pendlerkort",
+  "shown": "De tæller fra den dag, afgiften er udstedt.",
+  "spoken": "De tæller fra den dag, afgiften er udstedt.",
+  "end": "line"
+ },
+ {
+  "key": "c8_6",
+  "ch": 8,
+  "title": "Pendlerkort",
+  "shown": "Hos DSB findes der også en Glemt Kort-ordning.",
+  "spoken": "Hos DSB findes der også en Glemt Kort-ordning.",
+  "end": "sent"
+ },
+ {
+  "key": "c8_7",
+  "ch": 8,
+  "title": "Pendlerkort",
+  "shown": "Er du tilmeldt, kan du rejse op til 6 gange uden kontrolafgift, selv om du har glemt kortet.",
+  "spoken": "Er du tilmeldt, kan du rejse op til seks gange uden kontrolafgift, selv om du har glemt kortet.",
+  "end": "line"
+ },
+ {
+  "key": "c8_8",
+  "ch": 8,
+  "title": "Pendlerkort",
+  "shown": "Men kortet skal have været gyldigt den dag.",
+  "spoken": "Men kortet skal have været gyldigt den dag.",
+  "end": "sent"
+ },
+ {
+  "key": "c8_9",
+  "ch": 8,
+  "title": "Pendlerkort",
+  "shown": "Er perioden udløbet, eller er den nye periode ikke aktiveret endnu, hjælper reglen dig ikke.",
+  "spoken": "Er perioden udløbet, eller er den nye periode ikke aktiveret endnu, hjælper reglen dig ikke.",
+  "end": "sent"
+ },
+ {
+  "key": "c8_10",
+  "ch": 8,
+  "title": "Pendlerkort",
+  "shown": "I 22 afgørelser om udløbne eller ikke-aktiverede kort blev afgiften stående i alle 22.",
+  "spoken": "I toogtyve afgørelser om udløbne eller ikke-aktiverede kort blev afgiften stående i alle toogtyve.",
+  "end": "chapter"
+ },
+ {
+  "key": "c9_1",
+  "ch": 9,
+  "title": "Hvad koster det",
+  "shown": "Prisen afhænger af selskabet.",
+  "spoken": "Prisen afhænger af selskabet.",
+  "end": "sent"
+ },
+ {
+  "key": "c9_2",
+  "ch": 9,
+  "title": "Hvad koster det",
+  "shown": "For voksne:",
+  "spoken": "For voksne:",
+  "end": "line"
+ },
+ {
+  "key": "c9_3",
+  "ch": 9,
+  "title": "Hvad koster det",
+  "shown": "1.000 kroner hos Movia og de andre busselskaber.",
+  "spoken": "tusind kroner hos Movia og de andre busselskaber.",
+  "end": "line"
+ },
+ {
+  "key": "c9_4",
+  "ch": 9,
+  "title": "Hvad koster det",
+  "shown": "750 kroner hos DSB, Metroen og Letbanen.",
+  "spoken": "syv hundrede og halvtreds kroner hos DSB, Metroen og Letbanen.",
+  "end": "line"
+ },
+ {
+  "key": "c9_5",
+  "ch": 9,
+  "title": "Hvad koster det",
+  "shown": "Børn betaler det halve.",
+  "spoken": "Børn betaler det halve.",
+  "end": "chapter"
+ },
+ {
+  "key": "c10_1",
+  "ch": 10,
+  "title": "Kan du klage?",
+  "shown": "Kan du klage?",
+  "spoken": "Kan du klage?",
+  "end": "sent"
+ },
+ {
+  "key": "c10_2",
+  "ch": 10,
+  "title": "Kan du klage?",
+  "shown": "Ja.",
+  "spoken": "Ja.",
+  "end": "sent"
+ },
+ {
+  "key": "c10_3",
+  "ch": 10,
+  "title": "Kan du klage?",
+  "shown": "Først til selskabet, og bagefter til Ankenævnet.",
+  "spoken": "Først til selskabet, og bagefter til Ankenævnet.",
+  "end": "line"
+ },
+ {
+  "key": "c10_4",
+  "ch": 10,
+  "title": "Kan du klage?",
+  "shown": "Start hos det selskab, der har udstedt afgiften.",
+  "spoken": "Start hos det selskab, der har udstedt afgiften.",
+  "end": "sent"
+ },
+ {
+  "key": "c10_5",
+  "ch": 10,
+  "title": "Kan du klage?",
+  "shown": "Brug deres klageformular, og gør det hurtigt.",
+  "spoken": "Brug deres klageformular, og gør det hurtigt.",
+  "end": "sent"
+ },
+ {
+  "key": "c10_6",
+  "ch": 10,
+  "title": "Kan du klage?",
+  "shown": "Punkt 16.",
+  "spoken": "Punkt seksten.",
+  "end": "line"
+ },
+ {
+  "key": "c10_7",
+  "ch": 10,
+  "title": "Kan du klage?",
+  "shown": "Skriv præcist: dato, klokkeslæt, linje, stoppested, og hvad der skete.",
+  "spoken": "Skriv præcist: dato, klokkeslæt, linje, stoppested, og hvad der skete.",
+  "end": "sent"
+ },
+ {
+  "key": "c10_8",
+  "ch": 10,
+  "title": "Kan du klage?",
+  "shown": "Vedlæg det, du har: skærmbilleder, kvitteringer og rejsehistorikken fra appen.",
+  "spoken": "Vedlæg det, du har: skærmbilleder, kvitteringer og rejsehistorikken fra appen.",
+  "end": "line"
+ },
+ {
+  "key": "c10_9",
+  "ch": 10,
+  "title": "Kan du klage?",
+  "shown": "Har du en god grund, fx at kortlæseren beviseligt var i stykker, så skriv det præcist og send dokumentation med.",
+  "spoken": "Har du en god grund, for eksempel at kortlæseren beviseligt var i stykker, så skriv det præcist og send dokumentation med.",
+  "end": "line"
+ },
+ {
+  "key": "c10_10",
+  "ch": 10,
+  "title": "Kan du klage?",
+  "shown": "Hos selskaberne ser tallene anderledes ud end i Ankenævnet.",
+  "spoken": "Hos selskaberne ser tallene anderledes ud end i Ankenævnet.",
+  "end": "sent"
+ },
+ {
+  "key": "c10_11",
+  "ch": 10,
+  "title": "Kan du klage?",
+  "shown": "Hos Movia endte 39 procent af de besvarede klager i 2025 med annullering eller nedsættelse til 125 kroner.",
+  "spoken": "Hos Movia endte niogtredive procent af de besvarede klager i tyve femogtyve med annullering eller nedsættelse til hundrede og femogtyve kroner.",
+  "end": "sent"
+ },
+ {
+  "key": "c10_12",
+  "ch": 10,
+  "title": "Kan du klage?",
+  "shown": "Af klagerne over DSB's egne kontrolafgifter i 2025 endte 64 procent med, at afgiften blev annulleret eller sat ned.",
+  "spoken": "Af klagerne over DSB's egne kontrolafgifter i tyve femogtyve endte fireogtres procent med, at afgiften blev annulleret eller sat ned.",
+  "end": "sent"
+ },
+ {
+  "key": "c10_13",
+  "ch": 10,
+  "title": "Kan du klage?",
+  "shown": "Mange af dem handlede om glemt pendlerkort.",
+  "spoken": "Mange af dem handlede om glemt pendlerkort.",
+  "end": "line"
+ },
+ {
+  "key": "c10_14",
+  "ch": 10,
+  "title": "Kan du klage?",
+  "shown": "Det er tal for dem, der klagede.",
+  "spoken": "Det er tal for dem, der klagede.",
+  "end": "sent"
+ },
+ {
+  "key": "c10_15",
+  "ch": 10,
+  "title": "Kan du klage?",
+  "shown": "Det er ikke din chance.",
+  "spoken": "Det er ikke din chance.",
+  "end": "line"
+ },
+ {
+  "key": "c10_16",
+  "ch": 10,
+  "title": "Kan du klage?",
+  "shown": "Siger selskabet nej, kan du gå videre til Ankenævnet.",
+  "spoken": "Siger selskabet nej, kan du gå videre til Ankenævnet.",
+  "end": "sent"
+ },
+ {
+  "key": "c10_17",
+  "ch": 10,
+  "title": "Kan du klage?",
+  "shown": "Det koster 160 kroner, som du får tilbage, hvis du får medhold.",
+  "spoken": "Det koster hundrede og tres kroner, som du får tilbage, hvis du får medhold.",
+  "end": "line"
+ },
+ {
+  "key": "c10_18",
+  "ch": 10,
+  "title": "Kan du klage?",
+  "shown": "Men vær ærlig over for dig selv.",
+  "spoken": "Men vær ærlig over for dig selv.",
+  "end": "line"
+ },
+ {
+  "key": "c10_19",
+  "ch": 10,
+  "title": "Kan du klage?",
+  "shown": "I Ankenævnet fik passageren medhold i 5 af 216 sager.",
+  "spoken": "I Ankenævnet fik passageren medhold i fem af to hundrede og seksten sager.",
+  "end": "line"
+ },
+ {
+  "key": "c10_20",
+  "ch": 10,
+  "title": "Kan du klage?",
+  "shown": "Er din sag en for sen check-in, er chancen meget lille.",
+  "spoken": "Er din sag en for sen check-in, er chancen meget lille.",
+  "end": "line"
+ },
+ {
+  "key": "c10_21",
+  "ch": 10,
+  "title": "Kan du klage?",
+  "shown": "Betaler du ikke, kan sagen ende hos Gældsstyrelsen med et ekstra gebyr.",
+  "spoken": "Betaler du ikke, kan sagen ende hos Gældsstyrelsen med et ekstra gebyr.",
+  "end": "sent"
+ },
+ {
+  "key": "c10_22",
+  "ch": 10,
+  "title": "Kan du klage?",
+  "shown": "Punkt 2.7.6.",
+  "spoken": "Punkt to, syv, seks.",
+  "end": "chapter"
+ },
+ {
+  "key": "c11_1",
+  "ch": 11,
+  "title": "Det vigtigste",
+  "shown": "Så det vigtigste er:",
+  "spoken": "Så det vigtigste er:",
+  "end": "line"
+ },
+ {
+  "key": "c11_2",
+  "ch": 11,
+  "title": "Det vigtigste",
+  "shown": "Check ind, mens du står på perronen eller ved stoppestedet.",
+  "spoken": "Check ind, mens du står på perronen eller ved stoppestedet.",
+  "end": "sent"
+ },
+ {
+  "key": "c11_3",
+  "ch": 11,
+  "title": "Det vigtigste",
+  "shown": "Vent, til appen viser, at det er gået igennem.",
+  "spoken": "Vent, til appen viser, at det er gået igennem.",
+  "end": "sent"
+ },
+ {
+  "key": "c11_4",
+  "ch": 11,
+  "title": "Det vigtigste",
+  "shown": "Stig så på.",
+  "spoken": "Stig så på.",
+  "end": "line"
+ },
+ {
+  "key": "c11_5",
+  "ch": 11,
+  "title": "Det vigtigste",
+  "shown": "Det tager ti sekunder og kan spare dig 1.000 kroner.",
+  "spoken": "Det tager ti sekunder og kan spare dig tusind kroner.",
+  "end": "line"
+ },
+ {
+  "key": "c11_6",
+  "ch": 11,
+  "title": "Det vigtigste",
+  "shown": "Du kan læse mere på afgiftsklage.dk.",
+  "spoken": "Du kan læse mere på afgiftsklage.dk.",
+  "end": "last"
+ }
+]

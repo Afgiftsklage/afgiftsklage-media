@@ -211,9 +211,11 @@ export const BusInside: React.FC<{ tex: Tex; t: number; sign: THREE.Texture; spe
 };
 
 /* ---------------------------------------------------------------- set 3: the 216 decisions, one figure each
-   col(i) gives each figure its colour, up(i) its hop. 12 across, 18 deep: a tall block for a tall frame. */
-export const GRID = { cols: 12, rows: 18, gap: 0.92 };
-export const gridPos = (i: number): [number, number] => [(i % GRID.cols - (GRID.cols - 1) / 2) * GRID.gap + (rnd(i * 3 + 1) - 0.5) * 0.16, (Math.floor(i / GRID.cols) - (GRID.rows - 1) / 2) * GRID.gap + (rnd(i * 7 + 2) - 0.5) * 0.16];
+   24 across, 9 deep: a wide block for a wide frame. Figure i stands in column i / 9, so each reason group
+   (see FIELD_GROUPS in story.tsx) is a band of neighbours and comes back in the same place in every chapter.
+   look(i) gives each figure its colour, hop, size and glow. */
+export const GRID = { cols: 24, rows: 9, gap: 0.95 };
+export const gridPos = (i: number): [number, number] => [(Math.floor(i / GRID.rows) - (GRID.cols - 1) / 2) * GRID.gap + (rnd(i * 3 + 1) - 0.5) * 0.14, ((i % GRID.rows) - (GRID.rows - 1) / 2) * GRID.gap + (rnd(i * 7 + 2) - 0.5) * 0.14];
 export const Crowd: React.FC<{ tex: Tex; look: (i: number) => { color: string; y: number; scale: number; glow: number } }> = ({ tex, look }) => {
   const items: React.ReactNode[] = [];
   for (let i = 0; i < GRID.cols * GRID.rows; i++) {
@@ -224,10 +226,10 @@ export const Crowd: React.FC<{ tex: Tex; look: (i: number) => { color: string; y
   return (
     <group>
       <color attach="background" args={['#070b0f']} />
-      <fog attach="fog" args={['#070b0f', 30, 64]} />
+      <fog attach="fog" args={['#070b0f', 34, 70]} />
       <hemisphereLight args={['#a9bccb', '#1a2026', 1.0]} />
-      <Spot p={[-7, 18, 12]} to={[0, 0, 0]} color="#fff3de" i={1500} angle={0.6} pen={0.9} far={60} />
-      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow><planeGeometry args={[120, 120]} /><meshStandardMaterial color="#1a232a" roughness={0.7} metalness={0.15} /></mesh>
+      <Spot p={[-9, 18, 12]} to={[0, 0, 0]} color="#fff3de" i={1700} angle={0.7} pen={0.9} far={60} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow><planeGeometry args={[140, 140]} /><meshStandardMaterial color="#1a232a" roughness={0.7} metalness={0.15} /></mesh>
       {items}
     </group>
   );

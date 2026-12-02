@@ -1,104 +1,8515 @@
 {
  "fps": 30,
- "duration": 4.0,
+ "duration": 424.0,
  "lines": [
   {
    "n": 1,
-   "key": "l1",
-   "start": 0.1,
-   "end": 3.8,
-   "shown": "Du stiger på bussen. Først derefter checker du ind i appen.",
-   "spoken": ""
+   "key": "c1_1",
+   "ch": 1,
+   "title": "Reglen",
+   "start": 0.63,
+   "end": 1.46,
+   "shown": "Du stiger på bussen.",
+   "spoken": "Du stiger på bussen."
+  },
+  {
+   "n": 2,
+   "key": "c1_2",
+   "ch": 1,
+   "title": "Reglen",
+   "start": 1.85,
+   "end": 3.61,
+   "shown": "Først derefter checker du ind i appen.",
+   "spoken": "Først derefter checker du ind i appen."
+  },
+  {
+   "n": 3,
+   "key": "c1_3",
+   "ch": 1,
+   "title": "Reglen",
+   "start": 4.2,
+   "end": 7.0,
+   "shown": "Det er nok til en kontrolafgift på 1.000 kroner hos Movia.",
+   "spoken": "Det er nok til en kontrolafgift på tusind kroner hos Movia."
+  },
+  {
+   "n": 4,
+   "key": "c1_4",
+   "ch": 1,
+   "title": "Reglen",
+   "start": 7.59,
+   "end": 11.49,
+   "shown": "Den korte regel er: check-in i appen skal være færdig, før du stiger på.",
+   "spoken": "Den korte regel er: check-in i appen skal være færdig, før du stiger på."
+  },
+  {
+   "n": 5,
+   "key": "c1_5",
+   "ch": 1,
+   "title": "Reglen",
+   "start": 12.08,
+   "end": 16.86,
+   "shown": "Her får du reglen, de rigtige sager bag den, og hvad du kan gøre, hvis du allerede har fået en afgift.",
+   "spoken": "Her får du reglen, de rigtige sager bag den, og hvad du kan gøre, hvis du allerede har fået en afgift."
+  },
+  {
+   "n": 6,
+   "key": "c2_1",
+   "ch": 2,
+   "title": "Hvad tæller som \"før\"",
+   "start": 19.55,
+   "end": 22.47,
+   "shown": "Det står i de fælles rejseregler, punkt 2.4.3.",
+   "spoken": "Det står i de fælles rejseregler, punkt to, fire, tre."
+  },
+  {
+   "n": 7,
+   "key": "c2_2",
+   "ch": 2,
+   "title": "Hvad tæller som \"før\"",
+   "start": 23.06,
+   "end": 26.6,
+   "shown": "Det er dit ansvar, at check-in i appen er gennemført før påstigning.",
+   "spoken": "Det er dit ansvar, at check-in i appen er gennemført før påstigning."
+  },
+  {
+   "n": 8,
+   "key": "c2_3",
+   "ch": 2,
+   "title": "Hvad tæller som \"før\"",
+   "start": 27.19,
+   "end": 28.09,
+   "shown": "Ikke når du har sat dig.",
+   "spoken": "Ikke når du har sat dig."
+  },
+  {
+   "n": 9,
+   "key": "c2_4",
+   "ch": 2,
+   "title": "Hvad tæller som \"før\"",
+   "start": 28.48,
+   "end": 29.57,
+   "shown": "Ikke mens bussen kører.",
+   "spoken": "Ikke mens bussen kører."
+  },
+  {
+   "n": 10,
+   "key": "c2_5",
+   "ch": 2,
+   "title": "Hvad tæller som \"før\"",
+   "start": 29.96,
+   "end": 30.16,
+   "shown": "Før.",
+   "spoken": "Før."
+  },
+  {
+   "n": 11,
+   "key": "c2_6",
+   "ch": 2,
+   "title": "Hvad tæller som \"før\"",
+   "start": 30.75,
+   "end": 31.61,
+   "shown": "Og det bliver målt.",
+   "spoken": "Og det bliver målt."
+  },
+  {
+   "n": 12,
+   "key": "c2_7",
+   "ch": 2,
+   "title": "Hvad tæller som \"før\"",
+   "start": 32.0,
+   "end": 34.55,
+   "shown": "Appen gemmer tidspunktet for dit check-in på sekundet.",
+   "spoken": "Appen gemmer tidspunktet for dit check-in på sekundet."
+  },
+  {
+   "n": 13,
+   "key": "c2_8",
+   "ch": 2,
+   "title": "Hvad tæller som \"før\"",
+   "start": 34.94,
+   "end": 37.12,
+   "shown": "Bussen registrerer, hvornår den forlod stoppestedet.",
+   "spoken": "Bussen registrerer, hvornår den forlod stoppestedet."
+  },
+  {
+   "n": 14,
+   "key": "c2_9",
+   "ch": 2,
+   "title": "Hvad tæller som \"før\"",
+   "start": 37.51,
+   "end": 39.6,
+   "shown": "Kontrolløren registrerer, hvornår han selv steg på.",
+   "spoken": "Kontrolløren registrerer, hvornår han selv steg på."
+  },
+  {
+   "n": 15,
+   "key": "c2_10",
+   "ch": 2,
+   "title": "Hvad tæller som \"før\"",
+   "start": 39.99,
+   "end": 42.85,
+   "shown": "Kommer der en klage, bliver de tidspunkter lagt ved siden af hinanden.",
+   "spoken": "Kommer der en klage, bliver de tidspunkter lagt ved siden af hinanden."
+  },
+  {
+   "n": 16,
+   "key": "c3_1",
+   "ch": 3,
+   "title": "Sekunderne",
+   "start": 45.54,
+   "end": 46.29,
+   "shown": "Hvor lidt skal der til?",
+   "spoken": "Hvor lidt skal der til?"
+  },
+  {
+   "n": 17,
+   "key": "c3_2",
+   "ch": 3,
+   "title": "Sekunderne",
+   "start": 46.68,
+   "end": 50.1,
+   "shown": "Her er fire afgørelser fra Ankenævnet for Bus, Tog og Metro.",
+   "spoken": "Her er fire afgørelser fra Ankenævnet for Bus, Tog og Metro."
+  },
+  {
+   "n": 18,
+   "key": "c3_3",
+   "ch": 3,
+   "title": "Sekunderne",
+   "start": 50.49,
+   "end": 54.24,
+   "shown": "Alle fire er fra Movias busser, og alle fire var på 1.000 kroner.",
+   "spoken": "Alle fire er fra Movias busser, og alle fire var på tusind kroner."
+  },
+  {
+   "n": 19,
+   "key": "c3_4",
+   "ch": 3,
+   "title": "Sekunderne",
+   "start": 54.83,
+   "end": 57.19,
+   "shown": "En mand talte i telefon med sin mor, da han steg på.",
+   "spoken": "En mand talte i telefon med sin mor, da han steg på."
+  },
+  {
+   "n": 20,
+   "key": "c3_5",
+   "ch": 3,
+   "title": "Sekunderne",
+   "start": 57.58,
+   "end": 61.22,
+   "shown": "Han checkede ind 41 sekunder efter, at bussen havde forladt stoppestedet.",
+   "spoken": "Han checkede ind enogfyrre sekunder efter, at bussen havde forladt stoppestedet."
+  },
+  {
+   "n": 21,
+   "key": "c3_6",
+   "ch": 3,
+   "title": "Sekunderne",
+   "start": 61.61,
+   "end": 62.74,
+   "shown": "Afgiften blev stående.",
+   "spoken": "Afgiften blev stående."
+  },
+  {
+   "n": 22,
+   "key": "c3_7",
+   "ch": 3,
+   "title": "Sekunderne",
+   "start": 63.33,
+   "end": 67.43,
+   "shown": "En 16-årig, der var vant til det fysiske kort, checkede ind 8 sekunder efter.",
+   "spoken": "En sekstenårig, der var vant til det fysiske kort, checkede ind otte sekunder efter."
+  },
+  {
+   "n": 23,
+   "key": "c3_8",
+   "ch": 3,
+   "title": "Sekunderne",
+   "start": 67.82,
+   "end": 68.95,
+   "shown": "Afgiften blev stående.",
+   "spoken": "Afgiften blev stående."
+  },
+  {
+   "n": 24,
+   "key": "c3_9",
+   "ch": 3,
+   "title": "Sekunderne",
+   "start": 69.54,
+   "end": 72.55,
+   "shown": "En mand kom løbende til en bus, der allerede holdt ved stoppestedet.",
+   "spoken": "En mand kom løbende til en bus, der allerede holdt ved stoppestedet."
+  },
+  {
+   "n": 25,
+   "key": "c3_10",
+   "ch": 3,
+   "title": "Sekunderne",
+   "start": 72.94,
+   "end": 75.67,
+   "shown": "Hans check-in kom 4 sekunder efter, at bussen kørte.",
+   "spoken": "Hans check-in kom fire sekunder efter, at bussen kørte."
+  },
+  {
+   "n": 26,
+   "key": "c3_11",
+   "ch": 3,
+   "title": "Sekunderne",
+   "start": 76.06,
+   "end": 77.22,
+   "shown": "Afgiften blev stående.",
+   "spoken": "Afgiften blev stående."
+  },
+  {
+   "n": 27,
+   "key": "c3_12",
+   "ch": 3,
+   "title": "Sekunderne",
+   "start": 77.81,
+   "end": 79.98,
+   "shown": "Og en mand sad i bussen, da kontrolløren steg på.",
+   "spoken": "Og en mand sad i bussen, da kontrolløren steg på."
+  },
+  {
+   "n": 28,
+   "key": "c3_13",
+   "ch": 3,
+   "title": "Sekunderne",
+   "start": 80.37,
+   "end": 85.57,
+   "shown": "Han checkede ind 4 sekunder senere og forklarede, at han var steget på ved samme stoppested som kontrolløren.",
+   "spoken": "Han checkede ind fire sekunder senere og forklarede, at han var steget på ved samme stoppested som kontrolløren."
+  },
+  {
+   "n": 29,
+   "key": "c3_14",
+   "ch": 3,
+   "title": "Sekunderne",
+   "start": 85.96,
+   "end": 87.87,
+   "shown": "Nævnet lagde kontrollørens notat til grund.",
+   "spoken": "Nævnet lagde kontrollørens notat til grund."
+  },
+  {
+   "n": 30,
+   "key": "c3_15",
+   "ch": 3,
+   "title": "Sekunderne",
+   "start": 88.26,
+   "end": 89.4,
+   "shown": "Afgiften blev stående.",
+   "spoken": "Afgiften blev stående."
+  },
+  {
+   "n": 31,
+   "key": "c3_16",
+   "ch": 3,
+   "title": "Sekunderne",
+   "start": 89.99,
+   "end": 95.17,
+   "shown": "Begrundelsen er den samme hver gang: Checker du først ind efter påstigning, har du ikke gyldig billet.",
+   "spoken": "Begrundelsen er den samme hver gang: Checker du først ind efter påstigning, har du ikke gyldig billet."
+  },
+  {
+   "n": 32,
+   "key": "c3_17",
+   "ch": 3,
+   "title": "Sekunderne",
+   "start": 95.56,
+   "end": 97.98,
+   "shown": "Også selv om du er checket ind, når kontrollen når hen til dig.",
+   "spoken": "Også selv om du er checket ind, når kontrollen når hen til dig."
+  },
+  {
+   "n": 33,
+   "key": "c3_18",
+   "ch": 3,
+   "title": "Sekunderne",
+   "start": 98.57,
+   "end": 103.33,
+   "shown": "Det her er den mest almindelige grund til, at folk taber i Ankenævnet for Bus, Tog og Metro.",
+   "spoken": "Det her er den mest almindelige grund til, at folk taber i Ankenævnet for Bus, Tog og Metro."
+  },
+  {
+   "n": 34,
+   "key": "c3_19",
+   "ch": 3,
+   "title": "Sekunderne",
+   "start": 103.92,
+   "end": 108.78,
+   "shown": "I 63 af de 216 afgørelser, vi har gennemgået, var check-in i appen for sent.",
+   "spoken": "I treogtres af de to hundrede og seksten afgørelser, vi har gennemgået, var check-in i appen for sent."
+  },
+  {
+   "n": 35,
+   "key": "c3_20",
+   "ch": 3,
+   "title": "Sekunderne",
+   "start": 109.37,
+   "end": 111.47,
+   "shown": "I 62 af dem blev afgiften stående.",
+   "spoken": "I toogtres af dem blev afgiften stående."
+  },
+  {
+   "n": 36,
+   "key": "c3_21",
+   "ch": 3,
+   "title": "Sekunderne",
+   "start": 112.06,
+   "end": 113.86,
+   "shown": "Det gælder også i toget og metroen.",
+   "spoken": "Det gælder også i toget og metroen."
+  },
+  {
+   "n": 37,
+   "key": "c3_22",
+   "ch": 3,
+   "title": "Sekunderne",
+   "start": 114.25,
+   "end": 116.41,
+   "shown": "12 af de 63 sager var fra metroen.",
+   "spoken": "Tolv af de treogtres sager var fra metroen."
+  },
+  {
+   "n": 38,
+   "key": "c3_23",
+   "ch": 3,
+   "title": "Sekunderne",
+   "start": 117.0,
+   "end": 119.45,
+   "shown": "Flere forklarede, at appen eller nettet var langsomt.",
+   "spoken": "Flere forklarede, at appen eller nettet var langsomt."
+  },
+  {
+   "n": 39,
+   "key": "c3_24",
+   "ch": 3,
+   "title": "Sekunderne",
+   "start": 119.84,
+   "end": 121.16,
+   "shown": "Det ændrede ikke udfaldet.",
+   "spoken": "Det ændrede ikke udfaldet."
+  },
+  {
+   "n": 40,
+   "key": "c4_1",
+   "ch": 4,
+   "title": "Basiskort og kortlæseren",
+   "start": 123.85,
+   "end": 126.91,
+   "shown": "Har du et Basiskort, skal du checke ind, inden rejsen starter.",
+   "spoken": "Har du et Basiskort, skal du checke ind, inden rejsen starter."
+  },
+  {
+   "n": 41,
+   "key": "c4_2",
+   "ch": 4,
+   "title": "Basiskort og kortlæseren",
+   "start": 127.3,
+   "end": 131.65,
+   "shown": "Står kortlæseren inde i bussen, skal du checke ind med det samme, inden du finder en plads.",
+   "spoken": "Står kortlæseren inde i bussen, skal du checke ind med det samme, inden du finder en plads."
+  },
+  {
+   "n": 42,
+   "key": "c4_3",
+   "ch": 4,
+   "title": "Basiskort og kortlæseren",
+   "start": 132.24,
+   "end": 138.38,
+   "shown": "Står kortlæseren på stationen eller perronen, som ved metroen, skal du checke ind dér, før du stiger på.",
+   "spoken": "Står kortlæseren på stationen eller perronen, som ved metroen, skal du checke ind dér, før du stiger på."
+  },
+  {
+   "n": 43,
+   "key": "c4_4",
+   "ch": 4,
+   "title": "Basiskort og kortlæseren",
+   "start": 138.97,
+   "end": 140.22,
+   "shown": "Ikke når du har sat bagagen.",
+   "spoken": "Ikke når du har sat bagagen."
+  },
+  {
+   "n": 44,
+   "key": "c4_5",
+   "ch": 4,
+   "title": "Basiskort og kortlæseren",
+   "start": 140.61,
+   "end": 142.38,
+   "shown": "Ikke når du har fundet kortet frem på sædet.",
+   "spoken": "Ikke når du har fundet kortet frem på sædet."
+  },
+  {
+   "n": 45,
+   "key": "c4_6",
+   "ch": 4,
+   "title": "Basiskort og kortlæseren",
+   "start": 142.77,
+   "end": 145.04,
+   "shown": "I 11 afgørelser handlede det om netop det.",
+   "spoken": "I elleve afgørelser handlede det om netop det."
+  },
+  {
+   "n": 46,
+   "key": "c4_7",
+   "ch": 4,
+   "title": "Basiskort og kortlæseren",
+   "start": 145.43,
+   "end": 147.53,
+   "shown": "Afgiften blev stående i alle 11.",
+   "spoken": "Afgiften blev stående i alle elleve."
+  },
+  {
+   "n": 47,
+   "key": "c4_8",
+   "ch": 4,
+   "title": "Basiskort og kortlæseren",
+   "start": 148.12,
+   "end": 149.4,
+   "shown": "Og hvis kortlæseren ikke virker?",
+   "spoken": "Og hvis kortlæseren ikke virker?"
+  },
+  {
+   "n": 48,
+   "key": "c4_9",
+   "ch": 4,
+   "title": "Basiskort og kortlæseren",
+   "start": 149.79,
+   "end": 152.07,
+   "shown": "Her findes en af de få sager, passageren vandt.",
+   "spoken": "Her findes en af de få sager, passageren vandt."
+  },
+  {
+   "n": 49,
+   "key": "c4_10",
+   "ch": 4,
+   "title": "Basiskort og kortlæseren",
+   "start": 152.46,
+   "end": 157.03,
+   "shown": "Kortlæseren i en Movia-bus fejlede, og passageren checkede i stedet ind i appen.",
+   "spoken": "Kortlæseren i en Movia-bus fejlede, og passageren checkede i stedet ind i appen."
+  },
+  {
+   "n": 50,
+   "key": "c4_11",
+   "ch": 4,
+   "title": "Basiskort og kortlæseren",
+   "start": 157.42,
+   "end": 160.18,
+   "shown": "Movia kunne ikke dokumentere, at kortlæseren virkede.",
+   "spoken": "Movia kunne ikke dokumentere, at kortlæseren virkede."
+  },
+  {
+   "n": 51,
+   "key": "c4_12",
+   "ch": 4,
+   "title": "Basiskort og kortlæseren",
+   "start": 160.57,
+   "end": 162.71,
+   "shown": "Afgiften på 1.000 kroner blev annulleret.",
+   "spoken": "Afgiften på tusind kroner blev annulleret."
+  },
+  {
+   "n": 52,
+   "key": "c4_13",
+   "ch": 4,
+   "title": "Basiskort og kortlæseren",
+   "start": 163.3,
+   "end": 165.69,
+   "shown": "Men i en anden sag viste kortlæseren \"Starter\".",
+   "spoken": "Men i en anden sag viste kortlæseren Starter."
+  },
+  {
+   "n": 53,
+   "key": "c4_14",
+   "ch": 4,
+   "title": "Basiskort og kortlæseren",
+   "start": 166.08,
+   "end": 168.61,
+   "shown": "Loggen viste, at læseren ved fordøren virkede.",
+   "spoken": "Loggen viste, at læseren ved fordøren virkede."
+  },
+  {
+   "n": 54,
+   "key": "c4_15",
+   "ch": 4,
+   "title": "Basiskort og kortlæseren",
+   "start": 169.0,
+   "end": 170.26,
+   "shown": "Den afgift blev stående.",
+   "spoken": "Den afgift blev stående."
+  },
+  {
+   "n": 55,
+   "key": "c4_16",
+   "ch": 4,
+   "title": "Basiskort og kortlæseren",
+   "start": 170.85,
+   "end": 176.82,
+   "shown": "Så hvis en kortlæser er i stykker: Prøv en anden læser, sig det til chaufføren, og skriv tid og buslinje ned.",
+   "spoken": "Så hvis en kortlæser er i stykker: Prøv en anden læser, sig det til chaufføren, og skriv tid og buslinje ned."
+  },
+  {
+   "n": 56,
+   "key": "c5_1",
+   "ch": 5,
+   "title": "Mobilbillet: den skal være modtaget",
+   "start": 179.51,
+   "end": 181.97,
+   "shown": "Det samme gælder, hvis du køber en billet på telefonen.",
+   "spoken": "Det samme gælder, hvis du køber en billet på telefonen."
+  },
+  {
+   "n": 57,
+   "key": "c5_2",
+   "ch": 5,
+   "title": "Mobilbillet: den skal være modtaget",
+   "start": 182.56,
+   "end": 185.58,
+   "shown": "Billetten skal være modtaget på telefonen, før du stiger på.",
+   "spoken": "Billetten skal være modtaget på telefonen, før du stiger på."
+  },
+  {
+   "n": 58,
+   "key": "c5_3",
+   "ch": 5,
+   "title": "Mobilbillet: den skal være modtaget",
+   "start": 185.97,
+   "end": 188.06,
+   "shown": "Det er ikke nok, at du er gået i gang med at købe den.",
+   "spoken": "Det er ikke nok, at du er gået i gang med at købe den."
+  },
+  {
+   "n": 59,
+   "key": "c5_4",
+   "ch": 5,
+   "title": "Mobilbillet: den skal være modtaget",
+   "start": 188.45,
+   "end": 190.37,
+   "shown": "Det står i punkt 2.4.2.",
+   "spoken": "Det står i punkt to, fire, to."
+  },
+  {
+   "n": 60,
+   "key": "c5_5",
+   "ch": 5,
+   "title": "Mobilbillet: den skal være modtaget",
+   "start": 190.96,
+   "end": 193.99,
+   "shown": "Det er tidspunktet, hvor billetten lander på telefonen, der tæller.",
+   "spoken": "Det er tidspunktet, hvor billetten lander på telefonen, der tæller."
+  },
+  {
+   "n": 61,
+   "key": "c5_6",
+   "ch": 5,
+   "title": "Mobilbillet: den skal være modtaget",
+   "start": 194.38,
+   "end": 196.17,
+   "shown": "Ikke tidspunktet, hvor du trykkede køb.",
+   "spoken": "Ikke tidspunktet, hvor du trykkede køb."
+  },
+  {
+   "n": 62,
+   "key": "c5_7",
+   "ch": 5,
+   "title": "Mobilbillet: den skal være modtaget",
+   "start": 196.76,
+   "end": 200.67,
+   "shown": "I 29 af afgørelserne kom mobilbilletten først efter påstigning.",
+   "spoken": "I niogtyve af afgørelserne kom mobilbilletten først efter påstigning."
+  },
+  {
+   "n": 63,
+   "key": "c5_8",
+   "ch": 5,
+   "title": "Mobilbillet: den skal være modtaget",
+   "start": 201.06,
+   "end": 202.74,
+   "shown": "Ingen af dem fik afgiften fjernet.",
+   "spoken": "Ingen af dem fik afgiften fjernet."
+  },
+  {
+   "n": 64,
+   "key": "c6_1",
+   "ch": 6,
+   "title": "Telefonen døde",
+   "start": 205.43,
+   "end": 206.57,
+   "shown": "Hvad hvis telefonen dør?",
+   "spoken": "Hvad hvis telefonen dør?"
+  },
+  {
+   "n": 65,
+   "key": "c6_2",
+   "ch": 6,
+   "title": "Telefonen døde",
+   "start": 207.16,
+   "end": 213.35,
+   "shown": "Kan billetten ikke kontrolleres, fordi telefonen er løbet tør for strøm eller er gået i stykker, får du også en kontrolafgift.",
+   "spoken": "Kan billetten ikke kontrolleres, fordi telefonen er løbet tør for strøm eller er gået i stykker, får du også en kontrolafgift."
+  },
+  {
+   "n": 66,
+   "key": "c6_3",
+   "ch": 6,
+   "title": "Telefonen døde",
+   "start": 213.74,
+   "end": 215.01,
+   "shown": "Punkt 2.7.1.",
+   "spoken": "Punkt to, syv, et."
+  },
+  {
+   "n": 67,
+   "key": "c6_4",
+   "ch": 6,
+   "title": "Telefonen døde",
+   "start": 215.6,
+   "end": 217.83,
+   "shown": "Og at vise billetten bagefter hjælper ikke.",
+   "spoken": "Og at vise billetten bagefter hjælper ikke."
+  },
+  {
+   "n": 68,
+   "key": "c6_5",
+   "ch": 6,
+   "title": "Telefonen døde",
+   "start": 218.22,
+   "end": 219.23,
+   "shown": "Punkt 2.6.",
+   "spoken": "Punkt to, seks."
+  },
+  {
+   "n": 69,
+   "key": "c6_6",
+   "ch": 6,
+   "title": "Telefonen døde",
+   "start": 219.82,
+   "end": 221.96,
+   "shown": "Der er en enkelt undtagelse i afgørelserne.",
+   "spoken": "Der er en enkelt undtagelse i afgørelserne."
+  },
+  {
+   "n": 70,
+   "key": "c6_7",
+   "ch": 6,
+   "title": "Telefonen døde",
+   "start": 222.35,
+   "end": 225.37,
+   "shown": "En passager hos FynBus løb tør for strøm midt på turen.",
+   "spoken": "En passager hos FynBus løb tør for strøm midt på turen."
+  },
+  {
+   "n": 71,
+   "key": "c6_8",
+   "ch": 6,
+   "title": "Telefonen døde",
+   "start": 225.76,
+   "end": 228.43,
+   "shown": "Bagefter viste appen, at rejsen var betalt fuldt ud.",
+   "spoken": "Bagefter viste appen, at rejsen var betalt fuldt ud."
+  },
+  {
+   "n": 72,
+   "key": "c6_9",
+   "ch": 6,
+   "title": "Telefonen døde",
+   "start": 228.82,
+   "end": 234.62,
+   "shown": "Nævnet satte afgiften ned fra 1.000 til 125 kroner, fordi FynBus ikke havde mistet nogen indtægt.",
+   "spoken": "Nævnet satte afgiften ned fra tusind til hundrede og femogtyve kroner, fordi FynBus ikke havde mistet nogen indtægt."
+  },
+  {
+   "n": 73,
+   "key": "c6_10",
+   "ch": 6,
+   "title": "Telefonen døde",
+   "start": 235.21,
+   "end": 235.98,
+   "shown": "Men regn ikke med det.",
+   "spoken": "Men regn ikke med det."
+  },
+  {
+   "n": 74,
+   "key": "c6_11",
+   "ch": 6,
+   "title": "Telefonen døde",
+   "start": 236.37,
+   "end": 241.01,
+   "shown": "I 15 afgørelser om billetter, der ikke kunne vises, satte nævnet afgiften ned i 2.",
+   "spoken": "I femten afgørelser om billetter, der ikke kunne vises, satte nævnet afgiften ned i to."
+  },
+  {
+   "n": 75,
+   "key": "c6_12",
+   "ch": 6,
+   "title": "Telefonen døde",
+   "start": 241.4,
+   "end": 242.33,
+   "shown": "Ingen blev annulleret.",
+   "spoken": "Ingen blev annulleret."
+  },
+  {
+   "n": 76,
+   "key": "c7_1",
+   "ch": 7,
+   "title": "Zoner",
+   "start": 245.02,
+   "end": 246.58,
+   "shown": "Zonerne er den næste fælde.",
+   "spoken": "Zonerne er den næste fælde."
+  },
+  {
+   "n": 77,
+   "key": "c7_2",
+   "ch": 7,
+   "title": "Zoner",
+   "start": 247.17,
+   "end": 251.4,
+   "shown": "Din billet eller dit pendlerkort skal gælde i alle de zoner, turen går igennem.",
+   "spoken": "Din billet eller dit pendlerkort skal gælde i alle de zoner, turen går igennem."
+  },
+  {
+   "n": 78,
+   "key": "c7_3",
+   "ch": 7,
+   "title": "Zoner",
+   "start": 251.79,
+   "end": 252.71,
+   "shown": "Også den fjerneste.",
+   "spoken": "Også den fjerneste."
+  },
+  {
+   "n": 79,
+   "key": "c7_4",
+   "ch": 7,
+   "title": "Zoner",
+   "start": 253.1,
+   "end": 254.4,
+   "shown": "Punkt 2.4.1.",
+   "spoken": "Punkt to, fire, et."
+  },
+  {
+   "n": 80,
+   "key": "c7_5",
+   "ch": 7,
+   "title": "Zoner",
+   "start": 254.99,
+   "end": 259.29,
+   "shown": "Skal du længere, end billetten rækker, skal du købe tilkøbet, mens billetten stadig gælder.",
+   "spoken": "Skal du længere, end billetten rækker, skal du købe tilkøbet, mens billetten stadig gælder."
+  },
+  {
+   "n": 81,
+   "key": "c7_6",
+   "ch": 7,
+   "title": "Zoner",
+   "start": 259.88,
+   "end": 262.02,
+   "shown": "I 14 afgørelser handlede det om zoner.",
+   "spoken": "I fjorten afgørelser handlede det om zoner."
+  },
+  {
+   "n": 82,
+   "key": "c7_7",
+   "ch": 7,
+   "title": "Zoner",
+   "start": 262.41,
+   "end": 264.53,
+   "shown": "Afgiften blev stående i alle 14.",
+   "spoken": "Afgiften blev stående i alle fjorten."
+  },
+  {
+   "n": 83,
+   "key": "c8_1",
+   "ch": 8,
+   "title": "Pendlerkort",
+   "start": 267.22,
+   "end": 268.87,
+   "shown": "Pendlerkortet har sin egen regel.",
+   "spoken": "Pendlerkortet har sin egen regel."
+  },
+  {
+   "n": 84,
+   "key": "c8_2",
+   "ch": 8,
+   "title": "Pendlerkort",
+   "start": 269.46,
+   "end": 278.39,
+   "shown": "Har du et gyldigt personligt pendlerkort, du bare ikke kunne vise, kan afgiften sættes ned til 125 kroner, hvis du sender en kopi til selskabet inden 14 dage.",
+   "spoken": "Har du et gyldigt personligt pendlerkort, du bare ikke kunne vise, kan afgiften sættes ned til hundrede og femogtyve kroner, hvis du sender en kopi til selskabet inden fjorten dage."
+  },
+  {
+   "n": 85,
+   "key": "c8_3",
+   "ch": 8,
+   "title": "Pendlerkort",
+   "start": 278.78,
+   "end": 280.07,
+   "shown": "Punkt 2.7.5.",
+   "spoken": "Punkt to, syv, fem."
+  },
+  {
+   "n": 86,
+   "key": "c8_4",
+   "ch": 8,
+   "title": "Pendlerkort",
+   "start": 280.66,
+   "end": 282.06,
+   "shown": "Hold øje med de 14 dage.",
+   "spoken": "Hold øje med de fjorten dage."
+  },
+  {
+   "n": 87,
+   "key": "c8_5",
+   "ch": 8,
+   "title": "Pendlerkort",
+   "start": 282.45,
+   "end": 284.59,
+   "shown": "De tæller fra den dag, afgiften er udstedt.",
+   "spoken": "De tæller fra den dag, afgiften er udstedt."
+  },
+  {
+   "n": 88,
+   "key": "c8_6",
+   "ch": 8,
+   "title": "Pendlerkort",
+   "start": 285.18,
+   "end": 288.01,
+   "shown": "Hos DSB findes der også en Glemt Kort-ordning.",
+   "spoken": "Hos DSB findes der også en Glemt Kort-ordning."
+  },
+  {
+   "n": 89,
+   "key": "c8_7",
+   "ch": 8,
+   "title": "Pendlerkort",
+   "start": 288.4,
+   "end": 293.08,
+   "shown": "Er du tilmeldt, kan du rejse op til 6 gange uden kontrolafgift, selv om du har glemt kortet.",
+   "spoken": "Er du tilmeldt, kan du rejse op til seks gange uden kontrolafgift, selv om du har glemt kortet."
+  },
+  {
+   "n": 90,
+   "key": "c8_8",
+   "ch": 8,
+   "title": "Pendlerkort",
+   "start": 293.67,
+   "end": 295.62,
+   "shown": "Men kortet skal have været gyldigt den dag.",
+   "spoken": "Men kortet skal have været gyldigt den dag."
+  },
+  {
+   "n": 91,
+   "key": "c8_9",
+   "ch": 8,
+   "title": "Pendlerkort",
+   "start": 296.01,
+   "end": 300.77,
+   "shown": "Er perioden udløbet, eller er den nye periode ikke aktiveret endnu, hjælper reglen dig ikke.",
+   "spoken": "Er perioden udløbet, eller er den nye periode ikke aktiveret endnu, hjælper reglen dig ikke."
+  },
+  {
+   "n": 92,
+   "key": "c8_10",
+   "ch": 8,
+   "title": "Pendlerkort",
+   "start": 301.16,
+   "end": 307.35,
+   "shown": "I 22 afgørelser om udløbne eller ikke-aktiverede kort blev afgiften stående i alle 22.",
+   "spoken": "I toogtyve afgørelser om udløbne eller ikke-aktiverede kort blev afgiften stående i alle toogtyve."
+  },
+  {
+   "n": 93,
+   "key": "c9_1",
+   "ch": 9,
+   "title": "Hvad koster det",
+   "start": 310.04,
+   "end": 311.57,
+   "shown": "Prisen afhænger af selskabet.",
+   "spoken": "Prisen afhænger af selskabet."
+  },
+  {
+   "n": 94,
+   "key": "c9_2",
+   "ch": 9,
+   "title": "Hvad koster det",
+   "start": 311.96,
+   "end": 312.49,
+   "shown": "For voksne:",
+   "spoken": "For voksne:"
+  },
+  {
+   "n": 95,
+   "key": "c9_3",
+   "ch": 9,
+   "title": "Hvad koster det",
+   "start": 313.08,
+   "end": 315.78,
+   "shown": "1.000 kroner hos Movia og de andre busselskaber.",
+   "spoken": "tusind kroner hos Movia og de andre busselskaber."
+  },
+  {
+   "n": 96,
+   "key": "c9_4",
+   "ch": 9,
+   "title": "Hvad koster det",
+   "start": 316.37,
+   "end": 320.06,
+   "shown": "750 kroner hos DSB, Metroen og Letbanen.",
+   "spoken": "syv hundrede og halvtreds kroner hos DSB, Metroen og Letbanen."
+  },
+  {
+   "n": 97,
+   "key": "c9_5",
+   "ch": 9,
+   "title": "Hvad koster det",
+   "start": 320.65,
+   "end": 321.83,
+   "shown": "Børn betaler det halve.",
+   "spoken": "Børn betaler det halve."
+  },
+  {
+   "n": 98,
+   "key": "c10_1",
+   "ch": 10,
+   "title": "Kan du klage?",
+   "start": 324.52,
+   "end": 325.13,
+   "shown": "Kan du klage?",
+   "spoken": "Kan du klage?"
+  },
+  {
+   "n": 99,
+   "key": "c10_2",
+   "ch": 10,
+   "title": "Kan du klage?",
+   "start": 325.52,
+   "end": 325.73,
+   "shown": "Ja.",
+   "spoken": "Ja."
+  },
+  {
+   "n": 100,
+   "key": "c10_3",
+   "ch": 10,
+   "title": "Kan du klage?",
+   "start": 326.12,
+   "end": 328.6,
+   "shown": "Først til selskabet, og bagefter til Ankenævnet.",
+   "spoken": "Først til selskabet, og bagefter til Ankenævnet."
+  },
+  {
+   "n": 101,
+   "key": "c10_4",
+   "ch": 10,
+   "title": "Kan du klage?",
+   "start": 329.19,
+   "end": 331.51,
+   "shown": "Start hos det selskab, der har udstedt afgiften.",
+   "spoken": "Start hos det selskab, der har udstedt afgiften."
+  },
+  {
+   "n": 102,
+   "key": "c10_5",
+   "ch": 10,
+   "title": "Kan du klage?",
+   "start": 331.9,
+   "end": 334.18,
+   "shown": "Brug deres klageformular, og gør det hurtigt.",
+   "spoken": "Brug deres klageformular, og gør det hurtigt."
+  },
+  {
+   "n": 103,
+   "key": "c10_6",
+   "ch": 10,
+   "title": "Kan du klage?",
+   "start": 334.57,
+   "end": 335.27,
+   "shown": "Punkt 16.",
+   "spoken": "Punkt seksten."
+  },
+  {
+   "n": 104,
+   "key": "c10_7",
+   "ch": 10,
+   "title": "Kan du klage?",
+   "start": 335.86,
+   "end": 340.93,
+   "shown": "Skriv præcist: dato, klokkeslæt, linje, stoppested, og hvad der skete.",
+   "spoken": "Skriv præcist: dato, klokkeslæt, linje, stoppested, og hvad der skete."
+  },
+  {
+   "n": 105,
+   "key": "c10_8",
+   "ch": 10,
+   "title": "Kan du klage?",
+   "start": 341.32,
+   "end": 345.8,
+   "shown": "Vedlæg det, du har: skærmbilleder, kvitteringer og rejsehistorikken fra appen.",
+   "spoken": "Vedlæg det, du har: skærmbilleder, kvitteringer og rejsehistorikken fra appen."
+  },
+  {
+   "n": 106,
+   "key": "c10_9",
+   "ch": 10,
+   "title": "Kan du klage?",
+   "start": 346.39,
+   "end": 352.92,
+   "shown": "Har du en god grund, fx at kortlæseren beviseligt var i stykker, så skriv det præcist og send dokumentation med.",
+   "spoken": "Har du en god grund, for eksempel at kortlæseren beviseligt var i stykker, så skriv det præcist og send dokumentation med."
+  },
+  {
+   "n": 107,
+   "key": "c10_10",
+   "ch": 10,
+   "title": "Kan du klage?",
+   "start": 353.51,
+   "end": 356.49,
+   "shown": "Hos selskaberne ser tallene anderledes ud end i Ankenævnet.",
+   "spoken": "Hos selskaberne ser tallene anderledes ud end i Ankenævnet."
+  },
+  {
+   "n": 108,
+   "key": "c10_11",
+   "ch": 10,
+   "title": "Kan du klage?",
+   "start": 356.88,
+   "end": 364.71,
+   "shown": "Hos Movia endte 39 procent af de besvarede klager i 2025 med annullering eller nedsættelse til 125 kroner.",
+   "spoken": "Hos Movia endte niogtredive procent af de besvarede klager i tyve femogtyve med annullering eller nedsættelse til hundrede og femogtyve kroner."
+  },
+  {
+   "n": 109,
+   "key": "c10_12",
+   "ch": 10,
+   "title": "Kan du klage?",
+   "start": 365.1,
+   "end": 372.62,
+   "shown": "Af klagerne over DSB's egne kontrolafgifter i 2025 endte 64 procent med, at afgiften blev annulleret eller sat ned.",
+   "spoken": "Af klagerne over DSB's egne kontrolafgifter i tyve femogtyve endte fireogtres procent med, at afgiften blev annulleret eller sat ned."
+  },
+  {
+   "n": 110,
+   "key": "c10_13",
+   "ch": 10,
+   "title": "Kan du klage?",
+   "start": 373.01,
+   "end": 375.08,
+   "shown": "Mange af dem handlede om glemt pendlerkort.",
+   "spoken": "Mange af dem handlede om glemt pendlerkort."
+  },
+  {
+   "n": 111,
+   "key": "c10_14",
+   "ch": 10,
+   "title": "Kan du klage?",
+   "start": 375.67,
+   "end": 377.16,
+   "shown": "Det er tal for dem, der klagede.",
+   "spoken": "Det er tal for dem, der klagede."
+  },
+  {
+   "n": 112,
+   "key": "c10_15",
+   "ch": 10,
+   "title": "Kan du klage?",
+   "start": 377.55,
+   "end": 378.89,
+   "shown": "Det er ikke din chance.",
+   "spoken": "Det er ikke din chance."
+  },
+  {
+   "n": 113,
+   "key": "c10_16",
+   "ch": 10,
+   "title": "Kan du klage?",
+   "start": 379.48,
+   "end": 382.02,
+   "shown": "Siger selskabet nej, kan du gå videre til Ankenævnet.",
+   "spoken": "Siger selskabet nej, kan du gå videre til Ankenævnet."
+  },
+  {
+   "n": 114,
+   "key": "c10_17",
+   "ch": 10,
+   "title": "Kan du klage?",
+   "start": 382.41,
+   "end": 385.58,
+   "shown": "Det koster 160 kroner, som du får tilbage, hvis du får medhold.",
+   "spoken": "Det koster hundrede og tres kroner, som du får tilbage, hvis du får medhold."
+  },
+  {
+   "n": 115,
+   "key": "c10_18",
+   "ch": 10,
+   "title": "Kan du klage?",
+   "start": 386.17,
+   "end": 387.59,
+   "shown": "Men vær ærlig over for dig selv.",
+   "spoken": "Men vær ærlig over for dig selv."
+  },
+  {
+   "n": 116,
+   "key": "c10_19",
+   "ch": 10,
+   "title": "Kan du klage?",
+   "start": 388.18,
+   "end": 392.12,
+   "shown": "I Ankenævnet fik passageren medhold i 5 af 216 sager.",
+   "spoken": "I Ankenævnet fik passageren medhold i fem af to hundrede og seksten sager."
+  },
+  {
+   "n": 117,
+   "key": "c10_20",
+   "ch": 10,
+   "title": "Kan du klage?",
+   "start": 392.71,
+   "end": 395.67,
+   "shown": "Er din sag en for sen check-in, er chancen meget lille.",
+   "spoken": "Er din sag en for sen check-in, er chancen meget lille."
+  },
+  {
+   "n": 118,
+   "key": "c10_21",
+   "ch": 10,
+   "title": "Kan du klage?",
+   "start": 396.26,
+   "end": 399.9,
+   "shown": "Betaler du ikke, kan sagen ende hos Gældsstyrelsen med et ekstra gebyr.",
+   "spoken": "Betaler du ikke, kan sagen ende hos Gældsstyrelsen med et ekstra gebyr."
+  },
+  {
+   "n": 119,
+   "key": "c10_22",
+   "ch": 10,
+   "title": "Kan du klage?",
+   "start": 400.29,
+   "end": 401.88,
+   "shown": "Punkt 2.7.6.",
+   "spoken": "Punkt to, syv, seks."
+  },
+  {
+   "n": 120,
+   "key": "c11_1",
+   "ch": 11,
+   "title": "Det vigtigste",
+   "start": 404.57,
+   "end": 405.52,
+   "shown": "Så det vigtigste er:",
+   "spoken": "Så det vigtigste er:"
+  },
+  {
+   "n": 121,
+   "key": "c11_2",
+   "ch": 11,
+   "title": "Det vigtigste",
+   "start": 406.11,
+   "end": 408.92,
+   "shown": "Check ind, mens du står på perronen eller ved stoppestedet.",
+   "spoken": "Check ind, mens du står på perronen eller ved stoppestedet."
+  },
+  {
+   "n": 122,
+   "key": "c11_3",
+   "ch": 11,
+   "title": "Det vigtigste",
+   "start": 409.31,
+   "end": 411.47,
+   "shown": "Vent, til appen viser, at det er gået igennem.",
+   "spoken": "Vent, til appen viser, at det er gået igennem."
+  },
+  {
+   "n": 123,
+   "key": "c11_4",
+   "ch": 11,
+   "title": "Det vigtigste",
+   "start": 411.86,
+   "end": 412.44,
+   "shown": "Stig så på.",
+   "spoken": "Stig så på."
+  },
+  {
+   "n": 124,
+   "key": "c11_5",
+   "ch": 11,
+   "title": "Det vigtigste",
+   "start": 413.03,
+   "end": 415.73,
+   "shown": "Det tager ti sekunder og kan spare dig 1.000 kroner.",
+   "spoken": "Det tager ti sekunder og kan spare dig tusind kroner."
+  },
+  {
+   "n": 125,
+   "key": "c11_6",
+   "ch": 11,
+   "title": "Det vigtigste",
+   "start": 416.32,
+   "end": 418.99,
+   "shown": "Du kan læse mere på afgiftsklage.dk.",
+   "spoken": "Du kan læse mere på afgiftsklage.dk."
   }
  ],
  "words": [
   {
-   "line": 1,
-   "key": "l1",
+   "key": "c1_1",
    "w": "Du",
-   "s": 0.1,
-   "e": 0.3
+   "s": 0.6,
+   "e": 0.74
   },
   {
-   "line": 1,
-   "key": "l1",
+   "key": "c1_1",
    "w": "stiger",
-   "s": 0.4,
-   "e": 0.6
+   "s": 0.74,
+   "e": 0.94
   },
   {
-   "line": 1,
-   "key": "l1",
+   "key": "c1_1",
    "w": "på",
-   "s": 0.7,
-   "e": 0.8999999999999999
+   "s": 0.94,
+   "e": 1.16
   },
   {
-   "line": 1,
-   "key": "l1",
+   "key": "c1_1",
    "w": "bussen.",
-   "s": 0.9999999999999999,
-   "e": 1.2
+   "s": 1.16,
+   "e": 1.52
   },
   {
-   "line": 1,
-   "key": "l1",
+   "key": "c1_2",
    "w": "Først",
-   "s": 1.3,
-   "e": 1.5
+   "s": 1.86,
+   "e": 2.22
   },
   {
-   "line": 1,
-   "key": "l1",
+   "key": "c1_2",
    "w": "derefter",
-   "s": 1.6,
-   "e": 1.8
+   "s": 2.22,
+   "e": 2.72
   },
   {
-   "line": 1,
-   "key": "l1",
+   "key": "c1_2",
    "w": "checker",
-   "s": 1.9,
-   "e": 2.0999999999999996
+   "s": 2.72,
+   "e": 3.0
   },
   {
-   "line": 1,
-   "key": "l1",
+   "key": "c1_2",
    "w": "du",
-   "s": 2.2,
-   "e": 2.4
+   "s": 3.0,
+   "e": 3.06
   },
   {
-   "line": 1,
-   "key": "l1",
+   "key": "c1_2",
    "w": "ind",
-   "s": 2.5,
-   "e": 2.6999999999999997
+   "s": 3.06,
+   "e": 3.22
   },
   {
-   "line": 1,
-   "key": "l1",
+   "key": "c1_2",
    "w": "i",
-   "s": 2.8,
-   "e": 2.9999999999999996
+   "s": 3.22,
+   "e": 3.34
   },
   {
-   "line": 1,
-   "key": "l1",
+   "key": "c1_2",
    "w": "appen.",
-   "s": 3.1,
-   "e": 3.3
+   "s": 3.34,
+   "e": 3.67
+  },
+  {
+   "key": "c1_3",
+   "w": "Det",
+   "s": 4.25,
+   "e": 4.31
+  },
+  {
+   "key": "c1_3",
+   "w": "er",
+   "s": 4.31,
+   "e": 4.37
+  },
+  {
+   "key": "c1_3",
+   "w": "nok",
+   "s": 4.37,
+   "e": 4.53
+  },
+  {
+   "key": "c1_3",
+   "w": "til",
+   "s": 4.53,
+   "e": 4.69
+  },
+  {
+   "key": "c1_3",
+   "w": "en",
+   "s": 4.69,
+   "e": 4.89
+  },
+  {
+   "key": "c1_3",
+   "w": "kontrolafgift",
+   "s": 4.89,
+   "e": 5.47
+  },
+  {
+   "key": "c1_3",
+   "w": "på",
+   "s": 5.47,
+   "e": 5.71
+  },
+  {
+   "key": "c1_3",
+   "w": "1.000",
+   "s": 5.71,
+   "e": 6.09
+  },
+  {
+   "key": "c1_3",
+   "w": "kroner",
+   "s": 6.09,
+   "e": 6.41
+  },
+  {
+   "key": "c1_3",
+   "w": "hos",
+   "s": 6.53,
+   "e": 6.67
+  },
+  {
+   "key": "c1_3",
+   "w": "Movia.",
+   "s": 6.67,
+   "e": 7.06
+  },
+  {
+   "key": "c1_4",
+   "w": "Den",
+   "s": 7.59,
+   "e": 7.75
+  },
+  {
+   "key": "c1_4",
+   "w": "korte",
+   "s": 7.75,
+   "e": 8.07
+  },
+  {
+   "key": "c1_4",
+   "w": "regel",
+   "s": 8.07,
+   "e": 8.25
+  },
+  {
+   "key": "c1_4",
+   "w": "er:",
+   "s": 8.25,
+   "e": 8.75
+  },
+  {
+   "key": "c1_4",
+   "w": "check-in",
+   "s": 9.05,
+   "e": 9.11
+  },
+  {
+   "key": "c1_4",
+   "w": "i",
+   "s": 9.31,
+   "e": 9.49
+  },
+  {
+   "key": "c1_4",
+   "w": "appen",
+   "s": 9.49,
+   "e": 9.77
+  },
+  {
+   "key": "c1_4",
+   "w": "skal",
+   "s": 9.77,
+   "e": 9.89
+  },
+  {
+   "key": "c1_4",
+   "w": "være",
+   "s": 9.89,
+   "e": 10.15
+  },
+  {
+   "key": "c1_4",
+   "w": "færdig,",
+   "s": 10.15,
+   "e": 10.67
+  },
+  {
+   "key": "c1_4",
+   "w": "før",
+   "s": 10.79,
+   "e": 10.91
+  },
+  {
+   "key": "c1_4",
+   "w": "du",
+   "s": 10.91,
+   "e": 11.11
+  },
+  {
+   "key": "c1_4",
+   "w": "stiger",
+   "s": 11.11,
+   "e": 11.31
+  },
+  {
+   "key": "c1_4",
+   "w": "på.",
+   "s": 11.31,
+   "e": 11.55
+  },
+  {
+   "key": "c1_5",
+   "w": "Her",
+   "s": 12.05,
+   "e": 12.19
+  },
+  {
+   "key": "c1_5",
+   "w": "får",
+   "s": 12.19,
+   "e": 12.39
+  },
+  {
+   "key": "c1_5",
+   "w": "du",
+   "s": 12.39,
+   "e": 12.53
+  },
+  {
+   "key": "c1_5",
+   "w": "reglen,",
+   "s": 12.53,
+   "e": 12.95
+  },
+  {
+   "key": "c1_5",
+   "w": "de",
+   "s": 13.23,
+   "e": 13.37
+  },
+  {
+   "key": "c1_5",
+   "w": "rigtige",
+   "s": 13.37,
+   "e": 13.67
+  },
+  {
+   "key": "c1_5",
+   "w": "sager",
+   "s": 13.67,
+   "e": 13.95
+  },
+  {
+   "key": "c1_5",
+   "w": "bag",
+   "s": 13.95,
+   "e": 14.21
+  },
+  {
+   "key": "c1_5",
+   "w": "den,",
+   "s": 14.21,
+   "e": 14.45
+  },
+  {
+   "key": "c1_5",
+   "w": "og",
+   "s": 14.45,
+   "e": 14.71
+  },
+  {
+   "key": "c1_5",
+   "w": "hvad",
+   "s": 14.71,
+   "e": 14.85
+  },
+  {
+   "key": "c1_5",
+   "w": "du",
+   "s": 14.85,
+   "e": 14.95
+  },
+  {
+   "key": "c1_5",
+   "w": "kan",
+   "s": 14.95,
+   "e": 15.09
+  },
+  {
+   "key": "c1_5",
+   "w": "gøre,",
+   "s": 15.09,
+   "e": 15.35
+  },
+  {
+   "key": "c1_5",
+   "w": "hvis",
+   "s": 15.41,
+   "e": 15.49
+  },
+  {
+   "key": "c1_5",
+   "w": "du",
+   "s": 15.49,
+   "e": 15.65
+  },
+  {
+   "key": "c1_5",
+   "w": "allerede",
+   "s": 15.65,
+   "e": 16.05
+  },
+  {
+   "key": "c1_5",
+   "w": "har",
+   "s": 16.05,
+   "e": 16.35
+  },
+  {
+   "key": "c1_5",
+   "w": "fået",
+   "s": 16.35,
+   "e": 16.53
+  },
+  {
+   "key": "c1_5",
+   "w": "en",
+   "s": 16.53,
+   "e": 16.71
+  },
+  {
+   "key": "c1_5",
+   "w": "afgift.",
+   "s": 16.71,
+   "e": 16.92
+  },
+  {
+   "key": "c2_1",
+   "w": "Det",
+   "s": 19.53,
+   "e": 19.65
+  },
+  {
+   "key": "c2_1",
+   "w": "står",
+   "s": 19.65,
+   "e": 19.81
+  },
+  {
+   "key": "c2_1",
+   "w": "i",
+   "s": 19.81,
+   "e": 19.95
+  },
+  {
+   "key": "c2_1",
+   "w": "de",
+   "s": 19.95,
+   "e": 20.07
+  },
+  {
+   "key": "c2_1",
+   "w": "fælles",
+   "s": 20.07,
+   "e": 20.37
+  },
+  {
+   "key": "c2_1",
+   "w": "rejseregler,",
+   "s": 20.37,
+   "e": 20.75
+  },
+  {
+   "key": "c2_1",
+   "w": "punkt",
+   "s": 21.33,
+   "e": 21.51
+  },
+  {
+   "key": "c2_1",
+   "w": "2.4.3.",
+   "s": 21.51,
+   "e": 22.53
+  },
+  {
+   "key": "c2_2",
+   "w": "Det",
+   "s": 23.04,
+   "e": 23.2
+  },
+  {
+   "key": "c2_2",
+   "w": "er",
+   "s": 23.2,
+   "e": 23.36
+  },
+  {
+   "key": "c2_2",
+   "w": "dit",
+   "s": 23.36,
+   "e": 23.5
+  },
+  {
+   "key": "c2_2",
+   "w": "ansvar,",
+   "s": 23.5,
+   "e": 24.04
+  },
+  {
+   "key": "c2_2",
+   "w": "at",
+   "s": 24.1,
+   "e": 24.2
+  },
+  {
+   "key": "c2_2",
+   "w": "check-in",
+   "s": 24.2,
+   "e": 24.4
+  },
+  {
+   "key": "c2_2",
+   "w": "i",
+   "s": 24.58,
+   "e": 24.7
+  },
+  {
+   "key": "c2_2",
+   "w": "appen",
+   "s": 24.7,
+   "e": 24.96
+  },
+  {
+   "key": "c2_2",
+   "w": "er",
+   "s": 24.96,
+   "e": 25.16
+  },
+  {
+   "key": "c2_2",
+   "w": "gennemført",
+   "s": 25.16,
+   "e": 25.74
+  },
+  {
+   "key": "c2_2",
+   "w": "før",
+   "s": 25.74,
+   "e": 26.02
+  },
+  {
+   "key": "c2_2",
+   "w": "påstigning.",
+   "s": 26.02,
+   "e": 26.62
+  },
+  {
+   "key": "c2_3",
+   "w": "Ikke",
+   "s": 27.22,
+   "e": 27.34
+  },
+  {
+   "key": "c2_3",
+   "w": "når",
+   "s": 27.34,
+   "e": 27.46
+  },
+  {
+   "key": "c2_3",
+   "w": "du",
+   "s": 27.46,
+   "e": 27.56
+  },
+  {
+   "key": "c2_3",
+   "w": "har",
+   "s": 27.56,
+   "e": 27.78
+  },
+  {
+   "key": "c2_3",
+   "w": "sat",
+   "s": 27.78,
+   "e": 27.94
+  },
+  {
+   "key": "c2_3",
+   "w": "dig.",
+   "s": 27.94,
+   "e": 28.15
+  },
+  {
+   "key": "c2_4",
+   "w": "Ikke",
+   "s": 28.48,
+   "e": 28.66
+  },
+  {
+   "key": "c2_4",
+   "w": "mens",
+   "s": 28.66,
+   "e": 28.88
+  },
+  {
+   "key": "c2_4",
+   "w": "bussen",
+   "s": 28.88,
+   "e": 29.24
+  },
+  {
+   "key": "c2_4",
+   "w": "kører.",
+   "s": 29.24,
+   "e": 29.63
+  },
+  {
+   "key": "c2_5",
+   "w": "Før.",
+   "s": 30.2,
+   "e": 30.22
+  },
+  {
+   "key": "c2_6",
+   "w": "Og",
+   "s": 30.72,
+   "e": 30.86
+  },
+  {
+   "key": "c2_6",
+   "w": "det",
+   "s": 30.86,
+   "e": 31.18
+  },
+  {
+   "key": "c2_6",
+   "w": "bliver",
+   "s": 31.18,
+   "e": 31.4
+  },
+  {
+   "key": "c2_6",
+   "w": "målt.",
+   "s": 31.4,
+   "e": 31.67
+  },
+  {
+   "key": "c2_7",
+   "w": "Appen",
+   "s": 32.05,
+   "e": 32.29
+  },
+  {
+   "key": "c2_7",
+   "w": "gemmer",
+   "s": 32.29,
+   "e": 32.59
+  },
+  {
+   "key": "c2_7",
+   "w": "tidspunktet",
+   "s": 32.59,
+   "e": 33.19
+  },
+  {
+   "key": "c2_7",
+   "w": "for",
+   "s": 33.19,
+   "e": 33.37
+  },
+  {
+   "key": "c2_7",
+   "w": "dit",
+   "s": 33.37,
+   "e": 33.61
+  },
+  {
+   "key": "c2_7",
+   "w": "check-in",
+   "s": 33.61,
+   "e": 33.81
+  },
+  {
+   "key": "c2_7",
+   "w": "på",
+   "s": 33.81,
+   "e": 34.05
+  },
+  {
+   "key": "c2_7",
+   "w": "sekundet.",
+   "s": 34.05,
+   "e": 34.61
+  },
+  {
+   "key": "c2_8",
+   "w": "Bussen",
+   "s": 34.96,
+   "e": 35.26
+  },
+  {
+   "key": "c2_8",
+   "w": "registrerer,",
+   "s": 35.26,
+   "e": 35.84
+  },
+  {
+   "key": "c2_8",
+   "w": "hvornår",
+   "s": 35.88,
+   "e": 36.08
+  },
+  {
+   "key": "c2_8",
+   "w": "den",
+   "s": 36.08,
+   "e": 36.24
+  },
+  {
+   "key": "c2_8",
+   "w": "forlod",
+   "s": 36.24,
+   "e": 36.58
+  },
+  {
+   "key": "c2_8",
+   "w": "stoppestedet.",
+   "s": 36.58,
+   "e": 37.18
+  },
+  {
+   "key": "c2_9",
+   "w": "Kontrolløren",
+   "s": 37.55,
+   "e": 38.03
+  },
+  {
+   "key": "c2_9",
+   "w": "registrerer,",
+   "s": 38.03,
+   "e": 38.63
+  },
+  {
+   "key": "c2_9",
+   "w": "hvornår",
+   "s": 38.67,
+   "e": 38.87
+  },
+  {
+   "key": "c2_9",
+   "w": "han",
+   "s": 38.87,
+   "e": 39.11
+  },
+  {
+   "key": "c2_9",
+   "w": "selv",
+   "s": 39.11,
+   "e": 39.33
+  },
+  {
+   "key": "c2_9",
+   "w": "steg",
+   "s": 39.33,
+   "e": 39.45
+  },
+  {
+   "key": "c2_9",
+   "w": "på.",
+   "s": 39.45,
+   "e": 39.66
+  },
+  {
+   "key": "c2_10",
+   "w": "Kommer",
+   "s": 39.97,
+   "e": 40.27
+  },
+  {
+   "key": "c2_10",
+   "w": "der",
+   "s": 40.27,
+   "e": 40.35
+  },
+  {
+   "key": "c2_10",
+   "w": "en",
+   "s": 40.35,
+   "e": 40.57
+  },
+  {
+   "key": "c2_10",
+   "w": "klage,",
+   "s": 40.57,
+   "e": 40.89
+  },
+  {
+   "key": "c2_10",
+   "w": "bliver",
+   "s": 41.01,
+   "e": 41.11
+  },
+  {
+   "key": "c2_10",
+   "w": "de",
+   "s": 41.11,
+   "e": 41.33
+  },
+  {
+   "key": "c2_10",
+   "w": "tidspunkter",
+   "s": 41.33,
+   "e": 41.77
+  },
+  {
+   "key": "c2_10",
+   "w": "lagt",
+   "s": 41.77,
+   "e": 41.97
+  },
+  {
+   "key": "c2_10",
+   "w": "ved",
+   "s": 41.97,
+   "e": 42.23
+  },
+  {
+   "key": "c2_10",
+   "w": "siden",
+   "s": 42.23,
+   "e": 42.43
+  },
+  {
+   "key": "c2_10",
+   "w": "af",
+   "s": 42.43,
+   "e": 42.53
+  },
+  {
+   "key": "c2_10",
+   "w": "hinanden.",
+   "s": 42.53,
+   "e": 42.91
+  },
+  {
+   "key": "c3_1",
+   "w": "Hvor",
+   "s": 45.55,
+   "e": 45.69
+  },
+  {
+   "key": "c3_1",
+   "w": "lidt",
+   "s": 45.69,
+   "e": 45.85
+  },
+  {
+   "key": "c3_1",
+   "w": "skal",
+   "s": 45.85,
+   "e": 45.99
+  },
+  {
+   "key": "c3_1",
+   "w": "der",
+   "s": 45.99,
+   "e": 46.15
+  },
+  {
+   "key": "c3_1",
+   "w": "til?",
+   "s": 46.15,
+   "e": 46.35
+  },
+  {
+   "key": "c3_2",
+   "w": "Her",
+   "s": 46.65,
+   "e": 46.81
+  },
+  {
+   "key": "c3_2",
+   "w": "er",
+   "s": 46.81,
+   "e": 47.05
+  },
+  {
+   "key": "c3_2",
+   "w": "fire",
+   "s": 47.05,
+   "e": 47.37
+  },
+  {
+   "key": "c3_2",
+   "w": "afgørelser",
+   "s": 47.37,
+   "e": 47.99
+  },
+  {
+   "key": "c3_2",
+   "w": "fra",
+   "s": 47.99,
+   "e": 48.17
+  },
+  {
+   "key": "c3_2",
+   "w": "Ankenævnet",
+   "s": 48.17,
+   "e": 48.43
+  },
+  {
+   "key": "c3_2",
+   "w": "for",
+   "s": 48.69,
+   "e": 48.91
+  },
+  {
+   "key": "c3_2",
+   "w": "Bus,",
+   "s": 48.91,
+   "e": 49.17
+  },
+  {
+   "key": "c3_2",
+   "w": "Tog",
+   "s": 49.39,
+   "e": 49.59
+  },
+  {
+   "key": "c3_2",
+   "w": "og",
+   "s": 49.59,
+   "e": 49.77
+  },
+  {
+   "key": "c3_2",
+   "w": "Metro.",
+   "s": 49.77,
+   "e": 50.13
+  },
+  {
+   "key": "c3_3",
+   "w": "Alle",
+   "s": 50.53,
+   "e": 50.81
+  },
+  {
+   "key": "c3_3",
+   "w": "fire",
+   "s": 50.81,
+   "e": 51.07
+  },
+  {
+   "key": "c3_3",
+   "w": "er",
+   "s": 51.07,
+   "e": 51.25
+  },
+  {
+   "key": "c3_3",
+   "w": "fra",
+   "s": 51.25,
+   "e": 51.41
+  },
+  {
+   "key": "c3_3",
+   "w": "Movias",
+   "s": 51.41,
+   "e": 51.79
+  },
+  {
+   "key": "c3_3",
+   "w": "busser,",
+   "s": 51.79,
+   "e": 52.27
+  },
+  {
+   "key": "c3_3",
+   "w": "og",
+   "s": 52.59,
+   "e": 52.73
+  },
+  {
+   "key": "c3_3",
+   "w": "alle",
+   "s": 52.73,
+   "e": 53.03
+  },
+  {
+   "key": "c3_3",
+   "w": "fire",
+   "s": 53.03,
+   "e": 53.21
+  },
+  {
+   "key": "c3_3",
+   "w": "var",
+   "s": 53.21,
+   "e": 53.39
+  },
+  {
+   "key": "c3_3",
+   "w": "på",
+   "s": 53.39,
+   "e": 53.55
+  },
+  {
+   "key": "c3_3",
+   "w": "1.000",
+   "s": 53.55,
+   "e": 53.91
+  },
+  {
+   "key": "c3_3",
+   "w": "kroner.",
+   "s": 53.91,
+   "e": 54.19
+  },
+  {
+   "key": "c3_4",
+   "w": "En",
+   "s": 54.8,
+   "e": 54.99
+  },
+  {
+   "key": "c3_4",
+   "w": "mand",
+   "s": 54.99,
+   "e": 55.15
+  },
+  {
+   "key": "c3_4",
+   "w": "talte",
+   "s": 55.15,
+   "e": 55.49
+  },
+  {
+   "key": "c3_4",
+   "w": "i",
+   "s": 55.49,
+   "e": 55.61
+  },
+  {
+   "key": "c3_4",
+   "w": "telefon",
+   "s": 55.61,
+   "e": 56.01
+  },
+  {
+   "key": "c3_4",
+   "w": "med",
+   "s": 56.01,
+   "e": 56.21
+  },
+  {
+   "key": "c3_4",
+   "w": "sin",
+   "s": 56.21,
+   "e": 56.39
+  },
+  {
+   "key": "c3_4",
+   "w": "mor,",
+   "s": 56.39,
+   "e": 56.59
+  },
+  {
+   "key": "c3_4",
+   "w": "da",
+   "s": 56.59,
+   "e": 56.77
+  },
+  {
+   "key": "c3_4",
+   "w": "han",
+   "s": 56.77,
+   "e": 56.87
+  },
+  {
+   "key": "c3_4",
+   "w": "steg",
+   "s": 56.87,
+   "e": 57.05
+  },
+  {
+   "key": "c3_4",
+   "w": "på.",
+   "s": 57.05,
+   "e": 57.25
+  },
+  {
+   "key": "c3_5",
+   "w": "Han",
+   "s": 57.55,
+   "e": 57.67
+  },
+  {
+   "key": "c3_5",
+   "w": "checkede",
+   "s": 57.67,
+   "e": 58.01
+  },
+  {
+   "key": "c3_5",
+   "w": "ind",
+   "s": 58.01,
+   "e": 58.25
+  },
+  {
+   "key": "c3_5",
+   "w": "41",
+   "s": 58.25,
+   "e": 58.71
+  },
+  {
+   "key": "c3_5",
+   "w": "sekunder",
+   "s": 58.71,
+   "e": 59.31
+  },
+  {
+   "key": "c3_5",
+   "w": "efter,",
+   "s": 59.31,
+   "e": 59.67
+  },
+  {
+   "key": "c3_5",
+   "w": "at",
+   "s": 59.73,
+   "e": 59.93
+  },
+  {
+   "key": "c3_5",
+   "w": "bussen",
+   "s": 59.93,
+   "e": 60.15
+  },
+  {
+   "key": "c3_5",
+   "w": "havde",
+   "s": 60.15,
+   "e": 60.35
+  },
+  {
+   "key": "c3_5",
+   "w": "forladt",
+   "s": 60.35,
+   "e": 60.71
+  },
+  {
+   "key": "c3_5",
+   "w": "stoppestedet.",
+   "s": 60.71,
+   "e": 61.28
+  },
+  {
+   "key": "c3_6",
+   "w": "Afgiften",
+   "s": 61.58,
+   "e": 62.18
+  },
+  {
+   "key": "c3_6",
+   "w": "blev",
+   "s": 62.18,
+   "e": 62.38
+  },
+  {
+   "key": "c3_6",
+   "w": "stående.",
+   "s": 62.38,
+   "e": 62.8
+  },
+  {
+   "key": "c3_7",
+   "w": "En",
+   "s": 63.3,
+   "e": 63.45
+  },
+  {
+   "key": "c3_7",
+   "w": "16-årig,",
+   "s": 63.45,
+   "e": 63.85
+  },
+  {
+   "key": "c3_7",
+   "w": "der",
+   "s": 64.23,
+   "e": 64.23
+  },
+  {
+   "key": "c3_7",
+   "w": "var",
+   "s": 64.23,
+   "e": 64.39
+  },
+  {
+   "key": "c3_7",
+   "w": "vant",
+   "s": 64.39,
+   "e": 64.57
+  },
+  {
+   "key": "c3_7",
+   "w": "til",
+   "s": 64.57,
+   "e": 64.73
+  },
+  {
+   "key": "c3_7",
+   "w": "det",
+   "s": 64.73,
+   "e": 64.87
+  },
+  {
+   "key": "c3_7",
+   "w": "fysiske",
+   "s": 64.87,
+   "e": 65.37
+  },
+  {
+   "key": "c3_7",
+   "w": "kort,",
+   "s": 65.37,
+   "e": 65.67
+  },
+  {
+   "key": "c3_7",
+   "w": "checkede",
+   "s": 65.83,
+   "e": 66.09
+  },
+  {
+   "key": "c3_7",
+   "w": "ind",
+   "s": 66.09,
+   "e": 66.39
+  },
+  {
+   "key": "c3_7",
+   "w": "8",
+   "s": 66.39,
+   "e": 66.71
+  },
+  {
+   "key": "c3_7",
+   "w": "sekunder",
+   "s": 66.71,
+   "e": 67.13
+  },
+  {
+   "key": "c3_7",
+   "w": "efter.",
+   "s": 67.13,
+   "e": 67.49
+  },
+  {
+   "key": "c3_8",
+   "w": "Afgiften",
+   "s": 67.87,
+   "e": 68.39
+  },
+  {
+   "key": "c3_8",
+   "w": "blev",
+   "s": 68.39,
+   "e": 68.59
+  },
+  {
+   "key": "c3_8",
+   "w": "stående.",
+   "s": 68.59,
+   "e": 69.01
+  },
+  {
+   "key": "c3_9",
+   "w": "En",
+   "s": 69.59,
+   "e": 69.73
+  },
+  {
+   "key": "c3_9",
+   "w": "mand",
+   "s": 69.73,
+   "e": 69.85
+  },
+  {
+   "key": "c3_9",
+   "w": "kom",
+   "s": 69.85,
+   "e": 70.09
+  },
+  {
+   "key": "c3_9",
+   "w": "løbende",
+   "s": 70.09,
+   "e": 70.49
+  },
+  {
+   "key": "c3_9",
+   "w": "til",
+   "s": 70.49,
+   "e": 70.63
+  },
+  {
+   "key": "c3_9",
+   "w": "en",
+   "s": 70.63,
+   "e": 70.85
+  },
+  {
+   "key": "c3_9",
+   "w": "bus,",
+   "s": 70.85,
+   "e": 70.99
+  },
+  {
+   "key": "c3_9",
+   "w": "der",
+   "s": 71.05,
+   "e": 71.25
+  },
+  {
+   "key": "c3_9",
+   "w": "allerede",
+   "s": 71.25,
+   "e": 71.71
+  },
+  {
+   "key": "c3_9",
+   "w": "holdt",
+   "s": 71.71,
+   "e": 71.93
+  },
+  {
+   "key": "c3_9",
+   "w": "ved",
+   "s": 71.93,
+   "e": 72.05
+  },
+  {
+   "key": "c3_9",
+   "w": "stoppestedet.",
+   "s": 72.05,
+   "e": 72.61
+  },
+  {
+   "key": "c3_10",
+   "w": "Hans",
+   "s": 72.97,
+   "e": 73.15
+  },
+  {
+   "key": "c3_10",
+   "w": "check-in",
+   "s": 73.15,
+   "e": 73.57
+  },
+  {
+   "key": "c3_10",
+   "w": "kom",
+   "s": 73.57,
+   "e": 73.83
+  },
+  {
+   "key": "c3_10",
+   "w": "4",
+   "s": 73.83,
+   "e": 74.21
+  },
+  {
+   "key": "c3_10",
+   "w": "sekunder",
+   "s": 74.21,
+   "e": 74.63
+  },
+  {
+   "key": "c3_10",
+   "w": "efter,",
+   "s": 74.63,
+   "e": 74.93
+  },
+  {
+   "key": "c3_10",
+   "w": "at",
+   "s": 75.11,
+   "e": 75.11
+  },
+  {
+   "key": "c3_10",
+   "w": "bussen",
+   "s": 75.11,
+   "e": 75.37
+  },
+  {
+   "key": "c3_10",
+   "w": "kørte.",
+   "s": 75.37,
+   "e": 75.73
+  },
+  {
+   "key": "c3_11",
+   "w": "Afgiften",
+   "s": 76.11,
+   "e": 76.63
+  },
+  {
+   "key": "c3_11",
+   "w": "blev",
+   "s": 76.63,
+   "e": 76.87
+  },
+  {
+   "key": "c3_11",
+   "w": "stående.",
+   "s": 76.87,
+   "e": 77.28
+  },
+  {
+   "key": "c3_12",
+   "w": "Og",
+   "s": 77.85,
+   "e": 77.91
+  },
+  {
+   "key": "c3_12",
+   "w": "en",
+   "s": 77.91,
+   "e": 78.05
+  },
+  {
+   "key": "c3_12",
+   "w": "mand",
+   "s": 78.05,
+   "e": 78.25
+  },
+  {
+   "key": "c3_12",
+   "w": "sad",
+   "s": 78.25,
+   "e": 78.47
+  },
+  {
+   "key": "c3_12",
+   "w": "i",
+   "s": 78.47,
+   "e": 78.61
+  },
+  {
+   "key": "c3_12",
+   "w": "bussen,",
+   "s": 78.61,
+   "e": 78.95
+  },
+  {
+   "key": "c3_12",
+   "w": "da",
+   "s": 78.99,
+   "e": 79.15
+  },
+  {
+   "key": "c3_12",
+   "w": "kontrolløren",
+   "s": 79.15,
+   "e": 79.65
+  },
+  {
+   "key": "c3_12",
+   "w": "steg",
+   "s": 79.65,
+   "e": 79.79
+  },
+  {
+   "key": "c3_12",
+   "w": "på.",
+   "s": 79.79,
+   "e": 80.04
+  },
+  {
+   "key": "c3_13",
+   "w": "Han",
+   "s": 80.34,
+   "e": 80.47
+  },
+  {
+   "key": "c3_13",
+   "w": "checkede",
+   "s": 80.47,
+   "e": 80.79
+  },
+  {
+   "key": "c3_13",
+   "w": "ind",
+   "s": 80.79,
+   "e": 81.05
+  },
+  {
+   "key": "c3_13",
+   "w": "4",
+   "s": 81.05,
+   "e": 81.33
+  },
+  {
+   "key": "c3_13",
+   "w": "sekunder",
+   "s": 81.33,
+   "e": 81.75
+  },
+  {
+   "key": "c3_13",
+   "w": "senere",
+   "s": 81.75,
+   "e": 82.25
+  },
+  {
+   "key": "c3_13",
+   "w": "og",
+   "s": 82.37,
+   "e": 82.47
+  },
+  {
+   "key": "c3_13",
+   "w": "forklarede,",
+   "s": 82.47,
+   "e": 82.99
+  },
+  {
+   "key": "c3_13",
+   "w": "at",
+   "s": 83.07,
+   "e": 83.11
+  },
+  {
+   "key": "c3_13",
+   "w": "han",
+   "s": 83.11,
+   "e": 83.21
+  },
+  {
+   "key": "c3_13",
+   "w": "var",
+   "s": 83.21,
+   "e": 83.41
+  },
+  {
+   "key": "c3_13",
+   "w": "steget",
+   "s": 83.41,
+   "e": 83.61
+  },
+  {
+   "key": "c3_13",
+   "w": "på",
+   "s": 83.61,
+   "e": 83.83
+  },
+  {
+   "key": "c3_13",
+   "w": "ved",
+   "s": 83.83,
+   "e": 84.05
+  },
+  {
+   "key": "c3_13",
+   "w": "samme",
+   "s": 84.05,
+   "e": 84.35
+  },
+  {
+   "key": "c3_13",
+   "w": "stoppested",
+   "s": 84.35,
+   "e": 84.83
+  },
+  {
+   "key": "c3_13",
+   "w": "som",
+   "s": 84.83,
+   "e": 84.99
+  },
+  {
+   "key": "c3_13",
+   "w": "kontrolløren.",
+   "s": 84.99,
+   "e": 85.63
+  },
+  {
+   "key": "c3_14",
+   "w": "Nævnet",
+   "s": 86.02,
+   "e": 86.3
+  },
+  {
+   "key": "c3_14",
+   "w": "lagde",
+   "s": 86.3,
+   "e": 86.7
+  },
+  {
+   "key": "c3_14",
+   "w": "kontrollørens",
+   "s": 86.7,
+   "e": 87.24
+  },
+  {
+   "key": "c3_14",
+   "w": "notat",
+   "s": 87.24,
+   "e": 87.58
+  },
+  {
+   "key": "c3_14",
+   "w": "til",
+   "s": 87.58,
+   "e": 87.8
+  },
+  {
+   "key": "c3_14",
+   "w": "grund.",
+   "s": 87.8,
+   "e": 87.93
+  },
+  {
+   "key": "c3_15",
+   "w": "Afgiften",
+   "s": 88.32,
+   "e": 88.84
+  },
+  {
+   "key": "c3_15",
+   "w": "blev",
+   "s": 88.84,
+   "e": 89.04
+  },
+  {
+   "key": "c3_15",
+   "w": "stående.",
+   "s": 89.04,
+   "e": 89.46
+  },
+  {
+   "key": "c3_16",
+   "w": "Begrundelsen",
+   "s": 89.96,
+   "e": 90.62
+  },
+  {
+   "key": "c3_16",
+   "w": "er",
+   "s": 90.62,
+   "e": 90.7
+  },
+  {
+   "key": "c3_16",
+   "w": "den",
+   "s": 90.7,
+   "e": 90.9
+  },
+  {
+   "key": "c3_16",
+   "w": "samme",
+   "s": 90.9,
+   "e": 91.18
+  },
+  {
+   "key": "c3_16",
+   "w": "hver",
+   "s": 91.18,
+   "e": 91.46
+  },
+  {
+   "key": "c3_16",
+   "w": "gang:",
+   "s": 91.46,
+   "e": 91.78
+  },
+  {
+   "key": "c3_16",
+   "w": "Checker",
+   "s": 92.12,
+   "e": 92.34
+  },
+  {
+   "key": "c3_16",
+   "w": "du",
+   "s": 92.34,
+   "e": 92.44
+  },
+  {
+   "key": "c3_16",
+   "w": "først",
+   "s": 92.44,
+   "e": 92.8
+  },
+  {
+   "key": "c3_16",
+   "w": "ind",
+   "s": 92.8,
+   "e": 92.98
+  },
+  {
+   "key": "c3_16",
+   "w": "efter",
+   "s": 92.98,
+   "e": 93.32
+  },
+  {
+   "key": "c3_16",
+   "w": "påstigning,",
+   "s": 93.32,
+   "e": 93.94
+  },
+  {
+   "key": "c3_16",
+   "w": "har",
+   "s": 94.04,
+   "e": 94.16
+  },
+  {
+   "key": "c3_16",
+   "w": "du",
+   "s": 94.16,
+   "e": 94.32
+  },
+  {
+   "key": "c3_16",
+   "w": "ikke",
+   "s": 94.32,
+   "e": 94.62
+  },
+  {
+   "key": "c3_16",
+   "w": "gyldig",
+   "s": 94.62,
+   "e": 95.0
+  },
+  {
+   "key": "c3_16",
+   "w": "billet.",
+   "s": 95.0,
+   "e": 95.23
+  },
+  {
+   "key": "c3_17",
+   "w": "Også",
+   "s": 95.61,
+   "e": 95.89
+  },
+  {
+   "key": "c3_17",
+   "w": "selv",
+   "s": 95.89,
+   "e": 96.09
+  },
+  {
+   "key": "c3_17",
+   "w": "om",
+   "s": 95.89,
+   "e": 96.09
+  },
+  {
+   "key": "c3_17",
+   "w": "du",
+   "s": 96.09,
+   "e": 96.21
+  },
+  {
+   "key": "c3_17",
+   "w": "er",
+   "s": 96.21,
+   "e": 96.33
+  },
+  {
+   "key": "c3_17",
+   "w": "checket",
+   "s": 96.33,
+   "e": 96.57
+  },
+  {
+   "key": "c3_17",
+   "w": "ind,",
+   "s": 96.57,
+   "e": 96.81
+  },
+  {
+   "key": "c3_17",
+   "w": "når",
+   "s": 96.85,
+   "e": 96.95
+  },
+  {
+   "key": "c3_17",
+   "w": "kontrollen",
+   "s": 96.95,
+   "e": 97.49
+  },
+  {
+   "key": "c3_17",
+   "w": "når",
+   "s": 97.49,
+   "e": 97.53
+  },
+  {
+   "key": "c3_17",
+   "w": "hen",
+   "s": 97.53,
+   "e": 97.71
+  },
+  {
+   "key": "c3_17",
+   "w": "til",
+   "s": 97.71,
+   "e": 97.91
+  },
+  {
+   "key": "c3_17",
+   "w": "dig.",
+   "s": 97.91,
+   "e": 98.04
+  },
+  {
+   "key": "c3_18",
+   "w": "Det",
+   "s": 98.59,
+   "e": 98.73
+  },
+  {
+   "key": "c3_18",
+   "w": "her",
+   "s": 98.73,
+   "e": 98.95
+  },
+  {
+   "key": "c3_18",
+   "w": "er",
+   "s": 98.95,
+   "e": 99.09
+  },
+  {
+   "key": "c3_18",
+   "w": "den",
+   "s": 99.09,
+   "e": 99.17
+  },
+  {
+   "key": "c3_18",
+   "w": "mest",
+   "s": 99.17,
+   "e": 99.45
+  },
+  {
+   "key": "c3_18",
+   "w": "almindelige",
+   "s": 99.45,
+   "e": 99.97
+  },
+  {
+   "key": "c3_18",
+   "w": "grund",
+   "s": 99.97,
+   "e": 100.19
+  },
+  {
+   "key": "c3_18",
+   "w": "til,",
+   "s": 100.19,
+   "e": 100.51
+  },
+  {
+   "key": "c3_18",
+   "w": "at",
+   "s": 100.51,
+   "e": 100.63
+  },
+  {
+   "key": "c3_18",
+   "w": "folk",
+   "s": 100.63,
+   "e": 100.87
+  },
+  {
+   "key": "c3_18",
+   "w": "taber",
+   "s": 100.87,
+   "e": 101.31
+  },
+  {
+   "key": "c3_18",
+   "w": "i",
+   "s": 101.31,
+   "e": 101.55
+  },
+  {
+   "key": "c3_18",
+   "w": "Ankenævnet",
+   "s": 101.55,
+   "e": 102.01
+  },
+  {
+   "key": "c3_18",
+   "w": "for",
+   "s": 102.01,
+   "e": 102.21
+  },
+  {
+   "key": "c3_18",
+   "w": "Bus,",
+   "s": 102.21,
+   "e": 102.59
+  },
+  {
+   "key": "c3_18",
+   "w": "Tog",
+   "s": 102.69,
+   "e": 102.87
+  },
+  {
+   "key": "c3_18",
+   "w": "og",
+   "s": 102.87,
+   "e": 103.03
+  },
+  {
+   "key": "c3_18",
+   "w": "Metro.",
+   "s": 103.03,
+   "e": 103.35
+  },
+  {
+   "key": "c3_19",
+   "w": "I",
+   "s": 103.91,
+   "e": 104.07
+  },
+  {
+   "key": "c3_19",
+   "w": "63",
+   "s": 104.07,
+   "e": 104.69
+  },
+  {
+   "key": "c3_19",
+   "w": "af",
+   "s": 104.69,
+   "e": 104.87
+  },
+  {
+   "key": "c3_19",
+   "w": "de",
+   "s": 104.87,
+   "e": 105.09
+  },
+  {
+   "key": "c3_19",
+   "w": "216",
+   "s": 105.09,
+   "e": 105.95
+  },
+  {
+   "key": "c3_19",
+   "w": "afgørelser,",
+   "s": 105.95,
+   "e": 106.47
+  },
+  {
+   "key": "c3_19",
+   "w": "vi",
+   "s": 106.55,
+   "e": 106.55
+  },
+  {
+   "key": "c3_19",
+   "w": "har",
+   "s": 106.55,
+   "e": 106.73
+  },
+  {
+   "key": "c3_19",
+   "w": "gennemgået,",
+   "s": 106.73,
+   "e": 107.33
+  },
+  {
+   "key": "c3_19",
+   "w": "var",
+   "s": 107.51,
+   "e": 107.59
+  },
+  {
+   "key": "c3_19",
+   "w": "check-in",
+   "s": 107.59,
+   "e": 107.89
+  },
+  {
+   "key": "c3_19",
+   "w": "i",
+   "s": 107.99,
+   "e": 108.21
+  },
+  {
+   "key": "c3_19",
+   "w": "appen",
+   "s": 108.21,
+   "e": 108.47
+  },
+  {
+   "key": "c3_19",
+   "w": "for",
+   "s": 108.47,
+   "e": 108.73
+  },
+  {
+   "key": "c3_19",
+   "w": "sent.",
+   "s": 108.73,
+   "e": 108.84
+  },
+  {
+   "key": "c3_20",
+   "w": "I",
+   "s": 109.38,
+   "e": 109.5
+  },
+  {
+   "key": "c3_20",
+   "w": "62",
+   "s": 109.5,
+   "e": 110.06
+  },
+  {
+   "key": "c3_20",
+   "w": "af",
+   "s": 110.06,
+   "e": 110.42
+  },
+  {
+   "key": "c3_20",
+   "w": "dem",
+   "s": 110.06,
+   "e": 110.42
+  },
+  {
+   "key": "c3_20",
+   "w": "blev",
+   "s": 110.42,
+   "e": 110.56
+  },
+  {
+   "key": "c3_20",
+   "w": "afgiften",
+   "s": 110.56,
+   "e": 111.1
+  },
+  {
+   "key": "c3_20",
+   "w": "stående.",
+   "s": 111.1,
+   "e": 111.53
+  },
+  {
+   "key": "c3_21",
+   "w": "Det",
+   "s": 112.03,
+   "e": 112.17
+  },
+  {
+   "key": "c3_21",
+   "w": "gælder",
+   "s": 112.17,
+   "e": 112.41
+  },
+  {
+   "key": "c3_21",
+   "w": "også",
+   "s": 112.41,
+   "e": 112.75
+  },
+  {
+   "key": "c3_21",
+   "w": "i",
+   "s": 112.75,
+   "e": 112.99
+  },
+  {
+   "key": "c3_21",
+   "w": "toget",
+   "s": 112.99,
+   "e": 113.29
+  },
+  {
+   "key": "c3_21",
+   "w": "og",
+   "s": 113.29,
+   "e": 113.47
+  },
+  {
+   "key": "c3_21",
+   "w": "metroen.",
+   "s": 113.47,
+   "e": 113.92
+  },
+  {
+   "key": "c3_22",
+   "w": "12",
+   "s": 114.29,
+   "e": 114.53
+  },
+  {
+   "key": "c3_22",
+   "w": "af",
+   "s": 114.53,
+   "e": 114.69
+  },
+  {
+   "key": "c3_22",
+   "w": "de",
+   "s": 114.69,
+   "e": 114.79
+  },
+  {
+   "key": "c3_22",
+   "w": "63",
+   "s": 114.79,
+   "e": 115.31
+  },
+  {
+   "key": "c3_22",
+   "w": "sager",
+   "s": 115.31,
+   "e": 115.61
+  },
+  {
+   "key": "c3_22",
+   "w": "var",
+   "s": 115.61,
+   "e": 115.79
+  },
+  {
+   "key": "c3_22",
+   "w": "fra",
+   "s": 115.79,
+   "e": 115.95
+  },
+  {
+   "key": "c3_22",
+   "w": "metroen.",
+   "s": 115.95,
+   "e": 116.47
+  },
+  {
+   "key": "c3_23",
+   "w": "Flere",
+   "s": 116.98,
+   "e": 117.22
+  },
+  {
+   "key": "c3_23",
+   "w": "forklarede,",
+   "s": 117.22,
+   "e": 117.82
+  },
+  {
+   "key": "c3_23",
+   "w": "at",
+   "s": 117.9,
+   "e": 118.08
+  },
+  {
+   "key": "c3_23",
+   "w": "appen",
+   "s": 118.08,
+   "e": 118.46
+  },
+  {
+   "key": "c3_23",
+   "w": "eller",
+   "s": 118.46,
+   "e": 118.66
+  },
+  {
+   "key": "c3_23",
+   "w": "nettet",
+   "s": 118.66,
+   "e": 118.96
+  },
+  {
+   "key": "c3_23",
+   "w": "var",
+   "s": 118.96,
+   "e": 119.12
+  },
+  {
+   "key": "c3_23",
+   "w": "langsomt.",
+   "s": 119.12,
+   "e": 119.51
+  },
+  {
+   "key": "c3_24",
+   "w": "Det",
+   "s": 119.81,
+   "e": 119.91
+  },
+  {
+   "key": "c3_24",
+   "w": "ændrede",
+   "s": 119.91,
+   "e": 120.47
+  },
+  {
+   "key": "c3_24",
+   "w": "ikke",
+   "s": 120.47,
+   "e": 120.65
+  },
+  {
+   "key": "c3_24",
+   "w": "udfaldet.",
+   "s": 120.65,
+   "e": 121.22
+  },
+  {
+   "key": "c4_1",
+   "w": "Har",
+   "s": 123.82,
+   "e": 123.95
+  },
+  {
+   "key": "c4_1",
+   "w": "du",
+   "s": 123.95,
+   "e": 124.03
+  },
+  {
+   "key": "c4_1",
+   "w": "et",
+   "s": 124.03,
+   "e": 124.19
+  },
+  {
+   "key": "c4_1",
+   "w": "Basiskort,",
+   "s": 124.19,
+   "e": 124.89
+  },
+  {
+   "key": "c4_1",
+   "w": "skal",
+   "s": 125.05,
+   "e": 125.15
+  },
+  {
+   "key": "c4_1",
+   "w": "du",
+   "s": 125.15,
+   "e": 125.25
+  },
+  {
+   "key": "c4_1",
+   "w": "checke",
+   "s": 125.25,
+   "e": 125.51
+  },
+  {
+   "key": "c4_1",
+   "w": "ind,",
+   "s": 125.51,
+   "e": 125.79
+  },
+  {
+   "key": "c4_1",
+   "w": "inden",
+   "s": 125.79,
+   "e": 126.19
+  },
+  {
+   "key": "c4_1",
+   "w": "rejsen",
+   "s": 126.19,
+   "e": 126.57
+  },
+  {
+   "key": "c4_1",
+   "w": "starter.",
+   "s": 126.57,
+   "e": 126.97
+  },
+  {
+   "key": "c4_2",
+   "w": "Står",
+   "s": 127.33,
+   "e": 127.59
+  },
+  {
+   "key": "c4_2",
+   "w": "kortlæseren",
+   "s": 127.59,
+   "e": 128.23
+  },
+  {
+   "key": "c4_2",
+   "w": "inde",
+   "s": 128.23,
+   "e": 128.53
+  },
+  {
+   "key": "c4_2",
+   "w": "i",
+   "s": 128.53,
+   "e": 128.65
+  },
+  {
+   "key": "c4_2",
+   "w": "bussen,",
+   "s": 128.65,
+   "e": 129.07
+  },
+  {
+   "key": "c4_2",
+   "w": "skal",
+   "s": 129.15,
+   "e": 129.27
+  },
+  {
+   "key": "c4_2",
+   "w": "du",
+   "s": 129.27,
+   "e": 129.35
+  },
+  {
+   "key": "c4_2",
+   "w": "checke",
+   "s": 129.35,
+   "e": 129.61
+  },
+  {
+   "key": "c4_2",
+   "w": "ind",
+   "s": 129.61,
+   "e": 129.77
+  },
+  {
+   "key": "c4_2",
+   "w": "med",
+   "s": 129.77,
+   "e": 129.91
+  },
+  {
+   "key": "c4_2",
+   "w": "det",
+   "s": 129.91,
+   "e": 130.13
+  },
+  {
+   "key": "c4_2",
+   "w": "samme,",
+   "s": 130.13,
+   "e": 130.57
+  },
+  {
+   "key": "c4_2",
+   "w": "inden",
+   "s": 130.57,
+   "e": 130.81
+  },
+  {
+   "key": "c4_2",
+   "w": "du",
+   "s": 130.81,
+   "e": 130.99
+  },
+  {
+   "key": "c4_2",
+   "w": "finder",
+   "s": 130.99,
+   "e": 131.23
+  },
+  {
+   "key": "c4_2",
+   "w": "en",
+   "s": 131.23,
+   "e": 131.45
+  },
+  {
+   "key": "c4_2",
+   "w": "plads.",
+   "s": 131.45,
+   "e": 131.71
+  },
+  {
+   "key": "c4_3",
+   "w": "Står",
+   "s": 132.21,
+   "e": 132.54
+  },
+  {
+   "key": "c4_3",
+   "w": "kortlæseren",
+   "s": 132.54,
+   "e": 133.2
+  },
+  {
+   "key": "c4_3",
+   "w": "på",
+   "s": 133.2,
+   "e": 133.46
+  },
+  {
+   "key": "c4_3",
+   "w": "stationen",
+   "s": 133.46,
+   "e": 134.12
+  },
+  {
+   "key": "c4_3",
+   "w": "eller",
+   "s": 134.12,
+   "e": 134.46
+  },
+  {
+   "key": "c4_3",
+   "w": "perronen,",
+   "s": 134.46,
+   "e": 135.2
+  },
+  {
+   "key": "c4_3",
+   "w": "som",
+   "s": 135.28,
+   "e": 135.28
+  },
+  {
+   "key": "c4_3",
+   "w": "ved",
+   "s": 135.28,
+   "e": 135.46
+  },
+  {
+   "key": "c4_3",
+   "w": "metroen,",
+   "s": 135.46,
+   "e": 136.22
+  },
+  {
+   "key": "c4_3",
+   "w": "skal",
+   "s": 136.4,
+   "e": 136.48
+  },
+  {
+   "key": "c4_3",
+   "w": "du",
+   "s": 136.48,
+   "e": 136.62
+  },
+  {
+   "key": "c4_3",
+   "w": "checke",
+   "s": 136.62,
+   "e": 136.94
+  },
+  {
+   "key": "c4_3",
+   "w": "ind",
+   "s": 136.94,
+   "e": 137.2
+  },
+  {
+   "key": "c4_3",
+   "w": "dér,",
+   "s": 137.2,
+   "e": 137.62
+  },
+  {
+   "key": "c4_3",
+   "w": "før",
+   "s": 137.74,
+   "e": 137.84
+  },
+  {
+   "key": "c4_3",
+   "w": "du",
+   "s": 137.84,
+   "e": 138.02
+  },
+  {
+   "key": "c4_3",
+   "w": "stiger",
+   "s": 138.02,
+   "e": 138.22
+  },
+  {
+   "key": "c4_3",
+   "w": "på.",
+   "s": 138.22,
+   "e": 138.44
+  },
+  {
+   "key": "c4_4",
+   "w": "Ikke",
+   "s": 139.0,
+   "e": 139.14
+  },
+  {
+   "key": "c4_4",
+   "w": "når",
+   "s": 139.14,
+   "e": 139.26
+  },
+  {
+   "key": "c4_4",
+   "w": "du",
+   "s": 139.26,
+   "e": 139.42
+  },
+  {
+   "key": "c4_4",
+   "w": "har",
+   "s": 139.42,
+   "e": 139.56
+  },
+  {
+   "key": "c4_4",
+   "w": "sat",
+   "s": 139.56,
+   "e": 139.68
+  },
+  {
+   "key": "c4_4",
+   "w": "bagagen.",
+   "s": 139.68,
+   "e": 140.24
+  },
+  {
+   "key": "c4_5",
+   "w": "Ikke",
+   "s": 140.62,
+   "e": 140.78
+  },
+  {
+   "key": "c4_5",
+   "w": "når",
+   "s": 140.78,
+   "e": 140.94
+  },
+  {
+   "key": "c4_5",
+   "w": "du",
+   "s": 140.94,
+   "e": 141.06
+  },
+  {
+   "key": "c4_5",
+   "w": "har",
+   "s": 141.06,
+   "e": 141.18
+  },
+  {
+   "key": "c4_5",
+   "w": "fundet",
+   "s": 141.18,
+   "e": 141.38
+  },
+  {
+   "key": "c4_5",
+   "w": "kortet",
+   "s": 141.38,
+   "e": 141.76
+  },
+  {
+   "key": "c4_5",
+   "w": "frem",
+   "s": 141.76,
+   "e": 141.94
+  },
+  {
+   "key": "c4_5",
+   "w": "på",
+   "s": 141.94,
+   "e": 142.16
+  },
+  {
+   "key": "c4_5",
+   "w": "sædet.",
+   "s": 142.16,
+   "e": 142.44
+  },
+  {
+   "key": "c4_6",
+   "w": "I",
+   "s": 142.88,
+   "e": 142.96
+  },
+  {
+   "key": "c4_6",
+   "w": "11",
+   "s": 142.96,
+   "e": 143.3
+  },
+  {
+   "key": "c4_6",
+   "w": "afgørelser",
+   "s": 143.3,
+   "e": 143.94
+  },
+  {
+   "key": "c4_6",
+   "w": "handlede",
+   "s": 143.94,
+   "e": 144.26
+  },
+  {
+   "key": "c4_6",
+   "w": "det",
+   "s": 144.26,
+   "e": 144.4
+  },
+  {
+   "key": "c4_6",
+   "w": "om",
+   "s": 144.4,
+   "e": 144.64
+  },
+  {
+   "key": "c4_6",
+   "w": "netop",
+   "s": 144.64,
+   "e": 144.9
+  },
+  {
+   "key": "c4_6",
+   "w": "det.",
+   "s": 144.9,
+   "e": 145.1
+  },
+  {
+   "key": "c4_7",
+   "w": "Afgiften",
+   "s": 145.45,
+   "e": 145.93
+  },
+  {
+   "key": "c4_7",
+   "w": "blev",
+   "s": 145.93,
+   "e": 146.13
+  },
+  {
+   "key": "c4_7",
+   "w": "stående",
+   "s": 146.13,
+   "e": 146.55
+  },
+  {
+   "key": "c4_7",
+   "w": "i",
+   "s": 146.55,
+   "e": 146.93
+  },
+  {
+   "key": "c4_7",
+   "w": "alle",
+   "s": 146.93,
+   "e": 147.21
+  },
+  {
+   "key": "c4_7",
+   "w": "11.",
+   "s": 147.21,
+   "e": 147.57
+  },
+  {
+   "key": "c4_8",
+   "w": "Og",
+   "s": 148.09,
+   "e": 148.22
+  },
+  {
+   "key": "c4_8",
+   "w": "hvis",
+   "s": 148.22,
+   "e": 148.38
+  },
+  {
+   "key": "c4_8",
+   "w": "kortlæseren",
+   "s": 148.38,
+   "e": 148.92
+  },
+  {
+   "key": "c4_8",
+   "w": "ikke",
+   "s": 148.92,
+   "e": 149.12
+  },
+  {
+   "key": "c4_8",
+   "w": "virker?",
+   "s": 149.12,
+   "e": 149.46
+  },
+  {
+   "key": "c4_9",
+   "w": "Her",
+   "s": 149.84,
+   "e": 149.98
+  },
+  {
+   "key": "c4_9",
+   "w": "findes",
+   "s": 149.98,
+   "e": 150.3
+  },
+  {
+   "key": "c4_9",
+   "w": "en",
+   "s": 150.3,
+   "e": 150.46
+  },
+  {
+   "key": "c4_9",
+   "w": "af",
+   "s": 150.46,
+   "e": 150.56
+  },
+  {
+   "key": "c4_9",
+   "w": "de",
+   "s": 150.56,
+   "e": 150.8
+  },
+  {
+   "key": "c4_9",
+   "w": "få",
+   "s": 150.8,
+   "e": 151.04
+  },
+  {
+   "key": "c4_9",
+   "w": "sager,",
+   "s": 151.04,
+   "e": 151.34
+  },
+  {
+   "key": "c4_9",
+   "w": "passageren",
+   "s": 151.48,
+   "e": 151.98
+  },
+  {
+   "key": "c4_9",
+   "w": "vandt.",
+   "s": 151.98,
+   "e": 152.13
+  },
+  {
+   "key": "c4_10",
+   "w": "Kortlæseren",
+   "s": 152.72,
+   "e": 153.2
+  },
+  {
+   "key": "c4_10",
+   "w": "i",
+   "s": 153.2,
+   "e": 153.3
+  },
+  {
+   "key": "c4_10",
+   "w": "en",
+   "s": 153.3,
+   "e": 153.5
+  },
+  {
+   "key": "c4_10",
+   "w": "Movia-bus",
+   "s": 153.5,
+   "e": 153.82
+  },
+  {
+   "key": "c4_10",
+   "w": "fejlede,",
+   "s": 154.06,
+   "e": 154.82
+  },
+  {
+   "key": "c4_10",
+   "w": "og",
+   "s": 154.92,
+   "e": 155.02
+  },
+  {
+   "key": "c4_10",
+   "w": "passageren",
+   "s": 155.02,
+   "e": 155.58
+  },
+  {
+   "key": "c4_10",
+   "w": "checkede",
+   "s": 155.58,
+   "e": 155.92
+  },
+  {
+   "key": "c4_10",
+   "w": "i",
+   "s": 155.92,
+   "e": 156.14
+  },
+  {
+   "key": "c4_10",
+   "w": "stedet",
+   "s": 156.14,
+   "e": 156.42
+  },
+  {
+   "key": "c4_10",
+   "w": "ind",
+   "s": 156.42,
+   "e": 156.56
+  },
+  {
+   "key": "c4_10",
+   "w": "i",
+   "s": 156.56,
+   "e": 156.78
+  },
+  {
+   "key": "c4_10",
+   "w": "appen.",
+   "s": 156.78,
+   "e": 157.09
+  },
+  {
+   "key": "c4_11",
+   "w": "Movia",
+   "s": 157.39,
+   "e": 157.8
+  },
+  {
+   "key": "c4_11",
+   "w": "kunne",
+   "s": 157.8,
+   "e": 158.02
+  },
+  {
+   "key": "c4_11",
+   "w": "ikke",
+   "s": 158.02,
+   "e": 158.34
+  },
+  {
+   "key": "c4_11",
+   "w": "dokumentere,",
+   "s": 158.34,
+   "e": 159.04
+  },
+  {
+   "key": "c4_11",
+   "w": "at",
+   "s": 159.04,
+   "e": 159.24
+  },
+  {
+   "key": "c4_11",
+   "w": "kortlæseren",
+   "s": 159.24,
+   "e": 159.76
+  },
+  {
+   "key": "c4_11",
+   "w": "virkede.",
+   "s": 159.76,
+   "e": 160.24
+  },
+  {
+   "key": "c4_12",
+   "w": "Afgiften",
+   "s": 160.6,
+   "e": 161.1
+  },
+  {
+   "key": "c4_12",
+   "w": "på",
+   "s": 161.1,
+   "e": 161.3
+  },
+  {
+   "key": "c4_12",
+   "w": "1.000",
+   "s": 161.3,
+   "e": 161.64
+  },
+  {
+   "key": "c4_12",
+   "w": "kroner",
+   "s": 161.64,
+   "e": 161.96
+  },
+  {
+   "key": "c4_12",
+   "w": "blev",
+   "s": 162.16,
+   "e": 162.24
+  },
+  {
+   "key": "c4_12",
+   "w": "annulleret.",
+   "s": 162.24,
+   "e": 162.77
+  },
+  {
+   "key": "c4_13",
+   "w": "Men",
+   "s": 163.33,
+   "e": 163.47
+  },
+  {
+   "key": "c4_13",
+   "w": "i",
+   "s": 163.47,
+   "e": 163.63
+  },
+  {
+   "key": "c4_13",
+   "w": "en",
+   "s": 163.63,
+   "e": 163.75
+  },
+  {
+   "key": "c4_13",
+   "w": "anden",
+   "s": 163.75,
+   "e": 164.07
+  },
+  {
+   "key": "c4_13",
+   "w": "sag",
+   "s": 164.07,
+   "e": 164.27
+  },
+  {
+   "key": "c4_13",
+   "w": "viste",
+   "s": 164.27,
+   "e": 164.59
+  },
+  {
+   "key": "c4_13",
+   "w": "kortlæseren",
+   "s": 164.59,
+   "e": 165.33
+  },
+  {
+   "key": "c4_13",
+   "w": "\"Starter\".",
+   "s": 165.33,
+   "e": 165.75
+  },
+  {
+   "key": "c4_14",
+   "w": "Loggen",
+   "s": 166.2,
+   "e": 166.44
+  },
+  {
+   "key": "c4_14",
+   "w": "viste,",
+   "s": 166.44,
+   "e": 166.82
+  },
+  {
+   "key": "c4_14",
+   "w": "at",
+   "s": 166.9,
+   "e": 167.12
+  },
+  {
+   "key": "c4_14",
+   "w": "læseren",
+   "s": 167.12,
+   "e": 167.46
+  },
+  {
+   "key": "c4_14",
+   "w": "ved",
+   "s": 167.46,
+   "e": 167.66
+  },
+  {
+   "key": "c4_14",
+   "w": "fordøren",
+   "s": 167.66,
+   "e": 168.14
+  },
+  {
+   "key": "c4_14",
+   "w": "virkede.",
+   "s": 168.14,
+   "e": 168.67
+  },
+  {
+   "key": "c4_15",
+   "w": "Den",
+   "s": 169.06,
+   "e": 169.18
+  },
+  {
+   "key": "c4_15",
+   "w": "afgift",
+   "s": 169.18,
+   "e": 169.66
+  },
+  {
+   "key": "c4_15",
+   "w": "blev",
+   "s": 169.66,
+   "e": 169.86
+  },
+  {
+   "key": "c4_15",
+   "w": "stående.",
+   "s": 169.86,
+   "e": 170.32
+  },
+  {
+   "key": "c4_16",
+   "w": "Så",
+   "s": 170.89,
+   "e": 171.01
+  },
+  {
+   "key": "c4_16",
+   "w": "hvis",
+   "s": 171.01,
+   "e": 171.17
+  },
+  {
+   "key": "c4_16",
+   "w": "en",
+   "s": 171.17,
+   "e": 171.37
+  },
+  {
+   "key": "c4_16",
+   "w": "kortlæser",
+   "s": 171.37,
+   "e": 171.85
+  },
+  {
+   "key": "c4_16",
+   "w": "er",
+   "s": 171.85,
+   "e": 171.97
+  },
+  {
+   "key": "c4_16",
+   "w": "i",
+   "s": 171.97,
+   "e": 172.17
+  },
+  {
+   "key": "c4_16",
+   "w": "stykker:",
+   "s": 172.17,
+   "e": 172.59
+  },
+  {
+   "key": "c4_16",
+   "w": "Prøv",
+   "s": 172.91,
+   "e": 173.09
+  },
+  {
+   "key": "c4_16",
+   "w": "en",
+   "s": 173.09,
+   "e": 173.21
+  },
+  {
+   "key": "c4_16",
+   "w": "anden",
+   "s": 173.21,
+   "e": 173.49
+  },
+  {
+   "key": "c4_16",
+   "w": "læser,",
+   "s": 173.49,
+   "e": 173.85
+  },
+  {
+   "key": "c4_16",
+   "w": "sig",
+   "s": 174.23,
+   "e": 174.33
+  },
+  {
+   "key": "c4_16",
+   "w": "det",
+   "s": 174.33,
+   "e": 174.51
+  },
+  {
+   "key": "c4_16",
+   "w": "til",
+   "s": 174.51,
+   "e": 174.65
+  },
+  {
+   "key": "c4_16",
+   "w": "chaufføren,",
+   "s": 174.65,
+   "e": 175.13
+  },
+  {
+   "key": "c4_16",
+   "w": "og",
+   "s": 175.39,
+   "e": 175.51
+  },
+  {
+   "key": "c4_16",
+   "w": "skriv",
+   "s": 175.51,
+   "e": 175.71
+  },
+  {
+   "key": "c4_16",
+   "w": "tid",
+   "s": 175.71,
+   "e": 175.99
+  },
+  {
+   "key": "c4_16",
+   "w": "og",
+   "s": 175.99,
+   "e": 176.17
+  },
+  {
+   "key": "c4_16",
+   "w": "buslinje",
+   "s": 176.17,
+   "e": 176.69
+  },
+  {
+   "key": "c4_16",
+   "w": "ned.",
+   "s": 176.69,
+   "e": 176.88
+  },
+  {
+   "key": "c5_1",
+   "w": "Det",
+   "s": 179.48,
+   "e": 179.69
+  },
+  {
+   "key": "c5_1",
+   "w": "samme",
+   "s": 179.69,
+   "e": 179.97
+  },
+  {
+   "key": "c5_1",
+   "w": "gælder,",
+   "s": 179.97,
+   "e": 180.27
+  },
+  {
+   "key": "c5_1",
+   "w": "hvis",
+   "s": 180.29,
+   "e": 180.39
+  },
+  {
+   "key": "c5_1",
+   "w": "du",
+   "s": 180.39,
+   "e": 180.53
+  },
+  {
+   "key": "c5_1",
+   "w": "køber",
+   "s": 180.53,
+   "e": 180.81
+  },
+  {
+   "key": "c5_1",
+   "w": "en",
+   "s": 180.81,
+   "e": 181.01
+  },
+  {
+   "key": "c5_1",
+   "w": "billet",
+   "s": 181.01,
+   "e": 181.21
+  },
+  {
+   "key": "c5_1",
+   "w": "på",
+   "s": 181.21,
+   "e": 181.43
+  },
+  {
+   "key": "c5_1",
+   "w": "telefonen.",
+   "s": 181.43,
+   "e": 182.03
+  },
+  {
+   "key": "c5_2",
+   "w": "Billetten",
+   "s": 182.62,
+   "e": 182.88
+  },
+  {
+   "key": "c5_2",
+   "w": "skal",
+   "s": 182.88,
+   "e": 183.08
+  },
+  {
+   "key": "c5_2",
+   "w": "være",
+   "s": 183.08,
+   "e": 183.32
+  },
+  {
+   "key": "c5_2",
+   "w": "modtaget",
+   "s": 183.32,
+   "e": 183.84
+  },
+  {
+   "key": "c5_2",
+   "w": "på",
+   "s": 183.84,
+   "e": 184.02
+  },
+  {
+   "key": "c5_2",
+   "w": "telefonen,",
+   "s": 184.02,
+   "e": 184.8
+  },
+  {
+   "key": "c5_2",
+   "w": "før",
+   "s": 184.82,
+   "e": 184.96
+  },
+  {
+   "key": "c5_2",
+   "w": "du",
+   "s": 184.96,
+   "e": 185.16
+  },
+  {
+   "key": "c5_2",
+   "w": "stiger",
+   "s": 185.16,
+   "e": 185.38
+  },
+  {
+   "key": "c5_2",
+   "w": "på.",
+   "s": 185.38,
+   "e": 185.64
+  },
+  {
+   "key": "c5_3",
+   "w": "Det",
+   "s": 185.95,
+   "e": 186.13
+  },
+  {
+   "key": "c5_3",
+   "w": "er",
+   "s": 186.13,
+   "e": 186.15
+  },
+  {
+   "key": "c5_3",
+   "w": "ikke",
+   "s": 186.15,
+   "e": 186.39
+  },
+  {
+   "key": "c5_3",
+   "w": "nok,",
+   "s": 186.39,
+   "e": 186.61
+  },
+  {
+   "key": "c5_3",
+   "w": "at",
+   "s": 186.67,
+   "e": 186.75
+  },
+  {
+   "key": "c5_3",
+   "w": "du",
+   "s": 186.75,
+   "e": 186.87
+  },
+  {
+   "key": "c5_3",
+   "w": "er",
+   "s": 186.87,
+   "e": 186.95
+  },
+  {
+   "key": "c5_3",
+   "w": "gået",
+   "s": 186.95,
+   "e": 187.09
+  },
+  {
+   "key": "c5_3",
+   "w": "i",
+   "s": 187.09,
+   "e": 187.27
+  },
+  {
+   "key": "c5_3",
+   "w": "gang",
+   "s": 187.27,
+   "e": 187.39
+  },
+  {
+   "key": "c5_3",
+   "w": "med",
+   "s": 187.39,
+   "e": 187.57
+  },
+  {
+   "key": "c5_3",
+   "w": "at",
+   "s": 187.57,
+   "e": 187.69
+  },
+  {
+   "key": "c5_3",
+   "w": "købe",
+   "s": 187.69,
+   "e": 187.89
+  },
+  {
+   "key": "c5_3",
+   "w": "den.",
+   "s": 187.89,
+   "e": 188.11
+  },
+  {
+   "key": "c5_4",
+   "w": "Det",
+   "s": 188.44,
+   "e": 188.6
+  },
+  {
+   "key": "c5_4",
+   "w": "står",
+   "s": 188.6,
+   "e": 188.86
+  },
+  {
+   "key": "c5_4",
+   "w": "i",
+   "s": 188.86,
+   "e": 189.12
+  },
+  {
+   "key": "c5_4",
+   "w": "punkt",
+   "s": 189.12,
+   "e": 189.34
+  },
+  {
+   "key": "c5_4",
+   "w": "2.4.2.",
+   "s": 189.34,
+   "e": 190.43
+  },
+  {
+   "key": "c5_5",
+   "w": "Det",
+   "s": 190.94,
+   "e": 191.08
+  },
+  {
+   "key": "c5_5",
+   "w": "er",
+   "s": 191.08,
+   "e": 191.2
+  },
+  {
+   "key": "c5_5",
+   "w": "tidspunktet,",
+   "s": 191.3,
+   "e": 191.8
+  },
+  {
+   "key": "c5_5",
+   "w": "hvor",
+   "s": 191.84,
+   "e": 192.02
+  },
+  {
+   "key": "c5_5",
+   "w": "billetten",
+   "s": 192.02,
+   "e": 192.42
+  },
+  {
+   "key": "c5_5",
+   "w": "lander",
+   "s": 192.42,
+   "e": 192.72
+  },
+  {
+   "key": "c5_5",
+   "w": "på",
+   "s": 192.72,
+   "e": 192.9
+  },
+  {
+   "key": "c5_5",
+   "w": "telefonen,",
+   "s": 192.9,
+   "e": 193.6
+  },
+  {
+   "key": "c5_5",
+   "w": "der",
+   "s": 193.7,
+   "e": 193.76
+  },
+  {
+   "key": "c5_5",
+   "w": "tæller.",
+   "s": 193.76,
+   "e": 194.05
+  },
+  {
+   "key": "c5_6",
+   "w": "Ikke",
+   "s": 194.4,
+   "e": 194.6
+  },
+  {
+   "key": "c5_6",
+   "w": "tidspunktet,",
+   "s": 194.7,
+   "e": 195.24
+  },
+  {
+   "key": "c5_6",
+   "w": "hvor",
+   "s": 195.24,
+   "e": 195.32
+  },
+  {
+   "key": "c5_6",
+   "w": "du",
+   "s": 195.32,
+   "e": 195.42
+  },
+  {
+   "key": "c5_6",
+   "w": "trykkede",
+   "s": 195.42,
+   "e": 195.74
+  },
+  {
+   "key": "c5_6",
+   "w": "køb.",
+   "s": 195.74,
+   "e": 196.23
+  },
+  {
+   "key": "c5_7",
+   "w": "I",
+   "s": 196.75,
+   "e": 196.93
+  },
+  {
+   "key": "c5_7",
+   "w": "29",
+   "s": 196.93,
+   "e": 197.53
+  },
+  {
+   "key": "c5_7",
+   "w": "af",
+   "s": 197.53,
+   "e": 197.71
+  },
+  {
+   "key": "c5_7",
+   "w": "afgørelserne",
+   "s": 197.71,
+   "e": 198.47
+  },
+  {
+   "key": "c5_7",
+   "w": "kom",
+   "s": 198.47,
+   "e": 198.59
+  },
+  {
+   "key": "c5_7",
+   "w": "mobilbilletten",
+   "s": 198.59,
+   "e": 199.29
+  },
+  {
+   "key": "c5_7",
+   "w": "først",
+   "s": 199.29,
+   "e": 199.73
+  },
+  {
+   "key": "c5_7",
+   "w": "efter",
+   "s": 199.73,
+   "e": 200.09
+  },
+  {
+   "key": "c5_7",
+   "w": "påstigning.",
+   "s": 200.09,
+   "e": 200.63
+  },
+  {
+   "key": "c5_8",
+   "w": "Ingen",
+   "s": 201.09,
+   "e": 201.37
+  },
+  {
+   "key": "c5_8",
+   "w": "af",
+   "s": 201.37,
+   "e": 201.49
+  },
+  {
+   "key": "c5_8",
+   "w": "dem",
+   "s": 201.49,
+   "e": 201.61
+  },
+  {
+   "key": "c5_8",
+   "w": "fik",
+   "s": 201.61,
+   "e": 201.81
+  },
+  {
+   "key": "c5_8",
+   "w": "afgiften",
+   "s": 201.81,
+   "e": 202.33
+  },
+  {
+   "key": "c5_8",
+   "w": "fjernet.",
+   "s": 202.33,
+   "e": 202.8
+  },
+  {
+   "key": "c6_1",
+   "w": "Hvad",
+   "s": 205.48,
+   "e": 205.6
+  },
+  {
+   "key": "c6_1",
+   "w": "hvis",
+   "s": 205.6,
+   "e": 205.74
+  },
+  {
+   "key": "c6_1",
+   "w": "telefonen",
+   "s": 205.74,
+   "e": 206.36
+  },
+  {
+   "key": "c6_1",
+   "w": "dør?",
+   "s": 206.36,
+   "e": 206.58
+  },
+  {
+   "key": "c6_2",
+   "w": "Kan",
+   "s": 207.13,
+   "e": 207.41
+  },
+  {
+   "key": "c6_2",
+   "w": "billetten",
+   "s": 207.41,
+   "e": 207.77
+  },
+  {
+   "key": "c6_2",
+   "w": "ikke",
+   "s": 207.77,
+   "e": 208.09
+  },
+  {
+   "key": "c6_2",
+   "w": "kontrolleres,",
+   "s": 208.09,
+   "e": 208.79
+  },
+  {
+   "key": "c6_2",
+   "w": "fordi",
+   "s": 208.87,
+   "e": 209.09
+  },
+  {
+   "key": "c6_2",
+   "w": "telefonen",
+   "s": 209.09,
+   "e": 209.65
+  },
+  {
+   "key": "c6_2",
+   "w": "er",
+   "s": 209.65,
+   "e": 209.75
+  },
+  {
+   "key": "c6_2",
+   "w": "løbet",
+   "s": 209.75,
+   "e": 209.99
+  },
+  {
+   "key": "c6_2",
+   "w": "tør",
+   "s": 209.99,
+   "e": 210.15
+  },
+  {
+   "key": "c6_2",
+   "w": "for",
+   "s": 210.15,
+   "e": 210.39
+  },
+  {
+   "key": "c6_2",
+   "w": "strøm",
+   "s": 210.39,
+   "e": 210.75
+  },
+  {
+   "key": "c6_2",
+   "w": "eller",
+   "s": 210.75,
+   "e": 210.95
+  },
+  {
+   "key": "c6_2",
+   "w": "er",
+   "s": 210.95,
+   "e": 211.07
+  },
+  {
+   "key": "c6_2",
+   "w": "gået",
+   "s": 211.07,
+   "e": 211.23
+  },
+  {
+   "key": "c6_2",
+   "w": "i",
+   "s": 211.23,
+   "e": 211.43
+  },
+  {
+   "key": "c6_2",
+   "w": "stykker,",
+   "s": 211.43,
+   "e": 211.85
+  },
+  {
+   "key": "c6_2",
+   "w": "får",
+   "s": 211.99,
+   "e": 212.11
+  },
+  {
+   "key": "c6_2",
+   "w": "du",
+   "s": 212.11,
+   "e": 212.33
+  },
+  {
+   "key": "c6_2",
+   "w": "også",
+   "s": 212.33,
+   "e": 212.59
+  },
+  {
+   "key": "c6_2",
+   "w": "en",
+   "s": 212.59,
+   "e": 212.93
+  },
+  {
+   "key": "c6_2",
+   "w": "kontrolafgift.",
+   "s": 212.93,
+   "e": 213.41
+  },
+  {
+   "key": "c6_3",
+   "w": "Punkt",
+   "s": 213.74,
+   "e": 214.025
+  },
+  {
+   "key": "c6_3",
+   "w": "2.7.1.",
+   "s": 214.025,
+   "e": 214.88
+  },
+  {
+   "key": "c6_4",
+   "w": "Og",
+   "s": 215.57,
+   "e": 215.71
+  },
+  {
+   "key": "c6_4",
+   "w": "at",
+   "s": 215.71,
+   "e": 215.95
+  },
+  {
+   "key": "c6_4",
+   "w": "vise",
+   "s": 215.95,
+   "e": 216.15
+  },
+  {
+   "key": "c6_4",
+   "w": "billetten",
+   "s": 216.15,
+   "e": 216.55
+  },
+  {
+   "key": "c6_4",
+   "w": "bagefter",
+   "s": 216.55,
+   "e": 217.13
+  },
+  {
+   "key": "c6_4",
+   "w": "hjælper",
+   "s": 217.13,
+   "e": 217.53
+  },
+  {
+   "key": "c6_4",
+   "w": "ikke.",
+   "s": 217.53,
+   "e": 217.89
+  },
+  {
+   "key": "c6_5",
+   "w": "Punkt",
+   "s": 218.29,
+   "e": 218.567
+  },
+  {
+   "key": "c6_5",
+   "w": "2.6.",
+   "s": 218.567,
+   "e": 219.12
+  },
+  {
+   "key": "c6_6",
+   "w": "Der",
+   "s": 219.79,
+   "e": 219.93
+  },
+  {
+   "key": "c6_6",
+   "w": "er",
+   "s": 219.93,
+   "e": 220.13
+  },
+  {
+   "key": "c6_6",
+   "w": "en",
+   "s": 220.13,
+   "e": 220.35
+  },
+  {
+   "key": "c6_6",
+   "w": "enkelt",
+   "s": 220.35,
+   "e": 220.63
+  },
+  {
+   "key": "c6_6",
+   "w": "undtagelse",
+   "s": 220.63,
+   "e": 221.21
+  },
+  {
+   "key": "c6_6",
+   "w": "i",
+   "s": 221.21,
+   "e": 221.35
+  },
+  {
+   "key": "c6_6",
+   "w": "afgørelserne.",
+   "s": 221.35,
+   "e": 222.02
+  },
+  {
+   "key": "c6_7",
+   "w": "En",
+   "s": 222.37,
+   "e": 222.47
+  },
+  {
+   "key": "c6_7",
+   "w": "passager",
+   "s": 222.47,
+   "e": 222.95
+  },
+  {
+   "key": "c6_7",
+   "w": "hos",
+   "s": 222.95,
+   "e": 223.21
+  },
+  {
+   "key": "c6_7",
+   "w": "FynBus",
+   "s": 223.21,
+   "e": 223.69
+  },
+  {
+   "key": "c6_7",
+   "w": "løb",
+   "s": 223.69,
+   "e": 224.01
+  },
+  {
+   "key": "c6_7",
+   "w": "tør",
+   "s": 224.01,
+   "e": 224.21
+  },
+  {
+   "key": "c6_7",
+   "w": "for",
+   "s": 224.21,
+   "e": 224.45
+  },
+  {
+   "key": "c6_7",
+   "w": "strøm",
+   "s": 224.45,
+   "e": 224.71
+  },
+  {
+   "key": "c6_7",
+   "w": "midt",
+   "s": 224.71,
+   "e": 224.99
+  },
+  {
+   "key": "c6_7",
+   "w": "på",
+   "s": 224.99,
+   "e": 225.13
+  },
+  {
+   "key": "c6_7",
+   "w": "turen.",
+   "s": 225.13,
+   "e": 225.43
+  },
+  {
+   "key": "c6_8",
+   "w": "Bagefter",
+   "s": 225.83,
+   "e": 226.19
+  },
+  {
+   "key": "c6_8",
+   "w": "viste",
+   "s": 226.19,
+   "e": 226.55
+  },
+  {
+   "key": "c6_8",
+   "w": "appen,",
+   "s": 226.55,
+   "e": 226.95
+  },
+  {
+   "key": "c6_8",
+   "w": "at",
+   "s": 227.01,
+   "e": 227.15
+  },
+  {
+   "key": "c6_8",
+   "w": "rejsen",
+   "s": 227.15,
+   "e": 227.43
+  },
+  {
+   "key": "c6_8",
+   "w": "var",
+   "s": 227.43,
+   "e": 227.61
+  },
+  {
+   "key": "c6_8",
+   "w": "betalt",
+   "s": 227.61,
+   "e": 228.03
+  },
+  {
+   "key": "c6_8",
+   "w": "fuldt",
+   "s": 228.03,
+   "e": 228.37
+  },
+  {
+   "key": "c6_8",
+   "w": "ud.",
+   "s": 228.37,
+   "e": 228.49
+  },
+  {
+   "key": "c6_9",
+   "w": "Nævnet",
+   "s": 228.89,
+   "e": 229.19
+  },
+  {
+   "key": "c6_9",
+   "w": "satte",
+   "s": 229.19,
+   "e": 229.49
+  },
+  {
+   "key": "c6_9",
+   "w": "afgiften",
+   "s": 229.49,
+   "e": 229.95
+  },
+  {
+   "key": "c6_9",
+   "w": "ned",
+   "s": 229.95,
+   "e": 230.15
+  },
+  {
+   "key": "c6_9",
+   "w": "fra",
+   "s": 230.15,
+   "e": 230.37
+  },
+  {
+   "key": "c6_9",
+   "w": "1.000",
+   "s": 230.37,
+   "e": 230.83
+  },
+  {
+   "key": "c6_9",
+   "w": "til",
+   "s": 230.89,
+   "e": 231.07
+  },
+  {
+   "key": "c6_9",
+   "w": "125",
+   "s": 231.07,
+   "e": 232.51
+  },
+  {
+   "key": "c6_9",
+   "w": "kroner,",
+   "s": 231.79,
+   "e": 232.51
+  },
+  {
+   "key": "c6_9",
+   "w": "fordi",
+   "s": 232.51,
+   "e": 232.81
+  },
+  {
+   "key": "c6_9",
+   "w": "FynBus",
+   "s": 232.81,
+   "e": 233.33
+  },
+  {
+   "key": "c6_9",
+   "w": "ikke",
+   "s": 233.33,
+   "e": 233.63
+  },
+  {
+   "key": "c6_9",
+   "w": "havde",
+   "s": 233.63,
+   "e": 233.77
+  },
+  {
+   "key": "c6_9",
+   "w": "mistet",
+   "s": 233.77,
+   "e": 234.09
+  },
+  {
+   "key": "c6_9",
+   "w": "nogen",
+   "s": 234.09,
+   "e": 234.37
+  },
+  {
+   "key": "c6_9",
+   "w": "indtægt.",
+   "s": 234.37,
+   "e": 234.68
+  },
+  {
+   "key": "c6_10",
+   "w": "Men",
+   "s": 235.19,
+   "e": 235.37
+  },
+  {
+   "key": "c6_10",
+   "w": "regn",
+   "s": 235.37,
+   "e": 235.61
+  },
+  {
+   "key": "c6_10",
+   "w": "ikke",
+   "s": 235.61,
+   "e": 235.73
+  },
+  {
+   "key": "c6_10",
+   "w": "med",
+   "s": 235.73,
+   "e": 235.89
+  },
+  {
+   "key": "c6_10",
+   "w": "det.",
+   "s": 235.89,
+   "e": 236.04
+  },
+  {
+   "key": "c6_11",
+   "w": "I",
+   "s": 236.34,
+   "e": 236.51
+  },
+  {
+   "key": "c6_11",
+   "w": "15",
+   "s": 236.51,
+   "e": 236.97
+  },
+  {
+   "key": "c6_11",
+   "w": "afgørelser",
+   "s": 236.97,
+   "e": 237.57
+  },
+  {
+   "key": "c6_11",
+   "w": "om",
+   "s": 237.57,
+   "e": 237.71
+  },
+  {
+   "key": "c6_11",
+   "w": "billetter,",
+   "s": 237.71,
+   "e": 238.09
+  },
+  {
+   "key": "c6_11",
+   "w": "der",
+   "s": 238.13,
+   "e": 238.25
+  },
+  {
+   "key": "c6_11",
+   "w": "ikke",
+   "s": 238.25,
+   "e": 238.47
+  },
+  {
+   "key": "c6_11",
+   "w": "kunne",
+   "s": 238.47,
+   "e": 238.65
+  },
+  {
+   "key": "c6_11",
+   "w": "vises,",
+   "s": 238.65,
+   "e": 239.21
+  },
+  {
+   "key": "c6_11",
+   "w": "satte",
+   "s": 239.47,
+   "e": 239.67
+  },
+  {
+   "key": "c6_11",
+   "w": "nævnet",
+   "s": 239.67,
+   "e": 239.87
+  },
+  {
+   "key": "c6_11",
+   "w": "afgiften",
+   "s": 239.87,
+   "e": 240.39
+  },
+  {
+   "key": "c6_11",
+   "w": "ned",
+   "s": 240.39,
+   "e": 240.61
+  },
+  {
+   "key": "c6_11",
+   "w": "i",
+   "s": 240.61,
+   "e": 240.93
+  },
+  {
+   "key": "c6_11",
+   "w": "2.",
+   "s": 240.93,
+   "e": 241.07
+  },
+  {
+   "key": "c6_12",
+   "w": "Ingen",
+   "s": 241.42,
+   "e": 241.72
+  },
+  {
+   "key": "c6_12",
+   "w": "blev",
+   "s": 241.72,
+   "e": 241.84
+  },
+  {
+   "key": "c6_12",
+   "w": "annulleret.",
+   "s": 241.84,
+   "e": 242.39
+  },
+  {
+   "key": "c7_1",
+   "w": "Zonerne",
+   "s": 245.12,
+   "e": 245.68
+  },
+  {
+   "key": "c7_1",
+   "w": "er",
+   "s": 245.68,
+   "e": 245.8
+  },
+  {
+   "key": "c7_1",
+   "w": "den",
+   "s": 245.8,
+   "e": 246.0
+  },
+  {
+   "key": "c7_1",
+   "w": "næste",
+   "s": 246.0,
+   "e": 246.34
+  },
+  {
+   "key": "c7_1",
+   "w": "fælde.",
+   "s": 246.34,
+   "e": 246.64
+  },
+  {
+   "key": "c7_2",
+   "w": "Din",
+   "s": 247.2,
+   "e": 247.3
+  },
+  {
+   "key": "c7_2",
+   "w": "billet",
+   "s": 247.3,
+   "e": 247.84
+  },
+  {
+   "key": "c7_2",
+   "w": "eller",
+   "s": 247.84,
+   "e": 248.08
+  },
+  {
+   "key": "c7_2",
+   "w": "dit",
+   "s": 248.08,
+   "e": 248.3
+  },
+  {
+   "key": "c7_2",
+   "w": "pendlerkort",
+   "s": 248.3,
+   "e": 248.88
+  },
+  {
+   "key": "c7_2",
+   "w": "skal",
+   "s": 248.88,
+   "e": 249.16
+  },
+  {
+   "key": "c7_2",
+   "w": "gælde",
+   "s": 249.16,
+   "e": 249.46
+  },
+  {
+   "key": "c7_2",
+   "w": "i",
+   "s": 249.46,
+   "e": 249.82
+  },
+  {
+   "key": "c7_2",
+   "w": "alle",
+   "s": 249.82,
+   "e": 249.98
+  },
+  {
+   "key": "c7_2",
+   "w": "de",
+   "s": 249.98,
+   "e": 250.18
+  },
+  {
+   "key": "c7_2",
+   "w": "zoner,",
+   "s": 250.18,
+   "e": 250.86
+  },
+  {
+   "key": "c7_2",
+   "w": "turen",
+   "s": 251.04,
+   "e": 251.04
+  },
+  {
+   "key": "c7_2",
+   "w": "går",
+   "s": 251.04,
+   "e": 251.04
+  },
+  {
+   "key": "c7_2",
+   "w": "igennem.",
+   "s": 251.04,
+   "e": 251.46
+  },
+  {
+   "key": "c7_3",
+   "w": "Også",
+   "s": 251.82,
+   "e": 252.1
+  },
+  {
+   "key": "c7_3",
+   "w": "den",
+   "s": 252.1,
+   "e": 252.24
+  },
+  {
+   "key": "c7_3",
+   "w": "fjerneste.",
+   "s": 252.24,
+   "e": 252.77
+  },
+  {
+   "key": "c7_4",
+   "w": "Punkt",
+   "s": 253.13,
+   "e": 253.35
+  },
+  {
+   "key": "c7_4",
+   "w": "2.4.1.",
+   "s": 253.35,
+   "e": 254.46
+  },
+  {
+   "key": "c7_5",
+   "w": "Skal",
+   "s": 255.07,
+   "e": 255.21
+  },
+  {
+   "key": "c7_5",
+   "w": "du",
+   "s": 255.21,
+   "e": 255.33
+  },
+  {
+   "key": "c7_5",
+   "w": "længere,",
+   "s": 255.33,
+   "e": 255.75
+  },
+  {
+   "key": "c7_5",
+   "w": "end",
+   "s": 255.87,
+   "e": 255.87
+  },
+  {
+   "key": "c7_5",
+   "w": "billetten",
+   "s": 255.87,
+   "e": 256.21
+  },
+  {
+   "key": "c7_5",
+   "w": "rækker,",
+   "s": 256.21,
+   "e": 256.71
+  },
+  {
+   "key": "c7_5",
+   "w": "skal",
+   "s": 256.81,
+   "e": 256.93
+  },
+  {
+   "key": "c7_5",
+   "w": "du",
+   "s": 256.93,
+   "e": 257.07
+  },
+  {
+   "key": "c7_5",
+   "w": "købe",
+   "s": 257.07,
+   "e": 257.35
+  },
+  {
+   "key": "c7_5",
+   "w": "tilkøbet,",
+   "s": 257.35,
+   "e": 257.93
+  },
+  {
+   "key": "c7_5",
+   "w": "mens",
+   "s": 258.07,
+   "e": 258.21
+  },
+  {
+   "key": "c7_5",
+   "w": "billetten",
+   "s": 258.21,
+   "e": 258.65
+  },
+  {
+   "key": "c7_5",
+   "w": "stadig",
+   "s": 258.65,
+   "e": 259.05
+  },
+  {
+   "key": "c7_5",
+   "w": "gælder.",
+   "s": 259.05,
+   "e": 259.35
+  },
+  {
+   "key": "c7_6",
+   "w": "I",
+   "s": 259.9,
+   "e": 260.04
+  },
+  {
+   "key": "c7_6",
+   "w": "14",
+   "s": 260.04,
+   "e": 260.4
+  },
+  {
+   "key": "c7_6",
+   "w": "afgørelser",
+   "s": 260.4,
+   "e": 261.06
+  },
+  {
+   "key": "c7_6",
+   "w": "handlede",
+   "s": 261.06,
+   "e": 261.38
+  },
+  {
+   "key": "c7_6",
+   "w": "det",
+   "s": 261.38,
+   "e": 261.52
+  },
+  {
+   "key": "c7_6",
+   "w": "om",
+   "s": 261.52,
+   "e": 261.66
+  },
+  {
+   "key": "c7_6",
+   "w": "zoner.",
+   "s": 261.66,
+   "e": 262.08
+  },
+  {
+   "key": "c7_7",
+   "w": "Afgiften",
+   "s": 262.41,
+   "e": 262.93
+  },
+  {
+   "key": "c7_7",
+   "w": "blev",
+   "s": 262.93,
+   "e": 263.13
+  },
+  {
+   "key": "c7_7",
+   "w": "stående",
+   "s": 263.13,
+   "e": 263.53
+  },
+  {
+   "key": "c7_7",
+   "w": "i",
+   "s": 263.53,
+   "e": 263.95
+  },
+  {
+   "key": "c7_7",
+   "w": "alle",
+   "s": 263.95,
+   "e": 264.15
+  },
+  {
+   "key": "c7_7",
+   "w": "14.",
+   "s": 264.15,
+   "e": 264.57
+  },
+  {
+   "key": "c8_1",
+   "w": "Pendlerkortet",
+   "s": 267.36,
+   "e": 267.92
+  },
+  {
+   "key": "c8_1",
+   "w": "har",
+   "s": 267.92,
+   "e": 268.1
+  },
+  {
+   "key": "c8_1",
+   "w": "sin",
+   "s": 268.1,
+   "e": 268.32
+  },
+  {
+   "key": "c8_1",
+   "w": "egen",
+   "s": 268.32,
+   "e": 268.7
+  },
+  {
+   "key": "c8_1",
+   "w": "regel.",
+   "s": 268.7,
+   "e": 268.93
+  },
+  {
+   "key": "c8_2",
+   "w": "Har",
+   "s": 269.43,
+   "e": 269.61
+  },
+  {
+   "key": "c8_2",
+   "w": "du",
+   "s": 269.61,
+   "e": 269.71
+  },
+  {
+   "key": "c8_2",
+   "w": "et",
+   "s": 269.71,
+   "e": 269.89
+  },
+  {
+   "key": "c8_2",
+   "w": "gyldigt",
+   "s": 269.89,
+   "e": 270.25
+  },
+  {
+   "key": "c8_2",
+   "w": "personligt",
+   "s": 270.25,
+   "e": 270.77
+  },
+  {
+   "key": "c8_2",
+   "w": "pendlerkort,",
+   "s": 270.77,
+   "e": 271.41
+  },
+  {
+   "key": "c8_2",
+   "w": "du",
+   "s": 271.59,
+   "e": 271.63
+  },
+  {
+   "key": "c8_2",
+   "w": "bare",
+   "s": 271.63,
+   "e": 271.83
+  },
+  {
+   "key": "c8_2",
+   "w": "ikke",
+   "s": 271.83,
+   "e": 271.95
+  },
+  {
+   "key": "c8_2",
+   "w": "kunne",
+   "s": 271.95,
+   "e": 272.11
+  },
+  {
+   "key": "c8_2",
+   "w": "vise,",
+   "s": 272.11,
+   "e": 272.65
+  },
+  {
+   "key": "c8_2",
+   "w": "kan",
+   "s": 272.79,
+   "e": 272.93
+  },
+  {
+   "key": "c8_2",
+   "w": "afgiften",
+   "s": 272.93,
+   "e": 273.41
+  },
+  {
+   "key": "c8_2",
+   "w": "sættes",
+   "s": 273.41,
+   "e": 273.71
+  },
+  {
+   "key": "c8_2",
+   "w": "ned",
+   "s": 273.71,
+   "e": 273.91
+  },
+  {
+   "key": "c8_2",
+   "w": "til",
+   "s": 273.91,
+   "e": 274.11
+  },
+  {
+   "key": "c8_2",
+   "w": "125",
+   "s": 274.11,
+   "e": 275.61
+  },
+  {
+   "key": "c8_2",
+   "w": "kroner,",
+   "s": 274.79,
+   "e": 275.61
+  },
+  {
+   "key": "c8_2",
+   "w": "hvis",
+   "s": 275.61,
+   "e": 275.69
+  },
+  {
+   "key": "c8_2",
+   "w": "du",
+   "s": 275.69,
+   "e": 275.81
+  },
+  {
+   "key": "c8_2",
+   "w": "sender",
+   "s": 275.81,
+   "e": 276.05
+  },
+  {
+   "key": "c8_2",
+   "w": "en",
+   "s": 276.05,
+   "e": 276.21
+  },
+  {
+   "key": "c8_2",
+   "w": "kopi",
+   "s": 276.21,
+   "e": 276.57
+  },
+  {
+   "key": "c8_2",
+   "w": "til",
+   "s": 276.57,
+   "e": 276.73
+  },
+  {
+   "key": "c8_2",
+   "w": "selskabet",
+   "s": 276.73,
+   "e": 277.37
+  },
+  {
+   "key": "c8_2",
+   "w": "inden",
+   "s": 277.37,
+   "e": 277.71
+  },
+  {
+   "key": "c8_2",
+   "w": "14",
+   "s": 277.71,
+   "e": 278.09
+  },
+  {
+   "key": "c8_2",
+   "w": "dage.",
+   "s": 278.09,
+   "e": 278.43
+  },
+  {
+   "key": "c8_3",
+   "w": "Punkt",
+   "s": 278.78,
+   "e": 279.103
+  },
+  {
+   "key": "c8_3",
+   "w": "2.7.5.",
+   "s": 279.103,
+   "e": 280.07
+  },
+  {
+   "key": "c8_4",
+   "w": "Hold",
+   "s": 280.63,
+   "e": 280.77
+  },
+  {
+   "key": "c8_4",
+   "w": "øje",
+   "s": 280.77,
+   "e": 281.15
+  },
+  {
+   "key": "c8_4",
+   "w": "med",
+   "s": 281.15,
+   "e": 281.27
+  },
+  {
+   "key": "c8_4",
+   "w": "de",
+   "s": 281.27,
+   "e": 281.41
+  },
+  {
+   "key": "c8_4",
+   "w": "14",
+   "s": 281.41,
+   "e": 281.79
+  },
+  {
+   "key": "c8_4",
+   "w": "dage.",
+   "s": 281.79,
+   "e": 282.07
+  },
+  {
+   "key": "c8_5",
+   "w": "De",
+   "s": 282.42,
+   "e": 282.62
+  },
+  {
+   "key": "c8_5",
+   "w": "tæller",
+   "s": 282.62,
+   "e": 282.86
+  },
+  {
+   "key": "c8_5",
+   "w": "fra",
+   "s": 282.86,
+   "e": 283.08
+  },
+  {
+   "key": "c8_5",
+   "w": "den",
+   "s": 283.08,
+   "e": 283.34
+  },
+  {
+   "key": "c8_5",
+   "w": "dag,",
+   "s": 283.34,
+   "e": 283.52
+  },
+  {
+   "key": "c8_5",
+   "w": "afgiften",
+   "s": 283.78,
+   "e": 284.1
+  },
+  {
+   "key": "c8_5",
+   "w": "er",
+   "s": 284.1,
+   "e": 284.22
+  },
+  {
+   "key": "c8_5",
+   "w": "udstedt.",
+   "s": 284.22,
+   "e": 284.65
+  },
+  {
+   "key": "c8_6",
+   "w": "Hos",
+   "s": 285.18,
+   "e": 285.36
+  },
+  {
+   "key": "c8_6",
+   "w": "DSB",
+   "s": 285.36,
+   "e": 286.0
+  },
+  {
+   "key": "c8_6",
+   "w": "findes",
+   "s": 286.0,
+   "e": 286.32
+  },
+  {
+   "key": "c8_6",
+   "w": "der",
+   "s": 286.32,
+   "e": 286.46
+  },
+  {
+   "key": "c8_6",
+   "w": "også",
+   "s": 286.46,
+   "e": 286.7
+  },
+  {
+   "key": "c8_6",
+   "w": "en",
+   "s": 286.7,
+   "e": 287.04
+  },
+  {
+   "key": "c8_6",
+   "w": "Glemt",
+   "s": 287.04,
+   "e": 287.34
+  },
+  {
+   "key": "c8_6",
+   "w": "Kort-ordning.",
+   "s": 287.34,
+   "e": 288.07
+  },
+  {
+   "key": "c8_7",
+   "w": "Er",
+   "s": 288.4,
+   "e": 288.48
+  },
+  {
+   "key": "c8_7",
+   "w": "du",
+   "s": 288.48,
+   "e": 288.64
+  },
+  {
+   "key": "c8_7",
+   "w": "tilmeldt,",
+   "s": 288.64,
+   "e": 289.2
+  },
+  {
+   "key": "c8_7",
+   "w": "kan",
+   "s": 289.22,
+   "e": 289.34
+  },
+  {
+   "key": "c8_7",
+   "w": "du",
+   "s": 289.34,
+   "e": 289.42
+  },
+  {
+   "key": "c8_7",
+   "w": "rejse",
+   "s": 289.42,
+   "e": 289.72
+  },
+  {
+   "key": "c8_7",
+   "w": "op",
+   "s": 289.72,
+   "e": 289.92
+  },
+  {
+   "key": "c8_7",
+   "w": "til",
+   "s": 289.92,
+   "e": 290.12
+  },
+  {
+   "key": "c8_7",
+   "w": "6",
+   "s": 290.12,
+   "e": 290.46
+  },
+  {
+   "key": "c8_7",
+   "w": "gange",
+   "s": 290.46,
+   "e": 290.74
+  },
+  {
+   "key": "c8_7",
+   "w": "uden",
+   "s": 290.74,
+   "e": 291.08
+  },
+  {
+   "key": "c8_7",
+   "w": "kontrolafgift,",
+   "s": 291.08,
+   "e": 291.88
+  },
+  {
+   "key": "c8_7",
+   "w": "selv",
+   "s": 292.04,
+   "e": 292.28
+  },
+  {
+   "key": "c8_7",
+   "w": "om",
+   "s": 292.04,
+   "e": 292.28
+  },
+  {
+   "key": "c8_7",
+   "w": "du",
+   "s": 292.28,
+   "e": 292.4
+  },
+  {
+   "key": "c8_7",
+   "w": "har",
+   "s": 292.4,
+   "e": 292.56
+  },
+  {
+   "key": "c8_7",
+   "w": "glemt",
+   "s": 292.56,
+   "e": 292.82
+  },
+  {
+   "key": "c8_7",
+   "w": "kortet.",
+   "s": 292.82,
+   "e": 293.14
+  },
+  {
+   "key": "c8_8",
+   "w": "Men",
+   "s": 293.67,
+   "e": 293.87
+  },
+  {
+   "key": "c8_8",
+   "w": "kortet",
+   "s": 293.87,
+   "e": 294.27
+  },
+  {
+   "key": "c8_8",
+   "w": "skal",
+   "s": 294.27,
+   "e": 294.49
+  },
+  {
+   "key": "c8_8",
+   "w": "have",
+   "s": 294.49,
+   "e": 294.69
+  },
+  {
+   "key": "c8_8",
+   "w": "været",
+   "s": 294.69,
+   "e": 294.85
+  },
+  {
+   "key": "c8_8",
+   "w": "gyldigt",
+   "s": 294.85,
+   "e": 295.27
+  },
+  {
+   "key": "c8_8",
+   "w": "den",
+   "s": 295.27,
+   "e": 295.47
+  },
+  {
+   "key": "c8_8",
+   "w": "dag.",
+   "s": 295.47,
+   "e": 295.68
+  },
+  {
+   "key": "c8_9",
+   "w": "Er",
+   "s": 295.98,
+   "e": 296.16
+  },
+  {
+   "key": "c8_9",
+   "w": "perioden",
+   "s": 296.16,
+   "e": 296.66
+  },
+  {
+   "key": "c8_9",
+   "w": "udløbet,",
+   "s": 296.66,
+   "e": 297.22
+  },
+  {
+   "key": "c8_9",
+   "w": "eller",
+   "s": 297.22,
+   "e": 297.56
+  },
+  {
+   "key": "c8_9",
+   "w": "er",
+   "s": 297.56,
+   "e": 297.7
+  },
+  {
+   "key": "c8_9",
+   "w": "den",
+   "s": 297.7,
+   "e": 297.78
+  },
+  {
+   "key": "c8_9",
+   "w": "nye",
+   "s": 297.78,
+   "e": 297.98
+  },
+  {
+   "key": "c8_9",
+   "w": "periode",
+   "s": 297.98,
+   "e": 298.38
+  },
+  {
+   "key": "c8_9",
+   "w": "ikke",
+   "s": 298.38,
+   "e": 298.68
+  },
+  {
+   "key": "c8_9",
+   "w": "aktiveret",
+   "s": 298.68,
+   "e": 299.16
+  },
+  {
+   "key": "c8_9",
+   "w": "endnu,",
+   "s": 299.16,
+   "e": 299.6
+  },
+  {
+   "key": "c8_9",
+   "w": "hjælper",
+   "s": 299.74,
+   "e": 300.02
+  },
+  {
+   "key": "c8_9",
+   "w": "reglen",
+   "s": 300.02,
+   "e": 300.34
+  },
+  {
+   "key": "c8_9",
+   "w": "dig",
+   "s": 300.34,
+   "e": 300.62
+  },
+  {
+   "key": "c8_9",
+   "w": "ikke.",
+   "s": 300.62,
+   "e": 300.83
+  },
+  {
+   "key": "c8_10",
+   "w": "I",
+   "s": 301.14,
+   "e": 301.3
+  },
+  {
+   "key": "c8_10",
+   "w": "22",
+   "s": 301.3,
+   "e": 301.9
+  },
+  {
+   "key": "c8_10",
+   "w": "afgørelser",
+   "s": 301.9,
+   "e": 302.56
+  },
+  {
+   "key": "c8_10",
+   "w": "om",
+   "s": 302.56,
+   "e": 302.72
+  },
+  {
+   "key": "c8_10",
+   "w": "udløbne",
+   "s": 302.72,
+   "e": 303.42
+  },
+  {
+   "key": "c8_10",
+   "w": "eller",
+   "s": 303.42,
+   "e": 303.58
+  },
+  {
+   "key": "c8_10",
+   "w": "ikke-aktiverede",
+   "s": 303.58,
+   "e": 303.9
+  },
+  {
+   "key": "c8_10",
+   "w": "kort",
+   "s": 304.48,
+   "e": 304.86
+  },
+  {
+   "key": "c8_10",
+   "w": "blev",
+   "s": 305.1,
+   "e": 305.18
+  },
+  {
+   "key": "c8_10",
+   "w": "afgiften",
+   "s": 305.18,
+   "e": 305.72
+  },
+  {
+   "key": "c8_10",
+   "w": "stående",
+   "s": 305.72,
+   "e": 306.14
+  },
+  {
+   "key": "c8_10",
+   "w": "i",
+   "s": 306.14,
+   "e": 306.56
+  },
+  {
+   "key": "c8_10",
+   "w": "alle",
+   "s": 306.56,
+   "e": 306.74
+  },
+  {
+   "key": "c8_10",
+   "w": "22.",
+   "s": 306.74,
+   "e": 307.38
+  },
+  {
+   "key": "c9_1",
+   "w": "Prisen",
+   "s": 310.03,
+   "e": 310.43
+  },
+  {
+   "key": "c9_1",
+   "w": "afhænger",
+   "s": 310.43,
+   "e": 310.95
+  },
+  {
+   "key": "c9_1",
+   "w": "af",
+   "s": 310.95,
+   "e": 311.11
+  },
+  {
+   "key": "c9_1",
+   "w": "selskabet.",
+   "s": 311.11,
+   "e": 311.63
+  },
+  {
+   "key": "c9_2",
+   "w": "For",
+   "s": 311.94,
+   "e": 312.06
+  },
+  {
+   "key": "c9_2",
+   "w": "voksne:",
+   "s": 312.06,
+   "e": 312.55
+  },
+  {
+   "key": "c9_3",
+   "w": "1.000",
+   "s": 313.05,
+   "e": 313.44
+  },
+  {
+   "key": "c9_3",
+   "w": "kroner",
+   "s": 313.44,
+   "e": 313.78
+  },
+  {
+   "key": "c9_3",
+   "w": "hos",
+   "s": 313.88,
+   "e": 314.02
+  },
+  {
+   "key": "c9_3",
+   "w": "Movia",
+   "s": 314.02,
+   "e": 314.48
+  },
+  {
+   "key": "c9_3",
+   "w": "og",
+   "s": 314.48,
+   "e": 314.68
+  },
+  {
+   "key": "c9_3",
+   "w": "de",
+   "s": 314.68,
+   "e": 314.88
+  },
+  {
+   "key": "c9_3",
+   "w": "andre",
+   "s": 314.88,
+   "e": 315.06
+  },
+  {
+   "key": "c9_3",
+   "w": "busselskaber.",
+   "s": 315.06,
+   "e": 315.84
+  },
+  {
+   "key": "c9_4",
+   "w": "750",
+   "s": 316.56,
+   "e": 317.58
+  },
+  {
+   "key": "c9_4",
+   "w": "kroner",
+   "s": 316.9,
+   "e": 317.58
+  },
+  {
+   "key": "c9_4",
+   "w": "hos",
+   "s": 317.7,
+   "e": 317.82
+  },
+  {
+   "key": "c9_4",
+   "w": "DSB,",
+   "s": 317.82,
+   "e": 318.54
+  },
+  {
+   "key": "c9_4",
+   "w": "Metroen",
+   "s": 318.78,
+   "e": 319.32
+  },
+  {
+   "key": "c9_4",
+   "w": "og",
+   "s": 319.32,
+   "e": 319.46
+  },
+  {
+   "key": "c9_4",
+   "w": "Letbanen.",
+   "s": 319.46,
+   "e": 320.12
+  },
+  {
+   "key": "c9_5",
+   "w": "Børn",
+   "s": 320.67,
+   "e": 320.97
+  },
+  {
+   "key": "c9_5",
+   "w": "betaler",
+   "s": 320.97,
+   "e": 321.37
+  },
+  {
+   "key": "c9_5",
+   "w": "det",
+   "s": 321.37,
+   "e": 321.59
+  },
+  {
+   "key": "c9_5",
+   "w": "halve.",
+   "s": 321.59,
+   "e": 321.89
+  },
+  {
+   "key": "c10_1",
+   "w": "Kan",
+   "s": 324.5,
+   "e": 324.66
+  },
+  {
+   "key": "c10_1",
+   "w": "du",
+   "s": 324.66,
+   "e": 324.8
+  },
+  {
+   "key": "c10_1",
+   "w": "klage?",
+   "s": 324.8,
+   "e": 325.19
+  },
+  {
+   "key": "c10_2",
+   "w": "Ja.",
+   "s": 325.53,
+   "e": 325.79
+  },
+  {
+   "key": "c10_3",
+   "w": "Først",
+   "s": 326.11,
+   "e": 326.35
+  },
+  {
+   "key": "c10_3",
+   "w": "til",
+   "s": 326.35,
+   "e": 326.49
+  },
+  {
+   "key": "c10_3",
+   "w": "selskabet,",
+   "s": 326.49,
+   "e": 327.13
+  },
+  {
+   "key": "c10_3",
+   "w": "og",
+   "s": 327.13,
+   "e": 327.45
+  },
+  {
+   "key": "c10_3",
+   "w": "bagefter",
+   "s": 327.45,
+   "e": 327.87
+  },
+  {
+   "key": "c10_3",
+   "w": "til",
+   "s": 327.87,
+   "e": 328.07
+  },
+  {
+   "key": "c10_3",
+   "w": "Ankenævnet.",
+   "s": 328.07,
+   "e": 328.63
+  },
+  {
+   "key": "c10_4",
+   "w": "Start",
+   "s": 329.16,
+   "e": 329.49
+  },
+  {
+   "key": "c10_4",
+   "w": "hos",
+   "s": 329.49,
+   "e": 329.71
+  },
+  {
+   "key": "c10_4",
+   "w": "det",
+   "s": 329.71,
+   "e": 329.87
+  },
+  {
+   "key": "c10_4",
+   "w": "selskab,",
+   "s": 329.87,
+   "e": 330.35
+  },
+  {
+   "key": "c10_4",
+   "w": "der",
+   "s": 330.37,
+   "e": 330.41
+  },
+  {
+   "key": "c10_4",
+   "w": "har",
+   "s": 330.41,
+   "e": 330.61
+  },
+  {
+   "key": "c10_4",
+   "w": "udstedt",
+   "s": 330.61,
+   "e": 331.01
+  },
+  {
+   "key": "c10_4",
+   "w": "afgiften.",
+   "s": 331.01,
+   "e": 331.57
+  },
+  {
+   "key": "c10_5",
+   "w": "Brug",
+   "s": 331.99,
+   "e": 332.13
+  },
+  {
+   "key": "c10_5",
+   "w": "deres",
+   "s": 332.13,
+   "e": 332.49
+  },
+  {
+   "key": "c10_5",
+   "w": "klageformular,",
+   "s": 332.49,
+   "e": 333.23
+  },
+  {
+   "key": "c10_5",
+   "w": "og",
+   "s": 333.23,
+   "e": 333.51
+  },
+  {
+   "key": "c10_5",
+   "w": "gør",
+   "s": 333.51,
+   "e": 333.67
+  },
+  {
+   "key": "c10_5",
+   "w": "det",
+   "s": 333.67,
+   "e": 333.87
+  },
+  {
+   "key": "c10_5",
+   "w": "hurtigt.",
+   "s": 333.87,
+   "e": 334.24
+  },
+  {
+   "key": "c10_6",
+   "w": "Punkt",
+   "s": 334.67,
+   "e": 334.97
+  },
+  {
+   "key": "c10_6",
+   "w": "16.",
+   "s": 334.97,
+   "e": 335.27
+  },
+  {
+   "key": "c10_7",
+   "w": "Skriv",
+   "s": 335.92,
+   "e": 336.48
+  },
+  {
+   "key": "c10_7",
+   "w": "præcist:",
+   "s": 336.48,
+   "e": 337.04
+  },
+  {
+   "key": "c10_7",
+   "w": "dato,",
+   "s": 337.4,
+   "e": 337.62
+  },
+  {
+   "key": "c10_7",
+   "w": "klokkeslæt,",
+   "s": 337.9,
+   "e": 338.46
+  },
+  {
+   "key": "c10_7",
+   "w": "linje,",
+   "s": 338.8,
+   "e": 339.22
+  },
+  {
+   "key": "c10_7",
+   "w": "stoppested,",
+   "s": 339.52,
+   "e": 339.98
+  },
+  {
+   "key": "c10_7",
+   "w": "og",
+   "s": 339.98,
+   "e": 340.3
+  },
+  {
+   "key": "c10_7",
+   "w": "hvad",
+   "s": 340.3,
+   "e": 340.46
+  },
+  {
+   "key": "c10_7",
+   "w": "der",
+   "s": 340.46,
+   "e": 340.66
+  },
+  {
+   "key": "c10_7",
+   "w": "skete.",
+   "s": 340.66,
+   "e": 340.98
+  },
+  {
+   "key": "c10_8",
+   "w": "Vedlæg",
+   "s": 341.39,
+   "e": 341.73
+  },
+  {
+   "key": "c10_8",
+   "w": "det,",
+   "s": 341.73,
+   "e": 341.85
+  },
+  {
+   "key": "c10_8",
+   "w": "du",
+   "s": 341.85,
+   "e": 342.09
+  },
+  {
+   "key": "c10_8",
+   "w": "har:",
+   "s": 342.09,
+   "e": 342.47
+  },
+  {
+   "key": "c10_8",
+   "w": "skærmbilleder,",
+   "s": 342.97,
+   "e": 343.53
+  },
+  {
+   "key": "c10_8",
+   "w": "kvitteringer",
+   "s": 343.57,
+   "e": 344.11
+  },
+  {
+   "key": "c10_8",
+   "w": "og",
+   "s": 344.11,
+   "e": 344.41
+  },
+  {
+   "key": "c10_8",
+   "w": "rejsehistorikken",
+   "s": 344.41,
+   "e": 345.33
+  },
+  {
+   "key": "c10_8",
+   "w": "fra",
+   "s": 345.33,
+   "e": 345.51
+  },
+  {
+   "key": "c10_8",
+   "w": "appen.",
+   "s": 345.51,
+   "e": 345.86
+  },
+  {
+   "key": "c10_9",
+   "w": "Har",
+   "s": 346.38,
+   "e": 346.48
+  },
+  {
+   "key": "c10_9",
+   "w": "du",
+   "s": 346.48,
+   "e": 346.6
+  },
+  {
+   "key": "c10_9",
+   "w": "en",
+   "s": 346.6,
+   "e": 346.8
+  },
+  {
+   "key": "c10_9",
+   "w": "god",
+   "s": 346.8,
+   "e": 346.98
+  },
+  {
+   "key": "c10_9",
+   "w": "grund,",
+   "s": 346.98,
+   "e": 347.28
+  },
+  {
+   "key": "c10_9",
+   "w": "fx",
+   "s": 347.5,
+   "e": 348.12
+  },
+  {
+   "key": "c10_9",
+   "w": "at",
+   "s": 348.12,
+   "e": 348.3
+  },
+  {
+   "key": "c10_9",
+   "w": "kortlæseren",
+   "s": 348.3,
+   "e": 348.9
+  },
+  {
+   "key": "c10_9",
+   "w": "beviseligt",
+   "s": 348.9,
+   "e": 349.6
+  },
+  {
+   "key": "c10_9",
+   "w": "var",
+   "s": 349.6,
+   "e": 349.7
+  },
+  {
+   "key": "c10_9",
+   "w": "i",
+   "s": 349.7,
+   "e": 349.88
+  },
+  {
+   "key": "c10_9",
+   "w": "stykker,",
+   "s": 349.88,
+   "e": 350.36
+  },
+  {
+   "key": "c10_9",
+   "w": "så",
+   "s": 350.54,
+   "e": 350.7
+  },
+  {
+   "key": "c10_9",
+   "w": "skriv",
+   "s": 350.7,
+   "e": 350.84
+  },
+  {
+   "key": "c10_9",
+   "w": "det",
+   "s": 350.84,
+   "e": 351.0
+  },
+  {
+   "key": "c10_9",
+   "w": "præcist",
+   "s": 351.0,
+   "e": 351.68
+  },
+  {
+   "key": "c10_9",
+   "w": "og",
+   "s": 351.68,
+   "e": 351.86
+  },
+  {
+   "key": "c10_9",
+   "w": "send",
+   "s": 351.86,
+   "e": 351.98
+  },
+  {
+   "key": "c10_9",
+   "w": "dokumentation",
+   "s": 351.98,
+   "e": 352.72
+  },
+  {
+   "key": "c10_9",
+   "w": "med.",
+   "s": 352.72,
+   "e": 352.98
+  },
+  {
+   "key": "c10_10",
+   "w": "Hos",
+   "s": 353.5,
+   "e": 353.66
+  },
+  {
+   "key": "c10_10",
+   "w": "selskaberne",
+   "s": 353.66,
+   "e": 354.38
+  },
+  {
+   "key": "c10_10",
+   "w": "ser",
+   "s": 354.38,
+   "e": 354.48
+  },
+  {
+   "key": "c10_10",
+   "w": "tallene",
+   "s": 354.48,
+   "e": 354.98
+  },
+  {
+   "key": "c10_10",
+   "w": "anderledes",
+   "s": 354.98,
+   "e": 355.52
+  },
+  {
+   "key": "c10_10",
+   "w": "ud",
+   "s": 355.52,
+   "e": 355.66
+  },
+  {
+   "key": "c10_10",
+   "w": "end",
+   "s": 355.66,
+   "e": 355.82
+  },
+  {
+   "key": "c10_10",
+   "w": "i",
+   "s": 355.82,
+   "e": 355.96
+  },
+  {
+   "key": "c10_10",
+   "w": "Ankenævnet.",
+   "s": 355.96,
+   "e": 356.52
+  },
+  {
+   "key": "c10_11",
+   "w": "Hos",
+   "s": 356.85,
+   "e": 357.12
+  },
+  {
+   "key": "c10_11",
+   "w": "Movia",
+   "s": 357.12,
+   "e": 357.54
+  },
+  {
+   "key": "c10_11",
+   "w": "endte",
+   "s": 357.54,
+   "e": 357.82
+  },
+  {
+   "key": "c10_11",
+   "w": "39",
+   "s": 357.82,
+   "e": 358.58
+  },
+  {
+   "key": "c10_11",
+   "w": "procent",
+   "s": 357.82,
+   "e": 358.58
+  },
+  {
+   "key": "c10_11",
+   "w": "af",
+   "s": 359.04,
+   "e": 359.2
+  },
+  {
+   "key": "c10_11",
+   "w": "de",
+   "s": 359.2,
+   "e": 359.3
+  },
+  {
+   "key": "c10_11",
+   "w": "besvarede",
+   "s": 359.3,
+   "e": 359.7
+  },
+  {
+   "key": "c10_11",
+   "w": "klager",
+   "s": 359.7,
+   "e": 360.08
+  },
+  {
+   "key": "c10_11",
+   "w": "i",
+   "s": 360.08,
+   "e": 360.3
+  },
+  {
+   "key": "c10_11",
+   "w": "2025",
+   "s": 360.3,
+   "e": 361.08
+  },
+  {
+   "key": "c10_11",
+   "w": "med",
+   "s": 361.08,
+   "e": 361.54
+  },
+  {
+   "key": "c10_11",
+   "w": "annullering",
+   "s": 361.54,
+   "e": 362.14
+  },
+  {
+   "key": "c10_11",
+   "w": "eller",
+   "s": 362.14,
+   "e": 362.38
+  },
+  {
+   "key": "c10_11",
+   "w": "nedsættelse",
+   "s": 362.38,
+   "e": 363.02
+  },
+  {
+   "key": "c10_11",
+   "w": "til",
+   "s": 363.02,
+   "e": 363.24
+  },
+  {
+   "key": "c10_11",
+   "w": "125",
+   "s": 363.24,
+   "e": 364.32
+  },
+  {
+   "key": "c10_11",
+   "w": "kroner.",
+   "s": 364.77,
+   "e": 364.77
+  },
+  {
+   "key": "c10_12",
+   "w": "Af",
+   "s": 365.08,
+   "e": 365.36
+  },
+  {
+   "key": "c10_12",
+   "w": "klagerne",
+   "s": 365.36,
+   "e": 365.68
+  },
+  {
+   "key": "c10_12",
+   "w": "over",
+   "s": 365.68,
+   "e": 365.84
+  },
+  {
+   "key": "c10_12",
+   "w": "DSB's",
+   "s": 365.84,
+   "e": 366.56
+  },
+  {
+   "key": "c10_12",
+   "w": "egne",
+   "s": 366.56,
+   "e": 366.9
+  },
+  {
+   "key": "c10_12",
+   "w": "kontrolafgifter",
+   "s": 366.9,
+   "e": 367.66
+  },
+  {
+   "key": "c10_12",
+   "w": "i",
+   "s": 367.66,
+   "e": 367.9
+  },
+  {
+   "key": "c10_12",
+   "w": "2025",
+   "s": 367.9,
+   "e": 369.22
+  },
+  {
+   "key": "c10_12",
+   "w": "endte",
+   "s": 368.78,
+   "e": 369.22
+  },
+  {
+   "key": "c10_12",
+   "w": "64",
+   "s": 369.22,
+   "e": 369.88
+  },
+  {
+   "key": "c10_12",
+   "w": "procent",
+   "s": 369.22,
+   "e": 369.88
+  },
+  {
+   "key": "c10_12",
+   "w": "med,",
+   "s": 370.28,
+   "e": 370.62
+  },
+  {
+   "key": "c10_12",
+   "w": "at",
+   "s": 370.72,
+   "e": 370.86
+  },
+  {
+   "key": "c10_12",
+   "w": "afgiften",
+   "s": 370.86,
+   "e": 371.3
+  },
+  {
+   "key": "c10_12",
+   "w": "blev",
+   "s": 371.3,
+   "e": 371.46
+  },
+  {
+   "key": "c10_12",
+   "w": "annulleret",
+   "s": 371.46,
+   "e": 372.06
+  },
+  {
+   "key": "c10_12",
+   "w": "eller",
+   "s": 372.06,
+   "e": 372.26
+  },
+  {
+   "key": "c10_12",
+   "w": "sat",
+   "s": 372.26,
+   "e": 372.48
+  },
+  {
+   "key": "c10_12",
+   "w": "ned.",
+   "s": 372.48,
+   "e": 372.68
+  },
+  {
+   "key": "c10_13",
+   "w": "Mange",
+   "s": 373.11,
+   "e": 373.33
+  },
+  {
+   "key": "c10_13",
+   "w": "af",
+   "s": 373.33,
+   "e": 373.45
+  },
+  {
+   "key": "c10_13",
+   "w": "dem",
+   "s": 373.45,
+   "e": 373.61
+  },
+  {
+   "key": "c10_13",
+   "w": "handlede",
+   "s": 373.61,
+   "e": 373.99
+  },
+  {
+   "key": "c10_13",
+   "w": "om",
+   "s": 373.99,
+   "e": 374.25
+  },
+  {
+   "key": "c10_13",
+   "w": "glemt",
+   "s": 374.25,
+   "e": 374.57
+  },
+  {
+   "key": "c10_13",
+   "w": "pendlerkort.",
+   "s": 374.57,
+   "e": 375.14
+  },
+  {
+   "key": "c10_14",
+   "w": "Det",
+   "s": 375.74,
+   "e": 375.84
+  },
+  {
+   "key": "c10_14",
+   "w": "er",
+   "s": 375.84,
+   "e": 375.98
+  },
+  {
+   "key": "c10_14",
+   "w": "tal",
+   "s": 376.0,
+   "e": 376.12
+  },
+  {
+   "key": "c10_14",
+   "w": "for",
+   "s": 376.12,
+   "e": 376.3
+  },
+  {
+   "key": "c10_14",
+   "w": "dem,",
+   "s": 376.3,
+   "e": 376.46
+  },
+  {
+   "key": "c10_14",
+   "w": "der",
+   "s": 376.46,
+   "e": 376.66
+  },
+  {
+   "key": "c10_14",
+   "w": "klagede.",
+   "s": 376.66,
+   "e": 377.22
+  },
+  {
+   "key": "c10_15",
+   "w": "Det",
+   "s": 377.63,
+   "e": 377.69
+  },
+  {
+   "key": "c10_15",
+   "w": "er",
+   "s": 377.69,
+   "e": 377.87
+  },
+  {
+   "key": "c10_15",
+   "w": "ikke",
+   "s": 377.87,
+   "e": 378.29
+  },
+  {
+   "key": "c10_15",
+   "w": "din",
+   "s": 378.29,
+   "e": 378.51
+  },
+  {
+   "key": "c10_15",
+   "w": "chance.",
+   "s": 378.51,
+   "e": 378.93
+  },
+  {
+   "key": "c10_16",
+   "w": "Siger",
+   "s": 379.52,
+   "e": 379.66
+  },
+  {
+   "key": "c10_16",
+   "w": "selskabet",
+   "s": 379.66,
+   "e": 380.18
+  },
+  {
+   "key": "c10_16",
+   "w": "nej,",
+   "s": 380.18,
+   "e": 380.62
+  },
+  {
+   "key": "c10_16",
+   "w": "kan",
+   "s": 380.72,
+   "e": 380.78
+  },
+  {
+   "key": "c10_16",
+   "w": "du",
+   "s": 380.78,
+   "e": 380.82
+  },
+  {
+   "key": "c10_16",
+   "w": "gå",
+   "s": 380.82,
+   "e": 380.96
+  },
+  {
+   "key": "c10_16",
+   "w": "videre",
+   "s": 380.96,
+   "e": 381.26
+  },
+  {
+   "key": "c10_16",
+   "w": "til",
+   "s": 381.26,
+   "e": 381.44
+  },
+  {
+   "key": "c10_16",
+   "w": "Ankenævnet.",
+   "s": 381.44,
+   "e": 382.04
+  },
+  {
+   "key": "c10_17",
+   "w": "Det",
+   "s": 382.38,
+   "e": 382.52
+  },
+  {
+   "key": "c10_17",
+   "w": "koster",
+   "s": 382.52,
+   "e": 382.82
+  },
+  {
+   "key": "c10_17",
+   "w": "160",
+   "s": 382.82,
+   "e": 383.94
+  },
+  {
+   "key": "c10_17",
+   "w": "kroner,",
+   "s": 383.42,
+   "e": 383.94
+  },
+  {
+   "key": "c10_17",
+   "w": "som",
+   "s": 383.94,
+   "e": 384.06
+  },
+  {
+   "key": "c10_17",
+   "w": "du",
+   "s": 384.06,
+   "e": 384.16
+  },
+  {
+   "key": "c10_17",
+   "w": "får",
+   "s": 384.16,
+   "e": 384.3
+  },
+  {
+   "key": "c10_17",
+   "w": "tilbage,",
+   "s": 384.3,
+   "e": 384.76
+  },
+  {
+   "key": "c10_17",
+   "w": "hvis",
+   "s": 384.88,
+   "e": 384.98
+  },
+  {
+   "key": "c10_17",
+   "w": "du",
+   "s": 384.98,
+   "e": 385.06
+  },
+  {
+   "key": "c10_17",
+   "w": "får",
+   "s": 385.06,
+   "e": 385.24
+  },
+  {
+   "key": "c10_17",
+   "w": "medhold.",
+   "s": 385.24,
+   "e": 385.64
+  },
+  {
+   "key": "c10_18",
+   "w": "Men",
+   "s": 386.14,
+   "e": 386.3
+  },
+  {
+   "key": "c10_18",
+   "w": "vær",
+   "s": 386.3,
+   "e": 386.58
+  },
+  {
+   "key": "c10_18",
+   "w": "ærlig",
+   "s": 386.58,
+   "e": 386.98
+  },
+  {
+   "key": "c10_18",
+   "w": "over",
+   "s": 386.98,
+   "e": 387.22
+  },
+  {
+   "key": "c10_18",
+   "w": "for",
+   "s": 387.22,
+   "e": 387.32
+  },
+  {
+   "key": "c10_18",
+   "w": "dig",
+   "s": 387.32,
+   "e": 387.54
+  },
+  {
+   "key": "c10_18",
+   "w": "selv.",
+   "s": 387.54,
+   "e": 387.65
+  },
+  {
+   "key": "c10_19",
+   "w": "I",
+   "s": 388.21,
+   "e": 388.35
+  },
+  {
+   "key": "c10_19",
+   "w": "Ankenævnet",
+   "s": 388.35,
+   "e": 388.87
+  },
+  {
+   "key": "c10_19",
+   "w": "fik",
+   "s": 388.87,
+   "e": 389.05
+  },
+  {
+   "key": "c10_19",
+   "w": "passageren",
+   "s": 389.05,
+   "e": 389.65
+  },
+  {
+   "key": "c10_19",
+   "w": "medhold",
+   "s": 389.65,
+   "e": 390.01
+  },
+  {
+   "key": "c10_19",
+   "w": "i",
+   "s": 390.01,
+   "e": 390.29
+  },
+  {
+   "key": "c10_19",
+   "w": "5",
+   "s": 390.29,
+   "e": 390.67
+  },
+  {
+   "key": "c10_19",
+   "w": "af",
+   "s": 390.67,
+   "e": 390.93
+  },
+  {
+   "key": "c10_19",
+   "w": "216",
+   "s": 390.93,
+   "e": 391.85
+  },
+  {
+   "key": "c10_19",
+   "w": "sager.",
+   "s": 391.85,
+   "e": 392.18
+  },
+  {
+   "key": "c10_20",
+   "w": "Er",
+   "s": 392.72,
+   "e": 392.84
+  },
+  {
+   "key": "c10_20",
+   "w": "din",
+   "s": 392.84,
+   "e": 393.06
+  },
+  {
+   "key": "c10_20",
+   "w": "sag",
+   "s": 393.06,
+   "e": 393.24
+  },
+  {
+   "key": "c10_20",
+   "w": "en",
+   "s": 393.24,
+   "e": 393.46
+  },
+  {
+   "key": "c10_20",
+   "w": "for",
+   "s": 393.46,
+   "e": 393.68
+  },
+  {
+   "key": "c10_20",
+   "w": "sen",
+   "s": 393.68,
+   "e": 393.82
+  },
+  {
+   "key": "c10_20",
+   "w": "check-in,",
+   "s": 394.08,
+   "e": 394.32
+  },
+  {
+   "key": "c10_20",
+   "w": "er",
+   "s": 394.5,
+   "e": 394.62
+  },
+  {
+   "key": "c10_20",
+   "w": "chancen",
+   "s": 394.62,
+   "e": 395.08
+  },
+  {
+   "key": "c10_20",
+   "w": "meget",
+   "s": 395.08,
+   "e": 395.46
+  },
+  {
+   "key": "c10_20",
+   "w": "lille.",
+   "s": 395.46,
+   "e": 395.73
+  },
+  {
+   "key": "c10_21",
+   "w": "Betaler",
+   "s": 396.27,
+   "e": 396.63
+  },
+  {
+   "key": "c10_21",
+   "w": "du",
+   "s": 396.63,
+   "e": 396.77
+  },
+  {
+   "key": "c10_21",
+   "w": "ikke,",
+   "s": 396.77,
+   "e": 397.15
+  },
+  {
+   "key": "c10_21",
+   "w": "kan",
+   "s": 397.25,
+   "e": 397.39
+  },
+  {
+   "key": "c10_21",
+   "w": "sagen",
+   "s": 397.39,
+   "e": 397.65
+  },
+  {
+   "key": "c10_21",
+   "w": "ende",
+   "s": 397.65,
+   "e": 397.89
+  },
+  {
+   "key": "c10_21",
+   "w": "hos",
+   "s": 397.89,
+   "e": 398.13
+  },
+  {
+   "key": "c10_21",
+   "w": "Gældsstyrelsen",
+   "s": 398.13,
+   "e": 398.85
+  },
+  {
+   "key": "c10_21",
+   "w": "med",
+   "s": 398.85,
+   "e": 399.09
+  },
+  {
+   "key": "c10_21",
+   "w": "et",
+   "s": 399.09,
+   "e": 399.31
+  },
+  {
+   "key": "c10_21",
+   "w": "ekstra",
+   "s": 399.31,
+   "e": 399.57
+  },
+  {
+   "key": "c10_21",
+   "w": "gebyr.",
+   "s": 399.57,
+   "e": 399.96
+  },
+  {
+   "key": "c10_22",
+   "w": "Punkt",
+   "s": 400.38,
+   "e": 400.725
+  },
+  {
+   "key": "c10_22",
+   "w": "2.7.6.",
+   "s": 400.725,
+   "e": 401.76
+  },
+  {
+   "key": "c11_1",
+   "w": "Så",
+   "s": 404.54,
+   "e": 404.67
+  },
+  {
+   "key": "c11_1",
+   "w": "det",
+   "s": 404.67,
+   "e": 404.87
+  },
+  {
+   "key": "c11_1",
+   "w": "vigtigste",
+   "s": 404.87,
+   "e": 405.31
+  },
+  {
+   "key": "c11_1",
+   "w": "er:",
+   "s": 405.31,
+   "e": 405.58
+  },
+  {
+   "key": "c11_2",
+   "w": "Check",
+   "s": 406.22,
+   "e": 406.34
+  },
+  {
+   "key": "c11_2",
+   "w": "ind,",
+   "s": 406.34,
+   "e": 406.7
+  },
+  {
+   "key": "c11_2",
+   "w": "mens",
+   "s": 406.7,
+   "e": 406.98
+  },
+  {
+   "key": "c11_2",
+   "w": "du",
+   "s": 406.98,
+   "e": 407.16
+  },
+  {
+   "key": "c11_2",
+   "w": "står",
+   "s": 407.16,
+   "e": 407.32
+  },
+  {
+   "key": "c11_2",
+   "w": "på",
+   "s": 407.32,
+   "e": 407.54
+  },
+  {
+   "key": "c11_2",
+   "w": "perronen",
+   "s": 407.54,
+   "e": 408.06
+  },
+  {
+   "key": "c11_2",
+   "w": "eller",
+   "s": 408.06,
+   "e": 408.22
+  },
+  {
+   "key": "c11_2",
+   "w": "ved",
+   "s": 408.22,
+   "e": 408.4
+  },
+  {
+   "key": "c11_2",
+   "w": "stoppestedet.",
+   "s": 408.7,
+   "e": 408.98
+  },
+  {
+   "key": "c11_3",
+   "w": "Vent,",
+   "s": 409.47,
+   "e": 409.71
+  },
+  {
+   "key": "c11_3",
+   "w": "til",
+   "s": 409.71,
+   "e": 409.95
+  },
+  {
+   "key": "c11_3",
+   "w": "appen",
+   "s": 409.95,
+   "e": 410.27
+  },
+  {
+   "key": "c11_3",
+   "w": "viser,",
+   "s": 410.27,
+   "e": 410.65
+  },
+  {
+   "key": "c11_3",
+   "w": "at",
+   "s": 410.65,
+   "e": 410.73
+  },
+  {
+   "key": "c11_3",
+   "w": "det",
+   "s": 410.73,
+   "e": 410.89
+  },
+  {
+   "key": "c11_3",
+   "w": "er",
+   "s": 410.89,
+   "e": 410.95
+  },
+  {
+   "key": "c11_3",
+   "w": "gået",
+   "s": 410.95,
+   "e": 411.13
+  },
+  {
+   "key": "c11_3",
+   "w": "igennem.",
+   "s": 411.13,
+   "e": 411.53
+  },
+  {
+   "key": "c11_4",
+   "w": "Stig",
+   "s": 411.9,
+   "e": 412.18
+  },
+  {
+   "key": "c11_4",
+   "w": "så",
+   "s": 412.18,
+   "e": 412.26
+  },
+  {
+   "key": "c11_4",
+   "w": "på.",
+   "s": 412.26,
+   "e": 412.5
+  },
+  {
+   "key": "c11_5",
+   "w": "Det",
+   "s": 413.0,
+   "e": 413.14
+  },
+  {
+   "key": "c11_5",
+   "w": "tager",
+   "s": 413.14,
+   "e": 413.4
+  },
+  {
+   "key": "c11_5",
+   "w": "ti",
+   "s": 413.4,
+   "e": 413.68
+  },
+  {
+   "key": "c11_5",
+   "w": "sekunder",
+   "s": 413.68,
+   "e": 414.22
+  },
+  {
+   "key": "c11_5",
+   "w": "og",
+   "s": 414.22,
+   "e": 414.38
+  },
+  {
+   "key": "c11_5",
+   "w": "kan",
+   "s": 414.38,
+   "e": 414.64
+  },
+  {
+   "key": "c11_5",
+   "w": "spare",
+   "s": 414.64,
+   "e": 414.82
+  },
+  {
+   "key": "c11_5",
+   "w": "dig",
+   "s": 414.82,
+   "e": 415.02
+  },
+  {
+   "key": "c11_5",
+   "w": "1.000",
+   "s": 415.02,
+   "e": 415.38
+  },
+  {
+   "key": "c11_5",
+   "w": "kroner.",
+   "s": 415.38,
+   "e": 415.68
+  },
+  {
+   "key": "c11_6",
+   "w": "Du",
+   "s": 416.29,
+   "e": 416.41
+  },
+  {
+   "key": "c11_6",
+   "w": "kan",
+   "s": 416.41,
+   "e": 416.55
+  },
+  {
+   "key": "c11_6",
+   "w": "læse",
+   "s": 416.55,
+   "e": 416.81
+  },
+  {
+   "key": "c11_6",
+   "w": "mere",
+   "s": 416.81,
+   "e": 417.05
+  },
+  {
+   "key": "c11_6",
+   "w": "på",
+   "s": 417.05,
+   "e": 417.37
+  },
+  {
+   "key": "c11_6",
+   "w": "afgiftsklage.dk.",
+   "s": 417.37,
+   "e": 418.27
   }
  ],
  "shots": [
   {
    "id": "hook",
+   "layout": "main",
    "start": 0,
-   "end": 4.0
+   "end": 7.47
+  },
+  {
+   "id": "tr1",
+   "layout": "main",
+   "start": 7.47,
+   "end": 8.84
+  },
+  {
+   "id": "me1",
+   "layout": "main",
+   "start": 8.84,
+   "end": 10.04
+  },
+  {
+   "id": "tri1",
+   "layout": "tri",
+   "start": 10.04,
+   "end": 17.31
+  },
+  {
+   "id": "card2",
+   "layout": "main",
+   "start": 17.31,
+   "end": 19.25
+  },
+  {
+   "id": "rule2",
+   "layout": "main",
+   "start": 19.25,
+   "end": 27.07
+  },
+  {
+   "id": "no2a",
+   "layout": "main",
+   "start": 27.07,
+   "end": 28.36
+  },
+  {
+   "id": "no2b",
+   "layout": "main",
+   "start": 28.36,
+   "end": 29.84
+  },
+  {
+   "id": "yes2",
+   "layout": "main",
+   "start": 29.84,
+   "end": 30.63
+  },
+  {
+   "id": "log2",
+   "layout": "main",
+   "start": 30.63,
+   "end": 43.3
+  },
+  {
+   "id": "card3",
+   "layout": "main",
+   "start": 43.3,
+   "end": 45.24
+  },
+  {
+   "id": "slips3",
+   "layout": "main",
+   "start": 45.24,
+   "end": 54.71
+  },
+  {
+   "id": "caseA",
+   "layout": "main",
+   "start": 54.71,
+   "end": 63.21
+  },
+  {
+   "id": "caseB",
+   "layout": "main",
+   "start": 63.21,
+   "end": 69.42
+  },
+  {
+   "id": "caseC",
+   "layout": "main",
+   "start": 69.42,
+   "end": 77.69
+  },
+  {
+   "id": "caseD",
+   "layout": "main",
+   "start": 77.69,
+   "end": 89.87
+  },
+  {
+   "id": "why3",
+   "layout": "main",
+   "start": 89.87,
+   "end": 98.45
+  },
+  {
+   "id": "field3",
+   "layout": "main",
+   "start": 98.45,
+   "end": 116.88
+  },
+  {
+   "id": "slow3",
+   "layout": "main",
+   "start": 116.88,
+   "end": 121.61
+  },
+  {
+   "id": "card4",
+   "layout": "main",
+   "start": 121.61,
+   "end": 123.55
+  },
+  {
+   "id": "kort4",
+   "layout": "main",
+   "start": 123.55,
+   "end": 127.18
+  },
+  {
+   "id": "cmp4",
+   "layout": "cmp",
+   "start": 127.18,
+   "end": 138.85
+  },
+  {
+   "id": "late4",
+   "layout": "main",
+   "start": 138.85,
+   "end": 142.65
+  },
+  {
+   "id": "field4",
+   "layout": "main",
+   "start": 142.65,
+   "end": 148.0
+  },
+  {
+   "id": "won4",
+   "layout": "main",
+   "start": 148.0,
+   "end": 163.18
+  },
+  {
+   "id": "lost4",
+   "layout": "main",
+   "start": 163.18,
+   "end": 170.73
+  },
+  {
+   "id": "tips4",
+   "layout": "main",
+   "start": 170.73,
+   "end": 177.27
+  },
+  {
+   "id": "card5",
+   "layout": "main",
+   "start": 177.27,
+   "end": 179.21
+  },
+  {
+   "id": "buy5",
+   "layout": "main",
+   "start": 179.21,
+   "end": 182.44
+  },
+  {
+   "id": "tri5",
+   "layout": "tri",
+   "start": 182.44,
+   "end": 185.85
+  },
+  {
+   "id": "land5",
+   "layout": "main",
+   "start": 185.85,
+   "end": 196.64
+  },
+  {
+   "id": "field5",
+   "layout": "main",
+   "start": 196.64,
+   "end": 203.19
+  },
+  {
+   "id": "card6",
+   "layout": "main",
+   "start": 203.19,
+   "end": 205.13
+  },
+  {
+   "id": "dead6",
+   "layout": "main",
+   "start": 205.13,
+   "end": 211.89
+  },
+  {
+   "id": "tri6",
+   "layout": "tri",
+   "start": 211.89,
+   "end": 215.48
+  },
+  {
+   "id": "after6",
+   "layout": "main",
+   "start": 215.48,
+   "end": 219.7
+  },
+  {
+   "id": "fyn6",
+   "layout": "main",
+   "start": 219.7,
+   "end": 235.09
+  },
+  {
+   "id": "field6",
+   "layout": "main",
+   "start": 235.09,
+   "end": 242.78
+  },
+  {
+   "id": "card7",
+   "layout": "main",
+   "start": 242.78,
+   "end": 244.72
+  },
+  {
+   "id": "zone7",
+   "layout": "main",
+   "start": 244.72,
+   "end": 252.85
+  },
+  {
+   "id": "tri7",
+   "layout": "tri",
+   "start": 252.85,
+   "end": 254.87
+  },
+  {
+   "id": "add7",
+   "layout": "main",
+   "start": 254.87,
+   "end": 259.76
+  },
+  {
+   "id": "field7",
+   "layout": "main",
+   "start": 259.76,
+   "end": 264.98
+  },
+  {
+   "id": "card8",
+   "layout": "main",
+   "start": 264.98,
+   "end": 266.92
+  },
+  {
+   "id": "pend8",
+   "layout": "main",
+   "start": 266.92,
+   "end": 278.53
+  },
+  {
+   "id": "tri8",
+   "layout": "tri",
+   "start": 278.53,
+   "end": 280.54
+  },
+  {
+   "id": "cal8",
+   "layout": "main",
+   "start": 280.54,
+   "end": 285.06
+  },
+  {
+   "id": "glemt8",
+   "layout": "main",
+   "start": 285.06,
+   "end": 293.55
+  },
+  {
+   "id": "exp8",
+   "layout": "main",
+   "start": 293.55,
+   "end": 301.04
+  },
+  {
+   "id": "field8",
+   "layout": "main",
+   "start": 301.04,
+   "end": 307.8
+  },
+  {
+   "id": "card9",
+   "layout": "main",
+   "start": 307.8,
+   "end": 309.74
+  },
+  {
+   "id": "price9",
+   "layout": "main",
+   "start": 309.74,
+   "end": 322.28
+  },
+  {
+   "id": "card10",
+   "layout": "main",
+   "start": 322.28,
+   "end": 324.22
+  },
+  {
+   "id": "route10",
+   "layout": "main",
+   "start": 324.22,
+   "end": 326.0
+  },
+  {
+   "id": "tri10",
+   "layout": "tri",
+   "start": 326.0,
+   "end": 329.07
+  },
+  {
+   "id": "form10",
+   "layout": "main",
+   "start": 329.07,
+   "end": 335.74
+  },
+  {
+   "id": "write10",
+   "layout": "main",
+   "start": 335.74,
+   "end": 346.27
+  },
+  {
+   "id": "reason10",
+   "layout": "main",
+   "start": 346.27,
+   "end": 353.39
+  },
+  {
+   "id": "movia10",
+   "layout": "main",
+   "start": 353.39,
+   "end": 364.98
+  },
+  {
+   "id": "dsb10",
+   "layout": "main",
+   "start": 364.98,
+   "end": 375.55
+  },
+  {
+   "id": "not10",
+   "layout": "main",
+   "start": 375.55,
+   "end": 379.36
+  },
+  {
+   "id": "fee10",
+   "layout": "main",
+   "start": 379.36,
+   "end": 386.05
+  },
+  {
+   "id": "field10",
+   "layout": "main",
+   "start": 386.05,
+   "end": 396.14
+  },
+  {
+   "id": "gaeld10",
+   "layout": "main",
+   "start": 396.14,
+   "end": 402.33
+  },
+  {
+   "id": "card11",
+   "layout": "main",
+   "start": 402.33,
+   "end": 404.27
+  },
+  {
+   "id": "tri11",
+   "layout": "tri",
+   "start": 404.27,
+   "end": 412.91
+  },
+  {
+   "id": "bus11",
+   "layout": "main",
+   "start": 412.91,
+   "end": 416.2
+  },
+  {
+   "id": "end",
+   "layout": "main",
+   "start": 416.2,
+   "end": 424.0
   }
  ],
  "cues": {
-  "arrive": 0.0,
-  "hopOn": 1.2
- }
+  "hopOn": 0.79,
+  "swipe1": 2.97,
+  "slip1": 4.84,
+  "triSwipe": 10.39,
+  "triOk": 10.89,
+  "triHop": 11.06,
+  "agenda": 12.03,
+  "ag2": 13.21,
+  "ag3": 14.69,
+  "x2a": 27.84,
+  "x2b": 29.27,
+  "ok2": 29.98,
+  "log1": 32.0,
+  "log2": 34.94,
+  "log3": 37.51,
+  "logLine": 40.49,
+  "aOn": 56.77,
+  "aGo": 57.83,
+  "aStop": 58.7,
+  "aStamp": 62.16,
+  "bGo": 64.63,
+  "bStop": 66.69,
+  "bStamp": 68.37,
+  "cRun": 69.74,
+  "cGo": 72.79,
+  "cStop": 74.13,
+  "cStamp": 76.61,
+  "dOn": 79.35,
+  "dStop": 81.35,
+  "dStamp": 88.81,
+  "f63": 104.09,
+  "f62": 109.52,
+  "fAlso": 112.06,
+  "fMetro": 114.31,
+  "x3": 120.24,
+  "tap4a": 130.03,
+  "tap4b": 137.1,
+  "x4a": 140.02,
+  "x4b": 142.18,
+  "f11": 142.98,
+  "f11red": 145.93,
+  "err4": 153.36,
+  "app4": 155.88,
+  "doc4": 157.72,
+  "stamp4": 162.29,
+  "start4": 165.28,
+  "logOk4": 167.76,
+  "stamp4b": 169.6,
+  "tip1": 172.91,
+  "tip2": 174.23,
+  "tip3": 175.51,
+  "buy5": 180.53,
+  "press5": 186.17,
+  "rule5": 188.45,
+  "land5": 192.47,
+  "x5": 194.68,
+  "f29": 196.95,
+  "f29red": 201.46,
+  "die6": 206.31,
+  "x6": 217.23,
+  "fyn6": 222.35,
+  "paid6": 227.71,
+  "drop6": 230.97,
+  "f15": 236.53,
+  "f2": 240.95,
+  "f0": 241.7,
+  "zones7": 249.77,
+  "far7": 251.89,
+  "add7": 257.25,
+  "f14": 260.06,
+  "f14red": 262.91,
+  "card8": 270.67,
+  "tag8": 274.01,
+  "send8": 275.76,
+  "days8": 277.66,
+  "cal8": 280.76,
+  "cal0": 282.75,
+  "glemt8": 286.99,
+  "six8": 290.07,
+  "valid8": 294.8,
+  "exp8": 296.61,
+  "act8": 298.63,
+  "x8": 299.84,
+  "f22": 301.32,
+  "f22red": 305.82,
+  "p1000": 313.1,
+  "p750": 316.39,
+  "half9": 320.95,
+  "yes10": 325.52,
+  "step1": 326.39,
+  "step2": 327.97,
+  "form10": 332.0,
+  "fast10": 333.82,
+  "wr1": 337.4,
+  "wr2": 337.9,
+  "wr3": 338.8,
+  "wr4": 339.52,
+  "wr5": 340.3,
+  "at1": 342.97,
+  "at2": 343.57,
+  "at3": 344.41,
+  "proof10": 351.88,
+  "m39": 357.77,
+  "m39b": 361.49,
+  "d64": 369.17,
+  "d64b": 373.01,
+  "not10": 377.6,
+  "fee160": 382.77,
+  "back160": 384.25,
+  "f5": 390.31,
+  "f63b": 393.01,
+  "gaeld": 398.08,
+  "gebyr": 399.26,
+  "endSwipe": 406.47,
+  "endOk": 410.47,
+  "endHop": 411.96,
+  "endGo": 413.23,
+  "endCard": 416.35
+ },
+ "chapters": [
+  {
+   "n": 1,
+   "title": "Reglen",
+   "start": 0.63,
+   "end": 16.86,
+   "card": 0
+  },
+  {
+   "n": 2,
+   "title": "Hvad tæller som \"før\"",
+   "start": 19.55,
+   "end": 42.85,
+   "card": 17.31
+  },
+  {
+   "n": 3,
+   "title": "Sekunderne",
+   "start": 45.54,
+   "end": 121.16,
+   "card": 43.3
+  },
+  {
+   "n": 4,
+   "title": "Basiskort og kortlæseren",
+   "start": 123.85,
+   "end": 176.82,
+   "card": 121.61
+  },
+  {
+   "n": 5,
+   "title": "Mobilbillet: den skal være modtaget",
+   "start": 179.51,
+   "end": 202.74,
+   "card": 177.27
+  },
+  {
+   "n": 6,
+   "title": "Telefonen døde",
+   "start": 205.43,
+   "end": 242.33,
+   "card": 203.19
+  },
+  {
+   "n": 7,
+   "title": "Zoner",
+   "start": 245.02,
+   "end": 264.53,
+   "card": 242.78
+  },
+  {
+   "n": 8,
+   "title": "Pendlerkort",
+   "start": 267.22,
+   "end": 307.35,
+   "card": 264.98
+  },
+  {
+   "n": 9,
+   "title": "Hvad koster det",
+   "start": 310.04,
+   "end": 321.83,
+   "card": 307.8
+  },
+  {
+   "n": 10,
+   "title": "Kan du klage?",
+   "start": 324.52,
+   "end": 401.88,
+   "card": 322.28
+  },
+  {
+   "n": 11,
+   "title": "Det vigtigste",
+   "start": 404.57,
+   "end": 418.99,
+   "card": 402.33
+  }
+ ]
 }

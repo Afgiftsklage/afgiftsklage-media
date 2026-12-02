@@ -55,7 +55,7 @@ export const makeTextures = () => {
     for (let y = 0; y < 128; y += 6) c.fillRect(0, y, 960, 1.5);        // LED rows
     c.globalCompositeOperation = 'source-over';
   });
-  const signs = Object.fromEntries(['Centrum', '12'].map((n) => [n, lineSign(n)])) as Record<string, THREE.CanvasTexture>;
+  const signs = Object.fromEntries(['Centrum', '12', '7A', '600S', '2A'].map((n) => [n, lineSign(n)])) as Record<string, THREE.CanvasTexture>;
   /* the stop sign: a plain bus pictogram, nobody's design */
   const stop = make(256, 256, (c) => {
     c.fillStyle = '#f2efe6'; c.fillRect(0, 0, 256, 256);
@@ -68,29 +68,60 @@ export const makeTextures = () => {
   /* phone screens: a generic check-in app. Only the clock times are facts (from the decisions). */
   const scr = (draw: (c: Ctx) => void, bg = '#12313b') => make(460, 1000, (c) => { c.fillStyle = bg; c.fillRect(0, 0, 460, 1000); draw(c); });
   const status = (c: Ctx, clock: string) => { text(c, clock, 36, 62, 34, 700, '#dff3f6'); c.fillStyle = '#dff3f6'; rr(c, 372, 36, 52, 26, 7); c.fill(); };
-  const appIdle = (clock: string) => scr((c) => {
+  const appIdle = (clock: string, mode = 'Bus') => scr((c) => {
     status(c, clock);
     text(c, 'Check ind', 230, 250, 76, 900, '#ffffff', 'center');
-    text(c, 'Bus', 230, 330, 44, 600, '#8fb4bb', 'center');
+    text(c, mode, 230, 330, 44, 600, '#8fb4bb', 'center');
     c.fillStyle = '#0a1f27'; rr(c, 40, 640, 380, 124, 62); c.fill();
-    text(c, 'Swipe', 262, 720, 46, 700, '#6f979f', 'center');
+    c.fillStyle = '#ffffff'; c.beginPath(); c.arc(102, 702, 46, 0, 7); c.fill();
+    text(c, 'Swipe', 280, 720, 46, 700, '#6f979f', 'center');
     c.strokeStyle = '#6f979f'; c.lineWidth = 7; c.lineCap = 'round'; c.lineJoin = 'round';
-    for (const x of [338, 362]) { c.beginPath(); c.moveTo(x, 684); c.lineTo(x + 18, 702); c.lineTo(x, 720); c.stroke(); }
+    for (const x of [356, 380]) { c.beginPath(); c.moveTo(x, 684); c.lineTo(x + 18, 702); c.lineTo(x, 720); c.stroke(); }
   });
-  const appDone = (clock: string, when: string) => scr((c) => {
-    status(c, clock);
-    c.fillStyle = '#1f9a5c'; c.beginPath(); c.arc(230, 330, 118, 0, 7); c.fill();
+  const tick = (c: Ctx, y = 330, col = '#1f9a5c') => {
+    c.fillStyle = col; c.beginPath(); c.arc(230, y, 118, 0, 7); c.fill();
     c.strokeStyle = '#fff'; c.lineWidth = 26; c.lineCap = 'round'; c.lineJoin = 'round';
-    c.beginPath(); c.moveTo(176, 334); c.lineTo(214, 374); c.lineTo(288, 288); c.stroke();
-    text(c, 'Checket ind', 230, 560, 68, 900, '#ffffff', 'center');
-    text(c, 'kl. ' + when, 230, 660, 64, 800, '#ffd15c', 'center');
-  }, '#0c2219');
-  const lock = (clock: string) => scr((c) => { text(c, clock, 230, 330, 130, 800, '#dfe7ea', 'center', -2); }, '#05090c');
-  const phone = {
-    lock41: lock('09:06'), idle41: appIdle('09:06'), done41: appDone('09:06', '09:06:56'),
-    lock4: lock('13:38'), idle4: appIdle('13:38'), done4: appDone('13:38', '13:38:29'),
-    idleFix: appIdle('08:14'), doneFix: appDone('08:14', '08:14:02'),   // the last shot is not a case: any time will do
+    c.beginPath(); c.moveTo(176, y + 4); c.lineTo(214, y + 44); c.lineTo(288, y - 42); c.stroke();
   };
+  const appDone = (clock: string, when = '') => scr((c) => {
+    status(c, clock); tick(c);
+    text(c, 'Checket ind', 230, 560, 68, 900, '#ffffff', 'center');
+    if (when) text(c, 'kl. ' + when, 230, 660, 64, 800, '#ffd15c', 'center');
+  }, '#0c2219');
+  /* a message screen: an icon and up to three lines. Generic, no real app. */
+  const msg = (clock: string, icon: 'tick' | 'dots' | 'none', lines: string[], bg = '#12313b', col = '#ffffff') => scr((c) => {
+    status(c, clock);
+    if (icon === 'tick') tick(c);
+    if (icon === 'dots') { for (let i = 0; i < 3; i++) { c.fillStyle = i === 1 ? '#ffffff' : '#5f8a93'; c.beginPath(); c.arc(150 + i * 80, 330, 26, 0, 7); c.fill(); } }
+    lines.forEach((l, i) => { let size = 66; c.font = `900 ${size}px ${F}`; while (c.measureText(l).width > 400 && size > 30) { size -= 2; c.font = `900 ${size}px ${F}`; } text(c, l, 230, 560 + i * 84, size, i ? 700 : 900, i ? '#bfd6da' : col, 'center'); });
+  }, bg);
+  const lock = (clock: string) => scr((c) => { text(c, clock, 230, 330, 130, 800, '#dfe7ea', 'center', -2); }, '#05090c');
+  const dead = scr((c) => {                                   // flat battery: an empty outline with one red sliver
+    c.strokeStyle = '#59636b'; c.lineWidth = 12; rr(c, 120, 420, 200, 104, 18); c.stroke();
+    c.fillStyle = '#59636b'; rr(c, 326, 452, 18, 40, 6); c.fill();
+    c.fillStyle = '#ea4b3c'; rr(c, 136, 436, 22, 72, 6); c.fill();
+  }, '#020304');
+  const phone = {
+    idleBus: appIdle('08:14', 'Bus'), idleTog: appIdle('08:14', 'Tog'), idleMetro: appIdle('08:14', 'Metro'), done: appDone('08:14'),
+    idle41: appIdle('09:06'), done41: appDone('09:06', '09:06:56'), idle8: appIdle('13:38'), done8: appDone('13:38', '13:38:31'),
+    idle4: appIdle('13:38'), done4: appDone('13:38', '13:38:29'), idleD: appIdle('15:25'), doneD: appDone('15:25', '15:25:55'),
+    idleFix: appIdle('08:14'), doneFix: appDone('08:14'), lock: lock('08:14'), dead,
+    buying: msg('08:14', 'dots', ['Køber billet', 'vent ...']), ticket: msg('08:14', 'tick', ['Billet modtaget'], '#0c2219'),
+    slow: msg('11:28', 'dots', ['Checker ind', 'vent ...']), zones: msg('08:14', 'tick', ['Alle zoner', 'på turen'], '#0c2219'),
+    pendler: msg('08:14', 'tick', ['Pendlerkort', 'gyldigt'], '#0c2219'), klage: msg('08:14', 'none', ['Klag til selskabet', 'først'], '#12313b'),
+    paid: msg('17:40', 'tick', ['Rejsen er betalt'], '#0c2219'),
+  };
+  /* the card reader's small screen */
+  const rscr = (label: string, bg: string, col = '#ffffff') => make(256, 160, (c) => { c.fillStyle = bg; c.fillRect(0, 0, 256, 160); let size = 60; c.font = `900 ${size}px ${F}`; while (c.measureText(label).width > 226 && size > 20) { size -= 2; c.font = `900 ${size}px ${F}`; } text(c, label, 128, 80 + size * 0.36, size, 900, col, 'center'); });
+  const reader = { idle: rscr('Check ind', '#0f3a44'), ok: rscr('OK', '#14693f'), fejl: rscr('Fejl', '#7c1d14'), starter: rscr('Starter', '#2a3138', '#d6dde2') };
+  /* the travel card: plain, nobody's design */
+  const kort = (title: string, sub: string, tintc = '#1d4f5c') => make(640, 400, (c) => {
+    const g = c.createLinearGradient(0, 0, 640, 400); g.addColorStop(0, tintc); g.addColorStop(1, '#0f2a33'); c.fillStyle = g; c.fillRect(0, 0, 640, 400);
+    c.fillStyle = 'rgba(255,255,255,.12)'; c.beginPath(); c.arc(560, 60, 190, 0, 7); c.fill();
+    text(c, title, 44, 110, 62, 900, '#ffffff'); text(c, sub, 44, 170, 34, 600, '#bcd6dc');
+    c.fillStyle = '#e9d9a6'; rr(c, 44, 236, 92, 68, 12); c.fill(); greek(c, 170, 250, [300, 220], 14, 34, 'rgba(255,255,255,.4)');
+  });
+  const cards = { basis: kort('Basiskort', 'det fysiske kort'), pendler: kort('Pendlerkort', 'personligt · periode', '#3d3a78') };
   const stampTex = (label: string, col: string) => make(900, 250, (c) => {
     c.clearRect(0, 0, 900, 250);
     c.strokeStyle = col; c.lineWidth = 18; rr(c, 14, 14, 872, 222, 30); c.stroke();
@@ -102,6 +133,8 @@ export const makeTextures = () => {
     for (let i = 0; i < 46; i++) { const x = (Math.sin(i * 91.7) * 0.5 + 0.5) * 900, y = (Math.sin(i * 37.3) * 0.5 + 0.5) * 250; c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(x, y, 30 + (i % 5) * 16, 3); }
   }, { alpha: true });
   const staar = stampTex('FASTHOLDT', C.lose);
+  const annul = stampTex('ANNULLERET', C.win);
+  const slipTex = slip;
   /* soft light glow, used as a cheap bloom */
   const glow = make(256, 256, (c) => {
     c.clearRect(0, 0, 256, 256);
@@ -129,5 +162,5 @@ export const makeTextures = () => {
     for (let x = 0; x < 3; x++) { c.fillStyle = '#7f9aa8'; c.fillRect(x * 171 + 22, 954, 126, 60); }
   });
   const facades = [facade(4, 5, 1), facade(5, 6, 2), facade(3, 4, 3)];
-  return { slip, signs, stop, phone, staar, glow, sky, facades };
+  return { slip, slipTex, signs, stop, phone, staar, annul, glow, sky, facades, reader, cards };
 };
