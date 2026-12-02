@@ -828,7 +828,7 @@ def sh_r5_later(t):
     if t > tl_ - 0.5:
         u = eo(rm(t, tl_ - 0.5, tl_)); P2['phA'].location = DO + Vector((0.45, -0.5 * (1 - u), 0.004 + 0.3 * (1 - u))); show(P2['phA_s'], 'ph_ticket')
     stamp_on(P2['st_stands'], t, tc, DO + Vector((-0.2, -0.12, 0.01)))
-    if t < 169.3: desk_cam(t, 165.24, 169.3, (-0.25, -1.1, 1.4), (-0.2, -0.95, 1.3), (-0.25, 0, 0), hits=[165.5])
+    if t < 169.3: desk_cam(t, 165.24, 169.3, (-0.45, -1.1, 1.4), (-0.4, -0.95, 1.3), (-0.45, 0, 0), hits=[165.5])
     else: desk_cam(t, 169.3, 174.99, (0.15, -1.55, 1.75), (0.1, -1.4, 1.6), (0.1, 0, 0), hits=[tc])
 
 def sh_r5_copies(t):
@@ -1132,9 +1132,9 @@ def sh_sp_list(t):
         for o, land, p, rz in ((P2['c_receipt'], tr, (0.35, -0.55, 0.012), 0.12), (P2['c_shot'], tsc, (0.8, -0.6, 0.016), -0.08), (P3['card_err'], tph, (1.25, -0.5, 0.02), 0.1)):
             place(o, t, land, DO + Vector(p), rz); o.scale = (0.62, 0.62, 1)
         if t < 288.86: desk_cam(t, 281.46, 288.86, (-0.45, -1.3, 1.45), (-0.4, -1.1, 1.3), (-0.4, 0.05, 0), lens=38, hits=[min(tf, 281.8), tw])
-        elif t < 297.42: desk_cam(t, 288.86, 297.42, (0.72, -1.45, 1.45), (0.74, -1.25, 1.3), (0.74, 0.0, 0), lens=46, hits=[tcpl, th])
-        elif t < 303.92: desk_cam(t, 297.42, 303.92, (0.75, -1.9, 1.6), (0.8, -1.7, 1.45), (0.8, -0.3, 0), lens=36, hits=[tr, tsc, tph])
-        else: desk_cam(t, 303.92, 306.6, (0.7, -0.9, 0.9), (0.72, -0.75, 0.8), (0.72, 0.1, 0), lens=42)
+        elif t < 297.42: desk_cam(t, 288.86, 297.42, (0.72, -1.45, 1.45), (0.74, -1.25, 1.3), (1.0, 0.0, 0), lens=46, hits=[tcpl, th])
+        elif t < 303.92: desk_cam(t, 297.42, 303.92, (0.75, -1.9, 1.6), (0.8, -1.7, 1.45), (1.15, -0.3, 0), lens=36, hits=[tr, tsc, tph])
+        else: desk_cam(t, 303.92, 306.6, (0.7, -0.9, 0.9), (0.72, -0.75, 0.8), (1.0, 0.1, 0), lens=42)
     else:              # the companies have the logs: the machine remembers every print
         station_env(); lf.pose_machine(t, [1] * 5, taken=[1], light_k=0.4)
         n = 5 if t > tlog + 0.6 else sum(1 for i in range(5) if t >= 306.7 + i * 0.25); lf.set_image(lf.MC['scr_mat'], SETS['t2']['log%d' % n])

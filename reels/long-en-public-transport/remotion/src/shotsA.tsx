@@ -180,7 +180,7 @@ export const A: Record<string, Def> = {
     flat: ({ t }) => (
       <>
         <PopChip t={t} a={S.st_field.start + 1.2} right={56} y={46} size={30}><span style={{ color: C.muted }}>Complaints board decisions</span><span>Aug 2025 to Sep 2026</span></PopChip>
-        <Big t={t} a={W('stat', 1, '63') - 0.05} x={90} y={120} size={140} label="checked in too late in the app">63 of 216</Big>
+        <Big t={t} a={W('stat', 1, '63') - 0.05} x={90} y={PLATES ? 175 : 120} size={140} label="checked in too late in the app">63 of 216</Big>
       </>
     ),
   },

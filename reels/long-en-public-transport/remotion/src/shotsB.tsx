@@ -1,6 +1,6 @@
 /* Shots, part B: rule 6 to the end card. Same grammar as shotsA.tsx. */
 import React from 'react';
-import { C, E, L, S, W, clamp, lerp, pulse, ring, seg, tw } from './lib';
+import { C, E, L, PLATES, S, W, clamp, lerp, pulse, ring, seg, tw } from './lib';
 import { Bus, BusSet, CarSet, DarkSet, Field, Glow, Held, HeroPhone, Machine, Person, PlatformSet, RailCar, Sheet, Suitcase, T, Tourist } from './props';
 import { Reader } from './kit';
 import { walk, metroIn } from './longform';
@@ -202,9 +202,10 @@ export const B: Record<string, Def> = {
       return (
         <>
           <PopChip t={t} a={L('cost', 1).start - 0.1} right={56} y={46} size={30}><span style={{ color: C.muted }}>Adults</span><span>travel rules, section 2.7.2</span></PopChip>
+          {PLATES ? null : <>
           <Big t={t} a={a} x={110} y={150} size={170} label={<>DSB trains · Copenhagen metro<br />Greater Copenhagen light rail</>}>750 kr.</Big>
           <Big t={t} a={b} x={1060} y={150} size={170} label={<>Movia buses and the other<br />regional bus companies</>}>1,000 kr.</Big>
-          {child(110, '375 kr.')}{child(1060, '500 kr.')}
+          {child(110, '375 kr.')}{child(1060, '500 kr.')}</>}
         </>
       );
     },
@@ -226,7 +227,7 @@ export const B: Record<string, Def> = {
     },
     flat: ({ t }) => (
       <>
-        <Big t={t} a={W('nopay', 1, '14') - 0.1} b={W('nopay', 2, 'reminders') - 0.2} x={90} y={150} size={150} label="to pay, normally">14 days</Big>
+        {PLATES ? null : <Big t={t} a={W('nopay', 1, '14') - 0.1} b={W('nopay', 2, 'reminders') - 0.2} x={90} y={150} size={150} label="to pay, normally">14 days</Big>}
         <PopChip t={t} a={W('nopay', 2, 'fee') - 0.1} b={W('nopay', 3, 'passed') - 0.3} x={56} y={150} size={40} border={C.amber}><Dot c={C.amber} /><span>Reminders, often with a fee</span></PopChip>
         <PopChip t={t} a={W('nopay', 3, 'adds') - 0.1} x={56} y={150} size={40} border={C.lose}><Dot c={C.lose} /><span>Passed on for collection, plus its own fee</span></PopChip>
       </>
@@ -307,7 +308,8 @@ export const B: Record<string, Def> = {
       <>
         <Case t={t} a={S.wk_card.start + 0.6} no="25-0119" who="metro" />
         <PopChip t={t} a={W('works', 4, 'only') - 0.1} b={W('works', 6, '125') - 0.2} x={56} y={150} size={40} border={C.amber}><Dot c={C.amber} /><span>2 cards paid, 1 shown in the app</span></PopChip>
-        <Big t={t} a={W('works', 6, '125') - 0.1} x={90} y={150} size={130} color={C.win} label="the board reduced the fine">750 → 125 kr.</Big>
+        {PLATES ? <PopChip t={t} a={W('works', 6, '125') - 0.1} x={56} y={150} size={40} border={C.win}><Dot c={C.win} /><span>The board reduced the fine to 125 kr.</span></PopChip>
+          : <Big t={t} a={W('works', 6, '125') - 0.1} x={90} y={150} size={130} color={C.win} label="the board reduced the fine">750 → 125 kr.</Big>}
       </>
     ),
   },
@@ -320,7 +322,7 @@ export const B: Record<string, Def> = {
         <Sheet map={T.slip('1,000 kr.', 'City bus')} w={0.5} h={0.7} p={[-0.85, 0.01, 0.2]} rz={-0.1} />
       </DarkSet>
     ),
-    flat: ({ t }) => (
+    flat: ({ t }) => PLATES ? null : (
       <List t={t} x={1010} y={220} width={850} size={46} rows={[
         { at: W('works', 7, 'bad') - 0.1, text: 'Bad signal', mark: '✕', color: C.lose },
         { at: W('works', 7, 'being') - 0.1, text: 'Being in a hurry', mark: '✕', color: C.lose },
@@ -339,7 +341,7 @@ export const B: Record<string, Def> = {
         {/* one company at a time, never side by side: the two numbers measure different things (council, 2 Dec 2026) */}
         {t < W('odds', 2, '64') - 0.7 ? <Meter t={t} a={W('odds', 1, '39') - 0.4} x={700} y={130} pct={39} color={C.signal} title="Movia" sub="of the complaints it answered in 2025: fine cancelled or reduced" r={150} /> : null}
         {t >= W('odds', 2, '64') - 0.7 && t < L('odds', 3).start - 0.15 ? <Meter t={t} a={W('odds', 2, '64') - 0.5} x={700} y={130} pct={64} color={C.cool} title="DSB" sub="of complaints about its own fines in 2025: cancelled or reduced. Many were forgotten commuter passes" r={150} /> : null}
-        <PopChip t={t} a={W('odds', 1, '39') + 0.6} b={L('odds', 3).start - 0.15} x={1010} y={300} size={38} border={C.amber}><Dot c={C.amber} /><span>For those who complained. Not your chance.</span></PopChip>
+        <PopChip t={t} a={W('odds', 1, '39') + 0.6} b={L('odds', 3).start - 0.15} right={56} y={300} size={38} border={C.amber}><Dot c={C.amber} /><span>For those who complained. Not your chance.</span></PopChip>
         <PopChip t={t} a={L('odds', 3).start - 0.05} x={56} y={150} size={34} border={C.amber}><Dot c={C.amber} /><span>All kinds of cases. Not your own odds.</span></PopChip>
       </>
     ),

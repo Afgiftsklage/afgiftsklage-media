@@ -1,7 +1,7 @@
 /* The flat layer's building blocks (16:9). Captions, chapter badge and rule references are driven by the voice
    file alone: a wording change in vo/lines.txt changes them with no code. */
 import React from 'react';
-import { C, CHAPTERS, E, LINES, SHOTS, clamp, lerp, seg, shotAt, type Line } from './lib';
+import { C, CHAPTERS, E, LINES, PLATES, SHOTS, clamp, lerp, seg, shotAt, type Line } from './lib';
 
 export const abs: React.CSSProperties = { position: 'absolute' };
 export const SHADOW = '0 2px 0 rgba(3,7,12,.6), 0 6px 22px rgba(3,7,12,.85), 0 0 60px rgba(3,7,12,.5)';
@@ -60,7 +60,7 @@ export const Chapter: React.FC<{ t: number }> = ({ t }) => {
       <div style={{ ...abs, inset: 0, background: `linear-gradient(to right, rgba(5,9,13,${0.82 * big * inn}) 0%, rgba(5,9,13,${0.5 * big * inn}) 45%, rgba(5,9,13,0) 80%)` }} />
       <div style={{ ...abs, left: lerp(110, 56, k), top: lerp(380, 46, k), opacity: inn * out, translate: `${(1 - inn) * -40}px 0`, textShadow: SHADOW }}>
         {tag ? <div style={{ display: 'inline-block', fontSize: lerp(54, 27, k), fontWeight: 850 as any, letterSpacing: '.12em', textTransform: 'uppercase', color: '#11161b', background: C.signal, padding: `${lerp(10, 6, k)}px ${lerp(26, 14, k)}px`, borderRadius: lerp(12, 7, k), textShadow: 'none' }}>{tag}</div> : null}
-        <div style={{ marginTop: lerp(18, 8, k), fontSize: lerp(104, 38, k), fontWeight: 880 as any, fontStretch: '106%', letterSpacing: '-.03em', lineHeight: 1.02, maxWidth: lerp(1100, 900, k), whiteSpace: k > 0.5 ? 'nowrap' : 'normal' }}>{name}</div>
+        <div style={{ marginTop: lerp(18, 8, k), fontSize: lerp(104, 38, k), fontWeight: 880 as any, fontStretch: '106%', letterSpacing: '-.03em', lineHeight: 1.02, maxWidth: lerp(PLATES ? 900 : 1100, 900, k), whiteSpace: k > 0.5 ? 'nowrap' : 'normal' }}>{name}</div>
       </div>
     </>
   );
@@ -111,7 +111,7 @@ export const Meter: React.FC<{ t: number; a: number; x: number; y: number; pct: 
   if (t < a) return null;
   const k = E.out(seg(t, a + 0.1, a + 1.3)); const inn = pop(t, a, 0.35); const cir = 2 * Math.PI * r;
   return (
-    <div style={{ ...abs, left: x, top: y, width: r * 2 + 60, translate: '-50% 0', textAlign: 'center', opacity: clamp(inn * 2), scale: String(inn), textShadow: SHADOW }}>
+    <div style={{ ...abs, left: x, top: y, width: r * 2 + 60, translate: '-50% 0', textAlign: 'center', opacity: clamp(inn * 2), scale: String(inn), textShadow: SHADOW, background: 'rgba(8,14,19,.72)', borderRadius: 28, padding: '18px 26px 24px', boxSizing: 'content-box' }}>
       <svg width={r * 2 + 60} height={r * 2 + 60} style={{ display: 'block' }}>
         <circle cx={r + 30} cy={r + 30} r={r} fill="rgba(8,14,19,.78)" stroke="rgba(255,255,255,.16)" strokeWidth={26} />
         <circle cx={r + 30} cy={r + 30} r={r} fill="none" stroke={color} strokeWidth={26} strokeLinecap="round" strokeDasharray={`${cir * (pct / 100) * k} ${cir}`} transform={`rotate(-90 ${r + 30} ${r + 30})`} />

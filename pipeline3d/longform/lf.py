@@ -348,7 +348,7 @@ def close_rig(who_loc, face, side=1.0):
     head = Vector(who_loc) + Vector((0, 0, 1.3))
     eye = head + rt * 0.85 - fw * 0.42 + Vector((0, 0, 0.5))   # far enough out that her head stays at the frame edge
     phone = head + fw * 0.52 + rt * 0.14 + Vector((0, 0, -0.26))
-    target = phone + fw * 0.15 - rt * 0.05 + Vector((0, 0, -0.06))
+    target = phone + fw * 0.15 - rt * 0.17 + Vector((0, 0, -0.06))   # phone right of centre: titles and chips live on the left
     return eye, target, phone, head
 
 def pose_close_phone(who_loc, face, up, t, screen=None, side=1.0, press=0.0):
