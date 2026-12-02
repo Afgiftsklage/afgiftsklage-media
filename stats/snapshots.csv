@@ -34,3 +34,18 @@ captured_at_utc,platform,item_id,reel,kind,posted_at_utc,age_h,views,reach,avg_w
 2026-12-01T19:54Z,ig,18130607848864568,post-text,post,2026-11-23T18:00:11Z,193.9,78,36,,,,,0,0,windsor,non-Reel post (baseline): 2.4.3 slide
 2026-12-01T19:54Z,ig,18118527818519442,post-text,post,2026-11-26T18:00:08Z,121.9,82,35,,,,,0,0,windsor,non-Reel post (baseline): DSB aktindsigt
 2026-12-01T19:54Z,ig,18226431163342603,post-text,post,2026-11-30T18:00:09Z,25.9,91,42,,,,,0,0,windsor,non-Reel post (baseline): Metro aktindsigt
+2026-12-02T05:49Z,ig,18030045680920793,01-kender-du-det-3d,reel,2026-11-29T18:00:51Z,59.8,8320,6468,22.09,0.335,,,46,19,windsor,
+2026-12-02T05:49Z,ig,18129999787929290,03-kortlaeseren-3d,reel,2026-11-30T18:05:37Z,35.7,5619,4645,19.8,0.349,,,10,17,windsor,
+2026-12-02T05:49Z,ig,18457249855127436,05-zoner-3d,reel,2026-12-01T18:10:13Z,11.7,1540,1345,14.15,0.446,,,1,2,windsor,
+2026-12-02T05:49Z,ig,17982481245133779,02-telefonen-doede-drawn,reel,2026-11-25T18:00:40Z,155.8,441,326,14.87,0.486,,,0,1,windsor,
+2026-12-02T05:49Z,ig,18197514982397796,post-text,post,2026-11-22T18:00:08Z,227.8,72,33,,,,,0,0,windsor,non-Reel post (baseline): historien bag siden
+2026-12-02T05:49Z,ig,18130607848864568,post-text,post,2026-11-23T18:00:11Z,203.8,80,38,,,,,0,0,windsor,non-Reel post (baseline): 2.4.3 slide
+2026-12-02T05:49Z,ig,18118527818519442,post-text,post,2026-11-26T18:00:08Z,131.8,84,36,,,,,0,0,windsor,non-Reel post (baseline): DSB aktindsigt
+2026-12-02T05:49Z,ig,18226431163342603,post-text,post,2026-11-30T18:00:09Z,35.8,91,42,,,,,0,0,windsor,non-Reel post (baseline): Metro aktindsigt
+2026-12-02T05:49Z,ig,account-2026-11-30,,account,,,7566,5599,,,,,,,windsor,"IG account day total 30 Nov (updated): views from non-followers 7441 (98.3%), reach non-followers 5579"
+2026-12-02T05:49Z,ig,account-2026-12-01,,account,,,4052,2980,,,,,,,windsor,"IG account day total 1 Dec: views from non-followers 3945 (97.4%), reach non-followers 2942; followers_count 50 on 2 Dec (35 on 1 Dec)"
+2026-12-02T05:49Z,ig,6b0d457c19ae8ea1ca801381,03-kortlaeseren-3d,reel,2026-11-30T18:05:37Z,35.7,3870,3159,19.81,,81,3,7,10,buffer,Buffer metrics last refreshed 1 Dec 08:27 UTC (stale vs Windsor)
+2026-12-02T05:49Z,fb,6b0d457d0ebbab0ceccfe7a7,03-kortlaeseren-3d,reel,2026-11-30T18:05:37Z,35.7,12,11,,,1,0,0,,buffer,views = Buffer impressions; Buffer metrics last refreshed 1 Dec 08:28 UTC
+2026-12-02T05:49Z,fb,6b0dba24be8dc7777ee0e9ec,post-text,post,2026-11-30T18:00:05Z,35.8,4,3,,,1,0,0,,buffer,non-Reel post (baseline): Metro aktindsigt; views = impressions; refreshed 1 Dec 08:28 UTC
+2026-12-02T05:49Z,yt,6b0d457e0ebbab0ceccfe801,03-kortlaeseren-3d,reel,2026-11-30T18:05:37Z,35.7,461,,,,4,0,,,buffer,Buffer metrics refreshed 1 Dec 10:36 UTC; Windsor YouTube timed out 3 times
+2026-12-02T05:49Z,yt,6b0d41cbf5c77b7186ba5d7d,01-kender-du-det-3d,reel,2026-11-29T18:00:51Z,59.8,71,,,,1,0,,,buffer,Buffer metrics refreshed 1 Dec 10:36 UTC; Windsor YouTube timed out 3 times
