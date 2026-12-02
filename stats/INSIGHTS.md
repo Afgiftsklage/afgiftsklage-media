@@ -3,6 +3,18 @@
 Newest first. `[seen]` = in our numbers (n = Reels), `[hypothesis]` = a guess to test, `[source]` = from `ALGORITHM.md`. Numbers are Instagram via Windsor unless stated.
 Rule: one Reel is an anecdote; a change in how we make Reels needs a pattern in at least 3 Reels or a clear cause, and Mads's yes.
 
+## 2 Dec 2026, 07:00 CET: daily
+Data: IG via Windsor (fresh). YouTube: Windsor timed out 3 times again, so YouTube and Facebook are Buffer only (refreshed 1 Dec 09:28-11:36 CET).
+
+- **Reel 5 (zoner, pendlerkort) is underperforming [seen, n=3].** 1,540 views at 11.7 h against Reel 3's 3,506 at 11.8 h (44 %); Reel 1 had about 4,556 at 15 h.
+- **This time the opening is the problem [seen, n=4].** Skipped in 3 s: Reel 5 45 %, Reels 1 and 3 34-35 %, drawn Reel 2 49 %. Watch share: Reel 5 36 % (14.2 of 39 s) against 59 % and 53 %. [hypothesis: the first line "Du har et pendlerkort i appen" speaks to a narrower group than "appen tænker stadig" or "kortlæseren siger fejl"; non-commuters swipe.]
+- **Sends per 1,000 reach rank the same as the last lines [seen, n=3].** Reel 1 7.1 ("en, der altid checker ind i sidste sekund"), Reel 3 2.2 ("en, der har bandet ad en kortlæser"), Reel 5 0.7 ("en, der har et pendlerkort"). Saves per 1,000: 2.9 / 3.7 / 1.5. Topic is mixed in, so still a hypothesis: name a person by a habit everyone recognises, not by a product they own.
+- **Reels 1 and 3 have flattened [seen].** Reel 1 +150 views in the last 10 h (8,320 at 60 h); Reel 3 +250 (5,619 at 36 h).
+- **Followers 35 to 50 (+15) in a day [seen, account].** Biggest jump so far, on a lower-view day (4,052 views on 1 Dec, 97 % non-followers). Can't tie it to one Reel from Windsor.
+- **YouTube picked up Reel 3 [seen, Buffer, n=2].** Reel 3 Short 461 views at about 16 h, Reel 1 Short 71 at about 26 h. Engaged views unknown until Windsor answers.
+- **Facebook is still near zero [seen, n=3].** Reel 3 FB 12 impressions against 3,870 IG at the same Buffer refresh. Reel 5 FB/YT not refreshed yet.
+- Try next: open on a situation almost every passenger has (app check-in, bus door, card reader) and end on a habit-based send line. Stop: case topics that only one ticket type can relate to as the opening line (Reel 5), unless the next niche one also flops before we call it a rule.
+
 ## 1 Dec 2026, 07:00 CET: daily
 Data: IG via Windsor (fresh). YouTube: Windsor timed out 3 times, no rows. Buffer metrics not refreshed since 30 Nov ~10:30 CET, so no new Facebook/YouTube numbers for Reel 3.
 
@@ -28,3 +40,4 @@ Reels so far: 3 (drawn Reel 2, 3D Reel 1, 3D Reel 3). All bus, all Movia. Too fe
 2. Test a shorter cut (25 to 28 s) of one upcoming Reel against the 37 s ones, same hook style, to see whether watch share goes up.
 3. Test a stronger last line that names who to send it to and why, and compare shares per reach. Reel 3's line is the weakest so far.
 4. Ask Mads to let the PC check how the Facebook post shows up (Reel or video post) and read Studio's "How many chose to view" for the Shorts, once a week.
+5. (2 Dec) Open every Reel on a situation most passengers know, not on a ticket type only some hold (Reel 5 pendlerkort hook: 45 % skipped in 3 s vs 34-35 %). n=1 niche Reel, so test it once more before making it a rule.
