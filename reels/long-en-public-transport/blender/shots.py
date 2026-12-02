@@ -1229,7 +1229,7 @@ def sh_su_end(t):
     for i, P in enumerate(PW):
         walker(P, t, 385.3 + STAG[i] * 1.1, board_metro(starts[i], 0.0, (0.8 - i * 0.55, -1.4 + (i % 2) * 0.5)), speed=1.2, face1=math.pi / 2)
     k = eio(rm(t, 384.81, 403.0))
-    shoot(ls(7.6 - 0.6 * k, 5.6 + 1.2 * k, 1.7 + 1.9 * k), ls(-0.4 + 2.0 * k, 0.6, 1.0), 28, 5.0, ls(0, 0.8, 1.0), t, 0.4)
+    shoot(ls(5.2 - 0.4 * k, 2.7 + 0.9 * k, 1.6 + 1.6 * k), ls(-0.8 + 1.6 * k, 0.4, 1.0), 26, 5.0, ls(0, 0.8, 1.0), t, 0.4)
 
 SHOT_FN3 = {'in_car': sh_in_car, 'in_off': sh_in_off, 'in_id': sh_in_id, 'in_slip': sh_in_slip, 'co_board': sh_co_board, 'np_remind': sh_np_remind,
             'np_home': sh_np_home, 'sp_list': sh_sp_list, 'wk_kinds': sh_wk_kinds, 'wk_card': sh_wk_card, 'wk_never': sh_wk_never,
