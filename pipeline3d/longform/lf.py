@@ -346,7 +346,7 @@ def close_rig(who_loc, face, side=1.0):
     """camera just above and beside her head, the phone in front of her chest facing her eyes"""
     fw = Vector((math.cos(face), math.sin(face), 0)); rt = Vector((math.sin(face), -math.cos(face), 0)) * side
     head = Vector(who_loc) + Vector((0, 0, 1.3))
-    eye = head + rt * 0.78 - fw * 0.62 + Vector((0, 0, 0.36))   # far enough out that her head stays at the frame edge
+    eye = head + rt * 0.95 - fw * 0.78 + Vector((0, 0, 0.42))   # far enough out that her head stays at the frame edge
     phone = head + fw * 0.52 + rt * 0.14 + Vector((0, 0, -0.26))
     target = phone + fw * 0.15 - rt * 0.05 + Vector((0, 0, -0.06))
     return eye, target, phone, head
