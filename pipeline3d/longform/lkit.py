@@ -159,18 +159,35 @@ def img_plane(name, w, h, key, parent=None, loc=(0, 0, 0), rot=(0, 0, 0), streng
     o.location = loc; o.rotation_euler = rot
     o['tex'] = key; o['ts'] = strength
     return o
+LAYERS = {}   # img_plane name -> {key: plane}; one plane per image, shown by scale (never swap data while rendering)
 def preload(extra=()):
-    """make every texture material before rendering, so pose() only swaps finished materials
-    (creating materials or loading images inside the frame handler during a render crashes Blender)"""
-    st = set(round(float(o['ts']), 2) for o in bpy.data.objects if 'ts' in o) | set(extra)
-    keys = [f[:-4] for f in os.listdir(TEXDIR[0]) if f.endswith('.png')]
-    for k in keys:
-        for v in st: tex_mat(k, v)
-    return len(keys) * len(st)
+    """before rendering: give every img_plane one sibling plane per image it may show (all images with the same
+    prefix, e.g. every phone.* screen), each with its own finished material. show() then only scales planes up and
+    down. Swapping materials inside the frame handler crashed Blender during renders (segfault, cloud and EEVEE)."""
+    keys = sorted(f[:-4] for f in os.listdir(TEXDIR[0]) if f.endswith('.png'))
+    made = 0
+    for o in [o for o in bpy.data.objects if 'tex' in o and o.name not in LAYERS]:
+        pre = o['tex'].split('.')[0]; st = float(o.get('ts', 1.0))
+        L = {o['tex']: o}
+        for k in keys:
+            if k in L or k.split('.')[0] != pre: continue
+            c = o.copy(); c.name = o.name + '|' + k
+            for col in o.users_collection: col.objects.link(c)
+            c.material_slots[0].link = 'OBJECT'; c.material_slots[0].material = tex_mat(k, st)
+            c.scale = (1e-4, 1e-4, 1e-4); c['tex'] = k; L[k] = c; made += 1
+        LAYERS[o.name] = L; o['cur'] = o['tex']
+    return made
 def show(o, key):
-    """swap the image on an img_plane (call from pose)"""
-    if o.get('tex') != key:
-        o.material_slots[0].material = tex_mat(key, o.get('ts', 1.0)); o['tex'] = key
+    """show image <key> on an img_plane (call from pose): scales its layer planes, changes no data"""
+    L = LAYERS.get(o.name)
+    if L is None:                      # not preloaded yet (building): swap the material directly
+        if o.get('tex') != key: o.material_slots[0].material = tex_mat(key, o.get('ts', 1.0)); o['tex'] = key
+        return
+    if key not in L: return
+    cur = o.get('cur')
+    if cur == key: return
+    if cur in L: L[cur].scale = (1e-4, 1e-4, 1e-4)
+    L[key].scale = (1, 1, 1); o['cur'] = key
 
 # ---------- figures with an arm and a phone held towards the face ----------
 def seg(o, p0, p1, r):
@@ -509,7 +526,7 @@ def run_long(build, pose, renders, workdir):
         sc = bpy.context.scene
         items = argv[3:]
         ids = [x.split('@')[0] for x in items]
-        if mode == 'anim' and items == ['all']: ids = list(renders)
+        if mode in ('anim', 'check') and items == ['all']: ids = list(renders)
         t0 = time.time(); build(sorted(set(ids)), mblur); LOG['build_s'] = round(time.time() - t0, 2); LOG['objects'] = len(bpy.data.objects)
         LOG['preloaded'] = preload()
         sc.render.use_lock_interface = True
@@ -517,14 +534,29 @@ def run_long(build, pose, renders, workdir):
         sc.render.resolution_percentage = int(argv[1]); sc.eevee.taa_render_samples = int(argv[2])
         if glare: kit.setup_glare()
         CUR['id'] = None
+        if mode == 'check':       # dry run: pose every 2nd frame of every render id, list the errors (no rendering)
+            bpy.app.handlers.frame_change_pre.clear()
+            errs = {}; ids_c = items if items and items != ['all'] else list(renders)
+            for rid in ids_c:
+                sid, lay = renders[rid]; CUR['id'] = rid; a, b = shot(sid)
+                for f in range(int(round(a * FPS)), int(round(b * FPS)), 2):
+                    sc.frame_set(f)
+                    try: pose(sc)
+                    except Exception:
+                        e = traceback.format_exc().strip().splitlines(); k = e[-1] + ' @ ' + [x for x in e if 'line' in x][-1].strip()
+                        errs.setdefault(k, []).append('%s@%.2f' % (rid, f / FPS))
+            LOG['check'] = {k: [len(v)] + v[:3] for k, v in errs.items()}
+            print('CHECK', len(errs), 'distinct errors')
         if mode == 'still':
             sc.render.image_settings.file_format = 'JPEG'; sc.render.image_settings.quality = 90
             LOG['stills'] = {}
             for it in items:
                 rid, ts = it.split('@'); CUR['id'] = rid; set_pane(renders[rid][1])
-                f = int(round(float(ts) * FPS)); sc.frame_set(f)
+                f = int(round(float(ts) * FPS)); sc.frame_set(f)          # pose() runs here, on the main thread
                 sc.render.filepath = workdir + '/frames/%s@%s.jpg' % (rid, ts)
+                bpy.app.handlers.frame_change_pre.remove(pose)               # no python while the render runs
                 t1 = time.time(); bpy.ops.render.render(write_still=True); LOG['stills'][it] = round(time.time() - t1, 2)
+                bpy.app.handlers.frame_change_pre.append(pose)
         elif mode == 'anim':
             try: sc.render.image_settings.media_type = 'VIDEO'
             except Exception as e: LOG['media_err'] = str(e)

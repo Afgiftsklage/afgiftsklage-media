@@ -68,8 +68,18 @@ def park_all():
     for o in S.get('props', []): o.location = (0, 0, -100)
     if 'in' in S:
         S['in']['card'].location = (0, 0, -40); show(S['in']['sA'], 'reader.idle'); show(S['in']['sB'], 'reader.idle')
+    if 'm_card' in S: card_in_hand(S['m_you'], False)
     if 'cards' in S:
         S['cards']['pendler'].material_slots[0].material.node_tree.nodes.get('Principled BSDF').inputs['Emission Strength'].default_value = 0.6
+
+def card_in_hand(P, on):
+    """swap the phone for the Basiskort in her hand (by scale only: nothing but transforms change while rendering)"""
+    tiny = (1e-4, 1e-4, 1e-4)
+    L = LAYERS.get(P['screen'].name, {P['screen'].get('tex'): P['screen']}); cur = P['screen'].get('cur', P['screen'].get('tex'))
+    for o in P['ph'].children:
+        if o.name.startswith('m_card'): o.scale = (1, 1, 1) if on else tiny
+        elif '_scr' in o.name: o.scale = tiny if (on or L.get(cur) is not o) else (1, 1, 1)
+        elif not (o.name.endswith(('_hand', '_thb')) or '_fng' in o.name): o.scale = tiny if on else (1, 1, 1)
 
 def build(ids, mblur):
     need = set()
@@ -98,6 +108,12 @@ def build(ids, mblur):
         lf.build_station(o=MO)
         rd = empty('m_reader_root', MO); S['m_reader'], S['m_rscr'] = build_reader('m_rd', rd, 1.25, 1.05, math.radians(90), z0=0.0, pole=1.6)
         S['m_you'] = fig('m_you', M['you'], scarf=True, phone=True)
+        # a Basiskort in the same hand (shown instead of the phone when she taps the platform reader)
+        if 'card' not in M: M['card'] = mat('card', (0.92, 0.92, 0.9), 0.4, emit=(1, 1, 0.97), es=0.25)
+        mc = empty('m_card', (-0.004, 0.0, 0.0), S['m_you']['ph']); S['m_card'] = mc
+        box('m_card_b', (0.008, 0.25, 0.16), (0, 0, 0), M['card'], mc, bevel=0.006)
+        box('m_card_s', (0.009, 0.25, 0.03), (0, 0, 0.045), M['scarf'], mc)
+        mc.scale = (1e-4, 1e-4, 1e-4)
         S['m_wait'] = [fig('m_w%d' % i, M[mm]) for i, mm in enumerate(('gLav', 'gCoral', 'gTeal'))]
     if 'rail' in need:
         R = set_rail(); S['rail'] = R
@@ -315,14 +331,14 @@ def pose(scene, *args):
     # ---------------- triptychs: the same moment at the bus stop, on the train platform and on the metro platform
     if TL['layout'][sid] == 'tri':
         m = pane
-        idle = {'bus': 'phone.idleBus', 'train': 'phone.idleTog', 'metro': 'phone.idleMetro'}[m]
-        if sid == 'tri1': cam = tri_pane(t, m, a, b, idle, 'phone.done', C['triOk'], C['triHop'], C['triHop'] + 2.6)
+        idle_scr = {'bus': 'phone.idleBus', 'train': 'phone.idleTog', 'metro': 'phone.idleMetro'}[m]
+        if sid == 'tri1': cam = tri_pane(t, m, a, b, idle_scr, 'phone.done', C['triOk'], C['triHop'], C['triHop'] + 2.6)
         elif sid == 'tri5': cam = tri_pane(t, m, a, b, 'phone.ticket', None, None, W('c5_2', 'stiger') - 0.4)
         elif sid == 'tri6': cam = tri_pane(t, m, a, b, 'phone.dead')
         elif sid == 'tri7': cam = tri_pane(t, m, a, b, 'phone.zones')
         elif sid == 'tri8': cam = tri_pane(t, m, a, b, 'phone.pendler')
         elif sid == 'tri10': cam = tri_pane(t, m, a, b, 'phone.klage')
-        elif sid == 'tri11': cam = tri_pane(t, m, a, b, idle, 'phone.done', C['endOk'], C['endHop'], C['endHop'] + 2.4)
+        elif sid == 'tri11': cam = tri_pane(t, m, a, b, idle_scr, 'phone.done', C['endOk'], C['endHop'], C['endHop'] + 2.4)
         if m != 'bus' and 'st_you' in S: pass
     # ---------------- two columns: the reader inside the bus | the reader on the metro platform
     elif sid == 'cmp4':
@@ -357,11 +373,16 @@ def pose(scene, *args):
                     loc, bob, sq, ub = board(t, t1 + 1.0, md['edge'], md['inside'], md['step'], md['floor'])
                     pose_pawn(P, loc, md['face'], bob, 0.0, 1.0, sq)
                 else: pose_pawn(P, loc, face, bob, tilt)
-            pose_arm(P); phone_state(P, 'phone.idleMetro', None, t)
+            reach = eio(rm(t, tap - 0.45, tap - 0.05)) * (1 - eio(rm(t, tap + 0.45, tap + 0.8)))
+            card = t < tap + 0.9
+            card_in_hand(P, card)
+            if card: pose_arm(P, reach=reach, lift=0.55 * reach); phone_state(P, 'phone.idleMetro', None, t); P['plight'].data.energy = 0
+            else: pose_arm(P, lift=0.25); phone_state(P, 'phone.idleMetro', None, t)
             show(S['m_rscr'], 'reader.ok' if t >= tap else 'reader.idle')
             lf.pose_train(0.0, 1.0)
             for i, w in enumerate(S['m_wait']): stand(w, MO + Vector((-4.0 - 2.6 * i, 2.4 + 0.9 * (i % 2), 0)), math.radians(-90 + 25 * i), t, i)
-            cam = (tuple(MO + Vector(lerp3((5.2, 6.4, 1.9), (4.6, 5.8, 1.85), eio(u)))), tuple(MO + Vector((0.8, 0.6, 1.2))), 30, 2.4, tuple(MO + Vector((1.2, 1.2, 1.2))), 0.5)
+            # from the platform, beside the reader: the screen, her card going to it, the open train behind
+            cam = (tuple(MO + Vector(lerp3((3.4, 3.6, 1.75), (3.0, 3.2, 1.7), eio(u)))), tuple(MO + Vector((1.15, 1.25, 1.2))), 30, 2.4, tuple(MO + Vector((1.25, 1.2, 1.2))), 0.5)
     # ---------------- 1 Reglen
     elif sid == 'hook':
         on = C['hopOn']; sw = C['swipe1']; sl = C['slip1']
@@ -411,7 +432,7 @@ def pose(scene, *args):
         env('inside'); I = S['in']; pose_bus_inside(I, t, (t - a) * 8, True)
         P = S['in_sit']; loc = Vector((0.6 + 0.02, 0.82, 0.86)); stand(P, loc, math.radians(-90), t)
         k = eo(rm(t, a + 0.25, a + 0.7)); pose_arm(P, lift=0.2 * k, reach=-0.3 * (1 - k)); phone_state(P, 'phone.idleBus', None, t)
-        cam = (tuple(inbus(lerp3((1.5, -1.1, 1.9), (1.35, -0.95, 1.85), eio(u)))), tuple(inbus((0.6, 0.45, 1.35))), 34, 2.0, tuple(inbus((0.6, 0.5, 1.4))), 0.4)
+        cam = (tuple(inbus(lerp3((2.3, -1.5, 2.05), (2.1, -1.3, 2.0), eio(u)))), tuple(inbus((0.65, 0.55, 1.55))), 28, 2.4, tuple(inbus((0.6, 0.5, 1.5))), 0.4)
     elif sid == 'no2b':
         env('day'); x = 2.0 + 9.0 * (t - a) + 0.0
         pose_bus(S['bus'], x - 6.0, x, pitch=0.0, dz=0.004 * math.sin(t * 9), door=0.0)
@@ -443,7 +464,7 @@ def pose(scene, *args):
     elif sid == 'slips3':
         env('dark'); t0 = W('c3_2', 'fire') + 0.1; hits = [t0 + 0.34 * i for i in range(4)]
         for i in range(4): slip_on_desk(S['slips'][i], t, hits[i], SLIP_REST[i], (i - 1.5) * 0.05, 0.62)
-        t1000 = W('c3_3', 'tusind', 0); flash(t, hits + [t1000])
+        t1000 = W('c3_3', '1.000', 0); flash(t, hits + [t1000])
         cam = desk_cam(t, a, b, hits, wide=True)
     elif sid == 'caseA':
         cam = story_case(t, a, b, 'man', None, C['aOn'], C['aGo'], C['aStop'], 'phone.idle41', 'phone.done41', phone_ear=(t < C['aGo'] + 0.45), run_from=-3.5)
@@ -534,7 +555,7 @@ def pose(scene, *args):
         show(I['sA'], scr)
         if tap is not None:
             k = eo(rm(t, tap - 0.32, tap)) * (1 - eio(rm(t, tap + 0.7, tap + 1.05)))
-            I['card'].location = Vector((at.x - 0.42, at.y + 0.04, 0.97 + FL - 0.45)).lerp(Vector((RA.x + 0.15, RA.y, R_Z - 0.09)), k); I['card'].rotation_euler = (0, 0, 0)
+            I['card'].location = Vector((at.x - 0.42, at.y + 0.04, 0.97 + FL)).lerp(Vector((RA.x + 0.15, RA.y, R_Z - 0.09)), k); I['card'].rotation_euler = (0, 0, 0)
         pose_arm(P, lift=0.3 if phone_up else 0.0, reach=0.0 if phone_up else -0.4)
         if sid == 'won4': phone_state(P, 'phone.done' if t >= C['app4'] else 'phone.idleBus', 'ok' if t >= C['app4'] else None, t)
         elif sid == 'tips4': phone_state(P, 'phone.note', None, t)
