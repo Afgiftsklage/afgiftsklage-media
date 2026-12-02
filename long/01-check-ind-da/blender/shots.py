@@ -1,0 +1,707 @@
+# long/01-check-ind-da/blender/shots.py: the Danish long video "Check ind i appen, før du stiger på" as Blender plates.
+# The Reels look (pipeline3d/longform/lkit.py on kit.py, EEVEE) at 1920x1080. Every move is cued from the voice
+# (../remotion/src/timeline.json: shots, cues, word times). Remotion draws the captions, numbers, dial and stamps on top.
+# Direction (Mads, 2 Dec 2026): cinema quality like the Reels; people walk with steps and take one more step up into the
+# vehicle; the vehicle waits until they are on; the phone faces the person (over-the-shoulder shots show its screen);
+# every number lands with a slam; nothing floats; the camera always moves a little.
+#   python shots.py -- list
+#   python shots.py -- still 50 8 hook@1.5 tri1.bus@18.0 field3@115
+#   python shots.py -- anim 100 16 all            (on the PC: blender -b --python shots.py -- anim 100 16 all)
+import os, sys
+_D = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'longform'))
+from lkit import *
+import lf
+HERE = _D
+load_timeline(os.path.join(HERE, '..', 'remotion', 'src', 'timeline.json'))
+kit.configure(dur=TL['duration'], workdir=HERE, seed=11)
+tex_dir(os.path.join(HERE, 'tex'))
+C = TL['cues']
+def W(key, w, n=0): return word(key, w, n)
+def L0(key): return line(key)[0]
+def L1(key): return line(key)[1]
+
+# ---------- render ids: one picture, three panes (bus | train | metro) or two columns ----------
+RENDERS = {}
+for sid, a, b in TL['shot_list']:
+    lay = TL['layout'][sid]
+    if lay == 'tri':
+        for m in ('bus', 'train', 'metro'): RENDERS[f'{sid}.{m}'] = (sid, 'tri')
+    elif lay == 'cmp':
+        for m in ('L', 'R'): RENDERS[f'{sid}.{m}'] = (sid, 'cmp')
+    else: RENDERS[sid] = (sid, 'main')
+
+# ---------- places ----------
+STOP = Vector((2.85, -4.45, 0.15))          # where you wait for the bus's front door (bus at x = 0)
+KERB = Vector((2.85, -3.45, 0.15))
+INBUS = Vector((2.85, -2.35, 0.15))
+MODES = {
+    'bus':   dict(wait=STOP, edge=KERB, inside=INBUS, face=math.radians(90), step=0.2, floor=0.32),
+    'train': dict(wait=RO + Vector((3.4, -3.0, 0)), edge=RO + Vector((3.4, -1.85, 0)), inside=RO + Vector((3.4, -0.9, 0)), face=math.radians(90), step=0.05, floor=0.05),
+    'metro': dict(wait=MO + Vector((0.0, 1.7, 0)), edge=MO + Vector((0.0, 0.5, 0)), inside=MO + Vector((-0.1, -1.1, 0)), face=math.radians(-90), step=0.06, floor=0.06),
+}
+ENVOF = {'bus': 'day', 'train': 'rail', 'metro': 'metro'}
+RA = Vector((-0.9, -0.75)); RB = Vector((2.0, -0.55))     # the two readers in the bus interior (local)
+FL = 0.45                                                  # bus interior floor (local z)
+
+# ---------- which sets a render needs ----------
+def sets_for(rid):
+    sid = RENDERS[rid][0]
+    if '.' in rid:
+        m = rid.split('.')[1]
+        return {'bus': {'bus'}, 'train': {'rail'}, 'metro': {'metro'}, 'L': {'busin'}, 'R': {'metro'}}[m]
+    need = set()
+    if sid in ('hook', 'case1', 'caseA', 'caseB', 'caseC', 'caseD', 'log2', 'rule2', 'no2b', 'yes2', 'buy5', 'land5', 'bus11', 'end'): need |= {'bus'}
+    if sid in ('hook', 'case1', 'caseA', 'caseB', 'caseC', 'caseD', 'why3', 'no2a', 'slow3', 'late4', 'won4', 'lost4', 'tips4', 'dead6', 'fyn6'): need |= {'busin'}
+    if sid in ('tr1', 'glemt8', 'zone7', 'add7'): need |= {'rail'}
+    if sid in ('me1',): need |= {'metro'}
+    if sid.startswith('field') or sid in ('movia10', 'dsb10', 'not10'): need |= {'stage'}
+    if not need or sid in ('hook', 'log2', 'fyn6'): need |= {'desk'}
+    return need
+
+FIGS = []
+def fig(name, m, **kw):
+    P = figure(name, m, **kw); FIGS.append(P); return P
+def park_all():
+    for P in FIGS:
+        P['root'].location = (0, 0, -100); P['root'].scale = (1, 1, 1)
+    for o in S.get('props', []): o.location = (0, 0, -100)
+    if 'in' in S:
+        S['in']['card'].location = (0, 0, -40); show(S['in']['sA'], 'reader.idle'); show(S['in']['sB'], 'reader.idle')
+    if 'cards' in S:
+        S['cards']['pendler'].material_slots[0].material.node_tree.nodes.get('Principled BSDF').inputs['Emission Strength'].default_value = 0.6
+
+def build(ids, mblur):
+    need = set()
+    for rid in ids: need |= sets_for(rid)
+    LOG['sets'] = sorted(need)
+    base16(mblur)
+    lf.extra_materials()
+    M['uni'] = M.get('uni') or mat('uni2', srgb('#1f3550'), 0.5)
+    S['props'] = []
+    if 'bus' in need:
+        S['bus'] = build_bus('Bus'); open_bus_doors(S['bus'])
+        for nm, mm, h in (('you', 'you', 1.0), ('man', 'pB', 1.0), ('teen', 'pC', 0.86), ('run', 'pD', 1.0)):
+            S['st_' + nm] = fig('st_' + nm, M[mm], scarf=(nm == 'you'), phone=True, h=h)
+        S['st_insp'] = fig('st_insp', M['uni']); dress_inspector(S['st_insp'])
+        S['st_wait'] = [fig('st_w%d' % i, M[mm]) for i, mm in enumerate(('pE', 'pB'))]
+    if 'busin' in need:
+        I = set_bus_inside(); S['in'] = I
+        for nm, mm, h in (('you', 'you', 1.0), ('man', 'pB', 1.0), ('teen', 'pC', 0.86), ('run', 'pD', 1.0), ('sit', 'pE', 0.72)):
+            P = fig('in_' + nm, M[mm], scarf=(nm == 'you'), phone=True, h=h); P['root'].parent = I['shake']; S['in_' + nm] = P
+        S['in_insp'] = fig('in_insp', M['uni']); dress_inspector(S['in_insp']); S['in_insp']['root'].parent = I['shake']
+        pad = box('in_pad', (0.13, 0.03, 0.17), (0, 0, -100), M['paper'], I['shake'], bevel=0.005); S['in_pad'] = pad; S['props'].append(pad)
+        bag = box('in_bag', (0.5, 0.3, 0.38), (0, 0, -100), M['dark'], I['shake'], bevel=0.06); S['in_bag'] = bag; S['props'].append(bag)
+        for (sx, sy), mm in zip(((-2.3, 0.82), (1.5, 0.82), (-3.2, -0.78)), ('pC', 'pB', 'pD')):
+            e = build_pawn('ex_in', M[mm], h=0.72); e['root'].parent = I['shake']; pose_pawn(e, (sx + 0.02, sy, 0.86))
+    if 'metro' in need:
+        lf.build_station(o=MO)
+        rd = empty('m_reader_root', MO); S['m_reader'], S['m_rscr'] = build_reader('m_rd', rd, 1.25, 1.05, math.radians(90), z0=0.0, pole=1.6)
+        S['m_you'] = fig('m_you', M['you'], scarf=True, phone=True)
+        S['m_wait'] = [fig('m_w%d' % i, M[mm]) for i, mm in enumerate(('gLav', 'gCoral', 'gTeal'))]
+    if 'rail' in need:
+        R = set_rail(); S['rail'] = R
+        S['r_you'] = fig('r_you', M['you'], scarf=True, phone=True)
+        S['r_wait'] = [fig('r_w%d' % i, M[mm]) for i, mm in enumerate(('pB', 'pE'))]
+        P = fig('rc_you', M['you'], scarf=True, phone=True); P['root'].parent = R['car']['shake']; S['rc_you'] = P
+        for (sx, sy), mm in zip(((-4.05, 0.72), (1.85, 0.72), (-2.55, 0.72)), ('pE', 'pB', 'pC')):
+            e = build_pawn('ex_rc', M[mm], h=0.72); e['root'].parent = R['car']['shake']; pose_pawn(e, (sx, sy, 0.86), 0.0 if sx < -3 or sx > 1.5 else math.pi)
+    if 'stage' in need:
+        S['st'] = set_stage({'f216': (18, 12, 216, (0, 0, 0), 1.12), 'f100': (10, 10, 100, (60, 0, 0), 1.12)})
+        # the 216 in reading order: column by column, front to back (the groups are bands of neighbours)
+        F = S['st']['f216']; S['idx'] = {}
+        for i in range(216): S['idx'][i] = F['tok'][(i // 12, i % 12)]
+    if 'desk' in need:
+        S['dk'] = set_desk()
+        S['slips'] = [slip('sl%d' % i, 'slip1000') for i in range(4)] + [slip('sl750', 'slip750')]
+        S['props'] += S['slips']
+        S['cards'] = {k: img_plane('card_' + k, 0.54, 0.34, 'cards.' + k, strength=0.6) for k in ('basis', 'pendler')}
+        for o in S['cards'].values(): box(o.name + '_b', (0.54, 0.34, 0.006), (0, 0, -0.004), M['dark'], o, bevel=0.002); S['props'].append(o)
+        ph = empty('dk_phone', (0, 0, -100)); box('dkp_body', (0.21, 0.42, 0.024), (0, 0, 0), M['phone'], ph, bevel=0.014)
+        S['dk_scr'] = img_plane('dkp_scr', 0.19, 0.4, 'phone.ticket', ph, (0, 0, 0.0125), strength=1.3)
+        S['dk_pl'] = light('dkp_l', 'POINT', (0, 0, 0.25), 8, (0.75, 0.85, 1.0), ph, shadow=False)
+        S['dk_phone'] = ph; S['props'].append(ph)
+        S['coins'] = []
+        for k in range(6):
+            co = cyl('coin%d' % k, 0.05, 0.012, (0, 0, -100), M['coin'] if 'coin' in M else mat('coin', srgb('#e9b949'), 0.3, 0.8, emit=srgb('#e9b949'), es=0.15), verts=24)
+            S['coins'].append(co); S['props'].append(co)
+
+# ---------- small pieces ----------
+def inbus(v): return BO + Vector(v)
+def _clear(cam, ph, head, r, need):
+    """push the camera sideways (and a little up) until the line to the phone passes clear of the head"""
+    for _ in range(40):
+        ab = ph - cam; k = max(0.0, min(1.0, (head - cam).dot(ab) / ab.length_squared))
+        if (cam + ab * k - head).length >= need and (cam - head).length >= need * 1.3: break
+        cam = cam + r * 0.04 + Vector((0, 0, 0.012))
+    return cam
+def ots(loc, face, u=0.0, back=0.55, side=0.75, up=0.2, lens=38, h=1.0, push=0.1, fstop=2.0):
+    """over the right shoulder, looking down at the screen in her hand (the screen faces her, so we see it past her cheek).
+    The pawn head is big (r 0.27), so the camera is moved out until the view of the phone clears it; the lens is
+    lengthened by the same ratio so the phone keeps its size."""
+    loc = Vector(loc); f = Vector((math.cos(face), math.sin(face), 0)); r = Vector((math.sin(face), -math.cos(face), 0))
+    ph = loc + f * 0.42 + r * 0.06 + Vector((0, 0, 0.98 * h))
+    head = loc + Vector((0, 0, 1.08 * h + 0.2))
+    cam0 = head - f * (back - push * u) + r * side + Vector((0, 0, up))
+    cam = _clear(cam0, ph, head, r, 0.43)
+    lens = min(75.0, lens * (cam - ph).length / max(0.3, (cam0 - ph).length))
+    return cam, ph + f * 0.03, lens, fstop, ph, 0.35
+def ots_far(md, u=0.0, lens=30, h=1.0):
+    """the triptych panes (portrait, like a Short): behind her right shoulder, so we see the phone in her hand, the open
+    door ahead and her two steps up into it"""
+    loc = Vector(md['wait']); face = md['face']
+    f = Vector((math.cos(face), math.sin(face), 0)); r = Vector((math.sin(face), -math.cos(face), 0))
+    gap = (Vector(md['edge']) - loc).length
+    cam = loc - f * (1.55 - 0.35 * u) + r * 1.2 + Vector((0, 0, 1.6 * h))
+    tgt = loc.lerp(Vector(md['inside']), 0.5) + Vector((0, 0, 0.95 * h))
+    return cam, tgt, lens, 2.8, tgt, 0.5
+def go_board(t, t0, mode):
+    """walk from where you wait to the edge (0.8 s), then the two steps up through the door"""
+    md = MODES[mode]
+    t_edge = t0 + 0.8
+    if t < t_edge:
+        loc, face, bob, tilt, mv = walk([md['wait'], md['edge']], t, t0, speed=1.3)
+        return loc, md['face'], bob, tilt, 0.0, 0.0
+    loc, bob, sq, u = board(t, t_edge, md['edge'], md['inside'], md['step'], md['floor'])
+    return loc, md['face'], bob, -0.12 * math.sin(u * math.pi), sq, u
+def board_done(t0): return t0 + 0.8 + 0.84
+def bus_go_x(t, go):
+    if t < go: return 0.0
+    dt = t - go; return 1.7 * dt * dt + 0.3 * dt
+def settle(t, t0):
+    after = t - t0
+    return -0.02 * math.exp(-after * 4.5) * math.cos(after * 13) if after > 0 else 0.0
+def doors_for(t, close_at):
+    """open until close_at, then they close over 0.35 s"""
+    return 1.0 - eio(rm(t, close_at, close_at + 0.35))
+def pose_street_bus(t, go=None, close=None, open0=1.0, arrive=None):
+    """the bus at the stop (x = 0). arrive: it rolls in and stops at that time. go: it pulls away."""
+    x = 0.0; pitch = 0.0
+    if arrive is not None and t < arrive: x = -0.5 * 5.0 * (arrive - t) ** 2; pitch = 0.012 * rm(t, arrive - 1.2, arrive - 0.1)
+    if go is not None and t >= go: x = bus_go_x(t, go); pitch = -0.014 * math.sin(rm(t, go, go + 1.0) * math.pi)
+    door = open0 if close is None else open0 * doors_for(t, close)
+    if arrive is not None: door *= eio(rm(t, arrive + 0.1, arrive + 0.5))
+    pose_bus(S['bus'], x, x, pitch=pitch, dz=settle(t, arrive) if arrive else 0.0, door=door)
+    return x
+def stand(P, loc, face, t, seed=0.0, vis=1.0):
+    b, tl = idle(t, seed); pose_pawn(P, loc, face, b, tl, vis)
+def flash(t, hits, k=1.0):
+    """red light pulse on the desk / stage for slams"""
+    if 'dk' in S: S['dk']['red'].data.energy = 420 * k * pulse(t, hits)
+    if 'st' in S: S['st']['flash'].data.energy = 900 * k * pulse(t, hits)
+SLIP_REST = [Vector((-0.66, 0.02, 0.006)), Vector((-0.22, -0.03, 0.006)), Vector((0.22, 0.03, 0.006)), Vector((0.66, -0.02, 0.006))]
+def slip_on_desk(o, t, t_land, p_land, yaw=0.0, scale=0.62):
+    loc, rot, u = drop(t, t_land - 0.32, DO + p_land + Vector((0.1, -0.4, 1.1)), DO + p_land, rot_air=(0.6, -0.4, yaw + 1.0), rot_land=(0, 0, yaw))
+    if t < t_land - 0.32: o.location = (0, 0, -100); return
+    o.location = loc; o.rotation_euler = rot; o.scale = (scale, scale, scale)
+def desk_cam(t, a, b, hits=(), wide=False, tgt=Vector((0, 0, 0))):
+    u = rm(t, a, b)
+    if wide: loc = lerp3((0.25, -2.3, 1.9), (0.05, -2.0, 1.6), eio(u)); lens = 34
+    else: loc = lerp3((0.15, -1.55, 1.35), (0.0, -1.3, 1.15), eio(u)); lens = 38
+    return tuple(DO + Vector(loc)), tuple(DO + tgt), lens, 2.6, tuple(DO + tgt), 0.4, slam(t, hits)
+def field_cam(t, a, b, hits=(), push=1.0):
+    u = rm(t, a, b)
+    loc = lerp3((CO.x + 2.2, CO.y - 12.0, 9.6), (CO.x + 0.6, CO.y - 10.2 + 1.2 * push, 8.2), eio(u))
+    return loc, (CO.x - 0.6, CO.y + 5.2, 0.2), 30, 3.6, (CO.x, CO.y + 4.0, 0.5), 0.6, slam(t, hits, 0.12)
+def pct_cam(t, a, b, hits=()):
+    u = rm(t, a, b); o = CO + Vector((60, 0, 0))
+    return tuple(o + Vector(lerp3((1.2, -9.2, 7.4), (0.3, -8.0, 6.4), eio(u)))), tuple(o + Vector((0, 4.6, 0.2))), 30, 3.4, tuple(o + Vector((0, 4.4, 0.5))), 0.6, slam(t, hits, 0.12)
+
+# the 216: reason groups (index bands) and special cases, from the checked decisions
+FG = {'late': (0, 63), 'mobil': (63, 92), 'exp': (92, 114), 'show': (114, 129), 'zone': (129, 143), 'card': (143, 154), 'other': (154, 216)}
+LATE_CANCELLED = 31; LATE_METRO = [3, 8, 14, 19, 22, 27, 35, 40, 46, 51, 56, 60]
+SHOW_REDUCED = [118, 124]; OTHER_CANCELLED = [170, 190]
+AMB2 = (1.0, 0.72, 0.18, 1.3); PINK = (1.0, 0.42, 0.34, 1.4)
+def pose_216(t, group=None, t_lit=None, t_red=None, special=None):
+    """only the current group lights (a wave, column by column), then turns red; special(i) can give another colour"""
+    for i in range(216):
+        o = S['idx'][i]; col = DIM; z = 0.0; s = 1.0
+        if group and FG[group][0] <= i < FG[group][1]:
+            n = i - FG[group][0]
+            ta = t_lit + n * 0.012
+            u = rm(t, ta, ta + 0.25)
+            if u > 0: col = mix4(DIM, LIT, eo(u)); z = hop(rm(t, ta, ta + 0.4), 0.3)
+            if t_red is not None:
+                tb = t_red + n * 0.012; v = rm(t, tb, tb + 0.3)
+                if v > 0:
+                    c2 = special(i) if special else None
+                    col = mix4(LIT, c2 or HELD, eo(v)); z = max(z, hop(rm(t, tb, tb + 0.4), 0.18))
+                    if c2: z = hop(rm(t, tb, tb + 0.55), 0.7) + 0.2 * eo(rm(t, tb + 0.55, tb + 0.9)); s = 1 + 0.25 * eo(v)
+        o.color = col; o.location.z = z; o.scale = (s, s, s)
+
+# ---------- the shots ----------
+def tri_pane(t, mode, a, b, screen0, screen1=None, t_ok=None, t_hop=None, t_go=None, glow1='ok'):
+    """one triptych pane: you wait with the phone, it turns green (t_ok), you step on (t_hop), the vehicle leaves (t_go)"""
+    md = MODES[mode]; env(ENVOF[mode]); u = rm(t, a, b)
+    P = {'bus': S.get('st_you'), 'train': S.get('r_you'), 'metro': S.get('m_you')}[mode]
+    if t_hop is not None and t >= t_hop:
+        loc, face, bob, tilt, sq, ub = go_board(t, t_hop, mode)
+        pose_pawn(P, loc, face, bob, tilt, 1.0, sq)
+        if mode == 'metro' and ub >= 1.0:   # inside the lit train: turn and stand
+            k = eio(rm(t, board_done(t_hop), board_done(t_hop) + 0.5)); pose_pawn(P, md['inside'] + Vector((-0.4 * k, -0.3 * k, md['floor'])), lerp(md['face'], math.radians(-180), k), 0.0, 0.0)
+    else:
+        stand(P, md['wait'], md['face'], t, 1.0)
+    on = t_ok is not None and t >= t_ok
+    pose_arm(P, reach=0.0, lift=0.25 + 0.1 * math.sin(rm(t, (t_ok or 0) - 0.1, (t_ok or 0) + 0.3) * math.pi) if on else 0.25)
+    phone_state(P, screen1 if (on and screen1) else screen0, glow1 if on else None, t)
+    close = board_done(t_hop) + 0.3 if t_hop is not None else None
+    if mode == 'bus':
+        pose_street_bus(t, go=t_go, close=close if t_go else None)
+        for i, w in enumerate(S['st_wait']): stand(w, Vector((-3.4 - 1.6 * i, -6.0 + 0.5 * i, 0.15)), math.radians(70 + 20 * i), t, i)
+    elif mode == 'train':
+        x = 0.0 if (t_go is None or t < t_go) else 0.5 * 2.2 * (t - t_go) ** 2
+        door = 1.0 if close is None else doors_for(t, close)
+        pose_train(S['rail']['train'], x, door)
+        for i, w in enumerate(S['r_wait']): stand(w, RO + Vector((-5.5 - 3 * i, -3.6 + 0.8 * i, 0)), math.radians(80), t, i)
+    else:
+        x = 0.0 if (t_go is None or t < t_go) else 0.5 * 2.6 * (t - t_go) ** 2
+        door = 1.0 if close is None else doors_for(t, close)
+        lf.pose_train(MO.x * 0 + x, door)
+        for i, w in enumerate(S['m_wait']): stand(w, MO + Vector((-4.0 - 2.6 * i, 2.4 + 0.9 * (i % 2), 0)), math.radians(-90 + 25 * i), t, i)
+    return ots_far(md, u)
+
+def bus_inside_ots(t, P, loc_local, face, a, b, screen0, screen1=None, t_ok=None, moving=True, dist=0.0, glow1='ok', h=1.0):
+    env('inside')
+    pose_bus_inside(S['in'], t, dist, moving)
+    stand(P, loc_local, face, t, 2.0)
+    on = t_ok is not None and t >= t_ok
+    pose_arm(P, lift=0.3 + (0.12 * math.sin(rm(t, t_ok, t_ok + 0.3) * math.pi) if on else 0.0))
+    phone_state(P, screen1 if on else screen0, glow1 if on else None, t)
+    cam = ots(inbus(loc_local), face, rm(t, a, b), h=h)
+    return cam
+
+def drive_dist(t, go):
+    return bus_go_x(t, go) if t > go else 0.0
+
+def story_case(t, a, b, who, t_run, t_on, t_go, t_ok, scr0, scr1, phone_ear=False, run_from=-4.5):
+    """a case at the stop: the passenger reaches the bus (walking or running), steps on, the doors close behind them,
+    the bus pulls away; then inside, over the shoulder, the check-in lands (t_ok) after the bus has left"""
+    t_on = min(t_on, t_go - 1.3)            # the vehicle waits: on board, doors shut, then it leaves
+    cut = max(t_go + 0.45, t_on + 1.2)
+    P = S['st_' + who]
+    if t < cut:
+        env('day')
+        x = pose_street_bus(t, go=t_go, close=t_on + 0.88)
+        if t < t_on:
+            speed = 4.2 if t_run is not None else 1.3
+            path = [Vector((run_from, -4.45, 0.15)), Vector((2.3, -4.3, 0.15)), KERB]
+            plen = sum((path[i + 1] - path[i]).length for i in range(2))
+            loc, face, bob, tilt, mv = walk(path, t, t_on - plen / speed - (0.5 / speed), speed=speed)
+            if t_run is not None and mv: bob *= 2.2; tilt = 0.18
+            pose_pawn(P, loc, face, bob, tilt)
+        else:
+            loc, bob, sq, ub = board(t, t_on, KERB, INBUS, 0.2, 0.32)
+            pose_pawn(P, loc, math.radians(90), bob, -0.12 * math.sin(ub * math.pi), 1.0, sq)
+        pose_arm(P, ear=phone_ear)
+        phone_state(P, scr0, None, t)
+        for i, w in enumerate(S['st_wait']): stand(w, Vector((-3.4 - 1.6 * i, -6.0 + 0.5 * i, 0.15)), math.radians(70 + 20 * i), t, i)
+        u = rm(t, a, cut)
+        follow = min(x, 18.0)
+        loc = lerp3((9.6, -12.2, 2.4), (8.8, -11.2, 2.25), eio(u)); tgt = (2.2 + follow * 0.55, -3.4, 1.35)
+        return loc, tgt, 30, 2.6, (2.6 + follow * 0.5, -3.6, 1.2), 0.8
+    Pin = S['in_' + who]
+    loc_l = Vector((0.3, -0.35, FL)); face = math.radians(170)
+    cam = bus_inside_ots(t, Pin, loc_l, face, cut, b, scr0, scr1, t_ok, True, drive_dist(t, t_go) * 0.6, h=Pin['h'])
+    return cam
+
+def pose(scene, *args):
+    t = scene.frame_current_final / FPS
+    rid = CUR['id'] or 'hook'
+    sid = RENDERS[rid][0]; a, b = shot(sid); u = rm(t, a, b)
+    park_all()
+    if 'dk' in S: flash(t, [])
+    cam = None
+    pane = rid.split('.')[1] if '.' in rid else None
+    # ---------------- triptychs: the same moment at the bus stop, on the train platform and on the metro platform
+    if TL['layout'][sid] == 'tri':
+        m = pane
+        idle = {'bus': 'phone.idleBus', 'train': 'phone.idleTog', 'metro': 'phone.idleMetro'}[m]
+        if sid == 'tri1': cam = tri_pane(t, m, a, b, idle, 'phone.done', C['triOk'], C['triHop'], C['triHop'] + 2.6)
+        elif sid == 'tri5': cam = tri_pane(t, m, a, b, 'phone.ticket', None, None, W('c5_2', 'stiger') - 0.4)
+        elif sid == 'tri6': cam = tri_pane(t, m, a, b, 'phone.dead')
+        elif sid == 'tri7': cam = tri_pane(t, m, a, b, 'phone.zones')
+        elif sid == 'tri8': cam = tri_pane(t, m, a, b, 'phone.pendler')
+        elif sid == 'tri10': cam = tri_pane(t, m, a, b, 'phone.klage')
+        elif sid == 'tri11': cam = tri_pane(t, m, a, b, idle, 'phone.done', C['endOk'], C['endHop'], C['endHop'] + 2.4)
+        if m != 'bus' and 'st_you' in S: pass
+    # ---------------- two columns: the reader inside the bus | the reader on the metro platform
+    elif sid == 'cmp4':
+        if pane == 'L':
+            env('inside'); I = S['in']; pose_bus_inside(I, t, 0, False)
+            P = S['in_you']; tap = C['tap4a']
+            p_in = Vector((-0.45, -1.7, 0.25)); p_door = Vector((-0.4, -0.95, FL)); p_rd = Vector((RA.x + 0.78, RA.y + 0.02, FL))
+            t0 = tap - 2.2
+            if t < t0 + 0.7: loc, bob, sq, _ = board(t, t0, p_in, p_door, 0.12, 0.2); face = math.radians(90)
+            else:
+                loc, face, bob, tilt, mv = walk([p_door, p_rd], t, t0 + 0.75, 1.1); sq = 0.0
+                if not mv and t > t0 + 1.2: face = smooth_angle(face, math.pi, eio(rm(t, t0 + 1.1, t0 + 1.4)))
+            pose_pawn(P, loc, face, bob, 0.0, 1.0, sq); pose_arm(P, reach=0.0); phone_state(P, 'phone.idleBus', None, t)
+            ok = t >= tap; show(I['sA'], 'reader.ok' if ok else 'reader.idle')
+            k = eo(rm(t, tap - 0.32, tap)) * (1 - eio(rm(t, tap + 0.7, tap + 1.05)))
+            hold = Vector((loc.x - 0.42, loc.y + 0.04, 1.42 - 0.45 + FL)); padp = Vector((RA.x + 0.15, RA.y, R_Z - 0.09))
+            I['card'].location = hold.lerp(padp, k); I['card'].rotation_euler = (0, 0, 0)
+            cam = (tuple(inbus((1.9, -2.7, 2.15)) + Vector((-0.3 * u, 0.25 * u, -0.1 * u))), tuple(inbus((-0.6, -0.7, 1.35))), 30, 2.2, tuple(inbus((-0.5, -0.75, 1.4))), 0.5)
+        else:
+            env('metro'); P = S['m_you']; tap = C['tap4b']
+            rd = MO + Vector((1.25, 1.05, 0))
+            p0 = MO + Vector((4.0, 2.6, 0)); p1 = MO + Vector((1.25, 1.75, 0))
+            if t < tap + 0.9:
+                loc, face, bob, tilt, mv = walk([p0, p1], t, tap - 3.2, 1.2)
+                if not mv: face = smooth_angle(face, math.radians(-90), eio(rm(t, tap - 1.0, tap - 0.6)))
+                lean = 0.14 * math.sin(rm(t, tap - 0.25, tap + 0.35) * math.pi)
+                pose_pawn(P, loc, face, bob, lean)
+            else:
+                md = dict(MODES['metro']); t1 = tap + 0.9
+                loc, face, bob, tilt, mv = walk([p1, md['edge'] + Vector((0.0, 0.0, 0))], t, t1, 1.25)
+                if t > t1 + 1.0:
+                    loc, bob, sq, ub = board(t, t1 + 1.0, md['edge'], md['inside'], md['step'], md['floor'])
+                    pose_pawn(P, loc, md['face'], bob, 0.0, 1.0, sq)
+                else: pose_pawn(P, loc, face, bob, tilt)
+            pose_arm(P); phone_state(P, 'phone.idleMetro', None, t)
+            show(S['m_rscr'], 'reader.ok' if t >= tap else 'reader.idle')
+            lf.pose_train(0.0, 1.0)
+            for i, w in enumerate(S['m_wait']): stand(w, MO + Vector((-4.0 - 2.6 * i, 2.4 + 0.9 * (i % 2), 0)), math.radians(-90 + 25 * i), t, i)
+            cam = (tuple(MO + Vector(lerp3((5.2, 6.4, 1.9), (4.6, 5.8, 1.85), eio(u)))), tuple(MO + Vector((0.8, 0.6, 1.2))), 30, 2.4, tuple(MO + Vector((1.2, 1.2, 1.2))), 0.5)
+    # ---------------- 1 Reglen
+    elif sid == 'hook':
+        on = C['hopOn']; sw = C['swipe1']; sl = C['slip1']
+        if t < 2.35:
+            env('day'); pose_street_bus(t)
+            P = S['st_you']
+            if t < on: stand(P, STOP, math.radians(90), t)
+            else:
+                loc, face, bob, tilt, sq, ub = go_board(t, on - 0.8, 'bus')
+                pose_pawn(P, loc, face, bob, tilt, 1.0, sq)
+            pose_arm(P); phone_state(P, 'phone.idleBus', None, t)
+            for i, w in enumerate(S['st_wait']): stand(w, Vector((-3.4 - 1.6 * i, -6.0 + 0.5 * i, 0.15)), math.radians(70 + 20 * i), t, i)
+            uu = rm(t, 0, 2.35)
+            cam = (lerp3((7.4, -10.8, 2.1), (6.8, -10.0, 2.0), eio(uu)), (2.3, -3.4, 1.3), 30, 2.4, (2.8, -3.6, 1.1), 0.6)
+        elif t < sl - 0.25:
+            cam = bus_inside_ots(t, S['in_you'], Vector((0.4, -0.3, FL)), math.radians(170), 2.35, sl - 0.25, 'phone.idleBus', 'phone.done', sw, True, (t - 2.35) * 6)
+        else:
+            env('dark'); slip_on_desk(S['slips'][0], t, sl + 0.07, Vector((0, 0, 0.006)), 0.06, 0.8)
+            flash(t, [sl + 0.07]); cam = desk_cam(t, sl - 0.25, b, [sl + 0.07])
+    elif sid == 'case1':
+        cam = story_case(t, a, b, 'run', C['hRun'], C['hGo'] - 1.25, C['hGo'], C['hStop'], 'phone.idle4', 'phone.done4', run_from=-0.6)
+    elif sid in ('tr1', 'glemt8'):
+        env('rail'); P = S['r_you']; md = MODES['train']
+        stand(P, md['wait'], md['face'], t); pose_arm(P, lift=0.3)
+        phone_state(P, 'phone.idleTog' if sid == 'tr1' else 'phone.lock', None, t)
+        pose_train(S['rail']['train'], 0.0, 1.0)
+        for i, w in enumerate(S['r_wait']): stand(w, RO + Vector((-5.5 - 3 * i, -3.6 + 0.8 * i, 0)), math.radians(80), t, i)
+        cam = ots(md['wait'], md['face'], u, back=0.75, side=0.36, up=0.32, lens=34)
+    elif sid == 'me1':
+        env('metro'); P = S['m_you']; md = MODES['metro']
+        stand(P, md['wait'], md['face'], t); pose_arm(P, lift=0.3); phone_state(P, 'phone.idleMetro', None, t)
+        lf.pose_train(0.0, 1.0)
+        for i, w in enumerate(S['m_wait']): stand(w, MO + Vector((-4.0 - 2.6 * i, 2.4 + 0.9 * (i % 2), 0)), math.radians(-90 + 25 * i), t, i)
+        cam = ots(md['wait'], md['face'], u, back=0.75, side=0.36, up=0.32, lens=34)
+    # ---------------- 2 Hvad tæller som "før"
+    elif sid == 'rule2':
+        env('day'); P = S['st_you']; t_ok = W('c2_2', 'gennemført'); t_on = W('c2_2', 'påstigning') - 0.5
+        pose_street_bus(t, close=board_done(t_on) + 0.4)
+        if t < t_on: stand(P, STOP, math.radians(90), t)
+        else:
+            loc, face, bob, tilt, sq, ub = go_board(t, t_on, 'bus'); pose_pawn(P, loc, face, bob, tilt, 1.0, sq)
+        pose_arm(P, lift=0.3); phone_state(P, 'phone.done' if t >= t_ok else 'phone.idleBus', 'ok' if t >= t_ok else None, t)
+        for i, w in enumerate(S['st_wait']): stand(w, Vector((-3.4 - 1.6 * i, -6.0 + 0.5 * i, 0.15)), math.radians(70 + 20 * i), t, i)
+        if t < t_on - 0.2: cam = ots(STOP, math.radians(90), rm(t, a, t_on), back=0.8, side=0.34, up=0.34, lens=34)
+        else: cam = (lerp3((7.0, -10.4, 2.0), (6.6, -9.9, 1.95), rm(t, t_on, b)), (2.4, -3.3, 1.3), 30, 2.4, (2.8, -3.4, 1.1), 0.6)
+    elif sid == 'no2a':
+        env('inside'); I = S['in']; pose_bus_inside(I, t, (t - a) * 8, True)
+        P = S['in_sit']; loc = Vector((0.6 + 0.02, 0.82, 0.86)); stand(P, loc, math.radians(-90), t)
+        k = eo(rm(t, a + 0.25, a + 0.7)); pose_arm(P, lift=0.2 * k, reach=-0.3 * (1 - k)); phone_state(P, 'phone.idleBus', None, t)
+        cam = (tuple(inbus(lerp3((1.5, -1.1, 1.9), (1.35, -0.95, 1.85), eio(u)))), tuple(inbus((0.6, 0.45, 1.35))), 34, 2.0, tuple(inbus((0.6, 0.5, 1.4))), 0.4)
+    elif sid == 'no2b':
+        env('day'); x = 2.0 + 9.0 * (t - a) + 0.0
+        pose_bus(S['bus'], x - 6.0, x, pitch=0.0, dz=0.004 * math.sin(t * 9), door=0.0)
+        cam = ((x - 6.0 + 4.0, -11.5, 2.0), (x - 6.0 + 1.0, -1.8, 1.6), 30, 3.0, (x - 6.0, -2.4, 1.5), 0.7)
+    elif sid == 'yes2':
+        env('day'); P = S['st_you']; pose_street_bus(t)
+        stand(P, STOP, math.radians(90), t); ok = t >= C['ok2']
+        pose_arm(P, lift=0.3 + 0.12 * math.sin(rm(t, C['ok2'], C['ok2'] + 0.3) * math.pi)); phone_state(P, 'phone.done' if ok else 'phone.idleBus', 'ok' if ok else None, t)
+        cam = ots(STOP, math.radians(90), u, back=0.66, side=0.3, up=0.3, lens=38)
+    elif sid == 'log2':
+        l1, l2, l3, ll = C['log1'], C['log2'], C['log3'], C['logLine']
+        if t < l2 - 0.2:     # the phone keeps the second
+            env('day'); P = S['st_you']; pose_street_bus(t)
+            stand(P, STOP, math.radians(90), t); pose_arm(P, lift=0.35); phone_state(P, 'phone.done', 'ok', t)
+            cam = ots(STOP, math.radians(90), rm(t, a, l2), back=0.5, side=0.24, up=0.26, lens=44, push=0.12)
+        elif t < l3 - 0.3:   # the bus logs when it leaves the stop
+            env('day'); go = l2 + 0.1; x = pose_street_bus(t, go=go, close=go - 0.45)
+            cam = (lerp3((-2.0, -11.0, 2.2), (-1.4, -10.6, 2.1), rm(t, l2 - 0.2, l3)), (1.0 + min(x, 14) * 0.6, -1.9, 1.6), 30, 3.0, (2.0 + min(x, 14) * 0.5, -2.0, 1.4), 0.6)
+        elif t < ll - 0.35:  # the inspector logs when he gets on
+            env('day'); pose_street_bus(t, close=l3 + 1.9)
+            P = S['st_insp']; t_on = l3 - 0.55
+            if t < t_on: stand(P, STOP, math.radians(90), t)
+            else:
+                loc, face, bob, tilt, sq, ub = go_board(t, t_on, 'bus'); pose_pawn(P, loc, face, bob, tilt, 1.0, sq)
+            cam = (lerp3((6.6, -9.4, 1.8), (6.2, -9.0, 1.75), rm(t, l3 - 0.3, ll)), (2.6, -3.2, 1.35), 32, 2.2, (2.85, -3.6, 1.2), 0.6)
+        else:                # side by side (the times are drawn on top)
+            env('dark'); cam = desk_cam(t, ll - 0.35, b, wide=True)
+    # ---------------- 3 Sekunderne
+    elif sid == 'slips3':
+        env('dark'); t0 = W('c3_2', 'fire') + 0.1; hits = [t0 + 0.34 * i for i in range(4)]
+        for i in range(4): slip_on_desk(S['slips'][i], t, hits[i], SLIP_REST[i], (i - 1.5) * 0.05, 0.62)
+        t1000 = W('c3_3', 'tusind', 0); flash(t, hits + [t1000])
+        cam = desk_cam(t, a, b, hits, wide=True)
+    elif sid == 'caseA':
+        cam = story_case(t, a, b, 'man', None, C['aOn'], C['aGo'], C['aStop'], 'phone.idle41', 'phone.done41', phone_ear=(t < C['aGo'] + 0.45), run_from=-3.5)
+    elif sid == 'caseB':
+        cam = story_case(t, a, b, 'teen', None, C['bGo'] - 1.1, C['bGo'], C['bStop'], 'phone.idle8', 'phone.done8', run_from=-0.5)
+    elif sid == 'caseC':
+        cam = story_case(t, a, b, 'run', C['cRun'], C['cGo'] - 1.0, C['cGo'], C['cStop'], 'phone.idle4', 'phone.done4', run_from=-7.0)
+    elif sid == 'caseD':
+        on = C['dOn']; ds = C['dStop']; I = S['in']; seat = Vector((-2.28, -0.78, 0.86))
+        P = S['in_sit']; Pi = S['in_insp']
+        if 'bus' in S and t < on + 1.0 and t > on - 1.4:     # the inspector steps on at the front door
+            env('day'); pose_street_bus(t, close=board_done(on - 0.8) + 0.3)
+            Q = S['st_insp']; loc, face, bob, tilt, sq, ub = go_board(t, on - 0.8, 'bus') if t >= on - 0.8 else (STOP, math.radians(90), 0, 0, 0, 0)
+            pose_pawn(Q, loc, face, bob, tilt, 1.0, sq)
+            cam = (lerp3((6.8, -9.6, 1.8), (6.4, -9.2, 1.75), rm(t, on - 1.4, on + 1.0)), (2.6, -3.2, 1.35), 32, 2.2, (2.85, -3.6, 1.2), 0.6)
+        else:
+            env('inside'); pose_bus_inside(I, t, 0, False)
+            stand(P, seat, math.radians(0), t); ok = t >= ds
+            pose_arm(P, lift=0.3); phone_state(P, 'phone.doneD' if ok else 'phone.idleD', 'ok' if ok else None, t)
+            # the inspector comes down the aisle from the front, stops at him, writes the note
+            note = L0('c3_14')
+            ip = Vector((3.2, -0.3, FL)).lerp(Vector((-1.45, -0.5, FL)), eio(rm(t, on + 1.2, on + 5.0)))
+            mv = on + 1.2 < t < on + 5.0
+            pose_pawn(Pi, ip, math.pi, 0.04 * abs(math.sin(t * 6)) if mv else 0.0, 0.03 if mv else 0.0, 1.0 if t > on + 1.0 else 0.0)
+            if t > note - 0.4:
+                S['in_pad'].location = ip + Vector((-0.38, -0.02, 0.95)); S['in_pad'].rotation_euler = (0, math.radians(-35), 0)
+            if on + 1.0 <= t < on + 3.6:
+                cam = ots(inbus(seat), 0.0, rm(t, on + 1.0, on + 3.6), back=0.55, side=0.3, up=0.38, lens=36, h=0.72)
+            else:
+                cam = (tuple(inbus(lerp3((-0.4, -3.1, 2.4), (-0.7, -2.8, 2.25), eio(u)))), tuple(inbus((-1.6, -0.55, 1.15))), 30, 2.4, tuple(inbus((-1.8, -0.6, 1.2))), 0.5)
+    elif sid == 'why3':
+        env('inside'); I = S['in']; pose_bus_inside(I, t, (t - a) * 7, True)
+        P = S['in_you']; loc = Vector((-1.6, -0.55, FL)); stand(P, loc, math.radians(10), t)
+        pose_arm(P, lift=0.3, reach=0.5 * eio(rm(t, L0('c3_17'), L0('c3_17') + 0.5))); phone_state(P, 'phone.done', 'ok', t)
+        ip = Vector((3.0, -0.35, FL)).lerp(Vector((-0.9, -0.45, FL)), eio(rm(t, a + 0.3, L0('c3_17'))))
+        mv = a + 0.3 < t < L0('c3_17')
+        pose_pawn(S['in_insp'], ip, math.pi, 0.04 * abs(math.sin(t * 6)) if mv else 0.0, 0.03 if mv else 0.0)
+        cam = (tuple(inbus(lerp3((0.9, -3.2, 2.2), (0.4, -2.8, 2.05), eio(u)))), tuple(inbus((-1.0, -0.5, 1.3))), 30, 2.2, tuple(inbus((-1.3, -0.5, 1.3))), 0.5)
+    elif sid == 'slow3':
+        P = S['in_you']; cam = bus_inside_ots(t, P, Vector((0.3, -0.35, FL)), math.radians(170), a, b, 'phone.slow', None, None, True, (t - a) * 7)
+        if t >= C['x3']: phone_state(P, 'phone.slow', 'bad', t)
+    # ---------------- 4 Basiskort og kortlæseren
+    elif sid == 'kort4':
+        env('dark'); o = S['cards']['basis']; loc, rot, _ = drop(t, a + 0.3, DO + Vector((0.1, -0.3, 0.9)), DO + Vector((0, 0, 0.008)), (0.4, -0.3, 0.9), (0, 0, 0.08))
+        if t > a + 0.3: o.location = loc; o.rotation_euler = rot
+        flash(t, [a + 0.62], 0.4); cam = desk_cam(t, a, b, [a + 0.62])
+    elif sid == 'late4':
+        env('inside'); I = S['in']; pose_bus_inside(I, t, (t - a) * 6, True)
+        P = S['in_you']; seat = Vector((1.5, 0.3, FL))
+        loc, face, bob, tilt, mv = walk([Vector((-0.3, -0.7, FL)), Vector((0.8, -0.2, FL)), seat], t, a, 1.1)
+        pose_pawn(P, loc, face, bob, tilt)
+        bt = C['x4a'] - 0.35
+        if t > bt: S['in_bag'].location = Vector((1.5, 0.82, 1.06)).lerp(Vector((1.5, 0.82, 1.06)), 1) + Vector((0, 0, 0.25 * (1 - eo(rm(t, bt, bt + 0.3)))))
+        else: S['in_bag'].location = loc + Vector((0.0, 0.3, 0.8))
+        k = eo(rm(t, C['x4b'] - 0.4, C['x4b']))
+        I['card'].location = loc + Vector((0.35, 0.05, 0.95 + 0.25 * k)) if t > C['x4b'] - 0.4 else Vector((0, 0, -40))
+        I['card'].rotation_euler = (0, 0, math.radians(90))
+        pose_arm(P, reach=-0.4); phone_state(P, 'phone.idleBus', None, t)
+        cam = (tuple(inbus(lerp3((0.2, -3.0, 2.2), (0.5, -2.7, 2.05), eio(u)))), tuple(inbus((1.1, 0.1, 1.2))), 30, 2.4, tuple(inbus((1.3, 0.2, 1.2))), 0.5)
+    elif sid in ('won4', 'lost4', 'tips4'):
+        env('inside'); I = S['in']; pose_bus_inside(I, t, 0, False)
+        P = S['in_you']; at = Vector((RA.x + 0.78, RA.y + 0.02, FL)); face = math.pi
+        rscreen = inbus((RA.x + 0.13, RA.y, R_Z + 0.075))
+        zoom = 0.0; scr = 'reader.idle'; tap = None; phone_up = False
+        if sid == 'won4':
+            tap = C['err4'] - 0.1; scr = 'reader.fejl' if t >= C['err4'] else 'reader.idle'
+            zoom = eio(rm(t, C['err4'] - 0.25, C['err4'] + 0.45)) - eio(rm(t, C['app4'] - 0.9, C['app4'] - 0.3))
+            phone_up = t >= C['app4'] - 0.3
+            pose_pawn(P, at, face, idle(t)[0], 0.0)
+        elif sid == 'lost4':
+            tap = C['start4'] - 0.2; scr = 'reader.starter' if t >= C['start4'] - 0.1 else 'reader.idle'
+            zoom = eio(rm(t, C['start4'] - 0.35, C['start4'] + 0.35)) - eio(rm(t, C['logOk4'] - 0.3, C['logOk4'] + 0.4))
+            pose_pawn(P, at, face, idle(t)[0], 0.0)
+        else:
+            t1, t2, t3 = C['tip1'], C['tip2'], C['tip3']; scr = 'reader.fejl'
+            atB = Vector((RB.x - 0.8, RB.y - 0.02, FL)); front = Vector((2.45, 0.05, FL))
+            if t < t1 - 0.1: loc, f2, bob, tilt = at, math.pi, 0, 0
+            elif t < t2 - 0.15: loc, f2, bob, tilt, mv = walk([at, Vector((0.6, -0.35, FL)), atB], t, t1 - 0.1, 1.6)
+            else: loc, f2, bob, tilt, mv = walk([atB, front], t, t2 - 0.15, 1.2)
+            if t1 + 0.6 < t < t2 - 0.15 and (loc - atB).length < 0.05: f2 = 0.0
+            if t >= t2 + 0.5: f2 = smooth_angle(f2, math.radians(40), eio(rm(t, t2 + 0.3, t2 + 0.7)))
+            nod = 0.06 * math.sin(rm(t, t2 + 0.6, t2 + 1.2) * math.pi * 2)
+            pose_pawn(P, loc, f2, bob, tilt + nod)
+            okB = t >= t1 + 0.6; show(I['sB'], 'reader.ok' if okB else 'reader.idle')
+            kB = eo(rm(t, t1 + 0.25, t1 + 0.55)) * (1 - eio(rm(t, t1 + 1.1, t1 + 1.4)))
+            if t1 < t < t2: I['card'].location = (loc + Vector((0.42, 0.04, 0.97))).lerp(Vector((RB.x - 0.15, RB.y, R_Z - 0.09)), kB)
+            phone_up = t >= t3 - 0.2
+        show(I['sA'], scr)
+        if tap is not None:
+            k = eo(rm(t, tap - 0.32, tap)) * (1 - eio(rm(t, tap + 0.7, tap + 1.05)))
+            I['card'].location = Vector((at.x - 0.42, at.y + 0.04, 0.97 + FL - 0.45)).lerp(Vector((RA.x + 0.15, RA.y, R_Z - 0.09)), k); I['card'].rotation_euler = (0, 0, 0)
+        pose_arm(P, lift=0.3 if phone_up else 0.0, reach=0.0 if phone_up else -0.4)
+        if sid == 'won4': phone_state(P, 'phone.done' if t >= C['app4'] else 'phone.idleBus', 'ok' if t >= C['app4'] else None, t)
+        elif sid == 'tips4': phone_state(P, 'phone.note', None, t)
+        else: phone_state(P, 'phone.idleBus', None, t)
+        wide = (tuple(inbus(lerp3((1.0, -2.9, 2.0), (0.7, -2.55, 1.9), eio(u)))), tuple(inbus((-0.5, -0.6, 1.4))), 30, 2.2, tuple(inbus((-0.6, -0.7, 1.4))), 0.5)
+        if sid == 'tips4':
+            wide = (tuple(inbus((0.4 + 0.5 * u, -3.2, 2.2))), tuple(inbus((0.6 + 0.6 * eio(rm(t, C['tip1'], C['tip2'] + 0.6)), -0.4, 1.3))), 28, 2.6, tuple(inbus((0.8, -0.4, 1.3))), 0.5)
+            if t >= C['tip3'] - 0.2: wide = ots(inbus(P['root'].location), P['root'].rotation_euler.z, rm(t, C['tip3'] - 0.2, b), back=0.6, side=0.3, up=0.3, lens=38)
+        if sid == 'won4' and C['app4'] - 0.3 <= t < C['doc4'] + 1.0:
+            wide = ots(inbus(at), face, rm(t, C['app4'] - 0.3, C['doc4'] + 1.0), back=0.6, side=0.3, up=0.3, lens=38)
+        close = (tuple(rscreen + Vector((0.62, -0.3, 0.1))), tuple(rscreen), 62, 2.8, tuple(rscreen), 0.25)
+        cam = tuple(lerp3(wide[0], close[0], zoom)) if not isinstance(wide[0], Vector) else tuple(Vector(wide[0]).lerp(Vector(close[0]), zoom))
+        tg = Vector(wide[1]).lerp(Vector(close[1]), zoom)
+        cam = (cam, tuple(tg), lerp(wide[2], close[2], zoom), lerp(wide[3], close[3], zoom), tuple(Vector(wide[4]).lerp(Vector(close[4]), zoom)), lerp(wide[5], close[5], zoom))
+    # ---------------- 5 Mobilbillet
+    elif sid in ('buy5', 'land5'):
+        env('day'); P = S['st_you']; pose_street_bus(t)
+        if sid == 'buy5':
+            scr = 'phone.buying'; glow = 'wait' if t >= C['buy5'] else None; t_on = None
+        else:
+            scr = 'phone.ticket' if t >= C['land5'] else 'phone.buying'; glow = 'ok' if t >= C['land5'] else ('wait' if t >= C['press5'] else None)
+            t_on = C['x5'] + 1.0
+        if t_on and t >= t_on:
+            loc, face, bob, tilt, sq, ub = go_board(t, t_on, 'bus'); pose_pawn(P, loc, face, bob, tilt, 1.0, sq)
+        else: stand(P, STOP, math.radians(90), t)
+        pose_arm(P, lift=0.3); phone_state(P, scr, glow, t)
+        if t_on and t >= t_on - 0.2: cam = (lerp3((7.0, -10.4, 2.0), (6.6, -9.9, 1.95), rm(t, t_on, b)), (2.4, -3.3, 1.3), 30, 2.4, (2.8, -3.4, 1.1), 0.6)
+        else: cam = ots(STOP, math.radians(90), rm(t, a, t_on or b), back=0.6, side=0.28, up=0.3, lens=40)
+    # ---------------- 6 Telefonen døde
+    elif sid == 'dead6':
+        P = S['in_you']; die = C['die6']
+        if t < die + 2.6:
+            cam = bus_inside_ots(t, P, Vector((0.3, -0.35, FL)), math.radians(170), a, die + 2.6, 'phone.ticket', 'phone.dead', die, True, (t - a) * 7, glow1=None)
+            if t >= die: P['plight'].data.energy = 0.0
+            flash(t, [die])
+        else:
+            env('inside'); I = S['in']; pose_bus_inside(I, t, (t - a) * 7, True)
+            loc = Vector((0.3, -0.35, FL)); stand(P, loc, math.radians(170), t)
+            pose_arm(P, reach=0.6 * eio(rm(t, die + 3.6, die + 4.1)), lift=0.2); phone_state(P, 'phone.dead', None, t); P['plight'].data.energy = 0
+            ip = Vector((-3.0, -0.45, FL)).lerp(Vector((-0.55, -0.45, FL)), eio(rm(t, die + 2.6, die + 4.4)))
+            mv = die + 2.6 < t < die + 4.4
+            pose_pawn(S['in_insp'], ip, 0.0, 0.04 * abs(math.sin(t * 6)) if mv else 0.0)
+            cam = (tuple(inbus(lerp3((-0.2, -2.9, 2.1), (-0.1, -2.6, 2.0), rm(t, die + 2.6, b)))), tuple(inbus((-0.1, -0.4, 1.35))), 32, 2.2, tuple(inbus((0.0, -0.4, 1.35))), 0.5)
+    elif sid in ('after6',):
+        env('dark'); o = S['dk_phone']; o.location = DO + Vector((0, 0, 0.012)); o.rotation_euler = (0, 0, 0.18)
+        on = a + 0.8; show(S['dk_scr'], 'phone.ticket' if t >= on else 'phone.dead')
+        S['dk_pl'].data.energy = 10 if t >= on else 0
+        flash(t, [C['x6']], 0.7); cam = desk_cam(t, a, b)
+    elif sid == 'fyn6':
+        die = C['fyn6'] + 0.6; paid = C['paid6']
+        if t < paid - 1.6:
+            P = S['in_you']; cam = bus_inside_ots(t, P, Vector((0.3, -0.35, FL)), math.radians(170), a, paid - 1.6, 'phone.ticket', 'phone.dead', die, True, (t - a) * 7, glow1=None)
+            if t >= die: P['plight'].data.energy = 0
+        else:
+            env('dark'); o = S['dk_phone']; o.location = DO + Vector((-0.3, 0, 0.012)); o.rotation_euler = (0, 0, 0.12)
+            show(S['dk_scr'], 'phone.paid' if t >= paid else 'phone.dead'); S['dk_pl'].data.energy = 10 if t >= paid else 0
+            slip_on_desk(S['slips'][0], t, paid - 1.2, Vector((0.38, 0.02, 0.006)), -0.08, 0.55)
+            flash(t, [C['drop6']], 0.6); cam = desk_cam(t, paid - 1.6, b, [C['drop6']])
+    # ---------------- 7 Zoner
+    elif sid in ('zone7', 'add7'):
+        env('rail'); R = S['rail']; R['pose_car'](R['car'], t)
+        P = S['rc_you']; loc = Vector((0.4, -0.45, 0.45)); face = math.pi
+        stand(P, loc, face, t); pose_arm(P, lift=0.3)
+        if sid == 'zone7': phone_state(P, 'phone.zones', None, t)
+        else: phone_state(P, 'phone.ticket' if t >= C['add7'] + 0.7 else ('phone.buying' if t >= C['add7'] - 0.4 else 'phone.zones'), 'ok' if t >= C['add7'] + 0.7 else None, t)
+        if sid == 'zone7': cam = (tuple(RI + Vector(lerp3((3.6, -4.8, 3.6), (3.0, -4.3, 3.2), eio(u)))), tuple(RI + Vector((-0.2, 0.4, 1.2))), 30, 3.0, tuple(RI + Vector((0.4, -0.4, 1.3))), 0.5)
+        else: cam = ots(RI + loc, face, u, back=0.6, side=0.3, up=0.3, lens=38)
+    # ---------------- 8 Pendlerkort
+    elif sid in ('pend8', 'cal8', 'exp8'):
+        env('dark'); o = S['cards']['pendler']
+        tc = C['card8'] if sid == 'pend8' else a - 1.0
+        loc, rot, _ = drop(t, tc - 0.32, DO + Vector((-0.2, -0.3, 0.9)), DO + Vector((-0.22, 0, 0.008)), (0.4, -0.3, 0.9), (0, 0, 0.1))
+        if t > tc - 0.32: o.location = loc; o.rotation_euler = rot
+        if sid == 'exp8':
+            k = eo(rm(t, C['exp8'], C['exp8'] + 0.4)); o.material_slots[0].material.node_tree.nodes.get('Principled BSDF').inputs['Emission Strength'].default_value = 0.6 * (1 - 0.8 * k)
+        if sid in ('pend8', 'cal8'):
+            ts = C['tag8'] if sid == 'pend8' else a - 1.0
+            slip_on_desk(S['slips'][0], t, ts, Vector((0.36, 0.02, 0.006)), -0.06, 0.5)
+        hits = [C['card8']] if sid == 'pend8' else []
+        flash(t, hits, 0.4); cam = desk_cam(t, a, b, hits)
+    # ---------------- 9 Prisen
+    elif sid == 'price9':
+        env('dark'); p1, p2 = C['p1000'], C['p750']
+        slip_on_desk(S['slips'][0], t, p1, Vector((-0.36, 0.0, 0.006)), 0.05, 0.62)
+        slip_on_desk(S['slips'][4], t, p2, Vector((0.36, 0.02, 0.006)), -0.05, 0.62)
+        flash(t, [p1, p2]); cam = desk_cam(t, a, b, [p1, p2], wide=True)
+    # ---------------- 10 Kan du klage?
+    elif sid in ('route10', 'site10', 'form10', 'write10', 'reason10', 'gaeld10'):
+        env('dark')
+        if sid in ('form10', 'write10', 'reason10'):
+            o = S['dk_phone']; o.location = DO + Vector((-0.28, 0, 0.012)); o.rotation_euler = (0, 0, 0.14)
+            show(S['dk_scr'], 'phone.klage' if sid == 'form10' else 'phone.note'); S['dk_pl'].data.energy = 9
+        if sid in ('route10', 'write10', 'reason10', 'gaeld10'):
+            slip_on_desk(S['slips'][0], t, a - 1.0, Vector((0.3 if sid != 'route10' else 0.0, 0.02, 0.006)), -0.06, 0.55)
+        hits = []
+        if sid == 'gaeld10':
+            hits = [C['gaeld'], C['gebyr']]; slip_on_desk(S['slips'][1], t, C['gaeld'], Vector((-0.3, -0.02, 0.006)), 0.08, 0.55)
+        if sid == 'reason10': hits = [C['proof10']]
+        flash(t, hits, 0.6 if sid != 'gaeld10' else 1.0)
+        cam = desk_cam(t, a, b, hits, wide=(sid == 'site10'))
+    elif sid == 'fee10':
+        env('dark'); hit = C['fee160']
+        for k, co in enumerate(S['coins']):
+            tl = hit + 0.06 * k; loc, rot, _ = drop(t, tl - 0.3, DO + Vector((0.05 * k - 0.1, -0.05 * k, 0.8 + 0.1 * k)), DO + Vector((0.0, 0.0, 0.006 + 0.012 * k)), (0.6, 0.3, 1.0), (0, 0, 0.3 * k))
+            back = eio(rm(t, C['back160'], C['back160'] + 0.6))
+            if t > tl - 0.3: co.location = loc + Vector((0, -0.35 * back, 0)); co.rotation_euler = rot
+        flash(t, [hit], 0.5); cam = desk_cam(t, a, b, [hit])
+    elif sid in ('movia10', 'dsb10', 'not10'):
+        env('dark'); F = S['st']['f100']
+        n, tl = (39, C['m39']) if sid == 'movia10' else (64, C['d64'])
+        dimk = eio(rm(t, C['not10'], C['not10'] + 0.8)) if sid == 'not10' else 0.0
+        if sid == 'not10': n, tl = 64, a - 5.0
+        keys = [(i, j) for j in range(10) for i in range(10)]
+        for idx, k in enumerate(keys):
+            o = F['tok'][k]; col = DIM; z = 0.0
+            if idx < n:
+                ta = tl + idx * 0.014; uu = rm(t, ta, ta + 0.25)
+                col = mix4(DIM, AMB2, eo(uu)); z = hop(rm(t, ta, ta + 0.4), 0.3)
+            col = mix4(col, (0.12, 0.14, 0.18, 0.05), dimk)
+            o.color = col; o.location.z = z
+        for o in S['idx'].values(): o.color = DIM; o.location.z = 0
+        cam = pct_cam(t, a, b, [tl] if sid != 'not10' else [])
+    # ---------------- the 216
+    elif sid.startswith('field'):
+        env('dark')
+        for o in S['st']['f100']['tok'].values(): o.color = DIM
+        hits = []
+        if sid == 'field3':
+            pose_216(t, 'late', C['f63'], C['f62'], lambda i: GRNC if i == LATE_CANCELLED else None); hits = [C['f63'], C['f62']]
+            if t > C['fMetro']:
+                for i in LATE_METRO:
+                    o = S['idx'][i]; k = rm(t, C['fMetro'], C['fMetro'] + 0.45)
+                    o.color = mix4(HELD, PINK, eo(k)); o.location.z = hop(k, 0.6) + 0.15 * eo(rm(t, C['fMetro'] + 0.45, C['fMetro'] + 0.8)); s = 1 + 0.2 * eo(k); o.scale = (s, s, s)
+        elif sid == 'field4': pose_216(t, 'card', C['f11'], C['f11red']); hits = [C['f11red']]
+        elif sid == 'field5': pose_216(t, 'mobil', C['f29'], C['f29red']); hits = [C['f29red']]
+        elif sid == 'field6': pose_216(t, 'show', C['f15'], C['f2'], lambda i: AMB2 if i in SHOW_REDUCED else None); hits = [C['f2']]
+        elif sid == 'field7': pose_216(t, 'zone', C['f14'], C['f14red']); hits = [C['f14red']]
+        elif sid == 'field8': pose_216(t, 'exp', C['f22'], C['f22red']); hits = [C['f22red']]
+        elif sid == 'field10':
+            five = {LATE_CANCELLED: GRNC, OTHER_CANCELLED[0]: GRNC, OTHER_CANCELLED[1]: GRNC, SHOW_REDUCED[0]: AMB2, SHOW_REDUCED[1]: AMB2}
+            for i in range(216):
+                o = S['idx'][i]; col = mix4(DIM, (0.3, 0.32, 0.36, 0.25), eo(rm(t, a, a + 0.6))); z = 0.0; s = 1.0
+                if i in five:
+                    k = rm(t, C['f5'], C['f5'] + 0.5)
+                    if k > 0: col = mix4(col, five[i], eo(k)); z = hop(k, 0.9) + 0.25 * eo(rm(t, C['f5'] + 0.5, C['f5'] + 0.9)); s = 1 + 0.3 * eo(k)
+                elif i < 63:
+                    tb = C['f63b'] + i * 0.012; v = rm(t, tb, tb + 0.3)
+                    if v > 0: col = mix4(col, HELD, eo(v)); z = hop(rm(t, tb, tb + 0.4), 0.18)
+                o.color = col; o.location.z = z; o.scale = (s, s, s)
+            hits = [C['f5']]
+        flash(t, hits, 0.35)
+        cam = field_cam(t, a, b, hits)
+    # ---------------- 11 Det vigtigste
+    elif sid in ('bus11', 'end'):
+        env('day'); go = C['endGo']; x = pose_street_bus(t, go=go, close=go - 0.45)
+        for i, w in enumerate(S['st_wait']): stand(w, Vector((-3.4 - 1.6 * i, -6.0 + 0.5 * i, 0.15)), math.radians(70 + 20 * i), t, i)
+        if sid == 'bus11':
+            cam = (lerp3((7.4, -10.6, 2.1), (6.4, -10.8, 2.3), rm(t, a, b)), (2.4 + min(x, 20) * 0.6, -2.6, 1.5), 30, 2.6, (2.8 + min(x, 20) * 0.5, -2.6, 1.3), 0.6)
+        else:
+            e = eio(rm(t, a, a + 9.0))
+            cam = (lerp3((6.4, -10.8, 2.3), (4.0, -16.0, 9.0), e), lerp3((2.4 + min(x, 20) * 0.6, -2.6, 1.5), (14.0, 6.0, 3.0), e), 30, 4.0, (12.0, 0, 2.0), 0.4)
+    # ---------------- chapter cards and everything else: the dark desk, the light moving slowly
+    else:
+        env('dark'); cam = desk_cam(t, a, b, wide=True)
+    if cam is None: env('dark'); cam = desk_cam(t, a, b, wide=True)
+    loc, tgt, lens, fs, foc, shk = cam[:6]
+    jolt = cam[6] if len(cam) > 6 else None
+    aim(S['cam'], loc, tgt, lens, fs, foc, t, shake=shk, jolt=jolt)
+
+run_long(build, pose, RENDERS, HERE)

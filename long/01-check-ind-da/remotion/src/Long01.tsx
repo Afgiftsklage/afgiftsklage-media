@@ -1,8 +1,9 @@
-/* Long-form video 1, "Check ind i appen, før du stiger på": 1920 x 1080, the same pipeline as the Reels
-   (three.js inside Remotion, text as canvas textures, flat text on top). See ../README.md.
+/* Long-form video 1, "Check ind i appen, før du stiger på": 1920 x 1080, the same pipeline as the Reels.
+   The picture is the Blender plate (../blender/shots.py -> make_plate.py -> public/plate.mp4), Reel quality;
+   the flat text, numbers, dial and stamps are drawn on top here. `three` keeps the old three.js picture for comparison.
    Layouts: one picture, three panels (bus | tog | metro: "the same rule everywhere") or two columns ("here is the difference"). */
 import React from 'react';
-import { AbsoluteFill, continueRender, delayRender, staticFile, useCurrentFrame } from 'remotion';
+import { AbsoluteFill, OffthreadVideo, continueRender, delayRender, staticFile, useCurrentFrame } from 'remotion';
 import { loadFont } from '@remotion/fonts';
 import { ThreeCanvas } from '@remotion/three';
 import * as THREE from 'three';
@@ -21,7 +22,7 @@ const Pane: React.FC<{ tex: Tex; view: View; x: number; w: number }> = ({ tex, v
     </ThreeCanvas>
   </div>
 );
-export const Long01: React.FC<{ clean?: boolean }> = ({ clean }) => {
+export const Long01: React.FC<{ clean?: boolean; three?: boolean }> = ({ clean, three }) => {
   const [tex, setTex] = React.useState<Tex | null>(null);
   const [grain, setGrain] = React.useState('');
   const [handle] = React.useState(() => delayRender('font and textures'));
@@ -36,7 +37,8 @@ export const Long01: React.FC<{ clean?: boolean }> = ({ clean }) => {
   const w3 = (W - 2 * GAP) / 3, w2 = (W - GAP) / 2;
   return (
     <AbsoluteFill style={{ background: '#06090c' }}>
-      {layout === 'tri' ? (['bus', 'train', 'metro'] as View[]).map((v, i) => <Pane key={v} tex={tex} view={v} x={i * (w3 + GAP)} w={w3} />)
+      {!three ? <OffthreadVideo src={staticFile('plate.mp4')} muted style={{ position: 'absolute', left: 0, top: 0, width: W, height: H }} />
+        : layout === 'tri' ? (['bus', 'train', 'metro'] as View[]).map((v, i) => <Pane key={v} tex={tex} view={v} x={i * (w3 + GAP)} w={w3} />)
         : layout === 'cmp' ? (['L', 'R'] as View[]).map((v, i) => <Pane key={v} tex={tex} view={v} x={i * (w2 + GAP)} w={w2} />)
           : <Pane key="main" tex={tex} view="main" x={0} w={W} />}
       <Overlay grain={grain} clean={clean} />
