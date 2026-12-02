@@ -48,3 +48,6 @@ export const C = {
   win: '#35c27a', lose: '#ea4b3c', ink: '#142030', paper: '#f4f0e6', muted: '#c3ccd8', navy: '#1b2946',
   you: '#ef6a4e', p2: '#5fb0c4', p3: '#e2b04a', p4: '#a595de', p5: '#e8dfcb',
 };
+
+// cut 4: the 3D picture comes from Blender plates (public/plates/plates.mp4); flat drawings that the plates already show are left out
+export const PLATES = true;

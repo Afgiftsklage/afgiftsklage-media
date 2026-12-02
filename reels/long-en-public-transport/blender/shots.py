@@ -173,6 +173,8 @@ def cut_bus_doors(B):
         box('d_floor', (w - 0.1, 0.56, 0.03), (cx, -0.93, 0.47), M['dark'], body)
     for o in kids:
         if o.name.startswith('d_glow'): o.location.y = -0.64      # the lit interior at the back of the doorway
+    for we in B['wheels']:                                          # front axle behind the front door, as on a real city bus
+        if we.location.x > 0: we.location.x = 1.35
 
 def park():
     far = Vector((0, 0, -100))
@@ -187,6 +189,8 @@ def park():
     SETS['gate']['root'].location = far
     lf.pose_train(0, 0)
     lf.pose_machine(0, [0] * 5, light_k=0)
+    rim = globals().get('P3', {}).get('rim')
+    if rim is not None: rim.location = far; rim.data.energy = 0
 
 def mw(local):
     return lf.MC['root'].matrix_world @ Vector(local)
@@ -301,9 +305,10 @@ def sh_i_slips(t):
     env('dark')
     l1 = Wd(7, '750'); l2 = Wd(7, '1,000')
     for o, p, land, rz in ((DK['metro'], DO + Vector((-0.42, 0.0, 0.004)), l1, 0.1), (DK['bus'], DO + Vector((0.42, 0.04, 0.008)), l2, -0.08)):
-        if o is DK['metro'] and t < land - 0.32:       # paper drifting down into the empty frame, then the slam
-            u = rm(t, 17.49, land - 0.32); o.location = p + Vector((0.2 * math.sin(u * 5.0), 0.25 - 0.3 * u, 0.95 - 0.5 * u)); o.rotation_euler = (0.5 * math.sin(u * 4.0), 0.3 * math.cos(u * 3.0), 1.2 - 0.4 * u); continue
-        loc, rot, u = drop(t, land - 0.32, p + Vector((0.25, -0.4, 1.6)) if o is not DK['metro'] else p + Vector((0, -0.05, 0.45)), p, rot_land=(0, 0, rz))
+        if o is DK['metro']:            # paper drifting down through the frame from the first frame, landing on its word
+            u = rm(t, 17.49, land); d = 1 - u ** 1.7; w = (1 - u) ** 2
+            o.location = p + Vector((0.12 * math.sin(u * 5.0) * w, -0.2 * d, 0.6 * d)); o.rotation_euler = (0.45 * math.sin(u * 4.0) * w, 0.3 * math.cos(u * 3.0) * w, rz + 0.9 * w); continue
+        loc, rot, u = drop(t, land - 0.32, p + Vector((0.25, -0.4, 1.6)), p, rot_land=(0, 0, rz))
         o.location = loc if t >= land - 0.32 else Vector((0, 0, -100)); o.rotation_euler = rot
     jolt = slam(t, [l1, l2])
     if t < 21.3:
@@ -332,7 +337,7 @@ def sh_i_rules(t):
     jolt = slam(t, [t0, tf], amp=0.03)
     if t < 27.7:
         k = eio(rm(t, 24.43, 27.7))
-        shoot(DO + Vector((0.0, -2.35 + 0.25 * k, 1.75 - 0.15 * k)), DO + Vector((0.0, 0.08, 0)), 26, 4.0, DO, t, 0.3, jolt=jolt)
+        shoot(DO + Vector((0.0, -2.0 + 0.2 * k, 2.6 - 0.15 * k)), DO + Vector((0.0, 0.12, 0)), 30, 4.0, DO, t, 0.3, jolt=jolt)
     else:
         k = eio(rm(t, 27.7, 31.0))
         shoot(DO + Vector((0.6 + 1.2 * k, -2.3 + 0.4 * k, 1.9 - 0.4 * k)), DO + Vector((0.6 + 1.5 * k, 0.1, 0.1)), 34, 3.5, DO + Vector((1.9 * k, 0.1, 0)), t, 0.3, jolt=jolt)
@@ -350,7 +355,8 @@ def sh_r1_stop(t):
         c = arc(t, 33.49, 36.3, Vector((10.5, -9.5, 1.1)), Vector((9.6, -8.7, 1.2)))
         shoot(c, Vector((0.5, -3.2, 1.4)), 30, 4.0, STOP_P + Vector((0, 0, 1)), t, 0.5)
     else:                # her phone, over her shoulder: the ticket is there before the bus door opens
-        show_phone_parts(P, False)
+        show_phone_parts(P, False); f = math.pi / 2 + 0.75     # she looks down the street the bus comes from
+        kit.pose_pawn(P, STOP_P, face=f)
         eye, tg, ph = lf.pose_close_phone(STOP_P, f, 1.0, t, 'ticket')
         shoot(eye, tg, OTS_LENS, 2.4, ph, t, 0.2)
 
@@ -809,7 +815,7 @@ def sh_r4_batt(t):
 def sh_r4_crack(t):
     env('dark'); ts = Wd(47, 'scanned')
     P2['phA'].location = DO + Vector((0.0, 0.0, 0)); P2['phA'].rotation_euler = (0, 0, 0.08); show(P2['phA_s'], 'ph_crack')
-    sc = P2['scan']; u = eio(rm(t, 161.6, 162.6)); sc.location = DO + Vector((0.35 - 0.3 * u, -0.55 + 0.3 * u, 0.34)); sc.rotation_euler = (math.radians(-35), 0, 0.2)
+    sc = P2['scan']; u = eio(rm(t, 161.6, 162.6)); sc.location = DO + Vector((0.42 - 0.12 * u, -0.42 + 0.12 * u, 0.3 - 0.02 * u)); sc.rotation_euler = (math.radians(-35), 0, 0.6)
     red = rm(t, ts - 0.4, ts - 0.2)
     bs = P2['scan_m'].node_tree.nodes.get('Principled BSDF'); bs.inputs['Emission Color'].default_value = ((1.0, 0.2, 0.15, 1) if red > 0 else (0.3, 0.6, 1.0, 1))
     P2['scan_l'].data.energy = 40 * red * (0.6 + 0.4 * math.sin(t * 30))
@@ -817,12 +823,12 @@ def sh_r4_crack(t):
 
 def sh_r5_later(t):
     env('dark'); ta = Wd(48, 'afterwards'); tl_ = Wd(49, 'later'); tc = Wd(49, 'cancel')
-    place(DK['metro'], t, 165.6, DO + Vector((-0.25, 0.0, 0.004)), 0.06)
+    place(DK['metro'], t, 165.5, DO + Vector((-0.25, 0.0, 0.004)), 0.06)
     P2['phA'].rotation_euler = (0, 0, -0.15)
     if t > tl_ - 0.5:
         u = eo(rm(t, tl_ - 0.5, tl_)); P2['phA'].location = DO + Vector((0.45, -0.5 * (1 - u), 0.004 + 0.3 * (1 - u))); show(P2['phA_s'], 'ph_ticket')
     stamp_on(P2['st_stands'], t, tc, DO + Vector((-0.2, -0.12, 0.01)))
-    if t < 169.3: desk_cam(t, 165.24, 169.3, (-0.25, -1.1, 1.4), (-0.2, -0.95, 1.3), (-0.25, 0, 0), hits=[165.6])
+    if t < 169.3: desk_cam(t, 165.24, 169.3, (-0.25, -1.1, 1.4), (-0.2, -0.95, 1.3), (-0.25, 0, 0), hits=[165.5])
     else: desk_cam(t, 169.3, 174.99, (0.15, -1.55, 1.75), (0.1, -1.4, 1.6), (0.1, 0, 0), hits=[tc])
 
 def sh_r5_copies(t):
@@ -838,7 +844,7 @@ def sh_r5_pass(t):
         for i, P in enumerate(PW[1:3]):
             q = ls(1.0 + i * 0.75, -1.9 + i * 0.25, 0.06); kit.pose_pawn(P, q, face=math.pi + 0.2, bob=0.02 * abs(math.sin(t * 6 + i)) if t > 182.5 else 0, tilt=0.05 * math.sin(t * 5 + i) if t > 182.5 else 0)
         kit.pose_pawn(F['insp'], ls(-0.4, -1.6, 0.06), face=0.1)
-        shoot(arc(t, 180.31, 184.75, ls(0.1, -0.5, 1.6), ls(0.6, -0.5, 1.55)), ls(0.6, -1.85, 1.0), 22, 3.5, ls(0.7, -1.8, 1.0), t, 0.35)
+        shoot(arc(t, 180.31, 184.75, ls(3.6, -1.2, 1.6), ls(3.3, -1.25, 1.55)), ls(0.7, -1.8, 1.0), 28, 3.5, ls(0.7, -1.8, 1.0), t, 0.35)
     else:                 # a copy and the receipt, sent afterwards; both fines stand
         env('dark')
         place(P2['c_copy'], t, tsent + 0.2, DO + Vector((-0.75, 0.2, 0.004)), 0.1); place(P2['c_receipt'], t, tsent + 0.6, DO + Vector((-0.15, 0.3, 0.008)), -0.05)
@@ -1038,38 +1044,21 @@ def build3():
     box('hm_d', (0.12, 0.02, 0.2), (0.12, -0.255, 0.1), M['dark'], hm); box('hm_win', (0.14, 0.02, 0.12), (-0.14, -0.255, 0.22), mat('hmwin', (0.2, 0.15, 0.05), 0.4, emit=(1.0, 0.75, 0.35), es=2.0), hm)
     # coins (160 kr. fee)
     P3['coins'] = [cyl('coin%d' % i, 0.08, 0.022, (0, 0, -100), M['gYel']) for i in range(4)]; PARK.extend(P3['coins'])
-    # two gauges for the complaint numbers (the number itself comes from the overlay)
-    P3['gauges'] = []
-    for gi, (col, lab) in enumerate(((srgb('#1fb5a4'), 'lab_movia'), (srgb('#f6c419'), 'lab_dsb'))):
-        g = empty('gauge%d' % gi, (0, 0, -100)); PARK.append(g)
-        cyl('g_back%d' % gi, 0.74, 0.05, (0, 0.04, 0), mat('gback', (0.03, 0.045, 0.06), 0.5), g, rot=(math.pi / 2, 0, 0))
-        on = mat('gon%d' % gi, col, 0.3, emit=col, es=2.4); off = mat('goff%d' % gi, (0.07, 0.09, 0.1), 0.5)
-        segs = []
-        for i in range(40):
-            a = math.radians(210 - 240 * i / 39)
-            segs.append(box('gs%d_%d' % (gi, i), (0.05, 0.03, 0.16), (0.56 * math.cos(a), 0, 0.56 * math.sin(a)), off, g, rot=(0, math.pi / 2 - a, 0)))
-        lb = img_plane('g_lab%d' % gi, 0.9, 0.225, lab, g, (0, -0.01, -0.62), (math.pi / 2, 0, 0), strength=0.9)
-        P3['gauges'].append(dict(root=g, segs=segs, on=on, off=off))
-
-def gauge(gi, frac, dim=1.0):
-    G = P3['gauges'][gi]; n = int(round(40 * clamp(frac)))
-    for i, o in enumerate(G['segs']): o.data.materials[0] = G['on'] if i < n else G['off']
-    G['on'].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = 2.4 * dim
 
 # ------------------------------------------------------------------ batch 3 shots
 def sh_in_car(t):
     station_env(); ti = Wd(67, 'Inspectors')
     I = F['insp']; door = 0.0
     lf.pose_train(0.0, 1.0 - rm(t, 226.6, 227.2))
-    for i, (x, y, f) in enumerate(((1.6, -1.9, math.pi), (2.4, -2.3, math.pi + 0.3), (-1.2, -2.2, 0.2))):
+    for i, (x, y, f) in enumerate(((-1.3, -1.9, 0.1), (-2.1, -2.4, 0.3), (-0.9, -2.6, -0.2))):
         b, tl_ = idle(t, i); kit.pose_pawn(PW[i + 1], ls(x, y, 0.06), face=f, bob=max(0, b), tilt=tl_)
     if t < 226.07:      # the inspector steps in through the open door, with the step up
         walker(I, t, 222.9, board_metro((-2.4, 2.6), 0.0, (0.35, -1.35)), speed=1.25, face1=0.0)
         shoot(arc(t, 222.58, 226.07, ls(3.6, -1.55, 1.55), ls(3.3, -1.6, 1.5)), ls(0.0, -0.4, 1.15), 24, 3.5, ls(0, -0.6, 1.0), t, 0.35)
     else:               # and walks the carriage, checking tickets
-        w = walker(I, t, 226.1, [tuple(ls(0.35, -1.35, 0.06)), tuple(ls(1.1, -1.5, 0.06))], speed=0.8, face1=0.0)
+        w = walker(I, t, 226.1, [tuple(ls(0.35, -1.35, 0.06)), tuple(ls(-0.35, -1.55, 0.06))], speed=0.8, face1=math.pi - 0.3)
         sc = P2['scan']; fw = Vector((math.cos(w['face']), math.sin(w['face']), 0)); sc.location = w['loc'] + fw * 0.42 + Vector((0.0, -0.18, 1.0)); sc.rotation_euler = (math.radians(-60), 0, w['face'] - math.pi / 2)
-        shoot(arc(t, 226.07, 228.91, ls(4.2, -1.7, 1.5), ls(3.9, -1.75, 1.45)), w['loc'] + Vector((0.3, 0, 1.05)), 30, 3.2, w['loc'] + Vector((0, 0, 1.0)), t, 0.35)
+        shoot(arc(t, 226.07, 228.91, ls(2.3, -2.2, 1.6), ls(2.1, -2.1, 1.55)), w['loc'] + Vector((-0.4, 0, 1.0)), 26, 3.2, w['loc'] + Vector((0, 0, 1.0)), t, 0.35)
 
 def sh_in_off(t):
     station_env(); tg = Wd(68, 'get'); tl_ = Wd(68, 'left')
@@ -1079,7 +1068,7 @@ def sh_in_off(t):
     w = walker(P, t, 229.0, out, speed=1.2, face1=math.pi * 0.75)
     iw = walker(I, t, tg + 0.2, [tuple(ls(2.6, 3.2)), tuple(ls(-0.6, 2.3))], speed=1.0, face1=face_to(ls(-0.6, 2.3), ls(-1.4, 2.1)))
     sc = P2['scan']; fw = Vector((math.cos(iw['face']), math.sin(iw['face']), 0)); sc.location = iw['loc'] + fw * 0.42 + Vector((0, 0, 1.0)); sc.rotation_euler = (math.radians(-60), 0, iw['face'] - math.pi / 2)
-    shoot(arc(t, 228.91, 234.01, ls(4.6, 6.2, 1.7), ls(3.8, 6.0, 1.6)), ls(-0.3, 1.4, 0.95), 28, 4.0, ls(-0.5, 1.8, 1.0), t, 0.4)
+    shoot(arc(t, 228.91, 234.01, ls(5.0, 2.6, 1.6), ls(4.4, 2.3, 1.55)), ls(-0.4, 0.9, 1.0), 30, 4.0, ls(-0.5, 1.8, 1.0), t, 0.4)
 
 def sh_in_id(t):
     env('dark'); tid = Wd(70, 'ID'); tph = Wd(71, 'photo')
@@ -1108,7 +1097,8 @@ def sh_co_board(t):
     for k, x, land in (('slip_c375', -0.45, tc), ('slip_child', 0.45, th)):
         o = P3[k]; place(o, t, land, DO + Vector((x, -0.88, 0.006)), 0.04); o.scale = (0.6, 0.6, 1)
     hits = [t750, t1000, tc, th]
-    if t < 255.0: desk_cam(t, 247.2, 255.0, (-0.2, -1.6, 1.7), (-0.25, -1.4, 1.5), (-0.2, 0.0, 0), lens=36, hits=hits)
+    if t < 251.2: desk_cam(t, 247.2, 251.2, (0.0, -1.05, 0.85), (0.0, -0.95, 0.8), (0.0, 0.1, 0.42), lens=40)
+    elif t < 255.0: desk_cam(t, 251.2, 255.0, (-0.2, -1.6, 1.7), (-0.25, -1.4, 1.5), (-0.2, 0.0, 0), lens=36, hits=hits)
     elif t < 260.9: desk_cam(t, 255.0, 260.9, (0.35, -1.5, 1.6), (0.3, -1.35, 1.5), (0.2, -0.05, 0), lens=36, hits=hits)
     else: desk_cam(t, 260.9, 262.75, (0.0, -2.0, 1.3), (0.0, -1.85, 1.2), (0.0, -0.6, 0), lens=34, hits=hits)
 
@@ -1129,8 +1119,8 @@ def sh_np_remind(t):
 def sh_np_home(t):
     env('dark'); tk = Wd(85, 'know'); tg = Wd(86, 'guess')
     h = P3['home']; h.location = DO + Vector((0, 0.1, 0)); h.rotation_euler = (0, 0, 0.35 + 0.05 * (t - 276.64))
-    q = P3['q']; u = eb(rm(t, tk - 0.35, tk + 0.1)); q.location = DO + Vector((0.0, 0.0, 1.0 + 0.04 * math.sin(t * 2.5))); q.rotation_euler = (math.pi / 2, 0, 0); q.scale = (max(u, 0.001) * 0.6,) * 3
-    shoot(arc(t, 276.64, 281.46, DO + Vector((0.6, -2.2, 1.1)), DO + Vector((0.2, -1.9, 1.15))), DO + Vector((0, 0.1, 0.55)), 38, 3.5, DO + Vector((0, 0.1, 0.4)), t, 0.3)
+    q = P3['q']; u = eb(rm(t, tk - 0.35, tk + 0.1)); q.location = DO + Vector((0.0, 0.1, 1.0 + 0.04 * math.sin(t * 2.5))); q.rotation_euler = (math.pi / 2, 0, 0); q.scale = (max(u, 0.001) * 0.45,) * 3
+    shoot(arc(t, 276.64, 281.46, DO + Vector((1.0, -2.7, 1.75)), DO + Vector((0.55, -2.45, 1.65))), DO + Vector((0, 0.1, 0.55)), 34, 4.0, DO + Vector((0, 0.1, 0.4)), t, 0.3)
 
 def sh_sp_list(t):
     tf = Wd(87, 'fine'); tw = Wd(88, 'write'); tcpl = Wd(89, 'complain'); th = Wd(90, 'hold')
@@ -1142,7 +1132,7 @@ def sh_sp_list(t):
         for o, land, p, rz in ((P2['c_receipt'], tr, (0.35, -0.55, 0.012), 0.12), (P2['c_shot'], tsc, (0.8, -0.6, 0.016), -0.08), (P3['card_err'], tph, (1.25, -0.5, 0.02), 0.1)):
             place(o, t, land, DO + Vector(p), rz); o.scale = (0.62, 0.62, 1)
         if t < 288.86: desk_cam(t, 281.46, 288.86, (-0.45, -1.3, 1.45), (-0.4, -1.1, 1.3), (-0.4, 0.05, 0), lens=38, hits=[min(tf, 281.8), tw])
-        elif t < 297.42: desk_cam(t, 288.86, 297.42, (0.65, -1.25, 1.35), (0.7, -1.05, 1.2), (0.72, 0.0, 0), lens=40, hits=[tcpl, th])
+        elif t < 297.42: desk_cam(t, 288.86, 297.42, (0.72, -1.45, 1.45), (0.74, -1.25, 1.3), (0.74, 0.0, 0), lens=46, hits=[tcpl, th])
         elif t < 303.92: desk_cam(t, 297.42, 303.92, (0.75, -1.9, 1.6), (0.8, -1.7, 1.45), (0.8, -0.3, 0), lens=36, hits=[tr, tsc, tph])
         else: desk_cam(t, 303.92, 306.6, (0.7, -0.9, 0.9), (0.72, -0.75, 0.8), (0.72, 0.1, 0), lens=42)
     else:              # the companies have the logs: the machine remembers every print
@@ -1187,19 +1177,21 @@ def sh_wk_never(t):
     desk_cam(t, 332.93, 340.14, (0.0, -1.5, 1.6), (0.0, -1.3, 1.4), (0.0, 0.0, 0), lens=34, hits=[333.25] + [w + 0.3 for w in words])
 
 def sh_od_first(t):
-    env('dark'); t39 = Wd(104, '39'); t64 = Wd(105, '64'); tcov = Wd(106, 'cover'); tch = Wd(107, 'chances')
+    env('dark'); t39 = Wd(104, '39'); tch = Wd(107, 'chances')
     if t < 342.8:      # the first complaint is the one that counts
         place(P3['letter'], t, 340.45, DO + Vector((0, 0, 0.004)), 0.04); stamp_on(P3['first'], t, Wd(103, 'counts'), DO + Vector((0.1, -0.2, 0.012)), 0.15)
         desk_cam(t, 340.14, 342.8, (0.05, -1.2, 1.45), (0.05, -1.05, 1.3), (0, 0, 0), hits=[340.45, Wd(103, 'counts')])
         return
-    G0, G1 = P3['gauges'][0]['root'], P3['gauges'][1]['root']
-    G0.location = DO + Vector((-0.95, 0.3, 0.85)); G1.location = DO + Vector((0.95, 0.3, 0.85))
-    dim = 1.0 - 0.6 * eio(rm(t, tcov, tcov + 0.8))
-    gauge(0, 0.39 * eio(rm(t, t39 - 1.3, t39)), dim); gauge(1, 0.64 * eio(rm(t, t64 - 1.3, t64)), dim)
-    q = P3['q']; u = eb(rm(t, tch - 0.6, tch)); q.location = DO + Vector((0, 0.35, 0.95 + 0.03 * math.sin(t * 2))); q.rotation_euler = (math.pi / 2, 0, 0); q.scale = (max(u, 0.001) * 0.8,) * 3
-    if t < 349.4: shoot(arc(t, 342.8, 349.4, DO + Vector((-1.2, -2.0, 1.0)), DO + Vector((-0.95, -1.8, 0.95))), DO + Vector((-0.95, 0.3, 0.85)), 40, 3.0, DO + Vector((-0.95, 0.3, 0.85)), t, 0.3, jolt=slam(t, [t39], 0.03))
-    elif t < 357.2: shoot(arc(t, 349.4, 357.2, DO + Vector((1.2, -2.0, 1.0)), DO + Vector((0.95, -1.8, 0.95))), DO + Vector((0.95, 0.3, 0.85)), 40, 3.0, DO + Vector((0.95, 0.3, 0.85)), t, 0.3, jolt=slam(t, [t64], 0.03))
-    else: shoot(arc(t, 357.2, 362.18, DO + Vector((0, -3.0, 1.0)), DO + Vector((0, -3.6, 1.1))), DO + Vector((0, 0.3, 0.85)), 34, 4.0, DO + Vector((0, 0.3, 0.85)), t, 0.3)
+    # the numbers come as one meter at a time in the overlay (never side by side: they measure different things);
+    # underneath, a calm desk of complaint letters, some answered with a stamp
+    L = [P3['letter'], P3['letter2'], P2['c_receipt'], P3['note']]
+    spots = [(-0.55, 0.15, 0.08), (0.1, 0.05, -0.06), (0.62, 0.2, 0.12), (-0.1, -0.5, -0.1)]
+    for i, o in enumerate(L):
+        x, y, rz = spots[i]; o.location = DO + Vector((x, y, 0.004 + 0.003 * i)); o.rotation_euler = (0, 0, rz)
+    stamp_on(P3['ok2'], t, t39 - 0.2, DO + Vector((0.12, -0.05, 0.02)), 0.15)
+    q = P3['q']; u = eb(rm(t, tch - 0.6, tch)); q.location = DO + Vector((0, 0.1, 0.55 + 0.03 * math.sin(t * 2))); q.rotation_euler = (math.pi / 2 - 0.3, 0, 0); q.scale = (max(u, 0.001) * 0.6,) * 3
+    k = eio(rm(t, 342.8, 362.18))
+    shoot(DO + Vector((0.9 - 1.6 * k, -1.9 + 0.2 * k, 1.1 + 0.3 * k)), DO + Vector((0.1 - 0.2 * k, 0.0, 0.1)), 34, 2.8, DO + Vector((0, 0, 0)), t, 0.3)
 
 def sh_od_board(t):
     env('dark'); tco = Wd(108, 'company'); tbd = Wd(108, 'board'); t160 = Wd(109, '160'); tbk = Wd(109, 'back')

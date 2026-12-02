@@ -3,7 +3,7 @@
 import React from 'react';
 import { PhoneClose, walk, metroIn, busIn, type WP } from './longform';
 import * as THREE from 'three';
-import { C, E, L, S, W, clamp, hop, lerp, lerp3, pulse, ring, seg, tw } from './lib';
+import { C, E, L, PLATES, S, W, clamp, hop, lerp, lerp3, pulse, ring, seg, tw } from './lib';
 import { useCurrentFrame } from 'remotion';
 import { BusSet, CarSet, DarkSet, Field, Glow, HAND, Held, HeroPhone, Hex, Machine, Person, Phone, PlatformSet, Sheet, T, Tourist, type CamState, type V3 } from './props';
 import { Big, Case, Chip, Dot, List, PopChip, SHADOW, abs, pop } from './ui';
@@ -323,7 +323,7 @@ export const A: Record<string, Def> = {
       return (
         <>
           <PopChip t={t} a={W('r3', 7, 'Metro') - 0.2} right={56} y={46} size={30}><span style={{ color: C.muted }}>Source</span><span>the Metro's own guide, m.dk</span></PopChip>
-          <svg width={1500} height={560} viewBox="0 0 1500 560" style={{ ...abs, left: 210, top: 250, opacity: seg(t, a1 - 0.5, a1 - 0.1), overflow: 'visible' }}>
+          {PLATES ? null : <svg width={1500} height={560} viewBox="0 0 1500 560" style={{ ...abs, left: 210, top: 250, opacity: seg(t, a1 - 0.5, a1 - 0.1), overflow: 'visible' }}>
             {Z.map((z, i) => {
               const on = E.out(seg(t, g3 + i * 0.14, g3 + i * 0.14 + 0.3)); const red = i === 2 ? bad : 0; const col = red > 0.5 ? C.lose : on > 0.5 ? C.win : '#8d99a3';
               return (
@@ -339,7 +339,7 @@ export const A: Record<string, Def> = {
               <g key={n} opacity={seg(t, when, when + 0.25)}><circle cx={p[0]} cy={p[1]} r={20} fill="#fff" stroke={C.signal} strokeWidth={8} /><rect x={p[0] - 105} y={p[1] + 34} width={210} height={46} rx={10} fill="#0b1217" /><text x={p[0]} y={p[1] + 67} fontSize={30} fontWeight={800} fill="#fff" textAnchor="middle">{n}</text></g>))}
             <g transform={`translate(${car[0]},${car[1]})`} opacity={seg(t, a2 + 0.3, a2 + 0.6)}><rect x={-40} y={-20} width={80} height={36} rx={9} fill="#f2f4f5" stroke="#11161b" strokeWidth={4} /><rect x={-40} y={2} width={80} height={8} fill="#1e9a8a" /></g>
             <text x={750} y={548} fontSize={24} fontWeight={600} fill="#8d99a3" textAnchor="middle">Simplified map, not to scale</text>
-          </svg>
+          </svg>}
           <PopChip t={t} a={g3} b={short + 0.4} x={56} y={150} size={44} border={C.win}><Dot c={C.win} /><span>You need a 3-zone ticket</span></PopChip>
           <PopChip t={t} a={short + 0.4} x={56} y={150} size={44} border={C.lose}><Dot c={C.lose} /><span>2-zone ticket: one zone short</span></PopChip>
         </>

@@ -9,7 +9,8 @@ import { Overlay, makeGrain } from './overlay';
 
 export const W = 1920, H = 1080;
 // cut 4: the 3D picture comes from Blender (blender/out/*.mp4 joined into public/plates/plates.mp4 by tools/join_plates.sh)
-export const PLATES = true;
+export { PLATES } from './lib';
+import { PLATES } from './lib';
 export const Film: React.FC<{ clean?: boolean }> = ({ clean }) => {
   const [ok, setOk] = React.useState(false);
   const [grain, setGrain] = React.useState('');
