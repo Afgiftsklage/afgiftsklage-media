@@ -1,6 +1,7 @@
 /* Shots, part A: intro to rule 5. Each shot = a camera, what the actors do (3D) and what is written on top (flat).
    Every time is a spoken word: W(section, line, 'word') or L(section, line).start. */
 import React from 'react';
+import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { C, E, L, S, W, clamp, hop, lerp, lerp3, pulse, ring, seg, tw } from './lib';
 import { useCurrentFrame } from 'remotion';
@@ -19,45 +20,30 @@ export const Mark: React.FC<{ p: V3; ok: boolean; s?: number; at: number; t: num
   const k = pop(t, at, 0.3); if (k <= 0) return null;
   return <sprite position={p} scale={[s * k, s * k, 1]}><spriteMaterial map={T.mark(ok)} transparent toneMapped={false} depthTest={false} /></sprite>;
 };
-/* the phone held up at the right of the frame; `up` 0..1 slides it in from below */
-export const Hold: React.FC<{ c: CamState; up?: number; x?: number; children: React.ReactNode; s?: number }> = ({ c, up = 1, x = 0.17, children, s = 1 }) => {
-  const f = Math.tan((c.fov * Math.PI) / 360) / Math.tan(Math.PI / 12);   // keeps the same size on screen at any lens
-  const hx = x * f, hy = lerp(-0.42, -0.012, E.out(clamp(up))) * f, d = 0.62, sc = 1.45 * f * s;
-  const frame = useCurrentFrame();
-  /* only when her phone is on screen: in front of the lens and inside the frame */
-  const seen = (() => {
-    const fw = new THREE.Vector3(c.l[0] - c.p[0], c.l[1] - c.p[1], c.l[2] - c.p[2]).normalize(); const r = new THREE.Vector3().crossVectors(fw, new THREE.Vector3(0, 1, 0)).normalize(); const u = new THREE.Vector3().crossVectors(r, fw);
-    const v = new THREE.Vector3(HAND.p[0] - c.p[0], HAND.p[1] - c.p[1], HAND.p[2] - c.p[2]); const dz = v.dot(fw); if (dz < 0.3) return false;
-    const th = Math.tan((c.fov * Math.PI) / 360) * dz; return Math.abs(v.dot(u)) < th * 0.98 && Math.abs(v.dot(r)) < th * (16 / 9) * 0.98;
-  })();
-  const linked = HAND.frame === frame && up > 0.03 && seen;
-  const geo = React.useMemo(() => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(36), 3)); return g; }, []);
-  const edges = React.useMemo(() => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(24), 3)); return g; }, []);
-  if (linked) {
-    /* the beam: from her phone to the four corners of the big one (same maths as Held) */
-    const fw = new THREE.Vector3(c.l[0] - c.p[0], c.l[1] - c.p[1], c.l[2] - c.p[2]).normalize();
-    const r = new THREE.Vector3().crossVectors(fw, new THREE.Vector3(0, 1, 0)).normalize(); const u = new THREE.Vector3().crossVectors(r, fw);
-    const mid = new THREE.Vector3(...c.p).addScaledVector(fw, d + 0.004).addScaledVector(r, hx).addScaledVector(u, hy);
-    const w = 0.036 * sc, h = 0.075 * sc; const h0 = new THREE.Vector3(...HAND.p);
-    const cor = [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([a, b]) => mid.clone().addScaledVector(r, a * w).addScaledVector(u, b * h));
-    const P = geo.attributes.position as THREE.BufferAttribute, Q = edges.attributes.position as THREE.BufferAttribute;
-    cor.forEach((p0, i) => { const p1 = cor[(i + 1) % 4]; P.setXYZ(i * 3, h0.x, h0.y, h0.z); P.setXYZ(i * 3 + 1, p0.x, p0.y, p0.z); P.setXYZ(i * 3 + 2, p1.x, p1.y, p1.z); Q.setXYZ(i * 2, h0.x, h0.y, h0.z); Q.setXYZ(i * 2 + 1, p0.x, p0.y, p0.z); });
-    P.needsUpdate = true; Q.needsUpdate = true; geo.computeBoundingSphere(); edges.computeBoundingSphere();
+/* Her phone. With a traveller in the scene the camera swings in over her shoulder (`up` 0..1) and the phone in her hand
+   becomes the readable one. With nobody in the scene (`far`), the phone is held up at the right of the frame instead. */
+export const Hold: React.FC<{ c: CamState; up?: number; x?: number; children: React.ReactNode; s?: number; far?: boolean; side?: number }> = ({ c, up = 1, x = 0.17, children, s = 1, far = false, side = 1 }) => {
+  const frame = useCurrentFrame(); const camera = useThree((st) => st.camera) as THREE.PerspectiveCamera;
+  const linked = !far && HAND.frame === frame; const k = E.inOut(clamp(up));
+  const fw = new THREE.Vector3(Math.sin(HAND.turn), 0, Math.cos(HAND.turn)); const rt = new THREE.Vector3(-fw.z, 0, fw.x).multiplyScalar(side);
+  const hand = new THREE.Vector3(...HAND.p);
+  const pos = hand.clone().addScaledVector(fw, 0.33 * k).add(new THREE.Vector3(0, 0.05 * k, 0));   // she holds it out as the camera comes round
+  const eye = hand.clone().addScaledVector(fw, -1.55).addScaledVector(rt, 1.25).add(new THREE.Vector3(0, 0.95, 0));
+  const aim = hand.clone().addScaledVector(fw, 0.33).addScaledVector(rt, -0.1).add(new THREE.Vector3(0, 0.1, 0));
+  React.useLayoutEffect(() => {
+    if (linked && HAND.mini) HAND.mini.visible = false;   // the readable phone replaces the small one in her hand
+    if (!linked || k <= 0) return;
+    const p = new THREE.Vector3(...c.p).lerp(eye, k), l = new THREE.Vector3(...c.l).lerp(aim, k);
+    camera.position.copy(p); camera.up.set(0, 1, 0); camera.lookAt(l); camera.rotateZ(c.roll);
+    camera.fov = lerp(c.fov, 22, k); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
+  });
+  if (!linked) {
+    const f = Math.tan((c.fov * Math.PI) / 360) / Math.tan(Math.PI / 12);   // keeps the same size on screen at any lens
+    return <Held c={c} x={x * f} y={lerp(-0.42, -0.012, E.out(clamp(up))) * f} d={0.62} yaw={-0.22} roll={0.04}><group scale={1.45 * f * s}>{children}</group></Held>;
   }
-  const o = clamp(up * 1.4 - 0.3); const ringT = (frame / 30) % 1.6;
-  return (
-    <>
-      {linked ? (
-        <>
-          <mesh geometry={geo} frustumCulled={false} renderOrder={5}><meshBasicMaterial color="#bfeaf2" transparent opacity={0.13 * o} side={THREE.DoubleSide} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} /></mesh>
-          <lineSegments geometry={edges} frustumCulled={false} renderOrder={6}><lineBasicMaterial color="#e8fbff" transparent opacity={0.55 * o} depthWrite={false} toneMapped={false} /></lineSegments>
-          <Glow p={HAND.p} s={0.5 + ringT * 0.35} color="#9fe8f5" o={o * 0.8 * (1 - ringT / 1.6)} />
-          <Glow p={HAND.p} s={0.32} color="#ffffff" o={o * 0.7} />
-        </>
-      ) : null}
-      <Held c={c} x={hx} y={hy} d={d} yaw={-0.22} roll={0.04}><group scale={sc}>{children}</group></Held>
-    </>
-  );
+  /* the big phone sits in her hand and faces the lens */
+  const m = new THREE.Matrix4().lookAt(eye, pos, new THREE.Vector3(0, 1, 0)); const q = new THREE.Quaternion().setFromRotationMatrix(m);
+  return <group position={pos} quaternion={q}><group rotation={[-0.12, 0, 0.03]} scale={lerp(1.9, 3.9, k) * s}>{children}</group></group>;
 };
 /* a sheet that drops onto the desk at time `at` */
 export const Drop: React.FC<{ t: number; at: number; map: THREE.Texture; w: number; h: number; p: V3; rz?: number }> = ({ t, at, map, w, h, p, rz = 0 }) => {
@@ -236,7 +222,7 @@ export const A: Record<string, Def> = {
   st_wait: {
     look: 'day',
     /* the app fails: she walks to the machine and the camera goes in on it (what you CAN do, shown) */
-    cam: (t, k) => { const a = W('stat', 6, 'buy') - 0.2; return mix(mix(cs([5.2, 2.5, 10.2], [-1.6, 1.1, 1.2], 32), cs([4.6, 2.3, 9.4], [-1.8, 1.1, 1.4], 32), E.out(k)), cs([-0.4, 1.95, 8.9], [-3.0, 1.2, 3.8], 30), E.inOut(seg(t, a + 0.7, a + 2.3))); },
+    cam: (t, k) => { const a = W('stat', 6, 'buy') - 0.2; return mix(mix(cs([5.2, 2.5, 10.2], [-1.6, 1.1, 1.2], 32), cs([4.6, 2.3, 9.4], [-1.8, 1.1, 1.4], 32), E.out(k)), cs([1.3, 2.1, 7.6], [-3.3, 1.25, 3.7], 30), E.inOut(seg(t, a + 0.7, a + 2.3))); },
     three: ({ t, c }) => {
       const a = W('stat', 6, 'buy') - 0.2; const dep = W('stat', 6, 'wait') - 0.6; const m = go(t, a, a + 2.0, AT_DOOR, [-2.7, 4.9], 5);
       return (
@@ -336,29 +322,40 @@ export const A: Record<string, Def> = {
   r3_air: {
     look: 'dark',
     cam: (t, k) => mix(cs([0, 7.2, 7.8], [0, 0.2, -0.2], 30), cs([0, 6.6, 7.1], [0, 0.2, -0.2], 30), E.out(k)),
-    three: ({ t }) => {
-      const xs = [-2.6, 0, 2.6]; const a1 = W('r3', 5, 'Airport') - 0.1, a2 = W('r3', 6, 'city') - 0.1; const g3 = W('r3', 7, 'three-zone') - 0.1; const short = W('r3', 8, 'two') - 0.1;
-      const mv = E.inOut(seg(t, a2 + 0.6, g3 + 0.8)); const x = lerp(xs[0], xs[2], mv);
-      return (
-        <DarkSet spot={[0, 12, 5]} power={420} warm={null}>
-          {xs.map((hx, i) => {
-            const on = E.out(seg(t, g3 + i * 0.14, g3 + i * 0.14 + 0.3)); const bad = i === 2 ? E.out(seg(t, short + 0.5, short + 0.8)) : 0;
-            return <Hex key={i} p={[hx, 0, 0]} r={1.45} color={bad > 0 ? C.lose : on > 0 ? C.win : '#234853'} glow={bad > 0 ? 0.6 + 0.3 * Math.sin(t * 9) : on * 0.55} lift={Math.max(on, bad) * 0.08} />;
-          })}
-          {pop(t, a1, 0.35) > 0 ? <Sheet map={T.label('Airport · zone 4', '#16212b', '#fff')} w={1.9} h={0.475} p={[xs[0], 1.0, -1.1]} flat={false} r={[-0.5, 0, 0]} s={pop(t, a1, 0.35)} lit /> : null}
-          {pop(t, a2, 0.35) > 0 ? <Sheet map={T.label('City centre · zone 1', '#16212b', '#fff')} w={1.9} h={0.475} p={[xs[2], 1.0, -1.1]} flat={false} r={[-0.5, 0, 0]} s={pop(t, a2, 0.35)} lit /> : null}
-          <group position={[x, 0.3, 0.15]}>
-            <mesh castShadow><boxGeometry args={[0.95, 0.34, 0.36]} /><meshStandardMaterial color="#f2f4f5" roughness={0.4} /></mesh>
-            <mesh position={[0, -0.05, 0.185]}><boxGeometry args={[0.95, 0.07, 0.01]} /><meshBasicMaterial color="#1e9a8a" /></mesh>
-          </group>
-        </DarkSet>
-      );
-    },
+    three: () => <DarkSet spot={[0, 12, 5]} power={260} warm={null} />,
     flat: ({ t }) => {
-      const g3 = W('r3', 7, 'three-zone') - 0.1, short = W('r3', 8, 'two') - 0.1;
+      /* a simplified map of the real trip: airport (zone 4) through zone 3 to the centre (zone 1). Same drawing style as the Danish video. */
+      const a1 = W('r3', 5, 'Airport') - 0.1, a2 = W('r3', 6, 'city') - 0.1, g3 = W('r3', 7, 'three-zone') - 0.1, short = W('r3', 8, 'two') - 0.1;
+      const go = E.inOut(seg(t, a2 + 0.6, g3 + 0.8)); const bad = E.out(seg(t, short + 0.5, short + 0.8));
+      const Z = [
+        { n: '4', sub: 'Airport', pts: '1040,120 1380,90 1460,300 1340,470 1060,430 980,280', lx: 1230, ly: 200, at: a1 },
+        { n: '3', sub: '', pts: '560,150 1040,120 980,280 1060,430 620,470 520,320', lx: 790, ly: 215, at: a1 + 0.3 },
+        { n: '1', sub: 'City centre', pts: '80,200 300,90 560,150 520,320 620,470 240,500 60,380', lx: 310, ly: 215, at: a2 },
+      ];
+      const route: [number, number][] = [[1240, 330], [1050, 300], [820, 340], [560, 310], [330, 340]];
+      const len = route.slice(1).map((p, i) => Math.hypot(p[0] - route[i][0], p[1] - route[i][1])); const total = len.reduce((x, y) => x + y, 0);
+      const at = (k: number): [number, number] => { let d = k * total; for (let i = 0; i < len.length; i++) { if (d <= len[i]) return [route[i][0] + (route[i + 1][0] - route[i][0]) * d / len[i], route[i][1] + (route[i + 1][1] - route[i][1]) * d / len[i]]; d -= len[i]; } return route[route.length - 1]; };
+      const car = at(go); const path = 'M' + route.map((p) => p.join(',')).join(' L');
       return (
         <>
           <PopChip t={t} a={W('r3', 7, 'Metro') - 0.2} right={56} y={46} size={30}><span style={{ color: C.muted }}>Source</span><span>the Metro's own guide, m.dk</span></PopChip>
+          <svg width={1500} height={560} viewBox="0 0 1500 560" style={{ ...abs, left: 210, top: 250, opacity: seg(t, a1 - 0.5, a1 - 0.1), overflow: 'visible' }}>
+            {Z.map((z, i) => {
+              const on = E.out(seg(t, g3 + i * 0.14, g3 + i * 0.14 + 0.3)); const red = i === 2 ? bad : 0; const col = red > 0.5 ? C.lose : on > 0.5 ? C.win : '#8d99a3';
+              return (
+                <g key={z.n} opacity={seg(t, z.at - 0.1, z.at + 0.2)}>
+                  <polygon points={z.pts} fill={col} fillOpacity={0.1 + 0.18 * Math.max(on, red)} stroke={col} strokeWidth={5} strokeLinejoin="round" />
+                  <text x={z.lx} y={z.ly} fontSize={50} fontWeight={900} fill="#fff" textAnchor="middle">Zone {z.n}</text>
+                  <text x={z.lx} y={z.ly + 40} fontSize={30} fontWeight={700} fill={col} textAnchor="middle">{red > 0.5 ? 'not on a 2-zone ticket' : on > 0.5 ? 'on the ticket' : ''}</text>
+                </g>);
+            })}
+            <path d={path} fill="none" stroke="rgba(255,255,255,.3)" strokeWidth={10} strokeLinecap="round" strokeLinejoin="round" strokeDasharray="2 22" />
+            <path d={path} fill="none" stroke={C.signal} strokeWidth={10} strokeLinecap="round" strokeLinejoin="round" pathLength={1} strokeDasharray={`${go} 1`} />
+            {([[route[0], 'Airport', a1], [route[route.length - 1], 'City centre', a2]] as [[number, number], string, number][]).map(([p, n, when]) => (
+              <g key={n} opacity={seg(t, when, when + 0.25)}><circle cx={p[0]} cy={p[1]} r={20} fill="#fff" stroke={C.signal} strokeWidth={8} /><rect x={p[0] - 105} y={p[1] + 34} width={210} height={46} rx={10} fill="#0b1217" /><text x={p[0]} y={p[1] + 67} fontSize={30} fontWeight={800} fill="#fff" textAnchor="middle">{n}</text></g>))}
+            <g transform={`translate(${car[0]},${car[1]})`} opacity={seg(t, a2 + 0.3, a2 + 0.6)}><rect x={-40} y={-20} width={80} height={36} rx={9} fill="#f2f4f5" stroke="#11161b" strokeWidth={4} /><rect x={-40} y={2} width={80} height={8} fill="#1e9a8a" /></g>
+            <text x={750} y={548} fontSize={24} fontWeight={600} fill="#8d99a3" textAnchor="middle">Simplified map, not to scale</text>
+          </svg>
           <PopChip t={t} a={g3} b={short + 0.4} x={56} y={150} size={44} border={C.win}><Dot c={C.win} /><span>You need a 3-zone ticket</span></PopChip>
           <PopChip t={t} a={short + 0.4} x={56} y={150} size={44} border={C.lose}><Dot c={C.lose} /><span>2-zone ticket: one zone short</span></PopChip>
         </>

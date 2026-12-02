@@ -1,4 +1,4 @@
-# Using public transport in Denmark? Know this first (English, 16:9, 6:28)
+# Using public transport in Denmark? Know this first (English, 16:9, 6:43)
 
 The first long-form YouTube video: six rules for visitors, what an inspection looks like, what a fine costs and what to do
 with one. Horizontal 1920x1080, 3D (three.js inside Remotion, the asset kit in `pipeline3d/assets`), voice Isabella (ElevenLabs),
@@ -34,3 +34,12 @@ Ankenævnet for Bus, Tog og Metro, 216 decisions Aug 2025 to Sep 2026: 63 late a
 cases 26-0169, 26-0182, 26-0183, 25-0459, 25-0119. Movia 39 % and DSB 64 % from their access-to-documents replies (Oct 2026).
 Airport zone 4, centre zone 1, three-zone ticket: the Metro's own guide (m.dk).
 Nothing is published without Mads's yes.
+
+## Cut 3 (2 Dec 2026, council list)
+
+- Cold open: the group of five (case 25-0459) as a story with an open loop; rule 6 pays it off. The rule number is not spoken there.
+- Ending: one card "Before you board" (not read aloud), one spoken action line, then about 12 s of clean plate for the YouTube end screen.
+- Honesty: Movia 39 % and DSB 64 % are shown one at a time with "For those who complained. Not your chance."; "5 of 216" is labelled as decisions at the complaints board (Ankenævnet).
+- Phone shots: `Hold` swings the camera in over her shoulder and the phone in her hand becomes the readable one. With no traveller in the scene it falls back to a phone held at the right of the frame.
+- Zones: a simplified map of the real trip (airport zone 4, zone 3, city centre zone 1), same drawing style as the Danish video. Not to scale and it says so.
+- Music falls away under 750, 1,000, 3,000 and 216 (`drops` in tools/make_sound.py).

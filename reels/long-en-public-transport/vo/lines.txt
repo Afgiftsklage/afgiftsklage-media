@@ -1,3 +1,9 @@
+# cold | Why visitors get fined
+A group of five paid for five metro tickets at a machine.
+They took the first ticket and got on.
+Four of them were fined 750{seven hundred and fifty} kroner each.
+Why?
+We'll get there.
 # intro | Why visitors get fined
 Buying your ticket after you step on the train feels normal in a lot of countries.
 In Denmark, it can cost you 750{seven hundred and fifty} kroner on the metro, or 1,000{one thousand} kroner on a city bus.
@@ -55,7 +61,7 @@ Two travellers on the metro had forgotten their physical City Pass.
 They sent a copy and the receipt afterwards.
 Both fines stood.
 # r6 | Rule 6: One ticket per person
-Rule six: every traveller needs their own ticket, in hand.
+[Rule six:] Every{every} traveller needs their own ticket, in hand.
 A group of five paid for five metro tickets at a machine.
 They took the first ticket and got on.
 The machine's log showed it printed all five.
@@ -117,12 +123,8 @@ They don't tell you your own chances.
 You can complain to the company that fined you, and after that to the complaints board.
 That costs 160{one hundred and sixty} kroner, and you get it back if you win fully or partly.
 But be realistic: the passenger won in 5{five} of 216{two hundred and sixteen} cases at the board.
-# sum | Summary
-So: buy or check in on the platform.
-Wait until your phone says it worked.
-Make sure the ticket covers all your zones.
-Keep some battery.
-One ticket per person.
-Then get on.
+# sum | Before you board
+Before you get on: buy or check in on the platform, and wait until your phone says it worked.
 More plain-English guides are on our website.
 The link is in the description.
+Send this to whoever you're travelling with.

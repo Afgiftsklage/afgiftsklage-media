@@ -22,6 +22,38 @@ const Showroom: React.FC<{ dim?: number }> = ({ dim = 1 }) => (
 );
 
 export const B: Record<string, Def> = {
+  /* ------------------------------------------------------------ cold open: the group of five (the question the film answers in rule 6) */
+  c_five: {
+    look: 'day',
+    cam: (t, k) => mix(cs([3.9, 2.4, 11.6], [-1.4, 1.1, 2.6], 30), cs([3.0, 2.1, 10.2], [-1.6, 1.1, 2.6], 30), E.out(k)),
+    three: ({ t }) => {
+      const paid = W('cold', 0, 'paid'); const took = W('cold', 1, 'took'); const got = W('cold', 1, 'got') - 0.2; const dep = got + 2.3;
+      const spots = [[-2.7, 4.9], [-3.4, 5.5], [-2.0, 5.5], [-3.0, 6.2], [-2.2, 6.3]];
+      const k1 = pop(t, took - 0.5, 0.3); const taken = E.inOut(seg(t, took, took + 0.5));
+      return (
+        <PlatformSet trainX={tw(t, dep, dep + 3.2, 0, 46, E.in)} doors={1 - seg(t, dep - 0.7, dep - 0.2)} machine tray={0.25 + pulse(t, paid, 0.8)}>
+          {FIVE.map((col, i) => {
+            const m = go(t, got + i * 0.14, got + i * 0.14 + 2.0, spots[i], [(i - 2) * 0.22, -1.3 - (i % 2) * 0.5], 5);
+            return <Person key={i} x={m.x} z={m.z} y={m.y + (m.z < 0 ? 0.06 : 0) + pulse(t, 0.25 + i * 0.1, 0.3) * 0.12} color={col} squash={m.squash} leanX={m.leanX} turn={m.k > 0 ? Math.PI : Math.PI + 0.5 - (i - 2) * 0.1} wear={i === 0 ? ['backpack', 'hair_short'] : i === 2 ? ['scarf'] : i === 3 ? ['hair_long'] : []} />;
+          })}
+          {k1 > 0 && taken < 1 ? <Sheet map={T.ticket()} w={0.42} h={0.235} p={[lerp(-3.05, -2.75, taken), lerp(1.2, 1.6, taken), lerp(4.25, 4.8, taken)]} flat={false} r={[0, 0.5, 0]} s={k1 * (1 - taken * 0.6)} /> : null}
+        </PlatformSet>
+      );
+    },
+    flat: ({ t }) => (
+      <>
+        <Case t={t} a={0.5} no="25-0459" who="metro" />
+        <PopChip t={t} a={W('cold', 0, 'paid')} b={W('cold', 2, '750') - 0.2} x={56} y={70} size={40} border={C.win}><Dot c={C.win} /><span>5 tickets paid</span></PopChip>
+        <Big t={t} a={W('cold', 2, '750') - 0.1} x={70} y={70} size={150} color="#ff7a6b" label="in fines. Every ticket was paid.">4 × 750 kr.</Big>
+      </>
+    ),
+  },
+  c_why: {
+    look: 'day',
+    cam: (t, k) => mix(cs([0.4, 2.0, 9.0], [-3.6, 1.1, 3.9], 30), cs([-0.6, 1.9, 8.0], [-4.2, 1.1, 3.9], 30), E.out(k)),
+    three: ({ t }) => <PlatformSet trainX={null} machine tray={0.5 + 0.4 * Math.sin(t * 16)} />,
+    flat: ({ t }) => <Big t={t} a={W('cold', 3, 'Why?') - 0.1} x={90} y={150} size={200} color="#fff" label="We'll get there.">Why?</Big>,
+  },
   /* ------------------------------------------------------------ rule 6: one ticket per person */
   r6_own: {
     look: 'day',
@@ -305,8 +337,10 @@ export const B: Record<string, Def> = {
     flat: ({ t }) => (
       <>
         <PopChip t={t} a={W('odds', 1, '2025') - 0.2} right={56} y={46} size={28}><span style={{ color: C.muted }}>Source</span><span>Movia and DSB, access-to-documents replies, Oct 2026</span></PopChip>
-        <Meter t={t} a={W('odds', 1, '39') - 0.4} x={620} y={140} pct={39} color={C.signal} title="Movia" sub="of the complaints it answered in 2025: fine cancelled or reduced" r={140} />
-        <Meter t={t} a={W('odds', 2, '64') - 0.4} x={1300} y={140} pct={64} color={C.cool} title="DSB" sub="of complaints about its own fines in 2025: cancelled or reduced. Many were forgotten commuter passes" r={140} />
+        {/* one company at a time, never side by side: the two numbers measure different things (council, 2 Dec 2026) */}
+        {t < W('odds', 2, '64') - 0.7 ? <Meter t={t} a={W('odds', 1, '39') - 0.4} x={700} y={130} pct={39} color={C.signal} title="Movia" sub="of the complaints it answered in 2025: fine cancelled or reduced" r={150} /> : null}
+        {t >= W('odds', 2, '64') - 0.7 && t < L('odds', 3).start - 0.15 ? <Meter t={t} a={W('odds', 2, '64') - 0.5} x={700} y={130} pct={64} color={C.cool} title="DSB" sub="of complaints about its own fines in 2025: cancelled or reduced. Many were forgotten commuter passes" r={150} /> : null}
+        <PopChip t={t} a={W('odds', 1, '39') + 0.6} b={L('odds', 3).start - 0.15} x={1010} y={300} size={38} border={C.amber}><Dot c={C.amber} /><span>For those who complained. Not your chance.</span></PopChip>
         <PopChip t={t} a={L('odds', 3).start - 0.05} x={56} y={150} size={34} border={C.amber}><Dot c={C.amber} /><span>All kinds of cases. Not your own odds.</span></PopChip>
       </>
     ),
@@ -333,48 +367,44 @@ export const B: Record<string, Def> = {
       const a = W('odds', 7, '5') - 0.1; const WIN = [4, 9, 13, 17, 21];
       return <DarkSet spot={[0, 14, 6]} power={520} warm={null}><Field color={C.win} lit={(i) => (WIN.includes(i) ? E.out(seg(t, a + WIN.indexOf(i) * 0.12, a + WIN.indexOf(i) * 0.12 + 0.3)) : 0)} hop={(i) => (WIN.includes(i) ? pulse(t, a + WIN.indexOf(i) * 0.12, 0.35) * 0.4 : 0)} /></DarkSet>;
     },
-    flat: ({ t }) => <Big t={t} a={W('odds', 7, '5') - 0.05} x={90} y={150} size={170} color={C.win} label="cases the passenger won at the board, fully or partly">5 of 216</Big>,
+    flat: ({ t }) => <Big t={t} a={W('odds', 7, '5') - 0.05} x={90} y={150} size={170} color={C.win} label={<>decisions at the complaints board (Ankenævnet)<br />went the passenger&apos;s way, fully or partly</>}>5 of 216</Big>,
   },
   /* ------------------------------------------------------------ summary and end card */
   su_plat: {
     look: 'day',
     cam: (t, k) => mix(cs([6.4, 2.0, 7.4], [-0.6, 1.2, -0.4], 30), cs([5.6, 1.85, 6.6], [-0.6, 1.2, -0.5], 30), E.out(k)),
     three: ({ t, c }) => {
-      const ok = W('sum', 1, 'worked') - 0.3; const on = L('sum', 5).start; const m = go(t, on, on + 1.6, [0, 1.5], [0, -1.25], 4);
+      const ok = W('sum', 0, 'worked') - 0.3; const on = ok + 0.9; const m = go(t, on, on + 1.6, [0, 1.5], [0, -1.25], 4);
       return (
         <PlatformSet>
           <Tourist x={m.x} z={m.z} y={m.y} ground={m.z < 0 ? 0.06 : 0} squash={m.squash} leanX={m.leanX} />
           <Person x={-5.2} z={2.4} color={C.p2} wear={['scarf']} turn={2.4} />
-          <Hold c={c} up={Math.min(seg(t, S.su_plat.start + 1.3, S.su_plat.start + 1.8), 1 - seg(t, on + 0.3, on + 0.7))}><HeroPhone kind="checkin" k={seg(t, ok - 1.2, ok)} t={t} /></Hold>
+          <Hold c={c} up={Math.min(seg(t, S.su_plat.start + 1.5, S.su_plat.start + 2.0), 1 - seg(t, on - 0.2, on + 0.2))}><HeroPhone kind="checkin" k={seg(t, ok - 1.2, ok)} t={t} /></Hold>
         </PlatformSet>
       );
     },
+    /* the five points as one card, not read aloud (council, 2 Dec 2026) */
     flat: ({ t }) => (
-      <List t={t} x={56} y={140} width={760} size={34} rows={[
-        { at: L('sum', 0).start + 0.3, text: 'Buy or check in on the platform', mark: '✓', color: C.win },
-        { at: L('sum', 1).start + 0.2, text: 'Wait for the confirmation', mark: '✓', color: C.win },
-        { at: L('sum', 2).start + 0.2, text: 'All zones covered', mark: '✓', color: C.win },
-        { at: L('sum', 3).start + 0.1, text: 'Battery', mark: '✓', color: C.win },
-        { at: L('sum', 4).start + 0.1, text: 'One ticket per person', mark: '✓', color: C.win },
-      ]} />
+      <List t={t} x={56} y={140} width={760} size={34} rows={['Buy or check in on the platform', 'Wait for the confirmation', 'All zones covered', 'Battery', 'One ticket per person'].map((text, i) => ({ at: S.su_plat.start + 0.5 + i * 0.13, text, mark: '✓', color: C.win }))} />
     ),
   },
   su_end: {
     look: 'day',
-    cam: (t, k) => mix(cs([5.6, 1.85, 6.6], [-0.6, 1.2, -0.5], 30), cs([7.2, 2.6, 8.6], [0.6, 1.2, -0.5], 30), E.inOut(k)),
+    cam: (t, k) => mix(cs([5.6, 1.85, 6.6], [-0.6, 1.2, -0.5], 30), cs([7.6, 2.8, 9.2], [0.6, 1.0, -0.5], 30), E.inOut(clamp(k * 2.2))),
     three: ({ t }) => {
       const dep = S.su_end.start + 0.6;
       return <PlatformSet trainX={tw(t, dep, dep + 3.4, 0, 48, E.in)} doors={1 - seg(t, dep - 0.55, dep - 0.1)}><Person x={-5.2} z={2.4} color={C.p2} wear={['scarf']} turn={2.4} /></PlatformSet>;
     },
+    /* the address sits in the top third: the rest is a clean plate for YouTube's end-screen elements */
     flat: ({ t }) => {
-      const a = S.su_end.start + 0.5; const k = E.out(seg(t, a, a + 0.6));
+      const a = S.su_end.start + 0.4; const k = E.out(seg(t, a, a + 0.6));
       return (
         <>
-          <div style={{ ...abs, inset: 0, background: `rgba(5,9,13,${0.62 * k})` }} />
-          <div style={{ ...abs, left: 0, right: 0, top: 250, textAlign: 'center', opacity: k, translate: `0 ${(1 - k) * 26}px`, textShadow: SHADOW }}>
-            <div style={{ fontSize: 46, fontWeight: 750 as any, color: C.signal }}>More plain-English guides at</div>
-            <div style={{ marginTop: 6, fontSize: 170, fontWeight: 900, fontStretch: '108%', letterSpacing: '-.04em', lineHeight: 1 }}>afgiftsklage.dk</div>
-            <div style={{ margin: '34px auto 0', maxWidth: 1300, fontSize: 28, fontWeight: 600, color: 'rgba(255,255,255,.84)', lineHeight: 1.35 }}>Not legal advice. Sources: Danish joint travel rules (Fælles landsdækkende rejseregler), valid from 1 Sep 2026.<br />Ankenævnet for Bus, Tog og Metro, decisions Aug 2025 to Sep 2026. DSB and Movia, access-to-documents replies, Oct 2026.</div>
+          <div style={{ ...abs, inset: 0, background: `rgba(5,9,13,${0.66 * k})` }} />
+          <div style={{ ...abs, left: 0, right: 0, top: 70, textAlign: 'center', opacity: k, translate: `0 ${(1 - k) * 26}px`, textShadow: SHADOW }}>
+            <div style={{ fontSize: 40, fontWeight: 750 as any, color: C.signal }}>More plain-English guides at</div>
+            <div style={{ marginTop: 4, fontSize: 132, fontWeight: 900, fontStretch: '108%', letterSpacing: '-.04em', lineHeight: 1 }}>afgiftsklage.dk</div>
+            <div style={{ margin: '20px auto 0', maxWidth: 1500, fontSize: 24, fontWeight: 600, color: 'rgba(255,255,255,.8)', lineHeight: 1.35 }}>Not legal advice. Sources: Danish joint travel rules (Fælles landsdækkende rejseregler), valid from 1 Sep 2026. Ankenævnet for Bus, Tog og Metro, decisions Aug 2025 to Sep 2026. DSB and Movia, access-to-documents replies, Oct 2026.</div>
           </div>
         </>
       );

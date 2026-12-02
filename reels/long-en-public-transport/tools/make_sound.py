@@ -118,6 +118,7 @@ for n, s in enumerate(SHOTS):
 put(hits, boom(46, 1.0, 0.3), 0.0, 0.8)
 # spoken words: a weight under every amount and count, a tick on each rule reference
 num = re.compile(r'^[0-9][0-9,]*')
+drops = []   # where the music falls away so a big number lands in silence (council, cut 3)
 for l in T['lines']:
     if l['shown'].startswith('Section'):
         put(hits, tick(1500), l['start'] - 0.05, 0.5); continue
@@ -126,6 +127,7 @@ for l in T['lines']:
         m = num.match(w['w'])
         if not m or m.group() == '2025' or (q and ws[q - 1]['w'].lower() in ('zone', 'under')): continue      # zone numbers, ages and years are not amounts
         v = int(m.group().replace(',', ''))
+        if v in (750, 1000, 3000, 216): drops.append(w['s'])
         if v >= 100: put(hits, slap(0.95, 1.2), w['s'], 0.7); put(hits, boom(46, 0.8, 0.26), w['s'], 0.6)
         else: put(hits, boom(58, 0.5, 0.16), w['s'], 0.5); put(hits, tick(1300), w['s'], 0.35)
 def W(sec, i, word):
@@ -146,7 +148,8 @@ put(hits, bell(((311, 0.5), (466, 0.35), (622, 0.2)), 0.9, 0.3), W('odds', 7, 'r
 # the summary: the one warm moment, five rising notes, the doors
 a = SH['su_plat']['start']; bedput(pad(DUR - a + 0.1), a, DUR, 1.0, 0.6, 0.6)
 for k, f in enumerate((1046.5, 1174.7, 1318.5, 1568.0, 1760.0)):
-    put(hits, bell(((f, 0.6), (f * 4, 0.08)), 0.35, 0.09), [x for x in T['lines'] if x['section'] == 'sum'][k]['start'], 0.4)
+    put(hits, bell(((f, 0.6), (f * 4, 0.08)), 0.35, 0.09), a + 0.5 + k * 0.13, 0.3)      # the five ticks on the card
+put(beds, train_leave(3.3), W('cold', 1, 'got') + 2.1, 0.9)
 put(hits, bell(((698.5, 0.5), (1046.5, 0.35), (1396.9, 0.2)), 1.2, 0.4), SH['su_end']['start'] + 0.1, 0.3)
 
 # ---- a little room on the hits (short reverb) ------------------------------------------------------------
@@ -177,6 +180,8 @@ if os.path.exists(MUSIC):
         mus[pos:pos + len(m)] += m * e; pos += len(m) - X
     mus = mus[:N]
     gm = db(-43) + (db(-37) - db(-43)) * (gb - BED_UNDER) / (1 - BED_UNDER)      # follows the same ducking curve as the beds
+    for d in drops: gm = gm * (1 - np.clip(np.minimum((t - (d - 0.3)) / 0.15, ((d + 1.4) - t) / 0.5), 0, 1))
+    print('music drops out at', [round(d, 1) for d in drops])
     bg += mus * gm * np.clip(t / 1.5, 0, 1) * np.clip((DUR - t) / 2.5, 0, 1)
 else: print('NO MUSIC FILE at', MUSIC, '- mixing without music')
 end = np.clip((DUR - t) / 0.35, 0, 1); bg *= end

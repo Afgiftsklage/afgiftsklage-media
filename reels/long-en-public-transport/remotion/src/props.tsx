@@ -204,16 +204,18 @@ export const Suitcase: React.FC<{ p: V3; turn?: number; color?: string; tilt?: n
 /* the visitor: a figure with a backpack and the yellow suitcase rolling beside it */
 /* where the visitor's own phone is in the world on this frame. The big phone on screen (Hold in shotsA.tsx) reads
    it and draws a beam of light from her phone to the big one: the big phone IS the one in her hand (Mads, 2 Dec 2026). */
-export const HAND: { frame: number; p: V3 } = { frame: -1, p: [0, 0, 0] };
+export const HAND: { frame: number; p: V3; turn: number; mini: THREE.Object3D | null } = { frame: -1, p: [0, 0, 0], turn: Math.PI, mini: null };
 const miniScreen = () => tex('mini', 204, 438, (g) => { g.fillStyle = '#f4f0e6'; g.fillRect(0, 0, 204, 438); g.fillStyle = '#142030'; g.fillRect(0, 0, 204, 32); g.fillStyle = '#ffffff'; rr(g, 22, 60, 160, 200, 12); g.fill(); code(g, 52, 84, 100, 9); g.fillStyle = C.win; rr(g, 22, 286, 160, 44, 10); g.fill(); });
 export const Tourist: React.FC<{ x: number; z: number; y?: number; ground?: number; turn?: number; squash?: number; leanX?: number; case?: boolean; color?: string; phone?: boolean; off?: V3 }> = ({ x, z, y = 0, ground = 0, turn = Math.PI, squash = 0, leanX = 0, case: withCase = true, color = C.you, phone, off = [0, 0, 0] }) => {
   const frame = useCurrentFrame(); const has = phone ?? color === C.you;
   const hx = x + Math.sin(turn) * 0.33, hz = z + Math.cos(turn) * 0.33, hy = ground + y + 0.93;
-  if (has) { HAND.frame = frame; HAND.p = [hx + off[0], hy + off[1], hz + off[2]]; }
+  if (has) { HAND.frame = frame; HAND.p = [hx + off[0], hy + off[1], hz + off[2]]; HAND.turn = turn; }
+  const mini = React.useRef<THREE.Group>(null);
+  React.useLayoutEffect(() => { if (mini.current) { mini.current.visible = true; if (has) HAND.mini = mini.current; } });
   return (
     <group position={[0, ground, 0]}>
       <Person x={x} z={z} y={y} color={color} wear={['backpack', 'hair_short']} turn={turn} squash={squash} leanX={leanX} />
-      {has ? <group position={[hx, hy - ground, hz]} rotation={[0, turn + Math.PI, 0]}><Phone r={[-0.55, 0, 0]} s={1.9} screen={miniScreen()} lit={1} /></group> : null}
+      {has ? <group ref={mini} position={[hx, hy - ground, hz]} rotation={[0, turn + Math.PI, 0]}><Phone r={[-0.55, 0, 0]} s={1.9} screen={miniScreen()} lit={1} /></group> : null}
       {withCase ? <Suitcase p={[x + Math.cos(turn) * -0.55, 0, z + Math.sin(turn) * 0.55 + 0.05]} turn={turn + 0.15} /> : null}
     </group>
   );

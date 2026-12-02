@@ -8,6 +8,7 @@ by = {}
 for l in vo['lines']: by.setdefault(l['section'], []).append(l)
 # (shot id, section, line index in the section). The first shot of a new chapter starts in the pause before it.
 SHOTS = [
+    ('c_five', 'cold', 0), ('c_why', 'cold', 3),
     ('i_board', 'intro', 0), ('i_slips', 'intro', 1), ('i_rules', 'intro', 2),
     ('r1_stop', 'r1', 0), ('r1_open', 'r1', 1), ('r1_buy', 'r1', 4), ('r1_checkin', 'r1', 6),
     ('st_field', 'stat', 0), ('st_3sec', 'stat', 2), ('st_wait', 'stat', 5),
@@ -22,7 +23,7 @@ SHOTS = [
     ('sp_list', 'steps', 0),
     ('wk_kinds', 'works', 0), ('wk_card', 'works', 4), ('wk_never', 'works', 7),
     ('od_first', 'odds', 0), ('od_board', 'odds', 5), ('od_field', 'odds', 7),
-    ('su_plat', 'sum', 0), ('su_end', 'sum', 6),
+    ('su_plat', 'sum', 0), ('su_end', 'sum', 1),
 ]
 titles = {s['id']: s['title'] for s in vo['sections']}
 shots = []; prev_title = None
