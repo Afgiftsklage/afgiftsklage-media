@@ -213,14 +213,14 @@ const Stopwatch: React.FC<{ t: number; go: number; stop: number; n: number; from
 type FLine = { at: number; big?: string; text: string; color?: string; small?: boolean };
 const FieldHead: React.FC<{ t: number; lines: FLine[] }> = ({ t, lines }) => (
   <>
-    <div style={{ ...abs, left: 0, right: 0, top: 150, textAlign: 'center' }}>
+    <div style={{ ...abs, left: 0, right: 0, top: 138, textAlign: 'center' }}><div style={{ display: 'inline-block', background: 'rgba(8,12,16,.8)', borderRadius: 24, padding: '14px 44px 14px', opacity: ap(t, lines[0].at) }}>
       {lines.map((l, i) => (
         <Pop key={i} t={t} at={l.at} dy={16} style={{ display: 'flex', justifyContent: 'center', alignItems: 'baseline', gap: 22, marginBottom: l.small ? 2 : 4, textShadow: SHADOW }}>
           {l.big ? <span style={{ fontSize: l.small ? 60 : 118, fontWeight: 900, fontStretch: '108%', letterSpacing: '-.03em', color: l.color ?? C.signal, fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>{l.big}</span> : null}
           <span style={{ fontSize: l.small ? 34 : 50, fontWeight: l.small ? 650 as any : 800, color: l.big ? '#fff' : l.color ?? '#fff' }}>{l.text}</span>
         </Pop>
       ))}
-    </div>
+    </div></div>
     <div style={{ ...abs, left: 56, top: 108, display: 'flex', gap: 22, fontSize: 25, fontWeight: 700, background: FACE, border: EDGE, borderRadius: 10, padding: '7px 16px 6px' }}>
       {[[C.lose, 'afgiften blev stående'], ['#ffab2e', 'sat ned'], [C.win, 'annulleret']].map(([c, n]) => <span key={n} style={{ display: 'flex', alignItems: 'center', gap: 9 }}><span style={{ width: 18, height: 18, borderRadius: 18, background: c }} />{n}</span>)}
     </div>
