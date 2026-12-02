@@ -1,0 +1,128 @@
+# intro | Why visitors get fined
+Buying your ticket after you step on the train feels normal in a lot of countries.
+In Denmark, it can cost you 750{seven hundred and fifty} kroner on the metro, or 1,000{one thousand} kroner on a city bus.
+Here are 6{six} rules that keep you from paying that.
+And after that: what an inspection looks like, and what to do if you get a fine anyway.
+# r1 | Rule 1: Ticket ready before you board
+Rule one: your ticket has to be ready before you board.
+Denmark's public transport is an open system.
+There are often no gates.
+So the rules say it's always your job to have a valid ticket when you get on.
+You can buy single tickets and day passes from the machines at stations, or in the official apps.
+Whichever you pick, the rules are the same.
+If you use the Rejsekort app or check in with the DSB app, the check-in must be finished before you board.
+Section 2.4.3.{two point four point three.}
+# stat | Rule 1: Ticket ready before you board
+This is the most common way people lose a fine case at Denmark's complaints board for buses, trains and the metro.
+In 63{sixty-three} of the 216{two hundred and sixteen} decisions we went through, the passenger checked in too late in the app.
+How strict is "before"?
+In one of those cases, the check-in was registered 3{three} seconds after the bus left the stop.
+The fine of 1,000{one thousand} kroner stood.
+And if the app won't work?
+The board's answer is the same every time: buy a ticket another way, or wait for the next departure.
+# r2 | Rule 2: Phone tickets must have arrived
+Rule two: a phone ticket only counts once it has actually arrived on your phone.
+Starting the purchase isn't enough.
+It has to be received before you get on.
+Section 2.4.2.{two point four point two.}
+On a slow connection, buy it on the platform, not on the train.
+And a phone ticket belongs to that phone.
+You can't forward it to a friend.
+If you buy for the whole group on your phone, you have to travel with them.
+# r3 | Rule 3: Zones
+Rule three: zones.
+Most tickets are priced by zones.
+Your ticket has to cover every zone your trip goes through, including the farthest one.
+Section 2.4.1.{two point four point one.}
+Here's a common one.
+Copenhagen Airport is in zone 4.{four.}
+The city centre is in zone 1.{one.}
+The Metro's own guide says you need a three-zone ticket for that trip.
+The smallest ticket covers two zones, and that's one zone short.
+If you're not sure, check your route in the official journey planner before you buy.
+# r4 | Rule 4: Keep your phone alive
+Rule four: keep your phone alive.
+If your ticket is on a phone that's out of battery or broken, it counts as no ticket.
+You can be fined.
+Section 2.7.1.{two point seven point one.}
+The same goes for a screen so cracked that the ticket can't be scanned.
+# r5 | Rule 5: You can't fix it afterwards
+Rule five: you can't fix it afterwards.
+If you can't show a valid ticket during the check, showing it later doesn't cancel the fine.
+Section 2.6.{two point six.}
+Screenshots and copies of tickets aren't accepted either, except a print-at-home ticket.
+Two travellers on the metro had forgotten their physical City Pass.
+They sent a copy and the receipt afterwards.
+Both fines stood.
+# r6 | Rule 6: One ticket per person
+Rule six: every traveller needs their own ticket, in hand.
+A group of five paid for five metro tickets at a machine.
+They took the first ticket and got on.
+The machine's log showed it printed all five.
+Four of them were fined 750{seven hundred and fifty} kroner each.
+3,000{Three thousand} kroner in total, and every ticket was paid.
+The board let all four fines stand.
+Travelling with kids?
+Up to two children under 12{twelve} ride free with a paying adult.
+From the third child, you need a ticket, and if it's missing, the adult gets the fine.
+Section 2.7.3.1.{two point seven point three point one.}
+# insp | What an inspection looks like
+So what does an inspection look like?
+Inspectors can check your ticket during the whole trip.
+And also right after you get off, until you've left the platform or the metro area.
+Section 2.6.{two point six.}
+If you get a fine, you have to show ID, like a driving licence or another official document.
+They can take a photo of it.
+Section 2.7.4.{two point seven point four.}
+One small comfort: the fine works as your ticket for the rest of that trip with that company.
+Section 2.7.3.{two point seven point three.}
+# cost | What a fine costs
+So what does a fine cost?
+For adults:
+750{Seven hundred and fifty} kroner on DSB trains, the Copenhagen metro and the light rail.
+1,000{One thousand} kroner on Movia buses and the other regional bus companies.
+For children, it's half.
+# nopay | If you don't pay
+And if you don't pay?
+You normally have 14{fourteen} days.
+The company sends reminders, often with a fee.
+If it still isn't paid, the debt can be passed to the Danish Debt Collection Agency, which adds its own fee.
+Section 2.7.6.{two point seven point six.}
+What collection looks like once you're back home, we don't know.
+So we won't guess.
+# steps | If you get a fine anyway
+If you do get a fine, here's what to do.
+One: keep the slip, and write down the time and place.
+Two: if you think it's wrong, complain in writing to the company named on the fine.
+Ask them to put the payment deadline on hold while they look at it.
+Three: attach proof.
+A receipt, screenshots that show the time, a photo of the error message.
+Four: only write what you're sure of.
+The companies have the logs from the apps and the machines.
+# works | If you get a fine anyway
+Which cases get somewhere?
+Mostly two kinds.
+You had a valid ticket and can prove it.
+Or the company's equipment failed, and they can't show that it worked.
+One tourist couple had bought two Copenhagen Cards in one order, but only one showed up in the app.
+On the way to get help, they got a fine of 750{seven hundred and fifty} kroner.
+The board cut it to 125.{one hundred and twenty-five.}
+What almost never works: bad signal, being in a hurry, or not knowing the rules.
+# odds | If you get a fine anyway
+The first complaint is the one that counts.
+In 2025,{twenty twenty-five,} Movia cancelled or reduced the fine in 39 %{thirty-nine percent} of the complaints it answered.
+At DSB, it was 64 %{sixty-four percent} of the complaints about its own fines, and many of those were forgotten commuter passes.
+Those numbers cover every kind of case.
+They don't tell you your own chances.
+You can complain to the company that fined you, and after that to the complaints board.
+That costs 160{one hundred and sixty} kroner, and you get it back if you win fully or partly.
+But be realistic: the passenger won in 5{five} of 216{two hundred and sixteen} cases at the board.
+# sum | Summary
+So: buy or check in on the platform.
+Wait until your phone says it worked.
+Make sure the ticket covers all your zones.
+Keep some battery.
+One ticket per person.
+Then get on.
+More plain-English guides are on our website.
+The link is in the description.

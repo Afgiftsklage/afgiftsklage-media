@@ -1,0 +1,31 @@
+# Using public transport in Denmark? Know this first (English, 16:9, 6:53)
+
+The first long-form YouTube video: six rules for visitors, what an inspection looks like, what a fine costs and what to do
+with one. Horizontal 1920x1080, 3D (three.js inside Remotion, the asset kit in `pipeline3d/assets`), voice Isabella (ElevenLabs),
+burned-in English captions, chapters. Same method as `reels/16-fem-billetter/METHOD.md`; what is different here:
+
+- **The script is the source.** `vo/lines.txt` holds one caption sentence per line under `# id | Chapter title` headers;
+  `750{seven hundred and fifty}` means shown{spoken}. `vo/spoken.txt` is what was sent to ElevenLabs (in two parts: one
+  speech prompt takes at most 5,000 characters).
+- **The voice is the only clock.** `tools/words.py` (Whisper) hears the take, `tools/edit_vo.py` cuts it per sentence and
+  writes `vo/vo.json`, `tools/timeline.py` turns that plus its SHOTS list into `remotion/src/timeline.json`. Shots never
+  carry seconds: every cue is a spoken word, `W('r1', 6, 'finished')`.
+- **One shot = one entry** in `remotion/src/shotsA.tsx` / `shotsB.tsx`: `look`, `cam(t, k)`, `three({t})`, `flat({t})`.
+  Captions, the chapter badge and the "Section x" chip (top right, whenever the voice says a section) come by themselves from the timeline.
+- **Sound** is synthesised by `tools/make_sound.py` from the same timeline: a bed per kind of room, a swish on every cut,
+  a boom and bell on chapter starts, a weight under every spoken amount.
+
+## Build
+    ../../pipeline3d/assets/install.sh remotion        # the kit (git-ignored here)
+    cd remotion && npm i
+    ./sheet.sh Film out/sheet.jpg 9 40 62 ...          # test frames in one image
+    ./render_all.sh                                    # whole picture in pieces of 1,500 frames, restartable
+    cd .. && python3 tools/make_sound.py && python3 ../../pipeline3d/check-mix.py out/voice.wav out/bg.wav remotion/src/voice.ts
+    tools/finish.sh                                    # out/public-transport-en.mp4, -16 LUFS
+
+## Sources for every number on screen
+Fælles landsdækkende rejseregler (valid from 1 Sep 2026): sections 2.4.1, 2.4.2, 2.4.3, 2.6, 2.7.1, 2.7.2, 2.7.3, 2.7.3.1, 2.7.4, 2.7.6.
+Ankenævnet for Bus, Tog og Metro, 216 decisions Aug 2025 to Sep 2026: 63 late app check-ins, 5 won fully or partly;
+cases 26-0169, 26-0182, 26-0183, 25-0459, 25-0119. Movia 39 % and DSB 64 % from their access-to-documents replies (Oct 2026).
+Airport zone 4, centre zone 1, three-zone ticket: the Metro's own guide (m.dk).
+Nothing is published without Mads's yes.
