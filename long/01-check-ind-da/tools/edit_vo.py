@@ -17,12 +17,12 @@ def load(f):
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', f, '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
     return np.frombuffer(raw, np.float32)
 L = json.load(open('vo/lines.json'))
-parts = {'a': [l for l in L if l['ch'] <= 4 and l['key'] != INS_KEY], 'b': [l for l in L if l['ch'] >= 5], 'ins': [l for l in L if l['key'] == INS_KEY]}
+parts = {'a': [l for l in L if l['ch'] <= 4], 'b': [l for l in L if l['ch'] >= 5]}   # the Frederik take has the chapter 4 line in place
 cut = {}; problems = []; found = []
 for name, sents in parts.items():
     a = load(f'vo/vo_{name}.mp3'); heard = [w for w in json.load(open(f'vo/heard_{name}.json')) if norm(w['w'])]
     # loudness envelope for the silence search (10 ms steps)
-    hop = SR // 100; env = np.sqrt(np.convolve(a ** 2, np.ones(hop) / hop, 'same'))[::hop]; quiet = env < 0.012
+    hop = SR // 100; env = np.sqrt(np.convolve(a ** 2, np.ones(hop) / hop, 'same'))[::hop]; quiet = env < 0.006
     stoks = []                                     # (sentence index, token)
     for i, s in enumerate(sents):
         for w in s['spoken'].split():
@@ -104,7 +104,7 @@ for n, l in enumerate(L):
 x = np.concatenate(out); t = len(x) / SR
 for name, extra in (('vo/vo.mp3', ['-c:a', 'libmp3lame', '-b:a', '192k']), ('vo/vo.wav', [])):
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-ar', '48000', *extra, name], input=x.tobytes(), check=True)
-json.dump({'file': 'vo.mp3', 'voice': 'ElevenLabs "Mads" clone ugIthQUCwDXO4TNdQHxm, eleven_v4, one take per part (A, B and one inserted line), 2 Dec 2026', 'tempo': TEMPO, 'duration': round(t, 3),
+json.dump({'file': 'vo.mp3', 'voice': 'ElevenLabs library voice "Frederik" d9playZ0yiaUkVYk3Y0c, eleven_v4, one take per part (A, B), 2 Dec 2026 (the first cut used the Mads clone: vo/mads/)', 'tempo': TEMPO, 'duration': round(t, 3),
            'note': 'Times are in the edited audio. Word times come from faster-whisper on the raw takes, mapped through the edit.',
            'lines': lines, 'words': words}, open('vo/vo.json', 'w'), ensure_ascii=False, indent=1)
 print('found by loudness:', found)
