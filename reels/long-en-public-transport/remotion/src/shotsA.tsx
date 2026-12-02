@@ -23,7 +23,14 @@ export const Mark: React.FC<{ p: V3; ok: boolean; s?: number; at: number; t: num
 export const Hold: React.FC<{ c: CamState; up?: number; x?: number; children: React.ReactNode; s?: number }> = ({ c, up = 1, x = 0.17, children, s = 1 }) => {
   const f = Math.tan((c.fov * Math.PI) / 360) / Math.tan(Math.PI / 12);   // keeps the same size on screen at any lens
   const hx = x * f, hy = lerp(-0.42, -0.012, E.out(clamp(up))) * f, d = 0.62, sc = 1.45 * f * s;
-  const frame = useCurrentFrame(); const linked = HAND.frame === frame && up > 0.03;
+  const frame = useCurrentFrame();
+  /* only when her phone is on screen: in front of the lens and inside the frame */
+  const seen = (() => {
+    const fw = new THREE.Vector3(c.l[0] - c.p[0], c.l[1] - c.p[1], c.l[2] - c.p[2]).normalize(); const r = new THREE.Vector3().crossVectors(fw, new THREE.Vector3(0, 1, 0)).normalize(); const u = new THREE.Vector3().crossVectors(r, fw);
+    const v = new THREE.Vector3(HAND.p[0] - c.p[0], HAND.p[1] - c.p[1], HAND.p[2] - c.p[2]); const dz = v.dot(fw); if (dz < 0.3) return false;
+    const th = Math.tan((c.fov * Math.PI) / 360) * dz; return Math.abs(v.dot(u)) < th * 0.98 && Math.abs(v.dot(r)) < th * (16 / 9) * 0.98;
+  })();
+  const linked = HAND.frame === frame && up > 0.03 && seen;
   const geo = React.useMemo(() => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(36), 3)); return g; }, []);
   const edges = React.useMemo(() => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(24), 3)); return g; }, []);
   if (linked) {

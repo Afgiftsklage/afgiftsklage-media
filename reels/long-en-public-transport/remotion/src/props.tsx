@@ -261,9 +261,9 @@ export const Sky: React.FC<{ bg: string; ground: string; groundY?: number; far?:
 );
 /* the town around every daylight shot (same idea as Reel 17's street): a sky dome, a row of house fronts, trees,
    lamps. groundY = where the street level is, back = how far behind the action the houses stand. */
-const skyTex = () => tex('sky', 64, 512, (g) => {
+const skyTex = () => tex('sky2', 64, 512, (g) => {
   const gr = g.createLinearGradient(0, 0, 0, 512);
-  gr.addColorStop(0, '#2f6fc4'); gr.addColorStop(0.3, '#5c9ade'); gr.addColorStop(0.46, '#a9d0ec'); gr.addColorStop(0.52, '#e3eff3'); gr.addColorStop(0.56, '#9aa1a6'); gr.addColorStop(1, '#6a7178');
+  gr.addColorStop(0, '#2a66bd'); gr.addColorStop(0.3, '#4a8cd8'); gr.addColorStop(0.42, '#6fa8e2'); gr.addColorStop(0.485, '#a4cdee'); gr.addColorStop(0.52, '#dcebf3'); gr.addColorStop(0.56, '#9aa1a6'); gr.addColorStop(1, '#6a7178');
   g.fillStyle = gr; g.fillRect(0, 0, 64, 512);
 });
 const facade = (cols: number, rows: number, seed: number) => tex(`facade${seed}`, 512, 1024, (g) => {
