@@ -10,7 +10,7 @@ import { useThree } from '@react-three/fiber';
 import { useCurrentFrame } from 'remotion';
 import { C, CUE, E, FPS, S, clamp, drift, hop, lerp, lerp3, pulse, ring, seg, shotAt } from './lib';
 import { CAL, Calendar, Card, DOOR_AT_ZERO, Decal, Desk, Glow, Phone, Station, TrainInside, calPos, type TileLook } from './parts';
-import { Person } from './kit';
+import { Person, Platform, RailCar } from './kit';
 import type { Tex } from './tex';
 
 type V3 = [number, number, number];
@@ -57,7 +57,7 @@ export const camAt = (t: number): CamState => {
     case 'complain': c = mix(cs([0.03, 1.05, 0.26], [0.02, 0, -0.1], 30, 0.01), cs([0.02, 0.96, 0.24], [0.02, 0, -0.1], 30, 0), E.out(k)); break;
     case 'fixed': {
       const [x8, z8] = calPos(8);
-      c = mix(cs([x8 + 1.25, 11.0, z8 + 4.6], [x8 + 1.15, 0, z8 - 0.25], 36, 0.02), cs([x8 + 1.2, 10.2, z8 + 4.3], [x8 + 1.1, 0, z8 - 0.25], 36, 0), E.out(k));
+      c = mix(cs([x8 + 1.05, 12.0, z8 + 4.4], [x8 + 0.95, 0, z8 + 0.35], 36, 0.02), cs([x8 + 1.0, 11.2, z8 + 4.15], [x8 + 0.9, 0, z8 + 0.35], 36, 0), E.out(k));
       const sk = ring(t, CUE.staar, 0.05, 10, 9); c.p[1] += sk; c.roll += sk * 0.5; break;
     }
     case 'rule': c = mix(DOOR_A, DOOR_B, E.out(k)); break;
@@ -254,7 +254,7 @@ const CalendarShots: React.FC<{ tex: Tex; t: number; id: string }> = ({ tex, t, 
       {/* the train day: a small figure on the 8th */}
       <Person {...YOU} x={x8 - 0.18} z={z8 + 0.12} y={0.08 + (fixed ? 0 : hop(t, S.days.start + 0.15, S.days.start + 0.5, 1) * 0.3)} scale={0.34} turn={0.3} />
       {fixed && slipK > 0 ? <Card map={tex.slip} w={0.56} h={0.78} thick={0.01} p={[x8 + 0.1, 0.1 + (1 - E.in(slipK)) * 1.5, z8 + 0.05]} r={[-Math.PI / 2 + (1 - E.in(slipK)) * 0.7, 0, 0.12 + ring(t, CUE.staar - 0.1, 0.06, 9, 12)]} emissive={0.1} /> : null}
-      {st > 0 ? <Decal map={tex.staar} w={1.9} h={0.53} p={[x8 + 0.25, 0.15 + (1 - E.in(st)) * 0.8, z8 + 0.2]} r={[-Math.PI / 2, 0, 0.1]} sx={lerp(2.2, 1, E.in(st))} sy={lerp(2.2, 1, E.in(st))} o={clamp(st * 2)} /> : null}
+      {st > 0 ? <Decal map={tex.staar} w={1.9} h={0.53} p={[x8 + 0.75, 0.15 + (1 - E.in(st)) * 0.8, z8 + 0.2]} r={[-Math.PI / 2, 0, 0.1]} sx={lerp(2.2, 1, E.in(st))} sy={lerp(2.2, 1, E.in(st))} o={clamp(st * 2)} /> : null}
     </Calendar>
   );
 };
@@ -263,12 +263,21 @@ void CAL;
 const SET: Record<string, 'hook' | 'station' | 'train' | 'plastic' | 'cal' | 'complain'> = {
   hook: 'hook', board: 'station', expired: 'train', control: 'train', scan: 'train', plastic: 'plastic', days: 'cal', complain: 'complain', fixed: 'cal', rule: 'station', tip: 'station', send: 'station',
 };
+/* every kit model, mounted on every frame but out of sight: each render tab loads all the files on its first frame,
+   so a figure that appears later never starts a load mid-shot (a load started by a figure that is then taken off
+   the stage left its delayRender open and stopped the render) */
+const Preload: React.FC = () => (
+  <group position={[0, -500, 0]} visible={false}>
+    <Person /><Person inspector /><RailCar kind="train" /><RailCar kind="train" mid /><Platform />
+  </group>
+);
 export const Story: React.FC<{ tex: Tex }> = ({ tex }) => {
   const t = useCurrentFrame() / FPS;
   const id = shotAt(t).id; const set = SET[id];
   return (
     <>
       <Cam t={t} />
+      <Preload />
       {set === 'hook' ? <HookShots tex={tex} t={t} /> : set === 'station' ? <StationShots tex={tex} t={t} id={id} /> : set === 'train' ? <TrainShots tex={tex} t={t} id={id} />
         : set === 'plastic' ? <PlasticShot tex={tex} t={t} /> : set === 'cal' ? <CalendarShots tex={tex} t={t} id={id} /> : <ComplainShot tex={tex} t={t} />}
     </>
