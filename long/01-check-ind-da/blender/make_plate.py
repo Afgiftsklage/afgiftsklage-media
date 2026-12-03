@@ -8,7 +8,7 @@ tl = json.load(open(os.path.join(HERE, '..', 'remotion', 'src', 'timeline.json')
 FPS = tl['fps']; NF = int(round(tl['duration'] * FPS))
 OUT = os.path.join(HERE, '..', 'remotion', 'public', 'plate.mp4')
 GAP = '0x06090c'
-FF = os.environ.get('FFMPEG', 'ffmpeg')    # e.g. FFMPEG=<path to remotion's bundled ffmpeg> on the PC
+FF = os.environ.get('FFMPEG', 'ffmpeg')    # needs a full ffmpeg (Remotion's bundled one lacks tpad/pad/hstack); PC: C:\Users\madso\tools\ffmpeg\bin
 FP = os.environ.get('FFPROBE', 'ffprobe')
 tmp = tempfile.mkdtemp(prefix='plate_')
 parts = []
@@ -24,7 +24,7 @@ for s in tl['shots']:
         names = ('bus', 'train', 'metro') if lay == 'tri' else ('L', 'R')
         src = [os.path.join(HERE, 'out', '%s.%s.mp4' % (sid, m)) for m in names]
         k = len(src)
-        legs = ''.join('[%d:v]trim=end_frame=%d,setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop=%d,pad=iw+%d:ih:0:0:color=%s[p%d];' % (i, n, n, 6 if i < k - 1 else 0, GAP, i) for i in range(k))
+        legs = ''.join('[%d:v]trim=end_frame=%d,setpts=PTS-STARTPTS,tpad=stop_mode=clone:stop=%d,format=yuv444p,pad=iw+%d:ih:0:0:color=%s[p%d];' % (i, n, n, 6 if i < k - 1 else 0, GAP, i) for i in range(k))
         filt = legs + ''.join('[p%d]' % i for i in range(k)) + 'hstack=inputs=%d,scale=1920:1080:flags=lanczos[v]' % k
     inp = []
     for p in src:
