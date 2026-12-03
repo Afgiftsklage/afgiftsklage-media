@@ -1,0 +1,937 @@
+{
+ "fps": 30,
+ "duration": 36.53333333333333,
+ "lines": [
+  {
+   "n": 1,
+   "key": "hook1",
+   "start": 0.05,
+   "end": 2.05,
+   "shown": "1.000 kr. for ét stop med bussen.",
+   "spoken": "Tusind kroner for ét stop med bussen."
+  },
+  {
+   "n": 2,
+   "key": "hook2",
+   "start": 2.23,
+   "end": 3.365,
+   "shown": "Og kortet var betalt.",
+   "spoken": "Og kortet var betalt."
+  },
+  {
+   "n": 3,
+   "key": "board",
+   "start": 3.765,
+   "end": 5.819,
+   "shown": "Du stiger på bussen en torsdag morgen.",
+   "spoken": "Du stiger på bussen en torsdag morgen."
+  },
+  {
+   "n": 4,
+   "key": "sit",
+   "start": 6.069,
+   "end": 8.448,
+   "shown": "Du har dit pensionistkort, og du sætter dig.",
+   "spoken": "Du har dit pensionistkort, og du sætter dig."
+  },
+  {
+   "n": 5,
+   "key": "ctrl",
+   "start": 8.898,
+   "end": 11.654,
+   "shown": "Så stiger kontrollen på. Klokken er 08:25.",
+   "spoken": "Så stiger kontrollen på. Klokken er otte femogtyve."
+  },
+  {
+   "n": 6,
+   "key": "look",
+   "start": 11.954,
+   "end": 14.549,
+   "shown": "Kortet er betalt. Men se, hvad der står nederst.",
+   "spoken": "Kortet er betalt. Men se, hvad der står nederst."
+  },
+  {
+   "n": 7,
+   "key": "rule",
+   "start": 14.899,
+   "end": 17.061,
+   "shown": "Ikke gyldig hverdage kl. 7-9.",
+   "spoken": "Ikke gyldig hverdage klokken syv til ni."
+  },
+  {
+   "n": 8,
+   "key": "fine",
+   "start": 17.611,
+   "end": 19.233,
+   "shown": "1.000 kr. i kontrolafgift.",
+   "spoken": "Tusind kroner i kontrolafgift."
+  },
+  {
+   "n": 9,
+   "key": "klage",
+   "start": 19.633,
+   "end": 22.498,
+   "shown": "Du klager. Du er ny med bus, og du kørte kun ét stop.",
+   "spoken": "Du klager. Du er ny med bus, og du kørte kun ét stop."
+  },
+  {
+   "n": 10,
+   "key": "naevn",
+   "start": 22.798,
+   "end": 27.176,
+   "shown": "Klagenævnet, der afgør klager over kontrolafgifter, siger: Det ændrer ikke noget.",
+   "spoken": "Klagenævnet, der afgør klager over kontrolafgifter, siger: Det ændrer ikke noget."
+  },
+  {
+   "n": 11,
+   "key": "lost",
+   "start": 27.426,
+   "end": 28.939,
+   "shown": "I den rigtige sag tabte hun.",
+   "spoken": "I den rigtige sag tabte hun."
+  },
+  {
+   "n": 12,
+   "key": "tip",
+   "start": 29.439,
+   "end": 32.575,
+   "shown": "Kører du før 9 på en hverdag, så køb en billet til turen.",
+   "spoken": "Kører du før ni på en hverdag, så køb en billet til turen."
+  },
+  {
+   "n": 13,
+   "key": "send",
+   "start": 32.875,
+   "end": 35.739,
+   "shown": "Send den til mormor, der altid tager den tidlige bus.",
+   "spoken": "Send den til mormor, der altid tager den tidlige bus."
+  }
+ ],
+ "words": [
+  {
+   "line": 1,
+   "key": "hook1",
+   "w": "1.000",
+   "s": 0.05,
+   "e": 0.368
+  },
+  {
+   "line": 1,
+   "key": "hook1",
+   "w": "kr.",
+   "s": 0.403,
+   "e": 0.615
+  },
+  {
+   "line": 1,
+   "key": "hook1",
+   "w": "for",
+   "s": 0.638,
+   "e": 0.85
+  },
+  {
+   "line": 1,
+   "key": "hook1",
+   "w": "ét",
+   "s": 0.874,
+   "e": 1.032
+  },
+  {
+   "line": 1,
+   "key": "hook1",
+   "w": "stop",
+   "s": 1.05,
+   "e": 1.315
+  },
+  {
+   "line": 1,
+   "key": "hook1",
+   "w": "med",
+   "s": 1.344,
+   "e": 1.556
+  },
+  {
+   "line": 1,
+   "key": "hook1",
+   "w": "bussen.",
+   "s": 1.579,
+   "e": 2.003
+  },
+  {
+   "line": 2,
+   "key": "hook2",
+   "w": "Og",
+   "s": 2.23,
+   "e": 2.369
+  },
+  {
+   "line": 2,
+   "key": "hook2",
+   "w": "kortet",
+   "s": 2.385,
+   "e": 2.71
+  },
+  {
+   "line": 2,
+   "key": "hook2",
+   "w": "var",
+   "s": 2.746,
+   "e": 2.932
+  },
+  {
+   "line": 2,
+   "key": "hook2",
+   "w": "betalt.",
+   "s": 2.952,
+   "e": 3.324
+  },
+  {
+   "line": 3,
+   "key": "board",
+   "w": "Du",
+   "s": 3.765,
+   "e": 3.907
+  },
+  {
+   "line": 3,
+   "key": "board",
+   "w": "stiger",
+   "s": 3.923,
+   "e": 4.255
+  },
+  {
+   "line": 3,
+   "key": "board",
+   "w": "på",
+   "s": 4.292,
+   "e": 4.434
+  },
+  {
+   "line": 3,
+   "key": "board",
+   "w": "bussen",
+   "s": 4.45,
+   "e": 4.782
+  },
+  {
+   "line": 3,
+   "key": "board",
+   "w": "en",
+   "s": 4.818,
+   "e": 4.961
+  },
+  {
+   "line": 3,
+   "key": "board",
+   "w": "torsdag",
+   "s": 4.977,
+   "e": 5.356
+  },
+  {
+   "line": 3,
+   "key": "board",
+   "w": "morgen.",
+   "s": 5.398,
+   "e": 5.777
+  },
+  {
+   "line": 4,
+   "key": "sit",
+   "w": "Du",
+   "s": 6.069,
+   "e": 6.212
+  },
+  {
+   "line": 4,
+   "key": "sit",
+   "w": "har",
+   "s": 6.228,
+   "e": 6.418
+  },
+  {
+   "line": 4,
+   "key": "sit",
+   "w": "dit",
+   "s": 6.439,
+   "e": 6.629
+  },
+  {
+   "line": 4,
+   "key": "sit",
+   "w": "pensionistkort,",
+   "s": 6.651,
+   "e": 7.412
+  },
+  {
+   "line": 4,
+   "key": "sit",
+   "w": "og",
+   "s": 7.496,
+   "e": 7.639
+  },
+  {
+   "line": 4,
+   "key": "sit",
+   "w": "du",
+   "s": 7.655,
+   "e": 7.797
+  },
+  {
+   "line": 4,
+   "key": "sit",
+   "w": "sætter",
+   "s": 7.813,
+   "e": 8.146
+  },
+  {
+   "line": 4,
+   "key": "sit",
+   "w": "dig.",
+   "s": 8.183,
+   "e": 8.421
+  },
+  {
+   "line": 5,
+   "key": "ctrl",
+   "w": "Så",
+   "s": 8.898,
+   "e": 9.071
+  },
+  {
+   "line": 5,
+   "key": "ctrl",
+   "w": "stiger",
+   "s": 9.09,
+   "e": 9.494
+  },
+  {
+   "line": 5,
+   "key": "ctrl",
+   "w": "kontrollen",
+   "s": 9.539,
+   "e": 10.173
+  },
+  {
+   "line": 5,
+   "key": "ctrl",
+   "w": "på.",
+   "s": 10.244,
+   "e": 10.475
+  },
+  {
+   "line": 5,
+   "key": "ctrl",
+   "w": "Klokken",
+   "s": 10.5,
+   "e": 10.962
+  },
+  {
+   "line": 5,
+   "key": "ctrl",
+   "w": "er",
+   "s": 11.013,
+   "e": 11.186
+  },
+  {
+   "line": 5,
+   "key": "ctrl",
+   "w": "08:25.",
+   "s": 11.206,
+   "e": 11.609
+  },
+  {
+   "line": 6,
+   "key": "look",
+   "w": "Kortet",
+   "s": 11.954,
+   "e": 12.288
+  },
+  {
+   "line": 6,
+   "key": "look",
+   "w": "er",
+   "s": 12.325,
+   "e": 12.468
+  },
+  {
+   "line": 6,
+   "key": "look",
+   "w": "betalt.",
+   "s": 12.484,
+   "e": 12.865
+  },
+  {
+   "line": 6,
+   "key": "look",
+   "w": "Men",
+   "s": 12.907,
+   "e": 13.098
+  },
+  {
+   "line": 6,
+   "key": "look",
+   "w": "se,",
+   "s": 13.119,
+   "e": 13.31
+  },
+  {
+   "line": 6,
+   "key": "look",
+   "w": "hvad",
+   "s": 13.331,
+   "e": 13.569
+  },
+  {
+   "line": 6,
+   "key": "look",
+   "w": "der",
+   "s": 13.596,
+   "e": 13.786
+  },
+  {
+   "line": 6,
+   "key": "look",
+   "w": "står",
+   "s": 13.808,
+   "e": 14.046
+  },
+  {
+   "line": 6,
+   "key": "look",
+   "w": "nederst.",
+   "s": 14.072,
+   "e": 14.501
+  },
+  {
+   "line": 7,
+   "key": "rule",
+   "w": "Ikke",
+   "s": 14.899,
+   "e": 15.223
+  },
+  {
+   "line": 7,
+   "key": "rule",
+   "w": "gyldig",
+   "s": 15.259,
+   "e": 15.713
+  },
+  {
+   "line": 7,
+   "key": "rule",
+   "w": "hverdage",
+   "s": 15.764,
+   "e": 16.348
+  },
+  {
+   "line": 7,
+   "key": "rule",
+   "w": "kl.",
+   "s": 16.412,
+   "e": 16.672
+  },
+  {
+   "line": 7,
+   "key": "rule",
+   "w": "7-9.",
+   "s": 16.701,
+   "e": 17.025
+  },
+  {
+   "line": 8,
+   "key": "fine",
+   "w": "1.000",
+   "s": 17.611,
+   "e": 17.935
+  },
+  {
+   "line": 8,
+   "key": "fine",
+   "w": "kr.",
+   "s": 17.971,
+   "e": 18.188
+  },
+  {
+   "line": 8,
+   "key": "fine",
+   "w": "i",
+   "s": 18.212,
+   "e": 18.32
+  },
+  {
+   "line": 8,
+   "key": "fine",
+   "w": "kontrolafgift.",
+   "s": 18.332,
+   "e": 19.143
+  },
+  {
+   "line": 9,
+   "key": "klage",
+   "w": "Du",
+   "s": 19.633,
+   "e": 19.776
+  },
+  {
+   "line": 9,
+   "key": "klage",
+   "w": "klager.",
+   "s": 19.792,
+   "e": 20.174
+  },
+  {
+   "line": 9,
+   "key": "klage",
+   "w": "Du",
+   "s": 20.216,
+   "e": 20.36
+  },
+  {
+   "line": 9,
+   "key": "klage",
+   "w": "er",
+   "s": 20.375,
+   "e": 20.519
+  },
+  {
+   "line": 9,
+   "key": "klage",
+   "w": "ny",
+   "s": 20.535,
+   "e": 20.678
+  },
+  {
+   "line": 9,
+   "key": "klage",
+   "w": "med",
+   "s": 20.694,
+   "e": 20.885
+  },
+  {
+   "line": 9,
+   "key": "klage",
+   "w": "bus,",
+   "s": 20.906,
+   "e": 21.145
+  },
+  {
+   "line": 9,
+   "key": "klage",
+   "w": "og",
+   "s": 21.171,
+   "e": 21.314
+  },
+  {
+   "line": 9,
+   "key": "klage",
+   "w": "du",
+   "s": 21.33,
+   "e": 21.474
+  },
+  {
+   "line": 9,
+   "key": "klage",
+   "w": "kørte",
+   "s": 21.49,
+   "e": 21.776
+  },
+  {
+   "line": 9,
+   "key": "klage",
+   "w": "kun",
+   "s": 21.808,
+   "e": 21.999
+  },
+  {
+   "line": 9,
+   "key": "klage",
+   "w": "ét",
+   "s": 22.02,
+   "e": 22.163
+  },
+  {
+   "line": 9,
+   "key": "klage",
+   "w": "stop.",
+   "s": 22.179,
+   "e": 22.466
+  },
+  {
+   "line": 10,
+   "key": "naevn",
+   "w": "Klagenævnet,",
+   "s": 22.798,
+   "e": 23.422
+  },
+  {
+   "line": 10,
+   "key": "naevn",
+   "w": "der",
+   "s": 23.492,
+   "e": 23.684
+  },
+  {
+   "line": 10,
+   "key": "naevn",
+   "w": "afgør",
+   "s": 23.705,
+   "e": 23.994
+  },
+  {
+   "line": 10,
+   "key": "naevn",
+   "w": "klager",
+   "s": 24.026,
+   "e": 24.362
+  },
+  {
+   "line": 10,
+   "key": "naevn",
+   "w": "over",
+   "s": 24.399,
+   "e": 24.64
+  },
+  {
+   "line": 10,
+   "key": "naevn",
+   "w": "kontrolafgifter,",
+   "s": 24.666,
+   "e": 25.483
+  },
+  {
+   "line": 10,
+   "key": "naevn",
+   "w": "siger:",
+   "s": 25.574,
+   "e": 25.91
+  },
+  {
+   "line": 10,
+   "key": "naevn",
+   "w": "Det",
+   "s": 25.948,
+   "e": 26.14
+  },
+  {
+   "line": 10,
+   "key": "naevn",
+   "w": "ændrer",
+   "s": 26.161,
+   "e": 26.498
+  },
+  {
+   "line": 10,
+   "key": "naevn",
+   "w": "ikke",
+   "s": 26.535,
+   "e": 26.775
+  },
+  {
+   "line": 10,
+   "key": "naevn",
+   "w": "noget.",
+   "s": 26.802,
+   "e": 27.139
+  },
+  {
+   "line": 11,
+   "key": "lost",
+   "w": "I",
+   "s": 27.426,
+   "e": 27.52
+  },
+  {
+   "line": 11,
+   "key": "lost",
+   "w": "den",
+   "s": 27.53,
+   "e": 27.718
+  },
+  {
+   "line": 11,
+   "key": "lost",
+   "w": "rigtige",
+   "s": 27.739,
+   "e": 28.115
+  },
+  {
+   "line": 11,
+   "key": "lost",
+   "w": "sag",
+   "s": 28.157,
+   "e": 28.344
+  },
+  {
+   "line": 11,
+   "key": "lost",
+   "w": "tabte",
+   "s": 28.365,
+   "e": 28.647
+  },
+  {
+   "line": 11,
+   "key": "lost",
+   "w": "hun.",
+   "s": 28.679,
+   "e": 28.913
+  },
+  {
+   "line": 12,
+   "key": "tip",
+   "w": "Kører",
+   "s": 29.439,
+   "e": 29.731
+  },
+  {
+   "line": 12,
+   "key": "tip",
+   "w": "du",
+   "s": 29.764,
+   "e": 29.91
+  },
+  {
+   "line": 12,
+   "key": "tip",
+   "w": "før",
+   "s": 29.926,
+   "e": 30.121
+  },
+  {
+   "line": 12,
+   "key": "tip",
+   "w": "9",
+   "s": 30.142,
+   "e": 30.239
+  },
+  {
+   "line": 12,
+   "key": "tip",
+   "w": "på",
+   "s": 30.25,
+   "e": 30.396
+  },
+  {
+   "line": 12,
+   "key": "tip",
+   "w": "en",
+   "s": 30.412,
+   "e": 30.558
+  },
+  {
+   "line": 12,
+   "key": "tip",
+   "w": "hverdag,",
+   "s": 30.575,
+   "e": 31.012
+  },
+  {
+   "line": 12,
+   "key": "tip",
+   "w": "så",
+   "s": 31.061,
+   "e": 31.207
+  },
+  {
+   "line": 12,
+   "key": "tip",
+   "w": "køb",
+   "s": 31.223,
+   "e": 31.418
+  },
+  {
+   "line": 12,
+   "key": "tip",
+   "w": "en",
+   "s": 31.439,
+   "e": 31.585
+  },
+  {
+   "line": 12,
+   "key": "tip",
+   "w": "billet",
+   "s": 31.602,
+   "e": 31.942
+  },
+  {
+   "line": 12,
+   "key": "tip",
+   "w": "til",
+   "s": 31.98,
+   "e": 32.175
+  },
+  {
+   "line": 12,
+   "key": "tip",
+   "w": "turen.",
+   "s": 32.196,
+   "e": 32.537
+  },
+  {
+   "line": 13,
+   "key": "send",
+   "w": "Send",
+   "s": 32.875,
+   "e": 33.113
+  },
+  {
+   "line": 13,
+   "key": "send",
+   "w": "den",
+   "s": 33.14,
+   "e": 33.331
+  },
+  {
+   "line": 13,
+   "key": "send",
+   "w": "til",
+   "s": 33.352,
+   "e": 33.543
+  },
+  {
+   "line": 13,
+   "key": "send",
+   "w": "mormor,",
+   "s": 33.564,
+   "e": 33.946
+  },
+  {
+   "line": 13,
+   "key": "send",
+   "w": "der",
+   "s": 33.989,
+   "e": 34.18
+  },
+  {
+   "line": 13,
+   "key": "send",
+   "w": "altid",
+   "s": 34.201,
+   "e": 34.487
+  },
+  {
+   "line": 13,
+   "key": "send",
+   "w": "tager",
+   "s": 34.519,
+   "e": 34.806
+  },
+  {
+   "line": 13,
+   "key": "send",
+   "w": "den",
+   "s": 34.838,
+   "e": 35.029
+  },
+  {
+   "line": 13,
+   "key": "send",
+   "w": "tidlige",
+   "s": 35.05,
+   "e": 35.432
+  },
+  {
+   "line": 13,
+   "key": "send",
+   "w": "bus.",
+   "s": 35.474,
+   "e": 35.713
+  }
+ ],
+ "shots": [
+  {
+   "id": "hook",
+   "start": 0,
+   "end": 2.15
+  },
+  {
+   "id": "paid",
+   "start": 2.15,
+   "end": 3.645
+  },
+  {
+   "id": "board",
+   "start": 3.645,
+   "end": 5.989
+  },
+  {
+   "id": "sit",
+   "start": 5.989,
+   "end": 8.798
+  },
+  {
+   "id": "ctrl",
+   "start": 8.798,
+   "end": 11.874
+  },
+  {
+   "id": "look",
+   "start": 11.874,
+   "end": 14.799
+  },
+  {
+   "id": "rule",
+   "start": 14.799,
+   "end": 17.551
+  },
+  {
+   "id": "fine",
+   "start": 17.551,
+   "end": 19.553
+  },
+  {
+   "id": "klage",
+   "start": 19.553,
+   "end": 22.718
+  },
+  {
+   "id": "naevn",
+   "start": 22.718,
+   "end": 27.366
+  },
+  {
+   "id": "lost",
+   "start": 27.366,
+   "end": 29.339
+  },
+  {
+   "id": "tip",
+   "start": 29.339,
+   "end": 32.775
+  },
+  {
+   "id": "send",
+   "start": 32.775,
+   "end": 36.53333333333333
+  }
+ ],
+ "cues": {
+  "brake": 0.55,
+  "paidOk": 2.972,
+  "rewind": 3.405,
+  "doors1": 3.665,
+  "hopOn": 4.045,
+  "card": 6.671,
+  "sitDown": 7.863,
+  "doors2": 8.948,
+  "inspIn": 9.07,
+  "clock": 11.206,
+  "push": 13.069,
+  "mark": 14.122,
+  "lift": 14.819,
+  "wedge": 16.412,
+  "sweep": 16.811,
+  "land": 17.211,
+  "slip": 17.571,
+  "letter": 19.673,
+  "argNy": 20.535,
+  "argStop": 21.808,
+  "naevnChip": 22.948,
+  "aendrer": 26.161,
+  "stamp": 28.385,
+  "ticket": 31.552,
+  "hopOn2": 32.425,
+  "doors3": 33.075,
+  "go": 33.475,
+  "endCard": 33.325
+ }
+}

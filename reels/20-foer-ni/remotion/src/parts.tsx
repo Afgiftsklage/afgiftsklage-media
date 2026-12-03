@@ -1,0 +1,219 @@
+/* The sets: the morning street with a bus stop (the kit bus parked or driving, the camera can sit inside it), and the dark desk.
+   Plain three.js through React Three Fiber. Generic shapes and colours only: no company's livery, logo or uniform. */
+import React from 'react';
+import * as THREE from 'three';
+import { useThree } from '@react-three/fiber';
+import { C, lerp, rnd } from './lib';
+import type { Tex } from './tex';
+import { Bus as KitBus, KitEnv, Person } from './kit';
+export { Person };
+
+type V3 = [number, number, number];
+
+/* ---------------------------------------------------------------- shared geometry and materials */
+const pawnBody = new THREE.LatheGeometry(
+  [[0, 0], [0.33, 0], [0.348, 0.05], [0.33, 0.115], [0.245, 0.2], [0.172, 0.55], [0.124, 0.95], [0.2, 1.0], [0.216, 1.04], [0.19, 1.085], [0.1, 1.105], [0, 1.105]].map(([x, y]) => new THREE.Vector2(x, y)), 48);
+const pawnHead = new THREE.SphereGeometry(0.235, 40, 28);
+const unitBox = new THREE.BoxGeometry(1, 1, 1);
+const paperMat = new THREE.MeshStandardMaterial({ color: '#efe9dc', roughness: 0.9 });
+
+export const Box: React.FC<{ p: V3; s: V3; color?: string; rough?: number; metal?: number; emissive?: string; ei?: number; r?: V3; cast?: boolean; receive?: boolean; map?: THREE.Texture; opacity?: number }> =
+  ({ p, s, color = '#888', rough = 0.7, metal = 0, emissive, ei = 1, r, cast = true, receive = true, map, opacity }) => (
+    <mesh position={p} scale={s} rotation={r} geometry={unitBox} castShadow={cast} receiveShadow={receive}>
+      <meshStandardMaterial color={color} roughness={rough} metalness={metal} emissive={emissive ?? '#000'} emissiveIntensity={emissive ? ei : 0} map={map} transparent={opacity !== undefined} opacity={opacity ?? 1} />
+    </mesh>
+  );
+
+/* a soft additive glow: the cheap bloom. Always faces the camera. */
+export const Glow: React.FC<{ tex: Tex; p: V3; size: number | [number, number]; color: string; o?: number }> = ({ tex, p, size, color, o = 1 }) => {
+  const s = Array.isArray(size) ? size : [size, size];
+  return (
+    <sprite position={p} scale={[s[0], s[1], 1]}>
+      <spriteMaterial map={tex.glow} color={color} opacity={o} transparent blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+    </sprite>
+  );
+};
+
+/* a spot light whose target is given in world coordinates */
+export const Spot: React.FC<{ p: V3; to: V3; color?: string; i: number; angle?: number; pen?: number; shadow?: boolean; size?: number; far?: number }> =
+  ({ p, to, color = '#fff', i, angle = 0.6, pen = 0.7, shadow = true, size = 2048, far = 30 }) => {
+    const ref = React.useRef<THREE.SpotLight>(null);
+    const scene = useThree((s) => s.scene);
+    React.useLayoutEffect(() => {
+      const l = ref.current!; scene.add(l.target); l.target.position.set(...to); l.target.updateMatrixWorld();
+      return () => { scene.remove(l.target); };
+    });
+    return <spotLight ref={ref} position={p} color={color} intensity={i} angle={angle} penumbra={pen} decay={1.6} distance={far} castShadow={shadow}
+      shadow-mapSize={[size, size]} shadow-bias={-0.0004} shadow-normalBias={0.02} shadow-radius={5} />;
+  };
+
+/* ---------------------------------------------------------------- the figure: a game piece
+   y = hop height, squash > 0 flattens it (landing), lean tilts it (surprise, walking) */
+export const Pawn: React.FC<{ x: number; z: number; y?: number; color: string; squash?: number; lean?: number; leanX?: number; turn?: number; inspector?: boolean; scale?: number }> =
+  ({ x, z, y = 0, color, squash = 0, lean = 0, leanX = 0, turn = 0, inspector, scale = 1 }) => {
+    const sy = 1 - squash, sxz = 1 / Math.sqrt(Math.max(0.4, sy));
+    return (
+      <group position={[x, y, z]} rotation={[leanX, turn, lean]} scale={[scale * sxz, scale * sy, scale * sxz]}>
+        <mesh geometry={pawnBody} castShadow receiveShadow><meshStandardMaterial color={inspector ? C.navy : color} roughness={0.42} metalness={0.02} /></mesh>
+        <mesh geometry={pawnHead} position={[0, 1.3, 0]} castShadow><meshStandardMaterial color={inspector ? '#eadfc9' : color} roughness={0.42} /></mesh>
+        {inspector ? (
+          <>
+            {/* generic peaked cap and a pale collar: a uniform, nobody's uniform */}
+            <mesh position={[0, 1.5, 0]} castShadow><cylinderGeometry args={[0.262, 0.225, 0.12, 40]} /><meshStandardMaterial color="#141f38" roughness={0.6} /></mesh>
+            <mesh position={[0, 1.452, 0]}><cylinderGeometry args={[0.232, 0.232, 0.035, 40]} /><meshStandardMaterial color="#d9dee6" roughness={0.5} /></mesh>
+            <mesh position={[0.2, 1.44, 0]} rotation={[0, 0, -0.16]} castShadow><cylinderGeometry args={[0.15, 0.15, 0.02, 32, 1, false, 0, Math.PI]} /><meshStandardMaterial color="#0d1528" roughness={0.4} /></mesh>
+            <mesh position={[0, 1.075, 0]}><cylinderGeometry args={[0.2, 0.215, 0.07, 40]} /><meshStandardMaterial color="#d9dee6" roughness={0.5} /></mesh>
+          </>
+        ) : null}
+      </group>
+    );
+  };
+
+/* ---------------------------------------------------------------- paper things */
+export const Card: React.FC<{ map: THREE.Texture; w: number; h: number; p: V3; r?: V3; thick?: number; scale?: number; emissive?: number }> = ({ map, w, h, p, r = [0, 0, 0], thick = 0.004, scale = 1, emissive = 0 }) => {
+  const face = React.useMemo(() => new THREE.MeshStandardMaterial({ map, roughness: 0.85, emissiveMap: map, emissive: new THREE.Color('#fff'), emissiveIntensity: 0 }), [map]);
+  face.emissiveIntensity = emissive;   // a little self-light keeps text readable in dark shots
+  return (
+    <mesh position={p} rotation={r} scale={[w * scale, h * scale, thick]} geometry={unitBox} castShadow receiveShadow
+      material={[paperMat, paperMat, paperMat, paperMat, face, paperMat]} />
+  );
+};
+/* a flat, see-through decal (stamps, the marker, pips): sits a hair above the paper */
+export const Decal: React.FC<{ map?: THREE.Texture; color?: string; w: number; h: number; p: V3; r?: V3; o?: number; sx?: number; sy?: number; anchorLeft?: boolean; glow?: boolean }> =
+  ({ map, color = '#fff', w, h, p, r = [0, 0, 0], o = 1, sx = 1, sy = 1, anchorLeft, glow }) => (
+    <group position={p} rotation={r}>
+      <mesh position={[anchorLeft ? (w * sx) / 2 - w / 2 : 0, 0, 0]} scale={[w * sx, h * sy, 1]}>
+        <planeGeometry args={[1, 1]} />
+        <meshBasicMaterial map={map} color={color} transparent opacity={o} depthWrite={false} toneMapped={false} blending={glow ? THREE.AdditiveBlending : THREE.NormalBlending} side={THREE.DoubleSide} />
+      </mesh>
+    </group>
+  );
+
+/* ---------------------------------------------------------------- daylight
+   One sun with shadows, a sky dome, light haze. Everything outdoors uses this, so all street shots match. */
+export const Daylight: React.FC<{ tex: Tex; at?: V3 }> = ({ tex, at = [0, 0, 0] }) => {
+  const ref = React.useRef<THREE.DirectionalLight>(null);
+  const scene = useThree((s) => s.scene);
+  React.useLayoutEffect(() => {
+    const l = ref.current!; scene.add(l.target); l.target.position.set(at[0], 0, at[2]); l.target.updateMatrixWorld();
+    const c = l.shadow.camera as THREE.OrthographicCamera; c.left = -24; c.right = 24; c.top = 24; c.bottom = -24; c.near = 1; c.far = 80; c.updateProjectionMatrix();
+    return () => { scene.remove(l.target); };
+  });
+  return (
+    <>
+      <color attach="background" args={['#b9d4e6']} />
+      <fog attach="fog" args={['#e6e0d2', 40, 150]} />
+      <mesh position={[at[0], 0, at[2]]}><sphereGeometry args={[70, 24, 16]} /><meshBasicMaterial map={tex.sky} side={THREE.BackSide} fog={false} toneMapped={false} /></mesh>
+      <KitEnv mode="day" intensity={0.55} />
+      <hemisphereLight args={['#cfe0f2', '#8a8070', 1.05]} />
+      {/* 08:25 in September: a low, warm sun from the east, long shadows */}
+      <directionalLight ref={ref} position={[at[0] - 19, 10, at[2] + 13]} color="#ffdcae" intensity={3.9} castShadow shadow-mapSize={[2048, 2048]} shadow-bias={-0.0006} shadow-normalBias={0.03} />
+    </>
+  );
+};
+
+/* ---------------------------------------------------------------- the bus
+   The model is the shared Blender-built bus from the asset kit (pipeline3d/assets, bus.glb), painted petrol here:
+   a plain colour, no company's livery. This wrapper keeps the Reel's own coordinates:
+   local origin = the middle of the FRONT door, on the road, on the door side. The bus points to +X, the doors face +Z.
+   sign = the line number texture; open = doors 0..1; roll = wheel angle; lean = nose up (pulling away). */
+const KB = { doorX: 4.15, half: 1.275, wheel: 0.48 };
+export const BUS = { front: 5.2 - KB.doorX, rear: -5.2 - KB.doorX, top: 3.02, width: 2.55, floor: 0.4 };
+export const Bus: React.FC<{ tex: Tex; x: number; sign: THREE.Texture; open?: number; roll?: number; lean?: number; inside?: React.ReactNode; brake?: number; driver?: boolean; interior?: boolean }> = ({ x, sign, open = 0, roll = 0, lean = 0, inside, brake = 0, driver = true, interior = true }) => (
+  <group position={[x - KB.doorX, 0, -KB.half]}>
+    <KitBus color={C.bus} sign={sign} doors={{ front: open, mid: open }} travel={roll * 0.5} pitch={lean} tail={0.8 + brake * 2} cabin={0.9} driver={driver} interior={interior}>
+      <group position={[KB.doorX, 0, KB.half]}>{inside}</group>
+    </KitBus>
+  </group>
+);
+/* a seat in the bus, in the wrapper's coordinates (origin = middle of the front door at the kerb, doors face +Z).
+   From the kit's bus.py: door-side seats at x = 1.25, 2.05, 2.85 (front block), window seat 0.98 and aisle seat 0.52 from the middle line. */
+export const SEAT = { x: 2.05 - KB.doorX, z: 0.98 - KB.half, y: BUS.floor + 0.49 };   // the window seat
+/* The kit's interior is full (seats both sides, poles): right for a bus seen from outside, too crowded for a camera
+   inside a portrait frame. Inside shots hide it and use this: only the door-side row around her seat, same sizes and
+   colours as the kit (bus.py), and one pole. */
+const seatMat = new THREE.MeshStandardMaterial({ color: '#256f78', roughness: 0.85 });
+const shellMat = new THREE.MeshStandardMaterial({ color: '#2b3338', roughness: 0.6 });
+const poleMat = new THREE.MeshStandardMaterial({ color: '#d9a92a', roughness: 0.35, metalness: 0.4 });
+const rbox = new THREE.BoxGeometry(1, 1, 1);
+export const Seats: React.FC = () => {
+  const out: React.ReactNode[] = []; let n = 0;
+  for (const bx of [1.25, 2.05, 2.85, -1.95, -2.75]) for (const bz of [0.98, 0.52]) {
+    const x = bx - KB.doorX, z = bz - KB.half, f = BUS.floor;
+    out.push(<mesh key={n++} geometry={rbox} material={seatMat} position={[x, f + 0.44, z]} scale={[0.44, 0.1, 0.43]} castShadow receiveShadow />);
+    out.push(<mesh key={n++} geometry={rbox} material={seatMat} position={[x - 0.24, f + 0.74, z]} rotation={[0, 0, 0.1]} scale={[0.09, 0.62, 0.43]} castShadow receiveShadow />);
+    out.push(<mesh key={n++} geometry={rbox} material={shellMat} position={[x - 0.02, f + 0.2, z]} scale={[0.05, 0.4, 0.36]} castShadow />);
+  }
+  out.push(<mesh key={n++} material={poleMat} position={[2.4 - KB.doorX, 1.67, -0.26 - KB.half]} castShadow><cylinderGeometry args={[0.02, 0.02, 2.54, 10]} /></mesh>);
+  return <group>{out}</group>;
+};
+
+/* ---------------------------------------------------------------- set 1: the street
+   Road along X. The bus drives in the near lane (door side at z = 0), the kerb is at z = 0.5, the pavement beyond.
+   ox = how far the world has scrolled (for the shots where the camera rides along with the bus).
+   stopX = where the bus stop is (shelter and sign), or null. */
+const HOUSES = [['#c9795b', 11, 0], ['#d9c9a3', 8.5, 1], ['#7d93a1', 12.5, 2], ['#b5533f', 9.5, 0], ['#e0d6c2', 13, 1], ['#8a6f5a', 8, 2], ['#c58f4e', 10.5, 1], ['#9aa58c', 12, 0], ['#d4b08a', 9, 2], ['#6f8792', 11.5, 1], ['#bf6a50', 8.5, 0], ['#d9d2bf', 12.5, 2]] as const;
+const wrap = (x: number, span: number) => ((x % span) + span) % span - span / 2;
+export const KERB = 0.5, WALK_Y = 0.1;
+export const Street: React.FC<{ tex: Tex; ox?: number; stopX?: number | null; lightAt?: V3; children?: React.ReactNode }> = ({ tex, ox = 0, stopX = 0, lightAt, children }) => {
+  const items: React.ReactNode[] = []; let n = 0;
+  const SPAN = HOUSES.length * 7.2;
+  HOUSES.forEach(([col, h, v], i) => {
+    const x = wrap(i * 7.2 - ox + SPAN / 2, SPAN);
+    const hh = h * 0.72;
+    items.push(<Box key={n++} p={[x, hh / 2, -19]} s={[7.0, hh, 6]} color={col} rough={0.8} map={tex.facades[v]} />);
+    items.push(<Box key={n++} p={[x, hh + 0.12, -19]} s={[7.2, 0.24, 6.2]} color="#4b4f54" rough={0.8} cast={false} />);
+  });
+  for (let i = 0; i < 9; i++) {   // trees on the far pavement
+    const x = wrap(i * 9.6 + 3 - ox + 43.2, 86.4); const s = 0.9 + rnd(i + 2) * 0.35;
+    items.push(<mesh key={n++} position={[x, 1.3, -7.6]} castShadow><cylinderGeometry args={[0.11, 0.15, 2.6, 10]} /><meshStandardMaterial color="#4a3a2c" roughness={0.9} /></mesh>);
+    items.push(<mesh key={n++} position={[x, 3.5 * s, -7.6]} scale={[1.5 * s, 1.7 * s, 1.5 * s]} castShadow><icosahedronGeometry args={[1, 1]} /><meshStandardMaterial color={i % 2 ? '#3f7a45' : '#4f8f4a'} roughness={0.9} flatShading /></mesh>);
+  }
+  for (let i = 0; i < 6; i++) {   // street lamps on the near pavement
+    const x = wrap(i * 16 + 7 - ox + 48, 96);
+    items.push(<mesh key={n++} position={[x, 2.7, 0.95]} castShadow><cylinderGeometry args={[0.04, 0.055, 5.2, 10]} /><meshStandardMaterial color="#8a949a" roughness={0.5} metalness={0.2} /></mesh>);
+    items.push(<Box key={n++} p={[x, 5.3, 0.45]} s={[0.14, 0.07, 1.1]} color="#8a949a" rough={0.5} metal={0.2} />);
+  }
+  for (let i = 0; i < 30; i++) {  // lane marking
+    const x = wrap(i * 4 - ox + 60, 120);
+    items.push(<Box key={n++} p={[x, 0.006, -3.0]} s={[1.7, 0.012, 0.13]} color="#d9d6cc" rough={0.8} cast={false} />);
+  }
+  const sx = stopX === null || stopX === undefined ? null : stopX - ox;
+  return (
+    <group>
+      <Daylight tex={tex} at={lightAt} />
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0, -3]} receiveShadow><planeGeometry args={[260, 7.2]} /><meshStandardMaterial color={C.road} roughness={0.78} metalness={0.05} /></mesh>
+      <Box p={[0, WALK_Y / 2, KERB + 12]} s={[260, WALK_Y, 24]} color={C.walk} rough={0.9} cast={false} />
+      <Box p={[0, WALK_Y / 2 + 0.005, KERB + 0.09]} s={[260, WALK_Y + 0.01, 0.18]} color={C.curb} rough={0.8} cast={false} />
+      <Box p={[0, WALK_Y / 2, -6.6 - 10]} s={[260, WALK_Y, 20]} color="#a9a498" rough={0.9} cast={false} />
+      {items}
+      {sx !== null && Math.abs(sx) < 60 ? (
+        <group position={[sx, WALK_Y, 0]}>
+          {/* the shelter: glass back and side, a roof, a bench */}
+          <Box p={[-3.6, 2.42, 2.5]} s={[3.4, 0.1, 1.5]} color="#2f3a40" rough={0.5} metal={0.3} />
+          {[-5.2, -2.0].map((px) => <Box key={px} p={[px, 1.2, 3.15]} s={[0.09, 2.4, 0.09]} color="#2f3a40" rough={0.5} metal={0.3} />)}
+          <Box p={[-3.6, 1.3, 3.18]} s={[3.2, 2.0, 0.03]} color="#b9d9e6" rough={0.1} metal={0.2} opacity={0.34} cast={false} />
+          <Box p={[-5.2, 1.3, 2.5]} s={[0.03, 2.0, 1.3]} color="#b9d9e6" rough={0.1} metal={0.2} opacity={0.34} cast={false} />
+          <Box p={[-3.6, 0.48, 2.85]} s={[2.4, 0.07, 0.42]} color="#7b5a3c" rough={0.7} />
+          {/* the stop sign */}
+          <mesh position={[1.25, 1.5, 0.95]} castShadow><cylinderGeometry args={[0.04, 0.04, 3.0, 10]} /><meshStandardMaterial color="#3d464c" roughness={0.5} metalness={0.5} /></mesh>
+          <Box p={[1.25, 2.72, 0.95]} s={[0.56, 0.56, 0.04]} color="#fff" rough={0.6} map={tex.stop} />
+        </group>
+      ) : null}
+      {children}
+    </group>
+  );
+};
+
+/* ---------------------------------------------------------------- set 2: the desk (the card, the clock, the slip, the letter, the stamp) */
+export const Desk: React.FC<{ tex: Tex; children?: React.ReactNode; red?: number; lamp?: number }> = ({ children, red = 0, lamp = 26 }) => (
+  <group>
+    <color attach="background" args={['#06090c']} />
+    <hemisphereLight args={['#93a9b8', '#06090c', 0.42]} />
+    <Spot p={[-0.9, 2.6, 0.9]} to={[0.05, 0, 0.05]} color="#fff0d8" i={lamp} angle={0.5} pen={1} far={9} />
+    <pointLight position={[1.4, 0.7, -0.6]} color={C.lose} intensity={0.5 + red * 2.2} distance={4} decay={1.5} />
+    <pointLight position={[-1.3, 0.5, 1.2]} color={C.cool} intensity={0.5} distance={4} decay={1.5} />
+    <mesh rotation={[-Math.PI / 2, 0, 0]} receiveShadow><planeGeometry args={[9, 9]} /><meshStandardMaterial color="#161e24" roughness={0.6} metalness={0.2} /></mesh>
+    {children}
+  </group>
+);
