@@ -553,6 +553,8 @@ def textures2():
         d.text((36, 170), 'City bus · child', font=F(46, 800), fill=(75, 85, 96, 255))
         d.text((36, 480), 'AMOUNT', font=F(30, 800), fill=(75, 85, 96, 255)); d.text((36, 520), '500 kr.', font=F(150, 900), fill=(17, 22, 27, 255))
     lf.png('slip_child', 600, 840, slipc)
+    for n in (1, 2, 3, 4):      # map badges: dark pill, white 'ZONE n' (readable on red, blue and light blue)
+        lf.png('zb_%d' % n, 520, 200, lambda img, d, F, n=n: (d.rounded_rectangle((4, 4, 515, 195), 96, fill=(9, 16, 24, 238)), d.text((260, 102), 'ZONE %d' % n, font=F(112, 900), fill=(255, 255, 255, 255), anchor='mm')))
     for n in (1, 2, 3, 4):
         lf.png('zl_%d' % n, 400, 400, lambda img, d, F, n=n: (d.text((200, 150), 'ZONE', font=F(70, 850), fill=(240, 236, 226, 255), anchor='mm'), d.text((200, 270), str(n), font=F(170, 900), fill=(240, 236, 226, 255), anchor='mm')))
     def t2(img, d, F):
@@ -604,17 +606,7 @@ def build2():
     P2['scan_m'] = mat('scanlight', (0, 0, 0), 0.3, emit=(0.3, 0.6, 1.0), es=6)
     box('scan_w', (0.1, 0.03, 0.04), (0, -0.17, 0.0), P2['scan_m'], sc)
     P2['scan_l'] = light('scan_l', 'SPOT', (0, -0.18, 0), 0, (1.0, 0.2, 0.15), sc, rot=(math.radians(90), 0, 0), spot_size=0.9, shadow=False)
-    # zone tiles (hexagons), airport and city markers, the route
-    P2['zones'] = {}
-    box('zfloor', (40, 40, 0.1), ZO + Vector((0, 4, -0.05)), mat('zfloorm', srgb('#0a1822'), 0.32))
-    light('zkey', 'AREA', ZO + Vector((-1.5, -2.5, 6)), 900, (0.75, 0.85, 1.0), size=6, shadow=True)
-    zm = [mat('zt%d' % n, c, 0.45, emit=c, es=0.1) for n, c in ((1, srgb('#1d4e57')), (2, srgb('#24606a')), (3, srgb('#2b7480')), (4, srgb('#33889a')))]
-    ZP = {4: (-2.0, 0.0), 3: (0.0, 0.0), 1: (2.0, 0.0), 2: (1.0, 1.73)}
-    for n, (x, y) in ZP.items():
-        root = empty('zone%d' % n, ZO + Vector((x, y, -1.0))); PARK.append(root)
-        hx = cyl('zhex%d' % n, 0.98, 0.18, (0, 0, 0.09), zm[n - 1], root, verts=6); hx.rotation_euler = (0, 0, math.pi / 6)
-        lab = lf.plane('zlab%d' % n, 0.62, 0.62, (0, -0.36, 0.186), lf.tex_mat('zlm%d' % n, bpy.data.images.load(os.path.join(TEX, 'zl_%d.png' % n), check_existing=True), emit=0.8, alpha=True), root)
-        P2['zones'][n] = (root, zm[n - 1], Vector((x, y, 0))); ZBASE[n] = tuple(zm[n - 1].node_tree.nodes['Principled BSDF'].inputs['Emission Color'].default_value)
+    build_zonemap()
     pl = empty('airport', (0, 0, -100)); PARK.append(pl); P2['plane'] = pl
     cyl('pl_body', 0.07, 0.6, (0, 0, 0), M['gYel'], pl, rot=(0, math.pi / 2, 0)); box('pl_wing', (0.16, 0.7, 0.03), (0, 0, 0), M['gYel'], pl); box('pl_tail', (0.08, 0.24, 0.02), (-0.27, 0, 0.02), M['gYel'], pl); box('pl_fin', (0.1, 0.02, 0.14), (-0.27, 0, 0.08), M['gYel'], pl)
     cy = empty('city', (0, 0, -100)); PARK.append(cy); P2['city'] = cy
@@ -628,22 +620,124 @@ def build2():
     # five tickets held in hand (rule 6)
     P2['held'] = [lf.card('held%d' % i, 0.21, 0.117, (0, 0, -100), bpy.data.materials['ticketm']) for i in range(5)]; PARK.extend(P2['held'])
 
-def zone_state(t, rise_t, lit=()):
-    """tiles rise out of the table one after another; lit tiles glow"""
-    for i, n in enumerate((4, 3, 1, 2)):
-        root, m, p = P2['zones'][n]; u = eb(rm(t, rise_t + i * 0.18, rise_t + i * 0.18 + 0.5))
-        root.location = ZO + p + Vector((0, 0, -0.3 * (1 - u)))
-        root.scale = (max(u, 0.001),) * 3
-        g = lit.get(n, 0.0) if isinstance(lit, dict) else (1.0 if n in lit else 0.0)
+# ---- the zone map: traced from the official DOT zone map (zonekort, zone 1 view). x east, y north, 1 unit ~ 1 km-ish.
+# Colours are the DOT ones and mean "number of zones counted from zone 1": red 1, blue 2, light blue 3, green 4, ...
+ZCOL = {1: '#e8402a', 2: '#1fb4e8', 3: '#8fd6f0', 4: '#3bb54a', 5: '#a8d58f', 6: '#ffd200', 7: '#f7901e', 8: '#fbbf8a', 9: '#8f8d93'}
+LAND = ((1, 0, 0.75), (1, -1, 0.9))      # a*x + b*y <= c: east coast (Oresund) and the Koge Bugt coast
+M2 = [(0.1, 0.1), (1.05, 0.28), (1.35, -0.05), (1.6, -0.25), (1.85, -0.48), (2.05, -0.93), (2.05, -1.22), (2.05, -1.5), (2.0, -1.82), (1.95, -2.15)]
+AIRPORT = (2.1, -2.3)
+ZT = []                                   # map tiles: dict(o, key, m, col, d)
+ZM = {}                                   # key -> (material, linear colour)
+
+def _clip(P, a, b, c):
+    out = []
+    for i in range(len(P)):
+        p, q = P[i], P[(i + 1) % len(P)]
+        fp, fq = a * p[0] + b * p[1] - c, a * q[0] + b * q[1] - c
+        if fp <= 0: out.append(p)
+        if (fp < 0 < fq) or (fq < 0 < fp):
+            u = fp / (fp - fq); out.append((p[0] + (q[0] - p[0]) * u, p[1] + (q[1] - p[1]) * u))
+    return out
+
+def _area(P):
+    return 0.5 * sum(P[i][0] * P[(i + 1) % len(P)][1] - P[(i + 1) % len(P)][0] * P[i][1] for i in range(len(P)))
+
+def _offset(P, d):
+    """move every edge of a counter-clockwise polygon inwards by d (mitred corners): the gaps between zones"""
+    n = len(P); L = []
+    for i in range(n):
+        (x0, y0), (x1, y1) = P[i], P[(i + 1) % n]; ex, ey = x1 - x0, y1 - y0; l = math.hypot(ex, ey) or 1e-9
+        nx, ny = -ey / l, ex / l                      # left normal = inside for CCW
+        L.append((x0 + nx * d, y0 + ny * d, ex, ey))
+    out = []
+    for i in range(n):
+        ax, ay, adx, ady = L[i - 1]; bx, by, bdx, bdy = L[i]
+        den = adx * bdy - ady * bdx
+        if abs(den) < 1e-9: out.append((bx, by)); continue
+        u = ((bx - ax) * bdy - (by - ay) * bdx) / den; out.append((ax + adx * u, ay + ady * u))
+    return out
+
+def _zmat(key, hexcol):
+    if key not in ZM:
+        c = srgb(hexcol); ZM[key] = (mat('zmap_' + key, c, 0.62, emit=c, es=0.1), c)
+    return ZM[key][0]
+
+def zprism(name, pts, h, key, hexcol, inset=0.03):
+    import bmesh
+    pts = [q for i, q in enumerate(pts) if math.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1]) > 1e-3]
+    if len(pts) < 3 or abs(_area(pts)) < 0.02: return None
+    if _area(pts) < 0: pts = pts[::-1]
+    if inset: pts = _offset(pts, inset)
+    bm = bmesh.new(); f = bm.faces.new([bm.verts.new((x, y, 0)) for x, y in pts])
+    r = bmesh.ops.extrude_face_region(bm, geom=[f])
+    bmesh.ops.translate(bm, verts=[v for v in r['geom'] if isinstance(v, bmesh.types.BMVert)], vec=(0, 0, h))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+    o = kit.link(bpy.data.objects.new(name, me)); m = _zmat(key, hexcol); o.data.materials.append(m); o.location = ZO + Vector((0, 0, -1))
+    if 'zmap_side' not in bpy.data.materials: mat('zmap_side', srgb('#16252f'), 0.6)
+    o.data.materials.append(bpy.data.materials['zmap_side'])         # dark tile edges: the zone borders read at any angle
+    for pg in o.data.polygons: pg.material_index = 0 if pg.normal.z > 0.5 else 1
+    cx = sum(x for x, y in pts) / len(pts); cy = sum(y for x, y in pts) / len(pts)
+    ZT.append(dict(o=o, key=key, d=math.hypot(cx, cy), h=h)); return o
+
+def _oct_side(k, a0, a1):
+    """the trapezoid of an octagon ring (flat sides facing E, NE, N, ...) on side k (angle 45k degrees)"""
+    c = 1 / math.cos(math.pi / 8); th = math.radians(45 * k)
+    ang = (th - math.pi / 8, th + math.pi / 8)
+    return [(a0 * c * math.cos(ang[0]), a0 * c * math.sin(ang[0])), (a1 * c * math.cos(ang[0]), a1 * c * math.sin(ang[0])),
+            (a1 * c * math.cos(ang[1]), a1 * c * math.sin(ang[1])), (a0 * c * math.cos(ang[1]), a0 * c * math.sin(ang[1]))]
+
+def _land(P):
+    for a, b, c in LAND: P = _clip(P, a, b, c) if len(P) >= 3 else P
+    return P
+
+def build_zonemap():
+    box('zfloor', (40, 40, 0.1), ZO + Vector((0, 2, -0.05)), mat('zfloorm', srgb('#07131c'), 0.35))
+    light('zkey', 'AREA', ZO + Vector((-1.5, -3.5, 9)), 1100, (0.9, 0.93, 1.0), size=14, shadow=True)
+    # zone 1: the circle round the centre plus the lobe over the harbour (Christianshavn, Islands Brygge)
+    circ = [(1.07 * math.cos(i * math.pi / 32), 1.07 * math.sin(i * math.pi / 32)) for i in range(64)]
+    z1 = zprism('zm_1', circ, 0.13, 'z1', ZCOL[1])
+    zprism('zm_1b', [(0.6, 0.55), (0.95, 0.25), (1.2, 0.05), (2.05, -0.62), (2.1, -0.8), (1.75, -1.0), (1.25, -1.05), (0.25, -1.17), (0.0, -1.0), (0.3, -0.2)], 0.129, 'z1', ZCOL[1])
+    # zone 2: the ring west, north and south of zone 1 (sits under the taller zone 1), plus Vestamager on Amager
+    c8 = 1 / math.cos(math.pi / 8); oct22 = [(2.2 * c8 * math.cos(math.pi / 8 + i * math.pi / 4), 2.2 * c8 * math.sin(math.pi / 8 + i * math.pi / 4)) for i in range(8)]
+    z2 = zprism('zm_2', _land(oct22), 0.08, 'z2', ZCOL[2])
+    z2p = zprism('zm_2p', [(0.0, -1.97), (1.3, -1.97), (1.33, -2.12), (0.72, -2.95), (0.35, -2.95), (0.0, -2.58)], 0.08, 'z2', ZCOL[2])
+    # zone 3 (Amager: Sundby, Orestad, Amager Strand) is 2 zones from zone 1, so it is blue on the real map too
+    z3 = zprism('zm_3', [(0.0, -1.2), (0.25, -1.2), (1.25, -1.08), (1.75, -1.03), (2.1, -0.83), (2.42, -0.95), (2.42, -1.73), (1.45, -1.73), (1.4, -1.9), (0.0, -1.9)], 0.08, 'z3', ZCOL[2])
+    # zone 4: Kastrup, Tarnby and the airport, 3 zones from zone 1 (light blue)
+    z4 = zprism('zm_4', [(1.47, -1.78), (2.42, -1.78), (2.47, -2.62), (1.77, -3.42), (1.25, -3.42), (0.8, -2.98), (1.42, -2.14), (1.44, -1.95)], 0.08, 'z4', ZCOL[3])
+    # the outer rings 3-8 zones from zone 1, then long trips, each ring split into sectors like the real map
+    a = 2.2
+    for n, w in ((3, 0.55), (4, 0.55), (5, 0.55), (6, 0.55), (7, 0.55), (8, 0.55), (9, 0.7)):
+        for k in (1, 2, 3, 4, 5, 6):
+            P = _land(_oct_side(k, a, a + w))
+            zprism('zm_b%d_%d' % (n, k), P, 0.06, 'b%d_%d' % (n, k), ZCOL[n])
+        a += w
+    # badges
+    def badge(n, parent, x, y, h, w=0.72):
+        m = lf.tex_mat('zbm%d' % n, bpy.data.images.load(os.path.join(TEX, 'zb_%d.png' % n), check_existing=True), emit=0.9, alpha=True)
+        return lf.plane('zbadge%d_%s' % (n, parent.name), w, w * 200 / 520, (x, y, h + 0.006), m, parent)
+    badge(1, z1, -0.35, 0.5, 0.13); badge(2, z2, -1.55, 0.45, 0.08); badge(2, z2p, 0.62, -2.45, 0.08, 0.5)
+    badge(3, z3, 0.85, -1.5, 0.08); badge(4, z4, 1.45, -3.0, 0.08)
+    P2['zx'] = alpha_plane('zx', 0.8, 0.8, 'xmark', emit=0.8)
+
+def map_state(t, rise_t, glow=None, dim=0.0, off=None):
+    """tiles rise through the floor from the centre outwards; glow lifts and lights a tile; dim fades the rest; off greys a tile"""
+    glow = glow or {}; off = off or {}
+    for z in ZT:
+        u = eo(rm(t, rise_t + 0.1 * z['d'], rise_t + 0.1 * z['d'] + 0.45)); g = glow.get(z['key'], 0.0)
+        z['o'].location = ZO + Vector((0, 0, -0.3 * (1 - u) + 0.045 * min(g, 1.0))) if u > 0 else ZO + Vector((0, 0, -1))
+    for key, (m, c) in ZM.items():
+        g = glow.get(key, 0.0); f = off.get(key, 0.0); dm = dim * (1 - min(g, 1.0)) * (1 - f)
+        col = tuple(c[i] * (1 - 0.72 * dm) * (1 - f) + 0.035 * f for i in range(3))
         bs = m.node_tree.nodes['Principled BSDF']
-        if g > 0: bs.inputs['Emission Strength'].default_value = 0.1 + 0.85 * g; bs.inputs['Emission Color'].default_value = (0.1, 0.62, 0.6, 1)
-        elif g < 0: bs.inputs['Emission Strength'].default_value = 0.1 + 1.1 * (-g); bs.inputs['Emission Color'].default_value = (0.95, 0.22, 0.16, 1)
-        else: bs.inputs['Emission Strength'].default_value = 0.1; bs.inputs['Emission Color'].default_value = ZBASE[n]
+        bs.inputs['Base Color'].default_value = (*col, 1); bs.inputs['Emission Color'].default_value = (*col, 1)
+        bs.inputs['Emission Strength'].default_value = (0.1 + 0.6 * g) * (1 - 0.75 * dm) * (1 - 0.8 * f)
 
 def route(t, t0, dur, pts):
     """glowing dots appear along the path pts"""
     import itertools
-    P = [Vector(p) for p in pts]; L = [(P[i + 1] - P[i]).length for i in range(len(P) - 1)]; tot = sum(L); n = len(P2['dots'])
+    P = [Vector((p[0], p[1], p[2] if len(p) > 2 else 0.0)) for p in pts]; L = [(P[i + 1] - P[i]).length for i in range(len(P) - 1)]; tot = sum(L); n = len(P2['dots'])
     for i, d_ in enumerate(P2['dots']):
         f = i / (n - 1) * tot; k = 0
         while k < len(L) - 1 and f > L[k]: f -= L[k]; k += 1
@@ -767,28 +861,38 @@ def sh_r2_fwd(t):
         shoot(arc(t, 115.9, 120.0, ls(4.6, 3.4, 1.6), ls(4.0, 2.9, 1.55)), ls(-0.4, 0.4, 1.05), 30, 4.0, ls(0, 0.8, 1.0), t, 0.45)
 
 def sh_r3_map(t):
+    """the real zone map rises; then an example trip west: zone 1, zone 2, and the light-blue ring beyond = 3 zones"""
     env('dark'); tz = Wd(33, 'zones'); tc = Wd(35, 'cover'); tfar = Wd(35, 'farthest')
-    lit = {}
-    if t > tc: lit = {4: rm(t, tc, tc + 0.4), 3: rm(t, tc + 0.7, tc + 1.1), 1: rm(t, tc + 1.4, tc + 1.8)}
-    if t > tfar: lit[4] = 1.0 + 0.6 * pulse(t, [tfar])
-    zone_state(t, 120.1, lit)
-    if t > tc: route(t, tc, 1.8, [(-2.0, 0, 0), (0, 0, 0), (2.0, 0, 0)])
+    W3 = 'b3_4'                                   # the light-blue sector straight west of the centre
+    glow = {}
+    if t > tc - 0.1:
+        glow = {'z1': rm(t, tc - 0.1, tc + 0.3), 'z2': rm(t, tc + 0.6, tc + 1.0), W3: rm(t, tc + 1.3, tc + 1.7)}
+    if t > tfar - 0.1: glow[W3] = 1.0 + 0.8 * pulse(t, [tfar])
+    map_state(t, 120.15, glow, dim=0.85 * rm(t, tc - 0.3, tc + 0.3))
+    if t > tc: route(t, tc, 1.9, [(0.1, 0.1), (-0.8, 0.12), (-1.7, 0.1), (-2.5, 0.08)])
     k = eio(rm(t, 120.0, 130.97))
-    shoot(ZO + Vector((-1.6 + 1.8 * k, -4.3 + 0.3 * k, 3.0 + 0.3 * k)), ZO + Vector((0, 0.4, 0)), 32, 5.0, ZO, t, 0.3, jolt=slam(t, [tz], 0.03))
+    shoot(ZO + Vector((-1.8 + 0.6 * k, -8.6 + 3.4 * k, 12.5 - 6.3 * k)), ZO + Vector((-1.7 + 0.7 * k, 1.6 - 1.4 * k, 0)), 30, 8.0, ZO, t, 0.3, jolt=slam(t, [tz], 0.03))
 
 def sh_r3_air(t):
+    """the real trip: Metro M2 from the centre (zone 1) over Amager (zone 3) to the airport (zone 4); it never enters zone 2"""
     env('dark'); t4 = Wd(38, '4'); t1 = Wd(39, '1'); t3z = Wd(40, 'three-zone'); t2 = Wd(41, 'two'); tshort = Wd(41, 'short')
-    zone_state(t, 120.0, {4: rm(t, t4 - 0.2, t4 + 0.2), 1: rm(t, t1 - 0.2, t1 + 0.2), 3: rm(t, t3z, t3z + 0.4)} if t < t2 else {4: 1, 3: 1, 1: -rm(t, tshort - 0.4, tshort)})
-    pl = P2['plane']; u = eb(rm(t, t4 - 0.5, t4)); pl.location = ZO + Vector((-2.0, 0.3, 0.55 + 0.6 * (1 - u) + 0.04 * math.sin(t * 2.2))); pl.scale = (max(u, 0.001),) * 3; pl.rotation_euler = (0, 0, 0.3)
-    cy = P2['city']; u = eb(rm(t, t1 - 0.5, t1)); cy.location = ZO + Vector((2.0, 0.32, 0.18)); cy.scale = (max(u, 0.001),) * 3
-    if t > t3z: route(t, t3z, 1.2, [(-2.0, 0, 0), (0, 0, 0), (2.0, 0, 0)])
+    tr = t3z - 0.5                                # the M2 run
+    glow = {'z4': rm(t, t4 - 0.3, t4 + 0.1) * (1 + 0.6 * pulse(t, [t4])), 'z1': rm(t, t1 - 0.3, t1 + 0.1) * (1 + 0.6 * pulse(t, [t1]))}
+    if t > tr: glow['z3'] = rm(t, tr + 0.45, tr + 0.8)
+    if t > t2 - 0.3: glow = {'z1': 1.0, 'z3': 1.0, 'z4': 1.0 - rm(t, tshort - 0.3, tshort)}
+    map_state(t, 110.0, glow, dim=0.85 * rm(t, 131.0, 132.4), off={'z4': rm(t, tshort - 0.3, tshort)})
+    pl = P2['plane']; u = eb(rm(t, t4 - 0.5, t4)); pl.location = ZO + Vector((AIRPORT[0], AIRPORT[1], 0.75 + 0.5 * (1 - u) + 0.04 * math.sin(t * 2.2))); pl.scale = (max(u, 0.001) * 1.0,) * 3; pl.rotation_euler = (0.12, 0, 0.75)
+    cy = P2['city']; u = eb(rm(t, t1 - 0.5, t1)); cy.location = ZO + Vector((0.35, -0.45, 0.2)); cy.scale = (max(u, 0.001) * 0.7,) * 3
+    if t > tr: route(t, tr, 1.5, M2)
     tk = P2['tick2']
-    if t > t2 - 0.5:      # the 2-zone ticket covers zone 4 and 3, not 1
-        u = eo(rm(t, t2 - 0.5, t2 + 0.2)); tk.location = ZO + Vector((-1.0, -2.2 + 1.2 * u, 0.5 + 0.6 * (1 - u))); tk.rotation_euler = (0.0, 0, 0)
+    if t > t2 - 0.5:                              # the smallest ticket: 2 zones
+        u = eo(rm(t, t2 - 0.5, t2 + 0.2)); tk.location = ZO + Vector((-0.95, -2.55 + 0.9 * u, 0.45 + 0.6 * (1 - u))); tk.rotation_euler = (0.0, 0, 0.08); tk.scale = (0.85,) * 3
+    if t > tshort - 0.15:                         # zone 4 is not on it
+        stamp_on(P2['zx'], t, tshort, ZO + Vector((1.4, -2.5, 0.1)), rz=0.0)
     if t < 137.2:
-        k = eio(rm(t, 130.97, 137.2)); shoot(ZO + Vector((-1.2 + 1.0 * k, -4.6, 3.4)), ZO + Vector((-0.4 + 1.2 * k, 0.2, 0.2)), 34, 6.0, ZO, t, 0.3)
+        k = eio(rm(t, 130.97, 137.2)); shoot(ZO + Vector((-1.2 + 2.3 * k, -5.2 - 1.4 * k, 6.2 - 0.3 * k)), ZO + Vector((-1.0 + 1.65 * k, 0.2 - 1.4 * k, 0)), 30, 8.0, ZO, t, 0.3)
     else:
-        k = eio(rm(t, 137.2, 145.25)); shoot(ZO + Vector((0.3, -5.6 + 0.6 * k, 4.4 - 0.5 * k)), ZO + Vector((0.0, -0.3, 0)), 32, 6.0, ZO, t, 0.3, jolt=slam(t, [tshort], 0.03))
+        k = eio(rm(t, 137.2, 145.25)); shoot(ZO + Vector((1.1 - 0.1 * k, -6.6 + 0.3 * k, 5.9 - 0.3 * k)), ZO + Vector((0.65, -1.2, 0)), 30, 8.0, ZO, t, 0.3, jolt=slam(t, [tshort], 0.03))
 
 def sh_r3_plan(t):
     station_env(); lf.pose_train(0, 0); P = PW[0]; who = ls(-1.2, 1.9); f = -math.pi / 2 + 0.5; kit.pose_pawn(P, who, face=f)
