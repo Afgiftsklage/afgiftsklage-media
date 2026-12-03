@@ -45,7 +45,7 @@ export const camAt = (t: number): CamState => {
     }
     case 'wallet': c = mix(cs([0.5, 1.42, 3.3], [0.44, 1.12, 2.4], 30, 0.03), cs([0.49, 1.39, 3.14], [0.44, 1.13, 2.4], 30, 0), E.out(k)); break;
     case 'desk2': c = mix(cs([0.13, 1.12, 0.27], [0.1, 0.75, 0.05], 30, 0.25), cs([0.12, 1.04, 0.24], [0.1, 0.75, 0.055], 30, 0.2), E.out(k)); break;
-    case 'queue': c = mix(cs([-0.2, 1.8, 7.7], [-3.1, 1.0, 3.1], 34), cs([-0.35, 1.76, 7.4], [-3.1, 1.0, 3.1], 34), E.out(k)); break;
+    case 'queue': c = mix(cs([1.1, 1.95, 8.9], [-3.0, 1.0, 3.0], 32), cs([0.9, 1.9, 8.55], [-3.0, 1.0, 3.0], 32), E.out(k)); break;
     case 'board': c = mix(cs([2.5, 1.55, 4.4], [-0.1, 1.15, -0.9], 32), cs([2.3, 1.5, 4.1], [-0.1, 1.15, -0.9], 32), E.out(k)); break;
     case 'app': c = mix(cs([4.64, 1.36, 0.82], [4.42, 1.23, 0.34], 30, 0.02), cs([4.61, 1.35, 0.76], [4.42, 1.23, 0.34], 30, 0), E.out(k)); break;
     case 'kontrol': c = mix(cs([7.4, 1.7, -0.9], [0.5, 1.0, 0.3], 34), cs([7.1, 1.68, -0.85], [0.5, 1.0, 0.3], 34), E.out(k)); break;
@@ -173,9 +173,9 @@ const PlatformShots: React.FC<{ tex: Tex; t: number; id: string }> = ({ tex, t, 
       {id === 'wallet' ? <pointLight position={[0.7, 1.5, 2.9]} color="#fff3e0" intensity={0.8} distance={2} decay={1.6} /> : null}
       {lineOn > 0 ? (
         <>
-          <Box p={[DOOR_X, 0.012, 0.12]} s={[1.6 * lineOn, 0.014, 0.1]} color="#000" emissive={lineCol} ei={3.2} cast={false} receive={false} />
-          <Glow tex={tex} p={[DOOR_X, 0.06, 0.14]} size={[2.6 * lineOn, 0.5]} color={lineCol} o={0.7} />
-          <pointLight position={[DOOR_X, 0.4, 0.4]} color={lineCol} intensity={1.6 * lineOn} distance={2.5} decay={1.5} />
+          <Box p={[DOOR_X, 0.014, 0.12]} s={[1.7 * lineOn, 0.018, 0.13]} color="#000" emissive={lineCol} ei={6} cast={false} receive={false} />
+          <Glow tex={tex} p={[DOOR_X, 0.08, 0.16]} size={[3.0 * lineOn, 0.7]} color={lineCol} o={0.95} />
+          <pointLight position={[DOOR_X, 0.5, 0.5]} color={lineCol} intensity={3.2 * lineOn} distance={2.5} decay={1.5} />
         </>
       ) : null}
       {phone}
@@ -226,7 +226,7 @@ const DeskShots: React.FC<{ tex: Tex; t: number; id: string }> = ({ tex, t, id }
   if (id === 'complaint' || id === 'reminders') {
     const l1 = slide(CUE.letter1), l2 = slide(CUE.letter2), r1 = slide(CUE.reply1), r2 = slide(CUE.reply2);
     const hi = E.out(seg(t, CUE.deadline, CUE.deadline + 0.3));
-    const rems = id === 'reminders' ? [[CUE.rem1, tex.rem1, [-0.1, 0.02, 0.04], -0.1], [CUE.rem2, tex.rem2, [0.08, 0.026, 0.12], 0.09]] as const : [];
+    const rems = id === 'reminders' ? [[CUE.rem1, tex.rem1, [-0.04, 0.02, -0.17], -0.08], [CUE.rem2, tex.rem2, [0.05, 0.026, -0.05], 0.07]] as const : [];
     return (
       <Desk red={id === 'reminders' ? pulse(t, CUE.rem1, 0.35) + pulse(t, CUE.rem2, 0.35) : 0}>
         {slip}
@@ -239,7 +239,7 @@ const DeskShots: React.FC<{ tex: Tex; t: number; id: string }> = ({ tex, t, id }
         </group>
         {rems.map(([cue, map, p, yaw], i) => {
           const k = E.in(seg(t, cue - 0.16, cue)); if (k <= 0) return null; const wob = ring(t, cue, 0.04, 9, 14);
-          return <Card key={i} map={map} w={0.21} h={0.15} thick={0.002} p={[p[0] + (1 - k) * (i ? 0.4 : -0.4), p[1] + (1 - k) * 1.1, p[2] + (1 - k) * 0.3]} r={[-Math.PI / 2 + (1 - k) * 0.9, 0, yaw + (1 - k) * 0.6 + wob]} emissive={0.1} />;
+          return <Card key={i} map={map} w={0.25} h={0.18} thick={0.002} p={[p[0] + (1 - k) * (i ? 0.4 : -0.4), p[1] + (1 - k) * 1.1, p[2] + (1 - k) * 0.3]} r={[-Math.PI / 2 + (1 - k) * 0.9, 0, yaw + (1 - k) * 0.6 + wob]} emissive={0.1} />;
         })}
       </Desk>
     );
@@ -248,9 +248,11 @@ const DeskShots: React.FC<{ tex: Tex; t: number; id: string }> = ({ tex, t, id }
   const st = seg(t, CUE.stamp - 0.1, CUE.stamp);
   return (
     <Desk red={pulse(t, CUE.stamp, 0.6) * 1.4}>
-      <Card map={tex.slip} w={0.26} h={0.364} thick={0.003} p={[-0.06, 0.004, -0.1]} r={[-Math.PI / 2, 0, 0.06]} emissive={0.1} />
-      <Card map={tex.rem1} w={0.21} h={0.15} thick={0.002} p={[0.11, 0.009, -0.2]} r={[-Math.PI / 2, 0, -0.12]} emissive={0.1} />
-      <Card map={tex.rem2} w={0.21} h={0.15} thick={0.002} p={[0.13, 0.013, 0.02]} r={[-Math.PI / 2, 0, 0.1]} emissive={0.1} />
+      {[[tex.slip, 0.26, 0.364, [-0.06, 0.004, -0.1], 0.06, [-0.5, 0]], [tex.rem1, 0.21, 0.15, [0.11, 0.009, -0.2], -0.12, [0.5, -0.2]], [tex.rem2, 0.21, 0.15, [0.13, 0.013, 0.02], 0.1, [0.5, 0.3]]].map(([map, w, h, p, yaw, from], i) => {
+        const k = E.out(seg(t, S.verdict.start + i * 0.12, S.verdict.start + 0.45 + i * 0.12));
+        const pp = p as number[], ff = from as number[];
+        return <Card key={i} map={map as THREE.Texture} w={w as number} h={h as number} thick={0.003} p={[pp[0] + (1 - k) * ff[0], pp[1], pp[2] + (1 - k) * ff[1]]} r={[-Math.PI / 2, 0, (yaw as number) + (1 - k) * 0.4]} emissive={0.1} />;
+      })}
       {st > 0 ? <Decal map={tex.fastholdt} w={0.5} h={0.164} p={[0.02, 0.03 + (1 - E.in(st)) * 0.5, -0.08]} r={[-Math.PI / 2, 0, 0.16]} sx={lerp(2.2, 1, E.in(st))} sy={lerp(2.2, 1, E.in(st))} o={clamp(st * 2)} /> : null}
     </Desk>
   );

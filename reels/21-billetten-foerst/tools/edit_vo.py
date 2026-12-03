@@ -1,58 +1,83 @@
-# edit_vo.py : cut the one raw voice take into sentence chunks, set every pause by design, speed it up a touch,
-# and write vo/vo.mp3 + vo/vo.json (line and word times in the EDITED audio). The picture is then built on these times.
-# Why: the raw take had 15 pauses of about 0.45 s (7 s of air in 36 s). Pauses are a directing decision, not the voice model's.
-# Usage: python3 tools/edit_vo.py      (reads vo/vo_raw.mp3 + vo/heard_raw.json from tools/words.py)
-import json, subprocess
+# edit_vo.py : cut the one raw voice take into chunks, set every pause by design, speed it up a touch,
+# and write vo/vo.mp3 + vo/vo.wav + vo/vo.json (line and word times in the EDITED audio). The picture is built on these.
+# Chunk edges come from ffmpeg silencedetect (-38 dB, 0.15 s) on vo/vo_raw.mp3; word starts from ElevenLabs'
+# alignment of the take (vo/align_raw.json). Whisper (vo/heard_raw.json) is only the check that the words were said.
+# Usage: python3 tools/edit_vo.py
+import json, subprocess, sys
 import numpy as np
+sys.path.insert(0, 'tools')
+from script import LINES
 SR = 44100
-TEMPO = 1.08          # 8 % faster: a brisker read, still natural, saves 2.2 s
-PRE, POST = 0.025, 0.05   # keep a little air around each chunk so no consonant is clipped
-TAIL = 0.5            # picture holds this long after the last word
-# raw start, raw end (from ffmpeg silencedetect -38 dB), pause AFTER the chunk in the edit (seconds), shown text, spoken text
+TEMPO = 1.09
+PRE, POST = 0.025, 0.05
+TAIL = 0.6
+# (line, raw start, raw end, pause AFTER this chunk). A line may be cut in two to shorten a pause inside it.
 CHUNKS = [
-    (0.000,  2.201, 0.12, '3.000 kr. i kontrolafgift.',                  'Tre tusind kroner i kontrolafgift.'),
-    (2.651,  4.521, 0.30, 'Og alle 5 billetter var betalt.',              'Og alle fem billetter var betalt.'),
-    (5.169,  6.867, 0.12, 'I er 5, der skal med metroen.',                'I er fem, der skal med metroen.'),
-    (7.369,  9.119, 0.20, 'Du køber billetterne i automaten.',            'Du køber billetterne i automaten.'),
-    (9.607, 11.302, 0.40, 'Du tager billetten, og I stiger på.',          'Du tager billetten, og I stiger på.'),
-    (11.838, 13.702, 0.15, 'Men automaten er ikke færdig.',               'Men automaten er ikke færdig.'),
-    (14.102, 15.745, 0.70, 'Den printer 4 billetter mere.',               'Den printer fire billetter mere.'),
-    (16.247, 17.275, 0.15, 'Så kommer kontrollen.',                       'Så kommer kontrollen.'),
-    (17.744, 18.923, 0.15, 'Billetten gælder for én.',                    'Billetten gælder for én.'),
-    (19.381, 21.134, 0.40, 'Det giver 4 kontrolafgifter.',                'Det giver fire kontrolafgifter.'),
-    (21.586, 23.826, 0.15, 'Du klager og viser, at du har betalt.',       'Du klager og viser, at du har betalt.'),
-    (24.262, 27.714, 0.25, 'Men en billet fra automaten gælder kun for den, der har den i hånden.', 'Men en billet fra automaten gælder kun for den, der har den i hånden.'),
-    (28.115, 30.493, 0.40, 'Ankenævnet lod alle 4 afgifter stå.',         'Ankenævnet lod alle fire afgifter stå.'),
-    (30.980, 32.422, 0.30, 'Tæl billetterne, før du går.',                'Tæl billetterne, før du går.'),
-    (32.857, 36.047, TAIL, 'Send den til den, der altid køber billetter til hele flokken.', 'Send den til den, der altid køber billetter til hele flokken.'),
+    (1, 0.000, 1.683, 0.26),   # "Ni hundrede og halvtreds kroner." | the hook's amount, then a beat
+    (1, 2.418, 4.722, None),
+    (2, 5.330, 7.264, None),
+    (3, 7.881, 9.758, None),
+    (4, 10.272, 11.943, None),
+    (5, 12.423, 13.766, None),
+    (6, 14.175, 16.632, None),
+    (7, 17.099, 18.605, None),
+    (8, 19.009, 21.647, None),
+    (9, 22.118, 22.677, 0.22),  # "Du klager." | "DSB siger nej."
+    (9, 23.149, 24.136, None),
+    (10, 24.662, 28.359, None),
+    (11, 28.813, 33.308, None),
+    (12, 33.805, 36.128, 0.2),  # "... før du stiger på." | "Også når du vil betale."
+    (12, 36.588, 37.785, None),
+    (13, 38.198, 39.937, None),
+    (14, 40.361, 43.452, None),
 ]
-MERGE = {0: [[0, 1], [2], [3], [4]]}   # chunk 0: Whisper heard "3" + ".000" for the shown token "3.000"
+# which spoken words make up each shown token, per line (index lists into that line's spoken words); default 1:1
+GROUPS = {
+    1: [[0, 1, 2, 3], [4]] + [[i] for i in range(5, 12)],              # 950 kr. Det startede med et Rejsekort på skrivebordet.
+    8: [[0, 1, 2, 3], [4], [5], [6]],                                   # 750 kr. i kontrolafgift.
+    11: [[i] for i in range(0, 8)] + [[8, 9, 10, 11], [12], [13]],     # ... lod alle 950 kr. stå.
+}
 
 raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', 'vo/vo_raw.mp3', '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
 a = np.frombuffer(raw, np.float32)
-heard = json.load(open('vo/heard_raw.json'))
-out = []; lines = []; words = []; t = 0.0
+align = json.load(open('vo/align_raw.json'))['words']
+out = []; lines = {}; words = []; t = 0.0
 fade = int(0.008 * SR)
-for n, (s, e, gap, shown, spoken) in enumerate(CHUNKS):
+chunk_map = []   # (raw s0, raw e0, edited start) to map word times
+for n, (ln, s, e, gap) in enumerate(CHUNKS):
+    last_of_line = n + 1 == len(CHUNKS) or CHUNKS[n + 1][0] != ln
+    if gap is None: gap = TAIL if n + 1 == len(CHUNKS) else LINES[ln - 1][2]
     s0, e0 = max(0.0, s - PRE), min(len(a) / SR, e + POST)
     seg = a[int(s0 * SR):int(e0 * SR)].copy()
     seg[:fade] *= np.linspace(0, 1, fade); seg[-fade:] *= np.linspace(1, 0, fade)
     dur = len(seg) / SR / TEMPO
-    hw = [w for w in heard if s - 0.2 <= (w['s'] + w['e']) / 2 < e + 0.2]   # Whisper's word edges are loose: go by the middle of the word
-    toks = shown.split()
-    groups = MERGE.get(n) or [[i] for i in range(len(hw))]
-    assert len(groups) == len(toks), (n, shown, [w['w'] for w in hw])
-    for tok, g in zip(toks, groups):
-        ws = max(0.0, (hw[g[0]]['s'] - s0) / TEMPO); we = min(dur, (hw[g[-1]]['e'] - s0) / TEMPO)
-        words.append({'line': n + 1, 'w': tok, 's': round(t + ws, 3), 'e': round(t + we, 3)})
-    lines.append({'n': n + 1, 'start': round(t + PRE / TEMPO, 3), 'end': round(t + dur - POST / TEMPO, 3), 'shown': shown, 'spoken': spoken})
-    out.append(seg); out.append(np.zeros(int(gap * TEMPO * SR), np.float32))   # the pause is stretched back by the tempo step
+    chunk_map.append((ln, s0, e0, t))
+    L = lines.setdefault(ln, {'n': ln, 'start': round(t + PRE / TEMPO, 3), 'shown': LINES[ln - 1][0], 'spoken': LINES[ln - 1][1]})
+    L['end'] = round(t + dur - POST / TEMPO, 3)
+    out.append(seg); out.append(np.zeros(int(gap * TEMPO * SR), np.float32))
     t += dur + gap
+def edited(x):
+    for ln, s0, e0, t0 in chunk_map:
+        if s0 - 0.05 <= x <= e0 + 0.05: return ln, t0 + max(0.0, x - s0) / TEMPO
+    raise ValueError(x)
+# words: spoken words in order, assigned to lines by where they fall in the take
+spoken_by_line = {}
+for w in align:
+    ln, ts = edited(w['s']); _, te = edited(min(w['e'], next(e0 for l2, s0, e0, _ in chunk_map if l2 == ln and s0 - 0.05 <= w['s'] <= e0 + 0.05)))
+    spoken_by_line.setdefault(ln, []).append({'w': w['w'], 's': ts, 'e': te})
+for ln in sorted(lines):
+    sp = spoken_by_line[ln]; toks = lines[ln]['shown'].split()
+    groups = GROUPS.get(ln) or [[i] for i in range(len(sp))]
+    assert len(groups) == len(toks), (ln, toks, [x['w'] for x in sp])
+    assert sum(len(g) for g in groups) == len(sp), (ln, [x['w'] for x in sp])
+    for tok, g in zip(toks, groups):
+        words.append({'line': ln, 'w': tok, 's': round(sp[g[0]]['s'], 3), 'e': round(sp[g[-1]]['e'], 3)})
 x = np.concatenate(out)
-p = subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-af', f'atempo={TEMPO}', '-ar', '48000', '-c:a', 'libmp3lame', '-b:a', '192k', 'vo/vo.mp3'], input=x.tobytes(), check=True)
-subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-af', f'atempo={TEMPO}', '-ar', '48000', 'vo/vo.wav'], input=x.tobytes(), check=True)
-json.dump({'file': 'vo.mp3', 'voice': 'ElevenLabs Isabella gIfqD5jrnhkFu8ENVbXC, eleven_v4, one take, 1 Dec 2026', 'tempo': TEMPO, 'duration': round(t, 3),
-           'note': 'Times are in the edited audio (pauses set by tools/edit_vo.py). Word times come from faster-whisper on the raw take, mapped through the edit.',
-           'lines': lines, 'words': words}, open('vo/vo.json', 'w'), ensure_ascii=False, indent=1)
-for l in lines: print(f"{l['n']:2d} {l['start']:6.2f}-{l['end']:6.2f}  {l['shown']}")
+for name, extra in (('vo/vo.mp3', ['-c:a', 'libmp3lame', '-b:a', '192k']), ('vo/vo.wav', [])):
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-af', f'atempo={TEMPO}', '-ar', '48000', *extra, name], input=x.tobytes(), check=True)
+L = [lines[k] for k in sorted(lines)]
+json.dump({'file': 'vo.mp3', 'voice': 'ElevenLabs Isabella gIfqD5jrnhkFu8ENVbXC, eleven_v4, one take, 3 Dec 2026', 'tempo': TEMPO, 'duration': round(t, 3),
+           'note': 'Times are in the edited audio (pauses set by tools/edit_vo.py). Word starts come from the ElevenLabs alignment of the raw take, mapped through the edit.',
+           'lines': L, 'words': words}, open('vo/vo.json', 'w'), ensure_ascii=False, indent=1)
+for l in L: print(f"{l['n']:2d} {l['start']:6.2f}-{l['end']:6.2f}  {l['shown']}")
 print('duration', round(t, 2), 's')

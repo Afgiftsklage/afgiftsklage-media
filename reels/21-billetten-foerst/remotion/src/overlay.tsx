@@ -90,11 +90,6 @@ const Extras: React.FC<{ t: number }> = ({ t }) => {
     if (a > 0) out.push(<Chip key="r1" x={76} y={1350} s={a} o={clamp(a * 2)}><Dot c={C.lose} /><span>DSB fastholder</span><span style={{ color: C.muted }}>6. aug.</span></Chip>);
     if (b > 0) out.push(<Chip key="r2" x={76} y={1442} s={b} o={clamp(b * 2)}><Dot c={C.lose} /><span>DSB fastholder</span><span style={{ color: C.muted }}>3. sep.</span></Chip>);
   }
-  if (id === 'reminders') {
-    const a = pop(t, CUE.rem1 + 0.1, 0.28), b = pop(t, CUE.rem2 + 0.1, 0.28);
-    if (a > 0) out.push(<Chip key="m1" x={76} y={1172} s={a} o={clamp(a * 2)} size={34}><span style={{ color: '#ff8a7c' }}>+100 kr.</span><span style={{ color: C.muted }}>18. sep.</span></Chip>);
-    if (b > 0) out.push(<Chip key="m2" x={76} y={1252} s={b} o={clamp(b * 2)} size={34}><span style={{ color: '#ff8a7c' }}>+100 kr.</span><span style={{ color: C.muted }}>2. okt.</span></Chip>);
-  }
   if (id === 'verdict') {
     const s = pop(t, CUE.stamp + 0.35, 0.3), s2 = pop(t, S.verdict.start + 0.4, 0.3);
     if (s2 > 0) out.push(<Chip key="sum" x={76} y={1336} s={s2} o={clamp(s2 * 2)} border="rgba(234,75,60,.7)" size={40}><span>750 + 100 + 100</span><span style={{ color: '#ff7a6b', fontWeight: 900 }}>= 950 kr.</span></Chip>);
