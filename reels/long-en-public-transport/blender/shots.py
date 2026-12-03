@@ -658,25 +658,34 @@ def _offset(P, d):
     return out
 
 def _zmat(key, hexcol):
-    if key not in ZM:
-        c = srgb(hexcol); ZM[key] = (mat('zmap_' + key, c, 0.62, emit=c, es=0.1), c)
-    return ZM[key][0]
+    """one shared material; each tile's colour and glow live in its object colour (rgb = colour, alpha = emission strength),
+    so the frame handler never touches material data while rendering (that crashes EEVEE)"""
+    ZM[key] = srgb(hexcol)
+    if 'zmap_tile' not in bpy.data.materials: mat('zmap_tile', (1, 1, 1), 0.62, emit=(1, 1, 1), es=1.0, objcol=True)
+    return bpy.data.materials['zmap_tile']
 
 def zprism(name, pts, h, key, hexcol, inset=0.03):
-    import bmesh
+    """a flat tile: plain triangulated top + side quads (no bmesh ops, no ngons, no bottom)"""
+    from mathutils.geometry import tessellate_polygon
     pts = [q for i, q in enumerate(pts) if math.hypot(q[0] - pts[i - 1][0], q[1] - pts[i - 1][1]) > 1e-3]
     if len(pts) < 3 or abs(_area(pts)) < 0.02: return None
     if _area(pts) < 0: pts = pts[::-1]
     if inset: pts = _offset(pts, inset)
-    bm = bmesh.new(); f = bm.faces.new([bm.verts.new((x, y, 0)) for x, y in pts])
-    r = bmesh.ops.extrude_face_region(bm, geom=[f])
-    bmesh.ops.translate(bm, verts=[v for v in r['geom'] if isinstance(v, bmesh.types.BMVert)], vec=(0, 0, h))
-    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
-    me = bpy.data.meshes.new(name); bm.to_mesh(me); bm.free()
+    if len(pts) < 3 or _area(pts) < 0.01: return None
+    n = len(pts); verts = [(x, y, 0.0) for x, y in pts] + [(x, y, h) for x, y in pts]
+    faces = []
+    for tri in tessellate_polygon([[Vector((x, y, 0.0)) for x, y in pts]]):
+        a_, b_, c_ = tri
+        A, B, C = pts[a_], pts[b_], pts[c_]
+        if (B[0] - A[0]) * (C[1] - A[1]) - (B[1] - A[1]) * (C[0] - A[0]) < 0: b_, c_ = c_, b_
+        faces.append((n + a_, n + b_, n + c_))
+    for i in range(n): faces.append((i, (i + 1) % n, n + (i + 1) % n, n + i))
+    me = bpy.data.meshes.new(name); me.from_pydata(verts, [], faces); me.validate(clean_customdata=False); me.update()
     o = kit.link(bpy.data.objects.new(name, me)); m = _zmat(key, hexcol); o.data.materials.append(m); o.location = ZO + Vector((0, 0, -1))
     if 'zmap_side' not in bpy.data.materials: mat('zmap_side', srgb('#16252f'), 0.6)
     o.data.materials.append(bpy.data.materials['zmap_side'])         # dark tile edges: the zone borders read at any angle
     for pg in o.data.polygons: pg.material_index = 0 if pg.normal.z > 0.5 else 1
+    o.color = (*ZM[key], 0.1)
     cx = sum(x for x, y in pts) / len(pts); cy = sum(y for x, y in pts) / len(pts)
     ZT.append(dict(o=o, key=key, d=math.hypot(cx, cy), h=h)); return o
 
@@ -693,7 +702,7 @@ def _land(P):
 
 def build_zonemap():
     box('zfloor', (40, 40, 0.1), ZO + Vector((0, 2, -0.05)), mat('zfloorm', srgb('#07131c'), 0.35))
-    light('zkey', 'AREA', ZO + Vector((-1.5, -3.5, 9)), 1100, (0.9, 0.93, 1.0), size=14, shadow=True)
+    light('zkey', 'AREA', ZO + Vector((-1.5, -3.5, 9)), 1100, (0.9, 0.93, 1.0), size=8, shadow=False)
     # zone 1: the circle round the centre plus the lobe over the harbour (Christianshavn, Islands Brygge)
     circ = [(1.07 * math.cos(i * math.pi / 32), 1.07 * math.sin(i * math.pi / 32)) for i in range(64)]
     z1 = zprism('zm_1', circ, 0.13, 'z1', ZCOL[1])
@@ -727,12 +736,12 @@ def map_state(t, rise_t, glow=None, dim=0.0, off=None):
     for z in ZT:
         u = eo(rm(t, rise_t + 0.1 * z['d'], rise_t + 0.1 * z['d'] + 0.45)); g = glow.get(z['key'], 0.0)
         z['o'].location = ZO + Vector((0, 0, -0.3 * (1 - u) + 0.045 * min(g, 1.0))) if u > 0 else ZO + Vector((0, 0, -1))
-    for key, (m, c) in ZM.items():
+    look = {}
+    for key, c in ZM.items():
         g = glow.get(key, 0.0); f = off.get(key, 0.0); dm = dim * (1 - min(g, 1.0)) * (1 - f)
         col = tuple(c[i] * (1 - 0.72 * dm) * (1 - f) + 0.035 * f for i in range(3))
-        bs = m.node_tree.nodes['Principled BSDF']
-        bs.inputs['Base Color'].default_value = (*col, 1); bs.inputs['Emission Color'].default_value = (*col, 1)
-        bs.inputs['Emission Strength'].default_value = (0.1 + 0.6 * g) * (1 - 0.75 * dm) * (1 - 0.8 * f)
+        look[key] = (*col, (0.1 + 0.6 * g) * (1 - 0.75 * dm) * (1 - 0.8 * f))
+    for z in ZT: z['o'].color = look[z['key']]
 
 def route(t, t0, dur, pts):
     """glowing dots appear along the path pts"""
