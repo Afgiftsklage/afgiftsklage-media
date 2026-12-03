@@ -512,6 +512,8 @@ def run_long(build, pose, renders, workdir):
     """renders: {render_id: (shot_id, pane_layout)} (a tri shot has three render ids, e.g. tri1.bus/.train/.metro).
     blender -b --python shots.py -- still <res%> <samples> <render_id>@<t> ...     test stills -> frames/<id>@<t>.jpg
     blender -b --python shots.py -- anim <res%> <samples> <render_id> ...         -> out/<id>.mp4 (frames of its shot)
+    blender -b --python shots.py -- seq <res%> <samples> <render_id>|all ...      -> out/<id>/<frame>.jpg (crash-safe, resumes)
+    blender -b --python shots.py -- check 10 1 all                                 poses every 2nd frame, lists errors
     blender -b --python shots.py -- list                                           prints the render ids
     flags: nomb (no motion blur), noglare. build(ids, mblur) builds only what those renders need."""
     argv = kit.argv; mode = argv[0]; mblur = True; glare = True
@@ -526,7 +528,7 @@ def run_long(build, pose, renders, workdir):
         sc = bpy.context.scene
         items = argv[3:]
         ids = [x.split('@')[0] for x in items]
-        if mode in ('anim', 'check') and items == ['all']: ids = list(renders)
+        if mode in ('anim', 'check', 'seq') and items == ['all']: ids = list(renders)
         t0 = time.time(); build(sorted(set(ids)), mblur); LOG['build_s'] = round(time.time() - t0, 2); LOG['objects'] = len(bpy.data.objects)
         LOG['preloaded'] = preload()
         sc.render.use_lock_interface = True
@@ -557,6 +559,28 @@ def run_long(build, pose, renders, workdir):
                 bpy.app.handlers.frame_change_pre.remove(pose)               # no python while the render runs
                 t1 = time.time(); bpy.ops.render.render(write_still=True); LOG['stills'][it] = round(time.time() - t1, 2)
                 bpy.app.handlers.frame_change_pre.append(pose)
+        elif mode == 'seq':        # crash-safe animation: every frame posed on the main thread, rendered with no python
+            # running, written as out/<render id>/<frame>.jpg; frames already on disk are skipped (a stopped run resumes)
+            sc.render.image_settings.file_format = 'JPEG'; sc.render.image_settings.quality = 95
+            try: sc.render.use_motion_blur = False       # the blur steps would not be posed (handler detached)
+            except Exception: pass
+            try: sc.eevee.use_motion_blur = False
+            except Exception: pass
+            LOG['shots'] = {}
+            for rid in ids:
+                sid, lay = renders[rid]; CUR['id'] = rid; set_pane(lay)
+                a, b = shot(sid); d = workdir + '/out/' + rid; os.makedirs(d, exist_ok=True)
+                f0, f1 = int(round(a * FPS)), int(round(b * FPS))
+                t1 = time.time(); n = 0
+                for f in range(f0, f1):
+                    fp = d + '/%05d.jpg' % f
+                    if os.path.exists(fp) and os.path.getsize(fp) > 0: continue
+                    bpy.app.handlers.frame_change_pre.clear(); bpy.app.handlers.frame_change_pre.append(pose)
+                    sc.frame_set(f)
+                    bpy.app.handlers.frame_change_pre.clear()
+                    sc.render.filepath = fp; bpy.ops.render.render(write_still=True); n += 1
+                LOG['shots'][rid] = [f1 - f0, n, round(time.time() - t1, 1)]
+                json.dump(LOG, open(workdir + '/progress.json', 'w'), indent=1)
         elif mode == 'anim':
             try: sc.render.image_settings.media_type = 'VIDEO'
             except Exception as e: LOG['media_err'] = str(e)

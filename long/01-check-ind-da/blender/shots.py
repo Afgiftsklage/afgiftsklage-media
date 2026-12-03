@@ -669,11 +669,12 @@ def pose(scene, *args):
         dimk = eio(rm(t, C['not10'], C['not10'] + 0.8)) if sid == 'not10' else 0.0
         if sid == 'not10': n, tl = 64, a - 5.0
         keys = [(i, j) for j in range(10) for i in range(10)]
+        PDIM = (0.2, 0.24, 0.32, 0.1)     # the other ones must stay visible: 39 of 100 means 61 you can see too
         for idx, k in enumerate(keys):
-            o = F['tok'][k]; col = DIM; z = 0.0
+            o = F['tok'][k]; col = mix4(DIM, PDIM, eio(rm(t, a, a + 0.6))); z = 0.0
             if idx < n:
                 ta = tl + idx * 0.014; uu = rm(t, ta, ta + 0.25)
-                col = mix4(DIM, AMB2, eo(uu)); z = hop(rm(t, ta, ta + 0.4), 0.3)
+                col = mix4(col, AMB2, eo(uu)); z = hop(rm(t, ta, ta + 0.4), 0.3)
             col = mix4(col, (0.12, 0.14, 0.18, 0.05), dimk)
             o.color = col; o.location.z = z
         for o in S['idx'].values(): o.color = DIM; o.location.z = 0
