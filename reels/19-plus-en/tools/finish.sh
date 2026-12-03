@@ -2,7 +2,7 @@
 # tools/finish.sh [picture.mp4] [out.mp4] : put the sound under the picture and level it to about -16 LUFS (what the platforms expect).
 # Run from the Reel folder, after `python3 tools/make_sound.py` and `node render.mjs` (in remotion/).
 set -e
-pic="${1:-remotion/out/Reel16.mp4}"; out="${2:-out/reel-16.mp4}"; mix="out/mix.wav"
+pic="${1:-remotion/out/Reel19.mp4}"; out="${2:-out/reel-19.mp4}"; mix="out/mix.wav"
 # measure, then one gain + a limiter (keeps the voice/effects balance exactly as mixed)
 lufs=$(ffmpeg -hide_banner -nostats -i "$mix" -af ebur128=peak=true -f null - 2>&1 | grep -A8 "Summary" | grep "I:" | awk '{print $2}')
 gain=$(python3 -c "print(round(-16.0 - ($lufs), 2))")

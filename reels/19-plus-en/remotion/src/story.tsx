@@ -75,7 +75,7 @@ export const camAt = (t: number): CamState => {
       c = mix(cs([0.95, 1.5, -1.05], [CHER[0], 0.98, CHER[1]], 32), cs([0.7, 1.46, -1.0], [CHER[0], 0.98, CHER[1]], 32), E.out(k));
       const sk = ring(t, CUE.fine, 0.016, 11, 12); c.p[1] += sk; c.roll += sk; break;
     }
-    case 'complaint': c = mix(cs([0.04, 1.42, 0.5], [0.02, 0, -0.08], 30, 0.03), cs([0.02, 1.32, 0.46], [0.02, 0, -0.08], 30, 0), E.out(k)); break;
+    case 'complaint': c = mix(cs([0.05, 1.76, 0.5], [0.03, 0, -0.02], 30, 0.03), cs([0.04, 1.66, 0.47], [0.03, 0, -0.02], 30, 0), E.out(k)); break;
     case 'board': {
       const bx = DESK_PHONE[0], bz = DESK_PHONE[2];
       c = mix(cs([bx - 0.02, 0.92, bz + 0.34], [bx, 0, bz - 0.02], 30, 0.02), cs([bx, 0.74, bz + 0.28], [bx, 0, bz - 0.02], 30, 0), E.out(k));
@@ -85,7 +85,8 @@ export const camAt = (t: number): CamState => {
       c = mix(cs([-0.05, 1.85, 0.66], [0.02, 0, -0.08], 30, -0.04), cs([-0.02, 1.7, 0.6], [0.02, 0, -0.08], 30, -0.01), E.out(k));
       const sk = ring(t, CUE.stamp, 0.035, 10, 9); c.p[1] += sk; c.roll += sk; break;
     }
-    default: c = mix(PLAT_A, PLAT_B, E.out(k));   // 'send': the platform again, same view as the walk-in: same place, other ending
+    case 'send': c = mix(cs([2.8, 1.62, 4.75], [2.7, 1.05, 0.0], 50), cs([2.78, 1.56, 4.45], [2.7, 1.05, 0.0], 50), E.out(k)); break;   // straight at the open door: both hop on
+    default: c = mix(PLAT_A, PLAT_B, E.out(k));
   }
   const a = 0.008;   // hand-held life: tiny, slow, never the same on two axes
   const close = ['yesterday', 'reset', 'tip', 'missing', 'board', 'scan'].includes(sh.id) ? 0.25 : 1;
@@ -111,7 +112,7 @@ const Cam: React.FC<{ t: number }> = ({ t }) => {
 };
 
 /* ---------------------------------------------------------------- the phone's state at time t, per shot */
-const swipe = (t: number, t0: number) => E.inOut(seg(t, t0, t0 + 0.42));
+const swipe = (t: number, t0: number, d = 0.42) => E.inOut(seg(t, t0, t0 + d));
 const tapK = (t: number, t0: number) => seg(t, t0, t0 + 0.35);
 const appAt = (t: number, id: string): AppState => {
   switch (id) {
@@ -124,8 +125,8 @@ const appAt = (t: number, id: string): AppState => {
       const sheet = E.out(seg(t, CUE.sheetUp, CUE.sheetUp + 0.3)) * (1 - E.in(seg(t, CUE.sheetDown, CUE.sheetDown + 0.25)));
       const count = t >= CUE.tapPlus + 0.05 ? 1 : 0;
       const badge = t < CUE.badgeOn ? 0 : E.back(seg(t, CUE.badgeOn, CUE.badgeOn + 0.3));
-      const kn = swipe(t, CUE.swipeY);
-      if (t > CUE.swipeY + 0.5) return { mode: 'in', clock: '', extra: 1 };
+      const kn = swipe(t, CUE.swipeY, 0.26);
+      if (t > CUE.swipeY + 0.3) return { mode: 'in', clock: '', extra: 1 };
       const tap = t < CUE.tapPlus ? { x: APP.icon.x, y: APP.icon.y, k: tapK(t, CUE.tapIcon) } : t < CUE.swipeY ? { x: 414, y: 1000 - 560 + 180, k: tapK(t, CUE.tapPlus) } : null;
       return { mode: 'home', clock: '', extra: count && t >= CUE.badgeOn ? 1 : 0, badge, sheet, sheetCount: count, knob: kn, tap };
     }
@@ -142,8 +143,8 @@ const appAt = (t: number, id: string): AppState => {
     case 'scan': return { mode: 'in', clock: '10.25', extra: 0 };
     case 'tip': {
       const badge = t < CUE.badgeTip ? 0 : E.back(seg(t, CUE.badgeTip, CUE.badgeTip + 0.3));
-      if (t > CUE.swipeTip + 0.5) return { mode: 'in', clock: '', extra: 1 };
-      return { mode: 'home', clock: '', extra: t >= CUE.badgeTip ? 1 : 0, badge, knob: swipe(t, CUE.swipeTip), tap: t < CUE.badgeTip + 0.4 ? { x: APP.icon.x, y: APP.icon.y, k: tapK(t, CUE.tapTip) } : null };
+      if (t > CUE.swipeTip + 0.36) return { mode: 'in', clock: '', extra: 1 };
+      return { mode: 'home', clock: '', extra: t >= CUE.badgeTip ? 1 : 0, badge, knob: swipe(t, CUE.swipeTip, 0.32), tap: t < CUE.badgeTip + 0.4 ? { x: APP.icon.x, y: APP.icon.y, k: tapK(t, CUE.tapTip) } : null };
     }
     default: return { mode: 'home', clock: '', extra: 1 };
   }
@@ -181,7 +182,7 @@ const LivePhone: React.FC<{ tex: Tex; t: number; id: string; p: V3; r: V3; s?: n
       {fly}
       {popOn > 0 ? <Glow tex={tex} p={[BADGE[0], BADGE[1], BADGE[2] + 0.002]} size={0.05 * (0.6 + popOn)} color={id === 'tip' ? C.win : C.lose} o={0.75 * popOn} /> : null}
       {ghostGlow > 0 ? <Glow tex={tex} p={[BADGE[0], BADGE[1], BADGE[2] + 0.002]} size={0.045} color={C.lose} o={0.55 * ghostGlow} /> : null}
-      {id === 'tip' && t >= CUE.badgeTip && t < CUE.swipeTip + 0.4 ? (
+      {id === 'tip' && t >= CUE.badgeTip && t < CUE.swipeTip + 0.3 ? (
         <mesh position={[BADGE[0], BADGE[1], BADGE[2] + 0.001]} scale={E.back(seg(t, CUE.badgeTip, CUE.badgeTip + 0.35)) * 0.0105}>
           <ringGeometry args={[0.85, 1, 48]} /><meshBasicMaterial color={C.win} transparent opacity={0.9} toneMapped={false} />
         </mesh>
@@ -228,14 +229,14 @@ const PlatformShots: React.FC<{ tex: Tex; t: number; id: string }> = ({ tex, t, 
   }
   if (id === 'send') {
     /* the same platform, this time she is on the check-in too: the +1 rides above her head. Both hop onto the train */
-    trainX = -0.6; doors = E.inOut(seg(t, S.send.start - 0.2, S.send.start + 0.35));
-    const go = CUE.sendIn + 0.55;
+    trainX = -0.6; doors = E.inOut(seg(t, S.send.start - 0.2, S.send.start + 0.35)) * (1 - E.inOut(seg(t, S.send.end - 0.95, S.send.end - 0.45)));
+    const go = S.send.end - 2.45;   // they stay in frame through the line, then hop on; the doors close behind them
     const doorX = -0.6 + 3.25;   // right door of the middle car (car centred on the train's x)
-    const ya = walkTo(t, go + 0.12, 1.25, STAND.you, [doorX + 0.15, -0.9], 5);
-    const hb = walkTo(t, go, 1.25, STAND.her, [doorX - 0.25, -0.9], 5);
+    const ya = walkTo(t, go + 0.14, 1.2, STAND.you, [doorX - 0.22, -0.75], 5);
+    const hb = walkTo(t, go, 1.2, STAND.her, [doorX + 0.22, -0.95], 5);
     const turnK = E.inOut(seg(t, go - 0.25, go + 0.1));
-    you = { ...you, x: ya.x, z: ya.z, y: ya.y, squash: ya.squash, turn: Math.PI + lerp(0, 0.5, turnK) };
-    her = { ...her, x: hb.x, z: hb.z, y: hb.y, squash: hb.squash, turn: Math.PI + lerp(0, 0.6, turnK) };
+    you = { ...you, x: ya.x, z: ya.z, y: ya.y, squash: ya.squash, turn: Math.PI + lerp(0, 0.05, turnK) };
+    her = { ...her, x: hb.x, z: hb.z, y: hb.y, squash: hb.squash, turn: Math.PI - lerp(0, 0.15, turnK) };
   }
   const plusAbove = id === 'send' ? E.back(seg(t, CUE.sendIn, CUE.sendIn + 0.35)) : 0;
   const badgeTex = React.useMemo(() => makeBadgeTex(), []);
@@ -244,9 +245,9 @@ const PlatformShots: React.FC<{ tex: Tex; t: number; id: string }> = ({ tex, t, 
       <Two t={t} you={you} her={her} />
       {phone}
       {plusAbove > 0 ? (
-        <sprite position={[her.x, 1.95 + her.y, her.z]} scale={[0.42 * plusAbove, 0.42 * plusAbove, 1]}><spriteMaterial map={badgeTex} transparent depthTest={false} toneMapped={false} /></sprite>
+        <sprite position={[her.x, 1.8 + her.y, her.z]} scale={[0.32 * plusAbove, 0.32 * plusAbove, 1]}><spriteMaterial map={badgeTex} transparent depthTest={false} toneMapped={false} /></sprite>
       ) : null}
-      {plusAbove > 0 ? <Glow tex={tex} p={[her.x, 1.95 + her.y, her.z]} size={0.9} color={C.lose} o={0.25 * plusAbove} /> : null}
+      {plusAbove > 0 ? <Glow tex={tex} p={[her.x, 1.8 + her.y, her.z]} size={0.7} color={C.lose} o={0.25 * plusAbove} /> : null}
     </Underground>
   );
 };
@@ -331,8 +332,8 @@ const DeskShots: React.FC<{ tex: Tex; t: number; id: string }> = ({ tex, t, id }
     const LW = 0.5, LH = 0.311; const rowY = (py: number) => (0.5 - py / 560) * LH;
     return (
       <Desk tex={tex}>
-        <Card map={tex.letter} w={0.39} h={0.5} thick={0.003} p={[-0.06, 0.004, -0.2 + (1 - lk) * 0.9]} r={[-Math.PI / 2, 0, 0.06]} emissive={0.08} />
-        <group position={[0.04 + (1 - gk) * 0.9, 0.012, 0.04]} rotation={[-Math.PI / 2, 0, -0.06]} scale={0.88}>
+        <Card map={tex.letter} w={0.39} h={0.5} thick={0.003} p={[-0.04, 0.004, 0.035 + (1 - lk) * 0.9]} r={[-Math.PI / 2, 0, 0.06]} emissive={0.08} />
+        <group position={[0.05 + (1 - gk) * 0.9, 0.012, 0.215]} rotation={[-Math.PI / 2, 0, -0.06]} scale={0.88}>
           <Card map={tex.log} w={LW} h={LH} thick={0.003} p={[0, 0, 0]} emissive={0.12} />
           <Decal color={C.signal} w={0.46} h={0.046} p={[0, rowY(176), 0.003]} o={0.45} sx={Math.max(0.001, m1)} anchorLeft />
           <Decal color={C.signal} w={0.46} h={0.046} p={[0, rowY(304), 0.003]} o={0.45} sx={Math.max(0.001, m2)} anchorLeft />

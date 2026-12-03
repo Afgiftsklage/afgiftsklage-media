@@ -44,7 +44,7 @@ cues = {
     'tapPlus': w(4, 'jer'),
     'sheetDown': w(4, 'ind', end=True) - 0.1,
     'badgeOn': w(4, '+1') - 0.04,                # the badge pops on with "plus ét"
-    'swipeY': e(4) + 0.05,                        # swipe in the pause after the line
+    'swipeY': w(4, '+1') + 0.25,                       # swipe in the pause after the line
     'swipeT': w(5, 'swiper'),                     # today: the swipe on "swiper"
     'nod': w(5, 'husker'),
     'outSwipe': S['reset'] + 0.2,                 # yesterday's check-out
@@ -61,7 +61,7 @@ cues = {
     'stamp': w(12, 'tabte'),
     'tapTip': w(13, 'efter'),
     'badgeTip': w(13, '+1'),
-    'swipeTip': e(13) + 0.02,
+    'swipeTip': w(13, 'før'),
     'sendIn': S['send'] + 0.1,
 }
 cues = {k: round(v, 3) for k, v in cues.items()}

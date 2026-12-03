@@ -78,9 +78,9 @@ const Extras: React.FC<{ t: number }> = ({ t }) => {
     </div>);
   }
   if (id === 'send') {
-    const a = S.send.start + 1.7; const k = E.out(seg(t, a, a + 0.4));
+    const a = S.send.end - 2.1; const k = E.out(seg(t, a, a + 0.4));
     out.push(
-      <div key="end" style={{ ...abs, left: 76, top: 1262, opacity: k, translate: `0 ${(1 - k) * 24}px`, textShadow: SHADOW }}>
+      <div key="end" style={{ ...abs, left: 52, right: 52, top: 1236, padding: '26px 28px 30px', borderRadius: 28, background: 'rgba(8,14,19,.86)', opacity: k, translate: `0 ${(1 - k) * 24}px` }}>
         <div style={{ fontSize: 42, fontWeight: 750 as any, color: C.signal, lineHeight: 1.2, marginBottom: 6 }}>Læs mere på</div>
         <div style={{ fontSize: 88, fontWeight: 900, fontStretch: '108%', letterSpacing: '-.035em', lineHeight: 1 }}>afgiftsklage.dk</div>
         <div style={{ marginTop: 14, fontSize: 30, fontWeight: 600, color: 'rgba(255,255,255,.82)', lineHeight: 1.3 }}>Kilde: Ankenævnet for Bus, Tog og Metro,<br />afgørelse 25-0323. Metro, 750 kr.</div>

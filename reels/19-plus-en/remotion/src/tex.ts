@@ -53,7 +53,7 @@ export const makeTextures = () => {
     text(c, 'kontrolafgift', 56, 190, 60, 900);
     greek(c, 56, 250, [560, 588, 540, 572, 380], 16, 40, '#cfcabd');
     greek(c, 56, 480, [588, 520, 566, 300], 16, 40, '#cfcabd');
-    text(c, 'Bilag: skærmbillede 27.06', 56, 720, 34, 700, '#55606d');
+    text(c, 'Bilag: rejser 27.06.2025', 56, 720, 34, 700, '#55606d');
   });
   /* Metro's print-out from the app's back office. The decision: yellow marks = trips with more than one traveller
      (the morning and the late afternoon of 27 June); a purple frame = the check-in active at the check, one traveller.

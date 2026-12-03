@@ -13,7 +13,7 @@ SR = 48000
 T = json.load(open('remotion/src/timeline.json'))
 DUR = T['duration']; CUE = T['cues']; SH = {s['id']: s for s in T['shots']}
 N = int(DUR * SR) + SR // 2
-rng = np.random.default_rng(16)
+rng = np.random.default_rng(19)
 hits = np.zeros(N); beds = np.zeros(N)
 
 def tt(d): return np.arange(int(d * SR)) / SR
@@ -92,57 +92,65 @@ def bedput(x, a, b, gain, fi=0.25, fo=0.25):
 
 # ---- the cues ---------------------------------------------------------------------------------------------
 S = lambda k: SH[k]['start']; E = lambda k: SH[k]['end']
-# hook: four slips, each a little lower and heavier; a boom under the amount on frame 0
-put(hits, boom(46, 1.0, 0.3), 0.0, 0.8)
-for i, k in enumerate(('slam1', 'slam2', 'slam3', 'slam4')): put(hits, slap(1.0 - i * 0.07, 1 + i * 0.15), CUE[k], 0.75 + i * 0.05)
-bedput(drone(E('paid') + 0.3, (49.0, 73.42, 98.0)), 0.0, E('paid') + 0.2, 0.55, 0.05, 0.3)
-for i in range(5): put(hits, tick(1300 + i * 170), CUE['paidTickets'] + i * 0.09, 0.6)
-put(hits, thunk(), CUE['paidStamp'], 0.55); put(hits, bell(((1568, 0.5), (2093, 0.35), (3136, 0.12)), 0.8, 0.22), CUE['paidStamp'] + 0.02, 0.4)
+def pop(f=880):                            # the "+1" badge popping on: a bright little bubble
+    d = 0.16; return fade(sweep(d, f * 0.7, f * 1.6, 0.6) * dec(d, 0.05) * 0.7 + np.sin(2 * np.pi * f * 2 * tt(d)) * dec(d, 0.03) * 0.25)
+def unpop(f=880):                          # ... and popping off: the same, falling
+    d = 0.3; return fade(sweep(d, f * 1.5, f * 0.4, 0.8) * dec(d, 0.1) * 0.7)
+def tap(): d = 0.05; return fade(bp(noise(d), 1500, 5000) * dec(d, 0.008) * 0.8)
+def zipp(d=0.24): k = np.linspace(0, 1, int(d * SR)); return fade(sweep(d, 500, 1500, 1.2) * 0.25 * np.sin(np.pi * k) + bp(noise(d), 2000, 6000) * 0.25 * np.sin(np.pi * k), 0.01, 0.02)
+def ok(): return bell(((1318.5, 0.5), (1760, 0.45), (2637, 0.12)), 0.6, 0.18)
+def arrive(d=2.6):                         # a metro gliding in: the whine winds DOWN, rumble fades in and settles
+    t = tt(d); k = t / d; f = 300 - 200 * k ** 0.7; ph = 2 * np.pi * np.cumsum(f) / SR
+    whine = (np.sin(ph) + 0.5 * np.sin(2 * ph)) * 0.3; rumble = lp(noise(d), 220) * 1.1
+    return fade((whine + rumble) * np.minimum(1, k / 0.35) * (1 - k) ** 0.6, 0.1, 0.2)
+# hook: the slip hits the desk on frame 0 with a boom; the phone slides in
+put(hits, boom(46, 1.0, 0.3), 0.0, 0.85); put(hits, slap(0.95, 1.2), 0.0, 0.8)
+put(hits, swish(0.26, 900, 3600), CUE['phoneIn'] - 0.05, 0.45); put(hits, tick(1200), CUE['phoneIn'] + 0.3, 0.5)
+bedput(drone(E('missing') + 0.2, (49.0, 73.42, 98.0)), 0.0, E('missing'), 0.55, 0.05, 0.3)
+for k in ('ghost', 'ghost2'): put(hits, blip(520, 0.09), CUE[k], 0.35)
 put(hits, rewind(0.36), CUE['rewind'], 0.8)
-# the station
-bedput(air(E('tray') - S('station') + 0.2), S('station'), E('tray'), 0.5)
-put(hits, blip(1050), CUE['press1'], 0.45); put(hits, blip(1250), CUE['press2'], 0.45)
-put(hits, bell(((1318.5, 0.5), (1760, 0.45), (2637, 0.12)), 0.7, 0.2), CUE['paidDing'], 0.45)
-drops = [CUE['drop1'], CUE['drop2'], CUE['drop3'], CUE['drop4'], CUE['drop5']]
-put(hits, printer(CUE['drop1'] - CUE['print1']), CUE['print1'], 0.5); put(hits, tick(1700), drops[0], 0.7)
-put(hits, swish(0.22, 1500, 4000), CUE['takeUp'], 0.35)
-put(hits, hiss(0.5), CUE['doorsOpen'], 0.4)
-# footsteps while the doors are open (from the cues, so they move with the timeline; same 16 steps as before)
-for i, k in enumerate(np.arange(CUE['doorsOpen'] + 0.04, CUE['doorsClose'] - 0.07, 0.115)): put(hits, step(), k + (rng.random() - 0.5) * 0.03, 0.28 + 0.12 * rng.random())
-# the moment: the machine's own beep with the blinking light, the doors, the train leaving, and four more tickets
-for k in np.arange(CUE['blink'], CUE['drop5'] + 0.25, 1 / 3.1): put(hits, blip(660, 0.06), k, 0.2)
-for i in range(3): put(hits, blip(1900, 0.07), CUE['doorChime'] + i * 0.13, 0.3)
-put(hits, hiss(0.55), CUE['doorsClose'], 0.4); put(hits, thunk(), CUE['doorsClose'] + 0.52, 0.5)
-put(beds, train_leave(3.3), CUE['depart'], 1.0)
-bedput(drone(E('tray') - S('moment') + 0.2), S('moment'), E('tray'), 0.9, 0.6, 0.12)
-for i in range(1, 5):
-    put(hits, printer(0.34), drops[i] - 0.36, 0.55); put(hits, tick(1700 - i * 60), drops[i], 0.85); put(hits, thunk(), drops[i], 0.2)
-# the inspection
-bedput(ride(E('fines') - S('kontrol') + 0.2), S('kontrol'), E('fines'), 0.75, 0.04, 0.2)
+# the platform: room tone of a big hall, footsteps hopping in
+bedput(air(E('today') - S('platform') + 0.2, 600), S('platform'), E('today'), 0.55)
+for i, k in enumerate(np.arange(CUE['walk'] + 0.12, CUE['walk'] + 1.4, 0.14)): put(hits, step(), k, 0.25 + 0.1 * (i % 2))
+# yesterday: taps, the sheet, the +1 pops on, swipe, the check-in chime
+bedput(air(E('yesterday') - S('yesterday') + 0.2, 900), S('yesterday'), E('yesterday'), 0.3)
+put(hits, tap(), CUE['tapIcon'], 0.5); put(hits, swish(0.22, 1200, 3000), CUE['sheetUp'], 0.3)
+put(hits, tap(), CUE['tapPlus'], 0.5); put(hits, swish(0.2, 3000, 1200), CUE['sheetDown'], 0.25)
+put(hits, pop(880), CUE['badgeOn'], 0.7)
+put(hits, zipp(0.26), CUE['swipeY'], 0.45); put(hits, ok(), CUE['swipeY'] + 0.27, 0.45)
+# today: just the swipe; the train arrives behind
+put(hits, zipp(0.4), CUE['swipeT'], 0.45); put(hits, ok(), CUE['swipeT'] + 0.42, 0.45)
+put(beds, arrive(2.4), S('today') + 0.05, 0.9)
+# reset: the check-out swipe, then the badge pops OFF on "nulstilles", and a low tone under the empty spot
+bedput(air(E('reset') - S('reset') + 0.2, 900), S('reset'), E('reset'), 0.3)
+put(hits, zipp(0.4), CUE['outSwipe'], 0.4); put(hits, bell(((987.8, 0.5), (1318.5, 0.3)), 0.5, 0.15), CUE['outSwipe'] + 0.42, 0.35)
+put(hits, unpop(900), CUE['badgeOff'], 0.8); put(hits, boom(58, 0.6, 0.18), CUE['badgeOff'] + 0.1, 0.45)
+bedput(drone(E('reset') - CUE['badgeOff'] + 0.2), CUE['badgeOff'] + 0.1, E('reset'), 0.7, 0.4, 0.1)
+# the inspection: the ride, the inspector's arrival, the scanner, her slip
+bedput(ride(E('fine') - S('kontrol') + 0.2), S('kontrol'), E('fine'), 0.75, 0.04, 0.2)
 put(hits, boom(62, 0.5, 0.14), CUE['inspector'], 0.7); put(hits, boom(52, 0.7, 0.2), CUE['inspector'] + 0.3, 0.8)
-put(hits, squeak(0.26), CUE['mark'], 0.45)
-for i, k in enumerate(('fine1', 'fine2', 'fine3', 'fine4')): put(hits, slap(1.05 - i * 0.08, 1.1 + i * 0.2), CUE[k], 0.85)
-put(hits, boom(44, 1.1, 0.34), CUE['total'], 1.0); put(hits, bell(((311, 0.5), (466, 0.35), (622, 0.2)), 0.9, 0.3), CUE['total'], 0.3)
-# the complaint
+put(hits, blip(1800, 0.08), CUE['scanBeep'], 0.4); put(hits, blip(1800, 0.08), CUE['scanBeep'] + 0.12, 0.4)
+put(hits, blip(420, 0.16), CUE['one'] + 0.15, 0.45)
+put(hits, slap(1.0, 1.4), CUE['fine'], 0.9); put(hits, boom(44, 1.1, 0.34), CUE['fine'], 0.9)
+# the complaint: paper, then the log, two marker strokes
 bedput(air(E('complaint') - S('complaint') + 0.2, 900), S('complaint'), E('complaint'), 0.25)
-put(hits, swish(0.26, 600, 2600), CUE['letter'] - 0.2, 0.5); put(hits, swish(0.26, 900, 3600), CUE['bank'] - 0.25, 0.5); put(hits, squeak(0.24), CUE['bankMark'], 0.4)
-# alone / holder
-bedput(air(E('alone') - S('alone') + 0.2), S('alone'), E('alone'), 0.55); bedput(drone(E('holder') - S('alone') + 0.2), S('alone'), E('holder'), 0.7, 0.3, 0.3)
-bedput(ride(E('holder') - S('holder') + 0.2), S('holder'), E('holder'), 0.6, 0.04, 0.15)
-put(hits, bell(((1318.5, 0.5), (1975.5, 0.3)), 0.6, 0.18), CUE['ring'], 0.35)
-# the verdict: one heavy stamp, then quiet
+put(hits, swish(0.26, 600, 2600), CUE['letter'] - 0.2, 0.5); put(hits, swish(0.26, 900, 3600), CUE['log'] - 0.25, 0.5)
+put(hits, squeak(0.22), CUE['mark1'], 0.4); put(hits, squeak(0.22), CUE['mark2'], 0.4)
+# the board: the missing +1 is circled
+bedput(drone(E('board') - S('board') + 0.2, (49.0, 73.42)), S('board'), E('board'), 0.6, 0.3, 0.2)
+put(hits, squeak(0.34), CUE['circle'] - 0.1, 0.45)
+# the verdict: five tokens, then one heavy stamp
 bedput(drone(E('verdict') - S('verdict') + 0.2, (49.0, 73.42)), S('verdict'), E('verdict'), 0.7, 0.2, 0.3)
-st = boom(42, 1.2, 0.36) * 1.0; put(hits, st, CUE['stamp'], 1.0); put(hits, slap(0.8, 1.6), CUE['stamp'], 0.9)
-# count: five rising notes, then a small chord
-bedput(air(E('send') - S('count') + 0.2), S('count'), E('send'), 0.4)
-for i, f in enumerate((1046.5, 1174.7, 1318.5, 1568.0, 1760.0)): put(hits, bell(((f, 0.6), (f * 4, 0.08)), 0.35, 0.09), CUE['count1'] + i * 0.2, 0.42)
-for i, f in enumerate((1046.5, 1318.5, 1568.0, 2093.0)): put(hits, bell(((f, 0.5),), 0.6, 0.2), CUE['countOk'] + i * 0.035, 0.26)
-put(hits, swish(0.3, 1200, 4200), CUE['countOk'], 0.3)
-# send: the warm pad, happy hops, the doors
+for i in range(5): put(hits, tick(1300 - i * 90), CUE['vote'] + i * 0.12, 0.55)
+put(hits, boom(42, 1.2, 0.36), CUE['stamp'], 1.0); put(hits, slap(0.8, 1.6), CUE['stamp'], 0.9)
+# the tip: tap, +1 on (brighter), swipe, chime
+bedput(air(DUR - S('tip') + 0.2, 700), S('tip'), DUR, 0.4)
+put(hits, tap(), CUE['tapTip'], 0.5); put(hits, pop(1046.5), CUE['badgeTip'], 0.75)
+put(hits, zipp(0.32), CUE['swipeTip'], 0.45); put(hits, ok(), CUE['swipeTip'] + 0.34, 0.45)
+# send: the warm pad, the +1 above her, the doors, two pairs of hops
 bedput(pad(DUR - S('send') + 0.1), S('send'), DUR, 1.0, 0.4, 0.5)
-for i in range(5): put(hits, step(), CUE['sendIn'] + i * 0.09 + 0.4, 0.3)
-for k in np.arange(CUE['sendIn'] + 1.75, DUR - 0.25, 0.12): put(hits, step(), k, 0.24)
-put(hits, bell(((698.5, 0.5), (1046.5, 0.35), (1396.9, 0.2)), 1.2, 0.4), CUE['sendIn'] + 0.1, 0.3)
+put(hits, pop(1174.7), CUE['sendIn'], 0.5); put(hits, hiss(0.5), S('send') - 0.15, 0.35)
+for k in np.arange(CUE['sendIn'] + 0.6, CUE['sendIn'] + 1.8, 0.13): put(hits, step(), k, 0.26)
 
 # ---- a little room on the hits (short reverb) ------------------------------------------------------------
 ir = lp(noise(0.7), 4500) * dec(0.7, 0.16); ir[:int(0.012 * SR)] = 0; ir /= np.sqrt(np.sum(ir ** 2))
