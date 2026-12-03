@@ -1,0 +1,468 @@
+# pipeline3d/longform/lkit.py: the 16:9 long-form kit on top of the Reels' Blender kit (pipeline3d/blender/kit.py).
+# The Reels look (EEVEE, AgX, soft area light, depth of field, bloom, motion blur, the token figures, the glowing crowd)
+# at 1920 x 1080, plus what a 7-minute video needs that a 40-second Reel does not:
+#   - the voice timeline (remotion/src/timeline.json) as the clock: shots, cues and word times
+#   - several sets in one file, each far from the others, built only when a shot needs them
+#     street (Reel 6 daylight) + bus, bus interior with readers, metro station + carriage, country halt + carriage,
+#     the dark stage (glowing figures, 216/63/5), the dark desk (slips and slams)
+#   - screens as real images (blender/tex/*.png from the Remotion textures) on phones, readers and slips
+#   - figures that walk on a path with steps, turn where they walk, and board with two real steps through an open door
+#   - a phone held in a hand, screen towards the face (never towards the camera)
+#   - number slams: camera jolt + light pulse on the voice word
+#   - layouts: one picture (1920 x 1080), three panels (636 x 1080 each: bus | train | metro), two columns (957 x 1080)
+# Use: from lkit import *  then define SETS, CAMS and POSE per shot and call run_long(...). See long/01-check-ind-da/blender/shots.py.
+import os, sys, json, math, random, time, traceback
+_LK = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(_LK, '..', 'blender'))
+import kit
+from kit import *
+import metro
+
+W16, H16 = 1920, 1080
+PANE = {'main': (1920, 1080), 'tri': (636, 1080), 'cmp': (957, 1080)}
+
+# set origins (far apart so lights and shadows never meet)
+BO = Vector((0, 200, 0))      # bus interior
+MO = Vector((0, 400, 0))      # metro station (metro.py's SO)
+MI = Vector((0, 260, 0))      # metro carriage
+RO = Vector((0, 600, 0))      # country halt (rail.py's RO)
+RI = Vector((0, 320, 0))      # rail carriage
+CO = Vector((0, -200, 0))     # dark stage with the figures
+DO = Vector((0, -400, 0))     # dark desk
+
+# ---------- the voice clock ----------
+TL = {}
+def load_timeline(path):
+    d = json.load(open(path))
+    TL.update(d)
+    TL['shot_list'] = [(s['id'], s['start'], s['end']) for s in d['shots']]
+    TL['layout'] = {s['id']: s['layout'] for s in d['shots']}
+    return d
+def shot(sid):
+    for s, a, b in TL['shot_list']:
+        if s == sid: return a, b
+    raise KeyError(sid)
+def cue(name): return TL['cues'][name]
+def word(key, w, n=0):
+    """start time of the n-th occurrence of word w in line key (case and punctuation ignored)"""
+    norm = lambda x: x.strip('.,:;?!"\'').lower()
+    hits = [x for x in TL['words'] if x['key'] == key and norm(x['w']) == norm(w)]
+    if not hits: raise KeyError(f'{key}:{w}')
+    return hits[n]['s']
+def line(key):
+    for l in TL['lines']:
+        if l['key'] == key: return l['start'], l['end']
+    raise KeyError(key)
+
+# ---------- motion helpers ----------
+def ring(t, t0, amp=1.0, freq=11.0, decay=6.0):
+    """a decaying wobble after t0 (camera jolt, a bounce)"""
+    if t < t0: return 0.0
+    d = t - t0; return amp * math.exp(-d * decay) * math.sin(d * freq * 2 * math.pi)
+def slam(t, hits, amp=0.06):
+    """camera jolt vector for number slams at the given times"""
+    v = Vector((0, 0, 0))
+    for h in hits:
+        v += Vector((ring(t, h, amp, 9.0, 7.0), 0.4 * ring(t, h + 0.01, amp, 12.0, 7.0), -0.8 * ring(t, h, amp, 7.0, 6.0)))
+    return v
+def pulse(t, hits, width=0.35):
+    """0..1 flash after each hit (for lights)"""
+    return max([math.exp(-(t - h) * 9.0) if t >= h else 0.0 for h in hits] + [0.0]) if hits else 0.0
+def smooth_angle(a0, a1, u):
+    d = (a1 - a0 + math.pi) % (2 * math.pi) - math.pi
+    return a0 + d * u
+
+def aim(cam, loc, target, lens, fstop, focus, t, shake=1.0, jolt=None):
+    """kit.aim_camera plus a jolt vector (slams) applied to both ends, so the frame shakes without swinging"""
+    kit.aim_camera(cam, loc, target, lens, fstop, focus, t, shake=shake)
+    if jolt is not None and jolt.length > 0:
+        cam.location += jolt
+        q = cam.rotation_euler.to_quaternion()
+        cam.rotation_euler = (q @ __import__('mathutils').Quaternion((0, 0, 1), jolt.x * 0.8)).to_euler()
+
+# ---------- walking and boarding ----------
+STEP_HZ = 1.9          # steps per second at a normal walk
+def walk(path, t, t0, speed=1.25, face0=None):
+    """position, heading and step phase along a polyline that starts at t0 (before: at path[0]; after: at the end).
+    Returns (loc, face, bob, tilt, moving). Heading follows the path; the figure turns into a new leg over 0.25 s."""
+    pts = [Vector(p) for p in path]
+    segs = [(pts[i], pts[i + 1], (pts[i + 1] - pts[i]).length) for i in range(len(pts) - 1)]
+    total = sum(s[2] for s in segs)
+    dist = clamp((t - t0) * speed, 0, total)
+    # ease the first and last half metre so nobody starts or stops dead
+    acc = 0.5
+    T = total / speed
+    tt = clamp(t - t0, 0, T)
+    if T > 2 * acc / speed:
+        ta = acc / speed * 2
+        if tt < ta: dist = 0.5 * (speed / ta) * tt * tt
+        elif tt > T - ta: dist = total - 0.5 * (speed / ta) * (T - tt) ** 2
+        else: dist = speed * (tt - ta / 2)
+    d = dist; loc = pts[0].copy(); face = face0
+    for i, (a, b, L) in enumerate(segs):
+        if d <= L or i == len(segs) - 1:
+            u = clamp(d / L if L else 1.0); loc = a.lerp(b, u)
+            fa = math.atan2((b - a).y, (b - a).x)
+            if i > 0 and d < 0.35:
+                pa, pb, _ = segs[i - 1]; fp = math.atan2((pb - pa).y, (pb - pa).x)
+                fa = smooth_angle(fp, fa, eio(d / 0.35))
+            face = fa if (face0 is None or dist > 0.01) else face0
+            break
+        d -= L
+    moving = 0.01 < dist < total - 0.01
+    ph = (t - t0) * STEP_HZ
+    bob = 0.045 * abs(math.sin(ph * math.pi)) if moving else 0.0
+    tilt = 0.035 if moving else 0.0
+    return loc, face, bob, tilt, moving
+def board(t, t0, stand, inside, step_h=0.2, floor_h=0.32):
+    """two real steps through an open door: onto the step, then up into the vehicle. stand/inside are world points;
+    returns (loc, bob, squash, inside_u). The vehicle body hides the figure once inside_u reaches 1."""
+    stand = Vector(stand); inside = Vector(inside)
+    h1 = rm(t, t0, t0 + 0.36); h2 = rm(t, t0 + 0.42, t0 + 0.84)
+    loc = stand.lerp(inside, 0.45 * eio(h1) + 0.55 * eio(h2))
+    loc.z = stand.z + step_h * eio(h1) + (floor_h - step_h) * eio(h2)
+    sq = 0.08 * math.sin(rm(t, t0 + 0.34, t0 + 0.46) * math.pi) + 0.06 * math.sin(rm(t, t0 + 0.82, t0 + 0.95) * math.pi)
+    return loc, hop(h1, 0.16) + hop(h2, 0.18), sq, rm(t, t0, t0 + 0.84)
+def idle(t, seed=0.0):
+    """breathing and weight shift for a figure that stands still"""
+    return 0.008 * math.sin(t * 2.1 + seed), 0.012 * math.sin(t * 0.7 + seed * 1.7)
+
+# ---------- images on screens, slips and signs ----------
+TEXDIR = [None]
+IMG = {}
+def tex_dir(p): TEXDIR[0] = p
+def tex_mat(key, strength=1.0, rough=0.35):
+    """an emissive image material from <tex>/<key>.png (cached)"""
+    name = 'tx_%s_%.2f' % (key, strength)
+    if name in IMG: return IMG[name]
+    path = os.path.join(TEXDIR[0], key + '.png')
+    img = bpy.data.images.load(path, check_existing=True)
+    m = bpy.data.materials.new(name)
+    try: m.use_nodes = True
+    except Exception: pass
+    nt = m.node_tree; bs = nt.nodes.get('Principled BSDF')
+    ti = nt.nodes.new('ShaderNodeTexImage'); ti.image = img; ti.interpolation = 'Cubic'
+    nt.links.new(ti.outputs['Color'], bs.inputs['Base Color'])
+    nt.links.new(ti.outputs['Color'], bs.inputs['Emission Color'])
+    bs.inputs['Emission Strength'].default_value = strength; bs.inputs['Roughness'].default_value = rough
+    try: bs.inputs['Specular IOR Level'].default_value = 0.6
+    except Exception: pass
+    IMG[name] = m
+    return m
+def img_plane(name, w, h, key, parent=None, loc=(0, 0, 0), rot=(0, 0, 0), strength=1.0):
+    """a w x h plane showing <key>.png, facing +z before rot; material is per object so it can be swapped"""
+    bpy.ops.mesh.primitive_plane_add(size=1); o = bpy.context.object; o.name = name
+    for v in o.data.vertices: v.co.x *= w; v.co.y *= h
+    o.data.materials.append(tex_mat(key, strength))
+    o.material_slots[0].link = 'OBJECT'; o.material_slots[0].material = tex_mat(key, strength)
+    if parent: o.parent = parent
+    o.location = loc; o.rotation_euler = rot
+    o['tex'] = key; o['ts'] = strength
+    return o
+def show(o, key):
+    """swap the image on an img_plane (call from pose)"""
+    if o.get('tex') != key:
+        o.material_slots[0].material = tex_mat(key, o.get('ts', 1.0)); o['tex'] = key
+
+# ---------- figures with an arm and a phone held towards the face ----------
+def seg(o, p0, p1, r):
+    """place a unit cylinder (depth 1 along z, radius 1) from p0 to p1 with radius r (local space of its parent)"""
+    p0 = Vector(p0); p1 = Vector(p1); d = p1 - p0
+    o.location = (p0 + p1) / 2; o.rotation_euler = d.to_track_quat('Z', 'Y').to_euler(); o.scale = (r, r, max(d.length, 1e-4))
+def figure(name, m, scarf=False, phone=False, h=1.0, arm_m=None):
+    """kit.build_pawn plus an arm that holds the phone. The phone's screen (an img_plane) faces the figure's head."""
+    P = build_pawn(name, m, scarf=scarf, phone=False, h=h)
+    P['h'] = h
+    if phone:
+        body = P['body']
+        ph = empty(name + '_ph', (0.42, -0.06, 0.98 * h), body); P['ph'] = ph
+        box('ph_body', (0.028, 0.2, 0.4), (0, 0, 0), M['phone'], ph, bevel=0.012)
+        # screen on the side that faces the figure (-x), tilted up towards the eyes
+        P['screen'] = img_plane(name + '_scr', 0.18, 0.38, 'phone.idleBus', ph, (-0.0145, 0, 0), (0, math.radians(-90), 0), strength=1.4)
+        P['plight'] = light(name + '_pl', 'POINT', (-0.18, 0, 0.05), 6, (0.75, 0.85, 1.0), ph, shadow=False, shadow_soft_size=0.1)
+        bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=1, depth=1); arm = bpy.context.object; arm.name = name + '_arm'; smooth(arm)
+        arm.data.materials.append(arm_m or m); arm.parent = body; P['arm'] = arm
+        bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=1, depth=1); fore = bpy.context.object; fore.name = name + '_fore'; smooth(fore)
+        fore.data.materials.append(arm_m or m); fore.parent = body; P['fore'] = fore
+        P['hand'] = sph(name + '_hand', 0.055, (0, 0, 0), M['skin'] if 'skin' in M else m, body, scale=(1.1, 0.8, 1.25))
+        P['mesh'] += [arm, fore, P['hand']]
+        P['ph_rest'] = Vector((0.42, -0.06, 0.98 * h)); P['ph_rot'] = (0, math.radians(-28), math.radians(8))
+        pose_arm(P)
+    return P
+def pose_arm(P, reach=0.0, lift=0.0, side=-1):
+    """hold the phone: reach (0..1) pushes it forward (to show it or tap a reader), lift raises it to the face"""
+    if 'ph' not in P: return
+    h = P['h']; ph = P['ph']
+    p = P['ph_rest'] + Vector((0.22 * reach, 0.04 * reach, 0.16 * lift + 0.05 * reach))
+    ph.location = p
+    ph.rotation_euler = (P['ph_rot'][0], P['ph_rot'][1] + math.radians(18) * lift - math.radians(14) * reach, P['ph_rot'][2])
+    sh = Vector((0.02, side * 0.21, 0.93 * h)); grip = p + Vector((-0.01, 0.0, -0.17))
+    elbow = sh.lerp(grip, 0.5) + Vector((-0.05, side * 0.06, -0.16 + 0.1 * reach))
+    seg(P['arm'], sh, elbow, 0.05); seg(P['fore'], elbow, grip, 0.045)
+    P['hand'].location = grip + Vector((0, 0, 0.02))
+def phone_state(P, key, glow=None, t=0.0):
+    """screen image + the little light it throws on the face"""
+    if 'screen' not in P: return
+    show(P['screen'], key)
+    col = {'ok': (0.3, 1.0, 0.55), 'wait': (0.45, 0.65, 1.0), 'bad': (1.0, 0.4, 0.3)}.get(glow, (0.75, 0.85, 1.0))
+    e = {'ok': 26, 'wait': 14 * (0.8 + 0.2 * math.sin(t * 7)), 'bad': 20}.get(glow, 6)
+    P['plight'].data.color = col; P['plight'].data.energy = e
+def hide_self(P, on):
+    """POV shots: hide your own figure but keep the phone"""
+    for o in P['mesh']:
+        if o.name.endswith(('_arm', '_fore', '_hand')): continue
+        o.hide_render = on
+
+# ---------- daylight (Reel 6 / 13) ----------
+def daylight(exposure=-0.6):
+    sc = bpy.context.scene
+    nt = sc.world.node_tree; bg = nt.nodes.get('Background')
+    bg.inputs[0].default_value = (0.45, 0.62, 0.9, 1); bg.inputs[1].default_value = 0.55
+    for n in list(nt.nodes):
+        if n.type == 'PRINCIPLED_VOLUME': nt.nodes.remove(n)   # an infinite world volume swallows sunlight in EEVEE
+    def bs(key): return M[key].node_tree.nodes.get('Principled BSDF')
+    b = bs('sky'); b.inputs['Emission Color'].default_value = (0.42, 0.62, 0.95, 1); b.inputs['Emission Strength'].default_value = 1.6
+    for o in bpy.data.objects:
+        if o.type == 'LIGHT':
+            if o.data.type == 'SUN': o.data.energy = 2.6; o.data.color = (1.0, 0.95, 0.86); o.rotation_euler = (math.radians(48), 0, math.radians(-25)); o.data.angle = 0.02
+            elif o.name.startswith('lpl'): o.data.energy = 0
+            elif o.name.startswith('b_spot'): o.data.energy *= 0.2
+            elif o.name in ('sh_light', 'stop_key'): o.data.energy *= 0.15
+    for key in ('road', 'pave', 'kerb'): bs(key).inputs['Emission Strength'].default_value = 0.0
+    bs('road').inputs['Base Color'].default_value = (0.05, 0.055, 0.065, 1)
+    bs('pave').inputs['Base Color'].default_value = (0.18, 0.18, 0.17, 1)
+    bs('kerb').inputs['Base Color'].default_value = (0.45, 0.44, 0.42, 1)
+    for i, m in enumerate(M['bld']):
+        bb = m.node_tree.nodes.get('Principled BSDF'); bb.inputs['Emission Strength'].default_value = 0.0
+        bb.inputs['Base Color'].default_value = [(0.36, 0.17, 0.11, 1), (0.42, 0.33, 0.22, 1), (0.2, 0.25, 0.32, 1), (0.48, 0.38, 0.26, 1)][i]
+    for key in ('winA', 'winB'):
+        bb = bs(key); bb.inputs['Emission Strength'].default_value = 0.0; bb.inputs['Base Color'].default_value = (0.08, 0.12, 0.18, 1)
+    for key in ('lamp', 'strip', 'glass', 'door', 'doorglow'):
+        bb = bs(key); bb.inputs['Emission Strength'].default_value *= 0.15
+    bs('tree').inputs['Base Color'].default_value = (0.08, 0.22, 0.1, 1)
+    sc.view_settings.exposure = exposure
+
+# ---------- light per set: the world is shared, so each shot sets its own (call from pose) ----------
+ENV = {
+    'day':   dict(bg=(0.45, 0.62, 0.9), bs=0.55, sun=2.6, exp=-0.6),    # the street (Reel 6)
+    'rail':  dict(bg=(0.36, 0.56, 0.95), bs=0.9, sun=2.6, exp=-0.35),   # the country halt (Reel 8)
+    'metro': dict(bg=(0.016, 0.04, 0.13), bs=0.6, sun=0.0, exp=0.0),    # underground (Reel 7)
+    'dark':  dict(bg=(0.016, 0.04, 0.13), bs=0.25, sun=0.0, exp=0.0),   # the stage and the desk (Reel 1)
+    'inside': dict(bg=(0.45, 0.62, 0.9), bs=0.55, sun=2.6, exp=-0.45),  # bus interior in daylight
+}
+def env(kind):
+    e = ENV[kind]; sc = bpy.context.scene
+    bg = sc.world.node_tree.nodes.get('Background')
+    bg.inputs[0].default_value = (*e['bg'], 1); bg.inputs[1].default_value = e['bs']
+    for o in bpy.data.objects:
+        if o.type == 'LIGHT' and o.data.type == 'SUN': o.data.energy = e['sun']
+    sc.view_settings.exposure = e['exp']
+
+# ---------- sets ----------
+def set_metro():
+    """station hall + 2-car train at MO; carriage at MI"""
+    metro.SO = MO
+    st = metro.build_station(); T = metro.build_train('MTrain', cars=2); T['o'] = MO.copy()
+    C = metro.build_carriage(MI)
+    return {'station': st, 'train': T, 'car': C}
+def set_rail():
+    """country halt + 2-car regional train at RO; carriage at RI"""
+    import rail
+    metro.SO = RO
+    st = rail.build_halt(); T = metro.build_train('RTrain', cars=2); T['o'] = RO.copy()
+    for c in range(2):
+        cx = -c * (metro.CAR_L + 0.4)
+        for bx in (-metro.CAR_L / 2 + 1.6, metro.CAR_L / 2 - 1.6):
+            box('tr_bogie', (2.4, metro.CAR_W - 0.5, 0.45), (cx + bx, 0, -0.55), M['dark'], T['root'], bevel=0.05)
+            for wx in (-0.75, 0.75):
+                for sy in (-0.72, 0.72): cyl('tr_wheel', 0.36, 0.1, (cx + bx + wx, sy, -0.55), M['tyre'], T['root'], rot=(math.pi / 2, 0, 0), verts=16)
+    # keep the near side of the halt clear for the cameras (the random trees can land right in front of the lens)
+    for o in st.children:
+        if o.name.startswith('h_tree') and o.location.y < -2.0 and abs(o.location.x) < 30: o.location.y -= 12.0
+    C = rail.build_rail_carriage(RI)
+    return {'halt': st, 'train': T, 'car': C, 'pose_car': rail.pose_rail_carriage}
+def pose_train(T, x, door=0.0):
+    T['root'].location = T['o'] + Vector((x, 0, 0))
+    for (l, r, cx) in T['doors']:
+        l.location.x = cx - 0.33 - door * 0.62; r.location.x = cx + 0.33 + door * 0.62
+def pose_metro_car(C, t, moving=True):
+    C['shake'].location = (0, 0, (0.01 * math.sin(t * 29) + 0.006 * math.sin(t * 43 + 1)) if moving else 0.0)
+    C['shake'].rotation_euler = (0.003 * math.sin(t * 8) if moving else 0.0, 0, 0)
+    for i, dd in enumerate(C['tdash']): dd.location.x = 20 - ((t * (16 if moving else 0) + i * 5.5) % 44)
+
+# bus interior (Reel 6) with two readers that show images
+R_Z = 1.62
+def build_reader(name, parent, x, y, face):
+    cyl(name + '_pole', 0.035, 2.3, (x, y, 1.6), M['pole'], parent)
+    hb = empty(name, (x + 0.075 * math.cos(face), y + 0.075 * math.sin(face), R_Z), parent); hb.rotation_euler = (0, 0, face)
+    box(name + '_case', (0.1, 0.25, 0.38), (0, 0, 0), M['rcase'], hb, bevel=0.025)
+    scr = img_plane(name + '_scr', 0.19, 0.14, 'reader.idle', hb, (0.0505, 0, 0.075), (math.radians(90), 0, math.radians(90)), strength=1.2)
+    box(name + '_pad', (0.01, 0.17, 0.11), (0.052, 0, -0.09), M['rpad'], hb, bevel=0.01)
+    return hb, scr
+def set_bus_inside():
+    I = {}
+    M['inwall2'] = mat('inwall2', srgb('#cfd8e0'), 0.5)
+    M['rcase'] = mat('rcase', (0.035, 0.04, 0.05), 0.35, 0.2)
+    M['rpad'] = mat('rpad', (0.02, 0.03, 0.05), 0.3, emit=(0.3, 0.6, 1.0), es=0.8)
+    M['card'] = mat('card', (0.92, 0.92, 0.9), 0.4, emit=(1, 1, 0.97), es=0.25)
+    root = empty('Interior', BO); I['root'] = root
+    shake = empty('InShake', (0, 0, 0), root); I['shake'] = shake
+    box('in_floor', (8.0, 2.4, 0.2), (0, 0, 0.35), M['floor'], shake, bevel=0.05)
+    box('in_skirt', (8.05, 2.45, 0.5), (0, 0, 0.05), M['bus'], shake, bevel=0.08)
+    box('in_wallF', (8.0, 0.1, 1.15), (0, 1.15, 1.0), M['bus'], shake, bevel=0.03)
+    box('in_wallF2', (7.8, 0.02, 1.0), (0, 1.09, 1.0), M['inwall2'], shake)
+    box('in_wallN1', (3.3, 0.1, 0.45), (-2.35, -1.15, 0.65), M['bus'], shake, bevel=0.03)
+    box('in_wallN2', (3.65, 0.1, 0.45), (2.17, -1.15, 0.65), M['bus'], shake, bevel=0.03)
+    box('in_front', (0.1, 2.4, 1.4), (3.95, 0, 1.1), M['bus'], shake, bevel=0.03)
+    box('in_rear', (0.1, 2.4, 1.15), (-3.95, 0, 1.0), M['bus'], shake, bevel=0.03)
+    box('in_dash', (0.6, 1.0, 0.7), (3.5, 0.6, 0.8), M['dark'], shake, bevel=0.05)
+    for wx in (2.6, -2.6):
+        for wy in (1.1, -1.1): cyl('in_tyre', 0.5, 0.3, (wx, wy, 0.0), M['tyre'], shake, rot=(math.pi / 2, 0, 0))
+    seat = box('seat', (0.52, 0.5, 0.42), (0, 0, -60), M['seat'], None, bevel=0.06); back = box('seatb', (0.12, 0.5, 0.7), (0, 0, -60), M['seat'], None, bevel=0.05)
+    for sx in (-3.2, -2.3, 0.6, 1.5, 2.4):
+        dup(seat, (sx, 0.82, 0.66), shake); dup(back, (sx - 0.3, 0.82, 0.95), shake)
+    for sx in (-3.2, -2.3):
+        dup(seat, (sx, -0.78, 0.66), shake); dup(back, (sx - 0.3, -0.78, 0.95), shake)
+    box('in_rail', (6.5, 0.04, 0.04), (-0.3, -0.1, 2.7), M['pole'], shake)
+    I['rA'], I['sA'] = build_reader('rdA', shake, -0.9, -0.75, 0.0)
+    I['rB'], I['sB'] = build_reader('rdB', shake, 2.0, -0.55, math.pi)
+    cd = empty('card', (0, 0, -40), shake); I['card'] = cd
+    box('card_b', (0.008, 0.17, 0.108), (0, 0, 0), M['card'], cd, bevel=0.004)
+    box('card_s', (0.009, 0.17, 0.02), (0, 0, 0.03), M['scarf'], cd)
+    light('in_key', 'AREA', (0, -0.2, 4.2), 380, (1.0, 0.97, 0.92), root, size=6, size_y=2.2, shape='RECTANGLE')
+    aim_l = light('in_fill', 'AREA', (2.5, -6.0, 3.0), 120, (0.7, 0.85, 1.0), root, size=5, shadow=False); kit.aim(aim_l, BO + Vector((0, 0, 1)))
+    box('in_road', (80, 16, 0.2), (0, 0, -0.62), M['road'], root)
+    return I
+
+# the dark stage: glowing figures in a grid (216 decisions, 63 cases, ...)
+DIM = (0.08, 0.1, 0.15, 0.0); LIT = (1.0, 0.66, 0.06, 1.0); HELD = (0.5, 0.12, 0.08, 0.28); GRNC = (0.12, 0.95, 0.42, 1.5)
+def mix4(a, b, u): return tuple(lerp(a[i], b[i], u) for i in range(4))
+def token_mesh():
+    cyl('tk_body', 0.34, 0.98, (0, 0, 0.49), M['token'], r2=0.15, verts=20); b = bpy.context.object
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=18, ring_count=9, radius=0.245); hd = bpy.context.object; smooth(hd); hd.data.materials.append(M['token']); hd.location = (0, 0, 1.16)
+    bpy.ops.object.select_all(action='DESELECT'); b.select_set(True); hd.select_set(True); bpy.context.view_layer.objects.active = b; bpy.ops.object.join()
+    for v in b.data.vertices: v.co.z += 0.49
+    b.location = (0, 0, -80)
+    return b
+def set_stage(fields):
+    """fields: {name: (cols, rows, n, offset Vector, spacing)}; one shared floor, top light and warm rim"""
+    G = {}
+    box('cr_floor', (220, 220, 0.2), (CO.x, CO.y + 30, -0.1), M['crowdfloor'])
+    base = token_mesh()
+    for name, (cols, rows, n, off, sp) in fields.items():
+        F = {'tok': {}, 'cols': cols, 'rows': rows, 'o': CO + Vector(off), 'sp': sp}
+        k = 0
+        for j in range(rows):
+            for i in range(cols):
+                if k >= n: break
+                p = F['o'] + Vector(((i - (cols - 1) / 2) * sp, j * sp, 0))
+                o = dup(base, (p.x + random.uniform(-0.08, 0.08), p.y + random.uniform(-0.08, 0.08), 0), rot=(0, 0, random.random() * 6.28))
+                o.color = DIM; F['tok'][(i, j)] = o; k += 1
+        G[name] = F
+    light('cr_top', 'AREA', (CO.x, CO.y + 9, 14), 2600, (0.5, 0.65, 1.0), size=26, shadow=True)
+    G['rim'] = light('cr_rim', 'SPOT', (CO.x - 12, CO.y + 28, 9), 30000, (1.0, 0.72, 0.4), spot_size=1.3, spot_blend=0.8); kit.aim(G['rim'], (CO.x, CO.y + 9, 0))
+    G['flash'] = light('cr_flash', 'AREA', (CO.x, CO.y - 4, 6), 0, (1.0, 0.8, 0.5), size=10, shadow=False); kit.aim(G['flash'], (CO.x, CO.y + 6, 0))
+    return G
+def light_wave(F, t0, dur, keys=None, seed=1, power=0.9):
+    """lighting order: a wave from the front-left corner; returns {key: time}"""
+    rnd = random.Random(seed); keys = keys or list(F['tok'])
+    org = F['o'] + Vector((-(F['cols'] - 1) / 2 * F['sp'], 0, 0))
+    def dist(k): return (F['tok'][k].location - org).length + rnd.uniform(-1.2, 1.2)
+    order = sorted(keys, key=dist)
+    return {k: t0 + dur * (n / max(1, len(order) - 1)) ** power for n, k in enumerate(order)}
+def pose_field(F, t, lit, verdict_t=None, winners=(), win_col=GRNC, lose_col=HELD, hide_after=None):
+    """lit: {key: time it lights}; at verdict_t the winners go green and jump, the rest dim to red"""
+    for k, o in F['tok'].items():
+        tl = lit.get(k); col = DIM; z = 0.0; s = 1.0
+        if tl is not None:
+            u = rm(t, tl, tl + 0.22)
+            col = mix4(DIM, LIT, eo(u)); z = hop(rm(t, tl, tl + 0.38), 0.32)
+            if 0 < u < 1: col = (col[0], col[1], col[2], col[3] + 1.6 * math.sin(u * math.pi))
+            if verdict_t is not None and t >= verdict_t:
+                v = eo(rm(t, verdict_t, verdict_t + 0.45))
+                if k in winners: col = mix4(LIT, win_col, v); z = hop(rm(t, verdict_t, verdict_t + 0.55), 0.9) + 0.25 * eo(rm(t, verdict_t + 0.55, verdict_t + 1.0)); s = 1 + 0.25 * v
+                else: col = mix4(LIT, lose_col, v)
+        o.color = col; o.location.z = z; o.scale = (s, s, s)
+
+# the dark desk: a black table under a warm spot where slips land with a slam
+def set_desk():
+    D = {}
+    M['desk'] = mat('desk', (0.02, 0.022, 0.026), 0.42)
+    box('dk_top', (40, 40, 0.2), (DO.x, DO.y, -0.1), M['desk'])
+    D['key'] = light('dk_key', 'SPOT', (DO.x + 0.6, DO.y - 1.2, 4.5), 900, (1.0, 0.86, 0.66), spot_size=0.9, spot_blend=0.7, shadow_soft_size=0.5); kit.aim(D['key'], DO)
+    D['red'] = light('dk_red', 'AREA', (DO.x - 2.0, DO.y + 1.5, 2.0), 0, (1.0, 0.25, 0.18), size=3, shadow=False); kit.aim(D['red'], DO)
+    D['rim'] = light('dk_rim', 'AREA', (DO.x, DO.y + 4, 1.4), 160, (0.5, 0.65, 1.0), size=6, shadow=False); kit.aim(D['rim'], DO)
+    return D
+def slip(name, key='slip', parent=None, w=0.6, h=0.84):
+    """a paper slip with an image on top (thin solid card under it)"""
+    o = img_plane(name, w, h, key, parent, strength=0.9)
+    b = box(name + '_card', (w, h, 0.004), (0, 0, -0.0025), M['paper'], o)
+    return o
+def drop(t, t0, p_air, p_land, rot_air=(0.5, -0.3, 1.2), rot_land=(0, 0, 0.08), dur=0.32):
+    """a slip falling onto the desk and landing on t0 + dur (the slam); returns (loc, rot, landed_u)"""
+    u = rm(t, t0, t0 + dur); e = u * u   # falls, accelerating
+    loc = Vector(p_air).lerp(Vector(p_land), e)
+    bounce = 0.012 * math.exp(-(t - t0 - dur) * 14) * abs(math.sin((t - t0 - dur) * 30)) if t > t0 + dur else 0.0
+    loc.z += bounce
+    rot = tuple(lerp(rot_air[i], rot_land[i], eo(u)) for i in range(3))
+    return loc, rot, u
+
+# ---------- base, layouts and the command line ----------
+def base16(mblur=True, night=False):
+    cam = build_base(mblur)
+    sc = bpy.context.scene; sc.render.resolution_x, sc.render.resolution_y = W16, H16
+    if not night: daylight()
+    return cam
+def set_pane(layout):
+    sc = bpy.context.scene; w, h = PANE[layout]; sc.render.resolution_x, sc.render.resolution_y = w, h
+
+def run_long(build, pose, renders, workdir):
+    """renders: {render_id: (shot_id, pane_layout)} (a tri shot has three render ids, e.g. tri1.bus/.train/.metro).
+    blender -b --python shots.py -- still <res%> <samples> <render_id>@<t> ...     test stills -> frames/<id>@<t>.jpg
+    blender -b --python shots.py -- anim <res%> <samples> <render_id> ...         -> out/<id>.mp4 (frames of its shot)
+    blender -b --python shots.py -- list                                           prints the render ids
+    flags: nomb (no motion blur), noglare. build(ids, mblur) builds only what those renders need."""
+    argv = kit.argv; mode = argv[0]; mblur = True; glare = True
+    for a in list(argv):
+        if a == 'nomb': mblur = False; argv.remove(a)
+        if a == 'noglare': glare = False; argv.remove(a)
+    LOG = kit.LOG
+    os.makedirs(workdir + '/out', exist_ok=True); os.makedirs(workdir + '/frames', exist_ok=True)
+    try:
+        if mode == 'list':
+            print('\n'.join(renders)); return
+        sc = bpy.context.scene
+        items = argv[3:]
+        ids = [x.split('@')[0] for x in items]
+        if mode == 'anim' and items == ['all']: ids = list(renders)
+        t0 = time.time(); build(sorted(set(ids)), mblur); LOG['build_s'] = round(time.time() - t0, 2); LOG['objects'] = len(bpy.data.objects)
+        bpy.app.handlers.frame_change_pre.clear(); bpy.app.handlers.frame_change_pre.append(pose)
+        sc.render.resolution_percentage = int(argv[1]); sc.eevee.taa_render_samples = int(argv[2])
+        if glare: kit.setup_glare()
+        CUR['id'] = None
+        if mode == 'still':
+            sc.render.image_settings.file_format = 'JPEG'; sc.render.image_settings.quality = 90
+            LOG['stills'] = {}
+            for it in items:
+                rid, ts = it.split('@'); CUR['id'] = rid; set_pane(renders[rid][1])
+                f = int(round(float(ts) * FPS)); sc.frame_set(f)
+                sc.render.filepath = workdir + '/frames/%s@%s.jpg' % (rid, ts)
+                t1 = time.time(); bpy.ops.render.render(write_still=True); LOG['stills'][it] = round(time.time() - t1, 2)
+        elif mode == 'anim':
+            try: sc.render.image_settings.media_type = 'VIDEO'
+            except Exception as e: LOG['media_err'] = str(e)
+            sc.render.image_settings.file_format = 'FFMPEG'
+            ff = sc.render.ffmpeg; ff.format = 'MPEG4'; ff.codec = 'H264'; ff.constant_rate_factor = 'PERC_LOSSLESS'; ff.ffmpeg_preset = 'GOOD'; ff.gopsize = 12; ff.audio_codec = 'NONE'
+            LOG['shots'] = {}
+            for rid in ids:
+                sid, lay = renders[rid]; CUR['id'] = rid; set_pane(lay)
+                a, b = shot(sid)
+                sc.frame_start, sc.frame_end = int(round(a * FPS)), int(round(b * FPS)) - 1
+                sc.render.filepath = workdir + '/out/%s.mp4' % rid
+                t1 = time.time(); bpy.ops.render.render(animation=True)
+                LOG['shots'][rid] = [sc.frame_end - sc.frame_start + 1, round(time.time() - t1, 1)]
+                json.dump(LOG, open(workdir + '/progress.json', 'w'), indent=1)
+    except Exception:
+        LOG['EXC'] = traceback.format_exc()
+    json.dump(LOG, open(workdir + '/log_%s.json' % mode, 'w'), indent=1)
+CUR = {'id': None}     # the render id being rendered (pose() reads it to pick the camera of a tri pane)
