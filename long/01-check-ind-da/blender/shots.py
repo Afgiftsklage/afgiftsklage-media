@@ -69,8 +69,6 @@ def park_all():
     if 'in' in S:
         S['in']['card'].location = (0, 0, -40); show(S['in']['sA'], 'reader.idle'); show(S['in']['sB'], 'reader.idle')
     if 'm_card' in S: card_in_hand(S['m_you'], False)
-    if 'cards' in S:
-        S['cards']['pendler'].material_slots[0].material.node_tree.nodes.get('Principled BSDF').inputs['Emission Strength'].default_value = 0.6
 
 def card_in_hand(P, on):
     """swap the phone for the Basiskort in her hand (by scale only: nothing but transforms change while rendering)"""
@@ -133,6 +131,7 @@ def build(ids, mblur):
         S['props'] += S['slips']
         S['cards'] = {k: img_plane('card_' + k, 0.54, 0.34, 'cards.' + k, strength=0.6) for k in ('basis', 'pendler')}
         for o in S['cards'].values(): box(o.name + '_b', (0.54, 0.34, 0.006), (0, 0, -0.004), M['dark'], o, bevel=0.002); S['props'].append(o)
+        S['card_dim'] = img_plane('card_pendlerdim', 0.54, 0.34, 'cards.pendler', strength=0.12); box('card_pendlerdim_b', (0.54, 0.34, 0.006), (0, 0, -0.004), M['dark'], S['card_dim'], bevel=0.002); S['props'].append(S['card_dim'])
         ph = empty('dk_phone', (0, 0, -100)); box('dkp_body', (0.21, 0.42, 0.024), (0, 0, 0), M['phone'], ph, bevel=0.014)
         S['dk_scr'] = img_plane('dkp_scr', 0.19, 0.4, 'phone.ticket', ph, (0, 0, 0.0125), strength=1.3)
         S['dk_pl'] = light('dkp_l', 'POINT', (0, 0, 0.25), 8, (0.75, 0.85, 1.0), ph, shadow=False)
@@ -146,11 +145,17 @@ def build(ids, mblur):
 def inbus(v): return BO + Vector(v)
 def _clear(cam, ph, head, r, need):
     """push the camera sideways (and a little up) until the line to the phone passes clear of the head"""
-    for _ in range(40):
-        ab = ph - cam; k = max(0.0, min(1.0, (head - cam).dot(ab) / ab.length_squared))
-        if (cam + ab * k - head).length >= need and (cam - head).length >= need * 1.3: break
-        cam = cam + r * 0.04 + Vector((0, 0, 0.012))
-    return cam
+    def ok(s):
+        c = cam + (r * 0.04 + Vector((0, 0, 0.012))) * s
+        ab = ph - c; k = max(0.0, min(1.0, (head - c).dot(ab) / ab.length_squared))
+        return (c + ab * k - head).length >= need and (c - head).length >= need * 1.3
+    if ok(0.0): return cam
+    lo, hi = 0.0, 40.0                       # continuous (bisection), not 4 cm steps: stepping made the camera jump
+    for _ in range(28):
+        mid = 0.5 * (lo + hi)
+        if ok(mid): hi = mid
+        else: lo = mid
+    return cam + (r * 0.04 + Vector((0, 0, 0.012))) * hi
 def ots(loc, face, u=0.0, back=0.55, side=0.75, up=0.2, lens=38, h=1.0, push=0.1, fstop=2.0):
     """over the right shoulder, looking down at the screen in her hand (the screen faces her, so we see it past her cheek).
     The pawn head is big (r 0.27), so the camera is moved out until the view of the phone clears it; the lens is
@@ -171,6 +176,9 @@ def ots_far(md, u=0.0, lens=30, h=1.0):
     cam = loc - f * (1.55 - 0.35 * u) + r * 1.2 + Vector((0, 0, 1.6 * h))
     tgt = loc.lerp(Vector(md['inside']), 0.5) + Vector((0, 0, 0.95 * h))
     return cam, tgt, lens, 2.8, tgt, 0.5
+def gait(t, t0, t1):
+    """0..1 how much someone moving along eio(rm(t, t0, t1)) is walking: bounce and lean fade in and out with the speed"""
+    u = rm(t, t0, t1); return eio(min(1.0, 4 * u * (1 - u) * 1.6))
 def go_board(t, t0, mode):
     """walk from where you wait to the edge (0.8 s), then the two steps up through the door"""
     md = MODES[mode]
@@ -214,7 +222,7 @@ def desk_cam(t, a, b, hits=(), wide=False, tgt=Vector((0, 0, 0))):
     u = rm(t, a, b)
     if wide: loc = lerp3((0.25, -2.3, 1.9), (0.05, -2.0, 1.6), eio(u)); lens = 34
     else: loc = lerp3((0.15, -1.55, 1.35), (0.0, -1.3, 1.15), eio(u)); lens = 38
-    return tuple(DO + Vector(loc)), tuple(DO + tgt), lens, 2.6, tuple(DO + tgt), 0.4, slam(t, hits)
+    return tuple(DO + Vector(loc)), tuple(DO + tgt), lens, 2.6, tuple(DO + tgt), 0.4, slam(t, hits, 0.03)
 def field_cam(t, a, b, hits=(), push=1.0):
     u = rm(t, a, b)
     loc = lerp3((CO.x + 2.2, CO.y - 12.0, 9.6), (CO.x + 0.6, CO.y - 10.2 + 1.2 * push, 8.2), eio(u))
@@ -305,7 +313,7 @@ def story_case(t, a, b, who, t_run, t_on, t_go, t_ok, scr0, scr1, phone_ear=Fals
             path = [Vector((run_from, -4.45, 0.15)), Vector((2.3, -4.3, 0.15)), KERB]
             plen = sum((path[i + 1] - path[i]).length for i in range(2))
             loc, face, bob, tilt, mv = walk(path, t, t_on - plen / speed - (0.5 / speed), speed=speed)
-            if t_run is not None and mv: bob *= 2.2; tilt = 0.18
+            if t_run is not None: bob *= 2.2; tilt *= 0.18 / 0.035      # running: bigger bounce and lean, both easing in and out with speed
             pose_pawn(P, loc, face, bob, tilt)
         else:
             loc, bob, sq, ub = board(t, t_on, KERB, INBUS, 0.2, 0.32)
@@ -349,13 +357,13 @@ def pose(scene, *args):
             P = S['in_you']; tap = C['tap4a']
             p_in = Vector((-0.45, -1.7, 0.25)); p_door = Vector((-0.4, -0.95, FL)); p_rd = Vector((RA.x + 0.78, RA.y + 0.02, FL))
             t0 = tap - 2.2
-            if t < t0 + 0.7: loc, bob, sq, _ = board(t, t0, p_in, p_door, 0.12, 0.2); face = math.radians(90)
+            if t < t0 + 0.84: loc, bob, sq, _ = board(t, t0, p_in, p_door, 0.12, 0.2); face = math.radians(90)
             else:
-                loc, face, bob, tilt, mv = walk([p_door, p_rd], t, t0 + 0.75, 1.1); sq = 0.0
-                if not mv and t > t0 + 1.2: face = smooth_angle(face, math.pi, eio(rm(t, t0 + 1.1, t0 + 1.4)))
+                loc, face, bob, tilt, mv = walk([p_door, p_rd], t, t0 + 0.84, 1.1, face0=math.radians(90)); sq = 0.0
+                face = smooth_angle(face, math.pi, eio(rm(t, tap - 0.75, tap - 0.4)))
             pose_pawn(P, loc, face, bob, 0.0, 1.0, sq); pose_arm(P, reach=0.0); phone_state(P, 'phone.idleBus', None, t)
             ok = t >= tap; show(I['sA'], 'reader.ok' if ok else 'reader.idle')
-            k = eo(rm(t, tap - 0.32, tap)) * (1 - eio(rm(t, tap + 0.7, tap + 1.05)))
+            k = eio(rm(t, tap - 0.4, tap)) * (1 - eio(rm(t, tap + 0.7, tap + 1.05)))
             hold = Vector((loc.x - 0.42, loc.y + 0.04, 1.42 - 0.45 + FL)); padp = Vector((RA.x + 0.15, RA.y, R_Z - 0.09))
             I['card'].location = hold.lerp(padp, k); I['card'].rotation_euler = (0, 0, 0)
             cam = (tuple(inbus((1.9, -2.7, 2.15)) + Vector((-0.3 * u, 0.25 * u, -0.1 * u))), tuple(inbus((-0.6, -0.7, 1.35))), 30, 2.2, tuple(inbus((-0.5, -0.75, 1.4))), 0.5)
@@ -365,20 +373,20 @@ def pose(scene, *args):
             p0 = MO + Vector((4.0, 2.6, 0)); p1 = MO + Vector((1.25, 1.75, 0))
             if t < tap + 0.9:
                 loc, face, bob, tilt, mv = walk([p0, p1], t, tap - 3.2, 1.2)
-                if not mv: face = smooth_angle(face, math.radians(-90), eio(rm(t, tap - 1.0, tap - 0.6)))
+                face = smooth_angle(face, math.radians(-90), eio(rm(t, tap - 1.0, tap - 0.6)))
                 lean = 0.14 * math.sin(rm(t, tap - 0.25, tap + 0.35) * math.pi)
                 pose_pawn(P, loc, face, bob, lean)
             else:
                 md = dict(MODES['metro']); t1 = tap + 0.9
-                loc, face, bob, tilt, mv = walk([p1, md['edge'] + Vector((0.0, 0.0, 0))], t, t1, 1.25)
-                if t > t1 + 1.0:
-                    loc, bob, sq, ub = board(t, t1 + 1.0, md['edge'], md['inside'], md['step'], md['floor'])
+                loc, face, bob, tilt, mv = walk([p1, md['edge'] + Vector((0.0, 0.0, 0))], t, t1, 1.25, face0=math.radians(-90))
+                if t > t1 + 1.45:      # only once she has reached the edge
+                    loc, bob, sq, ub = board(t, t1 + 1.45, md['edge'], md['inside'], md['step'], md['floor'])
                     pose_pawn(P, loc, md['face'], bob, 0.0, 1.0, sq)
                 else: pose_pawn(P, loc, face, bob, tilt)
             reach = eio(rm(t, tap - 0.45, tap - 0.05)) * (1 - eio(rm(t, tap + 0.45, tap + 0.8)))
             card = t < tap + 0.9
             card_in_hand(P, card)
-            if card: pose_arm(P, reach=reach, lift=0.55 * reach); phone_state(P, 'phone.idleMetro', None, t); P['plight'].data.energy = 0
+            if card: pose_arm(P, reach=reach, lift=max(0.55 * reach, 0.25 * eio(rm(t, tap + 0.5, tap + 0.9)))); phone_state(P, 'phone.idleMetro', None, t); P['plight'].data.energy = 0
             else: pose_arm(P, lift=0.25); phone_state(P, 'phone.idleMetro', None, t)
             show(S['m_rscr'], 'reader.ok' if t >= tap else 'reader.idle')
             lf.pose_train(0.0, 1.0)
@@ -391,7 +399,7 @@ def pose(scene, *args):
         if t < 2.35:
             env('day'); pose_street_bus(t)
             P = S['st_you']
-            if t < on: stand(P, STOP, math.radians(90), t)
+            if t < on - 0.8: stand(P, STOP, math.radians(90), t)
             else:
                 loc, face, bob, tilt, sq, ub = go_board(t, on - 0.8, 'bus')
                 pose_pawn(P, loc, face, bob, tilt, 1.0, sq)
@@ -491,8 +499,8 @@ def pose(scene, *args):
             # the inspector comes down the aisle from the front, stops at him, writes the note
             note = L0('c3_14')
             ip = Vector((3.2, -0.3, FL)).lerp(Vector((-1.45, -0.5, FL)), eio(rm(t, on + 1.2, on + 5.0)))
-            mv = on + 1.2 < t < on + 5.0
-            pose_pawn(Pi, ip, math.pi, 0.04 * abs(math.sin(t * 6)) if mv else 0.0, 0.03 if mv else 0.0, 1.0 if t > on + 1.0 else 0.0)
+            k = gait(t, on + 1.2, on + 5.0)
+            pose_pawn(Pi, ip, math.pi, walk_bob(t) * k, 0.03 * k, 1.0 if t > on + 1.0 else 0.0)
             if t > note - 0.4:
                 S['in_pad'].location = ip + Vector((-0.38, -0.02, 0.95)); S['in_pad'].rotation_euler = (0, math.radians(-35), 0)
             if on + 1.0 <= t < on + 3.6:
@@ -504,8 +512,8 @@ def pose(scene, *args):
         P = S['in_you']; loc = Vector((-1.6, -0.55, FL)); stand(P, loc, math.radians(10), t)
         pose_arm(P, lift=0.3, reach=0.5 * eio(rm(t, L0('c3_17'), L0('c3_17') + 0.5))); phone_state(P, 'phone.done', 'ok', t)
         ip = Vector((3.0, -0.35, FL)).lerp(Vector((-0.9, -0.45, FL)), eio(rm(t, a + 0.3, L0('c3_17'))))
-        mv = a + 0.3 < t < L0('c3_17')
-        pose_pawn(S['in_insp'], ip, math.pi, 0.04 * abs(math.sin(t * 6)) if mv else 0.0, 0.03 if mv else 0.0)
+        k = gait(t, a + 0.3, L0('c3_17'))
+        pose_pawn(S['in_insp'], ip, math.pi, walk_bob(t) * k, 0.03 * k)
         cam = (tuple(inbus(lerp3((0.9, -3.2, 2.2), (0.4, -2.8, 2.05), eio(u)))), tuple(inbus((-1.0, -0.5, 1.3))), 30, 2.2, tuple(inbus((-1.3, -0.5, 1.3))), 0.5)
     elif sid == 'slow3':
         P = S['in_you']; cam = bus_inside_ots(t, P, Vector((0.3, -0.35, FL)), math.radians(170), a, b, 'phone.slow', None, None, True, (t - a) * 7)
@@ -535,32 +543,38 @@ def pose(scene, *args):
         zoom = 0.0; scr = 'reader.idle'; tap = None; phone_up = False
         if sid == 'won4':
             tap = C['err4'] - 0.1; scr = 'reader.fejl' if t >= C['err4'] else 'reader.idle'
-            zoom = eio(rm(t, C['err4'] - 0.25, C['err4'] + 0.45)) - eio(rm(t, C['app4'] - 0.9, C['app4'] - 0.3))
+            zoom = eio5(rm(t, C['err4'] - 0.5, C['err4'] + 0.8)) - eio5(rm(t, C['app4'] - 1.6, C['app4'] - 0.2))
             phone_up = t >= C['app4'] - 0.3
             pose_pawn(P, at, face, idle(t)[0], 0.0)
         elif sid == 'lost4':
             tap = C['start4'] - 0.2; scr = 'reader.starter' if t >= C['start4'] - 0.1 else 'reader.idle'
-            zoom = eio(rm(t, C['start4'] - 0.35, C['start4'] + 0.35)) - eio(rm(t, C['logOk4'] - 0.3, C['logOk4'] + 0.4))
+            zoom = eio5(rm(t, C['start4'] - 0.6, C['start4'] + 0.7)) - eio5(rm(t, C['logOk4'] - 0.6, C['logOk4'] + 0.7))
             pose_pawn(P, at, face, idle(t)[0], 0.0)
         else:
             t1, t2, t3 = C['tip1'], C['tip2'], C['tip3']; scr = 'reader.fejl'
             atB = Vector((RB.x - 0.8, RB.y - 0.02, FL)); front = Vector((2.45, 0.05, FL))
-            if t < t1 - 0.1: loc, f2, bob, tilt = at, math.pi, 0, 0
-            elif t < t2 - 0.15: loc, f2, bob, tilt, mv = walk([at, Vector((0.6, -0.35, FL)), atB], t, t1 - 0.1, 1.6)
-            else: loc, f2, bob, tilt, mv = walk([atB, front], t, t2 - 0.15, 1.2)
-            if t1 + 0.6 < t < t2 - 0.15 and (loc - atB).length < 0.05: f2 = 0.0
-            if t >= t2 + 0.5: f2 = smooth_angle(f2, math.radians(40), eio(rm(t, t2 + 0.3, t2 + 0.7)))
-            nod = 0.06 * math.sin(rm(t, t2 + 0.6, t2 + 1.2) * math.pi * 2)
+            w0 = t1 - 0.95; arr = w0 + 0.9           # 1.44 m at 1.6 m/s: she is at reader B before the tap
+            if t < w0: loc, f2, bob, tilt = at, math.pi, idle(t)[0], 0.0
+            elif t < t2 - 0.15:
+                loc, f2, bob, tilt, mv = walk([at, Vector((0.6, -0.35, FL)), atB], t, w0, 1.6, face0=math.pi, turn=0.9)
+                f2 = smooth_angle(f2, 0.0, eio(rm(t, arr - 0.15, arr + 0.25)))     # turn to face reader B
+            else:
+                loc, f2, bob, tilt, mv = walk([atB, front], t, t2 - 0.15, 1.2, face0=0.0)
+                f2 = smooth_angle(f2, math.radians(40), eio(rm(t, t2 + 0.3, t2 + 0.9)))
+            nod = 0.06 * math.sin(rm(t, t2 + 0.6, t2 + 1.2) * math.pi) ** 2
             pose_pawn(P, loc, f2, bob, tilt + nod)
             okB = t >= t1 + 0.6; show(I['sB'], 'reader.ok' if okB else 'reader.idle')
-            kB = eo(rm(t, t1 + 0.25, t1 + 0.55)) * (1 - eio(rm(t, t1 + 1.1, t1 + 1.4)))
-            if t1 < t < t2: I['card'].location = (loc + Vector((0.42, 0.04, 0.97))).lerp(Vector((RB.x - 0.15, RB.y, R_Z - 0.09)), kB)
+            kB = eio(rm(t, t1 + 0.2, t1 + 0.55)) * (1 - eio(rm(t, t1 + 1.1, t1 + 1.4)))
+            if t1 - 0.05 < t < t1 + 1.45: I['card'].location = (loc + Vector((0.42, 0.04, 0.97))).lerp(Vector((RB.x - 0.15, RB.y, R_Z - 0.09)), kB); I['card'].rotation_euler = (0, 0, 0)
+            else: I['card'].location = (0, 0, -40)
             phone_up = t >= t3 - 0.2
         show(I['sA'], scr)
         if tap is not None:
-            k = eo(rm(t, tap - 0.32, tap)) * (1 - eio(rm(t, tap + 0.7, tap + 1.05)))
+            k = eio(rm(t, tap - 0.4, tap)) * (1 - eio(rm(t, tap + 0.7, tap + 1.05)))
             I['card'].location = Vector((at.x - 0.42, at.y + 0.04, 0.97 + FL)).lerp(Vector((RA.x + 0.15, RA.y, R_Z - 0.09)), k); I['card'].rotation_euler = (0, 0, 0)
-        pose_arm(P, lift=0.3 if phone_up else 0.0, reach=0.0 if phone_up else -0.4)
+        up_t = (C['app4'] - 0.3) if sid == 'won4' else ((C['tip3'] - 0.2) if sid == 'tips4' else None)
+        wu = eio(rm(t, up_t - 0.3, up_t + 0.1)) if up_t is not None else 0.0     # the phone comes up, no snap
+        pose_arm(P, lift=0.3 * wu, reach=-0.4 * (1 - wu))
         if sid == 'won4': phone_state(P, 'phone.done' if t >= C['app4'] else 'phone.idleBus', 'ok' if t >= C['app4'] else None, t)
         elif sid == 'tips4': phone_state(P, 'phone.note', None, t)
         else: phone_state(P, 'phone.idleBus', None, t)
@@ -600,8 +614,8 @@ def pose(scene, *args):
             loc = Vector((0.3, -0.35, FL)); stand(P, loc, math.radians(170), t)
             pose_arm(P, reach=0.6 * eio(rm(t, die + 3.6, die + 4.1)), lift=0.2); phone_state(P, 'phone.dead', None, t); P['plight'].data.energy = 0
             ip = Vector((-3.0, -0.45, FL)).lerp(Vector((-0.55, -0.45, FL)), eio(rm(t, die + 2.6, die + 4.4)))
-            mv = die + 2.6 < t < die + 4.4
-            pose_pawn(S['in_insp'], ip, 0.0, 0.04 * abs(math.sin(t * 6)) if mv else 0.0)
+            k = gait(t, die + 2.6, die + 4.4)
+            pose_pawn(S['in_insp'], ip, 0.0, walk_bob(t) * k, 0.03 * k)
             cam = (tuple(inbus(lerp3((-0.2, -2.9, 2.1), (-0.1, -2.6, 2.0), rm(t, die + 2.6, b)))), tuple(inbus((-0.1, -0.4, 1.35))), 32, 2.2, tuple(inbus((0.0, -0.4, 1.35))), 0.5)
     elif sid in ('after6',):
         env('dark'); o = S['dk_phone']; o.location = DO + Vector((0, 0, 0.012)); o.rotation_euler = (0, 0, 0.18)
@@ -634,7 +648,8 @@ def pose(scene, *args):
         loc, rot, _ = drop(t, tc - 0.32, DO + Vector((-0.2, -0.3, 0.9)), DO + Vector((-0.22, 0, 0.008)), (0.4, -0.3, 0.9), (0, 0, 0.1))
         if t > tc - 0.32: o.location = loc; o.rotation_euler = rot
         if sid == 'exp8':
-            k = eo(rm(t, C['exp8'], C['exp8'] + 0.4)); o.material_slots[0].material.node_tree.nodes.get('Principled BSDF').inputs['Emission Strength'].default_value = 0.6 * (1 - 0.8 * k)
+            if t >= C['exp8'] + 0.15 and t > tc - 0.32:      # the card goes dark: swap to its dim twin (no material edits while rendering)
+                S['card_dim'].location = o.location; S['card_dim'].rotation_euler = o.rotation_euler; o.location = (0, 0, -100)
         if sid in ('pend8', 'cal8'):
             ts = C['tag8'] if sid == 'pend8' else a - 1.0
             slip_on_desk(S['slips'][0], t, ts, Vector((0.36, 0.02, 0.006)), -0.06, 0.5)

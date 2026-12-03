@@ -117,6 +117,6 @@ def build_rail_carriage(IO):
     return C
 
 def pose_rail_carriage(C, t, speed=14.0):
-    C['shake'].location = (0, 0, 0.008 * math.sin(t * 23) + 0.005 * math.sin(t * 37 + 1)); C['shake'].rotation_euler = (0.003 * math.sin(t * 6), 0, 0)
+    C['shake'].location = (0, 0, 0.004 * math.sin(t * 7.0) + 0.002 * math.sin(t * 11.3 + 1)); C['shake'].rotation_euler = (0.003 * math.sin(t * 2.2), 0, 0)   # soft sway, no 4-7 Hz buzz
     for i, p in enumerate(C['poles']): p.location.x = 30 - ((t * speed + i * 10) % 60)
     for i, tr in enumerate(C['trees']): tr.location.x = 40 - ((t * speed * 0.7 + C['tree_off'][i] * 80) % 80)
