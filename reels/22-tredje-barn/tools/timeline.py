@@ -59,10 +59,13 @@ cues = {
     'stamp': w('lose1', 'taber') - 0.02,       # FASTHOLDT
     'ask': w('tip2', 'chaufføren') - 0.05,     # you lean in at the front door
     'okScreen': w('tip2', 'ekstra') - 0.05,    # the reader: 1 voksen + 1 barn, green
-    'hopOn2': we('tip2', 'ind') + 0.05,
-    'doors3': S['send'] + 0.30, 'go': S['send'] + 0.55,
-    'endCard': S['send'] + 0.70,
+    'hopOn2': w('tip2', 'ekstra') + 0.30,      # all four step on right after the green screen (in the fix shot)
 }
+# the doors may only close once the last of the four is inside (story.tsx: child i goes at hopOn2 + 0.2 i, is in after 0.45 of 0.8 s)
+cues.update({
+    'doors3': max(S['send'] + 0.30, cues['hopOn2'] + 0.6 + 0.85), 'go': max(S['send'] + 0.55, cues['hopOn2'] + 0.6 + 1.1),
+    'endCard': S['send'] + 0.70,
+})
 cues = {k: round(v, 3) for k, v in cues.items()}
 json.dump({'fps': FPS, 'duration': DUR, 'lines': vo['lines'], 'words': vo['words'], 'shots': shots, 'cues': cues},
           open('remotion/src/timeline.json', 'w'), ensure_ascii=False, indent=1)

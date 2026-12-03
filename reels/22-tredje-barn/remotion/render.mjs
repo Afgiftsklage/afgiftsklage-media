@@ -18,6 +18,7 @@ await renderMedia({
   composition, serveUrl, codec: 'h264', outputLocation: out, inputProps: {}, puppeteerInstance: browser,
   crf: 17, pixelFormat: 'yuv420p', imageFormat: 'jpeg', jpegQuality: 95, muted: true,
   concurrency: Number(process.env.CONC || 3), frameRange: range, chromiumOptions: { gl: process.env.GL || 'swangle' },
+  timeoutInMilliseconds: 180000,   // software GL + GLB loading can pass the 30 s default on the first frames
   onProgress: ({ renderedFrames, encodedFrames }) => {
     if (renderedFrames - last >= 60) { last = renderedFrames; console.log(`${renderedFrames} rendered, ${encodedFrames} encoded, ${((Date.now() - t0) / 1000).toFixed(0)} s`); }
   },

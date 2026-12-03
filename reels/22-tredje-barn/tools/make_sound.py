@@ -168,7 +168,7 @@ put(hits, swish(0.22, 1200, 3600), CUE['cardUp'], 0.3); put(hits, buzz(0.22), CU
 # the desk: your complaint, then the stamp
 bedput(drone(E('lose') - S('klage') + 0.2, (49.0, 73.42)), S('klage'), E('lose'), 0.7, 0.2, 0.3)
 put(hits, swish(0.35, 700, 2600), CUE['letter'], 0.45); put(hits, slap(1.0, 0.7), CUE['letter'] + 0.42, 0.55)
-stamp(CUE['stamp'], 1.1, 42)
+stamp(CUE['stamp'], 0.55, 42)   # lands on "taber", under the voice: at 1.1 it came within 9 dB of her (check-mix)
 # the fix: the same stop. You ask at the front door, one beep, all four on board, the bus leaves
 street(S('fix'), DUR, 0.9); bedput(pad(DUR - S('fix') + 0.1), S('fix'), DUR, 0.9, 0.5, 0.5)
 put(hits, CHIME, CUE['okScreen'], 0.6); put(hits, bell(((698.5, 0.5), (1046.5, 0.35), (1396.9, 0.2)), 1.0, 0.35), CUE['okScreen'] + 0.05, 0.3)

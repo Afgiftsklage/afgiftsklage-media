@@ -1,82 +1,106 @@
-# edit_vo.py : cut the one raw voice take into chunks, put them in film order, set every pause by design, speed each
+# edit_vo.py : cut the one raw voice take into the chunks of tools/chunks.py, set every pause by design, speed each
 # chunk up a touch, and write vo/vo.mp3 + vo/vo.wav + vo/vo.json (line and word times in the EDITED audio).
 # The picture and the sound are then built on these times (tools/timeline.py).
-# New against Reel 16: chunks can be re-ordered and dropped, each chunk has its own tempo, and one pause is computed
-# so that the word "fire" lands exactly 4.0 s after the bus leaves (the 4-second case plays in real time).
-# Usage: python3 tools/edit_vo.py      (reads vo/vo_raw.mp3 + vo/heard_raw.json from tools/words.py)
-import json, subprocess
+# Chunk edges come from faster-whisper's words (tools/words.py), aligned to the script word by word, then
+# snapped to the quietest point near each edge so no consonant is clipped.
+# Usage: python3 tools/edit_vo.py      (reads vo/vo_raw.mp3 + vo/heard_raw.json)
+import json, subprocess, difflib, re, sys
 import numpy as np
+sys.path.insert(0, 'tools')
+from chunks import CHUNKS
 SR = 44100
-TEMPO = 1.05              # Mads on the pace: 1.12 with short pauses (33 s) was too fast to take in, 1.0 with long pauses (45 s) dragged. This is the cut between them: about 40 s.
-PRE, POST = 0.025, 0.05   # a little air around each chunk so no consonant is clipped
-TAIL = 0.75               # picture holds this long after the last word
-RUN_LEAD = 1.1            # "Han løb ..." starts this long BEFORE the bus leaves (T0): he runs while she says it
-FIRE_AT = 3.87            # the chunk "4." starts this long after T0, so the word sits on the fourth tick (T0 + 4.0)
-# key, raw start, raw end (ffmpeg silencedetect -38 dB), pause AFTER the chunk in the edit (s), shown text, spoken text, word groups (heard -> shown)
-RAW = {
-    'hook1': (0.000,  1.700, 0.15, '41 sekunder for sent.',            'Enogfyrre sekunder for sent.', None),
-    'hook2': (2.193,  4.114, 0.28, '1.000 kr. i kontrolafgift.',       'Tusind kroner i kontrolafgift.', None),
-    'ask':   (4.668,  6.062, 0.38, 'Hvor få sekunder skal der til?',   'Hvor få sekunder skal der til?', None),
-    'board': (6.754,  7.665, 0.35, 'Du stiger på bussen.',             'Du stiger på bussen.', None),
-    'leave': (8.293,  8.980, 0.35, 'Bussen kører.',                    'Bussen kører.', None),
-    'swipe': (9.488, 11.247, 0.45, 'Først nu checker du ind i appen.', 'Først nu checker du ind i appen.', None),
-    'n41':   (11.751, 12.395, 0.15, '41:',                             'Enogfyrre.', None),
-    'r41':   (12.832, 14.444, 0.50, 'Han talte i telefon med sin mor.', 'Han talte i telefon med sin mor.', None),
-    'n13':   (14.933, 15.326, 0.22, '13:',                             'Tretten.', None),
-    'r13':   (15.706, 16.996, 0.50, 'Hun mente, hun havde nået det.',  'Hun mente, hun havde nået det.', None),
-    'n8':    (17.424, 17.760, 0.22, '8:',                              'Otte.', None),
-    'r8':    (18.148, 19.046, 0.50, 'En 16-årig.',                     'En sekstenårig.', [[0], [1, 2]]),
-    'n6':    (19.481, 20.066, 0.22, '6:',                              'Seks.', None),
-    'r6':    (20.399, 21.303, 0.50, 'Appen var langsom.',              'Appen var langsom.', None),
-    'n4':    (21.805, 22.188, 0.50, '4.',                              'Fire.', None),
-    'r4':    (22.477, 23.767, None, 'Han løb for at nå bussen.',       'Han løb for at nå bussen.', None),
-    'five':  (24.217, 25.213, 0.20, '5 forklaringer.',                 'Fem forklaringer.', None),
-    'stand': (25.607, 27.940, 0.45, 'Ankenævnet lod alle 5 afgifter stå.', 'Ankenævnet lod alle fem afgifter stå.', [[0, 1], [2], [3], [4], [5], [6]]),
-    'field': (28.439, 32.613, 0.45, '63 af 216 sager i Ankenævnet handler om det samme.', 'Treogtres af to hundrede og seksten sager i Ankenævnet handler om det samme.', [[0], [1], [2], [3], [4], [5, 6], [7], [8], [9], [10]]),
-    'tip':   (33.009, 34.974, 0.35, 'Check ind i appen, før du stiger på.', 'Check ind i appen, før du stiger på.', None),
-    'send':  (35.450, 38.194, TAIL, 'Send den til en, der først checker ind, når bussen kører.', 'Send den til en, der først checker ind, når bussen kører.', None),
-}
-# film order. Every chunk of the take is used.
-# 'r4' comes BEFORE 'n4': she says why he was late while he runs, then the dial counts 1, 2, 3 in silence and she says "fire" on the fourth tick.
-ORDER = ['hook1', 'hook2', 'ask', 'board', 'leave', 'swipe', 'n41', 'r41', 'n13', 'r13', 'n8', 'r8', 'n6', 'r6', 'r4', 'n4', 'five', 'stand', 'field', 'tip', 'send']
-TEMPI = {'field': 1.08}   # the longest line was read slowest
+TEMPO = 1.0               # Isabella read this take briskly (38 s raw); at 1.05 the cut was 34 s, which Mads called too fast on Reel 17. Pace comes from the pauses in chunks.py instead
+PRE, POST = 0.03, 0.06    # a little air around each chunk
+TEMPI = {}                # per-chunk tempo, if one line was read slow
+# shown token -> spoken token groups where the caption writes digits ("500 kr." = "Fem hundrede kroner")
+GROUPS = {'hook1': [[0, 1], [2], [3], [4]]}
 
+norm = lambda w: re.sub(r'[^a-zæøå0-9]', '', w.lower())
 raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', 'vo/vo_raw.mp3', '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
 a = np.frombuffer(raw, np.float32)
 heard = json.load(open('vo/heard_raw.json'))
+# script tokens with their chunk index
+script = [(ci, norm(w)) for ci, c in enumerate(CHUNKS) for w in c[2].split()]
+hw = [norm(w['w']) for w in heard]
+sm = difflib.SequenceMatcher(a=[t for _, t in script], b=hw, autojunk=False)
+tok_time = [None] * len(script)            # (s, e) in raw for each script token
+for tag, i1, i2, j1, j2 in sm.get_opcodes():
+    if tag == 'equal' or (tag == 'replace' and i2 - i1 == j2 - j1):
+        for k in range(i2 - i1): tok_time[i1 + k] = (heard[j1 + k]['s'], heard[j1 + k]['e'])
+    elif tag == 'replace':                 # uneven: spread the heard span over the script tokens
+        s, e = heard[j1]['s'], heard[j2 - 1]['e']
+        for k in range(i2 - i1): tok_time[i1 + k] = (s + (e - s) * k / (i2 - i1), s + (e - s) * (k + 1) / (i2 - i1))
+missing = [script[i] for i, t in enumerate(tok_time) if t is None]
+for i, t in enumerate(tok_time):           # tokens Whisper missed: borrow the neighbours' edges
+    if t is None:
+        prev = next((tok_time[j] for j in range(i - 1, -1, -1) if tok_time[j]), (0, 0))
+        nxt = next((tok_time[j] for j in range(i + 1, len(tok_time)) if tok_time[j]), (prev[1], prev[1]))
+        tok_time[i] = (prev[1], nxt[0])
+if missing: print('Whisper missed, interpolated:', missing)
+
+env = np.convolve(np.abs(a), np.ones(int(0.01 * SR)) / int(0.01 * SR), 'same')
+QTHR = 10 ** (-50 / 20)
+def quiet(t0, t1):                         # middle of the longest silent run between t0 and t1 (raw seconds), so a cut never sits on a word's attack
+    i0, i1 = int(max(0, t0) * SR), int(min(len(a) / SR, t1) * SR)
+    if i1 <= i0: return t0
+    q = env[i0:i1] < QTHR
+    best, run, start = (0, 0), 0, 0
+    for k, v in enumerate(q):
+        if v:
+            if run == 0: start = k
+            run += 1
+            if run > best[1]: best = (start, run)
+        else: run = 0
+    if best[1] == 0: return (i0 + int(np.argmin(env[i0:i1]))) / SR
+    return (i0 + best[0] + best[1] // 2) / SR
+spans = []
+for ci in range(len(CHUNKS)):
+    ts = [tok_time[i] for i, (c, _) in enumerate(script) if c == ci]
+    spans.append([ts[0][0], ts[-1][1], ts])
+for ci in range(len(spans) - 1):           # snap each boundary to the silence between the chunks
+    e, s_next = spans[ci][1], spans[ci + 1][0]
+    cut = quiet(e - 0.05, s_next + 0.05)
+    spans[ci][1] = min(max(e, cut - 0.02), cut)  # end no later than the quiet point
+    spans[ci + 1][0] = max(cut, min(s_next, cut + 0.02))
+    spans[ci][3:] = [cut]
+THR = 10 ** (-50 / 20)                     # -50 dB: the room floor of this take is about -57 dB; final t/s bursts sit near -47
+for ci in range(len(spans)):               # tighten each chunk to where the voice really is (Whisper's edges carry silence)
+    lo = spans[ci - 1][3] if ci > 0 else 0.0
+    hi = spans[ci][3] if ci < len(spans) - 1 else len(a) / SR
+    i0, i1 = int(lo * SR), int(hi * SR)
+    loud = np.nonzero(env[i0:i1] > THR)[0]
+    if len(loud):
+        spans[ci][0] = (i0 + loud[0]) / SR
+        spans[ci][1] = (i0 + loud[-1]) / SR
 fade = int(0.008 * SR)
 def stretch(x, tempo):
     p = subprocess.run(['ffmpeg', '-v', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-af', f'atempo={tempo}', '-f', 'f32le', '-'], input=x.tobytes(), capture_output=True, check=True)
     return np.frombuffer(p.stdout, np.float32)
 
-out = []; lines = []; words = []; t = 0.0; marks = {}
-for n, key in enumerate(ORDER):
-    s, e, gap, shown, spoken, groups = RAW[key]
+out = []; lines = []; words = []; t = 0.0
+for n, (key, shown, spoken, gap) in enumerate(CHUNKS):
+    s, e, ts = spans[n][:3]
     tempo = TEMPI.get(key, TEMPO)
-    s0, e0 = max(0.0, s - PRE), min(len(a) / SR, e + POST)
+    lo = spans[n - 1][3] if n > 0 else 0.0
+    hi = spans[n][3] if n < len(spans) - 1 else len(a) / SR
+    s0, e0 = max(lo, s - PRE), min(hi, e + POST)
     seg = a[int(s0 * SR):int(e0 * SR)].copy()
     seg[:fade] *= np.linspace(0, 1, fade); seg[-fade:] *= np.linspace(1, 0, fade)
     seg = stretch(seg, tempo); dur = len(seg) / SR
-    if key == 'n4':                                   # place "fire" on the fourth tick
-        want = marks['T0'] + FIRE_AT
-        assert want >= t, ('the run line is too long for the count', want, t)
-        out.append(np.zeros(int((want - t) * SR), np.float32)); t = want
-    hw = [w for w in heard if s - 0.2 <= (w['s'] + w['e']) / 2 < e + 0.2]   # Whisper's word edges are loose: go by the middle of the word
     toks = shown.split()
-    groups = groups or [[i] for i in range(len(hw))]
-    assert len(groups) == len(toks), (key, shown, [w['w'] for w in hw])
+    groups = GROUPS.get(key) or [[i] for i in range(len(ts))]
+    assert len(groups) == len(toks) and groups[-1][-1] == len(ts) - 1, (key, shown, len(ts))
     for tok, g in zip(toks, groups):
-        ws = max(0.0, (hw[g[0]]['s'] - s0) / tempo); we = min(dur, (hw[g[-1]]['e'] - s0) / tempo)
+        ws = min(dur, max(0.0, (ts[g[0]][0] - s0) / tempo)); we = max(ws, min(dur, (ts[g[-1]][1] - s0) / tempo))
         words.append({'line': n + 1, 'key': key, 'w': tok, 's': round(t + ws, 3), 'e': round(t + we, 3)})
-    lines.append({'n': n + 1, 'key': key, 'start': round(t + PRE / tempo, 3), 'end': round(t + dur - POST / tempo, 3), 'shown': shown, 'spoken': spoken})
-    if key == 'r4': marks['T0'] = round(t + RUN_LEAD, 3)
+    lines.append({'n': n + 1, 'key': key, 'start': round(t + max(0, s - s0) / tempo, 3), 'end': round(t + (e - s0) / tempo, 3), 'shown': shown, 'spoken': spoken})
     out.append(seg); t += dur
-    if gap is not None: out.append(np.zeros(int(gap * SR), np.float32)); t += gap
+    out.append(np.zeros(int(gap * SR), np.float32)); t += gap
 x = np.concatenate(out)
 for name, extra in (('vo/vo.mp3', ['-c:a', 'libmp3lame', '-b:a', '192k']), ('vo/vo.wav', [])):
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-ar', '48000', *extra, name], input=x.tobytes(), check=True)
-json.dump({'file': 'vo.mp3', 'voice': 'ElevenLabs Isabella gIfqD5jrnhkFu8ENVbXC, eleven_v4, one take, 1 Dec 2026', 'tempo': TEMPO, 'duration': round(t, 3), 'marks': marks,
-           'note': 'Times are in the edited audio (order, pauses and tempo set by tools/edit_vo.py). Word times come from faster-whisper on the raw take, mapped through the edit.',
+json.dump({'file': 'vo.mp3', 'voice': 'ElevenLabs Isabella gIfqD5jrnhkFu8ENVbXC, eleven_v4, one take, 3 Dec 2026', 'tempo': TEMPO, 'duration': round(t, 3),
+           'note': 'Times are in the edited audio (pauses and tempo set by tools/edit_vo.py from tools/chunks.py). Word times come from faster-whisper on the raw take, mapped through the edit.',
            'lines': lines, 'words': words}, open('vo/vo.json', 'w'), ensure_ascii=False, indent=1)
 for l in lines: print(f"{l['n']:2d} {l['key']:6s} {l['start']:6.2f}-{l['end']:6.2f}  {l['shown']}")
-print('T0', marks['T0'], 'duration', round(t, 2), 's')
+print('duration', round(t, 2), 's')
