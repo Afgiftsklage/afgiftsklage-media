@@ -12,6 +12,6 @@ __pycache__/
 **/remotion/public/sfx/
 **/remotion/public/vo/
 **/sfx/
-# the asset kit has one home (pipeline3d/assets); each Reel gets a copy from install.sh
-**/remotion/public/kit/
-**/remotion/src/kit.tsx
+# the asset kit is copied into a Reel by pipeline3d/assets/install.sh; its home is pipeline3d/assets/
+reels/**/remotion/public/kit/
+reels/**/remotion/src/kit.tsx
