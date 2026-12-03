@@ -1,0 +1,883 @@
+{
+ "fps": 30,
+ "duration": 42.06666666666667,
+ "lines": [
+  {
+   "n": 1,
+   "key": "hook1",
+   "start": 0.05,
+   "end": 2.05,
+   "shown": "1.000 kr. i kontrolafgift.",
+   "spoken": "Tusind kroner i kontrolafgift."
+  },
+  {
+   "n": 2,
+   "key": "hook2",
+   "start": 2.2,
+   "end": 4.533,
+   "shown": "Og det nye ungdomskort var bestilt.",
+   "spoken": "Og det nye ungdomskort var bestilt."
+  },
+  {
+   "n": 3,
+   "key": "board",
+   "start": 4.933,
+   "end": 6.8,
+   "shown": "Du stiger på toget i Maribo.",
+   "spoken": "Du stiger på toget i Maribo."
+  },
+  {
+   "n": 4,
+   "key": "expired",
+   "start": 7.1,
+   "end": 10.7,
+   "shown": "Dit ungdomskort er udløbet. Men du har bestilt et nyt.",
+   "spoken": "Dit ungdomskort er udløbet. Men du har bestilt et nyt."
+  },
+  {
+   "n": 5,
+   "key": "control",
+   "start": 11.05,
+   "end": 13.45,
+   "shown": "Klokken 7.40 kommer kontrollen.",
+   "spoken": "Klokken syv fyrre kommer kontrollen."
+  },
+  {
+   "n": 6,
+   "key": "plastic",
+   "start": 14.0,
+   "end": 17.067,
+   "shown": "Men det nye kort blev bestilt som plastikkort.",
+   "spoken": "Men det nye kort blev bestilt som plastikkort."
+  },
+  {
+   "n": 7,
+   "key": "days",
+   "start": 17.367,
+   "end": 21.5,
+   "shown": "Det tager 14 dage. Det gælder først fra 20. december.",
+   "spoken": "Det tager fjorten dage. Det gælder først fra tyvende december."
+  },
+  {
+   "n": 8,
+   "key": "complain",
+   "start": 22.0,
+   "end": 25.2,
+   "shown": "Du klager til klagenævnet for bus, tog og metro.",
+   "spoken": "Du klager til klagenævnet for bus, tog og metro."
+  },
+  {
+   "n": 9,
+   "key": "fixed",
+   "start": 25.5,
+   "end": 29.233,
+   "shown": "Bestillingen blev rettet dagen efter. Men afgiften står.",
+   "spoken": "Bestillingen blev rettet dagen efter. Men afgiften står."
+  },
+  {
+   "n": 10,
+   "key": "rule",
+   "start": 29.633,
+   "end": 34.433,
+   "shown": "Du skal selv sikre dig, at kortet er kommet og gælder, før du stiger på.",
+   "spoken": "Du skal selv sikre dig, at kortet er kommet og gælder, før du stiger på."
+  },
+  {
+   "n": 11,
+   "key": "tip",
+   "start": 34.783,
+   "end": 37.317,
+   "shown": "Bestilt er ikke det samme som gyldigt.",
+   "spoken": "Bestilt er ikke det samme som gyldigt."
+  },
+  {
+   "n": 12,
+   "key": "send",
+   "start": 37.717,
+   "end": 41.25,
+   "shown": "Send den til den, der altid tager toget hjem til jul.",
+   "spoken": "Send den til den, der altid tager toget hjem til jul."
+  }
+ ],
+ "words": [
+  {
+   "line": 1,
+   "key": "hook1",
+   "w": "1.000",
+   "s": 0.05,
+   "e": 0.456
+  },
+  {
+   "line": 1,
+   "key": "hook1",
+   "w": "kr.",
+   "s": 0.502,
+   "e": 0.792
+  },
+  {
+   "line": 1,
+   "key": "hook1",
+   "w": "i",
+   "s": 0.824,
+   "e": 0.998
+  },
+  {
+   "line": 1,
+   "key": "hook1",
+   "w": "kontrolafgift.",
+   "s": 1.018,
+   "e": 1.947
+  },
+  {
+   "line": 2,
+   "key": "hook2",
+   "w": "Og",
+   "s": 2.2,
+   "e": 2.4
+  },
+  {
+   "line": 2,
+   "key": "hook2",
+   "w": "det",
+   "s": 2.422,
+   "e": 2.672
+  },
+  {
+   "line": 2,
+   "key": "hook2",
+   "w": "nye",
+   "s": 2.7,
+   "e": 2.95
+  },
+  {
+   "line": 2,
+   "key": "hook2",
+   "w": "ungdomskort",
+   "s": 2.978,
+   "e": 3.628
+  },
+  {
+   "line": 2,
+   "key": "hook2",
+   "w": "var",
+   "s": 3.7,
+   "e": 3.95
+  },
+  {
+   "line": 2,
+   "key": "hook2",
+   "w": "bestilt.",
+   "s": 3.978,
+   "e": 4.478
+  },
+  {
+   "line": 3,
+   "key": "board",
+   "w": "Du",
+   "s": 4.933,
+   "e": 5.125
+  },
+  {
+   "line": 3,
+   "key": "board",
+   "w": "stiger",
+   "s": 5.147,
+   "e": 5.531
+  },
+  {
+   "line": 3,
+   "key": "board",
+   "w": "på",
+   "s": 5.573,
+   "e": 5.765
+  },
+  {
+   "line": 3,
+   "key": "board",
+   "w": "toget",
+   "s": 5.787,
+   "e": 6.123
+  },
+  {
+   "line": 3,
+   "key": "board",
+   "w": "i",
+   "s": 6.16,
+   "e": 6.304
+  },
+  {
+   "line": 3,
+   "key": "board",
+   "w": "Maribo.",
+   "s": 6.32,
+   "e": 6.752
+  },
+  {
+   "line": 4,
+   "key": "expired",
+   "w": "Dit",
+   "s": 7.1,
+   "e": 7.349
+  },
+  {
+   "line": 4,
+   "key": "expired",
+   "w": "ungdomskort",
+   "s": 7.377,
+   "e": 8.025
+  },
+  {
+   "line": 4,
+   "key": "expired",
+   "w": "er",
+   "s": 8.097,
+   "e": 8.296
+  },
+  {
+   "line": 4,
+   "key": "expired",
+   "w": "udløbet.",
+   "s": 8.318,
+   "e": 8.817
+  },
+  {
+   "line": 4,
+   "key": "expired",
+   "w": "Men",
+   "s": 8.872,
+   "e": 9.122
+  },
+  {
+   "line": 4,
+   "key": "expired",
+   "w": "du",
+   "s": 9.149,
+   "e": 9.349
+  },
+  {
+   "line": 4,
+   "key": "expired",
+   "w": "har",
+   "s": 9.371,
+   "e": 9.62
+  },
+  {
+   "line": 4,
+   "key": "expired",
+   "w": "bestilt",
+   "s": 9.648,
+   "e": 10.096
+  },
+  {
+   "line": 4,
+   "key": "expired",
+   "w": "et",
+   "s": 10.146,
+   "e": 10.346
+  },
+  {
+   "line": 4,
+   "key": "expired",
+   "w": "nyt.",
+   "s": 10.368,
+   "e": 10.667
+  },
+  {
+   "line": 5,
+   "key": "control",
+   "w": "Klokken",
+   "s": 11.05,
+   "e": 11.59
+  },
+  {
+   "line": 5,
+   "key": "control",
+   "w": "7.40",
+   "s": 11.65,
+   "e": 12.01
+  },
+  {
+   "line": 5,
+   "key": "control",
+   "w": "kommer",
+   "s": 12.05,
+   "e": 12.53
+  },
+  {
+   "line": 5,
+   "key": "control",
+   "w": "kontrollen.",
+   "s": 12.583,
+   "e": 13.363
+  },
+  {
+   "line": 6,
+   "key": "plastic",
+   "w": "Men",
+   "s": 14.0,
+   "e": 14.251
+  },
+  {
+   "line": 6,
+   "key": "plastic",
+   "w": "det",
+   "s": 14.279,
+   "e": 14.53
+  },
+  {
+   "line": 6,
+   "key": "plastic",
+   "w": "nye",
+   "s": 14.558,
+   "e": 14.808
+  },
+  {
+   "line": 6,
+   "key": "plastic",
+   "w": "kort",
+   "s": 14.836,
+   "e": 15.137
+  },
+  {
+   "line": 6,
+   "key": "plastic",
+   "w": "blev",
+   "s": 15.171,
+   "e": 15.472
+  },
+  {
+   "line": 6,
+   "key": "plastic",
+   "w": "bestilt",
+   "s": 15.505,
+   "e": 15.957
+  },
+  {
+   "line": 6,
+   "key": "plastic",
+   "w": "som",
+   "s": 16.007,
+   "e": 16.258
+  },
+  {
+   "line": 6,
+   "key": "plastic",
+   "w": "plastikkort.",
+   "s": 16.286,
+   "e": 16.989
+  },
+  {
+   "line": 7,
+   "key": "days",
+   "w": "Det",
+   "s": 17.367,
+   "e": 17.657
+  },
+  {
+   "line": 7,
+   "key": "days",
+   "w": "tager",
+   "s": 17.69,
+   "e": 18.096
+  },
+  {
+   "line": 7,
+   "key": "days",
+   "w": "14",
+   "s": 18.142,
+   "e": 18.374
+  },
+  {
+   "line": 7,
+   "key": "days",
+   "w": "dage.",
+   "s": 18.4,
+   "e": 18.807
+  },
+  {
+   "line": 7,
+   "key": "days",
+   "w": "Det",
+   "s": 18.852,
+   "e": 19.143
+  },
+  {
+   "line": 7,
+   "key": "days",
+   "w": "gælder",
+   "s": 19.175,
+   "e": 19.64
+  },
+  {
+   "line": 7,
+   "key": "days",
+   "w": "først",
+   "s": 19.692,
+   "e": 20.099
+  },
+  {
+   "line": 7,
+   "key": "days",
+   "w": "fra",
+   "s": 20.144,
+   "e": 20.434
+  },
+  {
+   "line": 7,
+   "key": "days",
+   "w": "20.",
+   "s": 20.467,
+   "e": 20.757
+  },
+  {
+   "line": 7,
+   "key": "days",
+   "w": "december.",
+   "s": 20.79,
+   "e": 21.429
+  },
+  {
+   "line": 8,
+   "key": "complain",
+   "w": "Du",
+   "s": 22.0,
+   "e": 22.199
+  },
+  {
+   "line": 8,
+   "key": "complain",
+   "w": "klager",
+   "s": 22.221,
+   "e": 22.618
+  },
+  {
+   "line": 8,
+   "key": "complain",
+   "w": "til",
+   "s": 22.662,
+   "e": 22.91
+  },
+  {
+   "line": 8,
+   "key": "complain",
+   "w": "klagenævnet",
+   "s": 22.938,
+   "e": 23.583
+  },
+  {
+   "line": 8,
+   "key": "complain",
+   "w": "for",
+   "s": 23.655,
+   "e": 23.903
+  },
+  {
+   "line": 8,
+   "key": "complain",
+   "w": "bus,",
+   "s": 23.931,
+   "e": 24.229
+  },
+  {
+   "line": 8,
+   "key": "complain",
+   "w": "tog",
+   "s": 24.262,
+   "e": 24.51
+  },
+  {
+   "line": 8,
+   "key": "complain",
+   "w": "og",
+   "s": 24.538,
+   "e": 24.737
+  },
+  {
+   "line": 8,
+   "key": "complain",
+   "w": "metro.",
+   "s": 24.759,
+   "e": 25.156
+  },
+  {
+   "line": 9,
+   "key": "fixed",
+   "w": "Bestillingen",
+   "s": 25.5,
+   "e": 26.224
+  },
+  {
+   "line": 9,
+   "key": "fixed",
+   "w": "blev",
+   "s": 26.304,
+   "e": 26.614
+  },
+  {
+   "line": 9,
+   "key": "fixed",
+   "w": "rettet",
+   "s": 26.649,
+   "e": 27.062
+  },
+  {
+   "line": 9,
+   "key": "fixed",
+   "w": "dagen",
+   "s": 27.108,
+   "e": 27.47
+  },
+  {
+   "line": 9,
+   "key": "fixed",
+   "w": "efter.",
+   "s": 27.51,
+   "e": 27.924
+  },
+  {
+   "line": 9,
+   "key": "fixed",
+   "w": "Men",
+   "s": 27.97,
+   "e": 28.228
+  },
+  {
+   "line": 9,
+   "key": "fixed",
+   "w": "afgiften",
+   "s": 28.257,
+   "e": 28.774
+  },
+  {
+   "line": 9,
+   "key": "fixed",
+   "w": "står.",
+   "s": 28.831,
+   "e": 29.193
+  },
+  {
+   "line": 10,
+   "key": "rule",
+   "w": "Du",
+   "s": 29.633,
+   "e": 29.83
+  },
+  {
+   "line": 10,
+   "key": "rule",
+   "w": "skal",
+   "s": 29.852,
+   "e": 30.146
+  },
+  {
+   "line": 10,
+   "key": "rule",
+   "w": "selv",
+   "s": 30.179,
+   "e": 30.473
+  },
+  {
+   "line": 10,
+   "key": "rule",
+   "w": "sikre",
+   "s": 30.506,
+   "e": 30.85
+  },
+  {
+   "line": 10,
+   "key": "rule",
+   "w": "dig,",
+   "s": 30.888,
+   "e": 31.182
+  },
+  {
+   "line": 10,
+   "key": "rule",
+   "w": "at",
+   "s": 31.215,
+   "e": 31.412
+  },
+  {
+   "line": 10,
+   "key": "rule",
+   "w": "kortet",
+   "s": 31.433,
+   "e": 31.826
+  },
+  {
+   "line": 10,
+   "key": "rule",
+   "w": "er",
+   "s": 31.87,
+   "e": 32.066
+  },
+  {
+   "line": 10,
+   "key": "rule",
+   "w": "kommet",
+   "s": 32.088,
+   "e": 32.481
+  },
+  {
+   "line": 10,
+   "key": "rule",
+   "w": "og",
+   "s": 32.524,
+   "e": 32.721
+  },
+  {
+   "line": 10,
+   "key": "rule",
+   "w": "gælder,",
+   "s": 32.742,
+   "e": 33.184
+  },
+  {
+   "line": 10,
+   "key": "rule",
+   "w": "før",
+   "s": 33.233,
+   "e": 33.479
+  },
+  {
+   "line": 10,
+   "key": "rule",
+   "w": "du",
+   "s": 33.506,
+   "e": 33.702
+  },
+  {
+   "line": 10,
+   "key": "rule",
+   "w": "stiger",
+   "s": 33.724,
+   "e": 34.117
+  },
+  {
+   "line": 10,
+   "key": "rule",
+   "w": "på.",
+   "s": 34.161,
+   "e": 34.406
+  },
+  {
+   "line": 11,
+   "key": "tip",
+   "w": "Bestilt",
+   "s": 34.783,
+   "e": 35.229
+  },
+  {
+   "line": 11,
+   "key": "tip",
+   "w": "er",
+   "s": 35.279,
+   "e": 35.477
+  },
+  {
+   "line": 11,
+   "key": "tip",
+   "w": "ikke",
+   "s": 35.499,
+   "e": 35.797
+  },
+  {
+   "line": 11,
+   "key": "tip",
+   "w": "det",
+   "s": 35.83,
+   "e": 36.078
+  },
+  {
+   "line": 11,
+   "key": "tip",
+   "w": "samme",
+   "s": 36.105,
+   "e": 36.452
+  },
+  {
+   "line": 11,
+   "key": "tip",
+   "w": "som",
+   "s": 36.491,
+   "e": 36.738
+  },
+  {
+   "line": 11,
+   "key": "tip",
+   "w": "gyldigt.",
+   "s": 36.766,
+   "e": 37.262
+  },
+  {
+   "line": 12,
+   "key": "send",
+   "w": "Send",
+   "s": 37.717,
+   "e": 38.01
+  },
+  {
+   "line": 12,
+   "key": "send",
+   "w": "den",
+   "s": 38.043,
+   "e": 38.287
+  },
+  {
+   "line": 12,
+   "key": "send",
+   "w": "til",
+   "s": 38.315,
+   "e": 38.559
+  },
+  {
+   "line": 12,
+   "key": "send",
+   "w": "den,",
+   "s": 38.586,
+   "e": 38.88
+  },
+  {
+   "line": 12,
+   "key": "send",
+   "w": "der",
+   "s": 38.913,
+   "e": 39.157
+  },
+  {
+   "line": 12,
+   "key": "send",
+   "w": "altid",
+   "s": 39.184,
+   "e": 39.527
+  },
+  {
+   "line": 12,
+   "key": "send",
+   "w": "tager",
+   "s": 39.565,
+   "e": 39.907
+  },
+  {
+   "line": 12,
+   "key": "send",
+   "w": "toget",
+   "s": 39.945,
+   "e": 40.288
+  },
+  {
+   "line": 12,
+   "key": "send",
+   "w": "hjem",
+   "s": 40.326,
+   "e": 40.619
+  },
+  {
+   "line": 12,
+   "key": "send",
+   "w": "til",
+   "s": 40.652,
+   "e": 40.897
+  },
+  {
+   "line": 12,
+   "key": "send",
+   "w": "jul.",
+   "s": 40.924,
+   "e": 41.217
+  }
+ ],
+ "shots": [
+  {
+   "id": "hook",
+   "start": 0,
+   "end": 4.813
+  },
+  {
+   "id": "board",
+   "start": 4.813,
+   "end": 7.02
+  },
+  {
+   "id": "expired",
+   "start": 7.02,
+   "end": 10.97
+  },
+  {
+   "id": "control",
+   "start": 10.97,
+   "end": 13.2
+  },
+  {
+   "id": "scan",
+   "start": 13.2,
+   "end": 15.385
+  },
+  {
+   "id": "plastic",
+   "start": 15.385,
+   "end": 17.287
+  },
+  {
+   "id": "days",
+   "start": 17.287,
+   "end": 21.92
+  },
+  {
+   "id": "complain",
+   "start": 21.92,
+   "end": 25.42
+  },
+  {
+   "id": "fixed",
+   "start": 25.42,
+   "end": 29.533
+  },
+  {
+   "id": "rule",
+   "start": 29.533,
+   "end": 34.703
+  },
+  {
+   "id": "tip",
+   "start": 34.703,
+   "end": 37.617
+  },
+  {
+   "id": "send",
+   "start": 37.617,
+   "end": 42.06666666666667
+  }
+ ],
+ "cues": {
+  "slam": 0.0,
+  "phoneIn": 2.828,
+  "bestilt": 4.018,
+  "rewind": 4.593,
+  "trainIn": 4.813,
+  "doorsOpen": 5.163,
+  "hopOn": 5.097,
+  "doorsShut": 6.37,
+  "go1": 6.802,
+  "udloebet": 8.338,
+  "nyt": 10.318,
+  "inspIn": 11.07,
+  "clock": 11.67,
+  "scanUp": 13.25,
+  "noCard": 13.5,
+  "flip": 16.306,
+  "envelope": 17.087,
+  "calIn": 17.287,
+  "walk0": 17.69,
+  "walk1": 19.225,
+  "arrive": 20.487,
+  "letter": 22.02,
+  "rettet": 26.669,
+  "staar": 28.851,
+  "trainIn2": 29.533,
+  "okCard": 32.762,
+  "hopOn2": 36.866,
+  "go2": 38.067,
+  "endCard": 38.217
+ }
+}
