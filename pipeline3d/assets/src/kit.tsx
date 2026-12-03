@@ -259,6 +259,43 @@ export const Person: React.FC<{
   return <group position={[x, 0, z]} rotation={[0, turn, 0]} scale={scale}><primitive object={k.root} /></group>;
 };
 
+/* ------------------------------------------------------------------ the small dog and its carrier bag
+   Dog: a small sitting dog in the toy style of the figures, about 0.42 m tall. Front = +Z at turn 0.
+   head = [pitch, yaw, roll] of the head about the neck (radians), wag = tail swing (radians), y = hop height,
+   squash like the figures. tag = how much the collar tag glints (0..1).
+   DogBag: a soft carrier, 0.46 x 0.34 x 0.30 m, front = +Z. flap 0..1 opens the top flap (hinged at the back).
+   The dog fits inside at p [0, 0.06, 0.01] with s 0.9 (then no paw or haunch pokes through); with the flap shut only its head shows through the hole. */
+export const Dog: React.FC<{
+  p?: V3; turn?: number; s?: number; head?: V3; wag?: number; y?: number; squash?: number; lean?: number;
+  tag?: number; color?: string; shadow?: boolean; hideTail?: boolean;
+}> = ({ p = [0, 0, 0], turn = 0, s = 1, head = [0, 0, 0], wag = 0, y = 0, squash = 0, lean = 0, tag = 0, color, shadow = true, hideTail = false }) => {
+  const k = useKit('dog');
+  if (!k) return null;
+  if (color) tint(k, 'dog', color);
+  const h = k.parts.head; if (h) h.rotation.set(head[0], head[1], head[2]);
+  const tl = k.parts.tail; if (tl) { tl.rotation.set(0, wag, 0); tl.visible = !hideTail; }
+  glow(k, 'tag', tag * 2.5, '#ffd36a');
+  const sy = 1 - squash, sxz = 1 / Math.sqrt(Math.max(0.4, sy));
+  const sh = k.parts.shadow;
+  /* the shadow stays on the ground while the dog hops (it sits under the hop group, so undo the lift) */
+  if (sh) { sh.visible = shadow; const f = Math.max(0, 1 - y * 3); for (const m of k.mats.shadow ?? []) m.opacity = f; sh.position.y = -y / s / Math.max(0.4, sy); }
+  return (
+    <group position={p} rotation={[0, turn, 0]} scale={s}>
+      <group position={[0, y / s, 0]} rotation={[0, 0, lean]} scale={[sxz, sy, sxz]}><primitive object={k.root} /></group>
+    </group>
+  );
+};
+
+export const DogBag: React.FC<{ p?: V3; turn?: number; s?: number; flap?: number; tilt?: number; shadow?: boolean; color?: string; children?: React.ReactNode }> =
+  ({ p = [0, 0, 0], turn = 0, s = 1, flap = 0, tilt = 0, shadow = true, color, children }) => {
+    const k = useKit('dogbag');
+    if (!k) return null;
+    if (color) tint(k, 'bag', color);
+    const f = k.parts.flap; if (f) f.rotation.set(-flap * 1.9, 0, 0);
+    show(k, 'shadow', shadow);
+    return <group position={p} rotation={[tilt, turn, 0]} scale={s}><primitive object={k.root} />{children}</group>;
+  };
+
 /* ------------------------------------------------------------------ phone and card reader
    The phone is real size (74 x 152 mm): give it a scale (s = 6..10 for a hero close-up). Its origin is its
    centre and the screen faces +Z. The screen panel has rounded corners and takes any canvas texture. */

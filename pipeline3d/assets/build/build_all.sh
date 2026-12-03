@@ -3,7 +3,7 @@
 set -e
 here="$(cd "$(dirname "$0")" && pwd)"
 PY="${PY:-$HOME/bpyenv/bin/python}"
-for a in bus stop person phone reader rail platform_track; do
+for a in bus stop person phone reader rail platform_track dog dogbag; do
   "$PY" "$here/$a.py" 2>&1 | grep -E "^\[|Error|Traceback" || true
 done
 ls -la "$here/../public/kit"

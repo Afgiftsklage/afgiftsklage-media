@@ -5,7 +5,7 @@ import { AbsoluteFill, useCurrentFrame, useVideoConfig } from 'remotion';
 import { ThreeCanvas } from '@remotion/three';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { Asset, Bus, DayLight, KitEnv, Person, Phone, Platform, RAIL, Reader, Stop, Trainset, lineSign, stationSign, stopSign, type EnvMode, type RailKind, type V3 } from './kit';
+import { Asset, Bus, DayLight, Dog, DogBag, KitEnv, Person, Phone, Platform, RAIL, Reader, Stop, Trainset, lineSign, stationSign, stopSign, type EnvMode, type RailKind, type V3 } from './kit';
 
 export type View = { p: V3; to: V3; fov?: number; env?: EnvMode; label?: string };
 const Cam: React.FC<{ v: View; k: number }> = ({ v, k }) => {
@@ -202,3 +202,26 @@ export const RailDemo: React.FC<{ kind: RailKind }> = ({ kind }) => {
     }} />
   );
 };
+
+/* ------------------------------------------------------------------ the dog and its bag */
+export const DOG_VIEWS: View[] = [
+  { p: [0.9, 0.75, 1.9], to: [0, 0.22, 0], fov: 30, label: 'dog, three quarter' },
+  { p: [0, 0.35, 1.6], to: [0, 0.25, 0], fov: 30, label: 'dog, front' },
+  { p: [1.7, 0.4, 0], to: [0, 0.22, 0], fov: 30, label: 'dog, side' },
+  { p: [0.3, 2.2, 0.4], to: [0, 0.1, 0], fov: 30, label: 'from above' },
+  { p: [-0.9, 0.7, -1.6], to: [0, 0.22, 0], fov: 30, label: 'back' },
+  { p: [0.9, 0.75, 1.9], to: [0, 0.22, 0], fov: 30, label: 'head turned, tail wag' },
+  { p: [-0.35, 0.2, 0.75], to: [-0.35, 0.12, 0], fov: 30, label: 'bag, front close' },
+];
+export const DogDemo: React.FC = () => (
+  <Turn views={DOG_VIEWS} render={(i) => (
+    <>
+      <Dog p={[0.35, 0, 0]} head={i === 5 ? [0.2, 0.5, 0.15] : [0, 0, 0]} wag={i === 5 ? 0.5 : 0} tag={0.3} />
+      <DogBag p={[-0.35, 0, 0]} flap={0}>
+        <Dog p={[0, 0.06, 0.01]} s={0.9} hideTail shadow={false} />
+      </DogBag>
+      <DogBag p={[-0.35, 0, -0.75]} flap={1} />
+      <Person x={1.1} z={-0.6} color="#5fb0c4" />
+    </>
+  )} />
+);

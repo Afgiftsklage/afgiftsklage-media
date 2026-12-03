@@ -56,6 +56,8 @@ exactly as before.
 | `metro.glb`, `metro_mid.glb` | Driverless metro: end car and middle car | 0.7 MB each | 7,400 |
 | `train.glb`, `train_mid.glb` | Regional / S-style train: end car and middle car | 1.0 MB each | 12,000 |
 | `platform.glb` | Platform with one track, bench, lamps, station sign | 0.4 MB | 4,600 |
+| `dog.glb` | A small sitting dog in the toy style of the figures (head and tail move, collar with an ID tag) | 0.66 MB | 21,800 |
+| `dogbag.glb` | A soft carrier bag for the dog: mesh windows, a blanket inside, a top flap with a head opening | 0.16 MB | 2,300 |
 
 Previews of each are in [`preview/`](preview/); [`preview/overview.jpg`](preview/overview.jpg) shows the whole kit.
 
@@ -156,6 +158,22 @@ to mount on a pole in the bus (`mount_reader`) or on a wall.
 - Metro car 13.0 m x 2.65 m, train car 18.6 m x 2.95 m. Door centres are at x = -3.25 / +3.25 (metro) and
   -5.2 / +5.2 (train) in the car's own space.
 
+### The dog and its bag (`dog.glb`, `dogbag.glb`)
+
+```tsx
+<DogBag p={[0, 0.5, 0]} flap={0}>                       {/* flap 0 shut .. 1 open, hinged at the back */}
+  <Dog p={[0, 0.06, 0.01]} s={0.9} hideTail shadow={false} head={[0.1, 0.3, 0]} />
+</DogBag>
+<Dog p={[1, 0, 0]} head={[pitch, yaw, roll]} wag={0.4} y={hop} squash={0.1} tag={0.6} />
+```
+
+- The dog is about 0.42 m tall sitting: a little larger than a real small dog, so it reads next to the 1.535 m figures.
+  Front is +Z. `head` turns the head about the neck, `wag` swings the tail, `y`, `squash` and `lean` act like the
+  figures', `tag` makes the collar tag glint (the dog's ID). Tint with `color` (coat).
+- Inside the bag, place it at `[0, 0.06, 0.01]` with `s={0.9}`: then nothing pokes through the walls and, with the
+  flap shut, only the head shows through the opening. Built by `build/dog.py` (overlapping blobs melted into one
+  skin with a voxel remesh, so no creases) and `build/dogbag.py`. Demo: `DogWide`.
+
 ### Light
 
 PBR paint, metal and glass look flat and black with only a hemisphere light: they need an environment to reflect.
@@ -188,8 +206,8 @@ pipeline3d/assets/build/build_all.sh                         # every model, abou
 ```
 
 Scripts: `bus.py`, `stop.py`, `person.py`, `phone.py`, `reader.py`, `rail.py` (metro and train, end and middle
-cars: `rail.py metro end` builds one), `platform_track.py`. Demo compositions: `BusWide`, `StopWide`, `PeopleWide`,
-`PropsWide`, `MetroWide`, `TrainWide` (1600x1000, one camera angle per second) and `Bus` (1080x1920).
+cars: `rail.py metro end` builds one), `platform_track.py`, `dog.py`, `dogbag.py`. Demo compositions: `BusWide`, `StopWide`, `PeopleWide`,
+`PropsWide`, `MetroWide`, `TrainWide`, `DogWide` (1600x1000, one camera angle per second) and `Bus` (1080x1920).
 
 Look at the sheet, change numbers in the script, repeat. The whole loop runs in the cloud container: no PC, no GPU.
 
