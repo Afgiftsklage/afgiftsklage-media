@@ -1,0 +1,817 @@
+{
+ "fps": 30,
+ "duration": 34.233333333333334,
+ "lines": [
+  {
+   "n": 1,
+   "start": 0.0,
+   "end": 2.513,
+   "shown": "750 kr. i kontrolafgift.",
+   "spoken": "Syv hundrede og halvtreds kroner i kontrolafgift."
+  },
+  {
+   "n": 2,
+   "start": 2.813,
+   "end": 4.556,
+   "shown": "For et rødt +1, der manglede.",
+   "spoken": "For et rødt plus ét, der manglede."
+  },
+  {
+   "n": 3,
+   "start": 4.856,
+   "end": 6.395,
+   "shown": "I er to, der skal med metroen.",
+   "spoken": "I er to, der skal med metroen."
+  },
+  {
+   "n": 4,
+   "start": 6.695,
+   "end": 9.003,
+   "shown": "I går checkede du jer begge ind. Med +1.",
+   "spoken": "I går checkede du jer begge ind. Med plus ét."
+  },
+  {
+   "n": 5,
+   "start": 9.303,
+   "end": 11.508,
+   "shown": "I dag swiper du bare. Appen husker det vel.",
+   "spoken": "I dag swiper du bare. Appen husker det vel."
+  },
+  {
+   "n": 6,
+   "start": 11.808,
+   "end": 14.269,
+   "shown": "Men +1 nulstilles, hver gang du checker ud.",
+   "spoken": "Men plus ét nulstilles, hver gang du checker ud."
+  },
+  {
+   "n": 7,
+   "start": 14.569,
+   "end": 15.646,
+   "shown": "Så kommer kontrollen.",
+   "spoken": "Så kommer kontrollen."
+  },
+  {
+   "n": 8,
+   "start": 15.946,
+   "end": 17.382,
+   "shown": "Appen viser kun én rejsende.",
+   "spoken": "Appen viser kun én rejsende."
+  },
+  {
+   "n": 9,
+   "start": 17.682,
+   "end": 19.887,
+   "shown": "750 kr. til hende.",
+   "spoken": "Syv hundrede og halvtreds kroner til hende."
+  },
+  {
+   "n": 10,
+   "start": 20.187,
+   "end": 22.751,
+   "shown": "I klager. Metro bekræfter selv, at I var to i går.",
+   "spoken": "I klager. Metro bekræfter selv, at I var to i går."
+  },
+  {
+   "n": 11,
+   "start": 23.051,
+   "end": 26.744,
+   "shown": "Men klagenævnet siger: Manglede det røde +1, skulle I have tjekket.",
+   "spoken": "Men klagenævnet siger: Manglede det røde plus ét, skulle I have tjekket."
+  },
+  {
+   "n": 12,
+   "start": 27.044,
+   "end": 28.685,
+   "shown": "Det endte 3 mod 2. Hun tabte.",
+   "spoken": "Det endte tre mod to. Hun tabte."
+  },
+  {
+   "n": 13,
+   "start": 28.985,
+   "end": 30.677,
+   "shown": "Kig efter +1, før du swiper.",
+   "spoken": "Kig efter plus ét, før du swiper."
+  },
+  {
+   "n": 14,
+   "start": 30.977,
+   "end": 33.746,
+   "shown": "Send den til den, der altid checker ind for jer begge.",
+   "spoken": "Send den til den, der altid checker ind for jer begge."
+  }
+ ],
+ "words": [
+  {
+   "line": 1,
+   "w": "750",
+   "s": 0.0,
+   "e": 0.359
+  },
+  {
+   "line": 1,
+   "w": "kr.",
+   "s": 0.359,
+   "e": 0.718
+  },
+  {
+   "line": 1,
+   "w": "i",
+   "s": 0.718,
+   "e": 0.838
+  },
+  {
+   "line": 1,
+   "w": "kontrolafgift.",
+   "s": 0.838,
+   "e": 2.513
+  },
+  {
+   "line": 2,
+   "w": "For",
+   "s": 2.813,
+   "e": 3.031
+  },
+  {
+   "line": 2,
+   "w": "et",
+   "s": 3.031,
+   "e": 3.176
+  },
+  {
+   "line": 2,
+   "w": "rødt",
+   "s": 3.176,
+   "e": 3.467
+  },
+  {
+   "line": 2,
+   "w": "+1,",
+   "s": 3.467,
+   "e": 3.685
+  },
+  {
+   "line": 2,
+   "w": "der",
+   "s": 3.685,
+   "e": 3.903
+  },
+  {
+   "line": 2,
+   "w": "manglede.",
+   "s": 3.903,
+   "e": 4.556
+  },
+  {
+   "line": 3,
+   "w": "I",
+   "s": 4.856,
+   "e": 4.921
+  },
+  {
+   "line": 3,
+   "w": "er",
+   "s": 4.921,
+   "e": 5.049
+  },
+  {
+   "line": 3,
+   "w": "to,",
+   "s": 5.049,
+   "e": 5.241
+  },
+  {
+   "line": 3,
+   "w": "der",
+   "s": 5.241,
+   "e": 5.433
+  },
+  {
+   "line": 3,
+   "w": "skal",
+   "s": 5.433,
+   "e": 5.69
+  },
+  {
+   "line": 3,
+   "w": "med",
+   "s": 5.69,
+   "e": 5.882
+  },
+  {
+   "line": 3,
+   "w": "metroen.",
+   "s": 5.882,
+   "e": 6.395
+  },
+  {
+   "line": 4,
+   "w": "I",
+   "s": 6.695,
+   "e": 6.767
+  },
+  {
+   "line": 4,
+   "w": "går",
+   "s": 6.767,
+   "e": 6.983
+  },
+  {
+   "line": 4,
+   "w": "checkede",
+   "s": 6.983,
+   "e": 7.56
+  },
+  {
+   "line": 4,
+   "w": "du",
+   "s": 7.56,
+   "e": 7.704
+  },
+  {
+   "line": 4,
+   "w": "jer",
+   "s": 7.704,
+   "e": 7.921
+  },
+  {
+   "line": 4,
+   "w": "begge",
+   "s": 7.921,
+   "e": 8.281
+  },
+  {
+   "line": 4,
+   "w": "ind.",
+   "s": 8.281,
+   "e": 8.57
+  },
+  {
+   "line": 4,
+   "w": "Med",
+   "s": 8.57,
+   "e": 8.786
+  },
+  {
+   "line": 4,
+   "w": "+1.",
+   "s": 8.786,
+   "e": 9.003
+  },
+  {
+   "line": 5,
+   "w": "I",
+   "s": 9.303,
+   "e": 9.366
+  },
+  {
+   "line": 5,
+   "w": "dag",
+   "s": 9.366,
+   "e": 9.555
+  },
+  {
+   "line": 5,
+   "w": "swiper",
+   "s": 9.555,
+   "e": 9.933
+  },
+  {
+   "line": 5,
+   "w": "du",
+   "s": 9.933,
+   "e": 10.059
+  },
+  {
+   "line": 5,
+   "w": "bare.",
+   "s": 10.059,
+   "e": 10.374
+  },
+  {
+   "line": 5,
+   "w": "Appen",
+   "s": 10.374,
+   "e": 10.689
+  },
+  {
+   "line": 5,
+   "w": "husker",
+   "s": 10.689,
+   "e": 11.067
+  },
+  {
+   "line": 5,
+   "w": "det",
+   "s": 11.067,
+   "e": 11.256
+  },
+  {
+   "line": 5,
+   "w": "vel.",
+   "s": 11.256,
+   "e": 11.508
+  },
+  {
+   "line": 6,
+   "w": "Men",
+   "s": 11.808,
+   "e": 12.013
+  },
+  {
+   "line": 6,
+   "w": "+1",
+   "s": 12.013,
+   "e": 12.15
+  },
+  {
+   "line": 6,
+   "w": "nulstilles,",
+   "s": 12.15,
+   "e": 12.902
+  },
+  {
+   "line": 6,
+   "w": "hver",
+   "s": 12.902,
+   "e": 13.175
+  },
+  {
+   "line": 6,
+   "w": "gang",
+   "s": 13.175,
+   "e": 13.449
+  },
+  {
+   "line": 6,
+   "w": "du",
+   "s": 13.449,
+   "e": 13.585
+  },
+  {
+   "line": 6,
+   "w": "checker",
+   "s": 13.585,
+   "e": 14.064
+  },
+  {
+   "line": 6,
+   "w": "ud.",
+   "s": 14.064,
+   "e": 14.269
+  },
+  {
+   "line": 7,
+   "w": "Så",
+   "s": 14.569,
+   "e": 14.683
+  },
+  {
+   "line": 7,
+   "w": "kommer",
+   "s": 14.683,
+   "e": 15.023
+  },
+  {
+   "line": 7,
+   "w": "kontrollen.",
+   "s": 15.023,
+   "e": 15.646
+  },
+  {
+   "line": 8,
+   "w": "Appen",
+   "s": 15.946,
+   "e": 16.245
+  },
+  {
+   "line": 8,
+   "w": "viser",
+   "s": 16.245,
+   "e": 16.544
+  },
+  {
+   "line": 8,
+   "w": "kun",
+   "s": 16.544,
+   "e": 16.724
+  },
+  {
+   "line": 8,
+   "w": "én",
+   "s": 16.724,
+   "e": 16.844
+  },
+  {
+   "line": 8,
+   "w": "rejsende.",
+   "s": 16.844,
+   "e": 17.382
+  },
+  {
+   "line": 9,
+   "w": "750",
+   "s": 17.682,
+   "e": 18.123
+  },
+  {
+   "line": 9,
+   "w": "kr.",
+   "s": 18.123,
+   "e": 18.564
+  },
+  {
+   "line": 9,
+   "w": "til",
+   "s": 18.564,
+   "e": 19.005
+  },
+  {
+   "line": 9,
+   "w": "hende.",
+   "s": 19.005,
+   "e": 19.887
+  },
+  {
+   "line": 10,
+   "w": "I",
+   "s": 20.187,
+   "e": 20.251
+  },
+  {
+   "line": 10,
+   "w": "klager.",
+   "s": 20.251,
+   "e": 20.7
+  },
+  {
+   "line": 10,
+   "w": "Metro",
+   "s": 20.7,
+   "e": 21.021
+  },
+  {
+   "line": 10,
+   "w": "bekræfter",
+   "s": 21.021,
+   "e": 21.597
+  },
+  {
+   "line": 10,
+   "w": "selv,",
+   "s": 21.597,
+   "e": 21.918
+  },
+  {
+   "line": 10,
+   "w": "at",
+   "s": 21.918,
+   "e": 22.046
+  },
+  {
+   "line": 10,
+   "w": "I",
+   "s": 22.046,
+   "e": 22.11
+  },
+  {
+   "line": 10,
+   "w": "var",
+   "s": 22.11,
+   "e": 22.303
+  },
+  {
+   "line": 10,
+   "w": "to",
+   "s": 22.303,
+   "e": 22.431
+  },
+  {
+   "line": 10,
+   "w": "i",
+   "s": 22.431,
+   "e": 22.495
+  },
+  {
+   "line": 10,
+   "w": "går.",
+   "s": 22.495,
+   "e": 22.751
+  },
+  {
+   "line": 11,
+   "w": "Men",
+   "s": 23.051,
+   "e": 23.246
+  },
+  {
+   "line": 11,
+   "w": "klagenævnet",
+   "s": 23.246,
+   "e": 23.958
+  },
+  {
+   "line": 11,
+   "w": "siger:",
+   "s": 23.958,
+   "e": 24.347
+  },
+  {
+   "line": 11,
+   "w": "Manglede",
+   "s": 24.347,
+   "e": 24.865
+  },
+  {
+   "line": 11,
+   "w": "det",
+   "s": 24.865,
+   "e": 25.059
+  },
+  {
+   "line": 11,
+   "w": "røde",
+   "s": 25.059,
+   "e": 25.318
+  },
+  {
+   "line": 11,
+   "w": "+1,",
+   "s": 25.318,
+   "e": 25.513
+  },
+  {
+   "line": 11,
+   "w": "skulle",
+   "s": 25.513,
+   "e": 25.901
+  },
+  {
+   "line": 11,
+   "w": "I",
+   "s": 25.901,
+   "e": 25.966
+  },
+  {
+   "line": 11,
+   "w": "have",
+   "s": 25.966,
+   "e": 26.225
+  },
+  {
+   "line": 11,
+   "w": "tjekket.",
+   "s": 26.225,
+   "e": 26.744
+  },
+  {
+   "line": 12,
+   "w": "Det",
+   "s": 27.044,
+   "e": 27.258
+  },
+  {
+   "line": 12,
+   "w": "endte",
+   "s": 27.258,
+   "e": 27.614
+  },
+  {
+   "line": 12,
+   "w": "3",
+   "s": 27.614,
+   "e": 27.686
+  },
+  {
+   "line": 12,
+   "w": "mod",
+   "s": 27.686,
+   "e": 27.9
+  },
+  {
+   "line": 12,
+   "w": "2.",
+   "s": 27.9,
+   "e": 28.042
+  },
+  {
+   "line": 12,
+   "w": "Hun",
+   "s": 28.042,
+   "e": 28.257
+  },
+  {
+   "line": 12,
+   "w": "tabte.",
+   "s": 28.257,
+   "e": 28.685
+  },
+  {
+   "line": 13,
+   "w": "Kig",
+   "s": 28.985,
+   "e": 29.205
+  },
+  {
+   "line": 13,
+   "w": "efter",
+   "s": 29.205,
+   "e": 29.573
+  },
+  {
+   "line": 13,
+   "w": "+1,",
+   "s": 29.573,
+   "e": 29.794
+  },
+  {
+   "line": 13,
+   "w": "før",
+   "s": 29.794,
+   "e": 30.015
+  },
+  {
+   "line": 13,
+   "w": "du",
+   "s": 30.015,
+   "e": 30.162
+  },
+  {
+   "line": 13,
+   "w": "swiper.",
+   "s": 30.162,
+   "e": 30.677
+  },
+  {
+   "line": 14,
+   "w": "Send",
+   "s": 30.977,
+   "e": 31.229
+  },
+  {
+   "line": 14,
+   "w": "den",
+   "s": 31.229,
+   "e": 31.417
+  },
+  {
+   "line": 14,
+   "w": "til",
+   "s": 31.417,
+   "e": 31.606
+  },
+  {
+   "line": 14,
+   "w": "den,",
+   "s": 31.606,
+   "e": 31.858
+  },
+  {
+   "line": 14,
+   "w": "der",
+   "s": 31.858,
+   "e": 32.047
+  },
+  {
+   "line": 14,
+   "w": "altid",
+   "s": 32.047,
+   "e": 32.362
+  },
+  {
+   "line": 14,
+   "w": "checker",
+   "s": 32.362,
+   "e": 32.802
+  },
+  {
+   "line": 14,
+   "w": "ind",
+   "s": 32.802,
+   "e": 32.991
+  },
+  {
+   "line": 14,
+   "w": "for",
+   "s": 32.991,
+   "e": 33.18
+  },
+  {
+   "line": 14,
+   "w": "jer",
+   "s": 33.18,
+   "e": 33.369
+  },
+  {
+   "line": 14,
+   "w": "begge.",
+   "s": 33.369,
+   "e": 33.746
+  }
+ ],
+ "shots": [
+  {
+   "id": "hook",
+   "start": 0,
+   "end": 2.733
+  },
+  {
+   "id": "missing",
+   "start": 2.733,
+   "end": 4.756
+  },
+  {
+   "id": "platform",
+   "start": 4.756,
+   "end": 6.595
+  },
+  {
+   "id": "yesterday",
+   "start": 6.595,
+   "end": 9.203
+  },
+  {
+   "id": "today",
+   "start": 9.203,
+   "end": 11.708
+  },
+  {
+   "id": "reset",
+   "start": 11.708,
+   "end": 14.469
+  },
+  {
+   "id": "kontrol",
+   "start": 14.469,
+   "end": 15.846
+  },
+  {
+   "id": "scan",
+   "start": 15.846,
+   "end": 17.582
+  },
+  {
+   "id": "fine",
+   "start": 17.582,
+   "end": 20.087
+  },
+  {
+   "id": "complaint",
+   "start": 20.087,
+   "end": 22.951
+  },
+  {
+   "id": "board",
+   "start": 22.951,
+   "end": 26.944
+  },
+  {
+   "id": "verdict",
+   "start": 26.944,
+   "end": 28.885
+  },
+  {
+   "id": "tip",
+   "start": 28.885,
+   "end": 30.877
+  },
+  {
+   "id": "send",
+   "start": 30.877,
+   "end": 34.233333333333334
+  }
+ ],
+ "cues": {
+  "slam": 0.0,
+  "phoneIn": 0.55,
+  "ghost": 3.176,
+  "ghost2": 3.903,
+  "rewind": 4.576,
+  "walk": 4.906,
+  "tapIcon": 6.983,
+  "sheetUp": 7.103,
+  "tapPlus": 7.704,
+  "sheetDown": 8.47,
+  "badgeOn": 8.746,
+  "swipeY": 9.053,
+  "swipeT": 9.555,
+  "nod": 10.689,
+  "outSwipe": 11.908,
+  "badgeOff": 12.15,
+  "inspector": 14.569,
+  "scanBeep": 16.245,
+  "one": 16.724,
+  "fine": 17.632,
+  "letter": 20.187,
+  "log": 20.7,
+  "mark1": 22.303,
+  "mark2": 22.553,
+  "circle": 25.059,
+  "vote": 27.614,
+  "stamp": 28.257,
+  "tapTip": 29.205,
+  "badgeTip": 29.573,
+  "swipeTip": 30.697,
+  "sendIn": 30.977
+ }
+}
