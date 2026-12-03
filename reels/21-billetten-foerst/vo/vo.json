@@ -1,0 +1,768 @@
+{
+ "file": null,
+ "voice": "PLACEHOLDER (no audio yet)",
+ "tempo": 1.0,
+ "duration": 37.462,
+ "lines": [
+  {
+   "n": 1,
+   "start": 0.0,
+   "end": 4.051,
+   "shown": "950 kr. Det startede med et Rejsekort på skrivebordet.",
+   "spoken": "Ni hundrede og halvtreds kroner. Det startede med et Rejsekort på skrivebordet."
+  },
+  {
+   "n": 2,
+   "start": 4.351,
+   "end": 6.403,
+   "shown": "Du skal med toget fra Aalborg til Hobro.",
+   "spoken": "Du skal med toget fra Aalborg til Hobro."
+  },
+  {
+   "n": 3,
+   "start": 6.523,
+   "end": 8.471,
+   "shown": "Men i pungen har du det forkerte kort.",
+   "spoken": "Men i pungen har du det forkerte kort."
+  },
+  {
+   "n": 4,
+   "start": 8.621,
+   "end": 10.416,
+   "shown": "Det rigtige ligger på skrivebordet.",
+   "spoken": "Det rigtige ligger på skrivebordet."
+  },
+  {
+   "n": 5,
+   "start": 10.666,
+   "end": 12.051,
+   "shown": "Og der er kø ved automaten.",
+   "spoken": "Og der er kø ved automaten."
+  },
+  {
+   "n": 6,
+   "start": 12.201,
+   "end": 14.56,
+   "shown": "Så du stiger på og vil købe billetten i appen.",
+   "spoken": "Så du stiger på og vil købe billetten i appen."
+  },
+  {
+   "n": 7,
+   "start": 14.76,
+   "end": 16.144,
+   "shown": "Konduktøren når frem først.",
+   "spoken": "Konduktøren når frem først."
+  },
+  {
+   "n": 8,
+   "start": 16.294,
+   "end": 18.807,
+   "shown": "750 kr. i kontrolafgift.",
+   "spoken": "Syv hundrede og halvtreds kroner i kontrolafgift."
+  },
+  {
+   "n": 9,
+   "start": 19.207,
+   "end": 20.489,
+   "shown": "Du klager. DSB siger nej.",
+   "spoken": "Du klager. DSB siger nej."
+  },
+  {
+   "n": 10,
+   "start": 20.639,
+   "end": 23.973,
+   "shown": "Du venter med at betale. Så kommer 2 rykkere på 100 kr.",
+   "spoken": "Du venter med at betale. Så kommer to rykkere på hundrede kroner."
+  },
+  {
+   "n": 11,
+   "start": 24.323,
+   "end": 28.374,
+   "shown": "Klagenævnet for bus, tog og metro lod alle 950 kr. stå.",
+   "spoken": "Klagenævnet for bus, tog og metro lod alle ni hundrede og halvtreds kroner stå."
+  },
+  {
+   "n": 12,
+   "start": 28.774,
+   "end": 32.21,
+   "shown": "Billetten skal være købt, før du stiger på. Også når du vil betale.",
+   "spoken": "Billetten skal være købt, før du stiger på. Også når du vil betale."
+  },
+  {
+   "n": 13,
+   "start": 32.46,
+   "end": 33.793,
+   "shown": "Billetten først. Så toget.",
+   "spoken": "Billetten først. Så toget."
+  },
+  {
+   "n": 14,
+   "start": 34.093,
+   "end": 36.862,
+   "shown": "Send den til den, der altid når toget i sidste sekund.",
+   "spoken": "Send den til den, der altid når toget i sidste sekund."
+  }
+ ],
+ "words": [
+  {
+   "line": 1,
+   "w": "950",
+   "s": 0.0,
+   "e": 0.265
+  },
+  {
+   "line": 1,
+   "w": "kr.",
+   "s": 0.295,
+   "e": 0.56
+  },
+  {
+   "line": 1,
+   "w": "Det",
+   "s": 0.589,
+   "e": 0.854
+  },
+  {
+   "line": 1,
+   "w": "startede",
+   "s": 0.884,
+   "e": 1.481
+  },
+  {
+   "line": 1,
+   "w": "med",
+   "s": 1.547,
+   "e": 1.812
+  },
+  {
+   "line": 1,
+   "w": "et",
+   "s": 1.841,
+   "e": 2.04
+  },
+  {
+   "line": 1,
+   "w": "Rejsekort",
+   "s": 2.062,
+   "e": 2.725
+  },
+  {
+   "line": 1,
+   "w": "på",
+   "s": 2.799,
+   "e": 2.998
+  },
+  {
+   "line": 1,
+   "w": "skrivebordet.",
+   "s": 3.02,
+   "e": 3.948
+  },
+  {
+   "line": 2,
+   "w": "Du",
+   "s": 4.351,
+   "e": 4.486
+  },
+  {
+   "line": 2,
+   "w": "skal",
+   "s": 4.501,
+   "e": 4.727
+  },
+  {
+   "line": 2,
+   "w": "med",
+   "s": 4.752,
+   "e": 4.932
+  },
+  {
+   "line": 2,
+   "w": "toget",
+   "s": 4.952,
+   "e": 5.222
+  },
+  {
+   "line": 2,
+   "w": "fra",
+   "s": 5.252,
+   "e": 5.432
+  },
+  {
+   "line": 2,
+   "w": "Aalborg",
+   "s": 5.452,
+   "e": 5.812
+  },
+  {
+   "line": 2,
+   "w": "til",
+   "s": 5.852,
+   "e": 6.032
+  },
+  {
+   "line": 2,
+   "w": "Hobro.",
+   "s": 6.052,
+   "e": 6.368
+  },
+  {
+   "line": 3,
+   "w": "Men",
+   "s": 6.523,
+   "e": 6.702
+  },
+  {
+   "line": 3,
+   "w": "i",
+   "s": 6.722,
+   "e": 6.812
+  },
+  {
+   "line": 3,
+   "w": "pungen",
+   "s": 6.822,
+   "e": 7.137
+  },
+  {
+   "line": 3,
+   "w": "har",
+   "s": 7.172,
+   "e": 7.352
+  },
+  {
+   "line": 3,
+   "w": "du",
+   "s": 7.372,
+   "e": 7.507
+  },
+  {
+   "line": 3,
+   "w": "det",
+   "s": 7.522,
+   "e": 7.702
+  },
+  {
+   "line": 3,
+   "w": "forkerte",
+   "s": 7.722,
+   "e": 8.127
+  },
+  {
+   "line": 3,
+   "w": "kort.",
+   "s": 8.171,
+   "e": 8.441
+  },
+  {
+   "line": 4,
+   "w": "Det",
+   "s": 8.621,
+   "e": 8.801
+  },
+  {
+   "line": 4,
+   "w": "rigtige",
+   "s": 8.821,
+   "e": 9.18
+  },
+  {
+   "line": 4,
+   "w": "ligger",
+   "s": 9.22,
+   "e": 9.534
+  },
+  {
+   "line": 4,
+   "w": "på",
+   "s": 9.569,
+   "e": 9.703
+  },
+  {
+   "line": 4,
+   "w": "skrivebordet.",
+   "s": 9.718,
+   "e": 10.346
+  },
+  {
+   "line": 5,
+   "w": "Og",
+   "s": 10.666,
+   "e": 10.8
+  },
+  {
+   "line": 5,
+   "w": "der",
+   "s": 10.815,
+   "e": 10.993
+  },
+  {
+   "line": 5,
+   "w": "er",
+   "s": 11.012,
+   "e": 11.146
+  },
+  {
+   "line": 5,
+   "w": "kø",
+   "s": 11.161,
+   "e": 11.294
+  },
+  {
+   "line": 5,
+   "w": "ved",
+   "s": 11.309,
+   "e": 11.487
+  },
+  {
+   "line": 5,
+   "w": "automaten.",
+   "s": 11.507,
+   "e": 11.996
+  },
+  {
+   "line": 6,
+   "w": "Så",
+   "s": 12.201,
+   "e": 12.336
+  },
+  {
+   "line": 6,
+   "w": "du",
+   "s": 12.351,
+   "e": 12.487
+  },
+  {
+   "line": 6,
+   "w": "stiger",
+   "s": 12.502,
+   "e": 12.818
+  },
+  {
+   "line": 6,
+   "w": "på",
+   "s": 12.853,
+   "e": 12.989
+  },
+  {
+   "line": 6,
+   "w": "og",
+   "s": 13.004,
+   "e": 13.139
+  },
+  {
+   "line": 6,
+   "w": "vil",
+   "s": 13.154,
+   "e": 13.335
+  },
+  {
+   "line": 6,
+   "w": "købe",
+   "s": 13.355,
+   "e": 13.581
+  },
+  {
+   "line": 6,
+   "w": "billetten",
+   "s": 13.606,
+   "e": 14.058
+  },
+  {
+   "line": 6,
+   "w": "i",
+   "s": 14.108,
+   "e": 14.198
+  },
+  {
+   "line": 6,
+   "w": "appen.",
+   "s": 14.208,
+   "e": 14.525
+  },
+  {
+   "line": 7,
+   "w": "Konduktøren",
+   "s": 14.76,
+   "e": 15.294
+  },
+  {
+   "line": 7,
+   "w": "når",
+   "s": 15.353,
+   "e": 15.531
+  },
+  {
+   "line": 7,
+   "w": "frem",
+   "s": 15.551,
+   "e": 15.773
+  },
+  {
+   "line": 7,
+   "w": "først.",
+   "s": 15.798,
+   "e": 16.11
+  },
+  {
+   "line": 8,
+   "w": "750",
+   "s": 16.294,
+   "e": 16.656
+  },
+  {
+   "line": 8,
+   "w": "kr.",
+   "s": 16.696,
+   "e": 17.058
+  },
+  {
+   "line": 8,
+   "w": "i",
+   "s": 17.098,
+   "e": 17.279
+  },
+  {
+   "line": 8,
+   "w": "kontrolafgift.",
+   "s": 17.299,
+   "e": 18.656
+  },
+  {
+   "line": 9,
+   "w": "Du",
+   "s": 19.207,
+   "e": 19.34
+  },
+  {
+   "line": 9,
+   "w": "klager.",
+   "s": 19.355,
+   "e": 19.71
+  },
+  {
+   "line": 9,
+   "w": "DSB",
+   "s": 19.75,
+   "e": 19.927
+  },
+  {
+   "line": 9,
+   "w": "siger",
+   "s": 19.947,
+   "e": 20.213
+  },
+  {
+   "line": 9,
+   "w": "nej.",
+   "s": 20.243,
+   "e": 20.465
+  },
+  {
+   "line": 10,
+   "w": "Du",
+   "s": 20.639,
+   "e": 20.8
+  },
+  {
+   "line": 10,
+   "w": "venter",
+   "s": 20.818,
+   "e": 21.193
+  },
+  {
+   "line": 10,
+   "w": "med",
+   "s": 21.234,
+   "e": 21.449
+  },
+  {
+   "line": 10,
+   "w": "at",
+   "s": 21.473,
+   "e": 21.633
+  },
+  {
+   "line": 10,
+   "w": "betale.",
+   "s": 21.651,
+   "e": 22.08
+  },
+  {
+   "line": 10,
+   "w": "Så",
+   "s": 22.127,
+   "e": 22.288
+  },
+  {
+   "line": 10,
+   "w": "kommer",
+   "s": 22.306,
+   "e": 22.681
+  },
+  {
+   "line": 10,
+   "w": "2",
+   "s": 22.723,
+   "e": 22.83
+  },
+  {
+   "line": 10,
+   "w": "rykkere",
+   "s": 22.842,
+   "e": 23.27
+  },
+  {
+   "line": 10,
+   "w": "på",
+   "s": 23.318,
+   "e": 23.479
+  },
+  {
+   "line": 10,
+   "w": "100",
+   "s": 23.496,
+   "e": 23.711
+  },
+  {
+   "line": 10,
+   "w": "kr.",
+   "s": 23.734,
+   "e": 23.949
+  },
+  {
+   "line": 11,
+   "w": "Klagenævnet",
+   "s": 24.323,
+   "e": 25.104
+  },
+  {
+   "line": 11,
+   "w": "for",
+   "s": 25.191,
+   "e": 25.451
+  },
+  {
+   "line": 11,
+   "w": "bus,",
+   "s": 25.48,
+   "e": 25.806
+  },
+  {
+   "line": 11,
+   "w": "tog",
+   "s": 25.842,
+   "e": 26.102
+  },
+  {
+   "line": 11,
+   "w": "og",
+   "s": 26.131,
+   "e": 26.327
+  },
+  {
+   "line": 11,
+   "w": "metro",
+   "s": 26.348,
+   "e": 26.739
+  },
+  {
+   "line": 11,
+   "w": "lod",
+   "s": 26.782,
+   "e": 27.043
+  },
+  {
+   "line": 11,
+   "w": "alle",
+   "s": 27.072,
+   "e": 27.397
+  },
+  {
+   "line": 11,
+   "w": "950",
+   "s": 27.433,
+   "e": 27.694
+  },
+  {
+   "line": 11,
+   "w": "kr.",
+   "s": 27.723,
+   "e": 27.983
+  },
+  {
+   "line": 11,
+   "w": "stå.",
+   "s": 28.012,
+   "e": 28.338
+  },
+  {
+   "line": 12,
+   "w": "Billetten",
+   "s": 28.774,
+   "e": 29.229
+  },
+  {
+   "line": 12,
+   "w": "skal",
+   "s": 29.279,
+   "e": 29.507
+  },
+  {
+   "line": 12,
+   "w": "være",
+   "s": 29.532,
+   "e": 29.759
+  },
+  {
+   "line": 12,
+   "w": "købt,",
+   "s": 29.784,
+   "e": 30.057
+  },
+  {
+   "line": 12,
+   "w": "før",
+   "s": 30.088,
+   "e": 30.269
+  },
+  {
+   "line": 12,
+   "w": "du",
+   "s": 30.29,
+   "e": 30.426
+  },
+  {
+   "line": 12,
+   "w": "stiger",
+   "s": 30.441,
+   "e": 30.76
+  },
+  {
+   "line": 12,
+   "w": "på.",
+   "s": 30.795,
+   "e": 30.977
+  },
+  {
+   "line": 12,
+   "w": "Også",
+   "s": 30.997,
+   "e": 31.224
+  },
+  {
+   "line": 12,
+   "w": "når",
+   "s": 31.25,
+   "e": 31.432
+  },
+  {
+   "line": 12,
+   "w": "du",
+   "s": 31.452,
+   "e": 31.588
+  },
+  {
+   "line": 12,
+   "w": "vil",
+   "s": 31.603,
+   "e": 31.785
+  },
+  {
+   "line": 12,
+   "w": "betale.",
+   "s": 31.806,
+   "e": 32.169
+  },
+  {
+   "line": 13,
+   "w": "Billetten",
+   "s": 32.46,
+   "e": 32.904
+  },
+  {
+   "line": 13,
+   "w": "først.",
+   "s": 32.954,
+   "e": 33.265
+  },
+  {
+   "line": 13,
+   "w": "Så",
+   "s": 33.299,
+   "e": 33.433
+  },
+  {
+   "line": 13,
+   "w": "toget.",
+   "s": 33.447,
+   "e": 33.759
+  },
+  {
+   "line": 14,
+   "w": "Send",
+   "s": 34.093,
+   "e": 34.32
+  },
+  {
+   "line": 14,
+   "w": "den",
+   "s": 34.345,
+   "e": 34.526
+  },
+  {
+   "line": 14,
+   "w": "til",
+   "s": 34.546,
+   "e": 34.727
+  },
+  {
+   "line": 14,
+   "w": "den,",
+   "s": 34.748,
+   "e": 34.974
+  },
+  {
+   "line": 14,
+   "w": "der",
+   "s": 34.999,
+   "e": 35.181
+  },
+  {
+   "line": 14,
+   "w": "altid",
+   "s": 35.201,
+   "e": 35.473
+  },
+  {
+   "line": 14,
+   "w": "når",
+   "s": 35.503,
+   "e": 35.684
+  },
+  {
+   "line": 14,
+   "w": "toget",
+   "s": 35.704,
+   "e": 35.976
+  },
+  {
+   "line": 14,
+   "w": "i",
+   "s": 36.006,
+   "e": 36.097
+  },
+  {
+   "line": 14,
+   "w": "sidste",
+   "s": 36.107,
+   "e": 36.424
+  },
+  {
+   "line": 14,
+   "w": "sekund.",
+   "s": 36.46,
+   "e": 36.822
+  }
+ ]
+}
