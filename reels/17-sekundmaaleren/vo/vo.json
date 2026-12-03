@@ -1,0 +1,833 @@
+{
+ "file": "vo.mp3",
+ "voice": "ElevenLabs Isabella gIfqD5jrnhkFu8ENVbXC, eleven_v4, one take, 1 Dec 2026",
+ "tempo": 1.05,
+ "duration": 40.127,
+ "marks": {
+  "T0": 21.206
+ },
+ "note": "Times are in the edited audio (order, pauses and tempo set by tools/edit_vo.py). Word times come from faster-whisper on the raw take, mapped through the edit.",
+ "lines": [
+  {
+   "n": 1,
+   "key": "hook1",
+   "start": 0.024,
+   "end": 1.623,
+   "shown": "41 sekunder for sent.",
+   "spoken": "Enogfyrre sekunder for sent."
+  },
+  {
+   "n": 2,
+   "key": "hook2",
+   "start": 1.845,
+   "end": 3.689,
+   "shown": "1.000 kr. i kontrolafgift.",
+   "spoken": "Tusind kroner i kontrolafgift."
+  },
+  {
+   "n": 3,
+   "key": "ask",
+   "start": 4.04,
+   "end": 5.362,
+   "shown": "Hvor få sekunder skal der til?",
+   "spoken": "Hvor få sekunder skal der til?"
+  },
+  {
+   "n": 4,
+   "key": "board",
+   "start": 5.814,
+   "end": 6.677,
+   "shown": "Du stiger på bussen.",
+   "spoken": "Du stiger på bussen."
+  },
+  {
+   "n": 5,
+   "key": "leave",
+   "start": 7.098,
+   "end": 7.76,
+   "shown": "Bussen kører.",
+   "spoken": "Bussen kører."
+  },
+  {
+   "n": 6,
+   "key": "swipe",
+   "start": 8.182,
+   "end": 9.863,
+   "shown": "Først nu checker du ind i appen.",
+   "spoken": "Først nu checker du ind i appen."
+  },
+  {
+   "n": 7,
+   "key": "n41",
+   "start": 10.384,
+   "end": 10.998,
+   "shown": "41:",
+   "spoken": "Enogfyrre."
+  },
+  {
+   "n": 8,
+   "key": "r41",
+   "start": 11.219,
+   "end": 12.755,
+   "shown": "Han talte i telefon med sin mor.",
+   "spoken": "Han talte i telefon med sin mor."
+  },
+  {
+   "n": 9,
+   "key": "n13",
+   "start": 13.326,
+   "end": 13.688,
+   "shown": "13:",
+   "spoken": "Tretten."
+  },
+  {
+   "n": 10,
+   "key": "r13",
+   "start": 13.979,
+   "end": 15.209,
+   "shown": "Hun mente, hun havde nået det.",
+   "spoken": "Hun mente, hun havde nået det."
+  },
+  {
+   "n": 11,
+   "key": "n8",
+   "start": 15.781,
+   "end": 16.101,
+   "shown": "8:",
+   "spoken": "Otte."
+  },
+  {
+   "n": 12,
+   "key": "r8",
+   "start": 16.392,
+   "end": 17.257,
+   "shown": "En 16-årig.",
+   "spoken": "En sekstenårig."
+  },
+  {
+   "n": 13,
+   "key": "n6",
+   "start": 17.828,
+   "end": 18.392,
+   "shown": "6:",
+   "spoken": "Seks."
+  },
+  {
+   "n": 14,
+   "key": "r6",
+   "start": 18.684,
+   "end": 19.558,
+   "shown": "Appen var langsom.",
+   "spoken": "Appen var langsom."
+  },
+  {
+   "n": 15,
+   "key": "r4",
+   "start": 20.129,
+   "end": 21.362,
+   "shown": "Han løb for at nå bussen.",
+   "spoken": "Han løb for at nå bussen."
+  },
+  {
+   "n": 16,
+   "key": "n4",
+   "start": 25.1,
+   "end": 25.471,
+   "shown": "4.",
+   "spoken": "Fire."
+  },
+  {
+   "n": 17,
+   "key": "five",
+   "start": 26.042,
+   "end": 26.994,
+   "shown": "5 forklaringer.",
+   "spoken": "Fem forklaringer."
+  },
+  {
+   "n": 18,
+   "key": "stand",
+   "start": 27.265,
+   "end": 29.501,
+   "shown": "Ankenævnet lod alle 5 afgifter stå.",
+   "spoken": "Ankenævnet lod alle fem afgifter stå."
+  },
+  {
+   "n": 19,
+   "key": "field",
+   "start": 30.022,
+   "end": 33.892,
+   "shown": "63 af 216 sager i Ankenævnet handler om det samme.",
+   "spoken": "Treogtres af to hundrede og seksten sager i Ankenævnet handler om det samme."
+  },
+  {
+   "n": 20,
+   "key": "tip",
+   "start": 34.412,
+   "end": 36.291,
+   "shown": "Check ind i appen, før du stiger på.",
+   "spoken": "Check ind i appen, før du stiger på."
+  },
+  {
+   "n": 21,
+   "key": "send",
+   "start": 36.712,
+   "end": 39.329,
+   "shown": "Send den til en, der først checker ind, når bussen kører.",
+   "spoken": "Send den til en, der først checker ind, når bussen kører."
+  }
+ ],
+ "words": [
+  {
+   "line": 1,
+   "key": "hook1",
+   "w": "41",
+   "s": 0.0,
+   "e": 0.457
+  },
+  {
+   "line": 1,
+   "key": "hook1",
+   "w": "sekunder",
+   "s": 0.457,
+   "e": 1.162
+  },
+  {
+   "line": 1,
+   "key": "hook1",
+   "w": "for",
+   "s": 1.162,
+   "e": 1.41
+  },
+  {
+   "line": 1,
+   "key": "hook1",
+   "w": "sent.",
+   "s": 1.41,
+   "e": 1.671
+  },
+  {
+   "line": 2,
+   "key": "hook2",
+   "w": "1.000",
+   "s": 1.928,
+   "e": 2.347
+  },
+  {
+   "line": 2,
+   "key": "hook2",
+   "w": "kr.",
+   "s": 2.347,
+   "e": 2.747
+  },
+  {
+   "line": 2,
+   "key": "hook2",
+   "w": "i",
+   "s": 2.747,
+   "e": 2.956
+  },
+  {
+   "line": 2,
+   "key": "hook2",
+   "w": "kontrolafgift.",
+   "s": 2.956,
+   "e": 3.737
+  },
+  {
+   "line": 3,
+   "key": "ask",
+   "w": "Hvor",
+   "s": 4.128,
+   "e": 4.299
+  },
+  {
+   "line": 3,
+   "key": "ask",
+   "w": "få",
+   "s": 4.299,
+   "e": 4.49
+  },
+  {
+   "line": 3,
+   "key": "ask",
+   "w": "sekunder",
+   "s": 4.49,
+   "e": 4.89
+  },
+  {
+   "line": 3,
+   "key": "ask",
+   "w": "skal",
+   "s": 4.89,
+   "e": 5.08
+  },
+  {
+   "line": 3,
+   "key": "ask",
+   "w": "der",
+   "s": 5.08,
+   "e": 5.195
+  },
+  {
+   "line": 3,
+   "key": "ask",
+   "w": "til?",
+   "s": 5.195,
+   "e": 5.41
+  },
+  {
+   "line": 4,
+   "key": "board",
+   "w": "Du",
+   "s": 5.82,
+   "e": 5.953
+  },
+  {
+   "line": 4,
+   "key": "board",
+   "w": "stiger",
+   "s": 5.953,
+   "e": 6.181
+  },
+  {
+   "line": 4,
+   "key": "board",
+   "w": "på",
+   "s": 6.181,
+   "e": 6.41
+  },
+  {
+   "line": 4,
+   "key": "board",
+   "w": "bussen.",
+   "s": 6.41,
+   "e": 6.724
+  },
+  {
+   "line": 5,
+   "key": "leave",
+   "w": "Bussen",
+   "s": 7.105,
+   "e": 7.39
+  },
+  {
+   "line": 5,
+   "key": "leave",
+   "w": "kører.",
+   "s": 7.39,
+   "e": 7.808
+  },
+  {
+   "line": 6,
+   "key": "swipe",
+   "w": "Først",
+   "s": 8.269,
+   "e": 8.631
+  },
+  {
+   "line": 6,
+   "key": "swipe",
+   "w": "nu",
+   "s": 8.631,
+   "e": 8.936
+  },
+  {
+   "line": 6,
+   "key": "swipe",
+   "w": "checker",
+   "s": 8.936,
+   "e": 9.26
+  },
+  {
+   "line": 6,
+   "key": "swipe",
+   "w": "du",
+   "s": 9.26,
+   "e": 9.336
+  },
+  {
+   "line": 6,
+   "key": "swipe",
+   "w": "ind",
+   "s": 9.336,
+   "e": 9.507
+  },
+  {
+   "line": 6,
+   "key": "swipe",
+   "w": "i",
+   "s": 9.507,
+   "e": 9.66
+  },
+  {
+   "line": 6,
+   "key": "swipe",
+   "w": "appen.",
+   "s": 9.66,
+   "e": 9.91
+  },
+  {
+   "line": 7,
+   "key": "n41",
+   "w": "41:",
+   "s": 10.374,
+   "e": 10.812
+  },
+  {
+   "line": 8,
+   "key": "r41",
+   "w": "Han",
+   "s": 11.195,
+   "e": 11.379
+  },
+  {
+   "line": 8,
+   "key": "r41",
+   "w": "talte",
+   "s": 11.379,
+   "e": 11.646
+  },
+  {
+   "line": 8,
+   "key": "r41",
+   "w": "i",
+   "s": 11.646,
+   "e": 11.798
+  },
+  {
+   "line": 8,
+   "key": "r41",
+   "w": "telefon",
+   "s": 11.798,
+   "e": 12.217
+  },
+  {
+   "line": 8,
+   "key": "r41",
+   "w": "med",
+   "s": 12.217,
+   "e": 12.389
+  },
+  {
+   "line": 8,
+   "key": "r41",
+   "w": "sin",
+   "s": 12.389,
+   "e": 12.579
+  },
+  {
+   "line": 8,
+   "key": "r41",
+   "w": "mor.",
+   "s": 12.579,
+   "e": 12.802
+  },
+  {
+   "line": 9,
+   "key": "n13",
+   "w": "13:",
+   "s": 13.39,
+   "e": 13.735
+  },
+  {
+   "line": 10,
+   "key": "r13",
+   "w": "Hun",
+   "s": 13.955,
+   "e": 14.145
+  },
+  {
+   "line": 10,
+   "key": "r13",
+   "w": "mente,",
+   "s": 14.145,
+   "e": 14.45
+  },
+  {
+   "line": 10,
+   "key": "r13",
+   "w": "hun",
+   "s": 14.507,
+   "e": 14.678
+  },
+  {
+   "line": 10,
+   "key": "r13",
+   "w": "havde",
+   "s": 14.678,
+   "e": 14.85
+  },
+  {
+   "line": 10,
+   "key": "r13",
+   "w": "nået",
+   "s": 14.85,
+   "e": 15.116
+  },
+  {
+   "line": 10,
+   "key": "r13",
+   "w": "det.",
+   "s": 15.116,
+   "e": 15.257
+  },
+  {
+   "line": 11,
+   "key": "n8",
+   "w": "8:",
+   "s": 15.757,
+   "e": 16.149
+  },
+  {
+   "line": 12,
+   "key": "r8",
+   "w": "En",
+   "s": 16.442,
+   "e": 16.632
+  },
+  {
+   "line": 12,
+   "key": "r8",
+   "w": "16-årig.",
+   "s": 16.632,
+   "e": 17.304
+  },
+  {
+   "line": 13,
+   "key": "n6",
+   "w": "6:",
+   "s": 17.903,
+   "e": 18.437
+  },
+  {
+   "line": 14,
+   "key": "r6",
+   "w": "Appen",
+   "s": 18.761,
+   "e": 18.99
+  },
+  {
+   "line": 14,
+   "key": "r6",
+   "w": "var",
+   "s": 18.99,
+   "e": 19.142
+  },
+  {
+   "line": 14,
+   "key": "r6",
+   "w": "langsom.",
+   "s": 19.142,
+   "e": 19.606
+  },
+  {
+   "line": 15,
+   "key": "r4",
+   "w": "Han",
+   "s": 20.132,
+   "e": 20.342
+  },
+  {
+   "line": 15,
+   "key": "r4",
+   "w": "løb",
+   "s": 20.342,
+   "e": 20.666
+  },
+  {
+   "line": 15,
+   "key": "r4",
+   "w": "for",
+   "s": 20.666,
+   "e": 20.818
+  },
+  {
+   "line": 15,
+   "key": "r4",
+   "w": "at",
+   "s": 20.818,
+   "e": 20.932
+  },
+  {
+   "line": 15,
+   "key": "r4",
+   "w": "nå",
+   "s": 20.932,
+   "e": 21.008
+  },
+  {
+   "line": 15,
+   "key": "r4",
+   "w": "bussen.",
+   "s": 21.008,
+   "e": 21.41
+  },
+  {
+   "line": 16,
+   "key": "n4",
+   "w": "4.",
+   "s": 25.076,
+   "e": 25.518
+  },
+  {
+   "line": 17,
+   "key": "five",
+   "w": "5",
+   "s": 26.083,
+   "e": 26.407
+  },
+  {
+   "line": 17,
+   "key": "five",
+   "w": "forklaringer.",
+   "s": 26.407,
+   "e": 27.042
+  },
+  {
+   "line": 18,
+   "key": "stand",
+   "w": "Ankenævnet",
+   "s": 27.392,
+   "e": 27.925
+  },
+  {
+   "line": 18,
+   "key": "stand",
+   "w": "lod",
+   "s": 27.925,
+   "e": 28.116
+  },
+  {
+   "line": 18,
+   "key": "stand",
+   "w": "alle",
+   "s": 28.116,
+   "e": 28.497
+  },
+  {
+   "line": 18,
+   "key": "stand",
+   "w": "5",
+   "s": 28.497,
+   "e": 28.783
+  },
+  {
+   "line": 18,
+   "key": "stand",
+   "w": "afgifter",
+   "s": 28.783,
+   "e": 29.297
+  },
+  {
+   "line": 18,
+   "key": "stand",
+   "w": "stå.",
+   "s": 29.297,
+   "e": 29.548
+  },
+  {
+   "line": 19,
+   "key": "field",
+   "w": "63",
+   "s": 30.171,
+   "e": 30.578
+  },
+  {
+   "line": 19,
+   "key": "field",
+   "w": "af",
+   "s": 30.578,
+   "e": 30.985
+  },
+  {
+   "line": 19,
+   "key": "field",
+   "w": "216",
+   "s": 30.985,
+   "e": 31.985
+  },
+  {
+   "line": 19,
+   "key": "field",
+   "w": "sager",
+   "s": 31.985,
+   "e": 32.189
+  },
+  {
+   "line": 19,
+   "key": "field",
+   "w": "i",
+   "s": 32.189,
+   "e": 32.393
+  },
+  {
+   "line": 19,
+   "key": "field",
+   "w": "Ankenævnet",
+   "s": 32.393,
+   "e": 32.948
+  },
+  {
+   "line": 19,
+   "key": "field",
+   "w": "handler",
+   "s": 32.948,
+   "e": 33.263
+  },
+  {
+   "line": 19,
+   "key": "field",
+   "w": "om",
+   "s": 33.263,
+   "e": 33.448
+  },
+  {
+   "line": 19,
+   "key": "field",
+   "w": "det",
+   "s": 33.448,
+   "e": 33.671
+  },
+  {
+   "line": 19,
+   "key": "field",
+   "w": "samme.",
+   "s": 33.671,
+   "e": 33.938
+  },
+  {
+   "line": 20,
+   "key": "tip",
+   "w": "Check",
+   "s": 34.537,
+   "e": 34.67
+  },
+  {
+   "line": 20,
+   "key": "tip",
+   "w": "ind",
+   "s": 34.67,
+   "e": 34.88
+  },
+  {
+   "line": 20,
+   "key": "tip",
+   "w": "i",
+   "s": 34.88,
+   "e": 35.108
+  },
+  {
+   "line": 20,
+   "key": "tip",
+   "w": "appen,",
+   "s": 35.108,
+   "e": 35.489
+  },
+  {
+   "line": 20,
+   "key": "tip",
+   "w": "før",
+   "s": 35.566,
+   "e": 35.68
+  },
+  {
+   "line": 20,
+   "key": "tip",
+   "w": "du",
+   "s": 35.68,
+   "e": 35.87
+  },
+  {
+   "line": 20,
+   "key": "tip",
+   "w": "stiger",
+   "s": 35.87,
+   "e": 36.118
+  },
+  {
+   "line": 20,
+   "key": "tip",
+   "w": "på.",
+   "s": 36.118,
+   "e": 36.339
+  },
+  {
+   "line": 21,
+   "key": "send",
+   "w": "Send",
+   "s": 36.817,
+   "e": 36.989
+  },
+  {
+   "line": 21,
+   "key": "send",
+   "w": "den",
+   "s": 36.989,
+   "e": 37.141
+  },
+  {
+   "line": 21,
+   "key": "send",
+   "w": "til",
+   "s": 37.141,
+   "e": 37.331
+  },
+  {
+   "line": 21,
+   "key": "send",
+   "w": "en,",
+   "s": 37.331,
+   "e": 37.522
+  },
+  {
+   "line": 21,
+   "key": "send",
+   "w": "der",
+   "s": 37.579,
+   "e": 37.789
+  },
+  {
+   "line": 21,
+   "key": "send",
+   "w": "først",
+   "s": 37.789,
+   "e": 38.112
+  },
+  {
+   "line": 21,
+   "key": "send",
+   "w": "checker",
+   "s": 38.112,
+   "e": 38.341
+  },
+  {
+   "line": 21,
+   "key": "send",
+   "w": "ind,",
+   "s": 38.341,
+   "e": 38.55
+  },
+  {
+   "line": 21,
+   "key": "send",
+   "w": "når",
+   "s": 38.55,
+   "e": 38.703
+  },
+  {
+   "line": 21,
+   "key": "send",
+   "w": "bussen",
+   "s": 38.703,
+   "e": 39.065
+  },
+  {
+   "line": 21,
+   "key": "send",
+   "w": "kører.",
+   "s": 39.065,
+   "e": 39.37
+  }
+ ]
+}
