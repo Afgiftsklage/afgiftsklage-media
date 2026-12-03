@@ -11,3 +11,7 @@ __pycache__/
 # they live in the project files, see each Reel's README
 **/remotion/public/sfx/
 **/remotion/public/vo/
+**/sfx/
+# the asset kit has one home (pipeline3d/assets); each Reel gets a copy from install.sh
+**/remotion/public/kit/
+**/remotion/src/kit.tsx
