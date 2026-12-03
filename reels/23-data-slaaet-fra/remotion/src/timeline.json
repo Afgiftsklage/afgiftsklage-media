@@ -1,0 +1,990 @@
+{
+ "fps": 30,
+ "duration": 39.63333333333333,
+ "lines": [
+  {
+   "n": 1,
+   "key": "hook1",
+   "start": 0.0,
+   "end": 3.541,
+   "shown": "750 kr. for at slå mobildata fra.",
+   "spoken": "Syv hundrede og halvtreds kroner for at slå mobildata fra."
+  },
+  {
+   "n": 2,
+   "key": "hook2",
+   "start": 3.841,
+   "end": 5.428,
+   "shown": "Selvom du var checket ind.",
+   "spoken": "Selvom du var checket ind."
+  },
+  {
+   "n": 3,
+   "key": "crew",
+   "start": 5.728,
+   "end": 7.926,
+   "shown": "Du og to kollegaer skal med metroen.",
+   "spoken": "Du og to kollegaer skal med metroen."
+  },
+  {
+   "n": 4,
+   "key": "batt",
+   "start": 8.226,
+   "end": 9.325,
+   "shown": "Batteriet er lavt.",
+   "spoken": "Batteriet er lavt."
+  },
+  {
+   "n": 5,
+   "key": "swipe",
+   "start": 9.625,
+   "end": 11.762,
+   "shown": "Du swiper check ind, og de ser det.",
+   "spoken": "Du swiper check ind, og de ser det."
+  },
+  {
+   "n": 6,
+   "key": "off",
+   "start": 12.062,
+   "end": 13.71,
+   "shown": "Så slår du data og GPS fra.",
+   "spoken": "Så slår du data og GPS fra."
+  },
+  {
+   "n": 7,
+   "key": "popup",
+   "start": 14.01,
+   "end": 16.879,
+   "shown": "Telefonen skriver bare: \"for en bedre oplevelse\".",
+   "spoken": "Telefonen skriver bare: for en bedre oplevelse."
+  },
+  {
+   "n": 8,
+   "key": "lost",
+   "start": 17.179,
+   "end": 19.377,
+   "shown": "Men nu kan appen ikke følge din tur.",
+   "spoken": "Men nu kan appen ikke følge din tur."
+  },
+  {
+   "n": 9,
+   "key": "out",
+   "start": 19.677,
+   "end": 21.814,
+   "shown": "Så den checker dig ud. Uden besked.",
+   "spoken": "Så den checker dig ud. Uden besked."
+  },
+  {
+   "n": 10,
+   "key": "check",
+   "start": 22.114,
+   "end": 24.434,
+   "shown": "Ved kontrollen er du ikke checket ind.",
+   "spoken": "Ved kontrollen er du ikke checket ind."
+  },
+  {
+   "n": 11,
+   "key": "klage",
+   "start": 24.734,
+   "end": 27.664,
+   "shown": "Du klager til klagenævnet for bus, tog og metro.",
+   "spoken": "Du klager til klagenævnet for bus, tog og metro."
+  },
+  {
+   "n": 12,
+   "key": "terms",
+   "start": 27.964,
+   "end": 31.017,
+   "shown": "Men appens vilkår kræver GPS slået til hele turen.",
+   "spoken": "Men appens vilkår kræver GPS slået til hele turen."
+  },
+  {
+   "n": 13,
+   "key": "lose",
+   "start": 31.317,
+   "end": 31.866,
+   "shown": "Du taber.",
+   "spoken": "Du taber."
+  },
+  {
+   "n": 14,
+   "key": "tip",
+   "start": 32.166,
+   "end": 35.28,
+   "shown": "Checket ind i appen? Så lad data og GPS være tændt.",
+   "spoken": "Checket ind i appen? Så lad data og GPS være tændt."
+  },
+  {
+   "n": 15,
+   "key": "send",
+   "start": 35.58,
+   "end": 38.876,
+   "shown": "Send den til den, der altid kører på 2 procent strøm.",
+   "spoken": "Send den til den, der altid kører på to procent strøm."
+  }
+ ],
+ "words": [
+  {
+   "line": 1,
+   "key": "hook1",
+   "w": "750",
+   "s": 0.0,
+   "e": 0.375
+  },
+  {
+   "line": 1,
+   "key": "hook1",
+   "w": "kr.",
+   "s": 0.417,
+   "e": 0.791
+  },
+  {
+   "line": 1,
+   "key": "hook1",
+   "w": "for",
+   "s": 0.833,
+   "e": 1.208
+  },
+  {
+   "line": 1,
+   "key": "hook1",
+   "w": "at",
+   "s": 1.25,
+   "e": 1.531
+  },
+  {
+   "line": 1,
+   "key": "hook1",
+   "w": "slå",
+   "s": 1.562,
+   "e": 1.937
+  },
+  {
+   "line": 1,
+   "key": "hook1",
+   "w": "mobildata",
+   "s": 1.979,
+   "e": 2.916
+  },
+  {
+   "line": 1,
+   "key": "hook1",
+   "w": "fra.",
+   "s": 3.02,
+   "e": 3.489
+  },
+  {
+   "line": 2,
+   "key": "hook2",
+   "w": "Selvom",
+   "s": 3.841,
+   "e": 4.211
+  },
+  {
+   "line": 2,
+   "key": "hook2",
+   "w": "du",
+   "s": 4.252,
+   "e": 4.411
+  },
+  {
+   "line": 2,
+   "key": "hook2",
+   "w": "var",
+   "s": 4.429,
+   "e": 4.64
+  },
+  {
+   "line": 2,
+   "key": "hook2",
+   "w": "checket",
+   "s": 4.664,
+   "e": 5.087
+  },
+  {
+   "line": 2,
+   "key": "hook2",
+   "w": "ind.",
+   "s": 5.134,
+   "e": 5.399
+  },
+  {
+   "line": 3,
+   "key": "crew",
+   "w": "Du",
+   "s": 5.728,
+   "e": 5.889
+  },
+  {
+   "line": 3,
+   "key": "crew",
+   "w": "og",
+   "s": 5.906,
+   "e": 6.067
+  },
+  {
+   "line": 3,
+   "key": "crew",
+   "w": "to",
+   "s": 6.085,
+   "e": 6.245
+  },
+  {
+   "line": 3,
+   "key": "crew",
+   "w": "kollegaer",
+   "s": 6.263,
+   "e": 6.797
+  },
+  {
+   "line": 3,
+   "key": "crew",
+   "w": "skal",
+   "s": 6.857,
+   "e": 7.124
+  },
+  {
+   "line": 3,
+   "key": "crew",
+   "w": "med",
+   "s": 7.154,
+   "e": 7.368
+  },
+  {
+   "line": 3,
+   "key": "crew",
+   "w": "metroen.",
+   "s": 7.391,
+   "e": 7.873
+  },
+  {
+   "line": 4,
+   "key": "batt",
+   "w": "Batteriet",
+   "s": 8.226,
+   "e": 8.747
+  },
+  {
+   "line": 4,
+   "key": "batt",
+   "w": "er",
+   "s": 8.804,
+   "e": 8.961
+  },
+  {
+   "line": 4,
+   "key": "batt",
+   "w": "lavt.",
+   "s": 8.978,
+   "e": 9.29
+  },
+  {
+   "line": 5,
+   "key": "swipe",
+   "w": "Du",
+   "s": 9.625,
+   "e": 9.785
+  },
+  {
+   "line": 5,
+   "key": "swipe",
+   "w": "swiper",
+   "s": 9.803,
+   "e": 10.177
+  },
+  {
+   "line": 5,
+   "key": "swipe",
+   "w": "check",
+   "s": 10.218,
+   "e": 10.539
+  },
+  {
+   "line": 5,
+   "key": "swipe",
+   "w": "ind,",
+   "s": 10.575,
+   "e": 10.842
+  },
+  {
+   "line": 5,
+   "key": "swipe",
+   "w": "og",
+   "s": 10.871,
+   "e": 11.032
+  },
+  {
+   "line": 5,
+   "key": "swipe",
+   "w": "de",
+   "s": 11.049,
+   "e": 11.21
+  },
+  {
+   "line": 5,
+   "key": "swipe",
+   "w": "ser",
+   "s": 11.227,
+   "e": 11.441
+  },
+  {
+   "line": 5,
+   "key": "swipe",
+   "w": "det.",
+   "s": 11.465,
+   "e": 11.732
+  },
+  {
+   "line": 6,
+   "key": "off",
+   "w": "Så",
+   "s": 12.062,
+   "e": 12.221
+  },
+  {
+   "line": 6,
+   "key": "off",
+   "w": "slår",
+   "s": 12.238,
+   "e": 12.503
+  },
+  {
+   "line": 6,
+   "key": "off",
+   "w": "du",
+   "s": 12.533,
+   "e": 12.692
+  },
+  {
+   "line": 6,
+   "key": "off",
+   "w": "data",
+   "s": 12.709,
+   "e": 12.974
+  },
+  {
+   "line": 6,
+   "key": "off",
+   "w": "og",
+   "s": 13.004,
+   "e": 13.163
+  },
+  {
+   "line": 6,
+   "key": "off",
+   "w": "GPS",
+   "s": 13.18,
+   "e": 13.392
+  },
+  {
+   "line": 6,
+   "key": "off",
+   "w": "fra.",
+   "s": 13.416,
+   "e": 13.681
+  },
+  {
+   "line": 7,
+   "key": "popup",
+   "w": "Telefonen",
+   "s": 14.01,
+   "e": 14.526
+  },
+  {
+   "line": 7,
+   "key": "popup",
+   "w": "skriver",
+   "s": 14.584,
+   "e": 14.997
+  },
+  {
+   "line": 7,
+   "key": "popup",
+   "w": "bare:",
+   "s": 15.043,
+   "e": 15.353
+  },
+  {
+   "line": 7,
+   "key": "popup",
+   "w": "\"for",
+   "s": 15.387,
+   "e": 15.646
+  },
+  {
+   "line": 7,
+   "key": "popup",
+   "w": "en",
+   "s": 15.674,
+   "e": 15.829
+  },
+  {
+   "line": 7,
+   "key": "popup",
+   "w": "bedre",
+   "s": 15.846,
+   "e": 16.156
+  },
+  {
+   "line": 7,
+   "key": "popup",
+   "w": "oplevelse\".",
+   "s": 16.191,
+   "e": 16.811
+  },
+  {
+   "line": 8,
+   "key": "lost",
+   "w": "Men",
+   "s": 17.179,
+   "e": 17.393
+  },
+  {
+   "line": 8,
+   "key": "lost",
+   "w": "nu",
+   "s": 17.417,
+   "e": 17.577
+  },
+  {
+   "line": 8,
+   "key": "lost",
+   "w": "kan",
+   "s": 17.595,
+   "e": 17.809
+  },
+  {
+   "line": 8,
+   "key": "lost",
+   "w": "appen",
+   "s": 17.833,
+   "e": 18.154
+  },
+  {
+   "line": 8,
+   "key": "lost",
+   "w": "ikke",
+   "s": 18.189,
+   "e": 18.456
+  },
+  {
+   "line": 8,
+   "key": "lost",
+   "w": "følge",
+   "s": 18.486,
+   "e": 18.807
+  },
+  {
+   "line": 8,
+   "key": "lost",
+   "w": "din",
+   "s": 18.843,
+   "e": 19.056
+  },
+  {
+   "line": 8,
+   "key": "lost",
+   "w": "tur.",
+   "s": 19.08,
+   "e": 19.347
+  },
+  {
+   "line": 9,
+   "key": "out",
+   "w": "Så",
+   "s": 19.677,
+   "e": 19.837
+  },
+  {
+   "line": 9,
+   "key": "out",
+   "w": "den",
+   "s": 19.855,
+   "e": 20.069
+  },
+  {
+   "line": 9,
+   "key": "out",
+   "w": "checker",
+   "s": 20.093,
+   "e": 20.52
+  },
+  {
+   "line": 9,
+   "key": "out",
+   "w": "dig",
+   "s": 20.567,
+   "e": 20.781
+  },
+  {
+   "line": 9,
+   "key": "out",
+   "w": "ud.",
+   "s": 20.805,
+   "e": 21.019
+  },
+  {
+   "line": 9,
+   "key": "out",
+   "w": "Uden",
+   "s": 21.042,
+   "e": 21.309
+  },
+  {
+   "line": 9,
+   "key": "out",
+   "w": "besked.",
+   "s": 21.339,
+   "e": 21.766
+  },
+  {
+   "line": 10,
+   "key": "check",
+   "w": "Ved",
+   "s": 22.114,
+   "e": 22.328
+  },
+  {
+   "line": 10,
+   "key": "check",
+   "w": "kontrollen",
+   "s": 22.352,
+   "e": 22.941
+  },
+  {
+   "line": 10,
+   "key": "check",
+   "w": "er",
+   "s": 23.006,
+   "e": 23.167
+  },
+  {
+   "line": 10,
+   "key": "check",
+   "w": "du",
+   "s": 23.185,
+   "e": 23.345
+  },
+  {
+   "line": 10,
+   "key": "check",
+   "w": "ikke",
+   "s": 23.363,
+   "e": 23.631
+  },
+  {
+   "line": 10,
+   "key": "check",
+   "w": "checket",
+   "s": 23.661,
+   "e": 24.089
+  },
+  {
+   "line": 10,
+   "key": "check",
+   "w": "ind.",
+   "s": 24.136,
+   "e": 24.404
+  },
+  {
+   "line": 11,
+   "key": "klage",
+   "w": "Du",
+   "s": 24.734,
+   "e": 24.895
+  },
+  {
+   "line": 11,
+   "key": "klage",
+   "w": "klager",
+   "s": 24.913,
+   "e": 25.29
+  },
+  {
+   "line": 11,
+   "key": "klage",
+   "w": "til",
+   "s": 25.332,
+   "e": 25.547
+  },
+  {
+   "line": 11,
+   "key": "klage",
+   "w": "klagenævnet",
+   "s": 25.571,
+   "e": 26.217
+  },
+  {
+   "line": 11,
+   "key": "klage",
+   "w": "for",
+   "s": 26.289,
+   "e": 26.504
+  },
+  {
+   "line": 11,
+   "key": "klage",
+   "w": "bus,",
+   "s": 26.528,
+   "e": 26.797
+  },
+  {
+   "line": 11,
+   "key": "klage",
+   "w": "tog",
+   "s": 26.827,
+   "e": 27.042
+  },
+  {
+   "line": 11,
+   "key": "klage",
+   "w": "og",
+   "s": 27.066,
+   "e": 27.228
+  },
+  {
+   "line": 11,
+   "key": "klage",
+   "w": "metro.",
+   "s": 27.246,
+   "e": 27.622
+  },
+  {
+   "line": 12,
+   "key": "terms",
+   "w": "Men",
+   "s": 27.964,
+   "e": 28.18
+  },
+  {
+   "line": 12,
+   "key": "terms",
+   "w": "appens",
+   "s": 28.204,
+   "e": 28.581
+  },
+  {
+   "line": 12,
+   "key": "terms",
+   "w": "vilkår",
+   "s": 28.623,
+   "e": 29.0
+  },
+  {
+   "line": 12,
+   "key": "terms",
+   "w": "kræver",
+   "s": 29.042,
+   "e": 29.419
+  },
+  {
+   "line": 12,
+   "key": "terms",
+   "w": "GPS",
+   "s": 29.461,
+   "e": 29.676
+  },
+  {
+   "line": 12,
+   "key": "terms",
+   "w": "slået",
+   "s": 29.7,
+   "e": 30.023
+  },
+  {
+   "line": 12,
+   "key": "terms",
+   "w": "til",
+   "s": 30.059,
+   "e": 30.275
+  },
+  {
+   "line": 12,
+   "key": "terms",
+   "w": "hele",
+   "s": 30.298,
+   "e": 30.568
+  },
+  {
+   "line": 12,
+   "key": "terms",
+   "w": "turen.",
+   "s": 30.598,
+   "e": 30.975
+  },
+  {
+   "line": 13,
+   "key": "lose",
+   "w": "Du",
+   "s": 31.317,
+   "e": 31.465
+  },
+  {
+   "line": 13,
+   "key": "lose",
+   "w": "taber.",
+   "s": 31.482,
+   "e": 31.828
+  },
+  {
+   "line": 14,
+   "key": "tip",
+   "w": "Checket",
+   "s": 32.166,
+   "e": 32.597
+  },
+  {
+   "line": 14,
+   "key": "tip",
+   "w": "ind",
+   "s": 32.645,
+   "e": 32.861
+  },
+  {
+   "line": 14,
+   "key": "tip",
+   "w": "i",
+   "s": 32.885,
+   "e": 32.992
+  },
+  {
+   "line": 14,
+   "key": "tip",
+   "w": "appen?",
+   "s": 33.004,
+   "e": 33.382
+  },
+  {
+   "line": 14,
+   "key": "tip",
+   "w": "Så",
+   "s": 33.424,
+   "e": 33.585
+  },
+  {
+   "line": 14,
+   "key": "tip",
+   "w": "lad",
+   "s": 33.603,
+   "e": 33.819
+  },
+  {
+   "line": 14,
+   "key": "tip",
+   "w": "data",
+   "s": 33.843,
+   "e": 34.112
+  },
+  {
+   "line": 14,
+   "key": "tip",
+   "w": "og",
+   "s": 34.142,
+   "e": 34.304
+  },
+  {
+   "line": 14,
+   "key": "tip",
+   "w": "GPS",
+   "s": 34.322,
+   "e": 34.537
+  },
+  {
+   "line": 14,
+   "key": "tip",
+   "w": "være",
+   "s": 34.561,
+   "e": 34.831
+  },
+  {
+   "line": 14,
+   "key": "tip",
+   "w": "tændt.",
+   "s": 34.861,
+   "e": 35.238
+  },
+  {
+   "line": 15,
+   "key": "send",
+   "w": "Send",
+   "s": 35.58,
+   "e": 35.854
+  },
+  {
+   "line": 15,
+   "key": "send",
+   "w": "den",
+   "s": 35.885,
+   "e": 36.105
+  },
+  {
+   "line": 15,
+   "key": "send",
+   "w": "til",
+   "s": 36.129,
+   "e": 36.349
+  },
+  {
+   "line": 15,
+   "key": "send",
+   "w": "den,",
+   "s": 36.373,
+   "e": 36.648
+  },
+  {
+   "line": 15,
+   "key": "send",
+   "w": "der",
+   "s": 36.679,
+   "e": 36.898
+  },
+  {
+   "line": 15,
+   "key": "send",
+   "w": "altid",
+   "s": 36.923,
+   "e": 37.253
+  },
+  {
+   "line": 15,
+   "key": "send",
+   "w": "kører",
+   "s": 37.289,
+   "e": 37.619
+  },
+  {
+   "line": 15,
+   "key": "send",
+   "w": "på",
+   "s": 37.655,
+   "e": 37.82
+  },
+  {
+   "line": 15,
+   "key": "send",
+   "w": "2",
+   "s": 37.839,
+   "e": 37.948
+  },
+  {
+   "line": 15,
+   "key": "send",
+   "w": "procent",
+   "s": 37.961,
+   "e": 38.4
+  },
+  {
+   "line": 15,
+   "key": "send",
+   "w": "strøm.",
+   "s": 38.449,
+   "e": 38.834
+  }
+ ],
+ "shots": [
+  {
+   "id": "hook",
+   "start": 0,
+   "end": 3.761
+  },
+  {
+   "id": "para",
+   "start": 3.761,
+   "end": 5.608
+  },
+  {
+   "id": "crew",
+   "start": 5.608,
+   "end": 8.146
+  },
+  {
+   "id": "batt",
+   "start": 8.146,
+   "end": 9.545
+  },
+  {
+   "id": "swipe",
+   "start": 9.545,
+   "end": 11.982
+  },
+  {
+   "id": "off",
+   "start": 11.982,
+   "end": 13.93
+  },
+  {
+   "id": "popup",
+   "start": 13.93,
+   "end": 17.079
+  },
+  {
+   "id": "lost",
+   "start": 17.079,
+   "end": 19.577
+  },
+  {
+   "id": "out",
+   "start": 19.577,
+   "end": 22.014
+  },
+  {
+   "id": "check",
+   "start": 22.014,
+   "end": 24.634
+  },
+  {
+   "id": "klage",
+   "start": 24.634,
+   "end": 27.864
+  },
+  {
+   "id": "terms",
+   "start": 27.864,
+   "end": 31.257
+  },
+  {
+   "id": "lose",
+   "start": 31.257,
+   "end": 32.066
+  },
+  {
+   "id": "tip",
+   "start": 32.066,
+   "end": 35.48
+  },
+  {
+   "id": "send",
+   "start": 35.48,
+   "end": 39.63333333333333
+  }
+ ],
+ "cues": {
+  "dataOff0": 2.029,
+  "appIn": 4.514,
+  "rewind": 5.478,
+  "walk": 5.858,
+  "battPulse": 8.998,
+  "swipeDone": 10.595,
+  "see": 11.177,
+  "dataOff": 12.739,
+  "gpsOff": 13.21,
+  "popup": 14.18,
+  "better": 15.796,
+  "doors": 17.129,
+  "go": 17.629,
+  "trackStop": 18.536,
+  "quiet": 19.627,
+  "flip": 20.855,
+  "noMsg": 21.289,
+  "inspector": 22.164,
+  "show": 23.263,
+  "slip": 24.504,
+  "letter": 24.734,
+  "mark": 29.411,
+  "stamp": 31.562,
+  "tipOk": 34.881,
+  "board": 35.63,
+  "go2": 37.08,
+  "endCard": 36.78
+ }
+}
