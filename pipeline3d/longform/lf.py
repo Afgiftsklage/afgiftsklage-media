@@ -365,7 +365,7 @@ def pose_close_phone(who_loc, face, up, t, screen=None, side=1.0, press=0.0):
     if screen: set_image(PH['mat'], PH['screens'][screen])
     # thumb: rests on the edge, press (0..1) brings it onto the button in the lower middle of the screen
     k = math.sin(clamp(press) * math.pi) if press < 1 else 0.0
-    PH['thumb'].location = Vector((-0.038, -0.013, -0.045)).lerp(Vector((-0.004, -0.03, -0.03)), k)
+    PH['thumb'].location = Vector((-0.04, -0.013, -0.072)).lerp(Vector((-0.004, -0.03, -0.03)), k)   # rests on the lower edge, off the screen's options
     PH['thumb'].rotation_euler = (0, math.radians(-50 + 35 * k), 0)
     # forearm from just below her shoulder to the fist
     fw = Vector((math.cos(face), math.sin(face), 0)); rt = Vector((math.sin(face), -math.cos(face), 0)) * side

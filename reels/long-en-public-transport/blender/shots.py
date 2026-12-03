@@ -45,33 +45,33 @@ def textures():
     def btn(d, F, y, label, fill=(246, 196, 25), col=(17, 22, 27)):
         d.rounded_rectangle((44, y, 436, y + 130), 65, fill=fill + (255,)); d.text((240, y + 65), label, font=F(54, 900), fill=col + (255,), anchor='mm')
     S_ = {}
-    S_['checkin'] = phone('ph_checkin', 'Check in', lambda d, F: (d.text((44, 300), 'Bus 5C', font=F(50, 800), fill=(232, 244, 246, 255)), d.text((44, 370), 'from: this stop', font=F(36, 600), fill=(150, 170, 178, 255)), btn(d, F, 560, 'CHECK IN')))
+    S_['checkin'] = phone('ph_checkin', 'My trip', lambda d, F: (d.text((44, 290), 'Bus 5C', font=F(64, 900), fill=(232, 244, 246, 255)), d.text((44, 378), 'from this stop', font=F(44, 700), fill=(190, 206, 212, 255)), btn(d, F, 560, 'CHECK IN')))
     def wait(d, F):
-        d.text((240, 330), 'Checking in', font=F(50, 800), fill=(232, 244, 246, 255), anchor='mm')
+        d.text((240, 330), 'Checking in', font=F(62, 900), fill=(232, 244, 246, 255), anchor='mm')
         for i in range(12):
             a = i / 12 * 2 * math.pi; r = 90; cx, cy = 240, 560; c = int(60 + 190 * i / 11)
             d.ellipse((cx + r * math.cos(a) - 14, cy + r * math.sin(a) - 14, cx + r * math.cos(a) + 14, cy + r * math.sin(a) + 14), fill=(c, c, 255, 255))
-        d.text((240, 760), 'Wait for the confirmation', font=F(32, 600), fill=(150, 170, 178, 255), anchor='mm')
-    S_['wait'] = phone('ph_wait', 'Check in', wait)
+        d.text((240, 760), 'Please wait', font=F(46, 750), fill=(200, 214, 220, 255), anchor='mm')
+    S_['wait'] = phone('ph_wait', 'My trip', wait)
     def ok(d, F):
         d.ellipse((140, 300, 340, 500), fill=(47, 174, 110, 255)); d.line((190, 400, 230, 445, 295, 355), fill=(255, 255, 255, 255), width=22, joint='curve')
-        d.text((240, 580), 'Checked in', font=F(58, 900), fill=(232, 244, 246, 255), anchor='mm')
-        d.text((240, 650), 'Have a good trip', font=F(36, 600), fill=(150, 170, 178, 255), anchor='mm')
-    S_['ok'] = phone('ph_ok', 'Check in', ok, accent=(47, 174, 110))
+        d.text((240, 590), 'Checked in', font=F(76, 900), fill=(232, 244, 246, 255), anchor='mm')
+        d.text((240, 680), 'Have a good trip', font=F(44, 750), fill=(200, 214, 220, 255), anchor='mm')
+    S_['ok'] = phone('ph_ok', 'My trip', ok, accent=(47, 174, 110))
     def ticket(d, F):
         d.rounded_rectangle((36, 260, 444, 760), 30, fill=(250, 247, 238, 255))
-        d.text((64, 290), 'SINGLE TICKET', font=F(34, 850), fill=(31, 140, 128, 255)); d.text((64, 340), '1 adult', font=F(66, 900), fill=(17, 22, 27, 255))
-        d.text((64, 430), '2 zones', font=F(40, 650), fill=(75, 85, 96, 255)); d.text((64, 480), 'valid until 18:51', font=F(40, 650), fill=(75, 85, 96, 255))
+        d.text((64, 286), 'SINGLE TICKET', font=F(40, 900), fill=(31, 140, 128, 255)); d.text((64, 338), '1 adult', font=F(72, 900), fill=(17, 22, 27, 255))
+        d.text((64, 432), '2 zones', font=F(48, 800), fill=(60, 70, 80, 255)); d.text((64, 500), 'Valid until', font=F(40, 750), fill=(60, 70, 80, 255)); d.text((64, 545), '18:51', font=F(80, 900), fill=(20, 120, 80, 255))
         for i in range(8):
             for j in range(8):
-                if (i * 7 + j * 13 + i * j) % 3: d.rectangle((150 + i * 22, 560 + j * 22, 170 + i * 22, 580 + j * 22), fill=(17, 22, 27, 255))
+                if (i * 7 + j * 13 + i * j) % 3: d.rectangle((286 + i * 16, 620 + j * 16, 300 + i * 16, 634 + j * 16), fill=(17, 22, 27, 255))
     S_['ticket'] = phone('ph_ticket', 'My tickets', ticket, accent=(47, 174, 110))
     def app(d, F):
-        for i, (a, b) in enumerate((('Single ticket', '1 adult, 2 zones'), ('24-hour ticket', 'all zones'), ('City Pass', 'zones 1-4'))):
+        for i, (a, b) in enumerate((('Single ticket', '1 adult · 2 zones'), ('Day pass', '24 hours'), ('City Pass', 'zones 1-4'))):
             y = 270 + i * 190; hi = i == 0
-            d.rounded_rectangle((36, y, 444, y + 160), 26, fill=(246, 196, 25, 255) if hi else (23, 63, 74, 255))
-            col = (17, 22, 27, 255) if hi else (232, 244, 246, 255)
-            d.text((64, y + 26), a, font=F(46, 850), fill=col); d.text((64, y + 92), b, font=F(32, 600), fill=col)
+            d.rounded_rectangle((36, y, 444, y + 160), 26, fill=(246, 196, 25, 255) if hi else (214, 230, 234, 255))
+            col = (17, 22, 27, 255)
+            d.text((64, y + 22), a, font=F(54, 900), fill=col); d.text((64, y + 92), b, font=F(40, 750), fill=col)
     S_['app'] = phone('ph_app', 'Buy ticket', app)
     import shutil; shutil.copy(os.path.join(TEX, 'ph_checkin.png'), os.path.join(TEX, 'phone.idleBus.png'))   # lkit.figure's default screen
     lkit.tex_mat('ph_checkin'); [lkit.tex_mat(k) for k in ('ph_wait', 'ph_ok', 'ph_ticket', 'ph_app')]
@@ -304,7 +304,7 @@ def sh_i_board(t):
         kit.pose_pawn(P, who, face=f); F['case'].location = who + Vector((0.45, 0.2, 0.02))
         lf.PH['arm'].data.materials[0] = M['gBlue']
         eye, tg, ph = lf.pose_close_phone(who, f, rm(t, 15.0, 15.5), t, 'app', press=rm(t, 16.6, 17.05))
-        shoot(eye, tg, OTS_LENS, 2.4, ph, t, 0.2)
+        ots(eye, tg, ph, t, 15.3, 16.6)
 
 def sh_i_slips(t):
     env('dark')
@@ -349,6 +349,11 @@ def sh_i_rules(t):
 
 STOP_P = Vector((2.85, -4.25, 0.15))
 OTS_LENS = 46     # over-the-shoulder phone shots: the screen big enough to read
+def ots(eye, tg, ph, t, a, b, amt=1.0, fstop=2.4, blur=0.2):
+    """over-the-shoulder shot with a push-in on the screen (council 3 Dec: keep the angle, make the screen readable):
+    the camera dollies 30 % of the way to the phone and zooms 46 -> 54 mm between a and b, landing on the action word"""
+    k = eio(rm(t, a, b)) * amt
+    shoot(eye.lerp(ph, 0.30 * k), tg.lerp(ph, 0.12 * k), OTS_LENS + 8.0 * k, fstop, ph, t, blur)
 def sh_r1_stop(t):
     env('day')
     bus_arrive(t, 33.3, 37.4, door_t=Wd(10, 'board') + 0.35)
@@ -363,7 +368,7 @@ def sh_r1_stop(t):
         show_phone_parts(P, False); f = math.pi / 2 + 0.75     # she looks down the street the bus comes from
         kit.pose_pawn(P, STOP_P, face=f)
         eye, tg, ph = lf.pose_close_phone(STOP_P, f, 1.0, t, 'ticket')
-        shoot(eye, tg, OTS_LENS, 2.4, ph, t, 0.2)
+        ots(eye, tg, ph, t, 36.3, 37.6)
 
 def show_phone_parts(P, on):
     for k in ('ph', 'screen', 'arm', 'fore', 'hand'):
@@ -395,7 +400,7 @@ def sh_r1_open(t):
         who = ls(0.4, 1.7); f = -math.pi / 2 + 0.35
         kit.pose_pawn(PW[0], who, face=f)
         eye, tg, ph = lf.pose_close_phone(who, f, 1.0, t, 'ticket')
-        shoot(eye, tg, OTS_LENS, 2.4, ph, t, 0.2)
+        ots(eye, tg, ph, t, 43.0, 44.6)
     else:            # and she gets on
         tg = Wd(13, 'get')
         w = walker(PW[0], t, tg - 1.35, board_metro((0.4, 1.7), 0.0, (0.5, -1.5)), speed=1.3, face1=math.pi / 2, face0=-math.pi / 2 + 0.35)
@@ -417,14 +422,15 @@ def sh_r1_buy(t):
         who = ls(-1.6, 3.4); f = 2.36
         kit.pose_pawn(PW[0], who, face=f); lf.pose_machine(t, [0] * 5, light_k=0.3)
         eye, tg, ph = lf.pose_close_phone(who, f, 1.0, t, 'app')
-        shoot(eye, tg, OTS_LENS, 2.2, ph, t, 0.2)
+        ots(eye, tg, ph, t, 51.6, 53.0, fstop=2.2)
     else:            # either way, the same rules: she walks to the train, ticket on the phone, the machine glowing behind
         P = F['you']
         w = walker(P, t, 53.6, [tuple(ls(-2.35, 4.25)), tuple(ls(-1.9, 3.2)), tuple(ls(-1.4, 2.1))], speed=0.85)
-        pose_arm(P, 0.0, 0.3); phone_state(P, 'ph_ticket', 'ok', t)
+        pose_arm(P, 0.25, 0.1); phone_state(P, 'ph_ticket', 'ok', t)   # held low in front of her, out to her right
         lf.pose_machine(t, [0] * 5, light_k=0.7)
-        c = arc(t, 53.74, 56.1, ls(-0.7, 0.2, 1.3), ls(-0.85, 0.45, 1.3))
-        shoot(c, w['loc'] + Vector((-0.6, 1.2, 0.95)), 34, 3.2, w['loc'] + Vector((0, 0, 1.0)), t, 0.4)
+        # seen from her right-front (council 3 Dec): the phone edge-on in front of her body, never a black slab facing us
+        c = arc(t, 53.74, 56.1, ls(-4.7, 0.1, 1.3), ls(-4.5, 0.25, 1.3))
+        shoot(c, w['loc'] + Vector((-0.3, 0.5, 0.85)), 32, 3.2, w['loc'] + Vector((0, 0, 1.0)), t, 0.4)
 
 def sh_r1_checkin(t):
     env('day')
@@ -435,7 +441,7 @@ def sh_r1_checkin(t):
         P = F['you']; kit.pose_pawn(P, STOP_P, face=f); show_phone_parts(P, False)
         scr = 'checkin' if t < tc + 0.25 else ('wait' if t < tf else 'ok')
         eye, tg, ph = lf.pose_close_phone(STOP_P, f, 1.0, t, scr, press=rm(t, tc - 0.05, tc + 0.4))
-        shoot(eye, tg, OTS_LENS, 2.4, ph, t, 0.2)
+        ots(eye, tg, ph, t, 56.3, tc, amt=0.7)
     else:            # only now she steps on, and the bus waits for her
         P = F['you']; pose_arm(P, 0.0, 0.2); phone_state(P, 'ph_ok', 'ok', t)
         stand_p = Vector((2.85, -3.92, 0.15)); inside = Vector((2.85, -2.45, 0.15))
@@ -469,7 +475,7 @@ def textures2():
         d.ellipse((150, 290, 330, 470), fill=(224, 73, 61, 255)); d.text((240, 380), '!', font=F(130, 900), fill=(255, 255, 255, 255), anchor='mm')
         d.text((240, 560), 'Something went', font=F(48, 850), fill=(232, 244, 246, 255), anchor='mm'); d.text((240, 620), 'wrong', font=F(48, 850), fill=(232, 244, 246, 255), anchor='mm')
         d.rounded_rectangle((44, 720, 436, 840), 60, fill=(60, 72, 80, 255)); d.text((240, 780), 'Try again', font=F(48, 800), fill=(200, 210, 214, 255), anchor='mm')
-    T['error'] = phone_png('ph_error', 'Check in', error, accent=(224, 73, 61))
+    T['error'] = phone_png('ph_error', 'My trip', error, accent=(224, 73, 61))
     def paying(d, F):
         d.text((240, 330), 'Payment', font=F(52, 850), fill=(232, 244, 246, 255), anchor='mm'); d.text((240, 392), 'in progress', font=F(52, 850), fill=(232, 244, 246, 255), anchor='mm')
         for i in range(12):
@@ -483,7 +489,7 @@ def textures2():
             d.rectangle((150 + i * 50, 380 - h, 186 + i * 50, 380), fill=col)
         d.text((240, 460), 'Slow connection', font=F(44, 800), fill=(232, 244, 246, 255), anchor='mm')
         d.rounded_rectangle((60, 560, 420, 600), 20, fill=(40, 52, 60, 255)); d.rounded_rectangle((60, 560, 200, 600), 20, fill=(246, 196, 25, 255))
-        d.text((240, 660), 'Buying ticket...', font=F(36, 650), fill=(150, 170, 178, 255), anchor='mm')
+        d.text((240, 670), 'Buying ticket...', font=F(46, 750), fill=(200, 214, 220, 255), anchor='mm')
     T['slow'] = phone_png('ph_slow', 'Buy ticket', slow)
     def fwdno(d, F):
         d.ellipse((150, 290, 330, 470), fill=(224, 73, 61, 255)); d.line((200, 340, 280, 420), fill=(255, 255, 255, 255), width=22); d.line((280, 340, 200, 420), fill=(255, 255, 255, 255), width=22)
@@ -804,7 +810,7 @@ def sh_st_3sec(t):
     elif t < 84.9:        # inside again: only now the app says checked in (3 s after)
         env('inside'); P = F['you']; who, f = bus_inside_her(t); kit.pose_pawn(P, who, face=f); show_phone_parts(P, False)
         eye, tg, ph = lf.pose_close_phone(who, f, 1.0, t, 'wait' if t < reg else 'ok')
-        shoot(eye, tg, OTS_LENS, 2.4, ph, t, 0.25)
+        ots(eye, tg, ph, t, 83.0, 84.0, blur=0.25)
     else:                 # the fine stood
         env('dark'); place(DK['bus'], t, Wd(22, 'fine'), DO + Vector((0.0, 0.0, 0.004)), 0.06)
         stamp_on(P2['st_stands'], t, t1000 + 1.0, DO + Vector((0.12, -0.1, 0.01)))
@@ -818,7 +824,7 @@ def sh_st_wait(t):
         bus_arrive(t, 84.0, 88.0, door_t=88.3)
         kit.pose_pawn(P, STOP_P, face=f); show_phone_parts(P, False)
         eye, tg, ph = lf.pose_close_phone(STOP_P, f, 1.0, t, 'error')
-        shoot(eye, tg, OTS_LENS, 2.4, ph, t, 0.2)
+        ots(eye, tg, ph, t, 87.4, 88.6)
     elif t < 93.6:        # she stays on the pavement; the bus goes without her
         bus_arrive(t, 84.0, 88.0, door_t=88.3, leave_t=91.6)
         w = lf.walk(t, 89.3, [tuple(STOP_P), tuple(STOP2)], speed=0.8, face0=f, face1=math.pi / 2 + 0.3); lf.pose_walker(P, w)
@@ -837,7 +843,7 @@ def sh_r2_spin(t):
         kit.pose_pawn(P, STOP_P, face=f); show_phone_parts(P, False)
         scr = 'app' if t < 97.6 else 'paying'
         eye, tg, ph = lf.pose_close_phone(STOP_P, f, 1.0, t, scr, press=rm(t, 97.3, 97.75))
-        shoot(eye, tg, OTS_LENS, 2.4, ph, t, 0.2)
+        ots(eye, tg, ph, t, 95.6, 97.3)
     else:                 # the door is open, she waits; the ticket arrives; then she gets on
         pose_arm(P, 0.0, 0.4); phone_state(P, 'ph_ticket' if t >= trec else 'ph_paying', 'ok' if t >= trec else 'wait', t)
         stand_p = Vector((2.85, -3.92, 0.15)); inside = Vector((2.85, -2.45, 0.15))
@@ -858,7 +864,7 @@ def sh_r2_fwd(t):
     tf = Wd(31, 'forward'); tg_ = Wd(32, 'travel')
     if t < 113.8:         # a phone ticket belongs to that phone
         station_env(); P = PW[0]; who = ls(-1.2, 1.9); f = -math.pi / 2 + 0.5; kit.pose_pawn(P, who, face=f); lf.pose_train(0, 0)
-        eye, tg, ph = lf.pose_close_phone(who, f, 1.0, t, 'ticket'); shoot(eye, tg, OTS_LENS, 2.4, ph, t, 0.2)
+        eye, tg, ph = lf.pose_close_phone(who, f, 1.0, t, 'ticket'); ots(eye, tg, ph, t, 111.0, 112.6)
     elif t < 115.9:       # forwarded to a friend: not valid there
         env('dark')
         P2['phA'].location = DO + Vector((-0.45, 0.0, 0)); P2['phA'].rotation_euler = (0, 0, 0.12)
@@ -885,7 +891,7 @@ def sh_r3_map(t):
     map_state(t, 120.15, glow, dim=0.85 * rm(t, tc - 0.3, tc + 0.3))
     if t > tc: route(t, tc, 1.9, [(0.1, 0.1), (-0.8, 0.12), (-1.7, 0.1), (-2.5, 0.08)])
     k = eio(rm(t, 120.0, 130.97))
-    shoot(ZO + Vector((-1.8 + 0.7 * k, -8.6 + 2.6 * k, 12.5 - 5.5 * k)), ZO + Vector((-1.7 + 0.8 * k, 1.6 - 1.75 * k, 0)), 30, 8.0, ZO, t, 0.3, jolt=slam(t, [tz], 0.03))
+    shoot(ZO + Vector((-1.8 + 0.65 * k, -8.6 + 1.9 * k, 12.5 - 4.9 * k)), ZO + Vector((-1.7 + 0.75 * k, 1.6 - 2.35 * k, 0)), 30, 8.0, ZO, t, 0.3, jolt=slam(t, [tz], 0.03))
 
 def sh_r3_air(t):
     """the real trip: Metro M2 from the centre (zone 1) over Amager (zone 3) to the airport (zone 4); it never enters zone 2"""
@@ -904,7 +910,7 @@ def sh_r3_air(t):
     if t > tshort - 0.15:                         # zone 4 is not on it
         stamp_on(P2['zx'], t, tshort, ZO + Vector((1.4, -2.5, 0.1)), rz=0.0)
     if t < 137.2:
-        k = eio(rm(t, 130.97, 133.6)); shoot(ZO + Vector((-1.1 + 2.2 * k, -6.0 - 0.6 * k, 7.0 - 1.1 * k)), ZO + Vector((-0.9 + 1.55 * k, -0.15 - 1.05 * k, 0)), 30, 8.0, ZO, t, 0.3)
+        k = eio(rm(t, 130.97, 133.6)); shoot(ZO + Vector((-1.15 + 2.25 * k, -6.7 + 0.1 * k, 7.6 - 1.7 * k)), ZO + Vector((-0.95 + 1.6 * k, -0.75 - 0.45 * k, 0)), 30, 8.0, ZO, t, 0.3)
     else:
         k = eio(rm(t, 137.2, 145.25)); shoot(ZO + Vector((1.1 - 0.1 * k, -6.6 + 0.3 * k, 5.9 - 0.3 * k)), ZO + Vector((0.65, -1.2, 0)), 30, 8.0, ZO, t, 0.3, jolt=slam(t, [tshort], 0.03))
 
@@ -1249,11 +1255,11 @@ def sh_sp_list(t):
     if t < 306.6:
         env('dark')
         place(P3['slip_metro'], t, min(tf, 281.8), DO + Vector((-0.75, 0.1, 0.004)), 0.08); place(P3['note'], t, tw, DO + Vector((-0.05, 0.05, 0.006)), -0.06)
-        place(P3['letter'], t, Wd(89, 'think'), DO + Vector((0.7, 0.1, 0.008)), 0.03); stamp_on(P3['hold'], t, th, DO + Vector((0.82, -0.18, 0.014)), 0.2)
+        place(P3['letter'], t, Wd(89, 'Two') + 0.35, DO + Vector((0.7, 0.1, 0.008)), 0.03); stamp_on(P3['hold'], t, th, DO + Vector((0.82, -0.18, 0.014)), 0.2)
         for o, land, p, rz in ((P2['c_receipt'], tr, (0.35, -0.55, 0.012), 0.12), (P2['c_shot'], tsc, (0.8, -0.6, 0.016), -0.08), (P3['card_err'], tph, (1.25, -0.5, 0.02), 0.1)):
             place(o, t, land, DO + Vector(p), rz); o.scale = (0.62, 0.62, 1)
-        if t < 288.86: desk_cam(t, 281.46, 288.86, (0.35, -2.45, 2.5), (0.37, -2.25, 2.35), (0.5, -0.1, 0), lens=36, hits=[min(tf, 281.8), tw])   # papers left, list right
-        elif t < 297.42: desk_cam(t, 288.86, 297.42, (0.95, -1.9, 1.8), (1.1, -1.7, 1.65), (1.3, -0.12, 0), lens=36, hits=[Wd(89, 'think'), th])
+        if t < 288.86: desk_cam(t, 281.46, 288.86, (0.27, -2.5, 2.55), (0.29, -2.3, 2.4), (0.42, -0.1, 0), lens=36, hits=[min(tf, 281.8), tw])   # papers left, list right
+        elif t < 297.42: desk_cam(t, 288.86, 297.42, (0.85, -1.95, 1.85), (1.0, -1.75, 1.7), (1.2, -0.12, 0), lens=36, hits=[Wd(89, 'Two') + 0.35, th])
         elif t < 303.92: desk_cam(t, 297.42, 303.92, (1.0, -2.6, 2.4), (1.05, -2.4, 2.25), (1.35, -0.3, 0), lens=34, hits=[tr, tsc, tph])
         else: desk_cam(t, 303.92, 306.6, (1.05, -2.4, 2.25), (1.1, -2.25, 2.15), (1.4, -0.25, 0), lens=34)
     else:              # the companies have the logs: the machine remembers every print
@@ -1342,7 +1348,7 @@ def sh_su_plat(t):
     k = eo(rm(t, 378.3, 381.6)); lf.pose_train(-48 * (1 - k), rm(t, 382.0, 382.6))
     P = PW[0]; who = ls(-1.2, 1.9); f = -math.pi / 2 + 0.5; kit.pose_pawn(P, who, face=f)
     scr = 'checkin' if t < tc + 0.25 else ('wait' if t < tw - 0.15 else 'ok')
-    eye, tg, ph = lf.pose_close_phone(who, f, 1.0, t, scr, press=rm(t, tc - 0.05, tc + 0.4)); shoot(eye, tg, OTS_LENS, 2.4, ph, t, 0.2)
+    eye, tg, ph = lf.pose_close_phone(who, f, 1.0, t, scr, press=rm(t, tc - 0.05, tc + 0.4)); ots(eye, tg, ph, t, 378.6, tc, amt=0.85)
 
 def sh_su_end(t):
     station_env(); go = 395.0; u = rm(t, go, go + 7.0); lf.pose_train(26 * u * u, 1.0 - rm(t, go - 1.4, go - 0.6))
