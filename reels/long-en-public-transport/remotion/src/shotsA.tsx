@@ -9,6 +9,26 @@ import { BusSet, CarSet, DarkSet, Field, Glow, HAND, Held, HeroPhone, Hex, Machi
 import { Big, Case, Chip, Dot, List, PopChip, SHADOW, abs, pop } from './ui';
 
 export type Def = { look: 'day' | 'dark'; cam: (t: number, k: number) => CamState; three: React.FC<{ t: number; c: CamState }>; flat?: React.FC<{ t: number }> };
+/* the 3 seconds as a stopwatch: the bus has left, then the check-in lands */
+const Late: React.FC<{ t: number; a: number; b: number }> = ({ t, a, b }) => {
+  if (t < a || t > b) return null;
+  const inn = E.out5(seg(t, a, a + 0.35)); const out = clamp((b - t) / 0.25);
+  const run = seg(t, a + 0.3, a + 1.6); const sec = 3 * E.out(run); const done = run >= 1;
+  const r = 54, cir = 2 * Math.PI * r;
+  return (
+    <div style={{ ...abs, left: 56, top: 150, display: 'flex', alignItems: 'center', gap: 26, padding: '20px 30px 20px 20px', borderRadius: 22, background: 'rgba(8,14,19,.78)', border: `2px solid ${done ? '#ff7a6b' : 'rgba(255,255,255,.2)'}`, opacity: inn * out, translate: `${(1 - inn) * -30}px 0` }}>
+      <svg width={2 * r + 20} height={2 * r + 20}>
+        <circle cx={r + 10} cy={r + 10} r={r} fill="none" stroke="rgba(255,255,255,.16)" strokeWidth={12} />
+        <circle cx={r + 10} cy={r + 10} r={r} fill="none" stroke="#ff7a6b" strokeWidth={12} strokeLinecap="round" strokeDasharray={`${cir * (sec / 3) * 0.999} ${cir}`} transform={`rotate(-90 ${r + 10} ${r + 10})`} />
+      </svg>
+      <div>
+        <div style={{ fontSize: 84, fontWeight: 900, lineHeight: 1, fontVariantNumeric: 'tabular-nums', color: done ? '#ff7a6b' : '#fff' }}>+{sec.toFixed(1)} s</div>
+        <div style={{ marginTop: 8, fontSize: 30, fontWeight: 700, color: C.muted }}>after the bus left the stop</div>
+      </div>
+    </div>
+  );
+};
+
 export const cs = (p: V3, l: V3, fov = 30, roll = 0): CamState => ({ p, l, fov, roll });
 export const mix = (a: CamState, b: CamState, k: number): CamState => ({ p: lerp3(a.p, b.p, k), l: lerp3(a.l, b.l, k), fov: lerp(a.fov, b.fov, k), roll: lerp(a.roll, b.roll, k) });
 /* a figure hopping from a to b between t0 and t1 */
@@ -199,6 +219,7 @@ export const A: Record<string, Def> = {
     flat: ({ t }) => (
       <>
         <Case t={t} a={L('stat', 3).start} no="26-0169" who="bus" />
+        <Late t={t} a={W('stat', 3, 'bus') - 0.1} b={W('stat', 4, 'stood') - 0.3} />
         <Big t={t} a={W('stat', 4, 'stood') - 0.15} x={90} y={170} size={120} color="#ff7a6b" label="1,000 kr. for 3 seconds">Fine upheld</Big>
       </>
     ),
@@ -416,6 +437,7 @@ export const A: Record<string, Def> = {
     },
     flat: ({ t }) => {
       const s0 = S.r5_copies.start + 0.2;
+      if (PLATES) return null;   // the cards in the plate carry their own labels
       return <>{[['Screenshot', 372], ['Copy', 960], ['Print-at-home ticket', 1548]].map(([s, x], i) => <div key={i} style={{ ...abs, left: x as number, top: 150, translate: '-50% 0', opacity: clamp((t - s0 - i * 0.12) / 0.2), fontSize: 40, fontWeight: 800, textShadow: SHADOW, whiteSpace: 'nowrap' }}>{s}</div>)}</>;
     },
   },

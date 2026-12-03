@@ -823,19 +823,22 @@ def sh_r4_crack(t):
 
 def sh_r5_later(t):
     env('dark'); ta = Wd(48, 'afterwards'); tl_ = Wd(49, 'later'); tc = Wd(49, 'cancel')
-    place(DK['metro'], t, 165.5, DO + Vector((-0.25, 0.0, 0.004)), 0.06)
+    place(DK['metro'], t, 167.95, DO + Vector((-0.25, 0.0, 0.004)), 0.06)   # lands after the rule title has shrunk
     P2['phA'].rotation_euler = (0, 0, -0.15)
     if t > tl_ - 0.5:
         u = eo(rm(t, tl_ - 0.5, tl_)); P2['phA'].location = DO + Vector((0.45, -0.5 * (1 - u), 0.004 + 0.3 * (1 - u))); show(P2['phA_s'], 'ph_ticket')
     stamp_on(P2['st_stands'], t, tc, DO + Vector((-0.2, -0.12, 0.01)))
-    if t < 169.3: desk_cam(t, 165.24, 169.3, (-0.45, -1.1, 1.4), (-0.4, -0.95, 1.3), (-0.45, 0, 0), hits=[165.5])
+    if t < 169.3: desk_cam(t, 165.24, 169.3, (-0.45, -1.1, 1.4), (-0.4, -0.95, 1.3), (-0.45, 0, 0), hits=[167.95])
     else: desk_cam(t, 169.3, 174.99, (0.15, -1.55, 1.75), (0.1, -1.4, 1.6), (0.1, 0, 0), hits=[tc])
 
 def sh_r5_copies(t):
     env('dark'); ta = Wd(51, 'accepted'); tp = Wd(51, 'print-at-home')
-    place(P2['c_shot'], t, 175.4, DO + Vector((-0.42, 0.0, 0.004)), 0.08); stamp_on(P2['st_no'], t, ta, DO + Vector((-0.42, -0.05, 0.01)))
-    place(P2['c_print'], t, tp - 0.2, DO + Vector((0.42, 0.02, 0.004)), -0.06); stamp_on(P2['st_ok'], t, tp + 0.4, DO + Vector((0.45, -0.1, 0.01)), 0.15)
-    desk_cam(t, 174.99, 180.31, (0.0, -1.7, 1.9), (0.0, -1.5, 1.75), (0.0, 0.0, 0))
+    tcp = Wd(51, 'copies')     # screenshot, copy: not accepted; print-at-home: accepted
+    for o, land, x, rz in ((P2['c_shot'], 175.4, -0.6, 0.08), (P2['c_copy'], tcp, 0.0, -0.04), (P2['c_print'], tp - 0.2, 0.6, -0.06)):
+        place(o, t, land, DO + Vector((x, 0.0, 0.004)), rz); o.scale = (0.85, 0.85, 1)
+    stamp_on(P2['st_no'], t, ta, DO + Vector((-0.6, -0.05, 0.012))); stamp_on(P3['no'][0], t, ta + 0.15, DO + Vector((0.0, -0.05, 0.012)), 0.12)
+    stamp_on(P2['st_ok'], t, tp + 0.4, DO + Vector((0.62, -0.1, 0.012)), 0.15)
+    desk_cam(t, 174.99, 180.31, (0.0, -1.45, 1.55), (0.0, -1.3, 1.45), (0.0, 0.02, 0), lens=34)
 
 def sh_r5_pass(t):
     tst = Wd(54, 'stood'); tsent = Wd(53, 'sent')
@@ -1138,7 +1141,7 @@ def sh_sp_list(t):
     else:              # the companies have the logs: the machine remembers every print
         station_env(); lf.pose_machine(t, [1] * 5, taken=[1], light_k=0.4)
         n = 5 if t > tlog + 0.6 else sum(1 for i in range(5) if t >= 306.7 + i * 0.25); lf.set_image(lf.MC['scr_mat'], SETS['t2']['log%d' % n])
-        sc = mw((0, 0.31, 1.36)); k = eio(rm(t, 306.6, 310.49)); shoot(mw((0.3 - 0.2 * k, 1.35 - 0.3 * k, 1.45)), sc, 42, 2.6, sc, t, 0.25)
+        sc = mw((0, 0.31, 1.36)); k = eio(rm(t, 306.6, 310.49)); shoot(mw((0.3 - 0.2 * k, 1.35 - 0.3 * k, 1.45)), mw((-0.13, 0.31, 1.36)), 42, 2.6, sc, t, 0.25)   # log on the left, the list overlay on the right
 
 def sh_wk_kinds(t):
     tp = Wd(97, 'prove'); tfail = Wd(98, 'failed')
