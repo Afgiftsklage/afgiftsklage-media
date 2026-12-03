@@ -57,7 +57,8 @@ export const camAt = (t: number): CamState => {
     case 'complain': c = mix(cs([0.03, 1.05, 0.26], [0.02, 0, -0.1], 30, 0.01), cs([0.02, 0.96, 0.24], [0.02, 0, -0.1], 30, 0), E.out(k)); break;
     case 'fixed': {
       const [x8, z8] = calPos(8);
-      c = mix(cs([x8 + 1.05, 12.0, z8 + 4.4], [x8 + 0.95, 0, z8 + 0.35], 36, 0.02), cs([x8 + 1.0, 11.2, z8 + 4.15], [x8 + 0.9, 0, z8 + 0.35], 36, 0), E.out(k));
+      const dz = -1.4;   // the calendar sits lower in the frame, so the month and weekday rows are not behind the caption
+      c = mix(cs([x8 + 1.05, 12.0, z8 + 4.4 + dz], [x8 + 0.95, 0, z8 + 0.35 + dz], 36, 0.02), cs([x8 + 1.0, 11.2, z8 + 4.15 + dz], [x8 + 0.9, 0, z8 + 0.35 + dz], 36, 0), E.out(k));
       const sk = ring(t, CUE.staar, 0.05, 10, 9); c.p[1] += sk; c.roll += sk * 0.5; break;
     }
     case 'rule': c = mix(DOOR_A, DOOR_B, E.out(k)); break;
@@ -254,7 +255,7 @@ const CalendarShots: React.FC<{ tex: Tex; t: number; id: string }> = ({ tex, t, 
       {/* the train day: a small figure on the 8th */}
       <Person {...YOU} x={x8 - 0.18} z={z8 + 0.12} y={0.08 + (fixed ? 0 : hop(t, S.days.start + 0.15, S.days.start + 0.5, 1) * 0.3)} scale={0.34} turn={0.3} />
       {fixed && slipK > 0 ? <Card map={tex.slip} w={0.56} h={0.78} thick={0.01} p={[x8 + 0.1, 0.1 + (1 - E.in(slipK)) * 1.5, z8 + 0.05]} r={[-Math.PI / 2 + (1 - E.in(slipK)) * 0.7, 0, 0.12 + ring(t, CUE.staar - 0.1, 0.06, 9, 12)]} emissive={0.1} /> : null}
-      {st > 0 ? <Decal map={tex.staar} w={1.9} h={0.53} p={[x8 + 0.75, 0.15 + (1 - E.in(st)) * 0.8, z8 + 0.2]} r={[-Math.PI / 2, 0, 0.1]} sx={lerp(2.2, 1, E.in(st))} sy={lerp(2.2, 1, E.in(st))} o={clamp(st * 2)} /> : null}
+      {st > 0 ? <Decal map={tex.staar} w={2.1} h={0.583} p={[x8 + 0.95, 0.32 + (1 - E.in(st)) * 0.8, z8 + 0.8]} r={[-Math.PI / 2, 0, 0.1]} sx={lerp(2.2, 1, E.in(st))} sy={lerp(2.2, 1, E.in(st))} o={clamp(st * 2)} /> : null}
     </Calendar>
   );
 };

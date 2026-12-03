@@ -171,6 +171,7 @@ export const makeTextures = () => {
 
   const stampTex = (label: string, col: string) => make(900, 250, (c) => {
     c.clearRect(0, 0, 900, 250);
+    c.fillStyle = 'rgba(12,14,18,0.86)'; rr(c, 14, 14, 872, 222, 30); c.fill();   // a dark ground under the ink, so the words read over the slip and the tiles
     c.strokeStyle = col; c.lineWidth = 18; rr(c, 14, 14, 872, 222, 30); c.stroke();
     let size = 132; (c as any).letterSpacing = '6px';
     for (; size > 60; size -= 2) { c.font = `900 ${size}px ${F}`; if (c.measureText(label).width <= 790) break; }   // the word must fit its frame
