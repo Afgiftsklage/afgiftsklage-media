@@ -358,8 +358,8 @@ def pose_close_phone(who_loc, face, up, t, screen=None, side=1.0, press=0.0):
     if up <= 0.001: r.location = (0, 0, -50); PH['arm'].location = (0, 0, -50); return eye, target, phone
     raise_ = (1 - eo(clamp(up))) * 0.22
     p = phone + Vector((math.sin(t * 1.3) * 0.004, 0, math.sin(t * 1.7 + 1) * 0.004 - raise_))
-    look = head.lerp(eye, 0.3)
-    # the screen (-y side of the body) faces her eyes
+    look = head + Vector((0, 0, 0.04))
+    # the screen (-y side of the body) faces her eyes, not the camera (Mads, 2 Dec)
     q = (p - look).to_track_quat('Y', 'Z')
     r.location = p; r.rotation_euler = q.to_euler()
     if screen: set_image(PH['mat'], PH['screens'][screen])

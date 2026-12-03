@@ -266,7 +266,7 @@ export const B: Record<string, Def> = {
         ]} />
         <PopChip t={t} a={W('steps', 3, 'hold') - 0.3} b={L('steps', 4).start - 0.1} x={1010} y={500} size={36} border={C.signal}><Dot c={C.signal} /><span>Ask: put the payment deadline on hold</span></PopChip>
         <PopChip t={t} a={W('steps', 7, 'logs') - 0.2} x={1010} y={500} size={36}><Dot c={C.cool} /><span>They have the app and machine logs</span></PopChip>
-        <PopChip t={t} a={S.sp_list.start + 1.4} x={56} y={770} size={36} border={C.signal}><span style={{ color: C.muted }}>Free step-by-step guide</span><span style={{ color: C.signal }}>afgiftsklage.dk</span></PopChip>
+        <PopChip t={t} a={S.sp_list.start + 1.4} x={1110} y={640} size={36} border={C.signal}><span style={{ color: C.muted }}>Free step-by-step guide</span><span style={{ color: C.signal }}>afgiftsklage.dk</span></PopChip>
       </>
     ),
   },
