@@ -863,7 +863,7 @@ def sh_r6_own(t):
         tk = P2['held'][i]; u = eb(rm(t, 190.0 + i * 0.22, 190.4 + i * 0.22))
         fw = Vector((math.cos(f), math.sin(f), 0))
         tk.location = q + fw * 0.45 + Vector((0, 0, 0.95 + 0.25 * u)); tk.rotation_euler = (math.pi / 2 - 0.2, 0, f - math.pi / 2 + math.pi); tk.scale = (max(u, 0.001) * 1.4,) * 3
-    shoot(arc(t, 188.93, 193.3, ls(-3.6, -0.2, 1.3), ls(-2.2, -0.4, 1.3)), ls(-0.4, 2.3, 1.05), 28, 4.0, ls(-0.4, 2.3, 1.0), t, 0.35)
+    shoot(arc(t, 188.93, 193.3, ls(-4.6, 0.3, 1.5), ls(-3.5, 0.25, 1.45)), ls(-0.6, 2.4, 1.05), 28, 4.0, ls(-0.4, 2.3, 1.0), t, 0.35)
 
 def sh_r6_five(t):
     tpaid = Wd(56, 'paid'); ttook = Wd(57, 'took'); tlog = Wd(58, 'log'); t750 = Wd(59, '750'); t3000 = Wd(60, '3,000'); tstand = Wd(61, 'stand')
@@ -903,14 +903,14 @@ def sh_r6_kids(t):
             else:
                 loc, bob, sq, iu = board(t, t0, stand_p, inside); kit.pose_pawn(P, loc, face=math.pi / 2, bob=bob, squash=sq)
         shoot(arc(t, 212.0, 217.3, Vector((6.6, -7.9, 1.3)), Vector((6.1, -7.4, 1.3))), Vector((2.6, -3.6, 0.9)), 32, 4.0, Vector((2.85, -3.9, 0.8)), t, 0.4)
-    elif t < 221.0:       # the third child: needs a ticket
+    elif t < 221.55:      # the third child: needs a ticket
         k = KIDS[2]; w = lf.walk(t, 217.0, [(-0.5, -5.2, 0.15), (2.2, -4.3, 0.15)], speed=1.6, face1=math.pi / 2); lf.pose_walker(k, w)
         kit.pose_pawn(A, Vector((2.4, -4.05, 0.15)), face=-math.pi / 2 + 0.8)
         kit.pose_pawn(KIDS[0], Vector((3.1, -4.2, 0.15)), face=math.pi); kit.pose_pawn(KIDS[1], Vector((3.4, -4.6, 0.15)), face=math.pi + 0.4)
-        shoot(arc(t, 217.3, 221.0, Vector((4.8, -8.6, 1.0)), Vector((4.4, -8.4, 1.0))), Vector((2.2, -4.3, 0.7)), 34, 3.2, Vector((2.2, -4.3, 0.6)), t, 0.4)
+        shoot(arc(t, 217.3, 221.55, Vector((4.8, -8.6, 1.0)), Vector((4.4, -8.4, 1.0))), Vector((2.2, -4.3, 0.7)), 34, 3.2, Vector((2.2, -4.3, 0.6)), t, 0.4)
     else:                 # and the adult gets the fine
         env('dark'); place(P2['child'], t, tfine, DO + Vector((0, 0, 0.004)), 0.06)
-        desk_cam(t, 221.0, 222.58, (0.05, -1.2, 1.5), (0.05, -1.1, 1.42), (0, 0, 0), hits=[tfine])
+        desk_cam(t, 221.55, 222.58, (0.05, -1.2, 1.5), (0.05, -1.1, 1.42), (0, 0, 0), hits=[tfine])
 
 SHOT_FN2 = {'st_field': sh_st_field, 'st_3sec': sh_st_3sec, 'st_wait': sh_st_wait, 'r2_spin': sh_r2_spin, 'r2_slow': sh_r2_slow, 'r2_fwd': sh_r2_fwd,
             'r3_map': sh_r3_map, 'r3_air': sh_r3_air, 'r3_plan': sh_r3_plan, 'r4_batt': sh_r4_batt, 'r4_crack': sh_r4_crack,
