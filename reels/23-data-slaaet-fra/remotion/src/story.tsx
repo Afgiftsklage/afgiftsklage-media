@@ -54,7 +54,7 @@ export const camAt = (t: number): CamState => {
       const a = cs([4.7, 1.72, -0.55], [-0.4, 1.15, 0.2], 34), b = cs([4.4, 1.7, -0.52], [-0.4, 1.15, 0.2], 34);
       c = mix(a, b, E.out(k)); const sk = ring(t, CUE.slip, 0.015, 11, 12); c.p[1] += sk; c.roll += sk; break;
     }
-    case 'klage': c = mix(cs([-0.05, 1.25, 0.55], [0, 0, -0.08], 30, -0.03), cs([-0.02, 1.12, 0.5], [0, 0, -0.08], 30, -0.01), E.out(k)); break;
+    case 'klage': c = mix(cs([-0.06, 1.25, 0.63], [-0.02, 0, 0.0], 30, -0.03), cs([-0.03, 1.12, 0.58], [-0.02, 0, 0.0], 30, -0.01), E.out(k)); break;   // the letter sits mid-frame, the chip below it
     case 'terms': c = mix(cs([0.02, 1.0, 0.42], [0.0, 0, -0.08], 30, 0.01), cs([0.03, 0.9, 0.38], [0.0, 0, -0.07], 30, 0), E.out(k)); break;
     case 'lose': { c = mix(cs([0.03, 0.9, 0.38], [0.0, 0, -0.07], 30, 0), cs([0.03, 0.96, 0.4], [0.0, 0, -0.07], 30, 0), E.out(k)); const sk = ring(t, CUE.stamp, 0.03, 10, 9); c.p[1] += sk; c.roll += sk * 0.6; break; }
     case 'tip': c = mix(PH_A, PH_B, E.out(k)); break;
@@ -214,7 +214,6 @@ const PlatformShots: React.FC<{ tex: Tex; t: number; id: string }> = ({ tex, t, 
         </PhoneRig>
       </group>
       {id === 'batt' ? <pointLight position={[0.0, 1.3, 2.4]} color={C.lose} intensity={0.3 + pulse(t, CUE.battPulse, 0.5) * 1.2} distance={1.5} decay={1.6} /> : null}
-      {id === 'tip' && t >= CUE.tipOk ? <pointLight position={[0.0, 1.3, 2.4]} color="#8fd3e8" intensity={pulse(t, CUE.tipOk, 0.6) * 1.2} distance={1.5} decay={1.6} /> : null}
     </Station>
   );
 };

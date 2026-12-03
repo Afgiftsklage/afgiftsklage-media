@@ -1,126 +1,128 @@
 {
- "file": null,
- "voice": "FAKE (estimated times)",
- "duration": 39.626,
+ "file": "vo.mp3",
+ "voice": "ElevenLabs Isabella gIfqD5jrnhkFu8ENVbXC, eleven_v4, one take, 3 Dec 2026",
+ "tempo": 1.05,
+ "duration": 36.581,
  "marks": {},
+ "note": "Times are in the edited audio (pauses and tempo set by tools/edit_vo.py). Word times come from the ElevenLabs alignment of the raw take, mapped through the edit.",
  "lines": [
   {
    "n": 1,
    "key": "hook1",
-   "start": 0.0,
-   "end": 3.541,
+   "start": 0.024,
+   "end": 3.007,
    "shown": "750 kr. for at slå mobildata fra.",
    "spoken": "Syv hundrede og halvtreds kroner for at slå mobildata fra."
   },
   {
    "n": 2,
    "key": "hook2",
-   "start": 3.841,
-   "end": 5.428,
+   "start": 3.229,
+   "end": 4.283,
    "shown": "Selvom du var checket ind.",
    "spoken": "Selvom du var checket ind."
   },
   {
    "n": 3,
    "key": "crew",
-   "start": 5.728,
-   "end": 7.926,
+   "start": 4.775,
+   "end": 6.759,
    "shown": "Du og to kollegaer skal med metroen.",
    "spoken": "Du og to kollegaer skal med metroen."
   },
   {
    "n": 4,
    "key": "batt",
-   "start": 8.226,
-   "end": 9.325,
+   "start": 7.05,
+   "end": 7.976,
    "shown": "Batteriet er lavt.",
    "spoken": "Batteriet er lavt."
   },
   {
    "n": 5,
    "key": "swipe",
-   "start": 9.625,
-   "end": 11.762,
+   "start": 8.267,
+   "end": 10.07,
    "shown": "Du swiper check ind, og de ser det.",
    "spoken": "Du swiper check ind, og de ser det."
   },
   {
    "n": 6,
    "key": "off",
-   "start": 12.062,
-   "end": 13.71,
+   "start": 10.442,
+   "end": 12.154,
    "shown": "Så slår du data og GPS fra.",
    "spoken": "Så slår du data og GPS fra."
   },
   {
    "n": 7,
    "key": "popup",
-   "start": 14.01,
-   "end": 16.879,
+   "start": 12.505,
+   "end": 15.211,
    "shown": "Telefonen skriver bare: \"for en bedre oplevelse\".",
    "spoken": "Telefonen skriver bare: for en bedre oplevelse."
   },
   {
    "n": 8,
    "key": "lost",
-   "start": 17.179,
-   "end": 19.377,
+   "start": 15.603,
+   "end": 17.283,
    "shown": "Men nu kan appen ikke følge din tur.",
    "spoken": "Men nu kan appen ikke følge din tur."
   },
   {
    "n": 9,
    "key": "out",
-   "start": 19.677,
-   "end": 21.814,
+   "start": 17.654,
+   "end": 19.57,
    "shown": "Så den checker dig ud. Uden besked.",
    "spoken": "Så den checker dig ud. Uden besked."
   },
   {
    "n": 10,
    "key": "check",
-   "start": 22.114,
-   "end": 24.434,
+   "start": 20.091,
+   "end": 21.71,
    "shown": "Ved kontrollen er du ikke checket ind.",
    "spoken": "Ved kontrollen er du ikke checket ind."
   },
   {
    "n": 11,
    "key": "klage",
-   "start": 24.734,
-   "end": 27.664,
+   "start": 22.162,
+   "end": 24.9,
    "shown": "Du klager til klagenævnet for bus, tog og metro.",
    "spoken": "Du klager til klagenævnet for bus, tog og metro."
   },
   {
    "n": 12,
    "key": "terms",
-   "start": 27.964,
-   "end": 31.017,
+   "start": 25.192,
+   "end": 28.279,
    "shown": "Men appens vilkår kræver GPS slået til hele turen.",
    "spoken": "Men appens vilkår kræver GPS slået til hele turen."
   },
   {
    "n": 13,
    "key": "lose",
-   "start": 31.317,
-   "end": 31.866,
+   "start": 28.6,
+   "end": 29.104,
    "shown": "Du taber.",
    "spoken": "Du taber."
   },
   {
    "n": 14,
    "key": "tip",
-   "start": 32.166,
-   "end": 35.28,
+   "start": 29.625,
+   "end": 32.665,
    "shown": "Checket ind i appen? Så lad data og GPS være tændt.",
    "spoken": "Checket ind i appen? Så lad data og GPS være tændt."
   },
   {
    "n": 15,
    "key": "send",
-   "start": 35.58,
-   "end": 38.876,
+   "start": 33.037,
+   "end": 35.784,
    "shown": "Send den til den, der altid kører på 2 procent strøm.",
    "spoken": "Send den til den, der altid kører på to procent strøm."
   }
@@ -131,756 +133,756 @@
    "key": "hook1",
    "w": "750",
    "s": 0.0,
-   "e": 0.375
+   "e": 1.143
   },
   {
    "line": 1,
    "key": "hook1",
    "w": "kr.",
-   "s": 0.417,
-   "e": 0.791
+   "s": 1.219,
+   "e": 1.6
   },
   {
    "line": 1,
    "key": "hook1",
    "w": "for",
-   "s": 0.833,
-   "e": 1.208
+   "s": 1.676,
+   "e": 1.752
   },
   {
    "line": 1,
    "key": "hook1",
    "w": "at",
-   "s": 1.25,
-   "e": 1.531
+   "s": 1.829,
+   "e": 1.905
   },
   {
    "line": 1,
    "key": "hook1",
    "w": "slå",
-   "s": 1.562,
-   "e": 1.937
+   "s": 1.943,
+   "e": 2.057
   },
   {
    "line": 1,
    "key": "hook1",
    "w": "mobildata",
-   "s": 1.979,
-   "e": 2.916
+   "s": 2.095,
+   "e": 2.743
   },
   {
    "line": 1,
    "key": "hook1",
    "w": "fra.",
-   "s": 3.02,
-   "e": 3.489
+   "s": 2.819,
+   "e": 2.997
   },
   {
    "line": 2,
    "key": "hook2",
    "w": "Selvom",
-   "s": 3.841,
-   "e": 4.211
+   "s": 3.293,
+   "e": 3.56
   },
   {
    "line": 2,
    "key": "hook2",
    "w": "du",
-   "s": 4.252,
-   "e": 4.411
+   "s": 3.598,
+   "e": 3.674
   },
   {
    "line": 2,
    "key": "hook2",
    "w": "var",
-   "s": 4.429,
-   "e": 4.64
+   "s": 3.751,
+   "e": 3.827
   },
   {
    "line": 2,
    "key": "hook2",
    "w": "checket",
-   "s": 4.664,
-   "e": 5.087
+   "s": 3.941,
+   "e": 4.131
   },
   {
    "line": 2,
    "key": "hook2",
    "w": "ind.",
-   "s": 5.134,
-   "e": 5.399
+   "s": 4.246,
+   "e": 4.277
   },
   {
    "line": 3,
    "key": "crew",
    "w": "Du",
-   "s": 5.728,
-   "e": 5.889
+   "s": 4.755,
+   "e": 4.983
   },
   {
    "line": 3,
    "key": "crew",
    "w": "og",
-   "s": 5.906,
-   "e": 6.067
+   "s": 5.06,
+   "e": 5.136
   },
   {
    "line": 3,
    "key": "crew",
    "w": "to",
-   "s": 6.085,
-   "e": 6.245
+   "s": 5.212,
+   "e": 5.364
   },
   {
    "line": 3,
    "key": "crew",
    "w": "kollegaer",
-   "s": 6.263,
-   "e": 6.797
+   "s": 5.44,
+   "e": 5.898
   },
   {
    "line": 3,
    "key": "crew",
    "w": "skal",
-   "s": 6.857,
-   "e": 7.124
+   "s": 5.936,
+   "e": 6.05
   },
   {
    "line": 3,
    "key": "crew",
    "w": "med",
-   "s": 7.154,
-   "e": 7.368
+   "s": 6.126,
+   "e": 6.202
   },
   {
    "line": 3,
    "key": "crew",
    "w": "metroen.",
-   "s": 7.391,
-   "e": 7.873
+   "s": 6.393,
+   "e": 6.756
   },
   {
    "line": 4,
    "key": "batt",
    "w": "Batteriet",
-   "s": 8.226,
-   "e": 8.747
+   "s": 7.026,
+   "e": 7.481
   },
   {
    "line": 4,
    "key": "batt",
    "w": "er",
-   "s": 8.804,
-   "e": 8.961
+   "s": 7.557,
+   "e": 7.633
   },
   {
    "line": 4,
    "key": "batt",
    "w": "lavt.",
-   "s": 8.978,
-   "e": 9.29
+   "s": 7.747,
+   "e": 7.961
   },
   {
    "line": 5,
    "key": "swipe",
    "w": "Du",
-   "s": 9.625,
-   "e": 9.785
+   "s": 8.255,
+   "e": 8.331
   },
   {
    "line": 5,
    "key": "swipe",
    "w": "swiper",
-   "s": 9.803,
-   "e": 10.177
+   "s": 8.521,
+   "e": 8.712
   },
   {
    "line": 5,
    "key": "swipe",
    "w": "check",
-   "s": 10.218,
-   "e": 10.539
+   "s": 8.826,
+   "e": 8.94
   },
   {
    "line": 5,
    "key": "swipe",
    "w": "ind,",
-   "s": 10.575,
-   "e": 10.842
+   "s": 9.017,
+   "e": 9.398
   },
   {
    "line": 5,
    "key": "swipe",
    "w": "og",
-   "s": 10.871,
-   "e": 11.032
+   "s": 9.436,
+   "e": 9.474
   },
   {
    "line": 5,
    "key": "swipe",
    "w": "de",
-   "s": 11.049,
-   "e": 11.21
+   "s": 9.55,
+   "e": 9.626
   },
   {
    "line": 5,
    "key": "swipe",
    "w": "ser",
-   "s": 11.227,
-   "e": 11.441
+   "s": 9.702,
+   "e": 9.931
   },
   {
    "line": 5,
    "key": "swipe",
    "w": "det.",
-   "s": 11.465,
-   "e": 11.732
+   "s": 10.007,
+   "e": 10.06
   },
   {
    "line": 6,
    "key": "off",
    "w": "Så",
-   "s": 12.062,
-   "e": 12.221
+   "s": 10.468,
+   "e": 10.583
   },
   {
    "line": 6,
    "key": "off",
    "w": "slår",
-   "s": 12.238,
-   "e": 12.503
+   "s": 10.621,
+   "e": 10.735
   },
   {
    "line": 6,
    "key": "off",
    "w": "du",
-   "s": 12.533,
-   "e": 12.692
+   "s": 10.811,
+   "e": 10.887
   },
   {
    "line": 6,
    "key": "off",
    "w": "data",
-   "s": 12.709,
-   "e": 12.974
+   "s": 10.964,
+   "e": 11.268
   },
   {
    "line": 6,
    "key": "off",
    "w": "og",
-   "s": 13.004,
-   "e": 13.163
+   "s": 11.345,
+   "e": 11.421
   },
   {
    "line": 6,
    "key": "off",
    "w": "GPS",
-   "s": 13.18,
-   "e": 13.392
+   "s": 11.497,
+   "e": 11.954
   },
   {
    "line": 6,
    "key": "off",
    "w": "fra.",
-   "s": 13.416,
-   "e": 13.681
+   "s": 12.068,
+   "e": 12.148
   },
   {
    "line": 7,
    "key": "popup",
    "w": "Telefonen",
-   "s": 14.01,
-   "e": 14.526
+   "s": 12.562,
+   "e": 12.981
   },
   {
    "line": 7,
    "key": "popup",
    "w": "skriver",
-   "s": 14.584,
-   "e": 14.997
+   "s": 13.058,
+   "e": 13.362
   },
   {
    "line": 7,
    "key": "popup",
    "w": "bare:",
-   "s": 15.043,
-   "e": 15.353
+   "s": 13.515,
+   "e": 13.82
   },
   {
    "line": 7,
    "key": "popup",
    "w": "\"for",
-   "s": 15.387,
-   "e": 15.646
+   "s": 13.972,
+   "e": 14.048
   },
   {
    "line": 7,
    "key": "popup",
    "w": "en",
-   "s": 15.674,
-   "e": 15.829
+   "s": 14.124,
+   "e": 14.277
   },
   {
    "line": 7,
    "key": "popup",
    "w": "bedre",
-   "s": 15.846,
-   "e": 16.156
+   "s": 14.353,
+   "e": 14.581
   },
   {
    "line": 7,
    "key": "popup",
    "w": "oplevelse\".",
-   "s": 16.191,
-   "e": 16.811
+   "s": 14.658,
+   "e": 15.207
   },
   {
    "line": 8,
    "key": "lost",
    "w": "Men",
-   "s": 17.179,
-   "e": 17.393
+   "s": 15.63,
+   "e": 15.707
   },
   {
    "line": 8,
    "key": "lost",
    "w": "nu",
-   "s": 17.417,
-   "e": 17.577
+   "s": 15.745,
+   "e": 15.783
   },
   {
    "line": 8,
    "key": "lost",
    "w": "kan",
-   "s": 17.595,
-   "e": 17.809
+   "s": 15.859,
+   "e": 16.011
   },
   {
    "line": 8,
    "key": "lost",
    "w": "appen",
-   "s": 17.833,
-   "e": 18.154
+   "s": 16.164,
+   "e": 16.316
   },
   {
    "line": 8,
    "key": "lost",
    "w": "ikke",
-   "s": 18.189,
-   "e": 18.456
+   "s": 16.354,
+   "e": 16.469
   },
   {
    "line": 8,
    "key": "lost",
    "w": "følge",
-   "s": 18.486,
-   "e": 18.807
+   "s": 16.545,
+   "e": 16.773
   },
   {
    "line": 8,
    "key": "lost",
    "w": "din",
-   "s": 18.843,
-   "e": 19.056
+   "s": 16.85,
+   "e": 16.926
   },
   {
    "line": 8,
    "key": "lost",
    "w": "tur.",
-   "s": 19.08,
-   "e": 19.347
+   "s": 17.002,
+   "e": 17.274
   },
   {
    "line": 9,
    "key": "out",
    "w": "Så",
-   "s": 19.677,
-   "e": 19.837
+   "s": 17.684,
+   "e": 17.76
   },
   {
    "line": 9,
    "key": "out",
    "w": "den",
-   "s": 19.855,
-   "e": 20.069
+   "s": 17.798,
+   "e": 17.874
   },
   {
    "line": 9,
    "key": "out",
    "w": "checker",
-   "s": 20.093,
-   "e": 20.52
+   "s": 17.95,
+   "e": 18.179
   },
   {
    "line": 9,
    "key": "out",
    "w": "dig",
-   "s": 20.567,
-   "e": 20.781
+   "s": 18.255,
+   "e": 18.331
   },
   {
    "line": 9,
    "key": "out",
    "w": "ud.",
-   "s": 20.805,
-   "e": 21.019
+   "s": 18.445,
+   "e": 18.941
   },
   {
    "line": 9,
    "key": "out",
    "w": "Uden",
-   "s": 21.042,
-   "e": 21.309
+   "s": 18.979,
+   "e": 19.169
   },
   {
    "line": 9,
    "key": "out",
    "w": "besked.",
-   "s": 21.339,
-   "e": 21.766
+   "s": 19.284,
+   "e": 19.562
   },
   {
    "line": 10,
    "key": "check",
    "w": "Ved",
-   "s": 22.114,
-   "e": 22.328
+   "s": 20.079,
+   "e": 20.13
   },
   {
    "line": 10,
    "key": "check",
    "w": "kontrollen",
-   "s": 22.352,
-   "e": 22.941
+   "s": 20.206,
+   "e": 20.739
   },
   {
    "line": 10,
    "key": "check",
    "w": "er",
-   "s": 23.006,
-   "e": 23.167
+   "s": 20.815,
+   "e": 20.891
   },
   {
    "line": 10,
    "key": "check",
    "w": "du",
-   "s": 23.185,
-   "e": 23.345
+   "s": 20.968,
+   "e": 21.044
   },
   {
    "line": 10,
    "key": "check",
    "w": "ikke",
-   "s": 23.363,
-   "e": 23.631
+   "s": 21.082,
+   "e": 21.196
   },
   {
    "line": 10,
    "key": "check",
    "w": "checket",
-   "s": 23.661,
-   "e": 24.089
+   "s": 21.272,
+   "e": 21.577
   },
   {
    "line": 10,
    "key": "check",
    "w": "ind.",
-   "s": 24.136,
-   "e": 24.404
+   "s": 21.691,
+   "e": 21.702
   },
   {
    "line": 11,
    "key": "klage",
    "w": "Du",
-   "s": 24.734,
-   "e": 24.895
+   "s": 22.172,
+   "e": 22.248
   },
   {
    "line": 11,
    "key": "klage",
    "w": "klager",
-   "s": 24.913,
-   "e": 25.29
+   "s": 22.286,
+   "e": 22.553
   },
   {
    "line": 11,
    "key": "klage",
    "w": "til",
-   "s": 25.332,
-   "e": 25.547
+   "s": 22.629,
+   "e": 22.705
   },
   {
    "line": 11,
    "key": "klage",
    "w": "klagenævnet",
-   "s": 25.571,
-   "e": 26.217
+   "s": 22.744,
+   "e": 23.315
   },
   {
    "line": 11,
    "key": "klage",
    "w": "for",
-   "s": 26.289,
-   "e": 26.504
+   "s": 23.391,
+   "e": 23.467
   },
   {
    "line": 11,
    "key": "klage",
    "w": "bus,",
-   "s": 26.528,
-   "e": 26.797
+   "s": 23.544,
+   "e": 24.001
   },
   {
    "line": 11,
    "key": "klage",
    "w": "tog",
-   "s": 26.827,
-   "e": 27.042
+   "s": 24.153,
+   "e": 24.305
   },
   {
    "line": 11,
    "key": "klage",
    "w": "og",
-   "s": 27.066,
-   "e": 27.228
+   "s": 24.382,
+   "e": 24.458
   },
   {
    "line": 11,
    "key": "klage",
    "w": "metro.",
-   "s": 27.246,
-   "e": 27.622
+   "s": 24.686,
+   "e": 24.894
   },
   {
    "line": 12,
    "key": "terms",
    "w": "Men",
-   "s": 27.964,
-   "e": 28.18
+   "s": 25.237,
+   "e": 25.313
   },
   {
    "line": 12,
    "key": "terms",
    "w": "appens",
-   "s": 28.204,
-   "e": 28.581
+   "s": 25.389,
+   "e": 25.694
   },
   {
    "line": 12,
    "key": "terms",
    "w": "vilkår",
-   "s": 28.623,
-   "e": 29.0
+   "s": 25.77,
+   "e": 26.151
   },
   {
    "line": 12,
    "key": "terms",
    "w": "kræver",
-   "s": 29.042,
-   "e": 29.419
+   "s": 26.227,
+   "e": 26.456
   },
   {
    "line": 12,
    "key": "terms",
    "w": "GPS",
-   "s": 29.461,
-   "e": 29.676
+   "s": 26.532,
+   "e": 26.913
   },
   {
    "line": 12,
    "key": "terms",
    "w": "slået",
-   "s": 29.7,
-   "e": 30.023
+   "s": 26.989,
+   "e": 27.218
   },
   {
    "line": 12,
    "key": "terms",
    "w": "til",
-   "s": 30.059,
-   "e": 30.275
+   "s": 27.294,
+   "e": 27.522
   },
   {
    "line": 12,
    "key": "terms",
    "w": "hele",
-   "s": 30.298,
-   "e": 30.568
+   "s": 27.599,
+   "e": 27.903
   },
   {
    "line": 12,
    "key": "terms",
    "w": "turen.",
-   "s": 30.598,
-   "e": 30.975
+   "s": 27.979,
+   "e": 28.277
   },
   {
    "line": 13,
    "key": "lose",
    "w": "Du",
-   "s": 31.317,
-   "e": 31.465
+   "s": 28.615,
+   "e": 28.691
   },
   {
    "line": 13,
    "key": "lose",
    "w": "taber.",
-   "s": 31.482,
-   "e": 31.828
+   "s": 28.767,
+   "e": 29.097
   },
   {
    "line": 14,
    "key": "tip",
    "w": "Checket",
-   "s": 32.166,
-   "e": 32.597
+   "s": 29.722,
+   "e": 29.912
   },
   {
    "line": 14,
    "key": "tip",
    "w": "ind",
-   "s": 32.645,
-   "e": 32.861
+   "s": 29.988,
+   "e": 30.064
   },
   {
    "line": 14,
    "key": "tip",
    "w": "i",
-   "s": 32.885,
-   "e": 32.992
+   "s": 30.103,
+   "e": 30.141
   },
   {
    "line": 14,
    "key": "tip",
    "w": "appen?",
-   "s": 33.004,
-   "e": 33.382
+   "s": 30.217,
+   "e": 30.826
   },
   {
    "line": 14,
    "key": "tip",
    "w": "Så",
-   "s": 33.424,
-   "e": 33.585
+   "s": 30.852,
+   "e": 30.903
   },
   {
    "line": 14,
    "key": "tip",
    "w": "lad",
-   "s": 33.603,
-   "e": 33.819
+   "s": 30.979,
+   "e": 31.055
   },
   {
    "line": 14,
    "key": "tip",
    "w": "data",
-   "s": 33.843,
-   "e": 34.112
+   "s": 31.131,
+   "e": 31.436
   },
   {
    "line": 14,
    "key": "tip",
    "w": "og",
-   "s": 34.142,
-   "e": 34.304
+   "s": 31.512,
+   "e": 31.588
   },
   {
    "line": 14,
    "key": "tip",
    "w": "GPS",
-   "s": 34.322,
-   "e": 34.537
+   "s": 31.664,
+   "e": 32.122
   },
   {
    "line": 14,
    "key": "tip",
    "w": "være",
-   "s": 34.561,
-   "e": 34.831
+   "s": 32.16,
+   "e": 32.274
   },
   {
    "line": 14,
    "key": "tip",
    "w": "tændt.",
-   "s": 34.861,
-   "e": 35.238
+   "s": 32.35,
+   "e": 32.648
   },
   {
    "line": 15,
    "key": "send",
    "w": "Send",
-   "s": 35.58,
-   "e": 35.854
+   "s": 33.179,
+   "e": 33.294
   },
   {
    "line": 15,
    "key": "send",
    "w": "den",
-   "s": 35.885,
-   "e": 36.105
+   "s": 33.37,
+   "e": 33.446
   },
   {
    "line": 15,
    "key": "send",
    "w": "til",
-   "s": 36.129,
-   "e": 36.349
+   "s": 33.522,
+   "e": 33.599
   },
   {
    "line": 15,
    "key": "send",
    "w": "den,",
-   "s": 36.373,
-   "e": 36.648
+   "s": 33.713,
+   "e": 33.865
   },
   {
    "line": 15,
    "key": "send",
    "w": "der",
-   "s": 36.679,
-   "e": 36.898
+   "s": 33.903,
+   "e": 34.132
   },
   {
    "line": 15,
    "key": "send",
    "w": "altid",
-   "s": 36.923,
-   "e": 37.253
+   "s": 34.246,
+   "e": 34.513
   },
   {
    "line": 15,
    "key": "send",
    "w": "kører",
-   "s": 37.289,
-   "e": 37.619
+   "s": 34.589,
+   "e": 34.818
   },
   {
    "line": 15,
    "key": "send",
    "w": "på",
-   "s": 37.655,
-   "e": 37.82
+   "s": 34.868,
+   "e": 34.97
   },
   {
    "line": 15,
    "key": "send",
    "w": "2",
-   "s": 37.839,
-   "e": 37.948
+   "s": 35.046,
+   "e": 35.122
   },
   {
    "line": 15,
    "key": "send",
    "w": "procent",
-   "s": 37.961,
-   "e": 38.4
+   "s": 35.199,
+   "e": 35.503
   },
   {
    "line": 15,
    "key": "send",
    "w": "strøm.",
-   "s": 38.449,
-   "e": 38.834
+   "s": 35.579,
+   "e": 35.779
   }
  ]
 }
