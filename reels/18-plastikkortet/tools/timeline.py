@@ -37,7 +37,7 @@ cues = {
     'rewind': e('hook2') + 0.06,
     'trainIn': S['board'] + 0.0,                   # the train is braking into the station as the shot opens
     'doorsOpen': S['board'] + 0.35,
-    'hopOn': w('board', 'stiger') - 0.05,
+    'hopOn': w('board', 'toget') - 0.05,            # you step on as she says "toget" (the doors are already open)
     'doorsShut': w('board', 'Maribo') + 0.05,
     'go1': w('board', 'Maribo', end=True) + 0.05,
     'udloebet': w('expired', 'udløbet.') + 0.02,   # the old card goes red

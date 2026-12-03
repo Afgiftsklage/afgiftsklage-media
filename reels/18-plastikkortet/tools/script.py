@@ -3,7 +3,7 @@
 LINES = [
     ('hook1',   '1.000 kr. i kontrolafgift.',                                   'Tusind kroner i kontrolafgift.', 0.15),
     ('hook2',   'Og det nye ungdomskort var bestilt.',                          'Og det nye ungdomskort var bestilt.', 0.40),
-    ('board',   'Du stiger på toget i Maribo.',                                 'Du stiger på toget i Maribo.', 0.30),
+    ('board',   'Du stiger på toget i Maribo.',                                 'Du stiger på toget i Maribo.', 0.45),
     ('expired', 'Dit ungdomskort er udløbet. Men du har bestilt et nyt.',       'Dit ungdomskort er udløbet. Men du har bestilt et nyt.', 0.35),
     ('control', 'Klokken 7.40 kommer kontrollen.',                              'Klokken syv fyrre kommer kontrollen.', 0.55),
     ('plastic', 'Men det nye kort blev bestilt som plastikkort.',               'Men det nye kort blev bestilt som plastikkort.', 0.30),
