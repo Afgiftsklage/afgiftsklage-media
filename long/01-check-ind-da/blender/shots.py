@@ -116,7 +116,7 @@ def build(ids, mblur):
         mc.scale = (1e-4, 1e-4, 1e-4)
         S['m_wait'] = [fig('m_w%d' % i, M[mm]) for i, mm in enumerate(('gLav', 'gCoral', 'gTeal'))]
     if 'rail' in need:
-        R = set_rail(); S['rail'] = R
+        R = set_rail(); open_rail_doors(R['train']); S['rail'] = R
         S['r_you'] = fig('r_you', M['you'], scarf=True, phone=True)
         S['r_wait'] = [fig('r_w%d' % i, M[mm]) for i, mm in enumerate(('pB', 'pE'))]
         P = fig('rc_you', M['you'], scarf=True, phone=True); P['root'].parent = R['car']['shake']; S['rc_you'] = P
@@ -262,7 +262,7 @@ def tri_pane(t, mode, a, b, screen0, screen1=None, t_ok=None, t_hop=None, t_go=N
     phone_state(P, screen1 if (on and screen1) else screen0, glow1 if on else None, t)
     close = board_done(t_hop) + 0.3 if t_hop is not None else None
     if mode == 'bus':
-        pose_street_bus(t, go=t_go, close=close if t_go else None)
+        x = pose_street_bus(t, go=t_go, close=close if t_go else None)
         for i, w in enumerate(S['st_wait']): stand(w, Vector((-3.4 - 1.6 * i, -6.0 + 0.5 * i, 0.15)), math.radians(70 + 20 * i), t, i)
     elif mode == 'train':
         x = 0.0 if (t_go is None or t < t_go) else 0.5 * 2.2 * (t - t_go) ** 2
@@ -274,6 +274,8 @@ def tri_pane(t, mode, a, b, screen0, screen1=None, t_ok=None, t_hop=None, t_go=N
         door = 1.0 if close is None else doors_for(t, close)
         lf.pose_train(MO.x * 0 + x, door)
         for i, w in enumerate(S['m_wait']): stand(w, MO + Vector((-4.0 - 2.6 * i, 2.4 + 0.9 * (i % 2), 0)), math.radians(-90 + 25 * i), t, i)
+    if t_hop is not None and t >= board_done(t_hop) and x:   # on board: she rides away with it
+        P['root'].location.x += x
     return ots_far(md, u)
 
 def bus_inside_ots(t, P, loc_local, face, a, b, screen0, screen1=None, t_ok=None, moving=True, dist=0.0, glow1='ok', h=1.0):
@@ -403,7 +405,9 @@ def pose(scene, *args):
             env('dark'); slip_on_desk(S['slips'][0], t, sl + 0.07, Vector((0, 0, 0.006)), 0.06, 0.8)
             flash(t, [sl + 0.07]); cam = desk_cam(t, sl - 0.25, b, [sl + 0.07])
     elif sid == 'case1':
-        cam = story_case(t, a, b, 'run', C['hRun'], C['hGo'] - 1.25, C['hGo'], C['hStop'], 'phone.idle4', 'phone.done4', run_from=-0.6)
+        # he runs in on "løb hen til bussen", steps on, the doors shut, the bus leaves; his check-in lands after that
+        go1 = C['hGo'] + 0.75
+        cam = story_case(t, a, b, 'run', C['hRun'], go1 - 1.4, go1, C['hStop'] + 0.75, 'phone.idle4', 'phone.done4', run_from=-1.6)
     elif sid in ('tr1', 'glemt8'):
         env('rail'); P = S['r_you']; md = MODES['train']
         stand(P, md['wait'], md['face'], t); pose_arm(P, lift=0.3)

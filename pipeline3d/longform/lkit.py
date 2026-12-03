@@ -310,6 +310,36 @@ def open_bus_doors(B, floor=0.47):
         if o.name.startswith(('d_glow', 'd_step')): o.hide_render = True
     return B
 
+def open_rail_doors(T, floor=0.05, d=0.9):
+    """the kit train (metro.build_train) is a solid box with flat door panels: cut a real walk-in vestibule behind every
+    platform-side door (boolean on the car body, window band and stripe), line it and light it, drop the flat dark gap.
+    The cut stays inside the closed leaves, so a train with shut doors looks exactly as before."""
+    if 'vest' not in M:
+        M['vest'] = mat('vest', srgb('#e8e0cf'), 0.6, emit=srgb('#fff1d6'), es=0.25)
+        M['vfloor'] = mat('vfloor', srgb('#3a3f45'), 0.7)
+        M['vseat'] = mat('vseat', srgb('#2f6fb3'), 0.55)
+    root = T['root']; kids = list(root.children)
+    side = -(metro.CAR_W / 2)
+    shells = [o for o in kids if o.name.startswith('tr_body') or (o.name.startswith(('tr_win', 'tr_stripe')) and o.location.y < 0)]
+    for o in kids:
+        if o.name.startswith('tr_dgap'): o.hide_render = True
+    w = 1.26; h = 2.0
+    for (l, r, x) in T['doors']:
+        cut = box('rcut', (w, 2 * d, h), (x, side, floor + h / 2 + 0.02), M['dark'], root)
+        cut.hide_render = True; cut.display_type = 'WIRE'; cut.hide_viewport = True
+        for o in shells:
+            if abs(o.location.x - x) > metro.CAR_L / 2 + 0.5: continue
+            md = o.modifiers.new('door', 'BOOLEAN'); md.operation = 'DIFFERENCE'; md.object = cut
+            try: md.solver = 'EXACT'
+            except Exception: pass
+        box('rv_floor', (w + 0.2, d + 0.1, 0.04), (x, side + d / 2, floor + 0.0), M['vfloor'], root)
+        box('rv_back', (w, 0.04, h), (x, side + d - 0.03, floor + h / 2 + 0.02), M['vest'], root)
+        for sx in (-1, 1): box('rv_side', (0.04, d, h), (x + sx * (w / 2 - 0.03), side + d / 2, floor + h / 2 + 0.02), M['vest'], root)
+        box('rv_ceil', (w, d, 0.04), (x, side + d / 2, floor + h - 0.01), M['vest'], root)
+        cyl('rv_pole', 0.03, h, (x + w / 2 - 0.2, side + d * 0.6, floor + h / 2), M['pole'] if 'pole' in M else M['dark'], root)
+        light('rv_light', 'AREA', (x, side + d / 2, floor + h - 0.05), 40, (1.0, 0.88, 0.7), root, size=0.9, shadow=False)
+    return T
+
 # ---------- light per set: the world is shared, so each shot sets its own (call from pose) ----------
 ENV = {
     'day':   dict(bg=(0.45, 0.62, 0.9), bs=0.55, sun=2.6, exp=-0.6),    # the street (Reel 6)

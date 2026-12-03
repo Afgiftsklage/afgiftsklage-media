@@ -340,7 +340,8 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
       </Mid>);
     case 'caseA': return <Stopwatch t={t} at={start} go={CUE.aGo} stop={CUE.aStop} n={41} from="efter, at bussen forlod stoppestedet" a="Bussen kørte|09:06:15" b="09:06:56" why="Talte i telefon med sin mor" stamp={CUE.aStamp} />;
     case 'caseB': return <Stopwatch t={t} at={start} go={CUE.bGo} stop={CUE.bStop} n={8} from="efter, at bussen forlod stoppestedet" a="Bussen kørte|13:38:23" b="13:38:31" why="16 år · vant til det fysiske kort" stamp={CUE.bStamp} />;
-    case 'case1': return <Stopwatch t={t} at={start} go={CUE.hGo} stop={CUE.hStop} n={4} from="efter, at bussen kørte" a="Bussen kørte|13:38:25" b="13:38:29" why="Løb for at nå bussen" stamp={CUE.hStamp} />;
+    // the Blender plate holds the bus 0.75 s longer so he can be seen running in (shots.py: go1 = hGo + 0.75)
+    case 'case1': return <Stopwatch t={t} at={start} go={CUE.hGo + 0.75} stop={CUE.hStop + 0.75} n={4} from="efter, at bussen kørte" a="Bussen kørte|13:38:25" b="13:38:29" why="Løb for at nå bussen" stamp={CUE.hStamp} />;
     case 'caseC': return <Stopwatch t={t} at={start} go={CUE.cGo} stop={CUE.cStop} n={4} from="efter, at bussen kørte" a="Bussen kørte|13:38:25" b="13:38:29" why="Løb for at nå bussen" stamp={CUE.cStamp} />;
     case 'caseD': return (
       <>
