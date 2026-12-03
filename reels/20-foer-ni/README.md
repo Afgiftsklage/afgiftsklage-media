@@ -6,9 +6,12 @@ in frame one). Send-line type: habit person ("mormor, der altid tager den tidlig
 
 - **How the pipeline works:** [../16-fem-billetter/METHOD.md](../16-fem-billetter/METHOD.md). Read that first.
   Code base copied from Reel 17 (PR 12), kit bus and figures from `pipeline3d/assets`.
-- **Status (3 Dec 2026):** script sent to Mads, waiting for his yes. Picture built against PLACEHOLDER timing
-  (`tools/fake_vo.py`); the real take replaces it via `tools/edit_vo.py` (still the Reel 17 version: to be rewritten
-  for this script once the take exists), then `tools/timeline.py`. Sound (`tools/make_sound.py`) is still Reel 17's.
+- **Status (3 Dec 2026):** script approved by Mads ("Yes to all", 3 Dec). Isabella take `vo/vo_raw.mp3` (one take,
+  604 credits), edited by `tools/edit_vo.py` to 38.1 s (tempo 1.05). `tools/timeline.py` -> picture and sound cues;
+  `tools/make_sound.py` -> out/voice.wav, out/bg.wav, out/mix.wav; mix check OK (median 27.8 dB, lowest 18.4 dB).
+  Rendered in the cloud (Mads's PC is off for the weekend): `cd remotion && CONC=4 node render.mjs Reel20 out/Reel20.mp4`,
+  then `bash tools/finish.sh`. Cut sent to Mads; posting waits for their yes. Booking: Fri 18 Dec 2026 19:00, IG+FB+YT.
+- Opening type 1 (everyday moment + amount in frame one). Send line: habit type (mormor, the early bus).
 
 ## Checked facts (Ankenævnet for Bus, Tog og Metro, 25-0449, decided 17 Dec 2025)
 

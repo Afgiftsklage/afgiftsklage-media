@@ -1,0 +1,644 @@
+[
+{
+"text": "Tusind",
+"start": 0.0,
+"end": 0.293,
+"type": "word"
+},
+{
+"text": "kroner",
+"start": 0.32,
+"end": 0.76,
+"type": "word"
+},
+{
+"text": "for",
+"start": 0.8,
+"end": 1.04,
+"type": "word"
+},
+{
+"text": "ét",
+"start": 1.12,
+"end": 1.36,
+"type": "word"
+},
+{
+"text": "stop",
+"start": 1.44,
+"end": 1.68,
+"type": "word"
+},
+{
+"text": "med",
+"start": 1.76,
+"end": 1.84,
+"type": "word"
+},
+{
+"text": "bussen.",
+"start": 1.88,
+"end": 2.64,
+"type": "word"
+},
+{
+"text": "Og",
+"start": 2.68,
+"end": 2.8,
+"type": "word"
+},
+{
+"text": "kortet",
+"start": 2.84,
+"end": 3.2,
+"type": "word"
+},
+{
+"text": "var",
+"start": 3.36,
+"end": 3.44,
+"type": "word"
+},
+{
+"text": "betalt.",
+"start": 3.56,
+"end": 4.48,
+"type": "word"
+},
+{
+"text": "Du",
+"start": 4.52,
+"end": 4.56,
+"type": "word"
+},
+{
+"text": "stiger",
+"start": 4.64,
+"end": 4.88,
+"type": "word"
+},
+{
+"text": "på",
+"start": 4.92,
+"end": 5.04,
+"type": "word"
+},
+{
+"text": "bussen",
+"start": 5.08,
+"end": 5.44,
+"type": "word"
+},
+{
+"text": "en",
+"start": 5.52,
+"end": 5.6,
+"type": "word"
+},
+{
+"text": "torsdag",
+"start": 5.76,
+"end": 6.0,
+"type": "word"
+},
+{
+"text": "morgen.",
+"start": 6.08,
+"end": 6.8,
+"type": "word"
+},
+{
+"text": "Du",
+"start": 6.88,
+"end": 6.96,
+"type": "word"
+},
+{
+"text": "har",
+"start": 7.04,
+"end": 7.12,
+"type": "word"
+},
+{
+"text": "dit",
+"start": 7.2,
+"end": 7.28,
+"type": "word"
+},
+{
+"text": "pensionistkort,",
+"start": 7.32,
+"end": 8.32,
+"type": "word"
+},
+{
+"text": "og",
+"start": 8.36,
+"end": 8.4,
+"type": "word"
+},
+{
+"text": "du",
+"start": 8.48,
+"end": 8.56,
+"type": "word"
+},
+{
+"text": "sætter",
+"start": 8.6,
+"end": 8.8,
+"type": "word"
+},
+{
+"text": "dig.",
+"start": 8.88,
+"end": 9.52,
+"type": "word"
+},
+{
+"text": "Så",
+"start": 9.6,
+"end": 9.68,
+"type": "word"
+},
+{
+"text": "stiger",
+"start": 9.76,
+"end": 10.0,
+"type": "word"
+},
+{
+"text": "kontrollen",
+"start": 10.12,
+"end": 10.48,
+"type": "word"
+},
+{
+"text": "på.",
+"start": 10.56,
+"end": 11.2,
+"type": "word"
+},
+{
+"text": "Klokken",
+"start": 11.24,
+"end": 11.6,
+"type": "word"
+},
+{
+"text": "er",
+"start": 11.68,
+"end": 11.84,
+"type": "word"
+},
+{
+"text": "otte",
+"start": 11.92,
+"end": 12.16,
+"type": "word"
+},
+{
+"text": "femogtyve.",
+"start": 12.32,
+"end": 13.44,
+"type": "word"
+},
+{
+"text": "Kortet",
+"start": 13.48,
+"end": 13.84,
+"type": "word"
+},
+{
+"text": "er",
+"start": 13.92,
+"end": 14.0,
+"type": "word"
+},
+{
+"text": "betalt.",
+"start": 14.12,
+"end": 15.04,
+"type": "word"
+},
+{
+"text": "Men",
+"start": 15.16,
+"end": 15.28,
+"type": "word"
+},
+{
+"text": "se,",
+"start": 15.36,
+"end": 15.547,
+"type": "word"
+},
+{
+"text": "hvad",
+"start": 15.573,
+"end": 15.68,
+"type": "word"
+},
+{
+"text": "der",
+"start": 15.72,
+"end": 15.76,
+"type": "word"
+},
+{
+"text": "står",
+"start": 15.84,
+"end": 16.08,
+"type": "word"
+},
+{
+"text": "nederst.",
+"start": 16.12,
+"end": 17.04,
+"type": "word"
+},
+{
+"text": "Ikke",
+"start": 17.12,
+"end": 17.36,
+"type": "word"
+},
+{
+"text": "gyldig",
+"start": 17.44,
+"end": 17.76,
+"type": "word"
+},
+{
+"text": "hverdage",
+"start": 17.92,
+"end": 18.4,
+"type": "word"
+},
+{
+"text": "klokken",
+"start": 18.44,
+"end": 18.72,
+"type": "word"
+},
+{
+"text": "syv",
+"start": 18.88,
+"end": 19.04,
+"type": "word"
+},
+{
+"text": "til",
+"start": 19.12,
+"end": 19.28,
+"type": "word"
+},
+{
+"text": "ni.",
+"start": 19.36,
+"end": 19.84,
+"type": "word"
+},
+{
+"text": "Tusind",
+"start": 19.88,
+"end": 20.24,
+"type": "word"
+},
+{
+"text": "kroner",
+"start": 20.32,
+"end": 20.64,
+"type": "word"
+},
+{
+"text": "i",
+"start": 20.72,
+"end": 20.8,
+"type": "word"
+},
+{
+"text": "kontrolafgift.",
+"start": 20.92,
+"end": 22.08,
+"type": "word"
+},
+{
+"text": "Du",
+"start": 22.16,
+"end": 22.24,
+"type": "word"
+},
+{
+"text": "klager.",
+"start": 22.32,
+"end": 23.12,
+"type": "word"
+},
+{
+"text": "Du",
+"start": 23.16,
+"end": 23.2,
+"type": "word"
+},
+{
+"text": "er",
+"start": 23.24,
+"end": 23.28,
+"type": "word"
+},
+{
+"text": "ny",
+"start": 23.36,
+"end": 23.52,
+"type": "word"
+},
+{
+"text": "med",
+"start": 23.6,
+"end": 23.76,
+"type": "word"
+},
+{
+"text": "bus,",
+"start": 23.92,
+"end": 24.16,
+"type": "word"
+},
+{
+"text": "og",
+"start": 24.2,
+"end": 24.24,
+"type": "word"
+},
+{
+"text": "du",
+"start": 24.28,
+"end": 24.32,
+"type": "word"
+},
+{
+"text": "kørte",
+"start": 24.4,
+"end": 24.64,
+"type": "word"
+},
+{
+"text": "kun",
+"start": 24.68,
+"end": 24.96,
+"type": "word"
+},
+{
+"text": "ét",
+"start": 25.08,
+"end": 25.2,
+"type": "word"
+},
+{
+"text": "stop.",
+"start": 25.4,
+"end": 26.0,
+"type": "word"
+},
+{
+"text": "Klagenævnet,",
+"start": 26.04,
+"end": 26.72,
+"type": "word"
+},
+{
+"text": "der",
+"start": 26.8,
+"end": 26.88,
+"type": "word"
+},
+{
+"text": "afgør",
+"start": 26.96,
+"end": 27.28,
+"type": "word"
+},
+{
+"text": "klager",
+"start": 27.32,
+"end": 27.6,
+"type": "word"
+},
+{
+"text": "over",
+"start": 27.68,
+"end": 27.84,
+"type": "word"
+},
+{
+"text": "kontrolafgifter,",
+"start": 27.96,
+"end": 28.88,
+"type": "word"
+},
+{
+"text": "siger:",
+"start": 28.92,
+"end": 29.4,
+"type": "word"
+},
+{
+"text": "Det",
+"start": 29.6,
+"end": 29.76,
+"type": "word"
+},
+{
+"text": "ændrer",
+"start": 29.84,
+"end": 30.16,
+"type": "word"
+},
+{
+"text": "ikke",
+"start": 30.24,
+"end": 30.4,
+"type": "word"
+},
+{
+"text": "noget.",
+"start": 30.48,
+"end": 31.04,
+"type": "word"
+},
+{
+"text": "I",
+"start": 31.08,
+"end": 31.12,
+"type": "word"
+},
+{
+"text": "den",
+"start": 31.2,
+"end": 31.28,
+"type": "word"
+},
+{
+"text": "rigtige",
+"start": 31.36,
+"end": 31.68,
+"type": "word"
+},
+{
+"text": "sag",
+"start": 31.72,
+"end": 32.0,
+"type": "word"
+},
+{
+"text": "tabte",
+"start": 32.12,
+"end": 32.4,
+"type": "word"
+},
+{
+"text": "hun.",
+"start": 32.453,
+"end": 32.96,
+"type": "word"
+},
+{
+"text": "Kører",
+"start": 33.0,
+"end": 33.2,
+"type": "word"
+},
+{
+"text": "du",
+"start": 33.28,
+"end": 33.36,
+"type": "word"
+},
+{
+"text": "før",
+"start": 33.44,
+"end": 33.68,
+"type": "word"
+},
+{
+"text": "ni",
+"start": 33.8,
+"end": 33.92,
+"type": "word"
+},
+{
+"text": "på",
+"start": 33.96,
+"end": 34.04,
+"type": "word"
+},
+{
+"text": "en",
+"start": 34.08,
+"end": 34.16,
+"type": "word"
+},
+{
+"text": "hverdag,",
+"start": 34.2,
+"end": 34.8,
+"type": "word"
+},
+{
+"text": "så",
+"start": 34.827,
+"end": 34.88,
+"type": "word"
+},
+{
+"text": "køb",
+"start": 34.96,
+"end": 35.2,
+"type": "word"
+},
+{
+"text": "en",
+"start": 35.28,
+"end": 35.36,
+"type": "word"
+},
+{
+"text": "billet",
+"start": 35.467,
+"end": 35.68,
+"type": "word"
+},
+{
+"text": "til",
+"start": 35.76,
+"end": 35.84,
+"type": "word"
+},
+{
+"text": "turen.",
+"start": 36.0,
+"end": 36.64,
+"type": "word"
+},
+{
+"text": "Send",
+"start": 36.76,
+"end": 36.88,
+"type": "word"
+},
+{
+"text": "den",
+"start": 36.96,
+"end": 37.04,
+"type": "word"
+},
+{
+"text": "til",
+"start": 37.12,
+"end": 37.2,
+"type": "word"
+},
+{
+"text": "mormor,",
+"start": 37.28,
+"end": 37.68,
+"type": "word"
+},
+{
+"text": "der",
+"start": 37.76,
+"end": 37.84,
+"type": "word"
+},
+{
+"text": "altid",
+"start": 37.96,
+"end": 38.24,
+"type": "word"
+},
+{
+"text": "tager",
+"start": 38.28,
+"end": 38.48,
+"type": "word"
+},
+{
+"text": "den",
+"start": 38.56,
+"end": 38.64,
+"type": "word"
+},
+{
+"text": "tidlige",
+"start": 38.76,
+"end": 39.04,
+"type": "word"
+},
+{
+"text": "bus.",
+"start": 39.2,
+"end": 39.68,
+"type": "word"
+}
+]

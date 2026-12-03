@@ -48,7 +48,7 @@ cues = {
     'mark': w('look', 'nederst') + 0.05,    # the line is marked
     'lift': S['rule'] + 0.02,               # the line lifts off the card and becomes the clock face
     'wedge': w('rule', 'kl'),              # 7 to 9 goes red as she says it
-    'sweep': e('rule') - 0.25,              # the hands sweep from 7:00 to 8:25
+    'sweep': e('rule') - 0.55,              # the hands sweep from 7:00 to 8:25
     'land': e('rule') + 0.15,               # ...and land inside the red. Slam
     'slip': w('fine', '1.000') - 0.04,      # the slip slams down
     'letter': S['klage'] + 0.12,            # her complaint slides in

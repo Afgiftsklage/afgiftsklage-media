@@ -25,7 +25,7 @@ const clockAt = (t: number) => {
   const landed = t >= CUE.land;
   const kick = landed ? Math.exp(-(t - CUE.land) * 8) : 0;
   const shrink = id === 'fine' ? E.inOut(seg(t, S.fine.start, S.fine.start + 0.5)) : 0;   // makes room for the slip
-  return { s, wedge, mins, landed, kick, cx: 540, cy: lerp(780, 690, shrink), R: lerp(236, 196, shrink), o: 1 - seg(t, S.fine.end - 0.15, S.fine.end) };
+  return { s, wedge, mins, landed, kick, cx: 540, cy: lerp(780, 560, shrink), R: lerp(236, 160, shrink), o: 1 - seg(t, S.fine.end - 0.15, S.fine.end) };
 };
 const Clock: React.FC<{ t: number }> = ({ t }) => {
   const c = clockAt(t); if (!c || c.s <= 0) return null;

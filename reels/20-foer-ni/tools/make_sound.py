@@ -15,7 +15,7 @@ SR = 48000
 T = json.load(open('remotion/src/timeline.json'))
 DUR = T['duration']; CUE = T['cues']; SH = {s['id']: s for s in T['shots']}
 N = int(DUR * SR) + SR // 2
-rng = np.random.default_rng(17)
+rng = np.random.default_rng(20)
 hits = np.zeros(N); beds = np.zeros(N)
 
 def tt(d): return np.arange(int(d * SR)) / SR
@@ -125,56 +125,53 @@ def inside(a, b, g=1.3): bedput(loop(INSIDE, b - a + 0.1), a, b, g, 0.15, 0.2)
 
 # ---- the cues ---------------------------------------------------------------------------------------------
 S = lambda k: SH[k]['start']; E = lambda k: SH[k]['end']
-T0 = CUE['T0']
-# hook, in the dark: the slip is on the desk, the dial glows on 41, the phone slides in; then the stamp: Movia, 1.000 kr.
-bedput(drone(E('ask') + 0.2, (55.0, 82.41)), 0.0, E('ask'), 0.8, 0.03, 0.3)
-put(hits, slap(0.9, 1.5), CUE['slam'], 0.9); put(hits, boom(46, 1.0, 0.3), CUE['slam'], 0.7)
-put(hits, swish(0.3, 900, 3200), 0.03, 0.3); put(hits, CHIME, 0.34, 0.3)
-stamp(CUE['stamp0'], 1.0, 46)
-# the question: the dial winds back; rewind
-ratchet(CUE['spin'], CUE['spin'] + 0.3, 14, 2400, 1300, 0.34); put(hits, swish(0.3, 3000, 900), CUE['spin'], 0.3)
+OPEN = smp('doors_open', peak=0.6, standin=lambda: np.concatenate([thunk(), hiss(0.5)]))
+ARRIVE = LEAVE[::-1].copy()                       # the pull-away played backwards: a bus coming in and stopping
+# hook, 08:25: the bus comes in and stops (air brakes); the strip's bus dot lands on the second stop
+street(0.0, S('paid') + 0.1, 1.0)
+put(hits, fade(ARRIVE[-int(1.5 * SR):], 0.05, 0.02), CUE['brake'] - 1.5, 0.7)
+put(hits, hiss(0.55), CUE['brake'] - 0.05, 0.5); put(hits, thunk(), CUE['brake'], 0.4)
+put(hits, bell(((1046.5, 0.5), (1568, 0.25)), 0.4, 0.12), CUE['brake'] + 0.02, 0.25)
+# inside: the card, "betalt" (a soft chime), then the rewind
+inside(S('paid'), E('paid'), 1.2)
+put(hits, swish(0.22, 1200, 3600), S('paid') + 0.02, 0.25)
+put(hits, CHIME, CUE['paidOk'], 0.4)
 put(hits, rewind(0.38), CUE['rewind'], 0.8)
-# you board: three hops, the doors, the bus leaves and the dial runs
-street(S('board'), E('leave'))
+# the stop before: the doors open, three hops on board
+street(S('board'), E('board'), 0.9)
+put(hits, OPEN, CUE['doors1'] - 0.05, 0.6)
 steps(CUE['hopOn'] - 0.3, CUE['hopOn'] + 0.45, 3, 0.4)
-put(hits, DOORS, CUE['doors1'] - 0.4, 0.7)
-put(hits, LEAVE[:int(2.6 * SR)], CUE['go1'] - 0.05, 0.75)
-ratchet(CUE['go1'], CUE['swipe41'], 41, 1400, 1900, 0.22)
-inside(S('swipe'), E('swipe'))
-put(hits, CHIME, CUE['swipe41'], 0.55); put(hits, thunk(), CUE['swipe41'], 0.35)
-# the ladder: 41, 13, 8, 6. The dial rolls down to each number, then the stamp
-street(S('r41'), E('r6'), 0.7); inside(S('r41'), E('r6'), 0.6)
-for key, n, steps_ in (('r41', 41, 0), ('r13', 13, 9), ('r8', 8, 5), ('r6', 6, 3)):
-    if steps_: ratchet(S(key), CUE['n' + str(n)] + 0.08, steps_, 2200, 1500, 0.3)
-    put(hits, swish(0.2, 900, 3600), S(key) - 0.1, 0.28)
-    stamp(CUE['stamp' + str(n)], 0.85, 52)
-# he runs for the bus; it leaves at T0
-street(S('run'), E('run'))
-steps(CUE['runGo'] - 0.05, CUE['runIn'] + 0.25, 7, 0.42)
-put(hits, DOORS, CUE['doors4'] - 0.4, 0.7)
-put(hits, LEAVE[:int(2.4 * SR)], T0 - 0.05, 0.8)
-# THE moment: four seconds on the stopwatch, in real time, with nothing said until "fire"
-inside(S('count') - 0.5, E('count'), 1.5)
-w = WATCH[:int(4.02 * SR)].copy(); w[:int(0.3 * SR)] *= np.linspace(0, 1, int(0.3 * SR)); put(hits, fade(w, 0.002, 0.02), T0 - 0.005, 1.5)
-for i in range(1, 5): put(hits, bell(((880 if i < 4 else 660, 0.5), (1760 if i < 4 else 1320, 0.2)), 0.3, 0.07), CUE['tick' + str(i)], 0.6); put(hits, thunk(), CUE['tick' + str(i)], 0.45)
-put(hits, blip(1500, 0.04), CUE['wake'], 0.25)
-put(hits, CHIME, CUE['tick4'] + 0.02, 0.55)
-stamp(CUE['stamp4'], 1.0, 46)
-# the verdict: five slips, one stamp
-bedput(drone(E('field') - S('verdict') + 0.2, (49.0, 73.42)), S('verdict'), E('field'), 0.7, 0.2, 0.3)
-for i in range(5): put(hits, slap(1.0 - i * 0.06, 1 + i * 0.12), CUE['slip1'] + i * 0.11, 0.7)
-stamp(CUE['stand'], 1.1, 42)
-# the 216: a wave of 63 small notes, then the split: 62 go red, 1 stays
-for i in range(63):
-    f = 880 * 2 ** ((i % 7) * 2 / 12 + (i // 21) * 0.25); put(hits, bell(((f, 0.5), (f * 2, 0.12)), 0.18, 0.05), CUE['light63'] + i * 0.011, 0.16)
-put(hits, boom(44, 0.9, 0.3), CUE['split'], 0.8); put(hits, swish(0.4, 3200, 700), CUE['split'], 0.35)
-put(hits, bell(((1568, 0.5), (2349, 0.3)), 0.7, 0.22), CUE['split'] + 0.3, 0.35)
-# the fix: same stop, the phone first. Then on board, and the bus leaves
-street(S('fix'), DUR, 0.9); bedput(pad(DUR - S('fix') + 0.1), S('fix'), DUR, 0.9, 0.5, 0.5)
-put(hits, CHIME, CUE['swipeOk'], 0.6); put(hits, bell(((698.5, 0.5), (1046.5, 0.35), (1396.9, 0.2)), 1.0, 0.35), CUE['swipeOk'] + 0.05, 0.3)
+# inside: down the aisle, the card comes up, she sits
+inside(S('sit'), E('ctrl'), 1.3)
+steps(S('sit') + 0.05, CUE['sitDown'] - 0.1, 4, 0.3)
+put(hits, swish(0.2, 1500, 4200), CUE['card'] - 0.05, 0.22); put(hits, thunk(), CUE['sitDown'], 0.35)
+# the next stop: doors open, the inspector steps in. 08:25 (a low hit under the clock time)
+put(hits, OPEN, CUE['doors2'] - 0.05, 0.6)
+steps(CUE['inspIn'], CUE['inspIn'] + 0.8, 3, 0.45)
+put(hits, boom(52, 0.6, 0.18), CUE['clock'], 0.45); put(hits, tick(1800), CUE['clock'], 0.3)
+# the card, close: almost nothing. A marker squeak on "nederst"
+bedput(air(E('look') - S('look') + 0.2, 300), S('look'), E('look'), 0.8, 0.1, 0.1)
+put(hits, squeak(0.4), CUE['mark'], 0.35)
+# DARK: the line becomes the clock. 7 to 9 goes red; the hands sweep and land on 8:25 inside the red. Slam.
+bedput(drone(E('lost') - S('rule') + 0.2, (55.0, 82.41)), S('rule'), E('lost'), 0.8, 0.15, 0.3)
+put(hits, swish(0.35, 700, 3000), CUE['lift'], 0.35); put(hits, bell(((880, 0.4), (1320, 0.2)), 0.5, 0.15), CUE['lift'] + 0.15, 0.25)
+put(hits, swish(0.5, 2600, 900), CUE['wedge'], 0.3)
+ratchet(CUE['sweep'], CUE['land'] - 0.03, 17, 1400, 2400, 0.26)
+put(hits, slap(0.8, 1.6), CUE['land'], 0.6); put(hits, boom(44, 1.0, 0.3), CUE['land'], 0.8)
+# the slip slams down
+put(hits, slap(0.95, 1.4), CUE['slip'], 0.85); put(hits, boom(48, 0.8, 0.22), CUE['slip'], 0.55)
+# the letter slides in; her two points are marked
+put(hits, swish(0.4, 600, 2600), CUE['letter'], 0.45)
+for k in ('argNy', 'argStop'): put(hits, squeak(0.3), k and CUE[k], 0.25)
+# the board; then the stamp: TABT
+put(hits, bell(((587.3, 0.4), (880, 0.2)), 0.6, 0.2), CUE['naevnChip'], 0.2)
+stamp(CUE['stamp'], 1.1, 42)
+# DAYLIGHT: the same stop. A ticket first (the chime), then on board, and the bus leaves
+street(S('tip'), DUR, 0.9); bedput(pad(DUR - S('tip') + 0.1), S('tip'), DUR, 0.9, 0.5, 0.5)
+put(hits, CHIME, CUE['ticket'], 0.6); put(hits, bell(((698.5, 0.5), (1046.5, 0.35), (1396.9, 0.2)), 1.0, 0.35), CUE['ticket'] + 0.05, 0.3)
 steps(CUE['hopOn2'] - 0.28, CUE['hopOn2'] + 0.47, 3, 0.4)
-put(hits, DOORS, S('send') + 0.31 - 0.65, 0.6)
-put(hits, LEAVE, CUE['go2'] - 0.05, 0.75)
+put(hits, DOORS, CUE['doors3'] - 0.65, 0.6)
+put(hits, LEAVE, CUE['go'] - 0.05, 0.75)
 
 # ---- a little room on the hits (short reverb) ------------------------------------------------------------
 ir = lp(noise(0.7), 4500) * dec(0.7, 0.16); ir[:int(0.012 * SR)] = 0; ir /= np.sqrt(np.sum(ir ** 2))

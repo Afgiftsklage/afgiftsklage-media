@@ -42,7 +42,7 @@ const LOOK_A = cs(at(0.78, 0.06), on(0, 0.05), 34);
 /* the small print is the band y 404..476 of 520 on the card texture */
 const printY = CARD_AT[1] + ch * (0.5 - 440 / 520);
 const PX = (270 / 832 - 0.5) * cw;   // the middle of the printed line, left of the card's middle
-const LOOK_B = cs([on(PX, 0)[0] + toCam[0] * 0.46, printY + 0.03, on(PX, 0)[2] + toCam[2] * 0.46], on(PX, printY - CARD_AT[1] + 0.025), 34);
+const LOOK_B = cs([on(PX, 0)[0] + toCam[0] * 0.58, printY + 0.03, on(PX, 0)[2] + toCam[2] * 0.58], on(PX, printY - CARD_AT[1] + 0.025), 34);
 /* the desk */
 const DESK_A = cs([0, 1.25, 0.62], [0, 0, -0.08], 30), DESK_B = cs([0, 1.16, 0.58], [0, 0, -0.07], 30);
 const DESK_L = cs([0.05, 0.98, 0.5], [0.05, 0, -0.05], 30, -0.01), DESK_LB = cs([0.05, 0.9, 0.46], [0.05, 0, -0.04], 30, 0.0);
