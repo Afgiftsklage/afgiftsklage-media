@@ -1,0 +1,926 @@
+{
+ "file": null,
+ "voice": "PLACEHOLDER (estimated times, no audio)",
+ "duration": 40.913,
+ "marks": {},
+ "lines": [
+  {
+   "n": 1,
+   "key": "hook1",
+   "start": 0.0,
+   "end": 2.198,
+   "shown": "500 kr. i kontrolafgift.",
+   "spoken": "Fem hundrede kroner i kontrolafgift."
+  },
+  {
+   "n": 2,
+   "key": "hook2",
+   "start": 2.318,
+   "end": 3.722,
+   "shown": "For ét barn under 12.",
+   "spoken": "For ét barn under tolv."
+  },
+  {
+   "n": 3,
+   "key": "set1",
+   "start": 4.122,
+   "end": 6.259,
+   "shown": "Din datter skal lege med to venner.",
+   "spoken": "Din datter skal lege med to venner."
+  },
+  {
+   "n": 4,
+   "key": "set2",
+   "start": 6.379,
+   "end": 7.294,
+   "shown": "I tager bussen.",
+   "spoken": "I tager bussen."
+  },
+  {
+   "n": 5,
+   "key": "tap1",
+   "start": 7.594,
+   "end": 9.365,
+   "shown": "Du checker dit Rejsekort ind.",
+   "spoken": "Du checker dit Rejsekort ind."
+  },
+  {
+   "n": 6,
+   "key": "tap2",
+   "start": 9.465,
+   "end": 10.075,
+   "shown": "Én voksen.",
+   "spoken": "Én voksen."
+  },
+  {
+   "n": 7,
+   "key": "think",
+   "start": 10.375,
+   "end": 13.062,
+   "shown": "Tre børn under 12 kører gratis, tænker du.",
+   "spoken": "Tre børn under tolv kører gratis, tænker du."
+  },
+  {
+   "n": 8,
+   "key": "ctrl",
+   "start": 13.612,
+   "end": 16.176,
+   "shown": "Ved samme stoppested stiger kontrollen på.",
+   "spoken": "Ved samme stoppested stiger kontrollen på."
+  },
+  {
+   "n": 9,
+   "key": "rule1",
+   "start": 16.526,
+   "end": 19.456,
+   "shown": "En voksen må tage to børn under 12 med gratis.",
+   "spoken": "En voksen må tage to børn under tolv med gratis."
+  },
+  {
+   "n": 10,
+   "key": "rule2",
+   "start": 19.606,
+   "end": 20.156,
+   "shown": "Ikke tre.",
+   "spoken": "Ikke tre."
+  },
+  {
+   "n": 11,
+   "key": "slip1",
+   "start": 20.556,
+   "end": 22.57,
+   "shown": "Det tredje barn skal have billet.",
+   "spoken": "Det tredje barn skal have billet."
+  },
+  {
+   "n": 12,
+   "key": "slip2",
+   "start": 22.69,
+   "end": 23.667,
+   "shown": "Afgiften får du.",
+   "spoken": "Afgiften får du."
+  },
+  {
+   "n": 13,
+   "key": "pay1",
+   "start": 24.017,
+   "end": 25.726,
+   "shown": "Du vil betale med det samme.",
+   "spoken": "Du vil betale med det samme."
+  },
+  {
+   "n": 14,
+   "key": "pay2",
+   "start": 25.846,
+   "end": 26.396,
+   "shown": "For sent.",
+   "spoken": "For sent."
+  },
+  {
+   "n": 15,
+   "key": "klage",
+   "start": 26.796,
+   "end": 29.726,
+   "shown": "Du klager til klagenævnet for bus, tog og metro.",
+   "spoken": "Du klager til klagenævnet for bus, tog og metro."
+  },
+  {
+   "n": 16,
+   "key": "lose1",
+   "start": 29.976,
+   "end": 30.526,
+   "shown": "Du taber.",
+   "spoken": "Du taber."
+  },
+  {
+   "n": 17,
+   "key": "lose2",
+   "start": 30.646,
+   "end": 32.966,
+   "shown": "Det er lige meget, at det var en fejl.",
+   "spoken": "Det er lige meget, at det var en fejl."
+  },
+  {
+   "n": 18,
+   "key": "tip1",
+   "start": 33.366,
+   "end": 34.159,
+   "shown": "Tre børn med?",
+   "spoken": "Tre børn med?"
+  },
+  {
+   "n": 19,
+   "key": "tip2",
+   "start": 34.279,
+   "end": 36.782,
+   "shown": "Bed chaufføren checke et barn ekstra ind.",
+   "spoken": "Bed chaufføren checke et barn ekstra ind."
+  },
+  {
+   "n": 20,
+   "key": "send",
+   "start": 37.132,
+   "end": 40.063,
+   "shown": "Send den til den, der altid henter hele flokken.",
+   "spoken": "Send den til den, der altid henter hele flokken."
+  }
+ ],
+ "words": [
+  {
+   "line": 1,
+   "key": "hook1",
+   "w": "500",
+   "s": 0.0,
+   "e": 0.312
+  },
+  {
+   "line": 1,
+   "key": "hook1",
+   "w": "kr.",
+   "s": 0.352,
+   "e": 0.663
+  },
+  {
+   "line": 1,
+   "key": "hook1",
+   "w": "i",
+   "s": 0.703,
+   "e": 0.839
+  },
+  {
+   "line": 1,
+   "key": "hook1",
+   "w": "kontrolafgift.",
+   "s": 0.879,
+   "e": 2.158
+  },
+  {
+   "line": 2,
+   "key": "hook2",
+   "w": "For",
+   "s": 2.318,
+   "e": 2.533
+  },
+  {
+   "line": 2,
+   "key": "hook2",
+   "w": "ét",
+   "s": 2.573,
+   "e": 2.725
+  },
+  {
+   "line": 2,
+   "key": "hook2",
+   "w": "barn",
+   "s": 2.765,
+   "e": 3.044
+  },
+  {
+   "line": 2,
+   "key": "hook2",
+   "w": "under",
+   "s": 3.084,
+   "e": 3.427
+  },
+  {
+   "line": 2,
+   "key": "hook2",
+   "w": "12.",
+   "s": 3.467,
+   "e": 3.682
+  },
+  {
+   "line": 3,
+   "key": "set1",
+   "w": "Din",
+   "s": 4.122,
+   "e": 4.319
+  },
+  {
+   "line": 3,
+   "key": "set1",
+   "w": "datter",
+   "s": 4.359,
+   "e": 4.735
+  },
+  {
+   "line": 3,
+   "key": "set1",
+   "w": "skal",
+   "s": 4.775,
+   "e": 5.032
+  },
+  {
+   "line": 3,
+   "key": "set1",
+   "w": "lege",
+   "s": 5.072,
+   "e": 5.328
+  },
+  {
+   "line": 3,
+   "key": "set1",
+   "w": "med",
+   "s": 5.368,
+   "e": 5.566
+  },
+  {
+   "line": 3,
+   "key": "set1",
+   "w": "to",
+   "s": 5.606,
+   "e": 5.744
+  },
+  {
+   "line": 3,
+   "key": "set1",
+   "w": "venner.",
+   "s": 5.784,
+   "e": 6.219
+  },
+  {
+   "line": 4,
+   "key": "set2",
+   "w": "I",
+   "s": 6.379,
+   "e": 6.453
+  },
+  {
+   "line": 4,
+   "key": "set2",
+   "w": "tager",
+   "s": 6.493,
+   "e": 6.797
+  },
+  {
+   "line": 4,
+   "key": "set2",
+   "w": "bussen.",
+   "s": 6.837,
+   "e": 7.254
+  },
+  {
+   "line": 5,
+   "key": "tap1",
+   "w": "Du",
+   "s": 7.594,
+   "e": 7.732
+  },
+  {
+   "line": 5,
+   "key": "tap1",
+   "w": "checker",
+   "s": 7.772,
+   "e": 8.204
+  },
+  {
+   "line": 5,
+   "key": "tap1",
+   "w": "dit",
+   "s": 8.244,
+   "e": 8.44
+  },
+  {
+   "line": 5,
+   "key": "tap1",
+   "w": "Rejsekort",
+   "s": 8.48,
+   "e": 9.03
+  },
+  {
+   "line": 5,
+   "key": "tap1",
+   "w": "ind.",
+   "s": 9.07,
+   "e": 9.325
+  },
+  {
+   "line": 6,
+   "key": "tap2",
+   "w": "Én",
+   "s": 9.465,
+   "e": 9.591
+  },
+  {
+   "line": 6,
+   "key": "tap2",
+   "w": "voksen.",
+   "s": 9.631,
+   "e": 10.035
+  },
+  {
+   "line": 7,
+   "key": "think",
+   "w": "Tre",
+   "s": 10.375,
+   "e": 10.585
+  },
+  {
+   "line": 7,
+   "key": "think",
+   "w": "børn",
+   "s": 10.625,
+   "e": 10.898
+  },
+  {
+   "line": 7,
+   "key": "think",
+   "w": "under",
+   "s": 10.938,
+   "e": 11.272
+  },
+  {
+   "line": 7,
+   "key": "think",
+   "w": "12",
+   "s": 11.312,
+   "e": 11.46
+  },
+  {
+   "line": 7,
+   "key": "think",
+   "w": "kører",
+   "s": 11.5,
+   "e": 11.835
+  },
+  {
+   "line": 7,
+   "key": "think",
+   "w": "gratis,",
+   "s": 11.875,
+   "e": 12.334
+  },
+  {
+   "line": 7,
+   "key": "think",
+   "w": "tænker",
+   "s": 12.374,
+   "e": 12.772
+  },
+  {
+   "line": 7,
+   "key": "think",
+   "w": "du.",
+   "s": 12.812,
+   "e": 13.022
+  },
+  {
+   "line": 8,
+   "key": "ctrl",
+   "w": "Ved",
+   "s": 13.612,
+   "e": 13.81
+  },
+  {
+   "line": 8,
+   "key": "ctrl",
+   "w": "samme",
+   "s": 13.85,
+   "e": 14.168
+  },
+  {
+   "line": 8,
+   "key": "ctrl",
+   "w": "stoppested",
+   "s": 14.208,
+   "e": 14.824
+  },
+  {
+   "line": 8,
+   "key": "ctrl",
+   "w": "stiger",
+   "s": 14.864,
+   "e": 15.241
+  },
+  {
+   "line": 8,
+   "key": "ctrl",
+   "w": "kontrollen",
+   "s": 15.281,
+   "e": 15.897
+  },
+  {
+   "line": 8,
+   "key": "ctrl",
+   "w": "på.",
+   "s": 15.937,
+   "e": 16.136
+  },
+  {
+   "line": 9,
+   "key": "rule1",
+   "w": "En",
+   "s": 16.526,
+   "e": 16.673
+  },
+  {
+   "line": 9,
+   "key": "rule1",
+   "w": "voksen",
+   "s": 16.713,
+   "e": 17.109
+  },
+  {
+   "line": 9,
+   "key": "rule1",
+   "w": "må",
+   "s": 17.149,
+   "e": 17.296
+  },
+  {
+   "line": 9,
+   "key": "rule1",
+   "w": "tage",
+   "s": 17.336,
+   "e": 17.608
+  },
+  {
+   "line": 9,
+   "key": "rule1",
+   "w": "to",
+   "s": 17.648,
+   "e": 17.795
+  },
+  {
+   "line": 9,
+   "key": "rule1",
+   "w": "børn",
+   "s": 17.835,
+   "e": 18.107
+  },
+  {
+   "line": 9,
+   "key": "rule1",
+   "w": "under",
+   "s": 18.147,
+   "e": 18.481
+  },
+  {
+   "line": 9,
+   "key": "rule1",
+   "w": "12",
+   "s": 18.521,
+   "e": 18.668
+  },
+  {
+   "line": 9,
+   "key": "rule1",
+   "w": "med",
+   "s": 18.708,
+   "e": 18.917
+  },
+  {
+   "line": 9,
+   "key": "rule1",
+   "w": "gratis.",
+   "s": 18.957,
+   "e": 19.416
+  },
+  {
+   "line": 10,
+   "key": "rule2",
+   "w": "Ikke",
+   "s": 19.606,
+   "e": 19.841
+  },
+  {
+   "line": 10,
+   "key": "rule2",
+   "w": "tre.",
+   "s": 19.881,
+   "e": 20.116
+  },
+  {
+   "line": 11,
+   "key": "slip1",
+   "w": "Det",
+   "s": 20.556,
+   "e": 20.753
+  },
+  {
+   "line": 11,
+   "key": "slip1",
+   "w": "tredje",
+   "s": 20.793,
+   "e": 21.167
+  },
+  {
+   "line": 11,
+   "key": "slip1",
+   "w": "barn",
+   "s": 21.207,
+   "e": 21.464
+  },
+  {
+   "line": 11,
+   "key": "slip1",
+   "w": "skal",
+   "s": 21.504,
+   "e": 21.76
+  },
+  {
+   "line": 11,
+   "key": "slip1",
+   "w": "have",
+   "s": 21.8,
+   "e": 22.056
+  },
+  {
+   "line": 11,
+   "key": "slip1",
+   "w": "billet.",
+   "s": 22.096,
+   "e": 22.53
+  },
+  {
+   "line": 12,
+   "key": "slip2",
+   "w": "Afgiften",
+   "s": 22.69,
+   "e": 23.167
+  },
+  {
+   "line": 12,
+   "key": "slip2",
+   "w": "får",
+   "s": 23.207,
+   "e": 23.397
+  },
+  {
+   "line": 12,
+   "key": "slip2",
+   "w": "du.",
+   "s": 23.437,
+   "e": 23.627
+  },
+  {
+   "line": 13,
+   "key": "pay1",
+   "w": "Du",
+   "s": 24.017,
+   "e": 24.154
+  },
+  {
+   "line": 13,
+   "key": "pay1",
+   "w": "vil",
+   "s": 24.194,
+   "e": 24.39
+  },
+  {
+   "line": 13,
+   "key": "pay1",
+   "w": "betale",
+   "s": 24.43,
+   "e": 24.802
+  },
+  {
+   "line": 13,
+   "key": "pay1",
+   "w": "med",
+   "s": 24.842,
+   "e": 25.038
+  },
+  {
+   "line": 13,
+   "key": "pay1",
+   "w": "det",
+   "s": 25.078,
+   "e": 25.274
+  },
+  {
+   "line": 13,
+   "key": "pay1",
+   "w": "samme.",
+   "s": 25.314,
+   "e": 25.686
+  },
+  {
+   "line": 14,
+   "key": "pay2",
+   "w": "For",
+   "s": 25.846,
+   "e": 26.026
+  },
+  {
+   "line": 14,
+   "key": "pay2",
+   "w": "sent.",
+   "s": 26.066,
+   "e": 26.356
+  },
+  {
+   "line": 15,
+   "key": "klage",
+   "w": "Du",
+   "s": 26.796,
+   "e": 26.935
+  },
+  {
+   "line": 15,
+   "key": "klage",
+   "w": "klager",
+   "s": 26.975,
+   "e": 27.354
+  },
+  {
+   "line": 15,
+   "key": "klage",
+   "w": "til",
+   "s": 27.394,
+   "e": 27.593
+  },
+  {
+   "line": 15,
+   "key": "klage",
+   "w": "klagenævnet",
+   "s": 27.633,
+   "e": 28.311
+  },
+  {
+   "line": 15,
+   "key": "klage",
+   "w": "for",
+   "s": 28.351,
+   "e": 28.55
+  },
+  {
+   "line": 15,
+   "key": "klage",
+   "w": "bus,",
+   "s": 28.59,
+   "e": 28.849
+  },
+  {
+   "line": 15,
+   "key": "klage",
+   "w": "tog",
+   "s": 28.889,
+   "e": 29.088
+  },
+  {
+   "line": 15,
+   "key": "klage",
+   "w": "og",
+   "s": 29.128,
+   "e": 29.268
+  },
+  {
+   "line": 15,
+   "key": "klage",
+   "w": "metro.",
+   "s": 29.308,
+   "e": 29.686
+  },
+  {
+   "line": 16,
+   "key": "lose1",
+   "w": "Du",
+   "s": 29.976,
+   "e": 30.101
+  },
+  {
+   "line": 16,
+   "key": "lose1",
+   "w": "taber.",
+   "s": 30.141,
+   "e": 30.486
+  },
+  {
+   "line": 17,
+   "key": "lose2",
+   "w": "Det",
+   "s": 30.646,
+   "e": 30.844
+  },
+  {
+   "line": 17,
+   "key": "lose2",
+   "w": "er",
+   "s": 30.884,
+   "e": 31.022
+  },
+  {
+   "line": 17,
+   "key": "lose2",
+   "w": "lige",
+   "s": 31.062,
+   "e": 31.32
+  },
+  {
+   "line": 17,
+   "key": "lose2",
+   "w": "meget,",
+   "s": 31.36,
+   "e": 31.736
+  },
+  {
+   "line": 17,
+   "key": "lose2",
+   "w": "at",
+   "s": 31.776,
+   "e": 31.914
+  },
+  {
+   "line": 17,
+   "key": "lose2",
+   "w": "det",
+   "s": 31.954,
+   "e": 32.152
+  },
+  {
+   "line": 17,
+   "key": "lose2",
+   "w": "var",
+   "s": 32.192,
+   "e": 32.39
+  },
+  {
+   "line": 17,
+   "key": "lose2",
+   "w": "en",
+   "s": 32.43,
+   "e": 32.569
+  },
+  {
+   "line": 17,
+   "key": "lose2",
+   "w": "fejl.",
+   "s": 32.609,
+   "e": 32.926
+  },
+  {
+   "line": 18,
+   "key": "tip1",
+   "w": "Tre",
+   "s": 33.366,
+   "e": 33.552
+  },
+  {
+   "line": 18,
+   "key": "tip1",
+   "w": "børn",
+   "s": 33.592,
+   "e": 33.836
+  },
+  {
+   "line": 18,
+   "key": "tip1",
+   "w": "med?",
+   "s": 33.876,
+   "e": 34.119
+  },
+  {
+   "line": 19,
+   "key": "tip2",
+   "w": "Bed",
+   "s": 34.279,
+   "e": 34.478
+  },
+  {
+   "line": 19,
+   "key": "tip2",
+   "w": "chaufføren",
+   "s": 34.518,
+   "e": 35.133
+  },
+  {
+   "line": 19,
+   "key": "tip2",
+   "w": "checke",
+   "s": 35.173,
+   "e": 35.55
+  },
+  {
+   "line": 19,
+   "key": "tip2",
+   "w": "et",
+   "s": 35.59,
+   "e": 35.729
+  },
+  {
+   "line": 19,
+   "key": "tip2",
+   "w": "barn",
+   "s": 35.769,
+   "e": 36.027
+  },
+  {
+   "line": 19,
+   "key": "tip2",
+   "w": "ekstra",
+   "s": 36.067,
+   "e": 36.444
+  },
+  {
+   "line": 19,
+   "key": "tip2",
+   "w": "ind.",
+   "s": 36.484,
+   "e": 36.742
+  },
+  {
+   "line": 20,
+   "key": "send",
+   "w": "Send",
+   "s": 37.132,
+   "e": 37.391
+  },
+  {
+   "line": 20,
+   "key": "send",
+   "w": "den",
+   "s": 37.431,
+   "e": 37.631
+  },
+  {
+   "line": 20,
+   "key": "send",
+   "w": "til",
+   "s": 37.671,
+   "e": 37.87
+  },
+  {
+   "line": 20,
+   "key": "send",
+   "w": "den,",
+   "s": 37.91,
+   "e": 38.169
+  },
+  {
+   "line": 20,
+   "key": "send",
+   "w": "der",
+   "s": 38.209,
+   "e": 38.408
+  },
+  {
+   "line": 20,
+   "key": "send",
+   "w": "altid",
+   "s": 38.448,
+   "e": 38.767
+  },
+  {
+   "line": 20,
+   "key": "send",
+   "w": "henter",
+   "s": 38.807,
+   "e": 39.185
+  },
+  {
+   "line": 20,
+   "key": "send",
+   "w": "hele",
+   "s": 39.225,
+   "e": 39.484
+  },
+  {
+   "line": 20,
+   "key": "send",
+   "w": "flokken.",
+   "s": 39.524,
+   "e": 40.023
+  }
+ ]
+}
