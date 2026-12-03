@@ -3,6 +3,18 @@
 Newest first. `[seen]` = in our numbers (n = Reels), `[hypothesis]` = a guess to test, `[source]` = from `ALGORITHM.md`. Numbers are Instagram via Windsor unless stated.
 Rule: one Reel is an anecdote; a change in how we make Reels needs a pattern in at least 3 Reels or a clear cause, and Mads's yes.
 
+## 3 Dec 2026, 07:00 CET: daily
+Data: IG via Windsor (fresh). YouTube: Windsor's daily YouTube quota was used up, so YouTube and Facebook are Buffer only (refreshed 2 Dec 08:27-12:32 CET; Reel 9 FB/YT not refreshed since posting).
+
+- **Reel 9 (Copenhagen Card, metro) started second best [seen, n=4].** 2,644 views at 11.7 h, against Reel 3 3,506, Reel 5 1,540 at the same age. Skipped in 3 s 37 % (Reels 1/3 33-35 %, Reel 5 44 %). Avg watch 19.5 s of 44 s = 44 % (Reel 1 60 %, Reel 3 53 %, Reel 5 37 %): people watch about as many seconds as on Reel 3, the extra 6 s of length just lowers the share.
+- **But Reel 9 is barely sent [seen].** 1 share on 2,152 reach (0.5 per 1,000), saves 1.4 per 1,000. Last line "Tag en, der får gæster i København".
+- **Sends now line up across 4 Reels [seen, n=4].** Sends per 1,000 reach: Reel 1 7.1 ("en, der altid checker ind i sidste sekund"), Reel 3 3.1 ("en, der har bandet ad en kortlæser"), Reel 5 0.6 ("en, der har et pendlerkort"), Reel 9 0.5 ("en, der får gæster i København"). Only the habit everyone has gets sent. Topic is still mixed in, but 4 of 4 fit the pattern, so it goes under Proposed changes.
+- **Reel 5 has flopped and stopped [seen].** 1,887 views at 36 h (+47 overnight). At ~26 h it had 1,840 against Reel 3 5,369 and Reel 1 about 7,421 at 28 h.
+- **Reels 1 and 3 are flat [seen].** Reel 1 8,754 at 84 h (+120 in 10 h), Reel 3 5,956 at 60 h (+75).
+- **Followers 50 to 59 (+9) [seen, account].** 2 Dec: 3,645 views, 98.7 % from non-followers.
+- **Facebook still near zero, YouTube small [seen, Buffer, n=3].** Reel 5: FB 66 impressions, YT 74 views, IG 1,605 at the same refresh. Reel 3 YT 506 views.
+- Try next: end on a send line that names a habit almost everyone has ("en, der altid ..."), not a ticket type or a group. Stop: niche send lines like "en, der har et pendlerkort" / "en, der får gæster" (0.5-0.6 sends per 1,000, n=2).
+
 ## 2 Dec 2026, 07:00 CET: daily
 Data: IG via Windsor (fresh). YouTube: Windsor timed out 3 times again, so YouTube and Facebook are Buffer only (refreshed 1 Dec 09:28-11:36 CET).
 
@@ -41,3 +53,4 @@ Reels so far: 3 (drawn Reel 2, 3D Reel 1, 3D Reel 3). All bus, all Movia. Too fe
 3. Test a stronger last line that names who to send it to and why, and compare shares per reach. Reel 3's line is the weakest so far.
 4. Ask Mads to let the PC check how the Facebook post shows up (Reel or video post) and read Studio's "How many chose to view" for the Shorts, once a week.
 5. (2 Dec) Open every Reel on a situation most passengers know, not on a ticket type only some hold (Reel 5 pendlerkort hook: 45 % skipped in 3 s vs 34-35 %). n=1 niche Reel, so test it once more before making it a rule.
+6. (3 Dec) End every Reel on a send line that names a habit almost everyone has ("Tag en, der altid ..."), not a ticket type or a group. Sends per 1,000 reach: 7.1 for the habit line against 3.1, 0.6 and 0.5 for the other three (n=4; topic also differs). Sends are the strongest reach signal for non-followers [source].
