@@ -58,3 +58,19 @@ captured_at_utc,platform,item_id,reel,kind,posted_at_utc,age_h,views,reach,avg_w
 2026-12-02T19:56Z,ig,18130607848864568,post-text,post,2026-11-23T18:00:11Z,217.9,81,38,,,,,0,0,windsor,non-Reel post (baseline): 2.4.3 slide
 2026-12-02T19:56Z,ig,18118527818519442,post-text,post,2026-11-26T18:00:08Z,145.9,86,38,,,,,0,0,windsor,non-Reel post (baseline): DSB aktindsigt
 2026-12-02T19:56Z,ig,18226431163342603,post-text,post,2026-11-30T18:00:09Z,49.9,102,49,,,,,0,0,windsor,non-Reel post (baseline): Metro aktindsigt
+2026-12-03T05:47Z,ig,18030045680920793,01-kender-du-det-3d,reel,2026-11-29T18:00:51Z,83.8,8754,6746,22.26,0.332,,,48,21,windsor,
+2026-12-03T05:47Z,ig,18129999787929290,03-kortlaeseren-3d,reel,2026-11-30T18:05:37Z,59.7,5956,4880,19.8,0.347,,,15,19,windsor,
+2026-12-03T05:47Z,ig,18457249855127436,05-zoner-3d,reel,2026-12-01T18:10:13Z,35.6,1887,1647,14.3,0.439,,,1,2,windsor,
+2026-12-03T05:47Z,ig,18429610831152419,09-copenhagen-card-3d,reel,2026-12-02T18:07:54Z,11.7,2644,2152,19.49,0.367,,,1,3,windsor,
+2026-12-03T05:47Z,ig,17982481245133779,02-telefonen-doede-drawn,reel,2026-11-25T18:00:40Z,179.8,471,344,14.89,0.479,,,0,1,windsor,
+2026-12-03T05:47Z,ig,18197514982397796,post-text,post,2026-11-22T18:00:08Z,251.8,75,34,,,,,0,0,windsor,non-Reel post (baseline): historien bag siden
+2026-12-03T05:47Z,ig,18130607848864568,post-text,post,2026-11-23T18:00:11Z,227.8,81,38,,,,,0,0,windsor,non-Reel post (baseline): 2.4.3 slide
+2026-12-03T05:47Z,ig,18118527818519442,post-text,post,2026-11-26T18:00:08Z,155.8,97,42,,,,,0,0,windsor,non-Reel post (baseline): DSB aktindsigt
+2026-12-03T05:47Z,ig,18226431163342603,post-text,post,2026-11-30T18:00:09Z,59.8,104,51,,,,,0,0,windsor,non-Reel post (baseline): Metro aktindsigt
+2026-12-03T05:47Z,ig,account-2026-12-01,,account,,,4211,3076,,,,,,,windsor,"IG account day total 1 Dec (updated): views from non-followers 4099 (97.3%), reach non-followers 3036"
+2026-12-03T05:47Z,ig,account-2026-12-02,,account,,,3645,2765,,,,,,,windsor,"IG account day total 2 Dec: views from non-followers 3599 (98.7%), reach non-followers 2745; followers_count 59 on 3 Dec (50 on 2 Dec)"
+2026-12-03T05:47Z,ig,6b0d49ff3810c4125b83b7c1,05-zoner-3d,reel,2026-12-01T18:10:13Z,35.6,1605,1404,14.23,,21,0,1,2,buffer,Buffer metrics last refreshed 2 Dec 08:27 UTC (stale vs Windsor)
+2026-12-03T05:47Z,fb,6b0d4a003a3630f4b68d4ff1,05-zoner-3d,reel,2026-12-01T18:10:13Z,35.6,66,58,,,1,0,0,,buffer,views = Buffer impressions; refreshed 2 Dec 07:28 UTC
+2026-12-03T05:47Z,yt,6b0d4a00bfa5481484d67d9c,05-zoner-3d,reel,2026-12-01T18:10:13Z,35.6,74,,,,1,0,,,buffer,Buffer refreshed 2 Dec 11:32 UTC; Windsor YouTube quota used up (3 Dec)
+2026-12-03T05:47Z,yt,6b0d457e0ebbab0ceccfe801,03-kortlaeseren-3d,reel,2026-11-30T18:05:37Z,59.7,506,,,,5,0,,,buffer,Buffer refreshed 2 Dec 11:32 UTC; Windsor YouTube quota used up (3 Dec)
+2026-12-03T05:47Z,fb,6b0dba24be8dc7777ee0e9ec,post-text,post,2026-11-30T18:00:05Z,59.8,4,3,,,1,0,0,,buffer,non-Reel post (baseline): Metro aktindsigt; views = impressions; refreshed 2 Dec 07:28 UTC
