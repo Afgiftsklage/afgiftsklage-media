@@ -129,7 +129,8 @@ put(hits, boom(46, 1.0, 0.3), CUE['slip1'], 0.8); put(hits, slap(0.9, 1.3), CUE[
 for k in ('hStamp', 'aStamp', 'bStamp', 'cStamp', 'dStamp', 'stamp4', 'stamp4b'):
     put(hits, STAMP, CUE[k], 0.75); put(hits, boom(44, 0.8, 0.25), CUE[k], 0.5)
 for g, st in (('hGo', 'hStop'), ('aGo', 'aStop'), ('bGo', 'bStop'), ('cGo', 'cStop'), ('dOn', 'dStop')):       # the stopwatch runs, then one click
-    a, b = CUE[g], CUE[st]
+    sh = 0.75 if g == 'hGo' else 0.0          # case 1: the Blender plate holds the bus 0.75 s longer (shots.py go1), the overlay stopwatch too
+    a, b = CUE[g] + sh, CUE[st] + sh
     for n, k in enumerate(np.arange(a, b, 0.125)): put(hits, tick(2200 if n % 2 else 1800), k, 0.3)
     put(hits, thunk(), b, 0.5); put(hits, bell(((1760, 0.5), (2637, 0.2)), 0.5, 0.15), b, 0.35)
 for k in ('f63', 'f11', 'f29', 'f15', 'f14', 'f22', 'f5', 'p1000', 'p750', 'm39', 'd64', 'not10', 'fee160'):
