@@ -3,6 +3,17 @@
 Newest first. `[seen]` = in our numbers (n = Reels), `[hypothesis]` = a guess to test, `[source]` = from `ALGORITHM.md`. Numbers are Instagram via Windsor unless stated.
 Rule: one Reel is an anecdote; a change in how we make Reels needs a pattern in at least 3 Reels or a clear cause, and Mads's yes.
 
+## 4 Dec 2026, 07:00 CET: daily
+Data: IG via Windsor (fresh) and Buffer (IG refreshed 4 Dec 06:28 CET). YouTube: Windsor's daily YouTube quota was used up again, so YouTube and Facebook are Buffer only (refreshed 3 Dec 07:28-13:43 CET).
+
+- **Reel 9 (Copenhagen Card, metro) has settled third [seen, n=4].** 4,600 views at 35.6 h, only +165 since last night. At ~26 h it had 4,435 against Reel 3 5,369 and Reel 1 7,421 (27.6 h); Reel 5 1,840.
+- **Reel 9 holds well, nobody sends it [seen].** Skipped in 3 s 35 % (same as Reels 1 and 3). Avg watch 21.2 s of 44 s = 48 % (Reel 1 60 %, Reel 3 52 %, Reel 5 37 %); in seconds it is close to Reel 1 (22.4 s), so the longer 44 s cut did not cost watch time. Sends 0.5 per 1,000 reach (2 of 3,770), saves 2.7. Buffer: 44 likes, 5 comments.
+- **Reach order matches sends order across 4 Reels [seen, n=4].** Sends per 1,000 reach: Reel 1 7.0 (6,837 reach), Reel 3 3.0 (5,063), Reel 9 0.5 (3,770), Reel 5 0.6 (1,659). Reel 9 shows a good hold alone carries a Reel to about 4,000-5,000 views; going past that took sends. [hypothesis, topic also differs]
+- **Reels 1, 3 and 5 are flat [seen].** Reel 1 8,958 at 108 h (+49 overnight), Reel 3 6,074 (+28), Reel 5 1,901 (+1, flop confirmed).
+- **No IG Reel on 3 Dec, and account views halved [seen, account, n=1 day].** 3 Dec: 1,881 views (2 Dec 4,173), 96 % from non-followers. The two carousels that day got 49 and 28 views. Followers 59 to 65 (+6).
+- **Facebook and YouTube still small [seen, Buffer].** Reel 9: FB 46 impressions, YT 95 views against IG 4,600. Reel 5: FB 66, YT 86. A YouTube-only Short of Reel 2 (reel-02-v3.mp4) went out 3 Dec 19:05 CET; 0 views at Buffer's refresh one minute later, not in reels.csv.
+- Try next: keep the everyday opening (Reel 9's 35 % skip matches the best) and end on a habit send line ("Tag en, der altid ..."), Proposed change 6. Stop: niche send lines (Reels 5 and 9, 0.5-0.6 per 1,000, n=2).
+
 ## 3 Dec 2026, 07:00 CET: daily
 Data: IG via Windsor (fresh). YouTube: Windsor's daily YouTube quota was used up, so YouTube and Facebook are Buffer only (refreshed 2 Dec 08:27-12:32 CET; Reel 9 FB/YT not refreshed since posting).
 
