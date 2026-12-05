@@ -577,6 +577,8 @@ def run_long(build, pose, renders, workdir):
     blender -b --python shots.py -- still <res%> <samples> <render_id>@<t> ...     test stills -> frames/<id>@<t>.jpg
     blender -b --python shots.py -- anim <res%> <samples> <render_id> ...         -> out/<id>.mp4 (frames of its shot)
     blender -b --python shots.py -- seq <res%> <samples> <render_id>|all ...      -> out/<id>/<frame>.jpg (crash-safe, resumes)
+    blender -b --python shots.py -- seqmb <res%> <samples> <render_id>|all ...    -> like seq, with motion blur (5 renders per frame)
+    blender -b --python shots.py -- spans                                          prints 'SPAN <id> <first frame> <end frame>'
     blender -b --python shots.py -- check 10 1 all                                 poses every 2nd frame, lists errors
     blender -b --python shots.py -- list                                           prints the render ids
     flags: nomb (no motion blur), noglare. build(ids, mblur) builds only what those renders need."""
@@ -589,10 +591,14 @@ def run_long(build, pose, renders, workdir):
     try:
         if mode == 'list':
             print('\n'.join(renders)); return
+        if mode == 'spans':      # render id, first frame, end frame (exclusive): lets a driver check finished files
+            for rid, (sid, lay) in renders.items():
+                a, b = shot(sid); print('SPAN', rid, int(round(a * FPS)), int(round(b * FPS)))
+            return
         sc = bpy.context.scene
         items = argv[3:]
         ids = [x.split('@')[0] for x in items]
-        if mode in ('anim', 'check', 'seq', 'motion') and items == ['all']: ids = list(renders)
+        if mode in ('anim', 'check', 'seq', 'seqmb', 'motion') and items == ['all']: ids = list(renders)
         t0 = time.time(); build(sorted(set(ids)), mblur); LOG['build_s'] = round(time.time() - t0, 2); LOG['objects'] = len(bpy.data.objects)
         LOG['preloaded'] = preload()
         sc.render.use_lock_interface = True
@@ -671,6 +677,49 @@ def run_long(build, pose, renders, workdir):
                     sc.frame_set(f)
                     bpy.app.handlers.frame_change_pre.clear()
                     sc.render.filepath = fp; bpy.ops.render.render(write_still=True); n += 1
+                LOG['shots'][rid] = [f1 - f0, n, round(time.time() - t1, 1)]
+                json.dump(LOG, open(workdir + '/progress.json', 'w'), indent=1)
+        elif mode == 'seqmb':      # crash-safe animation WITH motion blur: like seq (posed on the main thread, no python
+            # while rendering, resumable per frame), but each frame is the average of SUB renders spread over the same
+            # shutter the anim mode uses (0.35 of a frame, opening on the frame), so it matches the blurred anim shots
+            import numpy as np
+            SUB = 5; sh = 0.35
+            try: sh = sc.render.motion_blur_shutter
+            except Exception: pass
+            try: sc.render.use_motion_blur = False
+            except Exception: pass
+            try: sc.eevee.use_motion_blur = False
+            except Exception: pass
+            LOG['shots'] = {}; LOG['seqmb'] = [SUB, sh]
+            for rid in ids:
+                sid, lay = renders[rid]; CUR['id'] = rid; set_pane(lay)
+                a, b = shot(sid); d = workdir + '/out/' + rid; tmp = d + '/_sub'; os.makedirs(tmp, exist_ok=True)
+                f0, f1 = int(round(a * FPS)), int(round(b * FPS))
+                t1 = time.time(); n = 0
+                for f in range(f0, f1):
+                    fp = d + '/%05d.jpg' % f
+                    if os.path.exists(fp) and os.path.getsize(fp) > 0: continue
+                    acc = None
+                    for k in range(SUB):
+                        sub = sh * k / (SUB - 1)
+                        bpy.app.handlers.frame_change_pre.clear(); bpy.app.handlers.frame_change_pre.append(pose)
+                        sc.frame_set(f, subframe=sub)
+                        bpy.app.handlers.frame_change_pre.clear()
+                        sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_depth = '16'
+                        sp = tmp + '/%d.png' % k; sc.render.filepath = sp; bpy.ops.render.render(write_still=True)
+                        im = bpy.data.images.load(sp, check_existing=False)
+                        im.colorspace_settings.name = 'Non-Color'    # raw display values: no second view transform
+                        px = np.empty(len(im.pixels), dtype=np.float32); im.pixels.foreach_get(px)
+                        w, h = im.size; bpy.data.images.remove(im)
+                        acc = px if acc is None else acc + px
+                    acc /= SUB
+                    out = bpy.data.images.new('mb_out', w, h, alpha=True, float_buffer=False)
+                    out.colorspace_settings.name = 'Non-Color'
+                    out.pixels.foreach_set(acc); out.filepath_raw = fp + '.part.jpg'; out.file_format = 'JPEG'
+                    try: out.save(quality=95)
+                    except TypeError: out.save()
+                    bpy.data.images.remove(out)
+                    os.replace(fp + '.part.jpg', fp); n += 1
                 LOG['shots'][rid] = [f1 - f0, n, round(time.time() - t1, 1)]
                 json.dump(LOG, open(workdir + '/progress.json', 'w'), indent=1)
         elif mode == 'anim':
