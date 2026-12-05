@@ -56,6 +56,16 @@ On-screen captions (Remotion overlay, top band, 1-2 lines, numerals as shown; **
 6. Check the finished file as moving clips against this list before reporting: mean motion at Reel 3 level (ffmpeg signalstats YDIF mean about 3.3-4.6), no still longer than 1.5 s, no paper shot over 2 s, no text cut off at the frame edge, captions at most 2 lines, badge only in the first 3 s, the event moving in frame one, no English text anywhere, every cue on its word.
 7. Commit sources locally on the worktree branch with author `Claude <noreply@anthropic.com>` (never Mads's name), copy the source folder to `OneDrive\Afgiftsklage\Backup\reel-18-v2-src\`, and report: file path, length, the check results, render time. Then stop. The PC does NOT start the next Reel's build while this one waits for Mads's check.
 
+## 6b. Progress file for Mads's queue progress bar (required)
+While any Reel 18 job runs on the PC (build, test frames, renders, edit), run a small separate PowerShell loop beside it that never touches the render itself. Every ~2 minutes it writes `C:\Users\madso\OneDrive\Afgiftsklage\Video\render-status\current.json` (UTF-8, create the folder if missing, write to a temp file then rename so it's never half-written):
+```json
+{"job":"Reel 18 Plastikkortet","stage":"Building shots","frames_done":0,"frames_total":924,"shots_done":0,"shots_total":9,"started":"2026-12-05T23:10:00+01:00","updated":"2026-12-05T23:12:00+01:00","eta":null,"note":"one short line"}
+```
+- `stage` is one of: Building shots | Look test | Rendering shots | Edit + sound | Done | Waiting for Mads's check.
+- `frames_done`/`frames_total`: count finished frame files in the current render folder against the frames planned (924 for 30.8 s at 30 fps; use the real number per pass). `shots_done` out of 9.
+- `started`/`updated`/`eta` in ISO 8601 with the Danish offset (+01:00); `eta` from the measured seconds per frame, or null before the first frames.
+- When the job ends, write a last update with stage "Waiting for Mads's check" (or "Done"), then stop the loop.
+
 ## 7. Rules (always)
 - Animated only, never AI-generated video or images. No AI label.
 - Never post, upload or book anything. Mads approves the full cut first; a cloud thread books it.
