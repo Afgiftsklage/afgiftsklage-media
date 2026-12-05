@@ -420,6 +420,10 @@ def run_long(build, pose, renders, workdir):
     """renders: {render_id: (shot_id, pane_layout)} (a tri shot has three render ids, e.g. tri1.bus/.train/.metro).
     blender -b --python shots.py -- still <res%> <samples> <render_id>@<t> ...     test stills -> frames/<id>@<t>.jpg
     blender -b --python shots.py -- anim <res%> <samples> <render_id> ...         -> out/<id>.mp4 (frames of its shot)
+    blender -b --python shots.py -- seq <res%> <samples> <render_id>|all ...      -> out/<id>/<frame>.jpg (crash-safe, resumes)
+    blender -b --python shots.py -- seqmb <res%> <samples> <render_id>|all ...    -> like seq, with motion blur (5 renders per frame)
+    blender -b --python shots.py -- spans                                          prints 'SPAN <id> <first frame> <end frame>'
+    blender -b --python shots.py -- check 10 1 all                                 poses every 2nd frame, lists errors
     blender -b --python shots.py -- list                                           prints the render ids
     flags: nomb (no motion blur), noglare. build(ids, mblur) builds only what those renders need."""
     argv = kit.argv; mode = argv[0]; mblur = True; glare = True
@@ -431,23 +435,137 @@ def run_long(build, pose, renders, workdir):
     try:
         if mode == 'list':
             print('\n'.join(renders)); return
+        if mode == 'spans':      # render id, first frame, end frame (exclusive): lets a driver check finished files
+            for rid, (sid, lay) in renders.items():
+                a, b = shot(sid); print('SPAN', rid, int(round(a * FPS)), int(round(b * FPS)))
+            return
         sc = bpy.context.scene
         items = argv[3:]
         ids = [x.split('@')[0] for x in items]
-        if mode == 'anim' and items == ['all']: ids = list(renders)
+        if mode in ('anim', 'check', 'seq', 'seqmb', 'motion') and items == ['all']: ids = list(renders)
         t0 = time.time(); build(sorted(set(ids)), mblur); LOG['build_s'] = round(time.time() - t0, 2); LOG['objects'] = len(bpy.data.objects)
+        if 'preload' in globals() and 'LAYERS' in globals(): LOG['preloaded'] = preload()
+        sc.render.use_lock_interface = True
         bpy.app.handlers.frame_change_pre.clear(); bpy.app.handlers.frame_change_pre.append(pose)
         sc.render.resolution_percentage = int(argv[1]); sc.eevee.taa_render_samples = int(argv[2])
         if glare: kit.setup_glare()
         CUR['id'] = None
+        if mode == 'check':       # dry run: pose every 2nd frame of every render id, list the errors (no rendering)
+            bpy.app.handlers.frame_change_pre.clear()
+            errs = {}; ids_c = items if items and items != ['all'] else list(renders)
+            for rid in ids_c:
+                sid, lay = renders[rid]; CUR['id'] = rid; a, b = shot(sid)
+                for f in range(int(round(a * FPS)), int(round(b * FPS)), 2):
+                    sc.frame_set(f)
+                    try: pose(sc)
+                    except Exception:
+                        e = traceback.format_exc().strip().splitlines(); k = e[-1] + ' @ ' + [x for x in e if 'line' in x][-1].strip()
+                        errs.setdefault(k, []).append('%s@%.2f' % (rid, f / FPS))
+            LOG['check'] = {k: [len(v)] + v[:3] for k, v in errs.items()}
+            print('CHECK', len(errs), 'distinct errors')
+        if mode == 'motion':      # dry run of every frame: camera path + screen positions of every visible root/hand/phone/head
+            from bpy_extras.object_utils import world_to_camera_view
+            bpy.app.handlers.frame_change_pre.clear()
+            ids_m = items if items and items != ['all'] else list(renders)
+            os.makedirs(workdir + '/motion', exist_ok=True)
+            cand = [o for o in bpy.data.objects if o.type in ('MESH', 'EMPTY') and (o.parent is None or any(k in o.name for k in ('_hand', '_ph', '_head', '_body', 'card')))]
+            cam = sc.camera
+            for rid in ids_m:
+                sid, lay = renders[rid]; CUR['id'] = rid; set_pane(lay); a, b = shot(sid)
+                W, H = sc.render.resolution_x, sc.render.resolution_y
+                rec = {'fr': [], 'cam': [], 'obj': {}}
+                f0, f1 = int(round(a * FPS)), int(round(b * FPS))
+                for i, f in enumerate(range(f0, f1)):
+                    sc.frame_set(f)
+                    try: pose(sc)
+                    except Exception: rec.setdefault('err', []).append(f)
+                    bpy.context.view_layer.update()
+                    mw = cam.matrix_world; fw = mw.to_quaternion() @ Vector((0, 0, -1))
+                    rec['fr'].append(f); rec["cam"].append([round(v, 7) for v in (*mw.translation, *fw, cam.data.lens)])
+                    for o in cand:
+                        wp = o.matrix_world.translation
+                        if wp.z < -20 or o.hide_render: continue
+                        sv = world_to_camera_view(sc, cam, wp)
+                        if sv.z <= 0 or not (-0.2 < sv.x < 1.2 and -0.2 < sv.y < 1.2): continue
+                        rec['obj'].setdefault(o.name, {})[i] = [round(sv.x * W, 2), round(sv.y * H, 2), round(sv.z, 3), round(wp.z, 4)]
+                rec['W'] = W; rec['H'] = H
+                json.dump(rec, open(workdir + '/motion/%s.json' % rid, 'w'))
+                print('MOTION', rid, f1 - f0)
         if mode == 'still':
             sc.render.image_settings.file_format = 'JPEG'; sc.render.image_settings.quality = 90
             LOG['stills'] = {}
             for it in items:
                 rid, ts = it.split('@'); CUR['id'] = rid; set_pane(renders[rid][1])
-                f = int(round(float(ts) * FPS)); sc.frame_set(f)
+                f = int(round(float(ts) * FPS)); sc.frame_set(f)          # pose() runs here, on the main thread
                 sc.render.filepath = workdir + '/frames/%s@%s.jpg' % (rid, ts)
+                bpy.app.handlers.frame_change_pre.remove(pose)               # no python while the render runs
                 t1 = time.time(); bpy.ops.render.render(write_still=True); LOG['stills'][it] = round(time.time() - t1, 2)
+                bpy.app.handlers.frame_change_pre.append(pose)
+        elif mode == 'seq':        # crash-safe animation: every frame posed on the main thread, rendered with no python
+            # running, written as out/<render id>/<frame>.jpg; frames already on disk are skipped (a stopped run resumes)
+            sc.render.image_settings.file_format = 'JPEG'; sc.render.image_settings.quality = 95
+            try: sc.render.use_motion_blur = False       # the blur steps would not be posed (handler detached)
+            except Exception: pass
+            try: sc.eevee.use_motion_blur = False
+            except Exception: pass
+            LOG['shots'] = {}
+            for rid in ids:
+                sid, lay = renders[rid]; CUR['id'] = rid; set_pane(lay)
+                a, b = shot(sid); d = workdir + '/out/' + rid; os.makedirs(d, exist_ok=True)
+                f0, f1 = int(round(a * FPS)), int(round(b * FPS))
+                t1 = time.time(); n = 0
+                for f in range(f0, f1):
+                    fp = d + '/%05d.jpg' % f
+                    if os.path.exists(fp) and os.path.getsize(fp) > 0: continue
+                    bpy.app.handlers.frame_change_pre.clear(); bpy.app.handlers.frame_change_pre.append(pose)
+                    sc.frame_set(f)
+                    bpy.app.handlers.frame_change_pre.clear()
+                    sc.render.filepath = fp; bpy.ops.render.render(write_still=True); n += 1
+                LOG['shots'][rid] = [f1 - f0, n, round(time.time() - t1, 1)]
+                json.dump(LOG, open(workdir + '/progress.json', 'w'), indent=1)
+        elif mode == 'seqmb':      # crash-safe animation WITH motion blur: like seq (posed on the main thread, no python
+            # while rendering, resumable per frame), but each frame is the average of SUB renders spread over the same
+            # shutter the anim mode uses (0.35 of a frame, opening on the frame), so it matches the blurred anim shots
+            import numpy as np
+            SUB = max(2, int(os.environ.get('SEQMB_SUB', '5'))); sh = 0.35
+            try: sh = sc.render.motion_blur_shutter
+            except Exception: pass
+            try: sc.render.use_motion_blur = False
+            except Exception: pass
+            try: sc.eevee.use_motion_blur = False
+            except Exception: pass
+            LOG['shots'] = {}; LOG['seqmb'] = [SUB, sh]
+            for rid in ids:
+                sid, lay = renders[rid]; CUR['id'] = rid; set_pane(lay)
+                a, b = shot(sid); d = workdir + '/out/' + rid; tmp = d + '/_sub'; os.makedirs(tmp, exist_ok=True)
+                f0, f1 = int(round(a * FPS)), int(round(b * FPS))
+                t1 = time.time(); n = 0
+                for f in range(f0, f1):
+                    fp = d + '/%05d.jpg' % f
+                    if os.path.exists(fp) and os.path.getsize(fp) > 0: continue
+                    acc = None
+                    for k in range(SUB):
+                        sub = sh * k / (SUB - 1)
+                        bpy.app.handlers.frame_change_pre.clear(); bpy.app.handlers.frame_change_pre.append(pose)
+                        sc.frame_set(f, subframe=sub)
+                        bpy.app.handlers.frame_change_pre.clear()
+                        sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_depth = '16'
+                        sp = tmp + '/%d.png' % k; sc.render.filepath = sp; bpy.ops.render.render(write_still=True)
+                        im = bpy.data.images.load(sp, check_existing=False)
+                        im.colorspace_settings.name = 'Non-Color'    # raw display values: no second view transform
+                        px = np.empty(len(im.pixels), dtype=np.float32); im.pixels.foreach_get(px)
+                        w, h = im.size; bpy.data.images.remove(im)
+                        acc = px if acc is None else acc + px
+                    acc /= SUB
+                    out = bpy.data.images.new('mb_out', w, h, alpha=True, float_buffer=False)
+                    out.colorspace_settings.name = 'Non-Color'
+                    out.pixels.foreach_set(acc); out.filepath_raw = fp + '.part.jpg'; out.file_format = 'JPEG'
+                    try: out.save(quality=95)
+                    except TypeError: out.save()
+                    bpy.data.images.remove(out)
+                    os.replace(fp + '.part.jpg', fp); n += 1
+                LOG['shots'][rid] = [f1 - f0, n, round(time.time() - t1, 1)]
+                json.dump(LOG, open(workdir + '/progress.json', 'w'), indent=1)
         elif mode == 'anim':
             try: sc.render.image_settings.media_type = 'VIDEO'
             except Exception as e: LOG['media_err'] = str(e)
