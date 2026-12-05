@@ -27,6 +27,7 @@ Nothing is deployed from the PC; a cloud thread turns the PNG into the site's We
    (The scroll story uses the same worktree.)
 2. Render (about 2-6 minutes on the GPU):
    ```powershell
+   $env:RENDER_STATUS_FILE = "C:\Users\madso\OneDrive\Afgiftsklage\Video\render-status\current.json"
    $out = "C:\Users\madso\OneDrive\Afgiftsklage\Video\site-renders\slip-hero"
    New-Item -ItemType Directory -Force $out | Out-Null
    cd C:\Users\madso\afgiftsklage-media-site\site-renders\slip-hero
@@ -43,6 +44,13 @@ Nothing is deployed from the PC; a cloud thread turns the PNG into the site's We
    - The slip says KONTROLAFGIFT, 750,00 kr. and "EKSEMPEL, ikke en rigtig afgift" at the bottom, and no company name or logo.
 4. Report to the render-queue thread: the PNG path, the log (device, seconds), and the check results. Then stop.
    The render-queue thread copies the PNG to the cloud (`/mnt/project-files/site/renders/slip-hero/`) for the website thread.
+
+## Progress bar for Mads (status file)
+Mads has a progress bar for the PC queue that reads `C:\Users\madso\OneDrive\Afgiftsklage\Video\render-status\current.json`
+(UTF-8): `{"job", "stage", "frames_done", "frames_total", "started", "updated", "eta", "note"}`, times in ISO with offset.
+With `$env:RENDER_STATUS_FILE` set (step 2), `slip_scene.py` writes it itself: job "Website slip hero", stage "Final frames" when the
+render starts and "Done" when the PNG is written (frames 0/1, then 1/1). Nothing else to do. If the render fails, write it
+once by hand with stage "Failed" and a one-line note (see the scroll-story brief for a PowerShell snippet).
 
 ## Rules (always)
 - Never deploy, upload, post or publish anything. Never type passwords, create accounts or spend money. Don't touch API keys.

@@ -77,6 +77,7 @@ Every command below runs from the scroll-story folder:
 ```powershell
 cd C:\Users\madso\afgiftsklage-media-site\site-renders\scroll-story
 $env:SITE_RENDER_WORK = "C:\Users\madso\site-renders-work\scroll-story"
+$env:RENDER_STATUS_FILE = "C:\Users\madso\OneDrive\Afgiftsklage\Video\render-status\current.json"
 $blender = "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe"
 ```
 
@@ -128,6 +129,27 @@ $blender = "C:\Program Files\Blender Foundation\Blender 5.3\blender.exe"
   Blender also works: the frame it was on is rendered again next time.
 - If `story.py` changes after finals have started, the finished frames no longer match: delete that final folder's frames
   and start the size again (say so in STATUS.md). Preview frames: same.
+
+## Progress bar for Mads (status file)
+Mads has a progress bar for the PC queue that reads `C:\Users\madso\OneDrive\Afgiftsklage\Video\render-status\current.json`
+(UTF-8): `{"job", "stage", "frames_done", "frames_total", "started", "updated", "eta", "note"}`, times in ISO with offset.
+While Blender renders (stills, preview, final), `storyrun.py` writes it itself every ~2 minutes from `progress.json`, as job
+"Website scroll story" with stage "Building scene" (stills), "Preview 12 fps", "Final frames", then "Waiting for review" after
+both previews and "Done" after both finals, with frames for the current size, an ETA, and a note like "phone, 9 s per frame".
+Between renders (while you build or fix `story.py`), and when you stop or fail, write it by hand so the bar never goes stale:
+```powershell
+function Set-Status($stage, $done, $total, $note) {
+  $now = Get-Date -Format "yyyy-MM-ddTHH:mm:sszzz"
+  if (-not $script:started) { $script:started = $now }
+  $j = [ordered]@{ job="Website scroll story"; stage=$stage; frames_done=$done; frames_total=$total; started=$script:started; updated=$now; eta=$null; note=$note }
+  New-Item -ItemType Directory -Force (Split-Path $env:RENDER_STATUS_FILE) | Out-Null
+  [IO.File]::WriteAllText($env:RENDER_STATUS_FILE, ($j | ConvertTo-Json), (New-Object Text.UTF8Encoding $false))
+}
+Set-Status "Building scene" 3 7 "beats 1, 5 and 2 built"      # beats built of 7, while building
+Set-Status "Paused" 0 0 "a Reel's turn; resume from STATUS.md" # when you stop for a Reel
+Set-Status "Failed" 0 0 "one short line on what broke"
+```
+Update it at least every ~2 minutes of work, or after each beat while building.
 
 ## 7. Rules (always)
 - Animated 3D only, never AI-generated images or video. No AI label.

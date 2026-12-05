@@ -90,8 +90,22 @@ sc.render.resolution_x, sc.render.resolution_y = RW, RH
 sc.view_settings.view_transform = 'Standard'; sc.view_settings.look = 'Medium High Contrast'
 sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_mode = 'RGBA'
 sc.render.filepath = OUT
+import datetime
+def _iso(ts=None): return datetime.datetime.fromtimestamp(ts or time.time()).astimezone().isoformat(timespec='seconds')
+def status(stage, done, note):
+    # Mads's PC queue progress bar (current.json, UTF-8); only when RENDER_STATUS_FILE is set; never fails the render
+    f = os.environ.get('RENDER_STATUS_FILE')
+    if not f: return
+    try:
+        os.makedirs(os.path.dirname(f), exist_ok=True)
+        with open(f + '.tmp', 'w', encoding='utf-8') as fh:
+            json.dump(dict(job='Website slip hero', stage=stage, frames_done=done, frames_total=1, started=_iso(t0), updated=_iso(), eta=None, note=note), fh, indent=1)
+        os.replace(f + '.tmp', f)
+    except Exception as e: print('status file not written:', e)
 t0 = time.time()
+status('Final frames', 0, '1 frame, %d samples, %s' % (SAMPLES, DEVICE))
 bpy.ops.render.render(write_still=True)
 info = dict(out=OUT, device=DEVICE, samples=SAMPLES, size=[RW, RH], seconds=round(time.time() - t0, 1), blender=bpy.app.version_string)
 json.dump(info, open(OUT + '.log.json', 'w'), indent=1)
 print('wrote', OUT, info)
+status('Done', 1, 'rendered in %.0f s on %s' % (info['seconds'], DEVICE))

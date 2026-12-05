@@ -23,7 +23,8 @@
 # so a frame cut off by a stop is simply rendered again. To pause cleanly, create an empty file named STOP in
 # <work>; the run stops after the current frame (delete STOP before starting again). progress.json in each
 # output folder has frames done, seconds per frame and an estimate of the time left.
-import bpy, os, sys, time, json, math
+# If the env var RENDER_STATUS_FILE is set, the same progress goes there too (the PC queue's current.json), every ~2 min.
+import bpy, os, sys, time, json, math, datetime
 
 SIZES = {'d': (1600, 1000, 168), 'm': (900, 1300, 120)}
 BEATS = 7
@@ -73,6 +74,30 @@ def _save(sc, path, fmt, quality=90):
     os.replace(tmp, path)
 
 
+STATUS_FILE = os.environ.get('RENDER_STATUS_FILE')   # Mads's PC queue progress bar reads this (set in the brief)
+_status_t = [0.0]
+
+
+def _iso(ts=None):
+    d = datetime.datetime.fromtimestamp(ts if ts is not None else time.time()).astimezone()
+    return d.isoformat(timespec='seconds')
+
+
+def status(job, stage, done, total, started, eta_s=None, note='', force=False):
+    """Writes the queue's current.json (UTF-8) at most every ~2 minutes, or now with force=True. Never fails the render."""
+    if not STATUS_FILE or (not force and time.time() - _status_t[0] < 120): return
+    _status_t[0] = time.time()
+    data = dict(job=job, stage=stage, frames_done=done, frames_total=total, started=_iso(started), updated=_iso(),
+                eta=_iso(time.time() + eta_s) if eta_s is not None else None, note=note)
+    try:
+        os.makedirs(os.path.dirname(STATUS_FILE), exist_ok=True)
+        tmp = STATUS_FILE + '.tmp'
+        with open(tmp, 'w', encoding='utf-8') as f: json.dump(data, f, ensure_ascii=False, indent=1)
+        os.replace(tmp, STATUS_FILE)
+    except Exception as e:
+        print('status file not written:', e)
+
+
 def main(build, pose):
     mode, size, opt, us = _args()
     S = build()
@@ -94,17 +119,24 @@ def main(build, pose):
     stop = os.path.join(opt['work'], 'STOP')
     print('storyrun: mode=%s size=%s %dx%d at %d%%, %d samples, device %s, out %s' % (mode, size, W, H, opt['res'], opt['samples'], dev, out))
 
+    JOB = 'Website scroll story'; SIZE_NAME = {'d': 'desktop', 'm': 'phone'}[size]
+    started = time.time()
     if mode == 'stills':
         us = us or [(b + 0.5) / BEATS for b in range(BEATS)]
-        for u in us:
+        for k, u in enumerate(us):
+            status(JOB, 'Building scene', k, len(us), started, note='test stills, %s' % SIZE_NAME, force=(k == 0))
             path = os.path.join(out, 'st-%s-%.3f.png' % (size, u))
             pose(S, u, size); bpy.context.view_layer.update()
             t0 = time.time(); bpy.ops.render.render()
             _save(sc, path, 'PNG'); print('still', path, round(time.time() - t0, 1), 's')
+        status(JOB, 'Building scene', len(us), len(us), started, note='test stills done, %s' % SIZE_NAME, force=True)
         return
 
     prog_path = os.path.join(out, 'progress.json')
     times = []
+    STAGE = 'Preview 12 fps' if mode == 'preview' else 'Final frames'
+    n_done = lambda: len([f for f in os.listdir(out) if f.endswith('.png')])
+    status(JOB, STAGE, n_done(), N, started, note='%s, starting' % SIZE_NAME, force=True)
     for i in range(N):
         if os.path.exists(stop):
             print('STOP file found: stopping before frame %d. Delete %s and run the same command to go on.' % (i + 1, stop)); break
@@ -123,5 +155,16 @@ def main(build, pose):
                        samples=opt['samples'], res=opt['res'], device=dev, updated=time.strftime('%Y-%m-%d %H:%M:%S')),
                   open(prog_path, 'w'), indent=1)
         print('frame %d/%d  %.1f s  (%d done)' % (i + 1, N, times[-1], done))
-    done = len([f for f in os.listdir(out) if f.endswith('.png')])
+        status(JOB, STAGE, done, N, started, eta_s=(N - done) * spf, note='%s, %.0f s per frame' % (SIZE_NAME, spf))
+    done = n_done()
     print('storyrun: %d of %d frames in %s' % (done, N, out) + ('  ALL DONE' if done == N else ''))
+    if done < N:
+        status(JOB, STAGE, done, N, started, note='%s, paused' % SIZE_NAME, force=True)
+    elif mode == 'preview':
+        status(JOB, 'Waiting for review' if size == 'm' else STAGE, done, N, started,
+               note='desktop preview done, phone next' if size == 'd' else 'previews done, waiting for the go on finals', force=True)
+    else:
+        other = os.path.join(opt['work'], 'final-' + ('m' if size == 'd' else 'd'))
+        both = os.path.isdir(other) and len([f for f in os.listdir(other) if f.endswith('.png')]) == SIZES['m' if size == 'd' else 'd'][2]
+        status(JOB, 'Done' if both else STAGE, done, N, started,
+               note='all final frames done' if both else '%s finals done, %s next' % (SIZE_NAME, 'phone' if size == 'd' else 'desktop'), force=True)
