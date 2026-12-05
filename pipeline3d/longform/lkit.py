@@ -683,7 +683,7 @@ def run_long(build, pose, renders, workdir):
             # while rendering, resumable per frame), but each frame is the average of SUB renders spread over the same
             # shutter the anim mode uses (0.35 of a frame, opening on the frame), so it matches the blurred anim shots
             import numpy as np
-            SUB = 5; sh = 0.35
+            SUB = max(2, int(os.environ.get('SEQMB_SUB', '5'))); sh = 0.35
             try: sh = sc.render.motion_blur_shutter
             except Exception: pass
             try: sc.render.use_motion_blur = False
