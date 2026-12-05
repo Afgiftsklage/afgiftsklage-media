@@ -3,6 +3,17 @@
 Newest first. `[seen]` = in our numbers (n = Reels), `[hypothesis]` = a guess to test, `[source]` = from `ALGORITHM.md`. Numbers are Instagram via Windsor unless stated.
 Rule: one Reel is an anecdote; a change in how we make Reels needs a pattern in at least 3 Reels or a clear cause, and Mads's yes.
 
+## 5 Dec 2026, 07:00 CET: daily
+Data: IG via Windsor (fresh) and Buffer (IG refreshed 5 Dec 05:28 CET). YouTube: Windsor's daily YouTube quota was used up again, so YouTube is Buffer only (refreshed 4 Dec 15:35-19:08 CET); Facebook Buffer not refreshed since 3 Dec.
+
+- **Reel 8 (En station, lokaltog, Fri 4 Dec) is mid-pack, not a flop [seen, n=5].** 2,223 views at 11.6 h against Reel 3 3,506, Reel 9 2,644 and Reel 5 1,540 at the same age (63 % of Reel 3). +976 overnight from 1,247 at 1.7 h.
+- **Its hold is weak, close to Reel 5 [seen].** Skipped in 3 s 41 % (Reels 1, 3, 9: 33-35 %; Reel 5 44 %). Avg watch 13.7 s of 37.6 s = 36 % (Reel 1 60 %, Reel 3 52 %, Reel 9 48 %, Reel 5 37 %). [hypothesis: the first line "Det gælder ikke kun i bussen" is a rule callback that assumes you saw a bus Reel, and lokaltog is a narrower group; the two Reels with the narrowest openings (pendlerkort, lokaltog) are the two with 40 %+ skip, n=2.]
+- **Sends are better than the other niche lines [seen].** 4 shares on 1,842 reach = 2.2 per 1,000 (Reel 1 7.0, Reel 3 3.1, Reel 9 0.5, Reel 5 0.6); saves 3.3 per 1,000. Line "Tag en, der tager lokaltoget" names a group, yet sits between habit and niche. Early (11.6 h), tiny counts: a hint only.
+- **Older Reels flat [seen].** Reel 9 4,715 at 60 h (+117 in 24 h), Reel 1 9,110 (+152), Reel 3 6,157 (+111), Reel 5 1,925 (+24).
+- **Account [seen, account].** 4 Dec 2,616 views (3 Dec, no Reel: 1,947), 96.7 % from non-followers. Followers 65 to 68 (+3).
+- **Facebook: Reel 8 has no sent Buffer post on Facebook** (the FB channel's latest sent post is Reel 9, 2 Dec). Check whether it was meant to go out there. **YouTube:** Reel 8 Short 0 views at Buffer's refresh 2 min after posting; the YouTube-only Reel 2 Short (3 Dec) 90 views at ~20 h, Reel 9 Short 95.
+- Try next: put an everyday moment almost every passenger has in the very first line (Reels 1/3/9: 33-35 % skip), not a rule statement or a ticket type. Stop: openings that depend on having seen an earlier Reel (n=1, watch Reel 8 at 28 h).
+
 ## 4 Dec 2026, 07:00 CET: daily
 Data: IG via Windsor (fresh) and Buffer (IG refreshed 4 Dec 06:28 CET). YouTube: Windsor's daily YouTube quota was used up again, so YouTube and Facebook are Buffer only (refreshed 3 Dec 07:28-13:43 CET).
 
