@@ -1,0 +1,62 @@
+# Reel 18 "Bestilt er ikke gyldigt": Blender build on the PC (brief, 5 Dec 2026)
+
+This brief is self-contained: the PC session can't read project memory, so every rule it needs is here.
+Start it only when the PC render-queue thread hands over the turn (job 4 in its queue). One PC job at a time.
+
+## 1. What this is and what's already decided
+- Case: Ankenævnet 26-0002, Lokaltog A/S, 1.000 kr., upheld 2 Sep 2026. Train. Slot Sun 13 Dec 2026 19:00 (booked only after Mads's yes on the full cut, never by the PC).
+- Script v2 and the look are **approved by Mads (4 Dec)**. Mads: build and render it in Blender on the PC, no rush. "I don't care if it takes days to render ... If it's better, I'd happily wait." So: quality over speed, always.
+- **The one moment:** at the check, your phone still says green "Bestilt ✓" while the inspector's scanner says red "Intet gyldigt kort". Ordered, but not valid. Everything else is set-up or pay-off for that moment.
+- Why this rebuild exists: cut 1 (cloud three.js) was flat, half the motion of Reels 2-4, five story steps, paper shots, a still opening. Don't repeat any of that.
+
+## 2. Files (this branch: `claude/project-thread-1a9lt9` of afgiftsklage/afgiftsklage-media)
+- Voice, final take (do not re-record, one take per script): `reels/18-plastikkortet/vo2/vo2_raw.mp3` (29.15 s, Isabella, eleven_v4) and `vo2/vo2_words.json` (word times). The take is used as is: line times below come from it.
+- Look target (approved): `reels/18-plastikkortet/LOOK.md` and `remotion/src/LookTest.tsx` (8 s key moment, cloud). Rebuild that look in Blender and go beyond it.
+- Finish target: Mads's north-star reference and the 4 Dec references are described in section 5 below (the videos are internal and stay off the PC).
+- Blender kit and the closest precedents (main checkout `C:\Users\madso\afgiftsklage-media`, local branch `pc/reels-3d`): `pipeline3d/blender/kit.py`, `rail.py` (generic local train + halt, no operator livery), `metro.py`; `reels/08-en-station-3d/shots.py` (local train, 1.000 kr.), `reels/03-kortlaeseren-3d/shots.py` (the moment-punch-in craft), `reels/07-kortet-udloebet-3d/shots.py` (expired card on the phone).
+- Old cut-1 sources for textures/SFX only: `reels/18-plastikkortet/remotion/` and `tools/` on this branch. SFX: reuse the SFX from Reels 3 and 8 on `pc/reels-3d` (doors, train, stamp, chime); the cut-1 SFX are not in git.
+- Fetch this branch into a separate worktree (e.g. `C:\Users\madso\afgiftsklage-media-r18`) so the main checkout with the local-only Reel sources stays untouched. Windows has no bash: run the Python/Node steps directly.
+
+## 3. Shot list (times = the voice take; total 30.8 s, 30 fps, 1080x1920)
+| # | Time (s) | Voice | Picture | Transition out |
+|---|---|---|---|---|
+| 1 | 0.00-4.10 | "1.000 kr. Selvom det nye ungdomskort var bestilt." | **Moving from frame 0.** Dark set, product-shot light. The slip ("Lokaltog · Tog · Kontrolafgift · 1.000 kr.") slaps down beside a phone showing green "Ungdomskort · Bestilt ✓". Slip lands by 0.30 s, amount readable by 0.40 s. Camera keeps pushing; rack focus slip -> phone on "bestilt" (3.08). | Rewind: the phone screen's green glow becomes the lit train window (match transition, not a hard cut). |
+| 2 | 4.10-6.50 | "Du stiger på toget kl. 7.40." | Dark December morning at a small halt, blue hour, the lit two-car train. Your figure hops on on "stiger" (4.28). Clock 7:40 visible (platform clock or phone) on "syv fyrre" (5.52). Breath/mist in cold air, wet platform reflections. | Camera follows you in through the door into the carriage. |
+| 3 | 6.50-10.20 | "Dit gamle kort er udløbet. Men du har bestilt et nyt." | Phone in your hand, over the shoulder facing you, screen fills a big part of the frame: "Ungdomskort · Udløbet" (grey/red) on "udløbet" (7.72), flips to "Bestilt ✓" (green) on "bestilt" (9.08). UI springs in with a small overshoot. | Rack focus past the phone down the aisle. |
+| 4 | 10.20-11.70 | "Så kommer kontrollen." | The inspector comes down the aisle (anticipation, not a straight-line slide), rack focus inspector -> your phone. | Inspector raises the scanner into frame. |
+| 5 | 11.70-16.00 | "Men det nye kort er et plastikkort. Det gælder først fra den 20." | **THE MOMENT.** Phone green "Bestilt ✓" and scanner red "Intet gyldigt kort", side by side, both glowing. Scanner turns red on "plastikkort" (12.88): tight punch-in, red floods the frame edges, a short shake (Reel 3 craft). On "tyvende" (15.04) a small plastic card on its way, "Gyldig fra 20.12." (no calendar walk). | The red scanner screen turns into the slip coming at camera. |
+| 6 | 16.00-18.30 | "1.000 kr. i kontrolafgift." | The slip comes at you and lands; slam + small shake on "Tusind" (16.00). Amount counts or slams in. | Slip slides to centre on the dark set. |
+| 7 | 18.30-23.40 | "Ankenævnet: Kortet skal være kommet og gælde, før du rejser. Du taber." | Short. The slip gets the stamp ("AFGIFTEN STÅR") on "taber" (22.64), stamp glows in. **No paper stack, no letter, no board building.** | The stamp's glow wipes to the platform. |
+| 8 | 23.40-26.10 | "Bestilt er ikke det samme som gyldigt." | Same halt as shot 2, but now you check the phone BEFORE stepping on: "Ungdomskort · Gyldigt ✓". Then you step on. | Train doors close. |
+| 9 | 26.10-30.80 | "Send den til den, der altid tager toget hjem til jul." | The train leaves into the dark, tail lights draw light streaks that resolve into the end card "Læs mere på afgiftsklage.dk" (north-star style: the last object becomes the words). End card fully readable from 29.2 to 30.8. | End. |
+
+On-screen captions (Remotion overlay, top band, 1-2 lines, numerals as shown): use the script text exactly: "1.000 kr. Selvom det nye ungdomskort var bestilt." / "Du stiger på toget kl. 7.40." / "Dit gamle kort er udløbet. Men du har bestilt et nyt." / "Så kommer kontrollen." / "Men det nye kort er et plastikkort. Det gælder først fra den 20." / "1.000 kr. i kontrolafgift." / "Ankenævnet: Kortet skal være kommet og gælde, før du rejser. Du taber." / "Bestilt er ikke det samme som gyldigt." / "Send den til den, der altid tager toget hjem til jul." Split long lines into two caption cards by phrase. Badge "Ægte sag fra Ankenævnet" only in the first 3 s.
+
+## 4. Look (approved, from LOOK.md, now in Blender)
+- One palette: night navy/black + warm amber practicals (#ffd7a1-#ffe2bd) against a cold blue fill (#4a6fb0-#5d7fb8). Green only for "Bestilt"/"Gyldigt", red only for the loss (scanner, stamp).
+- Render in **Cycles** (OptiX on the RTX 3060 Ti, denoiser on), not EEVEE: real bounce light, soft shadows, depth of field per shot, motion blur, glare on lamps and screens, light volumetric haze in the carriage and on the platform. Real materials: glass on phone and scanner screens, paper fibre on the slip, brushed metal on the scanner, wet platform.
+- Cameras: closer and lower than cut 1, something big in the foreground, always moving and eased, rack focus between subject and the object of the moment. No frame without movement.
+- The "du" figure: the same figure as Reels 2-4 (white with a yellow collar) unless Mads has said otherwise in the queue thread.
+- No real operator livery, logos or station names (rail.py is generic on purpose). The company only appears as text on the slip.
+
+## 5. Finish references (described here, the videos stay internal)
+- **North star** (Mads's end goal): no hard cuts, each object turns into the next; one hero object lit like a product photo (key + rim light on a dark set); real materials; one palette; always eased motion, never frozen; light carries the transformations; the ending resolves into the brand words.
+- **Clay-to-photoreal Porsche**: the same scene becomes real only through light, materials, particles and lens. That's the jump from cut 1 to this build.
+- **Motion-graphics showreel**: how the phone and scanner UI moves: elements spring in with a small overshoot, a finger acts out the tap, glows on the beat.
+- **Reel 3** stays the reference for story, pace and our world.
+
+## 6. Steps and gates
+1. Build the set and shot 5 (the moment) first. Render 3 test frames (12.0, 13.2, 15.2 s) in Cycles at final settings; note the seconds per frame. Save to `OneDrive\Afgiftsklage\Video\reel-18-v2\tests\`.
+2. Self-check those frames against LOOK.md and section 4. Fix, then render shot 5 as a moving clip and check it in motion.
+3. Build shots 1-4 and 6-9. Stills at each shot's middle, then a low-sample motion preview of the whole Reel; check timing against the voice (every cue lands on its word).
+4. Final Cycles render of all frames (use as many samples as needed for a clean image; time is not a constraint, but report the estimate before starting if it's over ~12 hours so the queue thread can plan). Render to a NEW folder, never overwrite.
+5. Remotion overlay: captions, badge, end card text, sound (voice in front, SFX and any music well under it, about -16 LUFS integrated). Output `reel-18-v2.mp4` to `OneDrive\Afgiftsklage\Video\reel-18-v2\`.
+6. Check the finished file as moving clips against this list before reporting: mean motion at Reel 3 level (ffmpeg signalstats YDIF mean about 3.3-4.6), no still longer than 1.5 s, no paper shot over 2 s, no text cut off at the frame edge, captions at most 2 lines, badge only in the first 3 s, the event moving in frame one, no English text anywhere, every cue on its word.
+7. Commit sources locally on the worktree branch with author `Claude <noreply@anthropic.com>` (never Mads's name), copy the source folder to `OneDrive\Afgiftsklage\Backup\reel-18-v2-src\`, and report: file path, length, the check results, render time. Then stop. The PC does NOT start the next Reel's build while this one waits for Mads's check.
+
+## 7. Rules (always)
+- Animated only, never AI-generated video or images. No AI label.
+- Never post, upload or book anything. Mads approves the full cut first; a cloud thread books it.
+- Never type passwords, create accounts or spend money. Don't touch API keys.
+- On a failure or unclear state: stop and report, don't improvise around it.
+- Facts: line 5 doesn't say who chose plastic (disputed in the case); keep it that way on screen too. Dates on screen, if any: travel 8.12.2025, valid from 20.12.2025.
