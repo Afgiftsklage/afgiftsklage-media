@@ -132,3 +132,14 @@ captured_at_utc,platform,item_id,reel,kind,posted_at_utc,age_h,views,reach,avg_w
 2026-12-05T05:47Z,yt,6b0d5d5e542cb601e71c8116,09-copenhagen-card-3d,reel,2026-12-02T18:07:54Z,59.7,95,,,,0,0,,,buffer,Buffer refreshed 4 Dec 14:35 UTC; Windsor YouTube quota used up again (5 Dec)
 2026-12-05T05:47Z,yt,6b0d5d5c542cb601e71c8042,02-yt-short-v3,post,2026-12-03T18:04:58Z,35.7,90,,,,0,0,,,buffer,"YouTube-only Short of Reel 2 (reel-02-v3.mp4, 33.2 s), not in reels.csv; Buffer refreshed 4 Dec 14:35 UTC"
 2026-12-05T05:47Z,fb,6b0d5d5e59062811af71daaf,09-copenhagen-card-3d,reel,2026-12-02T18:07:54Z,59.7,46,43,,,1,0,0,,buffer,views = Buffer impressions; refreshed 3 Dec 06:28 UTC (unchanged)
+2026-12-05T19:54Z,ig,18113434586297961,13-kontant-aarhus,reel,2026-12-05T18:07:51Z,1.8,1804,1358,15.55,0.387,,,0,2,windsor,
+2026-12-05T19:54Z,ig,18420649837093156,08-en-station-3d,reel,2026-12-04T18:10:54Z,25.7,2558,2121,14.19,0.4,,,4,7,windsor,
+2026-12-05T19:54Z,ig,18030045680920793,01-kender-du-det-3d,reel,2026-11-29T18:00:51Z,145.9,9275,7069,22.5,0.33,,,50,24,windsor,
+2026-12-05T19:54Z,ig,18129999787929290,03-kortlaeseren-3d,reel,2026-11-30T18:05:37Z,121.8,6209,5171,19.73,0.349,,,16,19,windsor,
+2026-12-05T19:54Z,ig,18457249855127436,05-zoner-3d,reel,2026-12-01T18:10:13Z,97.7,1938,1690,14.34,0.437,,,1,3,windsor,
+2026-12-05T19:54Z,ig,18429610831152419,09-copenhagen-card-3d,reel,2026-12-02T18:07:54Z,73.8,4756,3893,21.26,0.346,,,2,10,windsor,
+2026-12-05T19:54Z,ig,17982481245133779,02-telefonen-doede-drawn,reel,2026-11-25T18:00:40Z,241.9,503,368,14.99,0.469,,,0,1,windsor,
+2026-12-05T19:54Z,ig,18116704196464543,post-text,post,2026-12-03T18:00:11Z,49.9,73,32,,,,,0,0,windsor,non-Reel post (baseline): fem påstande quiz
+2026-12-05T19:54Z,ig,18122265884087235,post-text,post,2026-12-03T12:52:36Z,55.0,84,30,,,,,0,0,windsor,non-Reel post (baseline): DSB kategorier 2025
+2026-12-05T19:54Z,ig,18226431163342603,post-text,post,2026-11-30T18:00:09Z,121.9,122,56,,,,,0,0,windsor,non-Reel post (baseline): Metro aktindsigt
+2026-12-05T19:54Z,ig,18118527818519442,post-text,post,2026-11-26T18:00:08Z,217.9,105,46,,,,,0,0,windsor,non-Reel post (baseline): DSB aktindsigt
