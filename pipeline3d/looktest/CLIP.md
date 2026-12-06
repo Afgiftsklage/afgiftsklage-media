@@ -15,13 +15,21 @@ Reel render (Reel 18 first).** This is a filler job: it runs while a Reel waits 
 ## 2. Files
 - Branch `claude/project-thread-dhesn1` of afgiftsklage/afgiftsklage-media, folder `pipeline3d/looktest/`:
   `after.py` (scene + animation + render), `shots_common.py` (cameras), `fetch_assets.py` (Poly Haven download),
-  `framediff.py` (frame-to-frame check), `ASSETS.md` (licences), `archivo.ttf` (font for the signs).
+  `framediff.py` (frame-to-frame check), `ASSETS.md` (licences), `textures/` (sign, BUS plate, timetable and phone
+  screen images, pre-drawn so Blender needs no Pillow).
 - Our kit models come from the same checkout: `pipeline3d/assets/public/kit/*.glb` (found automatically).
 - Use a **separate worktree** so the main checkout (with local-only Reel sources) stays untouched:
   ```powershell
   cd C:\Users\madso\afgiftsklage-media
   git fetch origin claude/project-thread-dhesn1
   git worktree add C:\Users\madso\afgiftsklage-media-look FETCH_HEAD
+  ```
+  If that worktree already exists (an earlier attempt), update it instead and keep `looktest-assets`:
+  ```powershell
+  cd C:\Users\madso\afgiftsklage-media-look
+  git fetch origin claude/project-thread-dhesn1
+  git checkout --detach FETCH_HEAD
+  git log --oneline -1    # must show 2eb563f or newer
   ```
 - Blender: the same Blender 5.x the Reel builds use (`blender.exe`). Its bundled Python runs the helper scripts
   (`<blender>\5.x\python\bin\python.exe`). Windows has no bash: run the steps below directly in PowerShell.
