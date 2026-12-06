@@ -4,6 +4,8 @@
 # re-surfaced with physically based materials, real lights and Cycles. Licences: ASSETS.md.
 #   python3 fetch_assets.py ...   (once, see ASSETS.md) then
 #   ~/bpyenv/bin/python pipeline3d/looktest/after.py -- A|B <res%> <samples> <out.jpg> [assets_dir] [kit_dir] [key=value ...]
+# Moving clip (anim=1): <out> is a frame folder; renders frames 0..frames-1 as 00000.png ... (skips frames already there,
+# so a stopped render resumes), with motion blur. Optional first=N last=N limit the range. See CLIP.md.
 import bpy, math, os, sys
 from mathutils import Vector, Euler
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -11,17 +13,18 @@ sys.path.insert(0, HERE)
 from shots_common import CAMS, YOU, FRIEND
 
 a = sys.argv[sys.argv.index('--') + 1:]
-K = dict(hdri=0.35, hdri_bg=0.55, hdri_rot=270.0, noassets=0.0, exp=0.0, lamp=900, key=420, rim=900, cabin=7.0, wet=0.55, bloom=0.6, mist=0.22, bus_x=-1.3)
+K = dict(hdri=0.35, hdri_bg=0.55, hdri_rot=270.0, noassets=0.0, anim=0.0, frames=90.0, first=-1.0, last=-1.0, exp=0.0, lamp=900, key=420, rim=900, cabin=7.0, wet=0.55, bloom=0.6, mist=0.22, bus_x=-1.3)
 pos = []
 for s in a:
     if '=' in s: k, v = s.split('='); K[k] = float(v)
     else: pos.append(s)
 cam_id, res, samples, out = pos[0], int(pos[1]), int(pos[2]), pos[3]
 if 'hdri_rot' not in [x.split('=')[0] for x in a if '=' in x]: K['hdri_rot'] = CAMS[cam_id].get('hdri_rot', K['hdri_rot'])
-AD = pos[4] if len(pos) > 4 else '/tmp/ph/dl'
-KIT = pos[5] if len(pos) > 5 else '/mnt/project-files/reel-kit'
-FONT = os.path.join(HERE, '..', 'longform', 'archivo.ttf')
-if not os.path.exists(FONT): FONT = '/tmp/abtest/archivo.ttf'
+AD = pos[4] if len(pos) > 4 else '/tmp/ph/dl'      # Poly Haven download folder (fetch_assets.py)
+KIT = pos[5] if len(pos) > 5 else os.path.join(HERE, '..', 'assets', 'public', 'kit')
+FONT = os.path.join(HERE, 'archivo.ttf')          # Archivo, SIL Open Font License (the site font)
+import tempfile
+TMP = os.path.join(tempfile.gettempdir(), 'afk_looktest'); os.makedirs(TMP, exist_ok=True)   # drawn sign/screen images (works on Windows too)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
@@ -136,7 +139,7 @@ def sign_image(text, name, w=960, h=128, fg=(255, 178, 30), mirror=False, rot=Fa
     tw = d.textlength(text, font=f); d.text(((w - tw) / 2, h * 0.14), text, font=f, fill=fg)
     if mirror: im = im.transpose(Image.FLIP_LEFT_RIGHT)
     if rot: im = im.transpose(Image.ROTATE_180)
-    p = '/tmp/abtest/%s.png' % name; im.save(p); return bpy.data.images.load(p, check_existing=True)
+    p = os.path.join(TMP, '%s.png' % name); im.save(p); return bpy.data.images.load(p, check_existing=True)
 
 def screen_image(name):
     from PIL import Image, ImageDraw, ImageFont
@@ -146,7 +149,7 @@ def screen_image(name):
     d.text((40, 90), 'Check ind', font=f1, fill=(20, 26, 36))
     d.rounded_rectangle((40, 700, 380, 770), radius=35, fill=(214, 220, 226)); d.ellipse((46, 706, 104, 764), fill=(53, 194, 122))
     d.text((40, 650), 'Swipe for at checke ind', font=f2, fill=(90, 98, 110))
-    p = '/tmp/abtest/%s.png' % name; im.save(p); return bpy.data.images.load(p, check_existing=True)
+    p = os.path.join(TMP, '%s.png' % name); im.save(p); return bpy.data.images.load(p, check_existing=True)
 
 def uv_flips(o):
     """which way the panel's UVs run, so a texture reads correctly from the side its face normal points to"""
@@ -254,7 +257,7 @@ for i in range(9):
 
 # street lamps (simple modern columns, warm 3000 K LED heads)
 steel = plain('lamp_steel', (0.3, 0.32, 0.34, 1), 0.38, metal=1.0)
-lamp_head = plain('lamp_head', (1, 1, 1, 1), 0.3, emit=(1.0, 0.78, 0.52, 1), es=K.get('lamphead', 25))
+lamp_head = plain('lamp_head', (1, 1, 1, 1), 0.3, emit=(1.0, 0.78, 0.52, 1), es=K.get('lamphead', 12))
 def street_lamp(x, y, flip):
     cylinder('lp_pole', 0.075, 6.2, (x, y, 3.1 + PAVE_Z), steel, verts=24)
     cube('lp_arm', (0.08, 1.4, 0.08), (x, y + flip * 0.65, 6.15 + PAVE_Z), steel, bevel=0.02)
@@ -291,7 +294,7 @@ sign_image('7A  Centrum', 'sign7a')
 bpy.context.view_layer.update()
 for o in bus_objs:
     n = o.name.split('.')[0]
-    if n.startswith('sign_'): o.data.materials.clear(); o.data.materials.append(emissive_img('bus_' + n, oriented(o, '/tmp/abtest/sign7a.png'), 6.0))
+    if n.startswith('sign_'): o.data.materials.clear(); o.data.materials.append(emissive_img('bus_' + n, oriented(o, os.path.join(TMP, 'sign7a.png')), 6.0))
     if n == 'shadow': o.hide_render = True
     if n.startswith('door_front_') and '_glass' not in n:
         e = o.rotation_quaternion.to_euler('XYZ') if o.rotation_mode == 'QUATERNION' else o.rotation_euler.copy()
@@ -304,6 +307,10 @@ for sy in (-0.85, 0.85):
 light('bus_cabin', 'AREA', (K['bus_x'], 0, 2.55), 900, (1.0, 0.88, 0.7), shape='RECTANGLE', size=9.0, size_y=1.6)
 l = light('door_spill', 'AREA', (2.85, -1.0, 2.3), 220, (1.0, 0.85, 0.62), shape='RECTANGLE', size=1.0, size_y=0.6)
 l.rotation_euler = (math.radians(35), 0, 0)
+door_spill = l
+bpy.context.view_layer.update()
+for o in hl + [bpy.data.objects['bus_cabin'], door_spill]:
+    mw = o.matrix_world.copy(); o.parent = bus_root; o.matrix_world = mw
 
 # ---------------------------------------------------------------- the stop (kit model, new surfaces)
 stop_root, _, stop_objs = import_glb('stop')
@@ -322,7 +329,7 @@ def bus_plate():
     from PIL import Image, ImageDraw, ImageFont
     im = Image.new('RGB', (512, 512), (246, 196, 25)); d = ImageDraw.Draw(im); f = ImageFont.truetype(FONT, 150)
     tw = d.textlength('BUS', font=f); d.text(((512 - tw) / 2, 170), 'BUS', font=f, fill=(14, 26, 40))
-    p = '/tmp/abtest/busplate.png'; im.save(p); return p
+    p = os.path.join(TMP, 'busplate.png'); im.save(p); return p
 def timetable():
     from PIL import Image, ImageDraw, ImageFont
     im = Image.new('RGB', (360, 560), (238, 236, 228)); d = ImageDraw.Draw(im); f = ImageFont.truetype(FONT, 26); f2 = ImageFont.truetype(FONT, 18)
@@ -330,7 +337,7 @@ def timetable():
     y = 95
     for hh in range(5, 24, 2):
         d.text((20, y), '%02d' % hh, font=f2, fill=(14, 26, 40)); d.text((70, y), '  '.join('%02d' % m for m in (4, 16, 28, 40, 52)), font=f2, fill=(60, 66, 76)); y += 42
-    p = '/tmp/abtest/timetable.png'; im.save(p); return p
+    p = os.path.join(TMP, 'timetable.png'); im.save(p); return p
 plate_p = bus_plate(); tt_p = timetable()
 bpy.context.view_layer.update()
 for o in stop_objs:
@@ -385,7 +392,7 @@ screen_image('scr'); bpy.context.view_layer.update()
 for o in ph_objs:
     if o.type == 'MESH' and any(sl.material and sl.material.name.startswith('screen') for sl in o.material_slots):
         for sl in o.material_slots:
-            if sl.material and sl.material.name.startswith('screen'): sl.material = emissive_img('phone_screen', oriented(o, '/tmp/abtest/scr.png'), 3.0)
+            if sl.material and sl.material.name.startswith('screen'): sl.material = emissive_img('phone_screen', oriented(o, os.path.join(TMP, 'scr.png')), 3.0)
 # where the Reels put it: beside the figure at chest height, screen turned to the camera
 ph_root.location = (YOU[0] - 0.5, YOU[1] - 0.15, 1.15)
 dcam = Vector(CAMS[cam_id]['loc']) - ph_root.location
@@ -418,7 +425,13 @@ nt.links.new(hs.outputs[0], cool.inputs['A']); cool.inputs['B'].default_value = 
 lp = nt.nodes.new('ShaderNodeLightPath')
 bg1 = nt.nodes.new('ShaderNodeBackground'); bg1.inputs['Strength'].default_value = K['hdri']
 bg2 = nt.nodes.new('ShaderNodeBackground'); bg2.inputs['Strength'].default_value = K['hdri_bg']
-nt.links.new(cool.outputs['Result'], bg1.inputs['Color']); nt.links.new(cool.outputs['Result'], bg2.inputs['Color'])
+nt.links.new(cool.outputs['Result'], bg1.inputs['Color'])
+# the backdrop the camera sees is clamped, so the photo's street lamps glow instead of blooming over the figures
+sp = nt.nodes.new('ShaderNodeSeparateColor'); cb = nt.nodes.new('ShaderNodeCombineColor'); nt.links.new(cool.outputs['Result'], sp.inputs[0])
+for ch in ('Red', 'Green', 'Blue'):
+    mn = nt.nodes.new('ShaderNodeMath'); mn.operation = 'MINIMUM'; mn.inputs[1].default_value = K.get('bgclamp', 1.2)
+    nt.links.new(sp.outputs[ch], mn.inputs[0]); nt.links.new(mn.outputs[0], cb.inputs[ch])
+nt.links.new(cb.outputs[0], bg2.inputs['Color'])
 mx = nt.nodes.new('ShaderNodeMixShader'); nt.links.new(lp.outputs['Is Camera Ray'], mx.inputs[0])
 nt.links.new(bg1.outputs[0], mx.inputs[1]); nt.links.new(bg2.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], wo.inputs['Surface'])
 
@@ -436,7 +449,19 @@ cd.dof.use_dof = True; cd.dof.aperture_fstop = c['fstop']; cd.dof.focus_distance
 
 # ---------------------------------------------------------------- render
 sc.render.engine = 'CYCLES'; cy = sc.cycles
-cy.device = 'CPU'; cy.samples = samples; cy.use_adaptive_sampling = True; cy.adaptive_threshold = 0.02
+cy.device = 'CPU'
+if K.get('gpu', 0) > 0:   # the PC: RTX 3060 Ti with OptiX (CUDA as fallback)
+    pr = bpy.context.preferences.addons['cycles'].preferences
+    for kind in ('OPTIX', 'CUDA'):
+        try:
+            pr.compute_device_type = kind; pr.get_devices()
+            devs = [d for d in pr.devices if d.type == kind]
+            if devs:
+                for d in pr.devices: d.use = d.type == kind
+                cy.device = 'GPU'; print('GPU', kind, [d.name for d in devs]); break
+        except Exception as e: print('gpu', kind, e)
+    if cy.device != 'GPU': print('WARNING: no GPU found, rendering on the CPU')
+cy.samples = samples; cy.use_adaptive_sampling = True; cy.adaptive_threshold = 0.02
 cy.use_denoising = True
 try: cy.denoiser = 'OPENIMAGEDENOISE'
 except Exception: pass
@@ -460,7 +485,7 @@ try:
     ng.links.new(rl.outputs['Mist'], mf.inputs[0]); ng.links.new(mf.outputs[0], mixn.inputs['Factor'])
     ng.links.new(rl.outputs['Image'], mixn.inputs['A']); mixn.inputs['B'].default_value = (0.09, 0.13, 0.22, 1)
     gl = ng.nodes.new('CompositorNodeGlare')
-    for name, val in (('Type', 'Bloom'), ('Quality', 'High'), ('Threshold', 1.6), ('Strength', K['bloom']), ('Size', 0.6)):
+    for name, val in (('Type', 'Bloom'), ('Quality', 'High'), ('Threshold', K.get('bth', 2.5)), ('Strength', K['bloom']), ('Size', 0.5)):
         try: gl.inputs[name].default_value = val
         except Exception as e: print('glare', name, e)
     ng.links.new(mixn.outputs['Result'], gl.inputs[0])
@@ -486,5 +511,79 @@ except Exception as e:
 sc.render.image_settings.file_format = 'JPEG'; sc.render.image_settings.quality = 92
 sc.render.filepath = out
 if os.environ.get('SAVE_BLEND'): bpy.ops.wm.save_as_mainfile(filepath=out.rsplit('.', 1)[0] + '.blend')
-bpy.ops.render.render(write_still=True)
-print('DONE', out)
+if K['anim'] <= 0:
+    bpy.ops.render.render(write_still=True)
+    print('DONE', out)
+else:
+    import json, time
+    from datetime import datetime, timezone, timedelta
+    # ------------------------------------------------ the 3-second moving clip: the bus pulls in, brakes, doors open
+    FPS = 30; NF = int(K['frames']); DUR = NF / FPS
+    def clamp(x, a=0.0, b=1.0): return max(a, min(b, x))
+    def rm(t, a, b): return clamp((t - a) / (b - a))
+    def eio(u): return u * u * (3 - 2 * u)
+    def eo(u): return 1 - (1 - u) ** 3
+    X_END = K['bus_x']; T_STOP = 1.9; DIST = 8.0; R_WHEEL = 0.48
+    def bus_x(t):
+        u = rm(t, 0, T_STOP); return X_END - DIST * (1 - u) ** 2.2   # steady braking, speed 0 at T_STOP
+    def bus_pitch(t):
+        if t < T_STOP: return 0.012 * eio(rm(t, 0.2, 1.0))          # the nose dips as the brakes bite
+        tau = t - T_STOP; return 0.012 * math.exp(-4.5 * tau) * math.cos(10.5 * tau)   # rocks back and settles
+    def doors(t): return eio(rm(t, 2.05, 2.6))
+    parts = {o.name.split('.')[0]: o for o in bus_objs}
+    def to_euler(o):
+        if o.rotation_mode == 'QUATERNION':
+            e = o.rotation_quaternion.to_euler('XYZ'); o.rotation_mode = 'XYZ'; o.rotation_euler = e
+        return o.rotation_euler.copy()
+    wheels = [(parts[n], to_euler(parts[n])) for n in ('wheel_fl', 'wheel_fr', 'wheel_rl', 'wheel_rr') if n in parts]
+    chassis = parts.get('chassis'); ch0 = to_euler(chassis)
+    door_leaves = [(parts[n], parts[n].rotation_euler.copy(), parts[n]['open_rot']) for n in ('door_front_a', 'door_front_b')]
+    for o, e0, r in door_leaves: o.rotation_euler = (e0.x, e0.y, e0.z - r)   # undo the still's open pose: e0 was opened above
+    door_leaves = [(o, o.rotation_euler.copy(), r) for o, e0, r in door_leaves]
+    you_e0 = you.rotation_euler.copy(); fr_e0 = friend.rotation_euler.copy(); ph0 = ph_root.location.copy()
+    cam_l0 = Vector(c['loc']); cam_t0 = Vector(c['target'])
+    push = (cam_t0 - cam_l0).normalized() * 0.45; drift = Vector((0, 0, 0)).cross(push) + Vector((-push.y, push.x, 0)).normalized() * 0.18
+    door_e = door_spill.data.energy
+    def pose(scene, *args):
+        t = scene.frame_current_final / FPS
+        x = bus_x(t); bus_root.location.x = x
+        for o, e0 in wheels: o.rotation_euler = (e0.x, e0.y + (x - (X_END - DIST)) / R_WHEEL, e0.z)
+        chassis.rotation_euler = (ch0.x, ch0.y + bus_pitch(t), ch0.z)
+        d = doors(t)
+        for o, e0, r in door_leaves: o.rotation_euler = (e0.x, e0.y, e0.z + r * d)
+        door_spill.data.energy = door_e * (0.15 + 0.85 * d)
+        # "you": a slow turn towards the door as the bus arrives, a small ready-bob when the doors open
+        turn = 0.35 * eio(rm(t, 0.7, 2.1)); bob = 0.035 * math.sin(math.pi * rm(t, 2.0, 2.55))
+        you.rotation_euler = (you_e0.x, you_e0.y, you_e0.z + turn); you.location.z = YOU[2] + bob
+        friend.rotation_euler = (fr_e0.x, fr_e0.y, fr_e0.z + 0.02 * math.sin(t * 1.7)); friend.location.z = FRIEND[2] + 0.006 * math.sin(t * 2.3 + 1)
+        ph_root.location = ph0 + Vector((0, 0, 0.012 * math.sin(t * 2.1) + 0.8 * bob))
+        # camera: a slow eased push-in with a little sideways drift; never still
+        u = eio(rm(t, 0, DUR))
+        loc = cam_l0 + push * u + drift * (u - 0.5); tg = cam_t0 + drift * 0.4 * (u - 0.5)
+        cam.location = loc; cam.rotation_euler = (tg - loc).to_track_quat('-Z', 'Y').to_euler()
+        cd.dof.focus_distance = (Vector(c['focus']) - loc).length
+    bpy.app.handlers.frame_change_pre.clear(); bpy.app.handlers.frame_change_pre.append(pose)
+    sc.render.use_motion_blur = True; sc.render.motion_blur_shutter = 0.5; sc.render.motion_blur_position = 'CENTER'
+    sc.render.fps = FPS; sc.frame_start = 0; sc.frame_end = NF - 1
+    sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_depth = '8'
+    os.makedirs(out, exist_ok=True)
+    first = 0 if K['first'] < 0 else int(K['first']); last = NF - 1 if K['last'] < 0 else int(K['last'])
+    status = os.environ.get('RENDER_STATUS_FILE'); dk = timezone(timedelta(hours=1)); t_start = time.time(); started = datetime.now(dk).isoformat(timespec='seconds')
+    times = []
+    def write_status(stage, done, eta=None, note=''):
+        if not status: return
+        d = dict(job='Look test clip (new 3D look)', stage=stage, frames_done=done, frames_total=NF, shots_done=0 if done < NF else 1, shots_total=1,
+                 started=started, updated=datetime.now(dk).isoformat(timespec='seconds'), eta=eta, note=note)
+        os.makedirs(os.path.dirname(status), exist_ok=True); tmp = status + '.tmp'
+        json.dump(d, open(tmp, 'w')); os.replace(tmp, status)
+    def done_count(): return len([f for f in os.listdir(out) if f.endswith('.png') and f[:5].isdigit()])
+    for f in range(first, last + 1):
+        fp = os.path.join(out, '%05d.png' % f)
+        if os.path.exists(fp) and os.path.getsize(fp) > 0: continue
+        t1 = time.time(); sc.frame_set(f); sc.render.filepath = fp; bpy.ops.render.render(write_still=True); times.append(time.time() - t1)
+        left = NF - done_count(); per = sum(times[-5:]) / len(times[-5:])
+        eta = (datetime.now(dk) + timedelta(seconds=left * per)).isoformat(timespec='seconds')
+        write_status('Rendering shots', done_count(), eta, '%.0f s per frame' % per)
+        print('FRAME %d %.1fs' % (f, times[-1]), flush=True)
+    write_status('Done' if done_count() >= NF else 'Rendering shots', done_count())
+    print('DONE frames', out, done_count(), 'of', NF)
