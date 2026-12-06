@@ -170,14 +170,16 @@ def cut_bus_doors(B):
     body = B['body']; kids = list(body.children)
     targets = [o for o in kids if o.name.startswith(('b_shell', 'b_skirt')) or (o.name.startswith('b_win') and o.location.y < 0)]
     for cx, w in ((2.85, 1.2), (-0.5, 1.4)):
-        c = box('d_cut', (w - 0.1, 0.8, 1.85), (cx, -1.05, 0.47 + 0.925), M['dark'], body); c.hide_render = True; c.display_type = 'WIRE'
+        c = box('d_cut', (w - 0.1, 1.3, 1.85), (cx, -0.8, 0.47 + 0.925), M['dark'], body); c.hide_render = True; c.display_type = 'WIRE'   # 1.15 m deep: a figure fits in the doorway (it sank into the solid body before)
         for o in targets:
             md = o.modifiers.new('door_cut', 'BOOLEAN'); md.operation = 'DIFFERENCE'; md.object = c
             try: md.solver = 'EXACT'
             except Exception: pass
-        box('d_floor', (w - 0.1, 0.56, 0.03), (cx, -0.93, 0.47), M['dark'], body)
+        box('d_floor', (w - 0.1, 1.3, 0.03), (cx, -0.8, 0.47), M['dark'], body)
     for o in kids:
-        if o.name.startswith('d_glow'): o.location.y = -0.64      # the lit interior at the back of the doorway
+        if o.name.startswith('d_glow'): o.location.y = -0.14      # the lit interior at the back of the doorway
+        if o.name.split('.')[0] in ('d_l', 'd_r'):   # leaves span the whole doorway (stopped 13 cm above its floor)
+            o.scale.z = 1.85 / 2.0; o.location.z = 0.47 + 0.925
     for we in B['wheels']:                                          # front axle behind the front door, as on a real city bus
         if we.location.x > 0: we.location.x = 1.35
 
@@ -228,7 +230,8 @@ def tickets_printing(t, t_print, t_take=None):
 
 def bus_arrive(t, t0, t1, door_t=None, leave_t=None):
     """bus brakes into the stop (front door at x = 2.85), doors open at door_t, leaves at leave_t"""
-    k = eo(rm(t, t0, t1)); x = -48 * (1 - k)
+    D = 14.0; T = t1 - t0; v0 = 2 * D / T                     # drives in at a steady ~25 km/h, then brakes evenly to a stop
+    u = rm(t, t0, t1); x = -D * (1 - u) ** 2 if t >= t0 else -D - v0 * (t0 - t)   # (was eo over 48 m: 0 -> 37 m/s in one frame)
     pitch = 0.012 * math.sin(rm(t, t1 - 0.25, t1 + 0.45) * math.pi)
     if leave_t is not None and t > leave_t:
         u = rm(t, leave_t, leave_t + 5.0); x = 30 * u * u
@@ -376,6 +379,22 @@ def show_phone_parts(P, on):
         for ch in o.children: ch.hide_render = not on
 
 
+def stairs_z(y):
+    """top of the stair step under a figure (local y), eased onto the next step over the last third of each tread"""
+    s = (y + 0.1 - 8.82) / 0.36
+    if s < 0: return 0.0
+    i = min(11, int(s)); fr = s - i
+    z = 0.2 + 0.2 * i
+    if i < 11: z += 0.2 * eio(clamp((fr - 0.66) / 0.34))
+    return z
+
+def stair_walker(P, t, t0, pts, speed=1.3, face1=None):
+    w = lf.walk(t, t0, pts, speed=speed, face1=face1)
+    y = w['loc'].y - LS.y
+    if 8.6 < y < 13.4 and abs(w['loc'].x - LS.x + 1.0) < 1.7:
+        w['loc'].z = LS.z + stairs_z(y) + 0.02; w['bob'] *= 0.35     # the steps already lift and drop her
+    lf.pose_walker(P, w); return w
+
 def stairs_path(end):
     return [tuple(ls(-1.0, 13.2, 2.45)), tuple(ls(-1.0, 9.0, 0.0)), tuple(ls(*end))]
 
@@ -385,7 +404,7 @@ def sh_r1_open(t):
     ends = [(-4.6, 1.5), (4.6, 1.6), (-9.0, 1.8), (2.6, 2.7)]
     t0s = [38.0, 38.9, 39.7, 40.6]
     for i, P in enumerate(PW[1:]):
-        walker(P, t, t0s[i], stairs_path(ends[i]), speed=1.3, face1=-math.pi / 2)
+        stair_walker(P, t, t0s[i], stairs_path(ends[i]), speed=1.3, face1=-math.pi / 2)
     g = SETS['gate']
     if t < 41.3:
         c = arc(t, 38.24, 41.3, ls(-10.5, 8.0, 2.6), ls(-9.8, 7.6, 2.4))
@@ -745,7 +764,7 @@ def map_state(t, rise_t, glow=None, dim=0.0, off=None):
     """tiles rise through the floor from the centre outwards; glow lifts and lights a tile; dim fades the rest; off greys a tile"""
     glow = glow or {}; off = off or {}
     for z in ZT:
-        u = eo(rm(t, rise_t + 0.1 * z['d'], rise_t + 0.1 * z['d'] + 0.45)); g = glow.get(z['key'], 0.0)
+        u = eio(rm(t, rise_t + 0.1 * z['d'], rise_t + 0.1 * z['d'] + 0.55)); g = glow.get(z['key'], 0.0)   # eased start: eo jumped to full speed in one frame
         z['o'].location = ZO + Vector((0, 0, -0.3 * (1 - u) + 0.045 * min(g, 1.0))) if u > 0 else ZO + Vector((0, 0, -1))
     look = {}
     for key, c in ZM.items():
@@ -891,7 +910,7 @@ def sh_r3_map(t):
     map_state(t, 120.15, glow, dim=0.85 * rm(t, tc - 0.3, tc + 0.3))
     if t > tc: route(t, tc, 1.9, [(0.1, 0.1), (-0.8, 0.12), (-1.7, 0.1), (-2.5, 0.08)])
     k = eio(rm(t, 120.0, 130.97))
-    shoot(ZO + Vector((-1.8 + 0.65 * k, -8.6 + 1.9 * k, 12.5 - 4.9 * k)), ZO + Vector((-1.7 + 0.75 * k, 1.6 - 2.35 * k, 0)), 30, 8.0, ZO, t, 0.3, jolt=slam(t, [tz], 0.03))
+    shoot(ZO + Vector((-1.8 + 0.65 * k, -8.6 + 1.9 * k, 12.5 - 4.9 * k)), ZO + Vector((-1.7 + 0.75 * k, 1.6 - 2.65 * k, 0)), 30, 8.0, ZO, t, 0.3, jolt=slam(t, [tz], 0.03))
 
 def sh_r3_air(t):
     """the real trip: Metro M2 from the centre (zone 1) over Amager (zone 3) to the airport (zone 4); it never enters zone 2"""
@@ -910,7 +929,7 @@ def sh_r3_air(t):
     if t > tshort - 0.15:                         # zone 4 is not on it
         stamp_on(P2['zx'], t, tshort, ZO + Vector((1.4, -2.5, 0.1)), rz=0.0)
     if t < 137.2:
-        k = eio(rm(t, 130.97, 133.6)); shoot(ZO + Vector((-1.15 + 2.25 * k, -6.7 + 0.1 * k, 7.6 - 1.7 * k)), ZO + Vector((-0.95 + 1.6 * k, -0.75 - 0.45 * k, 0)), 30, 8.0, ZO, t, 0.3)
+        k = eio(rm(t, 130.97, 133.6)); shoot(ZO + Vector((-1.15 + 2.25 * k, -6.7 + 0.1 * k, 7.6 - 1.7 * k)), ZO + Vector((-0.95 + 1.6 * k, -0.75 - 0.75 * k, 0)), 30, 8.0, ZO, t, 0.3)
     else:
         k = eio(rm(t, 137.2, 145.25)); shoot(ZO + Vector((1.1 - 0.1 * k, -6.6 + 0.3 * k, 5.9 - 0.3 * k)), ZO + Vector((0.65, -1.2, 0)), 30, 8.0, ZO, t, 0.3, jolt=slam(t, [tshort], 0.03))
 
@@ -929,8 +948,14 @@ def sh_r4_batt(t):
     if t < 159.0:
         kit.pose_pawn(P, who, face=f)
         scr = 'batt' if t < tb else 'off'
+        if t < 153.4:     # new chapter, new place (Mads 6 Dec: r3_plan's phone close-up ran straight into this one with no
+            # transition): a wide of the carriage first, her phone in hand, the inspector coming in at the far end
+            lf.pose_close_phone(who, f, 1.0, t, 'batt')
+            k = eio(rm(t, 149.93, 153.4))
+            shoot(ls(4.1 - 0.5 * k, -0.95 - 0.1 * k, 1.7 - 0.08 * k), ls(-2.6 + 0.6 * k, -1.65, 1.15), 24 + 4 * k, 4.0, who + Vector((0, 0, 1.0)), t, 0.35)
+            return
         eye, tg, ph = lf.pose_close_phone(who, f, 1.0, t, scr)
-        if t < 153.6: shoot(eye, tg, OTS_LENS, 2.4, ph, t, 0.2)
+        if t < 156.6: shoot(eye, tg, OTS_LENS, 2.4, ph, t, 0.2)
         else: shoot(eye + Vector((0.05, 0.1, 0.02)), tg + Vector((-0.9, 0, 0.12)), 36, 2.6, ph, t, 0.2)   # rack: the inspector beyond the dead phone
     else:
         env('dark'); place(DK['metro'], t, tfine, DO + Vector((0, 0, 0.004)), 0.06)

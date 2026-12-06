@@ -168,8 +168,9 @@ def walk(t, t0, pts, speed=1.3, face0=None, face1=None, hop_h=0.16):
     n = max(2, round(total / 0.42)); moving = 0 < k < 1
     h = 0.0
     if moving:
-        u = (k * n) % 1.0; h = 4 * u * (1 - u)
-    return dict(loc=Vector((x, y, z)), face=face, bob=h * hop_h, squash=(1 - h) * 0.07 if moving else 0.0, tilt=0.12 if moving else 0.0, k=k, t1=t1, moving=moving)
+        u = (k * n) % 1.0; h = math.sin(math.pi * u) ** 2   # smooth at each footfall (4u(1-u) had a cusp: a bounce every step)
+    ramp = min(1.0, k * n, (1 - k) * n) if moving else 0.0         # squash and lean fade in over the first step and out over the last (no snap)
+    return dict(loc=Vector((x, y, z)), face=face, bob=h * hop_h, squash=(1 - h) * 0.07 * ramp, tilt=0.12 * eio(clamp(ramp)), k=k, t1=t1, moving=moving)
 
 def metro_in(frm, door_x, inside=None, plat_y=0.0):
     """platform -> in front of the door -> doorway (step up 6 cm) -> inside; the train's platform side is at y = plat_y - 0.25"""
@@ -351,7 +352,7 @@ def close_rig(who_loc, face, side=1.0):
     target = phone + fw * 0.15 - rt * 0.17 + Vector((0, 0, -0.06))   # phone right of centre: titles and chips live on the left
     return eye, target, phone, head
 
-def pose_close_phone(who_loc, face, up, t, screen=None, side=1.0, press=0.0):
+def pose_close_phone(who_loc, face, up, t, screen=None, side=1.0, press=0.0, press_at=(-0.004, -0.03)):
     """places the phone (hidden when up = 0). Returns (eye, target, phone) for the camera."""
     eye, target, phone, head = close_rig(who_loc, face, side)
     r = PH['root']
@@ -365,7 +366,7 @@ def pose_close_phone(who_loc, face, up, t, screen=None, side=1.0, press=0.0):
     if screen: set_image(PH['mat'], PH['screens'][screen])
     # thumb: rests on the edge, press (0..1) brings it onto the button in the lower middle of the screen
     k = math.sin(clamp(press) * math.pi) if press < 1 else 0.0
-    PH['thumb'].location = Vector((-0.04, -0.013, -0.072)).lerp(Vector((-0.004, -0.03, -0.03)), k)   # rests on the lower edge, off the screen's options
+    PH['thumb'].location = Vector((-0.04, -0.013, -0.072)).lerp(Vector((press_at[0], -0.03, press_at[1])), k)   # rests on the lower edge, off the screen's options
     PH['thumb'].rotation_euler = (0, math.radians(-50 + 35 * k), 0)
     # forearm from just below her shoulder to the fist
     fw = Vector((math.cos(face), math.sin(face), 0)); rt = Vector((math.sin(face), -math.cos(face), 0)) * side

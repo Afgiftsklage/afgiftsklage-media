@@ -63,7 +63,8 @@ def slam(t, hits, amp=0.06):
     """camera jolt vector for number slams at the given times"""
     v = Vector((0, 0, 0))
     for h in hits:
-        v += Vector((ring(t, h, amp, 9.0, 7.0), 0.4 * ring(t, h + 0.01, amp, 12.0, 7.0), -0.8 * ring(t, h, amp, 7.0, 6.0)))
+        # 3-5 Hz: at 30 fps anything near 10 Hz aliases into frame-to-frame jitter instead of reading as a shake
+        v += Vector((ring(t, h, amp, 4.6, 6.0), 0.4 * ring(t, h + 0.03, amp, 5.4, 6.5), -0.7 * ring(t, h, amp, 3.8, 5.5)))
     return v
 def pulse(t, hits, width=0.35):
     """0..1 flash after each hit (for lights)"""
@@ -78,42 +79,71 @@ def aim(cam, loc, target, lens, fstop, focus, t, shake=1.0, jolt=None):
     if jolt is not None and jolt.length > 0:
         cam.location += jolt
         q = cam.rotation_euler.to_quaternion()
-        cam.rotation_euler = (q @ __import__('mathutils').Quaternion((0, 0, 1), jolt.x * 0.8)).to_euler()
+        cam.rotation_euler = (q @ __import__('mathutils').Quaternion((0, 0, 1), jolt.x * 0.3)).to_euler()
 
 # ---------- walking and boarding ----------
 STEP_HZ = 1.9          # steps per second at a normal walk
-def walk(path, t, t0, speed=1.25, face0=None):
+_RND = {}
+def _rounded(path, r=0.6, n=16):
+    """the polyline with every inner corner replaced by a curve (quadratic Bezier, up to r metres each side)"""
+    if path in _RND: return [p.copy() for p in _RND[path]]
+    pts = [Vector(p) for p in path]
+    out = [pts[0]]
+    for i in range(1, len(pts) - 1):
+        a, b, c = pts[i - 1], pts[i], pts[i + 1]
+        if (b - a).length < 1e-6 or (c - b).length < 1e-6: continue
+        r1 = min(r, (b - a).length / 2, (c - b).length / 2)
+        p0 = b + (a - b).normalized() * r1; p2 = b + (c - b).normalized() * r1
+        for k in range(n + 1):
+            u = k / n; out.append(p0 * (1 - u) ** 2 + b * (2 * (1 - u) * u) + p2 * u * u)
+    out.append(pts[-1])
+    _RND[path] = out
+    return [p.copy() for p in out]
+def walk(path, t, t0, speed=1.25, face0=None, turn=0.45):
     """position, heading and step phase along a polyline that starts at t0 (before: at path[0]; after: at the end).
     Returns (loc, face, bob, tilt, moving). Heading follows the path; the figure turns into a new leg over 0.25 s."""
-    pts = [Vector(p) for p in path]
+    pts = _rounded(tuple(tuple(p) for p in path))
     segs = [(pts[i], pts[i + 1], (pts[i + 1] - pts[i]).length) for i in range(len(pts) - 1)]
     total = sum(s[2] for s in segs)
-    dist = clamp((t - t0) * speed, 0, total)
     # ease the first and last half metre so nobody starts or stops dead
     acc = 0.5
     T = total / speed
     tt = clamp(t - t0, 0, T)
-    if T > 2 * acc / speed:
-        ta = acc / speed * 2
-        if tt < ta: dist = 0.5 * (speed / ta) * tt * tt
-        elif tt > T - ta: dist = total - 0.5 * (speed / ta) * (T - tt) ** 2
-        else: dist = speed * (tt - ta / 2)
-    d = dist; loc = pts[0].copy(); face = face0
-    for i, (a, b, L) in enumerate(segs):
-        if d <= L or i == len(segs) - 1:
-            u = clamp(d / L if L else 1.0); loc = a.lerp(b, u)
-            fa = math.atan2((b - a).y, (b - a).x)
-            if i > 0 and d < 0.35:
-                pa, pb, _ = segs[i - 1]; fp = math.atan2((pb - pa).y, (pb - pa).x)
-                fa = smooth_angle(fp, fa, eio(d / 0.35))
-            face = fa if (face0 is None or dist > 0.01) else face0
-            break
-        d -= L
+    ta = acc / speed * 2
+    dist = 0.0
+    if T > 2 * ta:
+        # speed up over ta, cruise, slow down over ta, arriving exactly at T. (The old version cruised at `speed`,
+        # which left her a metre short when the slow-down began: a one-frame 1 m jump near the end of every walk.)
+        vc = total / (T - ta)
+        if tt < ta: dist = 0.5 * (vc / ta) * tt * tt
+        elif tt > T - ta: dist = total - 0.5 * (vc / ta) * (T - tt) ** 2
+        else: dist = vc * (tt - ta / 2)
+    elif T > 0:
+        dist = total * eio(tt / T)
+    def at(d):
+        d = clamp(d, 0.0, total)
+        for a, b, L in segs:
+            if d <= L: return a.lerp(b, d / L if L else 1.0)
+            d -= L
+        return pts[-1].copy()
+    loc = at(dist)
+    # heading = the direction of travel (corners are rounded, so she curves round them instead of pivoting)
+    dv = at(dist + 0.08) - at(dist - 0.08)
+    if dv.length < 1e-4 and len(pts) > 1: dv = pts[-1] - pts[-2] if dist > total / 2 else pts[1] - pts[0]
+    fa = math.atan2(dv.y, dv.x)
+    # with a known starting heading she turns into the walk over the first metres instead of snapping round
+    face = fa if face0 is None else smooth_angle(face0, fa, eio(clamp(dist / turn)))
     moving = 0.01 < dist < total - 0.01
-    ph = (t - t0) * STEP_HZ
-    bob = 0.045 * abs(math.sin(ph * math.pi)) if moving else 0.0
-    tilt = 0.035 if moving else 0.0
+    # how fast she is going (0..1 of full speed): bounce and lean grow and fade with it, so a walk never pops on or off
+    if T <= 0 or tt <= 0 or tt >= T: k = 0.0
+    elif T > 2 * ta: k = eio(min(1.0, tt / ta, (T - tt) / ta))       # eased, so the lean has no kink
+    else: k = math.sin(math.pi * tt / T)
+    bob = k * walk_bob(t - t0)
+    tilt = 0.035 * k
     return loc, face, bob, tilt, moving
+def walk_bob(t, amp=0.04):
+    """one smooth bounce per step (lowest, with zero speed, as the foot lands): no |sin| cusp, which read as rocking"""
+    return amp * (0.5 - 0.5 * math.cos(2 * math.pi * t * STEP_HZ))
 def board(t, t0, stand, inside, step_h=0.2, floor_h=0.32):
     """two real steps through an open door: onto the step, then up into the vehicle. stand/inside are world points;
     returns (loc, bob, squash, inside_u). The vehicle body hides the figure once inside_u reaches 1."""
@@ -121,8 +151,9 @@ def board(t, t0, stand, inside, step_h=0.2, floor_h=0.32):
     h1 = rm(t, t0, t0 + 0.36); h2 = rm(t, t0 + 0.42, t0 + 0.84)
     loc = stand.lerp(inside, 0.45 * eio(h1) + 0.55 * eio(h2))
     loc.z = stand.z + step_h * eio(h1) + (floor_h - step_h) * eio(h2)
-    sq = 0.08 * math.sin(rm(t, t0 + 0.34, t0 + 0.46) * math.pi) + 0.06 * math.sin(rm(t, t0 + 0.82, t0 + 0.95) * math.pi)
-    return loc, hop(h1, 0.16) + hop(h2, 0.18), sq, rm(t, t0, t0 + 0.84)
+    # a soft knee-bend as each foot lands (the old 0.12 s, 8 % squash flickered the head up and down)
+    sq = 0.035 * math.sin(rm(t, t0 + 0.30, t0 + 0.54) * math.pi) ** 2 + 0.03 * math.sin(rm(t, t0 + 0.78, t0 + 1.02) * math.pi) ** 2
+    return loc, hop(eio(h1), 0.07) + hop(eio(h2), 0.08), sq, rm(t, t0, t0 + 0.84)   # a step, not a jump: lift off and land softly
 def idle(t, seed=0.0):
     """breathing and weight shift for a figure that stands still"""
     return 0.008 * math.sin(t * 2.1 + seed), 0.012 * math.sin(t * 0.7 + seed * 1.7)
@@ -159,10 +190,35 @@ def img_plane(name, w, h, key, parent=None, loc=(0, 0, 0), rot=(0, 0, 0), streng
     o.location = loc; o.rotation_euler = rot
     o['tex'] = key; o['ts'] = strength
     return o
+LAYERS = {}   # img_plane name -> {key: plane}; one plane per image, shown by scale (never swap data while rendering)
+def preload(extra=()):
+    """before rendering: give every img_plane one sibling plane per image it may show (all images with the same
+    prefix, e.g. every phone.* screen), each with its own finished material. show() then only scales planes up and
+    down. Swapping materials inside the frame handler crashed Blender during renders (segfault, cloud and EEVEE)."""
+    keys = sorted(f[:-4] for f in os.listdir(TEXDIR[0]) if f.endswith('.png'))
+    made = 0
+    for o in [o for o in bpy.data.objects if 'tex' in o and o.name not in LAYERS]:
+        pre = o['tex'].split('.')[0]; st = float(o.get('ts', 1.0))
+        L = {o['tex']: o}
+        for k in keys:
+            if k in L or k.split('.')[0] != pre: continue
+            c = o.copy(); c.name = o.name + '|' + k
+            for col in o.users_collection: col.objects.link(c)
+            c.material_slots[0].link = 'OBJECT'; c.material_slots[0].material = tex_mat(k, st)
+            c.scale = (1e-4, 1e-4, 1e-4); c['tex'] = k; L[k] = c; made += 1
+        LAYERS[o.name] = L; o['cur'] = o['tex']
+    return made
 def show(o, key):
-    """swap the image on an img_plane (call from pose)"""
-    if o.get('tex') != key:
-        o.material_slots[0].material = tex_mat(key, o.get('ts', 1.0)); o['tex'] = key
+    """show image <key> on an img_plane (call from pose): scales its layer planes, changes no data"""
+    L = LAYERS.get(o.name)
+    if L is None:                      # not preloaded yet (building): swap the material directly
+        if o.get('tex') != key: o.material_slots[0].material = tex_mat(key, o.get('ts', 1.0)); o['tex'] = key
+        return
+    if key not in L: return
+    cur = o.get('cur')
+    if cur == key: return
+    if cur in L: L[cur].scale = (1e-4, 1e-4, 1e-4)
+    L[key].scale = (1, 1, 1); o['cur'] = key
 
 # ---------- figures with an arm and a phone held towards the face ----------
 def seg(o, p0, p1, r):
@@ -178,28 +234,38 @@ def figure(name, m, scarf=False, phone=False, h=1.0, arm_m=None):
         ph = empty(name + '_ph', (0.42, -0.06, 0.98 * h), body); P['ph'] = ph
         box('ph_body', (0.028, 0.2, 0.4), (0, 0, 0), M['phone'], ph, bevel=0.012)
         # screen on the side that faces the figure (-x), tilted up towards the eyes
-        P['screen'] = img_plane(name + '_scr', 0.18, 0.38, 'phone.idleBus', ph, (-0.0145, 0, 0), (0, math.radians(-90), 0), strength=1.4)
+        P['screen'] = img_plane(name + '_scr', 0.18, 0.38, 'phone.idleBus', ph, (-0.0145, 0, 0), (math.radians(90), 0, math.radians(-90)), strength=1.4)
         P['plight'] = light(name + '_pl', 'POINT', (-0.18, 0, 0.05), 6, (0.75, 0.85, 1.0), ph, shadow=False, shadow_soft_size=0.1)
         bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=1, depth=1); arm = bpy.context.object; arm.name = name + '_arm'; smooth(arm)
         arm.data.materials.append(arm_m or m); arm.parent = body; P['arm'] = arm
         bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=1, depth=1); fore = bpy.context.object; fore.name = name + '_fore'; smooth(fore)
         fore.data.materials.append(arm_m or m); fore.parent = body; P['fore'] = fore
-        P['hand'] = sph(name + '_hand', 0.055, (0, 0, 0), M['skin'] if 'skin' in M else m, body, scale=(1.1, 0.8, 1.25))
-        P['mesh'] += [arm, fore, P['hand']]
+        # the hand grips the phone: palm on the back, fingers curled round the left edge, thumb over the right edge
+        sk = M['skin'] if 'skin' in M else m
+        # phone body: x -0.014..0.014 (screen side -x), y -0.1..0.1. Every part sits ON a surface, never inside it.
+        P['hand'] = sph(name + '_hand', 0.07, (0.014 + 0.0525 + 0.002, 0.0, -0.1), sk, ph, scale=(0.75, 1.25, 1.2))
+        fing = [sph(name + '_fng%d' % i, 0.03, (0.006, -0.1 - 0.027 - 0.002, -0.03 - 0.055 * i), sk, ph, scale=(1.3, 0.9, 0.85)) for i in range(3)]
+        thumb = sph(name + '_thb', 0.028, (-0.0145 - 0.0224 * 0.55, 0.1 + 0.004, -0.06), sk, ph, scale=(0.8, 1.0, 1.9)); thumb.rotation_euler = (math.radians(-25), 0, 0)
+        P['mesh'] += [arm, fore, P['hand'], thumb] + fing
         P['ph_rest'] = Vector((0.42, -0.06, 0.98 * h)); P['ph_rot'] = (0, math.radians(-28), math.radians(8))
         pose_arm(P)
     return P
-def pose_arm(P, reach=0.0, lift=0.0, side=-1):
-    """hold the phone: reach (0..1) pushes it forward (to show it or tap a reader), lift raises it to the face"""
+def pose_arm(P, reach=0.0, lift=0.0, side=-1, ear=False):
+    """hold the phone: reach (0..1) pushes it forward (to show it or tap a reader), lift raises it to the face,
+    ear = on a call (phone at the side of the head)"""
     if 'ph' not in P: return
     h = P['h']; ph = P['ph']
-    p = P['ph_rest'] + Vector((0.22 * reach, 0.04 * reach, 0.16 * lift + 0.05 * reach))
-    ph.location = p
-    ph.rotation_euler = (P['ph_rot'][0], P['ph_rot'][1] + math.radians(18) * lift - math.radians(14) * reach, P['ph_rot'][2])
-    sh = Vector((0.02, side * 0.21, 0.93 * h)); grip = p + Vector((-0.01, 0.0, -0.17))
+    if ear:
+        p = Vector((0.06, -0.27, 1.22 * h)); ph.location = p; ph.rotation_euler = (math.radians(78), 0, math.radians(12))
+    else:
+        p = P['ph_rest'] + Vector((0.22 * reach, 0.04 * reach, 0.16 * lift + 0.05 * reach))
+        ph.location = p
+        ph.rotation_euler = (P['ph_rot'][0], P['ph_rot'][1] + math.radians(18) * lift - math.radians(14) * reach, P['ph_rot'][2])
+    sh = Vector((0.02, side * 0.21, 0.93 * h))
+    pm = Matrix.Translation(Vector(ph.location)) @ Euler(tuple(ph.rotation_euler)).to_matrix().to_4x4()
+    grip = pm @ Vector((0.075, 0.0, -0.16))       # wrist: just under the palm, behind the phone
     elbow = sh.lerp(grip, 0.5) + Vector((-0.05, side * 0.06, -0.16 + 0.1 * reach))
     seg(P['arm'], sh, elbow, 0.05); seg(P['fore'], elbow, grip, 0.045)
-    P['hand'].location = grip + Vector((0, 0, 0.02))
 def phone_state(P, key, glow=None, t=0.0):
     """screen image + the little light it throws on the face"""
     if 'screen' not in P: return
@@ -210,7 +276,7 @@ def phone_state(P, key, glow=None, t=0.0):
 def hide_self(P, on):
     """POV shots: hide your own figure but keep the phone"""
     for o in P['mesh']:
-        if o.name.endswith(('_arm', '_fore', '_hand')): continue
+        if o.name.endswith(('_arm', '_fore', '_hand', '_thb')) or '_fng' in o.name: continue
         o.hide_render = on
 
 # ---------- daylight (Reel 6 / 13) ----------
@@ -242,6 +308,74 @@ def daylight(exposure=-0.6):
     bs('tree').inputs['Base Color'].default_value = (0.08, 0.22, 0.1, 1)
     sc.view_settings.exposure = exposure
 
+# ---------- a real doorway in the street bus (kit's bus has a glowing panel there; you can't step into a panel) ----------
+def open_bus_doors(B, floor=0.47):
+    """cut a walk-in vestibule behind each door of a kit bus (boolean on the shell, skirt and window strip), line it
+    with a floor, cream walls, a yellow grab pole and a warm ceiling light, and drop the flat door-glow panel"""
+    body = B['body']
+    if 'vest' not in M:
+        M['vest'] = mat('vest', srgb('#e8e0cf'), 0.6, emit=srgb('#fff1d6'), es=0.25)
+        M['vfloor'] = mat('vfloor', srgb('#3a3f45'), 0.7)
+        M['vseat'] = mat('vseat', srgb('#2f6fb3'), 0.55)
+    for we in B['wheels']:          # the front axle sits behind the front door, as on a real city bus
+        if we.location.x > 0: we.location.x = 1.7
+    kids = [o for o in body.children]
+    shells = [o for o in kids if o.name.startswith(('b_shell', 'b_skirt', 'b_win'))]
+    B['vest'] = []
+    for (l, r, dl, cx, w) in B['doors']:
+        cut = box('vcut', (w - 0.02, 2.0, 2.2), (cx, -0.2, floor + 1.1), M['dark'], body)
+        cut.hide_render = True; cut.display_type = 'WIRE'; cut.hide_viewport = True
+        for o in shells:
+            md = o.modifiers.new('door', 'BOOLEAN'); md.operation = 'DIFFERENCE'; md.object = cut
+            try: md.solver = 'EXACT'
+            except Exception: pass
+        d = 0.8   # depth of the lined vestibule (local +y from the side at -1.2)
+        box('v_floor', (w + 0.3, d + 0.4, 0.04), (cx, -1.2 + d / 2 - 0.05, floor - 0.02), M['vfloor'], body)
+        box('v_back', (w + 0.3, 0.04, 2.2), (cx, -1.2 + d + 0.12, floor + 1.1), M['vest'], body)
+        for sx in (-1, 1): box('v_side', (0.04, d + 0.2, 2.2), (cx + sx * (w / 2 + 0.02), -1.2 + d / 2 + 0.02, floor + 1.1), M['vest'], body)
+        box('v_ceil', (w + 0.3, d + 0.4, 0.04), (cx, -1.2 + d / 2, floor + 2.18), M['vest'], body)
+        cyl('v_pole', 0.03, 2.15, (cx + w / 2 - 0.22, -1.2 + d * 0.55, floor + 1.08), M['pole'], body)
+        box('v_seat', (0.5, 0.45, 0.45), (cx - w / 2 + 0.05, -1.2 + d + 0.0, floor + 0.25), M['vseat'], body, bevel=0.05)
+        lt = light('v_light', 'AREA', (cx, -1.2 + d / 2, floor + 2.1), 45, (1.0, 0.86, 0.66), body, rot=(0, 0, 0), size=0.9, shadow=False)
+        B['vest'].append(lt)
+    for o in kids:
+        if o.name.startswith(('d_glow', 'd_step')): o.hide_render = True
+    # the kit's door leaves run z 0.6..2.6 but the cut doorway runs floor..floor+2.2: stretch them to close it fully
+    for (l, r, dl, cx, w) in B['doors']:
+        for lf_ in (l, r):
+            lf_.scale.z = 2.2 / 2.0; lf_.location.z = floor + 1.1
+    return B
+
+def open_rail_doors(T, floor=0.05, d=0.9):
+    """the kit train (metro.build_train) is a solid box with flat door panels: cut a real walk-in vestibule behind every
+    platform-side door (boolean on the car body, window band and stripe), line it and light it, drop the flat dark gap.
+    The cut stays inside the closed leaves, so a train with shut doors looks exactly as before."""
+    if 'vest' not in M:
+        M['vest'] = mat('vest', srgb('#e8e0cf'), 0.6, emit=srgb('#fff1d6'), es=0.25)
+        M['vfloor'] = mat('vfloor', srgb('#3a3f45'), 0.7)
+        M['vseat'] = mat('vseat', srgb('#2f6fb3'), 0.55)
+    root = T['root']; kids = list(root.children)
+    side = -(metro.CAR_W / 2)
+    shells = [o for o in kids if o.name.startswith('tr_body') or (o.name.startswith(('tr_win', 'tr_stripe')) and o.location.y < 0)]
+    for o in kids:
+        if o.name.startswith('tr_dgap'): o.hide_render = True
+    w = 1.26; h = 2.0
+    for (l, r, x) in T['doors']:
+        cut = box('rcut', (w, 2 * d, h), (x, side, floor + h / 2 + 0.02), M['dark'], root)
+        cut.hide_render = True; cut.display_type = 'WIRE'; cut.hide_viewport = True
+        for o in shells:
+            if abs(o.location.x - x) > metro.CAR_L / 2 + 0.5: continue
+            md = o.modifiers.new('door', 'BOOLEAN'); md.operation = 'DIFFERENCE'; md.object = cut
+            try: md.solver = 'EXACT'
+            except Exception: pass
+        box('rv_floor', (w + 0.2, d + 0.1, 0.04), (x, side + d / 2, floor + 0.0), M['vfloor'], root)
+        box('rv_back', (w, 0.04, h), (x, side + d - 0.03, floor + h / 2 + 0.02), M['vest'], root)
+        for sx in (-1, 1): box('rv_side', (0.04, d, h), (x + sx * (w / 2 - 0.03), side + d / 2, floor + h / 2 + 0.02), M['vest'], root)
+        box('rv_ceil', (w, d, 0.04), (x, side + d / 2, floor + h - 0.01), M['vest'], root)
+        cyl('rv_pole', 0.03, h, (x + w / 2 - 0.2, side + d * 0.6, floor + h / 2), M['pole'] if 'pole' in M else M['dark'], root)
+        light('rv_light', 'AREA', (x, side + d / 2, floor + h - 0.05), 40, (1.0, 0.88, 0.7), root, size=0.9, shadow=False)
+    return T
+
 # ---------- light per set: the world is shared, so each shot sets its own (call from pose) ----------
 ENV = {
     'day':   dict(bg=(0.45, 0.62, 0.9), bs=0.55, sun=2.6, exp=-0.6),    # the street (Reel 6)
@@ -250,7 +384,9 @@ ENV = {
     'dark':  dict(bg=(0.016, 0.04, 0.13), bs=0.25, sun=0.0, exp=0.0),   # the stage and the desk (Reel 1)
     'inside': dict(bg=(0.45, 0.62, 0.9), bs=0.55, sun=2.6, exp=-0.45),  # bus interior in daylight
 }
+ENVNOW = ['day']
 def env(kind):
+    ENVNOW[0] = kind
     e = ENV[kind]; sc = bpy.context.scene
     bg = sc.world.node_tree.nodes.get('Background')
     bg.inputs[0].default_value = (*e['bg'], 1); bg.inputs[1].default_value = e['bs']
@@ -286,15 +422,19 @@ def pose_train(T, x, door=0.0):
     for (l, r, cx) in T['doors']:
         l.location.x = cx - 0.33 - door * 0.62; r.location.x = cx + 0.33 + door * 0.62
 def pose_metro_car(C, t, moving=True):
-    C['shake'].location = (0, 0, (0.01 * math.sin(t * 29) + 0.006 * math.sin(t * 43 + 1)) if moving else 0.0)
-    C['shake'].rotation_euler = (0.003 * math.sin(t * 8) if moving else 0.0, 0, 0)
+    C['shake'].location = (0, 0, (0.004 * math.sin(t * 7.0) + 0.002 * math.sin(t * 11.3 + 1)) if moving else 0.0)
+    C['shake'].rotation_euler = (0.003 * math.sin(t * 2.2) if moving else 0.0, 0, 0)
     for i, dd in enumerate(C['tdash']): dd.location.x = 20 - ((t * (16 if moving else 0) + i * 5.5) % 44)
 
 # bus interior (Reel 6) with two readers that show images
 R_Z = 1.62
-def build_reader(name, parent, x, y, face):
-    cyl(name + '_pole', 0.035, 2.3, (x, y, 1.6), M['pole'], parent)
-    hb = empty(name, (x + 0.075 * math.cos(face), y + 0.075 * math.sin(face), R_Z), parent); hb.rotation_euler = (0, 0, face)
+def build_reader(name, parent, x, y, face, z0=0.45, pole=2.3):
+    """a card reader on a pole; z0 = floor height (0.45 in the bus interior, 0 on a platform)"""
+    if 'rcase' not in M:
+        M['rcase'] = mat('rcase', (0.035, 0.04, 0.05), 0.35, 0.2)
+        M['rpad'] = mat('rpad', (0.02, 0.03, 0.05), 0.3, emit=(0.3, 0.6, 1.0), es=0.8)
+    cyl(name + '_pole', 0.035, pole, (x, y, z0 + pole / 2 - 0.0), M['pole'], parent)
+    hb = empty(name, (x + 0.075 * math.cos(face), y + 0.075 * math.sin(face), R_Z - 0.45 + z0), parent); hb.rotation_euler = (0, 0, face)
     box(name + '_case', (0.1, 0.25, 0.38), (0, 0, 0), M['rcase'], hb, bevel=0.025)
     scr = img_plane(name + '_scr', 0.19, 0.14, 'reader.idle', hb, (0.0505, 0, 0.075), (math.radians(90), 0, math.radians(90)), strength=1.2)
     box(name + '_pad', (0.01, 0.17, 0.11), (0.052, 0, -0.09), M['rpad'], hb, bevel=0.01)
@@ -302,19 +442,57 @@ def build_reader(name, parent, x, y, face):
 def set_bus_inside():
     I = {}
     M['inwall2'] = mat('inwall2', srgb('#cfd8e0'), 0.5)
-    M['rcase'] = mat('rcase', (0.035, 0.04, 0.05), 0.35, 0.2)
-    M['rpad'] = mat('rpad', (0.02, 0.03, 0.05), 0.3, emit=(0.3, 0.6, 1.0), es=0.8)
     M['card'] = mat('card', (0.92, 0.92, 0.9), 0.4, emit=(1, 1, 0.97), es=0.25)
     root = empty('Interior', BO); I['root'] = root
     shake = empty('InShake', (0, 0, 0), root); I['shake'] = shake
     box('in_floor', (8.0, 2.4, 0.2), (0, 0, 0.35), M['floor'], shake, bevel=0.05)
     box('in_skirt', (8.05, 2.45, 0.5), (0, 0, 0.05), M['bus'], shake, bevel=0.08)
-    box('in_wallF', (8.0, 0.1, 1.15), (0, 1.15, 1.0), M['bus'], shake, bevel=0.03)
-    box('in_wallF2', (7.8, 0.02, 1.0), (0, 1.09, 1.0), M['inwall2'], shake)
-    box('in_wallN1', (3.3, 0.1, 0.45), (-2.35, -1.15, 0.65), M['bus'], shake, bevel=0.03)
-    box('in_wallN2', (3.65, 0.1, 0.45), (2.17, -1.15, 0.65), M['bus'], shake, bevel=0.03)
-    box('in_front', (0.1, 2.4, 1.4), (3.95, 0, 1.1), M['bus'], shake, bevel=0.03)
-    box('in_rear', (0.1, 2.4, 1.15), (-3.95, 0, 1.0), M['bus'], shake, bevel=0.03)
+    # a closed bus (Mads 6 Dec: "the top half of the bus is missing"): side walls with a window band, pillars, glass,
+    # an upper panel, a ceiling with light strips and a roof. The near side (-y) has the doorway. The near-side parts
+    # are listed in I['near'] so a camera standing outside the shell can look through them (camera ray off, shadows on).
+    if 'inceil' not in M:
+        M['inceil'] = mat('inceil', srgb('#e9edf0'), 0.6)
+        M['instrip'] = mat('instrip', (1, 1, 1), 0.3, emit=srgb('#fff4e2'), es=4.0)
+        M['inglass'] = M.get('shelterglass') or M['glass']
+    SILL, TOP, CEIL = 1.45, 2.45, 2.78          # window band and ceiling (local z; the floor top is at 0.45)
+    I['near'] = []
+    def wall(name, x0, x1, y, near, door=None):
+        side = -1 if near else 1
+        objs = []
+        L = x1 - x0; cx = (x0 + x1) / 2
+        objs.append(box(name + '_lo', (L, 0.06, SILL - 0.3), (cx, y, 0.3 + (SILL - 0.3) / 2), M['inwall2'], shake))
+        objs.append(box(name + '_lox', (L, 0.04, SILL - 0.3 + 0.05), (cx, y + side * 0.05, 0.3 + (SILL - 0.3) / 2), M['bus'], shake))
+        objs.append(box(name + '_up', (L, 0.06, CEIL - TOP), (cx, y, TOP + (CEIL - TOP) / 2), M['inwall2'], shake))
+        objs.append(box(name + '_upx', (L, 0.04, CEIL - TOP + 0.08), (cx, y + side * 0.05, TOP + (CEIL - TOP) / 2 + 0.03), M['bus'], shake))
+        objs.append(box(name + '_gl', (L, 0.015, TOP - SILL), (cx, y + side * 0.02, (SILL + TOP) / 2), M['inglass'], shake))
+        n = max(1, int(round(L / 1.3)))
+        for k in range(n + 1):
+            px = x0 + L * k / n
+            objs.append(box(name + '_pl', (0.1, 0.12, TOP - SILL + 0.02), (px, y, (SILL + TOP) / 2), M['inwall2'], shake))
+        objs.append(box(name + '_sill', (L, 0.14, 0.04), (cx, y - side * 0.03, SILL), M['dark'], shake))
+        if near: I['near'] += objs
+        return objs
+    wall('in_wF', -3.95, 3.95, 1.15, False)
+    wall('in_wN1', -3.95, -0.7, -1.15, True)
+    wall('in_wN2', 0.35, 3.95, -1.15, True)
+    # the doorway on the near side: two closed glass leaves under a header
+    for dx in (-0.435, -0.085):
+        lf_ = box('in_door', (0.33, 0.04, TOP - 0.45), (dx + 0.0 if dx < 0 else dx, -1.15, 0.45 + (TOP - 0.45) / 2), M['dark'], shake, bevel=0.01)
+        gl_ = box('in_doorg', (0.25, 0.045, TOP - 0.45 - 0.35), (dx, -1.15, 0.45 + (TOP - 0.45) / 2 + 0.08), M['inglass'], shake)
+        I['near'] += [lf_, gl_]
+    I['near'].append(box('in_dhead', (1.05, 0.08, CEIL - TOP), (-0.175, -1.15, TOP + (CEIL - TOP) / 2), M['inwall2'], shake))
+    # front: dashboard wall and windscreen; rear: panel and rear window
+    for x, nm in ((3.95, 'in_front'), (-3.95, 'in_rear')):
+        box(nm, (0.1, 2.4, SILL - 0.3), (x, 0, 0.3 + (SILL - 0.3) / 2), M['bus'], shake, bevel=0.03)
+        box(nm + '_gl', (0.03, 2.3, TOP - SILL + 0.15 if x > 0 else TOP - SILL), (x, 0, (SILL + TOP) / 2 + (0.07 if x > 0 else 0)), M['inglass'], shake)
+        box(nm + '_up', (0.1, 2.4, CEIL - TOP), (x, 0, TOP + (CEIL - TOP) / 2), M['inwall2'], shake)
+        for sy in (-1.12, 1.12): box(nm + '_pl', (0.1, 0.14, TOP - SILL), (x, sy, (SILL + TOP) / 2), M['inwall2'], shake)
+    # ceiling, two light strips, roof, wheel housings
+    box('in_ceil', (8.0, 2.4, 0.05), (0, 0, CEIL), M['inceil'], shake)
+    for sy in (-0.55, 0.55): box('in_strip', (6.8, 0.16, 0.025), (0, sy, CEIL - 0.035), M['instrip'], shake)
+    box('in_roof', (8.05, 2.45, 0.14), (0, 0, CEIL + 0.1), M['bus'], shake, bevel=0.06)
+    for wx in (2.6, -2.6):
+        for wy in (1.0, -1.0): box('in_arch', (1.15, 0.3, 0.28), (wx, wy, 0.58), M['floor'], shake, bevel=0.05)
     box('in_dash', (0.6, 1.0, 0.7), (3.5, 0.6, 0.8), M['dark'], shake, bevel=0.05)
     for wx in (2.6, -2.6):
         for wy in (1.1, -1.1): cyl('in_tyre', 0.5, 0.3, (wx, wy, 0.0), M['tyre'], shake, rot=(math.pi / 2, 0, 0))
@@ -323,19 +501,45 @@ def set_bus_inside():
         dup(seat, (sx, 0.82, 0.66), shake); dup(back, (sx - 0.3, 0.82, 0.95), shake)
     for sx in (-3.2, -2.3):
         dup(seat, (sx, -0.78, 0.66), shake); dup(back, (sx - 0.3, -0.78, 0.95), shake)
-    box('in_rail', (6.5, 0.04, 0.04), (-0.3, -0.1, 2.7), M['pole'], shake)
+    for ry in (-0.62, 0.62): box('in_rail', (6.5, 0.04, 0.04), (-0.3, ry, 2.5), M['pole'], shake)
+    for px, py in ((-1.7, 0.62), (1.0, 0.62), (-3.0, -0.62)): cyl('in_pole', 0.022, CEIL - 0.45, (px, py, 0.45 + (CEIL - 0.45) / 2), M['pole'], shake)
     I['rA'], I['sA'] = build_reader('rdA', shake, -0.9, -0.75, 0.0)
     I['rB'], I['sB'] = build_reader('rdB', shake, 2.0, -0.55, math.pi)
     cd = empty('card', (0, 0, -40), shake); I['card'] = cd
     box('card_b', (0.008, 0.17, 0.108), (0, 0, 0), M['card'], cd, bevel=0.004)
     box('card_s', (0.009, 0.17, 0.02), (0, 0, 0.03), M['scarf'], cd)
-    light('in_key', 'AREA', (0, -0.2, 4.2), 380, (1.0, 0.97, 0.92), root, size=6, size_y=2.2, shape='RECTANGLE')
+    light('in_key', 'AREA', (0, 0.0, CEIL - 0.08), 260, (1.0, 0.96, 0.9), shake, size=6.6, size_y=1.6, shape='RECTANGLE', shadow=False)
     aim_l = light('in_fill', 'AREA', (2.5, -6.0, 3.0), 120, (0.7, 0.85, 1.0), root, size=5, shadow=False); kit.aim(aim_l, BO + Vector((0, 0, 1)))
     box('in_road', (80, 16, 0.2), (0, 0, -0.62), M['road'], root)
+    # the driver behind a low cab panel at the front
+    box('cab_low', (0.08, 0.9, 0.8), (2.95, 0.65, 0.85), M['inwall2'], shake, bevel=0.02)
+    box('cab_glass', (0.03, 0.9, 0.95), (2.95, 0.65, 1.78), M['shelterglass'], shake)
+    cyl('cab_seat', 0.25, 0.42, (3.35, 0.65, 0.66), M['seat'], shake)
+    I['driver'] = build_pawn('driver', M['pE'], h=0.78); I['driver']['root'].parent = shake; pose_pawn(I['driver'], (3.35, 0.65, 0.87), 0.0)
+    # outside the far windows: pavement, lamp posts and trees that slide past while driving (pose_bus_inside)
+    box('in_pave', (80, 5, 0.3), (0, 4.2, -0.2), M['pave'], root)
+    I['pass'] = []
+    for i in range(6):
+        I['pass'].append(cyl('in_lp%d' % i, 0.06, 4.6, (0, 3.4, 2.0), M['metal'], root, verts=10))
+    for i in range(6):
+        bpy.ops.mesh.primitive_ico_sphere_add(subdivisions=2, radius=1.3); cr = bpy.context.object; cr.name = 'in_tree%d' % i; cr.parent = root
+        cr.data.materials.append(M['tree']); cr.location = (0, 5.6, 3.2); I['pass'].append(cr)
+    for i in range(5):
+        I['pass'].append(box('in_bld%d' % i, (7.0, 3.0, 9.0), (0, 9.5, 4.0), random.choice(M['bld']), root))
+    I['pass_off'] = [random.uniform(0, 1) for _ in I['pass']]
     return I
+def pose_bus_inside(I, t, dist=0.0, moving=False):
+    """dist = metres driven (the scenery slides by that much); a small engine shake when moving"""
+    I['shake'].location = (0, 0, (0.003 * math.sin(t * 6.3) + 0.0015 * math.sin(t * 10.1)) if moving else 0.0)
+    I['shake'].rotation_euler = (0.002 * math.sin(t * 1.9) if moving else 0.0, 0, 0)
+    for i, o in enumerate(I['pass']):
+        span = 48.0; o.location.x = 24.0 - ((dist + I['pass_off'][i] * span + (i % 6) * 8.0) % span)
 
 # the dark stage: glowing figures in a grid (216 decisions, 63 cases, ...)
 DIM = (0.08, 0.1, 0.15, 0.0); LIT = (1.0, 0.66, 0.06, 1.0); HELD = (0.5, 0.12, 0.08, 0.28); GRNC = (0.12, 0.95, 0.42, 1.5)
+def eio5(u):
+    """smootherstep: zero speed AND zero acceleration at both ends (camera zooms that start and stop without a kick)"""
+    u = clamp(u); return u * u * u * (u * (6 * u - 15) + 10)
 def mix4(a, b, u): return tuple(lerp(a[i], b[i], u) for i in range(4))
 def token_mesh():
     cyl('tk_body', 0.34, 0.98, (0, 0, 0.49), M['token'], r2=0.15, verts=20); b = bpy.context.object
@@ -402,7 +606,7 @@ def drop(t, t0, p_air, p_land, rot_air=(0.5, -0.3, 1.2), rot_land=(0, 0, 0.08), 
     """a slip falling onto the desk and landing on t0 + dur (the slam); returns (loc, rot, landed_u)"""
     u = rm(t, t0, t0 + dur); e = u * u   # falls, accelerating
     loc = Vector(p_air).lerp(Vector(p_land), e)
-    bounce = 0.012 * math.exp(-(t - t0 - dur) * 14) * abs(math.sin((t - t0 - dur) * 30)) if t > t0 + dur else 0.0
+    bounce = 0.012 * math.exp(-(t - t0 - dur) * 9) * abs(math.sin((t - t0 - dur) * 14)) if t > t0 + dur else 0.0   # ~4 small bounces a second (faster aliased into jitter at 30 fps)
     loc.z += bounce
     rot = tuple(lerp(rot_air[i], rot_land[i], eo(u)) for i in range(3))
     return loc, rot, u
@@ -442,9 +646,9 @@ def run_long(build, pose, renders, workdir):
         sc = bpy.context.scene
         items = argv[3:]
         ids = [x.split('@')[0] for x in items]
-        if mode in ('anim', 'check', 'seq', 'seqmb', 'motion') and items == ['all']: ids = list(renders)
+        if mode in ('anim', 'check', 'seq', 'seqmb', 'motion', 'framecheck', 'clip') and items == ['all']: ids = list(renders)
         t0 = time.time(); build(sorted(set(ids)), mblur); LOG['build_s'] = round(time.time() - t0, 2); LOG['objects'] = len(bpy.data.objects)
-        if 'preload' in globals() and 'LAYERS' in globals(): LOG['preloaded'] = preload()
+        LOG['preloaded'] = preload()
         sc.render.use_lock_interface = True
         bpy.app.handlers.frame_change_pre.clear(); bpy.app.handlers.frame_change_pre.append(pose)
         sc.render.resolution_percentage = int(argv[1]); sc.eevee.taa_render_samples = int(argv[2])
@@ -491,6 +695,85 @@ def run_long(build, pose, renders, workdir):
                 rec['W'] = W; rec['H'] = H
                 json.dump(rec, open(workdir + '/motion/%s.json' % rid, 'w'))
                 print('MOTION', rid, f1 - f0)
+        if mode == 'clip':        # dry run: do people (body, head, arm, hand, fingers) pass through solid things?
+            # Every 2nd frame of each render id: each visible figure part against every other visible mesh whose box
+            # touches it (BVH triangle overlap), the hand parts against their own phone, and the camera inside a mesh.
+            from mathutils.bvhtree import BVHTree
+            from bpy_extras.object_utils import world_to_camera_view
+            bpy.app.handlers.frame_change_pre.clear()
+            ids_c = items if items and items != ['all'] else list(renders)
+            names = {o.name for o in bpy.data.objects}
+            roots = [o for o in bpy.data.objects if o.type == 'EMPTY' and (o.name + '_b') in names]
+            def top(o):
+                while o.parent is not None and o not in roots: o = o.parent
+                return o if o in roots else None
+            owner = {}
+            for o in bpy.data.objects:
+                if o.type == 'MESH':
+                    r = top(o)
+                    if r is not None: owner[o.name] = r.name
+            GROUND = ('floor', 'road', 'pave', 'kerb', 'plat', 'ground', 'grass', 'cr_', 'in_road', 'tk_', 'step', 'skirt')
+            HANDS = ('_hand', '_fng', '_thb')
+            cam = sc.camera; dg = bpy.context.evaluated_depsgraph_get()
+            def wbox(o):
+                cs = [o.matrix_world @ Vector(c) for c in o.bound_box]
+                return Vector((min(c.x for c in cs), min(c.y for c in cs), min(c.z for c in cs))), Vector((max(c.x for c in cs), max(c.y for c in cs), max(c.z for c in cs)))
+            def hit(a, b):
+                return all(a[0][i] <= b[1][i] and b[0][i] <= a[1][i] for i in range(3))
+            def bvh(o):
+                ev = o.evaluated_get(dg); me = ev.to_mesh(); mw = o.matrix_world
+                t = BVHTree.FromPolygons([mw @ v.co for v in me.vertices], [tuple(p.vertices) for p in me.polygons], epsilon=0.0)
+                ev.to_mesh_clear(); return t
+            res = {}
+            for rid in ids_c:
+                sid, lay = renders[rid]; CUR['id'] = rid; set_pane(lay); a, b = shot(sid)
+                f0, f1 = int(round(a * FPS)), int(round(b * FPS))
+                for f in range(f0, f1, 2):
+                    sc.frame_set(f)
+                    try: pose(sc)
+                    except Exception: continue
+                    bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+                    vis = [o for o in bpy.data.objects if o.type == 'MESH' and not o.hide_render and o.visible_camera and o.matrix_world.translation.z > -20 and max(o.scale) > 1e-3]
+                    def onscreen(o):
+                        v = world_to_camera_view(sc, cam, o.matrix_world.translation)
+                        return v.z > 0 and -0.15 < v.x < 1.15 and -0.15 < v.y < 1.15
+                    actors = [o for o in vis if o.name in owner and onscreen(o)]
+                    if not actors: continue
+                    boxes = {o.name: wbox(o) for o in vis}
+                    cache = {}
+                    def T(o):
+                        if o.name not in cache: cache[o.name] = bvh(o)
+                        return cache[o.name]
+                    for ac in actors:
+                        ow = owner[ac.name]; ba = boxes[ac.name]
+                        for so in vis:
+                            if so is ac: continue
+                            so_ow = owner.get(so.name)
+                            if so_ow == ow:
+                                # own parts: only the hand against its own phone body
+                                if not (ac.name.endswith(HANDS) or '_fng' in ac.name) or 'ph_body' not in so.name: continue
+                            elif any(g in so.name for g in GROUND): continue
+                            if not hit(ba, boxes[so.name]): continue
+                            if T(ac).overlap(T(so)):
+                                k = (rid, ac.name, so.name); res.setdefault(k, []).append(f)
+                    # the camera inside a solid (a wall, a head, a pole)
+                    cp = cam.matrix_world.translation
+                    for so in vis:
+                        bb = boxes[so.name]
+                        if all(bb[0][i] - 0.02 <= cp[i] <= bb[1][i] + 0.02 for i in range(3)):
+                            loc_, nrm, idx, dist = T(so).find_nearest(cp)
+                            if loc_ is not None and (dist < 0.03 or nrm.dot(cp - loc_) < 0):
+                                res.setdefault((rid, 'CAMERA', so.name), []).append(f)
+                print('CLIP', rid, sum(1 for k in res if k[0] == rid))
+            out = []
+            for (rid, an, sn), fr in sorted(res.items(), key=lambda kv: -len(kv[1])):
+                out.append({'rid': rid, 'a': an, 'b': sn, 'n': len(fr), 't0': round(fr[0] / FPS, 2), 't1': round(fr[-1] / FPS, 2), 'frames': fr[:60]})
+            json.dump(out, open(workdir + '/clip.json', 'w'), indent=0)
+            LOG['clip'] = len(out)
+        if mode == 'framecheck':  # dry run of every frame, compared with the frame before (see framecheck.py)
+            bpy.app.handlers.frame_change_pre.clear()
+            sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import framecheck
+            LOG['framecheck'] = framecheck.run(sc, renders, shot, set_pane, pose, CUR, FPS, ids, workdir)
         if mode == 'still':
             sc.render.image_settings.file_format = 'JPEG'; sc.render.image_settings.quality = 90
             LOG['stills'] = {}
