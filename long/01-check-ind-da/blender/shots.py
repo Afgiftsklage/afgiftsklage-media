@@ -187,6 +187,9 @@ def ots_far(md, u=0.0, lens=30, h=1.0):
     cam = loc - f * (1.55 - 0.35 * u) + r * 1.2 + Vector((0, 0, 1.6 * h))
     tgt = loc.lerp(Vector(md['inside']), 0.5) + Vector((0, 0, 0.95 * h))
     return cam, tgt, lens, 2.8, tgt, 0.5
+def soft20(x):
+    """follow a leaving vehicle with the camera but ease out at 20 m (a hard min() stopped the pan dead in one frame)"""
+    return 20.0 * math.tanh(x / 20.0)
 def gait(t, t0, t1):
     """0..1 how much someone moving along eio(rm(t, t0, t1)) is walking: bounce and lean fade in and out with the speed"""
     u = rm(t, t0, t1); return eio(min(1.0, 4 * u * (1 - u) * 1.6))
@@ -397,11 +400,11 @@ def pose(scene, *args):
         else:
             env('metro'); P = S['m_you']; tap = C['tap4b']
             rd = MO + Vector((1.25, 1.05, 0))
-            p0 = MO + Vector((4.0, 2.6, 0)); p1 = MO + Vector((1.25, 1.75, 0))
+            p0 = MO + Vector((4.0, 2.6, 0)); p1 = MO + Vector((1.25, 2.12, 0))      # far enough that the hand stops at the reader, not in it
             if t < tap + 0.9:
                 loc, face, bob, tilt, mv = walk([p0, p1], t, tap - 3.2, 1.2)
                 face = smooth_angle(face, math.radians(-90), eio(rm(t, tap - 1.0, tap - 0.6)))
-                lean = 0.14 * math.sin(rm(t, tap - 0.25, tap + 0.35) * math.pi)
+                lean = 0.08 * math.sin(rm(t, tap - 0.25, tap + 0.35) * math.pi)
                 pose_pawn(P, loc, face, bob, lean)
             else:
                 md = dict(MODES['metro']); t1 = tap + 0.9
@@ -410,7 +413,7 @@ def pose(scene, *args):
                     loc, bob, sq, ub = board(t, t1 + 1.45, md['edge'], md['inside'], md['step'], md['floor'])
                     pose_pawn(P, loc, md['face'], bob, 0.0, 1.0, sq)
                 else: pose_pawn(P, loc, face, bob, tilt)
-            reach = eio(rm(t, tap - 0.45, tap - 0.05)) * (1 - eio(rm(t, tap + 0.45, tap + 0.8)))
+            reach = 0.85 * eio(rm(t, tap - 0.45, tap - 0.05)) * (1 - eio(rm(t, tap + 0.45, tap + 0.8)))
             card = t < tap + 0.9
             card_in_hand(P, card)
             if card: pose_arm(P, reach=reach, lift=max(0.55 * reach, 0.25 * eio(rm(t, tap + 0.5, tap + 0.9)))); phone_state(P, 'phone.idleMetro', None, t); P['plight'].data.energy = 0
@@ -601,7 +604,7 @@ def pose(scene, *args):
         up_t = (C['app4'] - 0.3) if sid == 'won4' else ((C['tip3'] - 0.2) if sid == 'tips4' else None)
         wu = eio(rm(t, up_t - 0.3, up_t + 0.1)) if up_t is not None else 0.0     # the phone comes up, no snap
         card_in_hand(P, card)
-        if card: pose_arm(P, reach=tapk, lift=0.55 * tapk)
+        if card: pose_arm(P, reach=-0.4 + 1.4 * tapk, lift=0.55 * tapk)     # from the lowered arm (-0.4) up to the reader, no pop
         else: pose_arm(P, lift=0.3 * wu, reach=-0.4 * (1 - wu))
         if sid == 'won4': phone_state(P, 'phone.done' if t >= C['app4'] else 'phone.idleBus', 'ok' if t >= C['app4'] else None, t)
         elif sid == 'tips4': phone_state(P, 'phone.note', None, t)
@@ -643,9 +646,10 @@ def pose(scene, *args):
             env('inside'); I = S['in']; pose_bus_inside(I, t, (t - a) * 7, True)
             loc = Vector((0.3, -0.35, FL)); stand(P, loc, math.radians(170), t)
             pose_arm(P, reach=0.6 * eio(rm(t, die + 3.6, die + 4.1)), lift=0.2); phone_state(P, 'phone.dead', None, t); P['plight'].data.energy = 0
-            ip = Vector((-3.0, -0.45, FL)).lerp(Vector((-0.55, -0.45, FL)), eio(rm(t, die + 2.6, die + 4.4)))
-            k = gait(t, die + 2.6, die + 4.4)
-            pose_pawn(S['in_insp'], ip, 0.0, walk_bob(t) * k, 0.03 * k)
+            # down the aisle middle (clear of the seats and reader A's pole), stopping in front of her
+            ip, fi, bi, ti, mv = walk([Vector((-3.0, -0.05, FL)), Vector((-1.4, -0.08, FL)), Vector((-0.75, -0.25, FL))], t, die + 2.5, 1.6, face0=0.0)
+            fi = smooth_angle(fi, math.atan2(loc.y - ip.y, loc.x - ip.x), eio(rm(t, die + 4.0, die + 4.6)))
+            pose_pawn(S['in_insp'], ip, fi, bi, ti)
             cam = (tuple(inbus(lerp3((-0.2, -2.9, 2.1), (-0.1, -2.6, 2.0), rm(t, die + 2.6, b)))), tuple(inbus((-0.1, -0.4, 1.35))), 32, 2.2, tuple(inbus((0.0, -0.4, 1.35))), 0.5)
     elif sid in ('after6',):
         env('dark'); o = S['dk_phone']; o.location = DO + Vector((0, 0, 0.012)); o.rotation_euler = (0, 0, 0.18)
@@ -766,10 +770,10 @@ def pose(scene, *args):
         env('day'); go = C['endGo']; x = pose_street_bus(t, go=go, close=go - 0.45)
         for i, w in enumerate(S['st_wait']): stand(w, Vector((-3.4 - 1.6 * i, -5.65 + 0.15 * i, 0.15)), math.radians(70 + 20 * i), t, i)
         if sid == 'bus11':
-            cam = (lerp3((7.4, -10.6, 2.1), (6.4, -10.8, 2.3), rm(t, a, b)), (2.4 + min(x, 20) * 0.6, -2.6, 1.5), 30, 2.6, (2.8 + min(x, 20) * 0.5, -2.6, 1.3), 0.6)
+            cam = (lerp3((7.4, -10.6, 2.1), (6.4, -10.8, 2.3), rm(t, a, b)), (2.4 + soft20(x) * 0.6, -2.6, 1.5), 30, 2.6, (2.8 + soft20(x) * 0.5, -2.6, 1.3), 0.6)
         else:
             e = eio(rm(t, a, a + 9.0))
-            cam = (lerp3((6.4, -10.8, 2.3), (4.0, -16.0, 9.0), e), lerp3((2.4 + min(x, 20) * 0.6, -2.6, 1.5), (14.0, 6.0, 3.0), e), 30, 4.0, (12.0, 0, 2.0), 0.4)
+            cam = (lerp3((6.4, -10.8, 2.3), (4.0, -16.0, 9.0), e), lerp3((2.4 + soft20(x) * 0.6, -2.6, 1.5), (14.0, 6.0, 3.0), e), 30, 4.0, (12.0, 0, 2.0), 0.4)
     # ---------------- chapter cards and everything else: the dark desk, the light moving slowly
     else:
         env('dark'); cam = desk_cam(t, a, b, wide=True)

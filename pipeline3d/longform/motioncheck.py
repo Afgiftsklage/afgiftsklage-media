@@ -12,12 +12,12 @@ from statistics import median
 def steps(seq):
     return [(seq[i][0] - seq[i - 1][0], seq[i][1] - seq[i - 1][1]) for i in range(1, len(seq))]
 
-def check_track(name, tr, n, out, rid, fr0, scale=1.0, unit='px', pop_min=6.0, kink_min=8.0):
+def check_track(name, tr, n, out, rid, fr0, scale=1.0, unit='px', pop_min=6.0, kink_min=8.0, cut=frozenset()):
     idx = sorted(int(k) for k in tr)
     # BLINK: on screen, gone 1-2 frames, back (only for things that are on screen most of the shot)
     if len(idx) > 10:
         for a, b in zip(idx, idx[1:]):
-            if 1 < b - a <= 3: out.append((rid, fr0 + a + 1, 'BLINK', name, '%d frame(s) missing' % (b - a - 1)))
+            if 1 < b - a <= 3 and not any(k in cut for k in range(a, b + 1)): out.append((rid, fr0 + a + 1, 'BLINK', name, '%d frame(s) missing' % (b - a - 1)))
     runs, cur = [], [idx[0]] if idx else []
     for a, b in zip(idx, idx[1:]):
         if b == a + 1: cur.append(b)
@@ -66,7 +66,7 @@ def main():
             if dp > 1.5: cut.add(i)
         for name, tr in rec['obj'].items():
             tr2 = {k: v for k, v in tr.items() if int(k) not in cut}
-            if len(tr2) > 5: check_track(name, tr2, n, out, rid, fr0)
+            if len(tr2) > 5: check_track(name, tr2, n, out, rid, fr0, cut=cut)
         # camera: position in cm, aim in 1/1000 rad (so the same thresholds mean "visible")
         pos = {str(i): (cams[i][0] * 100, cams[i][1] * 100) for i in range(n) if i not in cut}
         posz = {str(i): (cams[i][2] * 100, 0.0) for i in range(n) if i not in cut}

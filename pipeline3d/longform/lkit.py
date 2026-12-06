@@ -351,7 +351,7 @@ def open_bus_doors(B, floor=0.47):
             lf_.scale.z = 2.2 / 2.0; lf_.location.z = floor + 1.1
     return B
 
-def open_rail_doors(T, floor=0.05, d=0.9):
+def open_rail_doors(T, floor=0.05, d=1.3):
     """the kit train (metro.build_train) is a solid box with flat door panels: cut a real walk-in vestibule behind every
     platform-side door (boolean on the car body, window band and stripe), line it and light it, drop the flat dark gap.
     The cut stays inside the closed leaves, so a train with shut doors looks exactly as before."""
@@ -366,7 +366,7 @@ def open_rail_doors(T, floor=0.05, d=0.9):
         if o.name.startswith('tr_dgap'): o.hide_render = True
     w = 1.26; h = 2.0
     for (l, r, x) in T['doors']:
-        cut = box('rcut', (w, 2 * d, h), (x, side, floor + h / 2 + 0.02), M['dark'], root)
+        cut = box('rcut', (w, 2 * d, h + 0.05), (x, side, floor + h / 2 - 0.005), M['dark'], root)   # from just under the floor
         cut.hide_render = True; cut.display_type = 'WIRE'; cut.hide_viewport = True
         for o in shells:
             if abs(o.location.x - x) > metro.CAR_L / 2 + 0.5: continue
@@ -377,7 +377,7 @@ def open_rail_doors(T, floor=0.05, d=0.9):
         box('rv_back', (w, 0.04, h), (x, side + d - 0.03, floor + h / 2 + 0.02), M['vest'], root)
         for sx in (-1, 1): box('rv_side', (0.04, d, h), (x + sx * (w / 2 - 0.03), side + d / 2, floor + h / 2 + 0.02), M['vest'], root)
         box('rv_ceil', (w, d, 0.04), (x, side + d / 2, floor + h - 0.01), M['vest'], root)
-        cyl('rv_pole', 0.03, h, (x + w / 2 - 0.2, side + d * 0.6, floor + h / 2), M['pole'] if 'pole' in M else M['dark'], root)
+        cyl('rv_pole', 0.03, h, (x + w / 2 - 0.1, side + 0.25, floor + h / 2), M['pole'] if 'pole' in M else M['dark'], root)   # at the door edge
         light('rv_light', 'AREA', (x, side + d / 2, floor + h - 0.05), 40, (1.0, 0.88, 0.7), root, size=0.9, shadow=False)
     return T
 
@@ -717,7 +717,7 @@ def run_long(build, pose, renders, workdir):
                 if o.type == 'MESH':
                     r = top(o)
                     if r is not None: owner[o.name] = r.name
-            GROUND = ('floor', 'road', 'pave', 'kerb', 'plat', 'ground', 'grass', 'cr_', 'in_road', 'tk_', 'step', 'skirt', 'st_tact', 'st_edge')
+            GROUND = ('floor', 'road', 'pave', 'kerb', 'plat', 'ground', 'grass', 'cr_', 'in_road', 'tk_', 'step', 'skirt', 'st_tact', 'st_edge', 'h_edge')
             HANDS = ('_hand', '_fng', '_thb')
             cam = sc.camera; dg = bpy.context.evaluated_depsgraph_get()
             def wbox(o):
