@@ -531,7 +531,7 @@ def pose(scene, *args):
             if t > note - 0.4:
                 S['in_pad'].location = ip + Vector((0.38 * math.cos(fi), 0.38 * math.sin(fi), 0.95)); S['in_pad'].rotation_euler = (0, math.radians(-35), fi - math.pi)
             if on + 1.0 <= t < on + 3.6:
-                cam = ots(inbus(seat), 0.0, rm(t, on + 1.0, on + 3.6), back=0.55, side=0.3, up=0.38, lens=36, h=0.72)
+                cam = ots(inbus(seat), 0.0, rm(t, on + 1.0, on + 3.6), back=0.85, side=0.32, up=0.42, lens=36, h=0.72)   # far enough back that the arm reads as an arm
             else:
                 cam = (tuple(inbus(lerp3((-0.4, -3.1, 2.4), (-0.7, -2.8, 2.25), eio(u)))), tuple(inbus((-1.6, -0.55, 1.15))), 30, 2.4, tuple(inbus((-1.8, -0.6, 1.2))), 0.5)
     elif sid == 'why3':
