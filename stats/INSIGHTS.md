@@ -3,6 +3,18 @@
 Newest first. `[seen]` = in our numbers (n = Reels), `[hypothesis]` = a guess to test, `[source]` = from `ALGORITHM.md`. Numbers are Instagram via Windsor unless stated.
 Rule: one Reel is an anecdote; a change in how we make Reels needs a pattern in at least 3 Reels or a clear cause, and Mads's yes.
 
+## 6 Dec 2026, 07:00 CET: daily
+Data: IG via Windsor (fresh) and Buffer (IG refreshed 6 Dec 04:28 CET). YouTube: Windsor's daily YouTube quota was used up again, so YouTube is Buffer only (refreshed 5 Dec 16:26-19:06 CET); Facebook Buffer not refreshed since 3 Dec, and Reel 13's FB post went out via Cadence, not Buffer.
+
+- **Reel 13 (Kontant i bussen, Aarhus bybus, Sat 5 Dec) has the best start so far [seen, n=6].** 4,687 views at 11.6 h against Reel 3 3,506, Reel 9 2,644, Reel 8 2,223 and Reel 5 1,540 at the same age (134 % of Reel 3); Reel 1 had 4,556 at ~15 h. 1,804 already at 1.8 h. Account day 5 Dec: 5,397 views, 99.1 % from non-followers.
+- **But its hold is weak [seen].** Skipped in 3 s 43 % (Reels 1/3/9: 33-35 %, Reels 5/8: 40-44 %). Avg watch 16.7 s of 36.2 s = 46 % (Reel 1 60 %, Reel 3 52 %, Reel 9 48 %, Reel 8 38 %, Reel 5 37 %). [hypothesis: the question opening "Kan man betale kontant i bussen?" wins the first push on topic breadth, not on hold; it may stall like Reel 9 did around 4,500-5,000 unless it gets sent. Check at 28 h.]
+- **Sends low [seen].** 5 shares on 3,821 reach = 1.3 per 1,000 (Reel 1 7.0, Reel 3 3.1, Reel 8 1.9, Reel 5 0.6, Reel 9 0.5); saves 0.8 per 1,000. Line "Tag en, der skal besøge Aarhus" is a niche/group line; fits the habit-vs-niche pattern (Proposed change 6). Early, tiny counts: hint only.
+- **Reel 8 settled low [seen].** 2,604 at 35.6 h (+381 in 24 h); at ~26 h 2,558 vs Reel 9 4,435, Reel 3 5,369, Reel 5 1,840. Hold stayed weak (40 % skip, 38 % watch).
+- **Older Reels flat [seen].** Reel 1 9,335 (+225 in 24 h), Reel 3 6,244 (+87), Reel 9 4,799 (+84), Reel 5 1,948 (+23).
+- **Followers 68 to 72 (+4) [seen, account].**
+- **YouTube small [seen, Buffer].** Reel 8 Short 166 views at ~21 h, Reel 9 96, Reel 13 0 at Buffer's refresh 2 min after posting. IG is still 15-50x YouTube.
+- Try next: a broad first-line question everyone has met (Reel 13's opening topic) but ending on the habit send line ("Tag en, der altid ..."). Stop: nothing new (n=1 for the question opening; wait for 28 h and the 13 Dec opening tests).
+
 ## 5 Dec 2026, 07:00 CET: daily
 Data: IG via Windsor (fresh) and Buffer (IG refreshed 5 Dec 05:28 CET). YouTube: Windsor's daily YouTube quota was used up again, so YouTube is Buffer only (refreshed 4 Dec 15:35-19:08 CET); Facebook Buffer not refreshed since 3 Dec.
 
