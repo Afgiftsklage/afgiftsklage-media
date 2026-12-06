@@ -109,7 +109,7 @@ const META: Record<string, Meta> = {
 for (const f of ['field3', 'field4', 'field5', 'field6', 'field7', 'field8', 'field10']) META[f] = { strip: 'Ankenævnet for Bus, Tog og Metro · 216 afgørelser · aug. 2025 til sep. 2026' };
 const MODES = ['BUS', 'TOG', 'METRO', 'LETBANE'];
 const Strip: React.FC<{ t: number; id: string; start: number }> = ({ t, id, start }) => {
-  const m = META[id]?.strip; if (!m) return null;
+  const m = META[id]?.strip; if (!m || m === ALL || m === BUSONLY) return null;   // less text over the picture (Mads 6 Dec)
   const k = ap(t, start + 0.05, 0.25);
   const pills = m === ALL || m === BUSONLY;
   return (
@@ -132,7 +132,7 @@ const ChapterChip: React.FC<{ t: number; id: string }> = ({ t, id }) => {
         <div style={{ fontSize: 30, fontWeight: 900, color: '#11161b', background: C.signal, borderRadius: 8, padding: '7px 15px 5px', fontVariantNumeric: 'tabular-nums' }}>{ch.n}</div>
         <div style={{ fontSize: 31, fontWeight: 750 as any, letterSpacing: '.09em', textTransform: 'uppercase', textShadow: SHADOW }}>{ch.title.replace(/"/g, '').replace(': den skal være modtaget', '')}</div>
       </div>
-      {rule ? <div style={{ ...abs, left: 56, top: 108, padding: '7px 16px 6px', borderRadius: 10, background: FACE, border: EDGE, fontSize: 26, fontWeight: 700, whiteSpace: 'nowrap' }}><span style={{ color: C.muted }}>Rejsereglerne </span><span style={{ color: C.signal }}>pkt. {rule}</span></div> : null}
+      {false && rule ? <div style={{ ...abs, left: 56, top: 108, padding: '7px 16px 6px', borderRadius: 10, background: FACE, border: EDGE, fontSize: 26, fontWeight: 700, whiteSpace: 'nowrap' }}><span style={{ color: C.muted }}>Rejsereglerne </span><span style={{ color: C.signal }}>pkt. {rule}</span></div> : null}
     </>
   );
 };
@@ -213,15 +213,15 @@ const Stopwatch: React.FC<{ t: number; go: number; stop: number; n: number; from
 type FLine = { at: number; big?: string; text: string; color?: string; small?: boolean };
 const FieldHead: React.FC<{ t: number; lines: FLine[] }> = ({ t, lines }) => (
   <>
-    <div style={{ ...abs, left: 0, right: 0, top: 138, textAlign: 'center' }}><div style={{ display: 'inline-block', background: 'rgba(8,12,16,.8)', borderRadius: 24, padding: '14px 44px 14px', opacity: ap(t, lines[0].at) }}>
+    <div style={{ ...abs, left: 0, right: 0, top: 96, textAlign: 'center' }}><div style={{ display: 'inline-block', background: 'rgba(8,12,16,.72)', borderRadius: 20, padding: '10px 34px 10px', opacity: ap(t, lines[0].at) }}>
       {lines.map((l, i) => (
         <Pop key={i} t={t} at={l.at} dy={16} style={{ display: 'flex', justifyContent: 'center', alignItems: 'baseline', gap: 22, marginBottom: l.small ? 2 : 4, textShadow: SHADOW }}>
-          {l.big ? <span style={{ fontSize: l.small ? 60 : 118, fontWeight: 900, fontStretch: '108%', letterSpacing: '-.03em', color: l.color ?? C.signal, fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>{l.big}</span> : null}
-          <span style={{ fontSize: l.small ? 34 : 50, fontWeight: l.small ? 650 as any : 800, color: l.big ? '#fff' : l.color ?? '#fff' }}>{l.text}</span>
+          {l.big ? <span style={{ fontSize: l.small ? 44 : 84, fontWeight: 900, fontStretch: '108%', letterSpacing: '-.03em', color: l.color ?? C.signal, fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>{l.big}</span> : null}
+          <span style={{ fontSize: l.small ? 28 : 38, fontWeight: l.small ? 650 as any : 800, color: l.big ? '#fff' : l.color ?? '#fff' }}>{l.text}</span>
         </Pop>
       ))}
     </div></div>
-    <div style={{ ...abs, left: 56, top: 108, display: 'flex', gap: 22, fontSize: 25, fontWeight: 700, background: FACE, border: EDGE, borderRadius: 10, padding: '7px 16px 6px' }}>
+    <div style={{ ...abs, right: 56, top: 905, display: 'flex', gap: 18, fontSize: 21, fontWeight: 700, background: FACE, border: EDGE, borderRadius: 10, padding: '6px 14px 5px', opacity: .85 }}>
       {[[C.lose, 'afgiften blev stående'], ['#ffab2e', 'sat ned'], [C.win, 'annulleret']].map(([c, n]) => <span key={n} style={{ display: 'flex', alignItems: 'center', gap: 9 }}><span style={{ width: 18, height: 18, borderRadius: 18, background: c }} />{n}</span>)}
     </div>
   </>
@@ -565,8 +565,8 @@ const Grade: React.FC<{ t: number; grain: string }> = ({ t, grain }) => {
   const f = Math.round(t * FPS);
   return (
     <>
-      <div style={{ ...abs, inset: 0, background: 'linear-gradient(to top, rgba(5,10,16,.86) 0%, rgba(5,10,16,.5) 17%, rgba(5,10,16,0) 36%)' }} />
-      <div style={{ ...abs, inset: 0, background: 'linear-gradient(to bottom, rgba(6,14,26,.62) 0%, rgba(6,14,26,0) 19%)' }} />
+      <div style={{ ...abs, inset: 0, background: 'linear-gradient(to top, rgba(5,10,16,.7) 0%, rgba(5,10,16,.35) 12%, rgba(5,10,16,0) 24%)' }} />
+      <div style={{ ...abs, inset: 0, background: 'linear-gradient(to bottom, rgba(6,14,26,.45) 0%, rgba(6,14,26,0) 12%)' }} />
       <div style={{ ...abs, inset: 0, background: 'radial-gradient(110% 110% at 50% 50%, rgba(0,0,0,0) 58%, rgba(0,0,0,.26) 100%)' }} />
       <div style={{ ...abs, inset: -64, backgroundImage: `url(${grain})`, backgroundSize: '256px 256px', backgroundPosition: `${Math.floor(rnd(f) * 256)}px ${Math.floor(rnd(f + 99) * 256)}px`, opacity: 0.045, mixBlendMode: 'overlay' }} />
     </>

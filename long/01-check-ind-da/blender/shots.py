@@ -238,8 +238,8 @@ def field_cam(t, a, b, hits=(), push=1.0, keys=()):
         if ids:
             ps = [S['idx'][i].location for i in ids]
             c = sum(ps, Vector()) / len(ps); ext = max([(p - c).length for p in ps] + [0.0])
-            d = 3.2 + 1.1 * ext
-            cl = c + Vector((0.25, -d, 0.82 * d + 0.4)); ct = c + Vector((0, 0.3, 0.55)); cz = 40.0
+            d = 6.0 + 1.7 * ext
+            cl = c + Vector((0.25, -0.8 * d, 1.15 * d + 0.4)); ct = c + Vector((0, 0.3, 0.5)); cz = 35.0
         else:
             cl, ct, cz = wloc, wtgt, 26.0
         k = eio5(rm(t, tk, tk + 1.5))
@@ -765,20 +765,20 @@ def pose(scene, *args):
     if cam is None: env('dark'); cam = desk_cam(t, a, b, wide=True)
     loc, tgt, lens, fs, foc, shk = cam[:6]
     jolt = cam[6] if len(cam) > 6 else None
-    if 'in' in S and ENVNOW[0] == 'inside':
-        # the bus is closed now: a camera that stood outside the shell (it used to look over a missing wall) moves in
-        # along its line of sight to just inside the near wall; the lens widens by the same ratio, so what it aims at
-        # keeps its size
-        L = Vector(loc) - BO; T = Vector(tgt) - BO
-        if L.y < -0.95 and T.y > L.y and abs(L.x) < 3.8:
-            k = (-0.95 - L.y) / (T.y - L.y)
-            if 0 < k < 0.9:
-                d0 = (T - L).length; L2 = L.lerp(T, k); L2.z = min(L2.z, 2.55)
-                lens = max(16.0, lens * (T - L2).length / max(0.2, d0)); loc = tuple(BO + L2)
-    if 'in' in S:      # a camera outside the bus shell looks in through the near wall (it stays in the shadows)
+    if 'in' in S:
+        # a camera standing outside the (now closed) bus looks in where the near wall would be, like a film set's
+        # wild wall: the near side's window band, pillars, glass, door and upper panel drop out of the camera's view
+        # (they still cast shadows) and its lower panel stays as a low sill, so nothing above the far seats is missing
         outside = ENVNOW[0] == 'inside' and (Vector(loc) - BO).y < -1.08
-        for o in S['in']['near']:
-            if o.visible_camera == outside: o.visible_camera = not outside
+        if S['in'].get('cut') != outside:
+            S['in']['cut'] = outside
+            for o in S['in']['near']:
+                if o.name.startswith(('in_wN1_lo', 'in_wN2_lo')):
+                    o.visible_camera = True
+                    if 'z0' not in o: o['z0'] = o.location.z; o['h0'] = o.dimensions.z
+                    hh = (0.9 - 0.3) if outside else o['h0']
+                    o.scale.z = hh / o['h0']; o.location.z = 0.3 + hh / 2 if outside else o['z0']
+                else: o.visible_camera = not outside
     aim(S['cam'], loc, tgt, lens, fs, foc, t, shake=shk, jolt=jolt)
 
 run_long(build, pose, RENDERS, HERE)
