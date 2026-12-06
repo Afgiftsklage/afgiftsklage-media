@@ -124,7 +124,10 @@ def build(ids, mblur):
         S['st'] = set_stage({'f216': (18, 12, 216, (0, 0, 0), 1.12), 'f100': (10, 10, 100, (60, 0, 0), 1.12)})
         # the 216 in reading order: column by column, front to back (the groups are bands of neighbours)
         F = S['st']['f216']; S['idx'] = {}
-        for i in range(216): S['idx'][i] = F['tok'][(i // 12, i % 12)]
+        # scattered: each reason group is spread over the whole field, not a block (Mads 6 Dec: the random
+        # pointing-out "seemed more genuine")
+        keys = sorted(F['tok']); random.Random(216).shuffle(keys)
+        for i in range(216): S['idx'][i] = F['tok'][keys[i]]
     if 'desk' in need:
         S['dk'] = set_desk()
         S['slips'] = [slip('sl%d' % i, 'slip1000') for i in range(4)] + [slip('sl750', 'slip750')]
@@ -223,10 +226,26 @@ def desk_cam(t, a, b, hits=(), wide=False, tgt=Vector((0, 0, 0))):
     if wide: loc = lerp3((0.25, -2.3, 1.9), (0.05, -2.0, 1.6), eio(u)); lens = 34
     else: loc = lerp3((0.15, -1.55, 1.35), (0.0, -1.3, 1.15), eio(u)); lens = 38
     return tuple(DO + Vector(loc)), tuple(DO + tgt), lens, 2.6, tuple(DO + tgt), 0.4, slam(t, hits, 0.03)
-def field_cam(t, a, b, hits=(), push=1.0):
+def field_cam(t, a, b, hits=(), push=1.0, keys=()):
+    """wide on the whole field (everybody visible, under the heading); keys = [(time, [token indices] or None)]:
+    from that time the camera eases in on those figures (the reduced / cancelled ones), None eases back out"""
     u = rm(t, a, b)
-    loc = lerp3((CO.x + 2.2, CO.y - 12.0, 9.6), (CO.x + 0.6, CO.y - 10.2 + 1.2 * push, 8.2), eio(u))
-    return loc, (CO.x - 0.6, CO.y + 5.2, 0.2), 30, 3.6, (CO.x, CO.y + 4.0, 0.5), 0.6, slam(t, hits, 0.12)
+    wloc = Vector(lerp3((CO.x + 1.2, CO.y - 13.6, 14.2), (CO.x + 0.4, CO.y - 12.6, 13.2), eio(u)))
+    wtgt = Vector((CO.x - 0.2, CO.y + 5.0, -1.2)); lens = 26.0
+    loc, tgt = wloc, wtgt
+    prev = (wloc, wtgt, lens)
+    for tk, ids in keys:
+        if ids:
+            ps = [S['idx'][i].location for i in ids]
+            c = sum(ps, Vector()) / len(ps); ext = max([(p - c).length for p in ps] + [0.0])
+            d = 3.2 + 1.1 * ext
+            cl = c + Vector((0.25, -d, 0.82 * d + 0.4)); ct = c + Vector((0, 0.3, 0.55)); cz = 40.0
+        else:
+            cl, ct, cz = wloc, wtgt, 26.0
+        k = eio5(rm(t, tk, tk + 1.5))
+        loc = prev[0].lerp(cl, k); tgt = prev[1].lerp(ct, k); lens = lerp(prev[2], cz, k)
+        prev = (loc, tgt, lens)
+    return tuple(loc), tuple(tgt), lens, 4.0, tuple(tgt), 0.6, slam(t, hits, 0.08)
 def pct_cam(t, a, b, hits=()):
     u = rm(t, a, b); o = CO + Vector((60, 0, 0))
     return tuple(o + Vector(lerp3((1.2, -9.2, 7.4), (0.3, -8.0, 6.4), eio(u)))), tuple(o + Vector((0, 4.6, 0.2))), 30, 3.4, tuple(o + Vector((0, 4.4, 0.5))), 0.6, slam(t, hits, 0.12)
@@ -242,11 +261,11 @@ def pose_216(t, group=None, t_lit=None, t_red=None, special=None):
         o = S['idx'][i]; col = DIM; z = 0.0; s = 1.0
         if group and FG[group][0] <= i < FG[group][1]:
             n = i - FG[group][0]
-            ta = t_lit + n * 0.012
+            ta = t_lit + n * min(0.035, 1.3 / (FG[group][1] - FG[group][0]))
             u = rm(t, ta, ta + 0.25)
             if u > 0: col = mix4(DIM, LIT, eo(u)); z = hop(rm(t, ta, ta + 0.4), 0.3)
             if t_red is not None:
-                tb = t_red + n * 0.012; v = rm(t, tb, tb + 0.3)
+                tb = t_red + n * min(0.02, 0.8 / (FG[group][1] - FG[group][0])); v = rm(t, tb, tb + 0.3)
                 if v > 0:
                     c2 = special(i) if special else None
                     col = mix4(LIT, c2 or HELD, eo(v)); z = max(z, hop(rm(t, tb, tb + 0.4), 0.18))
@@ -727,7 +746,10 @@ def pose(scene, *args):
                 o.color = col; o.location.z = z; o.scale = (s, s, s)
             hits = [C['f5']]
         flash(t, hits, 0.35)
-        cam = field_cam(t, a, b, hits)
+        keys = {'field3': [(C['f62'] + 0.5, [LATE_CANCELLED]), (C['fMetro'] - 0.9, None)],
+                'field6': [(C['f2'] + 0.4, SHOW_REDUCED)],
+                'field10': [(C['f5'] + 0.6, [LATE_CANCELLED] + OTHER_CANCELLED + SHOW_REDUCED)]}.get(sid, [])
+        cam = field_cam(t, a, b, hits, keys=keys)
     # ---------------- 11 Det vigtigste
     elif sid in ('bus11', 'end'):
         env('day'); go = C['endGo']; x = pose_street_bus(t, go=go, close=go - 0.45)
@@ -743,6 +765,20 @@ def pose(scene, *args):
     if cam is None: env('dark'); cam = desk_cam(t, a, b, wide=True)
     loc, tgt, lens, fs, foc, shk = cam[:6]
     jolt = cam[6] if len(cam) > 6 else None
+    if 'in' in S and ENVNOW[0] == 'inside':
+        # the bus is closed now: a camera that stood outside the shell (it used to look over a missing wall) moves in
+        # along its line of sight to just inside the near wall; the lens widens by the same ratio, so what it aims at
+        # keeps its size
+        L = Vector(loc) - BO; T = Vector(tgt) - BO
+        if L.y < -0.95 and T.y > L.y and abs(L.x) < 3.8:
+            k = (-0.95 - L.y) / (T.y - L.y)
+            if 0 < k < 0.9:
+                d0 = (T - L).length; L2 = L.lerp(T, k); L2.z = min(L2.z, 2.55)
+                lens = max(16.0, lens * (T - L2).length / max(0.2, d0)); loc = tuple(BO + L2)
+    if 'in' in S:      # a camera outside the bus shell looks in through the near wall (it stays in the shadows)
+        outside = ENVNOW[0] == 'inside' and (Vector(loc) - BO).y < -1.08
+        for o in S['in']['near']:
+            if o.visible_camera == outside: o.visible_camera = not outside
     aim(S['cam'], loc, tgt, lens, fs, foc, t, shake=shk, jolt=jolt)
 
 run_long(build, pose, RENDERS, HERE)

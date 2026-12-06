@@ -274,14 +274,7 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
     case 'hook': return (
       <>
         <Pop t={t} at={0.15} out={CUE.slip1 - 0.3} style={{ ...abs, left: 0, right: 0, top: 170, textAlign: 'center', fontSize: 64, fontWeight: 900, textShadow: SHADOW }}>Du stiger på bussen</Pop>
-        {t >= CUE.slip1 ? (() => { const k = E.back(seg(t, CUE.slip1, CUE.slip1 + 0.35)); return (
-          <div style={{ ...abs, right: 90, top: 190, width: 400, rotate: `${lerp(14, 4, k)}deg`, translate: `${(1 - k) * 500}px 0`, background: C.paper, color: C.ink, borderRadius: 10, padding: '30px 34px 34px', boxShadow: '0 30px 80px rgba(0,0,0,.6)' }}>
-            <div style={{ fontSize: 40, fontWeight: 900, letterSpacing: '.04em', borderBottom: `6px solid ${C.ink}`, paddingBottom: 8 }}>KONTROLAFGIFT</div>
-            <div style={{ fontSize: 24, fontWeight: 600, color: '#55606d', marginTop: 16 }}>Årsag</div>
-            <div style={{ fontSize: 30, fontWeight: 800, color: C.lose, lineHeight: 1.15 }}>Ikke checket ind før påstigning</div>
-            <div style={{ fontSize: 26, fontWeight: 600, color: '#55606d', marginTop: 16, borderTop: '3px dotted #9aa3ad', paddingTop: 12 }}>Movia · bus</div>
-            <div style={{ fontSize: 96, fontWeight: 900, letterSpacing: '-.04em', lineHeight: 1, marginTop: 10 }}>1.000 kr.</div>
-          </div>); })() : null}
+        {/* the fine itself is the 3D slip on the desk (Blender); no second, drawn one on top (Mads 6 Dec) */}
       </>);
     case 'tr1': case 'me1': return <div style={{ ...abs, left: 0, right: 0, top: 170, textAlign: 'center', fontSize: 64, fontWeight: 900, textShadow: SHADOW, opacity: ap(t, start, 0.15) }}>{id === 'tr1' ? 'Du stiger på toget' : 'Du stiger på metroen'}</div>;
     case 'tri1': {
