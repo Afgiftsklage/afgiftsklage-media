@@ -3,3 +3,5 @@ frames/
 log_*.json
 progress.json
 __pycache__/
+clip.json
+motion/
