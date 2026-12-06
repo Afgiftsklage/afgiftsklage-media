@@ -22,7 +22,8 @@ const AFTER_MIN = 15;      // join + Remotion overlays + sound and checks, measu
 
 const tl = JSON.parse(fs.readFileSync(path.join(ROOT, 'remotion', 'src', 'timeline.json'), 'utf8'));
 const span = {};
-for (const s of tl.shots) span[s.id] = Math.round(s.end * 30) - Math.round(s.start * 30);
+const pyRound = x => { const f = Math.floor(x), d = x - f; return d > 0.5 || (d === 0.5 && f % 2) ? f + 1 : f; };   // Python round(): halves go to even, like timeline.py and Blender
+for (const s of tl.shots) span[s.id] = pyRound(s.end * 30) - pyRound(s.start * 30);
 const total = IDS.reduce((a, id) => a + (span[id] || 0), 0);
 
 function iso(d) {        // local time with offset, e.g. 2026-12-05T21:10:00+01:00
