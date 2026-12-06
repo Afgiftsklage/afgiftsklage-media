@@ -5,7 +5,8 @@
 //   node tools/render_all.mjs                      (from reels/long-en-public-transport)
 //   env: BLENDER=path to blender(.exe)  FFPROBE=path to ffprobe(.exe)  RES=100  SAMPLES=16
 //        SEQMB=id,id,...  render these straight in seqmb mode (crash-safe with motion blur)
-//        REDO=id,id,...   once: rename these ids' existing out/<id>.mp4 to .stale.mp4 (renders made from older code)
+//        REDO=id,id,...|all  once: rename these ids' existing out/<id>.mp4 to .stale.mp4 (renders made from older code)
+//        REDO_TAG=name    scopes 'once' to this tag, so a later fix can redo ids an earlier run already redid
 // On Windows it waits while Roblox runs (Roblox on the GPU crashed Blender before); it never closes it.
 //
 // Finished means: out/<id>.mp4 with exactly the shot's frame count, or out/<id>/ holding every frame as a jpg.
@@ -54,10 +55,15 @@ const stateFile = path.join(BL, 'render_all.json');
 const state = fs.existsSync(stateFile) ? JSON.parse(fs.readFileSync(stateFile, 'utf8')) : { fails: {}, mode: {} };
 const save = () => fs.writeFileSync(stateFile, JSON.stringify(state, null, 1));
 state.redone = state.redone || {};
-for (const id of REDO) {
-  const f = path.join(OUT, id + '.mp4');
-  if (!state.redone[id] && fs.existsSync(f)) { fs.renameSync(f, path.join(OUT, id + '.stale.mp4')); log(id, 'old render renamed to .stale.mp4'); }
-  state.redone[id] = true;
+const TAG = process.env.REDO_TAG || '';          // a new tag (e.g. the commit) makes REDO apply again to ids redone by an earlier run
+for (const id of (REDO.length === 1 && REDO[0] === 'all') ? ids : REDO) {
+  const f = path.join(OUT, id + '.mp4'), key = TAG ? TAG + ':' + id : id, sq = path.join(OUT, id);
+  if (!state.redone[key]) {
+    if (fs.existsSync(f)) { fs.renameSync(f, path.join(OUT, id + (TAG ? '.stale-' + TAG : '.stale') + '.mp4')); log(id, 'old render renamed to .stale'); }
+    if (fs.existsSync(sq)) { fs.renameSync(sq, sq + (TAG ? '.stale-' + TAG : '.stale')); log(id, 'old frame folder renamed'); }
+    delete state.mode[id]; delete state.fails[id];
+  }
+  state.redone[key] = true;
 }
 save();
 function robloxRunning() {

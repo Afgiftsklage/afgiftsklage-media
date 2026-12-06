@@ -381,11 +381,11 @@ def show_phone_parts(P, on):
 
 def stairs_z(y):
     """top of the stair step under a figure (local y), eased onto the next step over the last third of each tread"""
-    s = (y + 0.1 - 8.82) / 0.36
+    s = (y + 0.28 - 8.82) / 0.36      # sampled behind her centre: the cone's back edge stays on its step instead of sinking
     if s < 0: return 0.0
     i = min(11, int(s)); fr = s - i
     z = 0.2 + 0.2 * i
-    if i < 11: z += 0.2 * eio(clamp((fr - 0.66) / 0.34))
+    if i < 11: z += 0.2 * eio(clamp((fr - 0.5) / 0.5))
     return z
 
 def stair_walker(P, t, t0, pts, speed=1.3, face1=None):
@@ -464,11 +464,7 @@ def sh_r1_checkin(t):
     else:            # only now she steps on, and the bus waits for her
         P = F['you']; pose_arm(P, 0.0, 0.2); phone_state(P, 'ph_ok', 'ok', t)
         stand_p = Vector((2.85, -3.92, 0.15)); inside = Vector((2.85, -2.45, 0.15))
-        if t < tb - 0.2:
-            w = lf.walk(t, 61.45, [tuple(STOP_P), tuple(stand_p)], speed=1.0, face0=f, face1=math.pi / 2); lf.pose_walker(P, w)
-        else:
-            loc, bob, sq, iu = board(t, tb - 0.2, stand_p, inside)
-            kit.pose_pawn(P, loc, face=math.pi / 2, bob=bob, squash=sq)
+        walk_then_board(P, t, 61.45, tb - 0.2, STOP_P, stand_p, inside, f)
         c = arc(t, 61.6, 63.89, Vector((6.6, -7.7, 1.4)), Vector((6.1, -7.2, 1.4)))
         shoot(c, Vector((2.85, -3.5, 1.15)), 32, 4.0, Vector((2.85, -3.7, 1.0)), t, 0.4)
 
@@ -854,6 +850,16 @@ def sh_st_wait(t):
         k = eio(rm(t, 93.6, 95.55))
         shoot(Vector((4.2 + 0.1 * k, -5.6 + 0.25 * k, 2.15)), Vector((4.6, -4.09, 2.25)), 50, 2.0, Vector((4.6, -4.09, 2.25)), t, 0.25)
 
+def walk_then_board(P, t, t_walk, t_board, frm, stand_p, inside, f):
+    """walk to the door, then board; the walk is sped up if it would not finish before the boarding step (she jumped there)"""
+    d = (Vector(frm) - Vector(stand_p)).length
+    t_walk = min(t_walk, t_board - d / 1.0 - 0.35)          # starts early enough to arrive at walking pace (r2_spin had 0.3 s)
+    sp = max(1.0, d / max(0.1, t_board - t_walk - 0.3))
+    if t < t_board:
+        w = lf.walk(t, t_walk, [tuple(frm), tuple(stand_p)], speed=sp, face0=f, face1=math.pi / 2); lf.pose_walker(P, w)
+    else:
+        loc, bob, sq, iu = board(t, t_board, stand_p, inside); kit.pose_pawn(P, loc, face=math.pi / 2, bob=bob, squash=sq)
+
 def sh_r2_spin(t):
     env('day'); P = F['you']; f = math.pi / 2 - 0.15
     trec = Wd(27, 'received'); tget = Wd(27, 'get')
@@ -866,10 +872,7 @@ def sh_r2_spin(t):
     else:                 # the door is open, she waits; the ticket arrives; then she gets on
         pose_arm(P, 0.0, 0.4); phone_state(P, 'ph_ticket' if t >= trec else 'ph_paying', 'ok' if t >= trec else 'wait', t)
         stand_p = Vector((2.85, -3.92, 0.15)); inside = Vector((2.85, -2.45, 0.15))
-        if t < tget - 0.55:
-            w = lf.walk(t, 104.9, [tuple(STOP_P), tuple(stand_p)], speed=1.0, face0=f, face1=math.pi / 2); lf.pose_walker(P, w)
-        else:
-            loc, bob, sq, iu = board(t, tget - 0.55, stand_p, inside); kit.pose_pawn(P, loc, face=math.pi / 2, bob=bob, squash=sq)
+        walk_then_board(P, t, 104.9, tget - 0.55, STOP_P, stand_p, inside, f)
         shoot(arc(t, 101.8, 106.92, Vector((6.8, -7.9, 1.4)), Vector((6.2, -7.3, 1.4))), Vector((2.85, -3.5, 1.15)), 32, 4.0, Vector((2.85, -3.8, 1.0)), t, 0.4)
 
 def sh_r2_slow(t):
@@ -910,7 +913,7 @@ def sh_r3_map(t):
     map_state(t, 120.15, glow, dim=0.85 * rm(t, tc - 0.3, tc + 0.3))
     if t > tc: route(t, tc, 1.9, [(0.1, 0.1), (-0.8, 0.12), (-1.7, 0.1), (-2.5, 0.08)])
     k = eio(rm(t, 120.0, 130.97))
-    shoot(ZO + Vector((-1.8 + 0.65 * k, -8.6 + 1.9 * k, 12.5 - 4.9 * k)), ZO + Vector((-1.7 + 0.75 * k, 1.6 - 2.65 * k, 0)), 30, 8.0, ZO, t, 0.3, jolt=slam(t, [tz], 0.03))
+    shoot(ZO + Vector((-1.8 + 0.65 * k, -8.6 + 1.9 * k, 12.5 - 4.9 * k)), ZO + Vector((-1.7 + 0.75 * k, 1.6 - 2.9 * k, 0)), 30, 8.0, ZO, t, 0.3, jolt=slam(t, [tz], 0.03))
 
 def sh_r3_air(t):
     """the real trip: Metro M2 from the centre (zone 1) over Amager (zone 3) to the airport (zone 4); it never enters zone 2"""
@@ -929,9 +932,9 @@ def sh_r3_air(t):
     if t > tshort - 0.15:                         # zone 4 is not on it
         stamp_on(P2['zx'], t, tshort, ZO + Vector((1.4, -2.5, 0.1)), rz=0.0)
     if t < 137.2:
-        k = eio(rm(t, 130.97, 133.6)); shoot(ZO + Vector((-1.15 + 2.25 * k, -6.7 + 0.1 * k, 7.6 - 1.7 * k)), ZO + Vector((-0.95 + 1.6 * k, -0.75 - 0.75 * k, 0)), 30, 8.0, ZO, t, 0.3)
+        k = eio(rm(t, 130.97, 133.6)); shoot(ZO + Vector((-1.15 + 2.25 * k, -6.7 + 0.1 * k, 7.6 - 1.7 * k)), ZO + Vector((-0.95 + 1.6 * k, -0.75 - 1.0 * k, 0)), 30, 8.0, ZO, t, 0.3)
     else:
-        k = eio(rm(t, 137.2, 145.25)); shoot(ZO + Vector((1.1 - 0.1 * k, -6.6 + 0.3 * k, 5.9 - 0.3 * k)), ZO + Vector((0.65, -1.2, 0)), 30, 8.0, ZO, t, 0.3, jolt=slam(t, [tshort], 0.03))
+        k = eio(rm(t, 137.2, 145.25)); shoot(ZO + Vector((1.1 - 0.1 * k, -6.6 + 0.3 * k, 5.9 - 0.3 * k)), ZO + Vector((0.65, -1.75, 0)), 30, 8.0, ZO, t, 0.3, jolt=slam(t, [tshort], 0.03))   # same aim as the end of the first move (no hitch at 137.2)
 
 def sh_r3_plan(t):
     station_env(); lf.pose_train(0, 0); P = PW[0]; who = ls(-1.2, 1.9); f = -math.pi / 2 + 0.5; kit.pose_pawn(P, who, face=f)

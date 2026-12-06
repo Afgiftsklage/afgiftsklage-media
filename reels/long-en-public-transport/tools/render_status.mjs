@@ -2,7 +2,7 @@
 // the render. Every 2 minutes it writes OneDrive\Afgiftsklage\Video\render-status\current.json (UTF-8).
 //
 //   start "status" /b node tools\render_status.mjs          (from reels\long-en-public-transport, before render_all)
-//   env: IDS=id,id,...   the shots of this run (default: the 11 of the English final)
+//   env: IDS=id,id,...   the shots of this run (default: all shots of the timeline)
 //        STATUS_FILE     where to write (default C:\Users\madso\OneDrive\Afgiftsklage\Video\render-status\current.json)
 //
 // Stage: "Rendering shots" until every listed shot is finished; after that it reads blender\render_stage.txt, a
@@ -16,11 +16,12 @@ import { fileURLToPath } from 'node:url';
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const BL = path.join(ROOT, 'blender'), OUT = path.join(BL, 'out');
 const FFPROBE = process.env.FFPROBE || 'ffprobe';
-const IDS = (process.env.IDS || 'r2_spin,r2_slow,r2_fwd,r3_map,r3_air,r5_later,r6_kids,sp_list,wk_kinds,wk_card,su_plat').split(',').map(s => s.trim()).filter(Boolean);
+
 const FILE = process.env.STATUS_FILE || 'C:\\Users\\madso\\OneDrive\\Afgiftsklage\\Video\\render-status\\current.json';
-const AFTER_MIN = 15;      // join + Remotion overlays + sound and checks, measured on cut 4.1 (rough)
+const AFTER_MIN = 25;      // join + Remotion overlays + sound and checks, measured on cut 4.1 (rough)
 
 const tl = JSON.parse(fs.readFileSync(path.join(ROOT, 'remotion', 'src', 'timeline.json'), 'utf8'));
+const IDS = (process.env.IDS || tl.shots.map(x => x.id).join(',')).split(',').map(s => s.trim()).filter(Boolean);   // default: all shots
 const span = {};
 const pyRound = x => { const f = Math.floor(x), d = x - f; return d > 0.5 || (d === 0.5 && f % 2) ? f + 1 : f; };   // Python round(): halves go to even, like timeline.py and Blender
 for (const s of tl.shots) span[s.id] = pyRound(s.end * 30) - pyRound(s.start * 30);
