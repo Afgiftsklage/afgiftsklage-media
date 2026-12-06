@@ -66,6 +66,14 @@ While any Reel 18 job runs on the PC (build, test frames, renders, edit), run a 
 - `started`/`updated`/`eta` in ISO 8601 with the Danish offset (+01:00); `eta` from the measured seconds per frame, or null before the first frames.
 - When the job ends, write a last update with stage "Waiting for Mads's check" (or "Done"), then stop the loop.
 
+## 6c. Frame-to-frame comparison pass (required before "checked")
+Mads, 6 Dec 2026, on the Danish long video: the bus jittered, doors didn't close fully, people morphed through solids, the top half of the bus vanished, text covered the action, and "you say it's checked frame by frame, but you're not comparing frames". So for every render (raw frames and final mp4):
+1. Diff each frame against its neighbours: SSIM or mean absolute difference, plus an edge/silhouette diff. Inside a shot, flag spikes, objects that vanish and return, sudden big area changes, and position jitter of train, doors and figures. Skip the planned transitions.
+2. Look at every flagged pair (save side by side to `Video\reel-18-v2\framecheck\`), fix the cause in the scene, re-render those frames, and repeat until the pass is clean.
+3. Check that no caption covers faces, hands, phone, scanner, slip or doors.
+4. Report the frames compared, frames flagged, causes fixed and the final result. Only then is the cut "checked", and the message to Mads says it was compared frame by frame.
+While building: doors reach their full end pose, no limbs through seats or poles, no camera-clipping holes, and the train stays steady except for eased moves.
+
 ## 7. Rules (always)
 - Animated only, never AI-generated video or images. No AI label.
 - Never post, upload or book anything. Mads approves the full cut first; a cloud thread books it.
