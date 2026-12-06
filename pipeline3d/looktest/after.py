@@ -23,8 +23,6 @@ if 'hdri_rot' not in [x.split('=')[0] for x in a if '=' in x]: K['hdri_rot'] = C
 AD = pos[4] if len(pos) > 4 else '/tmp/ph/dl'      # Poly Haven download folder (fetch_assets.py)
 KIT = pos[5] if len(pos) > 5 else os.path.join(HERE, '..', 'assets', 'public', 'kit')
 FONT = os.path.join(HERE, 'archivo.ttf')          # Archivo, SIL Open Font License (the site font)
-import tempfile
-TMP = os.path.join(tempfile.gettempdir(), 'afk_looktest'); os.makedirs(TMP, exist_ok=True)   # drawn sign/screen images (works on Windows too)
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 sc = bpy.context.scene
@@ -132,24 +130,8 @@ def add_grime(m, strength=0.35, z0=0.3, z1=1.4):
     rr.inputs['A'].default_value = b.inputs['Roughness'].default_value; rr.inputs['B'].default_value = 0.8
     nt.links.new(rr.outputs['Result'], b.inputs['Roughness'])
 
-def sign_image(text, name, w=960, h=128, fg=(255, 178, 30), mirror=False, rot=False):
-    from PIL import Image, ImageDraw, ImageFont
-    im = Image.new('RGB', (w, h), (5, 6, 7)); d = ImageDraw.Draw(im)
-    f = ImageFont.truetype(FONT, int(h * 0.62))
-    tw = d.textlength(text, font=f); d.text(((w - tw) / 2, h * 0.14), text, font=f, fill=fg)
-    if mirror: im = im.transpose(Image.FLIP_LEFT_RIGHT)
-    if rot: im = im.transpose(Image.ROTATE_180)
-    p = os.path.join(TMP, '%s.png' % name); im.save(p); return bpy.data.images.load(p, check_existing=True)
-
-def screen_image(name):
-    from PIL import Image, ImageDraw, ImageFont
-    w, h = 420, 860
-    im = Image.new('RGB', (w, h), (246, 244, 238)); d = ImageDraw.Draw(im)
-    f1 = ImageFont.truetype(FONT, 46); f2 = ImageFont.truetype(FONT, 24)
-    d.text((40, 90), 'Check ind', font=f1, fill=(20, 26, 36))
-    d.rounded_rectangle((40, 700, 380, 770), radius=35, fill=(214, 220, 226)); d.ellipse((46, 706, 104, 764), fill=(53, 194, 122))
-    d.text((40, 650), 'Swipe for at checke ind', font=f2, fill=(90, 98, 110))
-    p = os.path.join(TMP, '%s.png' % name); im.save(p); return bpy.data.images.load(p, check_existing=True)
+TEX = os.path.join(HERE, 'textures')   # sign, plate, timetable and phone-screen images, drawn in advance by bake_textures.py
+def tex_path(name): return os.path.join(TEX, name + '.png')   # (Blender's own Python on the PC has no Pillow)
 
 def uv_flips(o):
     """which way the panel's UVs run, so a texture reads correctly from the side its face normal points to"""
@@ -167,16 +149,23 @@ def uv_flips(o):
     return dPdu.dot(right) < 0, dPdv.dot(up) < 0, False
 
 def oriented(o, path):
-    from PIL import Image
-    fu, fv, sw = uv_flips(o); im = Image.open(path)
-    if sw: im = im.transpose(Image.TRANSPOSE)
-    if fu: im = im.transpose(Image.FLIP_LEFT_RIGHT)
-    if fv: im = im.transpose(Image.FLIP_TOP_BOTTOM)
-    q = path.replace('.png', '_%s.png' % o.name.replace('.', '_')); im.save(q)
-    return bpy.data.images.load(q, check_existing=True)
+    """the image plus how this panel's UVs must be flipped so it reads correctly (applied in the shader)"""
+    return (bpy.data.images.load(path, check_existing=True),) + tuple(uv_flips(o))
 
 def emissive_img(name, image, strength):
+    """a lit display; image may be (image, flip_u, flip_v, swap) from oriented()"""
+    fu = fv = sw = False
+    if isinstance(image, tuple): image, fu, fv, sw = image
     m, nt, b = new_mat(name); t = nt.nodes.new('ShaderNodeTexImage'); t.image = image
+    if fu or fv or sw:
+        uv = nt.nodes.new('ShaderNodeUVMap'); sp = nt.nodes.new('ShaderNodeSeparateXYZ'); cb = nt.nodes.new('ShaderNodeCombineXYZ')
+        nt.links.new(uv.outputs['UV'], sp.inputs[0])
+        def axis(src, flip):
+            if not flip: return sp.outputs[src]
+            mn = nt.nodes.new('ShaderNodeMath'); mn.operation = 'SUBTRACT'; mn.inputs[0].default_value = 1.0
+            nt.links.new(sp.outputs[src], mn.inputs[1]); return mn.outputs[0]
+        u, v = (axis('Y', fu), axis('X', fv)) if sw else (axis('X', fu), axis('Y', fv))
+        nt.links.new(u, cb.inputs['X']); nt.links.new(v, cb.inputs['Y']); nt.links.new(cb.outputs[0], t.inputs['Vector'])
     b.inputs['Base Color'].default_value = (0, 0, 0, 1); b.inputs['Roughness'].default_value = 0.15
     nt.links.new(t.outputs[0], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = strength
     b.inputs['Coat Weight'].default_value = 1.0; b.inputs['Coat Roughness'].default_value = 0.02   # glass in front of the display
@@ -290,11 +279,10 @@ ov = {
 }
 resurface(bus_objs, ov)
 add_grime(bpy.data.materials['bus_paint'], 0.4, 0.35, 1.3)
-sign_image('7A  Centrum', 'sign7a')
 bpy.context.view_layer.update()
 for o in bus_objs:
     n = o.name.split('.')[0]
-    if n.startswith('sign_'): o.data.materials.clear(); o.data.materials.append(emissive_img('bus_' + n, oriented(o, os.path.join(TMP, 'sign7a.png')), 6.0))
+    if n.startswith('sign_'): o.data.materials.clear(); o.data.materials.append(emissive_img('bus_' + n, oriented(o, tex_path('sign7a')), 6.0))
     if n == 'shadow': o.hide_render = True
     if n.startswith('door_front_') and '_glass' not in n:
         e = o.rotation_quaternion.to_euler('XYZ') if o.rotation_mode == 'QUATERNION' else o.rotation_euler.copy()
@@ -325,20 +313,7 @@ ov_s = {
     'timetable': lambda c, ao: plain('timetable', c, 0.5, emit=(1.0, 0.98, 0.92, 1), es=0.6),
 }
 resurface(stop_objs, ov_s)
-def bus_plate():
-    from PIL import Image, ImageDraw, ImageFont
-    im = Image.new('RGB', (512, 512), (246, 196, 25)); d = ImageDraw.Draw(im); f = ImageFont.truetype(FONT, 150)
-    tw = d.textlength('BUS', font=f); d.text(((512 - tw) / 2, 170), 'BUS', font=f, fill=(14, 26, 40))
-    p = os.path.join(TMP, 'busplate.png'); im.save(p); return p
-def timetable():
-    from PIL import Image, ImageDraw, ImageFont
-    im = Image.new('RGB', (360, 560), (238, 236, 228)); d = ImageDraw.Draw(im); f = ImageFont.truetype(FONT, 26); f2 = ImageFont.truetype(FONT, 18)
-    d.rectangle((0, 0, 360, 70), fill=(14, 26, 40)); d.text((20, 18), '7A  Centrum', font=f, fill=(246, 196, 25))
-    y = 95
-    for hh in range(5, 24, 2):
-        d.text((20, y), '%02d' % hh, font=f2, fill=(14, 26, 40)); d.text((70, y), '  '.join('%02d' % m for m in (4, 16, 28, 40, 52)), font=f2, fill=(60, 66, 76)); y += 42
-    p = os.path.join(TMP, 'timetable.png'); im.save(p); return p
-plate_p = bus_plate(); tt_p = timetable()
+plate_p = tex_path('busplate'); tt_p = tex_path('timetable')
 bpy.context.view_layer.update()
 for o in stop_objs:
     n = o.name.split('.')[0]
@@ -388,11 +363,11 @@ ph_root, _, ph_objs = import_glb('phone')
 resurface(ph_objs, {'phone_body': lambda c, ao: plain('phone_body', (0.02, 0.022, 0.026, 1), 0.25, metal=0.8, ao=ao),
                     'phone_back': lambda c, ao: plain('phone_back', (0.03, 0.04, 0.055, 1), 0.2, coat=1.0, ao=ao),
                     })
-screen_image('scr'); bpy.context.view_layer.update()
+bpy.context.view_layer.update()
 for o in ph_objs:
     if o.type == 'MESH' and any(sl.material and sl.material.name.startswith('screen') for sl in o.material_slots):
         for sl in o.material_slots:
-            if sl.material and sl.material.name.startswith('screen'): sl.material = emissive_img('phone_screen', oriented(o, os.path.join(TMP, 'scr.png')), 3.0)
+            if sl.material and sl.material.name.startswith('screen'): sl.material = emissive_img('phone_screen', oriented(o, tex_path('scr')), 3.0)
 # where the Reels put it: beside the figure at chest height, screen turned to the camera
 ph_root.location = (YOU[0] - 0.5, YOU[1] - 0.15, 1.15)
 dcam = Vector(CAMS[cam_id]['loc']) - ph_root.location
