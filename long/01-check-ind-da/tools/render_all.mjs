@@ -46,6 +46,7 @@ function status(id, n) {
 const spans = {};
 for (const l of blender(['spans']).out.split(/\r?\n/)) { const m = l.match(/^SPAN (\S+) (\d+) (\d+)/); if (m) spans[m[1]] = +m[3] - +m[2]; }
 const ids = Object.keys(spans);
+fs.writeFileSync(path.join(BL, 'render_spans.json'), JSON.stringify(spans));      // for tools/render_status.mjs (the progress bar)
 if (ids.length !== 85) log('WARNING: expected 85 render ids, got', ids.length);
 const stateFile = path.join(BL, 'render_all.json');
 const state = fs.existsSync(stateFile) ? JSON.parse(fs.readFileSync(stateFile, 'utf8')) : { fails: {}, mode: {} };

@@ -245,11 +245,16 @@ def figure(name, m, scarf=False, phone=False, h=1.0, arm_m=None):
         # phone body: x -0.014..0.014 (screen side -x), y -0.1..0.1. Every part sits ON a surface, never inside it.
         P['hand'] = sph(name + '_hand', 0.07, (0.014 + 0.0525 + 0.002, 0.0, -0.1), sk, ph, scale=(0.75, 1.25, 1.2))
         fing = [sph(name + '_fng%d' % i, 0.03, (0.006, -0.1 - 0.027 - 0.002, -0.03 - 0.055 * i), sk, ph, scale=(1.3, 0.9, 0.85)) for i in range(3)]
-        thumb = sph(name + '_thb', 0.028, (-0.0145 - 0.0224 * 0.55, 0.1 + 0.004, -0.06), sk, ph, scale=(0.8, 1.0, 1.9)); thumb.rotation_euler = (math.radians(-25), 0, 0)
+        thumb = sph(name + '_thb', 0.028, (-0.014 - 0.0224 - 0.002, 0.1 + 0.004, -0.06), sk, ph, scale=(0.8, 1.0, 1.9)); thumb.rotation_euler = (math.radians(-25), 0, 0)
         P['mesh'] += [arm, fore, P['hand'], thumb] + fing
         P['ph_rest'] = Vector((0.42, -0.06, 0.98 * h)); P['ph_rot'] = (0, math.radians(-28), math.radians(8))
         pose_arm(P)
     return P
+def slim(P, k=0.78):
+    """seated pawns: a narrower body so it fits the seat, clear of the back rest and the wall (mesh scale, not the posed body)"""
+    for o in P['body'].children:
+        if o.name.startswith('pw_body'): o.scale = (k, k, 1.0)
+
 def pose_arm(P, reach=0.0, lift=0.0, side=-1, ear=False):
     """hold the phone: reach (0..1) pushes it forward (to show it or tap a reader), lift raises it to the face,
     ear = on a call (phone at the side of the head)"""
@@ -323,23 +328,23 @@ def open_bus_doors(B, floor=0.47):
     shells = [o for o in kids if o.name.startswith(('b_shell', 'b_skirt', 'b_win'))]
     B['vest'] = []
     for (l, r, dl, cx, w) in B['doors']:
-        cut = box('vcut', (w - 0.02, 2.0, 2.2), (cx, -0.2, floor + 1.1), M['dark'], body)
+        cut = box('vcut', (w - 0.02, 2.4, 2.2), (cx, -0.2, floor + 1.1), M['dark'], body)   # deep enough to take the window glass too
         cut.hide_render = True; cut.display_type = 'WIRE'; cut.hide_viewport = True
         for o in shells:
             md = o.modifiers.new('door', 'BOOLEAN'); md.operation = 'DIFFERENCE'; md.object = cut
             try: md.solver = 'EXACT'
             except Exception: pass
-        d = 0.8   # depth of the lined vestibule (local +y from the side at -1.2)
+        d = 1.5   # depth of the lined vestibule (local +y from the side at -1.2): room to step in and turn
         box('v_floor', (w + 0.3, d + 0.4, 0.04), (cx, -1.2 + d / 2 - 0.05, floor - 0.02), M['vfloor'], body)
         box('v_back', (w + 0.3, 0.04, 2.2), (cx, -1.2 + d + 0.12, floor + 1.1), M['vest'], body)
         for sx in (-1, 1): box('v_side', (0.04, d + 0.2, 2.2), (cx + sx * (w / 2 + 0.02), -1.2 + d / 2 + 0.02, floor + 1.1), M['vest'], body)
         box('v_ceil', (w + 0.3, d + 0.4, 0.04), (cx, -1.2 + d / 2, floor + 2.18), M['vest'], body)
-        cyl('v_pole', 0.03, 2.15, (cx + w / 2 - 0.22, -1.2 + d * 0.55, floor + 1.08), M['pole'], body)
-        box('v_seat', (0.5, 0.45, 0.45), (cx - w / 2 + 0.05, -1.2 + d + 0.0, floor + 0.25), M['vseat'], body, bevel=0.05)
+        cyl('v_pole', 0.03, 2.15, (cx + w / 2 - 0.08, -1.2 + 0.2, floor + 1.08), M['pole'], body)   # at the door edge, out of the way
         lt = light('v_light', 'AREA', (cx, -1.2 + d / 2, floor + 2.1), 45, (1.0, 0.86, 0.66), body, rot=(0, 0, 0), size=0.9, shadow=False)
         B['vest'].append(lt)
     for o in kids:
         if o.name.startswith(('d_glow', 'd_step')): o.hide_render = True
+        if o.name.startswith('d_rail'): o.location.x += 0.1      # the grab rail at the door edge, clear of a phone at the ear
     # the kit's door leaves run z 0.6..2.6 but the cut doorway runs floor..floor+2.2: stretch them to close it fully
     for (l, r, dl, cx, w) in B['doors']:
         for lf_ in (l, r):
@@ -493,7 +498,7 @@ def set_bus_inside():
     box('in_roof', (8.05, 2.45, 0.14), (0, 0, CEIL + 0.1), M['bus'], shake, bevel=0.06)
     for wx in (2.6, -2.6):
         for wy in (1.0, -1.0): box('in_arch', (1.15, 0.3, 0.28), (wx, wy, 0.58), M['floor'], shake, bevel=0.05)
-    box('in_dash', (0.6, 1.0, 0.7), (3.5, 0.6, 0.8), M['dark'], shake, bevel=0.05)
+    box('in_dash', (0.22, 1.0, 0.5), (3.82, 0.65, 0.95), M['dark'], shake, bevel=0.05)   # in front of the driver, not under him
     for wx in (2.6, -2.6):
         for wy in (1.1, -1.1): cyl('in_tyre', 0.5, 0.3, (wx, wy, 0.0), M['tyre'], shake, rot=(math.pi / 2, 0, 0))
     seat = box('seat', (0.52, 0.5, 0.42), (0, 0, -60), M['seat'], None, bevel=0.06); back = box('seatb', (0.12, 0.5, 0.7), (0, 0, -60), M['seat'], None, bevel=0.05)
@@ -502,7 +507,7 @@ def set_bus_inside():
     for sx in (-3.2, -2.3):
         dup(seat, (sx, -0.78, 0.66), shake); dup(back, (sx - 0.3, -0.78, 0.95), shake)
     for ry in (-0.62, 0.62): box('in_rail', (6.5, 0.04, 0.04), (-0.3, ry, 2.5), M['pole'], shake)
-    for px, py in ((-1.7, 0.62), (1.0, 0.62), (-3.0, -0.62)): cyl('in_pole', 0.022, CEIL - 0.45, (px, py, 0.45 + (CEIL - 0.45) / 2), M['pole'], shake)
+    for px, py in ((-1.7, 0.62), (1.08, 0.42), (-3.0, -0.62)): cyl('in_pole', 0.022, CEIL - 0.45, (px, py, 0.45 + (CEIL - 0.45) / 2), M['pole'], shake)
     I['rA'], I['sA'] = build_reader('rdA', shake, -0.9, -0.75, 0.0)
     I['rB'], I['sB'] = build_reader('rdB', shake, 2.0, -0.55, math.pi)
     cd = empty('card', (0, 0, -40), shake); I['card'] = cd
@@ -515,7 +520,7 @@ def set_bus_inside():
     box('cab_low', (0.08, 0.9, 0.8), (2.95, 0.65, 0.85), M['inwall2'], shake, bevel=0.02)
     box('cab_glass', (0.03, 0.9, 0.95), (2.95, 0.65, 1.78), M['shelterglass'], shake)
     cyl('cab_seat', 0.25, 0.42, (3.35, 0.65, 0.66), M['seat'], shake)
-    I['driver'] = build_pawn('driver', M['pE'], h=0.78); I['driver']['root'].parent = shake; pose_pawn(I['driver'], (3.35, 0.65, 0.87), 0.0)
+    I['driver'] = build_pawn('driver', M['pE'], h=0.78); I['driver']['root'].parent = shake; slim(I['driver']); pose_pawn(I['driver'], (3.35, 0.65, 0.89), 0.0)
     # outside the far windows: pavement, lamp posts and trees that slide past while driving (pose_bus_inside)
     box('in_pave', (80, 5, 0.3), (0, 4.2, -0.2), M['pave'], root)
     I['pass'] = []
@@ -712,7 +717,7 @@ def run_long(build, pose, renders, workdir):
                 if o.type == 'MESH':
                     r = top(o)
                     if r is not None: owner[o.name] = r.name
-            GROUND = ('floor', 'road', 'pave', 'kerb', 'plat', 'ground', 'grass', 'cr_', 'in_road', 'tk_', 'step', 'skirt')
+            GROUND = ('floor', 'road', 'pave', 'kerb', 'plat', 'ground', 'grass', 'cr_', 'in_road', 'tk_', 'step', 'skirt', 'st_tact', 'st_edge')
             HANDS = ('_hand', '_fng', '_thb')
             cam = sc.camera; dg = bpy.context.evaluated_depsgraph_get()
             def wbox(o):
@@ -806,7 +811,30 @@ def run_long(build, pose, renders, workdir):
             # while rendering, resumable per frame), but each frame is the average of SUB renders spread over the same
             # shutter the anim mode uses (0.35 of a frame, opening on the frame), so it matches the blurred anim shots
             import numpy as np
-            SUB = max(2, int(os.environ.get('SEQMB_SUB', '5'))); sh = 0.35
+            # SUB is adaptive: enough renders that the copies sit at most PXS pixels apart for whatever moves fastest
+            # on screen in that frame (5 fixed renders left visible stepped copies on the fast bus and train shots)
+            SUB = max(2, int(os.environ.get('SEQMB_SUB', '5'))); SUBMAX = max(SUB, int(os.environ.get('SEQMB_MAX', '24')))
+            PXS = float(os.environ.get('SEQMB_PX', '2.5')); sh = 0.35
+            from bpy_extras.object_utils import world_to_camera_view
+            def screen_pts():
+                cam_ = sc.camera; W = sc.render.resolution_x * sc.render.resolution_percentage / 100.0
+                Hh = sc.render.resolution_y * sc.render.resolution_percentage / 100.0; pts = {}
+                for o in bpy.data.objects:
+                    if o.type != 'MESH' or o.hide_render or max(o.scale) < 1e-3 or o.matrix_world.translation.z < -20: continue
+                    cs = [o.matrix_world @ Vector(c) for c in o.bound_box]
+                    for i, c in enumerate((sum(cs, Vector()) / 8.0, cs[0], cs[6])):
+                        v = world_to_camera_view(sc, cam_, c)
+                        if v.z > 0.3 and -0.1 < v.x < 1.1 and -0.1 < v.y < 1.1: pts[(o.name, i)] = (v.x * W, v.y * Hh)
+                return pts
+            def need_sub(f):
+                bpy.app.handlers.frame_change_pre.clear(); bpy.app.handlers.frame_change_pre.append(pose)
+                sc.frame_set(f, subframe=0.0); p0 = screen_pts()
+                sc.frame_set(f, subframe=sh); p1 = screen_pts()
+                bpy.app.handlers.frame_change_pre.clear()
+                ds = sorted(((p1[k][0] - p0[k][0]) ** 2 + (p1[k][1] - p0[k][1]) ** 2) ** 0.5 for k in p0 if k in p1)
+                if not ds: return SUB, 0.0
+                d = ds[int(0.98 * (len(ds) - 1))]          # ignore the odd point right at the lens
+                return int(min(SUBMAX, max(SUB, math.ceil(d / PXS) + 1))), d
             try: sh = sc.render.motion_blur_shutter
             except Exception: pass
             try: sc.render.use_motion_blur = False
@@ -822,9 +850,9 @@ def run_long(build, pose, renders, workdir):
                 for f in range(f0, f1):
                     fp = d + '/%05d.jpg' % f
                     if os.path.exists(fp) and os.path.getsize(fp) > 0: continue
-                    acc = None
-                    for k in range(SUB):
-                        sub = sh * k / (SUB - 1)
+                    acc = None; nsub, dpx = need_sub(f); LOG.setdefault('subs', {})['%s:%d' % (rid, f)] = [nsub, round(dpx, 1)]
+                    for k in range(nsub):
+                        sub = sh * k / (nsub - 1)
                         bpy.app.handlers.frame_change_pre.clear(); bpy.app.handlers.frame_change_pre.append(pose)
                         sc.frame_set(f, subframe=sub)
                         bpy.app.handlers.frame_change_pre.clear()
@@ -835,7 +863,7 @@ def run_long(build, pose, renders, workdir):
                         px = np.empty(len(im.pixels), dtype=np.float32); im.pixels.foreach_get(px)
                         w, h = im.size; bpy.data.images.remove(im)
                         acc = px if acc is None else acc + px
-                    acc /= SUB
+                    acc /= nsub
                     out = bpy.data.images.new('mb_out', w, h, alpha=True, float_buffer=False)
                     out.colorspace_settings.name = 'Non-Color'
                     out.pixels.foreach_set(acc); out.filepath_raw = fp + '.part.jpg'; out.file_format = 'JPEG'
