@@ -1,0 +1,6 @@
+frames/
+out/
+log_*.json
+progress.json
+framecheck/
+motion/
