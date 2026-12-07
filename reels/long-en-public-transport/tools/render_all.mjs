@@ -80,8 +80,25 @@ function waitForRoblox() {
   if (said) log('Roblox closed: going on');
 }
 
+// STOP_AT=HH:MM (local): don't start a shot that would not finish by then (est. 2.5 fps + 1 min load); a file
+// blender/render_all.stop does the same at once. Either way it writes 'Paused' to render_stage.txt and exits; run again to resume.
+const STAGE = path.join(BL, 'render_stage.txt'), STOPF = path.join(BL, 'render_all.stop');
+if (fs.existsSync(STAGE) && /^Paused/.test(fs.readFileSync(STAGE, 'utf8'))) fs.unlinkSync(STAGE);
+function stopAt() {
+  const m = (process.env.STOP_AT || '').match(/^(\d{1,2}):(\d{2})$/); if (!m) return null;
+  const d = new Date(); d.setHours(+m[1], +m[2], 0, 0); return d.getTime();
+}
+function pause(why) {
+  const left = ids.filter(id => !status(id, spans[id]).startsWith('done'));
+  fs.writeFileSync(STAGE, 'Paused\n' + why + '; ' + left.length + ' shots left, resumes when run again\n');
+  log('PAUSED', why, '- left:', left.join(' ')); save(); process.exit(3);
+}
 for (const id of ids) {
   const n = spans[id];
+  if (!status(id, n).startsWith('done')) {
+    if (fs.existsSync(STOPF)) pause('stop file');
+    const sa = stopAt(); if (sa && Date.now() + (n / 2.5 + 60) * 1000 > sa) pause('STOP_AT ' + process.env.STOP_AT);
+  }
   for (let attempt = 0; attempt < 4; attempt++) {
     let st = status(id, n);
     if (st.startsWith('done')) break;

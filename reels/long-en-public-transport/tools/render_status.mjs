@@ -47,8 +47,11 @@ let doneAt = null;
 function tick() {
   const per = IDS.map(id => [id, done(id)]);
   const framesDone = per.reduce((a, [, k]) => a + k, 0), shotsDone = per.filter(([id, k]) => k === span[id]).length;
-  let stage = 'Rendering shots';
-  if (shotsDone === IDS.length) {
+  let stage = 'Rendering shots', pausedNote = null;
+  const sf0 = path.join(BL, 'render_stage.txt');
+  const sl = fs.existsSync(sf0) ? fs.readFileSync(sf0, 'utf8').split(/\r?\n/) : [];
+  if (/^Paused/.test(sl[0] || '')) { stage = 'Paused'; pausedNote = sl[1] || 'Paused, resumes later'; }
+  else if (shotsDone === IDS.length) {
     const sf = path.join(BL, 'render_stage.txt');
     stage = fs.existsSync(sf) ? fs.readFileSync(sf, 'utf8').trim() || 'Joining plates' : 'Joining plates';
   }
@@ -57,15 +60,16 @@ function tick() {
   if (stage === 'Done') eta = iso(new Date());
   else if (stage === 'Rendering shots' && framesDone > 0 && mins > 2) {
     const rate = framesDone / mins; eta = iso(new Date(Date.now() + ((total - framesDone) / rate + AFTER_MIN) * 60000));
-  } else if (stage !== 'Rendering shots') eta = iso(new Date(Date.now() + AFTER_MIN * 0.6 * 60000));
+  } else if (stage !== 'Rendering shots' && stage !== 'Paused') eta = iso(new Date(Date.now() + AFTER_MIN * 0.6 * 60000));
   const busy = per.find(([id, k]) => k < span[id]);
-  const note = stage === 'Rendering shots' ? (busy ? 'Now: ' + busy[0] : '') : stage === 'Done' ? 'public-transport-en-final.mp4 is in OneDrive' : stage;
-  const st = { job: 'English long video final', stage, frames_done: framesDone, frames_total: total, shots_done: shotsDone, shots_total: IDS.length,
+  const note = stage === 'Paused' ? pausedNote : stage === 'Rendering shots' ? (busy ? 'Now: ' + busy[0] : '') : stage === 'Done' ? 'public-transport-en-final-v2.mp4 is in OneDrive' : stage;
+  const st = { job: process.env.JOB || 'English long video final v2', stage, frames_done: framesDone, frames_total: total, shots_done: shotsDone, shots_total: IDS.length,
                started: iso(started), updated: iso(new Date()), eta, note };
   try {
     fs.mkdirSync(path.dirname(FILE), { recursive: true });
     fs.writeFileSync(FILE + '.tmp', JSON.stringify(st, null, 1), 'utf8'); fs.renameSync(FILE + '.tmp', FILE);
   } catch (e) { console.error('status write failed:', e.message); }
+  if (stage === 'Paused') process.exit(0);          // the last write says Paused; run again with the render to resume
   if (stage === 'Done') { doneAt = doneAt || Date.now(); if (Date.now() - doneAt > 10 * 60000) process.exit(0); }
 }
 tick();
