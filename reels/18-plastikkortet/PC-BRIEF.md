@@ -74,6 +74,11 @@ Mads, 6 Dec 2026, on the Danish long video: the bus jittered, doors didn't close
 4. Report the frames compared, frames flagged, causes fixed and the final result. Only then is the cut "checked", and the message to Mads says it was compared frame by frame.
 While building: doors reach their full end pose, no limbs through seats or poles, no camera-clipping holes, and the train stays steady except for eased moves.
 
+## 6d. Follow ask on the end card + running number (Mads 7 Dec 2026, applies to Reels 18-27)
+Both are Remotion overlay only: never bake them into the Blender frames, so changing them later costs a Remotion re-render (minutes), not Cycles.
+- End card: keep "Læs mere på afgiftsklage.dk" and add ONE quiet line under it, same typeface, smaller, no arrow, no extra motion: "Flere rigtige sager om kontrolafgifter · @afgiftsklage". Nothing spoken; the send line stays as it is. Don't add "hver dag".
+- Corner tag with our own running number: "Afgiftsklage · historie 18" (19, 20 ... in later Reels), small, low contrast, in a corner clear of the captions and the badge, from 3.0 s on (never during the opening stake line). Never use "Sag" or "nr.", because they can read as Ankenævnet's own case number.
+
 ## 7. Rules (always)
 - Animated only, never AI-generated video or images. No AI label.
 - Never post, upload or book anything. Mads approves the full cut first; a cloud thread books it.
