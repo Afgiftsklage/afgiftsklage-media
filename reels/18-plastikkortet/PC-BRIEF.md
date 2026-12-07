@@ -88,3 +88,17 @@ Any figure holding a phone (shots 1, 3, 5, 8): every frame, test hand, fingers, 
 - Never type passwords, create accounts or spend money. Don't touch API keys.
 - On a failure or unclear state: stop and report, don't improvise around it.
 - Facts: line 5 doesn't say who chose plastic (disputed in the case); keep it that way on screen too. Dates on screen, if any: travel 8.12.2025, valid from 20.12.2025.
+
+## 8. Revision 1 after Mads's check (7 Dec 2026)
+Mads on cut v2: "the camera moves a bit too much, with unnecessary moves, which can confuse the viewer. How it moved was good, there was just too much, not allowing us to focus on one thing."
+**Camera rule (Reel 18 and every later Reel):** keep the style of the moves (eased, motivated, rack focus) but use far fewer.
+- Each shot holds on ONE subject. At most one camera move per shot, and only when the story needs it (to reveal, or to follow the subject). Otherwise use a slow, barely visible drift so nothing freezes.
+- Use at most one whip in the whole Reel, and only as a planned transition. No swinging round the figure.
+- A rack focus counts as that shot's move; don't add a push or pan on top of it.
+- Target: mean motion (YDIF) inside Reel 3's band, 3.3-4.6. Cut v2 was 6.8, with shot 2 at 16.1 and shot 4 at 11.4.
+For this revision:
+1. Rework the cameras, shot by shot, to the rule above. Shots 2 (the whip to the platform) and 4 (the swing round you) first, then check the rest. Keep timing, story, set and lighting.
+2. Run 6e (hand vs phone, BVH, every frame). Report which hand rig is used, and swap in hand.py v2.1 (pipeline3d/longform/hand.py, commit 1f01b34 or later) if it's the old fist.
+3. Add the 6d overlays: the end-card follow line and the "Afgiftsklage · historie 18" tag.
+4. Re-render ONLY the shots whose camera or hands changed. Report the frame count and time estimate first.
+5. Run the full checks again: section 6 step 6 list, 6c frame-to-frame pass, motion per shot, and the voice-in-front check. Then deliver reel-18-v3.mp4 next to v2 (never overwrite v2), with a short list of what changed per shot.
