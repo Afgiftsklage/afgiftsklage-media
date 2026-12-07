@@ -173,7 +173,8 @@ def ots(loc, face, u=0.0, back=0.55, side=0.75, up=0.2, lens=38, h=1.0, push=0.1
     The pawn head is big (r 0.27), so the camera is moved out until the view of the phone clears it; the lens is
     lengthened by the same ratio so the phone keeps its size."""
     loc = Vector(loc); f = Vector((math.cos(face), math.sin(face), 0)); r = Vector((math.sin(face), -math.cos(face), 0))
-    ph = loc + f * 0.42 + r * 0.06 + Vector((0, 0, 0.98 * h))
+    import hand; px, py, pz = hand.POSES['rest'][0]   # the phone in Mads's Normal pose (figure-local: +y = her left = -r)
+    ph = loc + f * px - r * py + Vector((0, 0, pz * h))
     head = loc + Vector((0, 0, 1.08 * h + 0.2))
     cam0 = head - f * (back - push * u) + r * side + Vector((0, 0, up))
     cam = _clear(cam0, ph, head, r, 0.43)
