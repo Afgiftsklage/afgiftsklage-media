@@ -342,7 +342,7 @@ def build_hand_phone(screens):
     import hand
     k = 0.105 / hand.PHONE[1]; PH['k'] = k; PH['rot'] = Matrix.Rotation(math.pi / 2, 3, 'Z')
     objs, HP = hand.build('hp', root, M['skinhand'], rot=PH['rot'], k=k, phT=0.012 / k, phW=0.105 / k,
-                          names={'palm': 'hp_fist', 'finger': 'hp_fist', 'wrist': 'hp_fist'})
+                          names={'palm': 'hp_fist', 'finger': 'hp_fist', 'wrist': 'hp_fist'}, thumb=False)
     PH['fist'] = objs[0]; PH['hp'] = HP
     PH['wrist'] = PH['rot'] @ (HP['wrist'] * k)
     th = HP['thumb']; PH['thumb_rest'] = [PH['rot'] @ (q * k) for q in th['pts']]; PH['thumb_r'] = [r * k for r in th['r']]
