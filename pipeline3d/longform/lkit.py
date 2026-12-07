@@ -276,7 +276,7 @@ def pose_arm(P, reach=0.0, lift=0.0, side=-1, ear=False):
     H = hand.HAND
     sh = Vector((0.02, side * abs(H['shY']), H['shZ'] * h))
     wrist = ph.matrix_basis @ P['hand_wrist']          # matrix_basis keeps a shot's phone scale (e.g. 0.7)
-    el = hand.elbow(sh, wrist, H, side)
+    el = hand.elbow(sh, wrist, dict(H, elbow=-20) if ear else H, side)   # on a call: elbow forward and down, not 0.56 m out to the side (Danish caseA hit the bus door frame)
     P['shd'].location = sh; P['elb'].location = el
     hand.place(P['arm'], sh, el); hand.place(P['fore'], el, wrist)
 def phone_state(P, key, glow=None, t=0.0):
