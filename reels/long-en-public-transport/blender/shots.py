@@ -306,7 +306,7 @@ def sh_i_board(t):
         show_phone_parts(P, False); who = ls(4.1, -1.5); f = math.pi / 2 + 0.25
         kit.pose_pawn(P, who, face=f); F['case'].location = who + Vector((0.55, 0.28, 0.32))
         lf.PH['arm'].data.materials[0] = M['gBlue']
-        eye, tg, ph = lf.pose_close_phone(who, f, rm(t, 15.0, 15.5), t, 'app', press=rm(t, 16.6, 17.05))
+        eye, tg, ph = lf.pose_close_phone(who, f, max(0.02, rm(t, 15.0, 15.5)), t, 'app', press=rm(t, 16.6, 17.05))
         ots(eye, tg, ph, t, 15.3, 16.6)
 
 def sh_i_slips(t):
@@ -1051,7 +1051,9 @@ def sh_r6_kids(t):
         seq = [(A, 0.0), (KIDS[0], 0.55), (KIDS[1], 1.05)]
         for P, dt in seq:
             t0 = tfree - 1.2 + dt; frm = stand_p + Vector((-0.6 - dt * 0.9, -0.5, 0))
-            if t < t0: w = lf.walk(t, 212.0 + dt, [tuple(frm + Vector((-2.2, -0.4, 0))), tuple(frm), tuple(stand_p)], speed=1.1, face1=math.pi / 2); lf.pose_walker(P, w)
+            pts = [frm + Vector((-2.2, -0.4, 0)), frm, stand_p]; L = sum((b - a).length for a, b in zip(pts, pts[1:]))
+            sp = max(1.1, L / max(0.1, t0 - (212.0 + dt) - 0.3))      # arrive at the door before the boarding step (they jumped there)
+            if t < t0: w = lf.walk(t, 212.0 + dt, [tuple(p_) for p_ in pts], speed=sp, face1=math.pi / 2); lf.pose_walker(P, w)
             else:
                 loc, bob, sq, iu = board(t, t0, stand_p, inside); kit.pose_pawn(P, loc, face=math.pi / 2, bob=bob, squash=sq)
         shoot(arc(t, 212.0, 217.3, Vector((6.6, -7.9, 1.3)), Vector((6.1, -7.4, 1.3))), Vector((2.6, -3.6, 0.9)), 32, 4.0, Vector((2.85, -3.9, 0.8)), t, 0.4)

@@ -101,8 +101,11 @@ def run(sc, renders, shot, set_pane, pose, CUR, FPS, ids, workdir):
                     if t is None: continue
                     if min(o.dimensions) < 0.002: continue                 # a plane (screen, sign) has no inside
                     deep = 0.0; cnt = 0; part = ''
+                    inv = o.matrix_world.inverted(); lb0 = Vector(map(min, *[Vector(c) for c in o.bound_box])); lb1 = Vector(map(max, *[Vector(c) for c in o.bound_box]))
                     for v, pn in pv:
                         if not (boxes[n][0].x - 0.01 <= v.x <= boxes[n][1].x + 0.01 and boxes[n][0].y - 0.01 <= v.y <= boxes[n][1].y + 0.01 and boxes[n][0].z - 0.01 <= v.z <= boxes[n][1].z + 0.01): continue
+                        lv = inv @ v          # outside the solid's own box is never inside it (a flipped face normal on a bevel gave 30 mm 'hits' 1 cm beside the phone)
+                        if not all(lb0[i] <= lv[i] <= lb1[i] for i in range(3)): continue
                         loc, nor, _, d = t.find_nearest(v)
                         if loc is not None and (v - loc).dot(nor) < 0:
                             cnt += 1
