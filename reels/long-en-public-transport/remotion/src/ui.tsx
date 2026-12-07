@@ -55,8 +55,12 @@ export const Chapter: React.FC<{ t: number }> = ({ t }) => {
   const inn = E.out5(seg(t, c.start + 0.05, c.start + 0.5));
   const out = clamp((c.end - t) / 0.2);
   const big = 1 - k;
+  // a quick signal-yellow sweep across the cut into every chapter (Mads 6 Dec: rule 4 came in with no transition)
+  const w = seg(t, c.start, c.start + 0.45); const wx = lerp(-60, 160, E.inOut(w));
+  const sweep = w > 0 && w < 1 ? <div style={{ ...abs, inset: 0, pointerEvents: 'none', background: `linear-gradient(105deg, rgba(246,196,25,0) ${wx - 22}%, rgba(246,196,25,.55) ${wx - 6}%, rgba(255,240,200,.85) ${wx}%, rgba(246,196,25,.55) ${wx + 6}%, rgba(246,196,25,0) ${wx + 22}%)`, mixBlendMode: 'screen' as any }} /> : null;
   return (
     <>
+      {sweep}
       <div style={{ ...abs, inset: 0, background: `linear-gradient(to right, rgba(5,9,13,${0.82 * big * inn}) 0%, rgba(5,9,13,${0.5 * big * inn}) 45%, rgba(5,9,13,0) 80%)` }} />
       <div style={{ ...abs, left: lerp(110, 56, k), top: lerp(380, 46, k), opacity: inn * out, translate: `${(1 - inn) * -40}px 0`, textShadow: SHADOW }}>
         {tag ? <div style={{ display: 'inline-block', fontSize: lerp(54, 27, k), fontWeight: 850 as any, letterSpacing: '.12em', textTransform: 'uppercase', color: '#11161b', background: C.signal, padding: `${lerp(10, 6, k)}px ${lerp(26, 14, k)}px`, borderRadius: lerp(12, 7, k), textShadow: 'none' }}>{tag}</div> : null}

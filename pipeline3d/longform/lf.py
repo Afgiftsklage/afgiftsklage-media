@@ -337,7 +337,7 @@ def build_hand_phone(screens):
     PH['mat'] = tex_mat('hp_screenm', list(screens.values())[0], emit=2.6, rough=0.25)
     plane('hp_screen', 0.096, 0.203, (0, -0.0065, 0), PH['mat'], root, rot=(math.pi / 2, 0, 0))
     PH['screens'] = screens
-    PH['fist'] = sph('hp_fist', 0.062, (0.01, 0.03, -0.075), M['skinhand'], root, scale=(1.05, 0.75, 0.95))
+    PH['fist'] = sph('hp_fist', 0.062, (0.01, 0.056, -0.075), M['skinhand'], root, scale=(1.05, 0.75, 0.95))   # palm behind the phone (y 0.009..0.10), not through it (Mads 7 Dec)
     PH['thumb'] = cyl('hp_thumb', 0.017, 0.06, (-0.038, -0.013, -0.045), M['skinhand'], root, rot=(0, math.radians(-50), 0))
     PH['arm'] = cyl('hp_arm', 0.05, 1.0, (0, 0, -50), M['skinhand'], None, r2=0.042)
     PH['glow'] = light('hp_glow', 'POINT', (0, -0.25, 0), 3, (0.85, 0.92, 1.0), root, shadow=False, shadow_soft_size=0.08)
@@ -366,11 +366,11 @@ def pose_close_phone(who_loc, face, up, t, screen=None, side=1.0, press=0.0, pre
     if screen: set_image(PH['mat'], PH['screens'][screen])
     # thumb: rests on the edge, press (0..1) brings it onto the button in the lower middle of the screen
     k = math.sin(clamp(press) * math.pi) if press < 1 else 0.0
-    PH['thumb'].location = Vector((-0.04, -0.013, -0.072)).lerp(Vector((press_at[0], -0.03, press_at[1])), k)   # rests on the lower edge, off the screen's options
+    PH['thumb'].location = Vector((-0.04, -0.0245, -0.072)).lerp(Vector((press_at[0], -0.0245, press_at[1])), k)   # lies on the glass (screen at y -0.0065, thumb radius 0.017), rests on the lower edge
     PH['thumb'].rotation_euler = (0, math.radians(-50 + 35 * k), 0)
     # forearm from just below her shoulder to the fist
     fw = Vector((math.cos(face), math.sin(face), 0)); rt = Vector((math.sin(face), -math.cos(face), 0)) * side
     bpy.context.view_layer.update()
-    fist = r.matrix_world @ Vector((0.01, 0.06, -0.1)); sh = head + rt * 0.16 + fw * 0.12 + Vector((0, 0, -0.42))
+    fist = r.matrix_world @ Vector((0.01, 0.045, -0.125));   # the wrist leaves the fist below the phone's bottom edge (-0.1075), so the forearm never crosses the phone sh = head + rt * 0.16 + fw * 0.12 + Vector((0, 0, -0.42))
     a = PH['arm']; d = fist - sh; a.location = (sh + fist) / 2; a.rotation_euler = d.to_track_quat('Z', 'Y').to_euler(); a.scale = (1, 1, d.length)
     return eye, target, phone

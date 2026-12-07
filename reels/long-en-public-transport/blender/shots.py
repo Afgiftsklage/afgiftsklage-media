@@ -170,14 +170,14 @@ def cut_bus_doors(B):
     body = B['body']; kids = list(body.children)
     targets = [o for o in kids if o.name.startswith(('b_shell', 'b_skirt')) or (o.name.startswith('b_win') and o.location.y < 0)]
     for cx, w in ((2.85, 1.2), (-0.5, 1.4)):
-        c = box('d_cut', (w - 0.1, 1.3, 1.85), (cx, -0.8, 0.47 + 0.925), M['dark'], body); c.hide_render = True; c.display_type = 'WIRE'   # 1.15 m deep: a figure fits in the doorway (it sank into the solid body before)
+        c = box('d_cut', (w - 0.1, 1.55, 1.85), (cx, -0.675, 0.47 + 0.925), M['dark'], body); c.hide_render = True; c.display_type = 'WIRE'   # 1.4 m deep: a figure (and her phone arm) fits in the doorway (it sank into the solid body before)
         for o in targets:
             md = o.modifiers.new('door_cut', 'BOOLEAN'); md.operation = 'DIFFERENCE'; md.object = c
             try: md.solver = 'EXACT'
             except Exception: pass
-        box('d_floor', (w - 0.1, 1.3, 0.03), (cx, -0.8, 0.47), M['dark'], body)
+        box('d_floor', (w - 0.1, 1.55, 0.03), (cx, -0.675, 0.47), M['dark'], body)
     for o in kids:
-        if o.name.startswith('d_glow'): o.location.y = -0.14      # the lit interior at the back of the doorway
+        if o.name.startswith('d_glow'): o.location.y = 0.11      # the lit interior at the back of the doorway
         if o.name.split('.')[0] in ('d_l', 'd_r'):   # leaves span the whole doorway (stopped 13 cm above its floor)
             o.scale.z = 1.85 / 2.0; o.location.z = 0.47 + 0.925
     for we in B['wheels']:                                          # front axle behind the front door, as on a real city bus
@@ -297,14 +297,14 @@ def sh_i_board(t):
     w = walker(P, t, t0, board_metro((8.6, 3.0), 4.6, (4.1, -1.5)), speed=1.25, face1=math.pi - 0.3)
     lift = eo(rm(t, 15.4, 16.0)); pose_arm(P, 0.0, lift); phone_state(P, 'ph_app', None if lift < 0.5 else 'wait', t)
     fw = Vector((math.cos(w['face']), math.sin(w['face']), 0)); rt = Vector((math.sin(w['face']), -math.cos(w['face']), 0))
-    F['case'].location = w['loc'] + rt * 0.42 - fw * 0.15 + Vector((0, 0, 0.02 + w['bob'] * 0.3)); F['case'].rotation_euler = (0, 0, w['face'])
+    F['case'].location = w['loc'] + rt * 0.56 - fw * 0.15 + Vector((0, 0, 0.32 + w['bob'] * 0.3)); F['case'].rotation_euler = (0, 0, w['face'])   # beside her, standing on the floor (was half under it, 9 cm into her)
     for i, P2 in enumerate(PW[1:3]): stand(P2, ls(-5.5 - i * 1.2, 3.4 + i * 0.8), -0.4, t, i)
     if t < 15.0:
         c = arc(t, 12.67, 15.0, ls(10.5, 6.8, 1.7), ls(9.4, 5.6, 1.6))
         shoot(c, w['loc'] + Vector((-0.6, -0.5, 0.9)), 34, 3.5, w['loc'] + Vector((0, 0, 0.9)), t, 0.5)
     else:                # over her shoulder inside the train: only now she starts buying
         show_phone_parts(P, False); who = ls(4.1, -1.5); f = math.pi / 2 + 0.25
-        kit.pose_pawn(P, who, face=f); F['case'].location = who + Vector((0.45, 0.2, 0.02))
+        kit.pose_pawn(P, who, face=f); F['case'].location = who + Vector((0.55, 0.28, 0.32))
         lf.PH['arm'].data.materials[0] = M['gBlue']
         eye, tg, ph = lf.pose_close_phone(who, f, rm(t, 15.0, 15.5), t, 'app', press=rm(t, 16.6, 17.05))
         ots(eye, tg, ph, t, 15.3, 16.6)

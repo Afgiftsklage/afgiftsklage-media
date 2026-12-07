@@ -10,7 +10,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from bpy_extras.object_utils import world_to_camera_view
 
-PEN_MM = float(os.environ.get('PEN_MM', '40')); JIT_MM = float(os.environ.get('JIT_MM', '12'))
+PEN_MM = float(os.environ.get('PEN_MM', '40')); HAND_MM = float(os.environ.get('HAND_MM', '1.5')); JIT_MM = float(os.environ.get('JIT_MM', '12'))
 FLOORISH = ('floor', 'ground', 'road', 'plat', 'pave', 'kerb', 'curb', 'sky', 'town', 'grass', 'street', 'in_road', 'track', 'rail_bed', 'sleeper', 'd_floor', 'd_step', 'shadow', 'd_glow', 'd_cut')
 
 def persons():
@@ -27,6 +27,8 @@ def persons():
             root = body
             while root.parent is not None: root = root.parent
             out.append((root, ms))
+    hp = [o for o in bpy.data.objects if o.type == 'MESH' and o.name.split('.')[0] in ('hp_thumb', 'hp_fist', 'hp_arm')]
+    if hp: out.append((bpy.data.objects.get('handphone') or hp[0], hp))   # the close-up hand: checked against its own phone too (HAND_MM)
     return out
 
 def world_aabb(o):
@@ -55,7 +57,7 @@ def person_verts(ms, dg):
     vs = []
     for o in ms:
         oe = o.evaluated_get(dg); me = oe.to_mesh(); mw = o.matrix_world
-        vs += [mw @ v.co for v in me.vertices]; oe.to_mesh_clear()
+        vs += [(mw @ v.co, o.name) for v in me.vertices]; oe.to_mesh_clear()
     return vs
 
 def run(sc, renders, shot, set_pane, pose, CUR, FPS, ids, workdir):
@@ -97,13 +99,18 @@ def run(sc, renders, shot, set_pane, pose, CUR, FPS, ids, workdir):
                     o = bpy.data.objects[n]
                     t = bvh_world(o, dg)
                     if t is None: continue
-                    deep = 0.0; cnt = 0
-                    for v in pv:
+                    if min(o.dimensions) < 0.002: continue                 # a plane (screen, sign) has no inside
+                    deep = 0.0; cnt = 0; part = ''
+                    for v, pn in pv:
                         if not (boxes[n][0].x - 0.01 <= v.x <= boxes[n][1].x + 0.01 and boxes[n][0].y - 0.01 <= v.y <= boxes[n][1].y + 0.01 and boxes[n][0].z - 0.01 <= v.z <= boxes[n][1].z + 0.01): continue
                         loc, nor, _, d = t.find_nearest(v)
-                        if loc is not None and (v - loc).dot(nor) < 0: cnt += 1; deep = max(deep, d)
-                    if deep * 1000 > PEN_MM and cnt >= 3 and vis[n][2] > 0.0005:
-                        faults.append(['PEN', f, root.name, n, round(deep * 1000), cnt])
+                        if loc is not None and (v - loc).dot(nor) < 0:
+                            cnt += 1
+                            if d > deep: deep = d; part = pn; dv = o.matrix_world.inverted() @ v
+                    lim = HAND_MM if n.split('.')[0] in ('hp_body', 'ph_body') else PEN_MM    # hands vs phones: millimetres matter
+                    if deep * 1000 > lim and cnt >= (1 if lim == HAND_MM else 3) and vis[n][2] > 0.0005:
+                        faults.append(['PEN', f, root.name, n + '<' + part, round(deep * 1000), cnt])
+                        if os.environ.get('FC_DEBUG'): print('FCDBG', f, n, part, tuple(round(x, 3) for x in dv))
             # GONE / POP against the previous frame
             if prev is not None and not cut:
                 for n in set(prev) | set(vis):
