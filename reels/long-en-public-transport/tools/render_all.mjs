@@ -23,6 +23,10 @@ const OUT = path.join(BL, 'out');
 const BLENDER = process.env.BLENDER || 'blender';
 const FFPROBE = process.env.FFPROBE || 'ffprobe';
 const RES = process.env.RES || '100', SAMPLES = process.env.SAMPLES || '16';
+// EXTRA='look=1' passes key=value flags to shots.py (look=1: the pro look, Cycles; SAMPLES then means Cycles samples)
+const EXTRA = (process.env.EXTRA || '').split(/\s+/).filter(Boolean);
+// FPS_EST: frames per second the STOP_AT check assumes (EEVEE about 2.5; Cycles at 128 samples about 0.08)
+const FPS_EST = parseFloat(process.env.FPS_EST || (EXTRA.some(x => x.startsWith('look=') && x !== 'look=0') ? '0.08' : '2.5'));
 const SEQMB = new Set((process.env.SEQMB || '').split(',').map(s => s.trim()).filter(Boolean));
 const REDO = (process.env.REDO || '').split(',').map(s => s.trim()).filter(Boolean);
 const LOG = path.join(BL, 'render_all.log');
@@ -97,7 +101,7 @@ for (const id of ids) {
   const n = spans[id];
   if (!status(id, n).startsWith('done')) {
     if (fs.existsSync(STOPF)) pause('stop file');
-    const sa = stopAt(); if (sa && Date.now() + (n / 2.5 + 60) * 1000 > sa) pause('STOP_AT ' + process.env.STOP_AT);
+    const sa = stopAt(); if (sa && Date.now() + (n / FPS_EST + 60) * 1000 > sa) pause('STOP_AT ' + process.env.STOP_AT);
   }
   for (let attempt = 0; attempt < 4; attempt++) {
     let st = status(id, n);
@@ -107,7 +111,7 @@ for (const id of ids) {
     const mode = useSeq ? 'seqmb' : 'anim';
     waitForRoblox();
     const t = Date.now(); log(id, 'start', mode, n, 'frames');
-    const r = blender([mode, RES, SAMPLES, id]);
+    const r = blender([mode, RES, SAMPLES, id, ...EXTRA]);
     st = status(id, n);
     log(id, mode, 'exit', r.code, st, Math.round((Date.now() - t) / 1000) + ' s');
     state.mode[id] = mode;

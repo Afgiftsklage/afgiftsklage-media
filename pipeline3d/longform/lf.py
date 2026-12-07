@@ -371,6 +371,7 @@ def pose_close_phone(who_loc, face, up, t, screen=None, side=1.0, press=0.0, pre
     # forearm from just below her shoulder to the fist
     fw = Vector((math.cos(face), math.sin(face), 0)); rt = Vector((math.sin(face), -math.cos(face), 0)) * side
     bpy.context.view_layer.update()
-    fist = r.matrix_world @ Vector((0.01, 0.045, -0.125));   # the wrist leaves the fist below the phone's bottom edge (-0.1075), so the forearm never crosses the phone sh = head + rt * 0.16 + fw * 0.12 + Vector((0, 0, -0.42))
+    # the wrist leaves the fist below the phone's bottom edge (-0.1075), so the forearm never crosses the phone
+    fist = r.matrix_world @ Vector((0.01, 0.045, -0.125)); sh = head + rt * 0.16 + fw * 0.12 + Vector((0, 0, -0.42))
     a = PH['arm']; d = fist - sh; a.location = (sh + fist) / 2; a.rotation_euler = d.to_track_quat('Z', 'Y').to_euler(); a.scale = (1, 1, d.length)
     return eye, target, phone

@@ -253,6 +253,11 @@ def figure(name, m, scarf=False, phone=False, h=1.0, arm_m=None):
         P['ph_rest'] = Vector((0.42, -0.06, 0.98 * h)); P['ph_rot'] = (0, math.radians(-28), math.radians(8))
         pose_arm(P)
     return P
+def slim(P, k=0.78):
+    """seated pawns: a narrower body so it fits the seat, clear of the back rest and the wall (mesh scale, not the posed body)"""
+    for o in P['body'].children:
+        if o.name.startswith('pw_body'): o.scale = (k, k, 1.0)
+
 def pose_arm(P, reach=0.0, lift=0.0, side=-1, ear=False):
     """hold the phone: reach (0..1) pushes it forward (to show it or tap a reader), lift raises it to the face,
     ear = on a call (phone at the side of the head)"""
@@ -503,7 +508,7 @@ def set_bus_inside():
     box('in_roof', (8.05, 2.45, 0.14), (0, 0, CEIL + 0.1), M['bus'], shake, bevel=0.06)
     for wx in (2.6, -2.6):
         for wy in (1.0, -1.0): box('in_arch', (1.15, 0.3, 0.28), (wx, wy, 0.58), M['floor'], shake, bevel=0.05)
-    box('in_dash', (0.6, 1.0, 0.7), (3.5, 0.6, 0.8), M['dark'], shake, bevel=0.05)
+    box('in_dash', (0.22, 1.0, 0.5), (3.82, 0.65, 0.95), M['dark'], shake, bevel=0.05)   # in front of the driver, not under him
     for wx in (2.6, -2.6):
         for wy in (1.1, -1.1): cyl('in_tyre', 0.5, 0.3, (wx, wy, 0.0), M['tyre'], shake, rot=(math.pi / 2, 0, 0))
     seat = box('seat', (0.52, 0.5, 0.42), (0, 0, -60), M['seat'], None, bevel=0.06); back = box('seatb', (0.12, 0.5, 0.7), (0, 0, -60), M['seat'], None, bevel=0.05)
@@ -525,7 +530,7 @@ def set_bus_inside():
     box('cab_low', (0.08, 0.9, 0.8), (2.95, 0.65, 0.85), M['inwall2'], shake, bevel=0.02)
     box('cab_glass', (0.03, 0.9, 0.95), (2.95, 0.65, 1.78), M['shelterglass'], shake)
     cyl('cab_seat', 0.25, 0.42, (3.35, 0.65, 0.66), M['seat'], shake)
-    I['driver'] = build_pawn('driver', M['pE'], h=0.78); I['driver']['root'].parent = shake; pose_pawn(I['driver'], (3.35, 0.65, 0.87), 0.0)
+    I['driver'] = build_pawn('driver', M['pE'], h=0.78); I['driver']['root'].parent = shake; slim(I['driver']); pose_pawn(I['driver'], (3.35, 0.65, 0.89), 0.0)
     # outside the far windows: pavement, lamp posts and trees that slide past while driving (pose_bus_inside)
     box('in_pave', (80, 5, 0.3), (0, 4.2, -0.2), M['pave'], root)
     I['pass'] = []
@@ -821,7 +826,34 @@ def run_long(build, pose, renders, workdir):
             # while rendering, resumable per frame), but each frame is the average of SUB renders spread over the same
             # shutter the anim mode uses (0.35 of a frame, opening on the frame), so it matches the blurred anim shots
             import numpy as np
-            SUB = max(2, int(os.environ.get('SEQMB_SUB', '5'))); sh = 0.35
+            # SUB is adaptive: enough renders that the copies sit at most PXS pixels apart for whatever moves fastest
+            # on screen in that frame (5 fixed renders left visible stepped copies on the fast bus and train shots)
+            SUB = max(2, int(os.environ.get('SEQMB_SUB', '5'))); SUBMAX = max(SUB, int(os.environ.get('SEQMB_MAX', '24')))
+            PXS = float(os.environ.get('SEQMB_PX', '2.5')); sh = 0.35
+            from bpy_extras.object_utils import world_to_camera_view
+            def screen_pts():
+                cam_ = sc.camera; W = sc.render.resolution_x * sc.render.resolution_percentage / 100.0
+                Hh = sc.render.resolution_y * sc.render.resolution_percentage / 100.0; pts = {}
+                for o in bpy.data.objects:
+                    if o.type != 'MESH' or o.hide_render or max(o.scale) < 1e-3 or o.matrix_world.translation.z < -20: continue
+                    cs = [o.matrix_world @ Vector(c) for c in o.bound_box]
+                    for i, c in enumerate((sum(cs, Vector()) / 8.0, cs[0], cs[6])):
+                        v = world_to_camera_view(sc, cam_, c)
+                        if v.z > 0.3 and -0.1 < v.x < 1.1 and -0.1 < v.y < 1.1: pts[(o.name, i)] = (v.x * W, v.y * Hh)
+                return pts
+            def need_sub(f):
+                bpy.app.handlers.frame_change_pre.clear(); bpy.app.handlers.frame_change_pre.append(pose)
+                sc.frame_set(f, subframe=0.0); p0 = screen_pts(); m0 = sc.camera.matrix_world.copy()
+                sc.frame_set(f, subframe=sh); p1 = screen_pts(); m1 = sc.camera.matrix_world.copy()
+                bpy.app.handlers.frame_change_pre.clear()
+                # a camera cut inside the shutter (an in-shot cut): blending would mix two angles in one frame, so
+                # render this frame once, at the frame itself
+                ang = m0.to_quaternion().rotation_difference(m1.to_quaternion()).angle
+                if (m1.translation - m0.translation).length > 0.4 or ang > math.radians(3.0): return 1, -1.0
+                ds = sorted(((p1[k][0] - p0[k][0]) ** 2 + (p1[k][1] - p0[k][1]) ** 2) ** 0.5 for k in p0 if k in p1)
+                if not ds: return SUB, 0.0
+                d = ds[int(0.98 * (len(ds) - 1))]          # ignore the odd point right at the lens
+                return int(min(SUBMAX, max(SUB, math.ceil(d / PXS) + 1))), d
             try: sh = sc.render.motion_blur_shutter
             except Exception: pass
             try: sc.render.use_motion_blur = False
@@ -829,6 +861,11 @@ def run_long(build, pose, renders, workdir):
             try: sc.eevee.use_motion_blur = False
             except Exception: pass
             LOG['shots'] = {}; LOG['seqmb'] = [SUB, sh]
+            # pro look (Cycles): the renders of one frame are averaged, so each gets its share of the samples (min 16)
+            cyc0 = sc.cycles.samples if K.get('look', 0) >= 1 else None
+            # SEQMB_ONCE=rid:frame,...  frames rendered once (no averaging): a screen swap inside the shutter is not a camera cut,
+            # so need_sub() can't see it (caseC 2329 "Check ind" -> "Checket ind" blended in final 3 without it)
+            ONCE = {tuple(x.split(':')) for x in os.environ.get('SEQMB_ONCE', '').split(',') if ':' in x}
             for rid in ids:
                 sid, lay = renders[rid]; CUR['id'] = rid; set_pane(lay)
                 a, b = shot(sid); d = workdir + '/out/' + rid; tmp = d + '/_sub'; os.makedirs(tmp, exist_ok=True)
@@ -837,9 +874,12 @@ def run_long(build, pose, renders, workdir):
                 for f in range(f0, f1):
                     fp = d + '/%05d.jpg' % f
                     if os.path.exists(fp) and os.path.getsize(fp) > 0: continue
-                    acc = None
-                    for k in range(SUB):
-                        sub = sh * k / (SUB - 1)
+                    acc = None; nsub, dpx = need_sub(f)
+                    if (rid, str(f)) in ONCE: nsub, dpx = 1, -2.0
+                    LOG.setdefault('subs', {})['%s:%d' % (rid, f)] = [nsub, round(dpx, 1)]
+                    if cyc0: sc.cycles.samples = max(16, int(round(cyc0 / nsub)))
+                    for k in range(nsub):
+                        sub = sh * k / (nsub - 1) if nsub > 1 else 0.0
                         bpy.app.handlers.frame_change_pre.clear(); bpy.app.handlers.frame_change_pre.append(pose)
                         sc.frame_set(f, subframe=sub)
                         bpy.app.handlers.frame_change_pre.clear()
@@ -850,7 +890,7 @@ def run_long(build, pose, renders, workdir):
                         px = np.empty(len(im.pixels), dtype=np.float32); im.pixels.foreach_get(px)
                         w, h = im.size; bpy.data.images.remove(im)
                         acc = px if acc is None else acc + px
-                    acc /= SUB
+                    acc /= nsub
                     out = bpy.data.images.new('mb_out', w, h, alpha=True, float_buffer=False)
                     out.colorspace_settings.name = 'Non-Color'
                     out.pixels.foreach_set(acc); out.filepath_raw = fp + '.part.jpg'; out.file_format = 'JPEG'
