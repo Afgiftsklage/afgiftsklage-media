@@ -97,15 +97,16 @@ def place(o, a, b):
     o.location = (a + b) / 2; o.rotation_euler = d.to_track_quat('Z', 'Y').to_euler(); o.scale = (1, 1, max(d.length, 1e-5))
 
 
-def build(prefix, parent, mat, rot=None, k=1.0, phT=PHONE[0], phW=PHONE[1], names=None, H=HAND):
+def build(prefix, parent, mat, rot=None, k=1.0, phT=PHONE[0], phW=PHONE[1], names=None, H=HAND, thumb=True):
     """make the static hand under parent. rot (3x3) turns the studio frame into the parent's phone frame, k scales
     everything (lf's close-up phone); phT/phW are the phone size in the studio frame. names: part -> object name;
-    default '<prefix>_hand' (palm), '<prefix>_fng' (fingers), '<prefix>_fngW' (wrist), so hide_self and the clip
-    check treat them as hand. Returns (objects, parts())."""
+    default '<prefix>_hand' (palm), '<prefix>_fng' (fingers), '<prefix>_fngW' (wrist), '<prefix>_fngT' (thumb), so
+    hide_self and the clip check treat them as hand. thumb=False leaves the thumb out (lf poses its own, to press).
+    Returns (objects, parts())."""
     import kit
     rot = rot or Matrix.Identity(3)
     xf = lambda p: rot @ (Vector(p) * k)
-    nm = names or {'palm': prefix + '_hand', 'finger': prefix + '_fng', 'wrist': prefix + '_fngW'}
+    nm = names or {'palm': prefix + '_hand', 'finger': prefix + '_fng', 'wrist': prefix + '_fngW', 'thumb': prefix + '_fngT'}
     P = parts(H, phT, phW); objs = []
     loc, size, tilt = P['palm']
     o = kit.box(nm['palm'], tuple(v * k for v in size), xf(loc), mat, parent, bevel=min(size) * 0.48 * k)
@@ -115,4 +116,10 @@ def build(prefix, parent, mat, rot=None, k=1.0, phT=PHONE[0], phW=PHONE[1], name
     for (a, b, r0, r1, tag) in P['segs']:
         c = kit.cyl(nm[tag], r0 * k, 1.0, (0, 0, 0), mat, parent, verts=14, r2=r1 * k)
         place(c, xf(a), xf(b)); objs.append(c)
+    if thumb and P['thumb']:
+        pts, rr = P['thumb']['pts'], P['thumb']['r']
+        for p, r in zip(pts, rr): objs.append(kit.sph(nm['thumb'], r * k, xf(p), mat, parent))
+        for i in range(2):
+            c = kit.cyl(nm['thumb'], rr[i] * k, 1.0, (0, 0, 0), mat, parent, verts=14, r2=rr[i + 1] * k)
+            place(c, xf(pts[i]), xf(pts[i + 1])); objs.append(c)
     return objs, P
