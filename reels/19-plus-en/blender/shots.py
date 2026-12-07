@@ -40,10 +40,10 @@ def L1(n): return _T['lines'][n - 1]['end']
 # the middle door of the train at the train's x (lf.DOORS has 0.0). People on the platform face the track (-y).
 FACE_TRACK = math.radians(-90)
 STAND_YOU = MO + Vector((0.75, 1.5, 0)); STAND_HER = MO + Vector((-0.25, 1.6, 0))
-WALK_IN_YOU = MO + Vector((2.3, 1.85, 0)); WALK_IN_HER = MO + Vector((1.75, 2.3, 0))
+WALK_IN_YOU = MO + Vector((2.3, 1.85, 0)); WALK_IN_HER = MO + Vector((1.45, 2.6, 0))
 # carriage (metro.build_carriage at MI): floor top z = 0.45 (local), car along x, seats on the +y wall, near wall cut low
 CF = 0.45
-CAR_YOU = Vector((-2.1, 0.1, CF)); CAR_HER = Vector((-2.15, -0.6, CF))
+CAR_YOU = Vector((-1.75, 0.2, CF)); CAR_HER = Vector((-1.85, -0.66, CF))   # clear of the poles at x -2.4 / 0, y 0
 # desk at DO: everything lies flat on z = 0
 D_SLIP = Vector((-0.12, 0.02, 0.006)); D_PHONE = Vector((0.36, -0.08, 0.016))
 
@@ -114,8 +114,8 @@ def build(ids, mblur):
     # the two of them and the inspector: one set of figures, moved to whichever set the shot is in
     S['you'] = fig('you', M['you'], scarf=True, phone=True)
     S['her'] = fig('her', M['her'])
-    bag = box('her_bag', (0.12, 0.3, 0.26), (0.0, 0.36, 0.62), M['bagm'], S['her']['body'], bevel=0.03)
-    cyl('her_strap', 0.012, 0.6, (0.0, 0.3, 0.98), M['dark'], S['her']['body'], rot=(math.radians(-14), 0, 0), verts=8)
+    bag = box('her_bag', (0.12, 0.3, 0.26), (0.0, -0.36, 0.62), M['bagm'], S['her']['body'], bevel=0.03)
+    cyl('her_strap', 0.012, 0.6, (0.0, -0.3, 0.98), M['dark'], S['her']['body'], rot=(math.radians(14), 0, 0), verts=8)
     S['insp'] = fig('insp', M['uni']); dress_inspector(S['insp'])
     # the inspector's handheld scanner (a dark block with a red window) in front of the body
     sc_ = empty('insp_scan', (0.5, -0.12, 0.98), S['insp']['body']); S['scan'] = sc_
@@ -136,7 +136,7 @@ def build(ids, mblur):
     if 'car' in need:
         S['car'] = metro.build_carriage(MI)
         for (sx, sy), mm in zip(((1.2, 0.85), (3.6, 0.85), (-3.6, 0.85)), ('gLav', 'gCream', 'gBlue')):
-            e = build_pawn('ex_car', M[mm], h=0.72); e['root'].parent = S['car']['shake']; slim(e); pose_pawn(e, (sx, sy - 0.04, 0.88), math.radians(-90))
+            e = build_pawn('ex_car', M[mm], h=0.72); e['root'].parent = S['car']['shake']; slim(e); pose_pawn(e, (sx, sy - 0.13, 0.88), math.radians(-90))
         S['ring'] = decal('fine_ring', 1.25, 1.25, 'ring', S['car']['shake'], (0, 0, -100), (0, 0, 0), 3.0)
     if 'desk' in need:
         S['dk'] = set_desk()
@@ -313,21 +313,22 @@ def station(t, sid, a, b, u):
     if sid == 'today':
         place_world(you, STAND_YOU, FACE_TRACK); place_world(her, STAND_HER, FACE_TRACK + math.radians(10))
         press = pulse_(t, C['swipeT'] - 0.08, 0.3)
-        pose_arm(you, lift=0.15, reach=-0.05 * press); phone_screen(t)
-        # over his right shoulder: the screen in the lower half, the train arriving beyond it (one move: none, a drift)
-        bpy.context.view_layer.update()
+        # the camera is placed from the phone at rest, so the thumb press doesn't jolt it
+        pose_arm(you, lift=0.15); bpy.context.view_layer.update()
         R = you['root'].matrix_world
         c, n, up = screen_pose(you); sd = n.cross(up).normalized()
+        pose_arm(you, lift=0.15, reach=-0.05 * press); phone_screen(t)
+        # beside his head: the screen in the lower half, the train arriving beyond it (no move, a drift)
         loc = c + n * 0.5 + up * 0.4 + sd * 0.4 + drift(t, 0.7, 0.006)
         tgt = c + up * 0.2 - sd * 0.06
         return tuple(loc), tuple(tgt), 28, 2.8, tuple(c), 0.25
     # send: straight at the open door; they hop on, the +1 above her; the doors close behind them
-    a, b = SH['send']; go = b - 2.45
+    a, b = SH['send']; go = b - 3.35
     door_x = 0.0
-    path_you = lf.metro_in((STAND_YOU.x - MO.x, STAND_YOU.y - MO.y), door_x + 0.25, inside=(door_x + 0.35, -1.55))
-    path_her = lf.metro_in((STAND_HER.x - MO.x, STAND_HER.y - MO.y), door_x - 0.25, inside=(door_x - 0.35, -1.75))
-    for P, path, t0 in ((you, path_you, go + 0.14), (her, path_her, go)):
-        w = lf.walk(t, t0, [Vector(p) for p in path], speed=1.3, face0=FACE_TRACK)
+    path_you = lf.metro_in((STAND_YOU.x - MO.x, STAND_YOU.y - MO.y), door_x + 0.3, inside=(door_x + 0.6, -1.45))
+    path_her = lf.metro_in((STAND_HER.x - MO.x, STAND_HER.y - MO.y), door_x - 0.1, inside=(door_x - 0.42, -2.05))
+    for P, path, t0 in ((you, path_you, go + 0.55), (her, path_her, go)):
+        w = lf.walk(t, t0, [Vector(p) for p in path], speed=1.45, face0=FACE_TRACK)
         lf.pose_walker(P, w, offset=MO)
     pose_arm(you); phone_state(you, 'phone.000')
     pk = eb(rm(t, C['sendIn'], C['sendIn'] + 0.35))
@@ -368,14 +369,14 @@ def carriage(t, sid, a, b, u):
     you, her, insp = S['you'], S['her'], S['insp']
     place_world(you, sh_ @ CAR_YOU, math.radians(0)); place_world(her, sh_ @ CAR_HER, math.radians(0))
     k = eio(rm(t, C['inspector'] - 0.1, C['inspector'] + 1.9))
-    ix = lerp(3.6, -0.8, k); bob = 0.012 * abs(math.sin(t * 6.0)) if 0 < k < 1 else 0.0
-    place_world(insp, sh_ @ Vector((ix, -0.2, CF)), math.radians(180), bob)
+    ix = lerp(3.6, -0.55, k); bob = 0.012 * abs(math.sin(t * 6.0)) if 0 < k < 1 else 0.0
+    place_world(insp, sh_ @ Vector((ix, -0.58, CF)), math.radians(180), bob)
     vis(S['ring'], False)
     if sid == 'kontrol':
         pose_arm(you); phone_state(you, 'phone.000')
         # from behind the two, down the aisle: the inspector walks in (one subject; a drift)
-        loc = sh_ @ (Vector((-4.3, -0.35, 1.55)) + drift(t, 0.4, 0.008))
-        return tuple(loc), tuple(sh_ @ Vector((0.6, -0.2, 1.15))), 38, 3.2, tuple(sh_ @ Vector((ix, -0.2, 1.1))), 0.25
+        loc = sh_ @ (Vector((-4.2, -0.08, 2.05)) + drift(t, 0.4, 0.008))
+        return tuple(loc), tuple(sh_ @ Vector((0.4, -0.5, 1.2))), 34, 3.2, tuple(sh_ @ Vector((ix, -0.58, 1.1))), 0.25
     if sid == 'scan':
         # he holds the phone out, the scanner reads it: "1 voksen" (over his shoulder, close)
         pose_arm(you, reach=0.9, lift=0.1); phone_screen(t, 'ok')
@@ -387,21 +388,22 @@ def carriage(t, sid, a, b, u):
         hide_self(you, True)
         loc = c + n * 0.78 + up * 0.14 + drift(t, 2.2, 0.003)
         sp = S['scan'].matrix_world.translation
-        return tuple(loc), tuple(c.lerp(sp, 0.32) + up * 0.06), 26, 4.0, tuple(c), 0.15
-    # fine: the slip flies to her and stays on her front; a red ring under her
+        return tuple(loc), tuple(c.lerp(sp, 0.18) + up * 0.06), 26, 4.0, tuple(c), 0.15
+    # fine: the slip flies to her and stays on her front; a red ring under her (the inspector steps back, out of frame)
+    place_world(insp, sh_ @ Vector((0.35, -0.58, CF)), math.radians(180))
     pose_arm(you); phone_state(you, 'phone.000')
     bpy.context.view_layer.update(); hb = her['root'].matrix_world
-    k = rm(t, C['fine'] - 0.3, C['fine'])
-    p_air = sh_ @ Vector((ix + 0.4, -0.2, 1.4)); p_on = hb @ Vector((0.33, 0.0, 0.78))
+    k = rm(t, a, C['fine'])   # a fast slap: the whole flight inside the shot, landing on the hit
+    p_air = sh_ @ Vector((ix + 0.4, -0.58, 1.4)); p_on = hb @ Vector((0.33, 0.0, 0.78))
     sl = S['fslip']
     sl.location = p_air.lerp(p_on, k * k) + Vector((0, 0, 0.25 * math.sin(math.pi * k)))
     sl.rotation_euler = (math.radians(90) * k + 0.6 * (1 - k), math.radians(-14) * k, math.radians(90) + 1.2 * (1 - k))
-    vis(sl, t >= C['fine'] - 0.3, 0.42)
+    vis(sl, True, 0.42)
     rk = eb(rm(t, C['fine'], C['fine'] + 0.35))
     if rk > 0:
         S['ring'].location = (CAR_HER.x, CAR_HER.y, CF + 0.006); s = max(rk, 1e-3); S['ring'].scale = (s, s, s)
-    loc = sh_ @ (Vector((-0.2, -0.95, 1.35)) + drift(t, 3.1, 0.006))
-    return tuple(loc), tuple(sh_ @ (CAR_HER + Vector((0, 0, 0.85)))), 32, 2.6, tuple(sh_ @ (CAR_HER + Vector((0, 0, 0.9)))), 0.2, slam(t, [C['fine']], 0.02)
+    loc = sh_ @ (Vector((-0.45, -0.88, 1.45)) + drift(t, 3.1, 0.006))
+    return tuple(loc), tuple(sh_ @ (CAR_HER + Vector((0.15, 0, 0.8)))), 28, 2.6, tuple(sh_ @ (CAR_HER + Vector((0, 0, 0.9)))), 0.2, slam(t, [C['fine']], 0.02)
 
 _build0 = build
 def build(ids, mblur):
