@@ -3,6 +3,18 @@
 Newest first. `[seen]` = in our numbers (n = Reels), `[hypothesis]` = a guess to test, `[source]` = from `ALGORITHM.md`. Numbers are Instagram via Windsor unless stated.
 Rule: one Reel is an anecdote; a change in how we make Reels needs a pattern in at least 3 Reels or a clear cause, and Mads's yes.
 
+## 7 Dec 2026, 07:00 CET: daily
+Data: IG via Windsor (fresh) and Buffer (IG refreshed 7 Dec 03:28 CET). YouTube: Windsor's daily YouTube quota was used up again, so YouTube is Buffer only (refreshed 6 Dec 17:55 CET); Facebook Buffer not refreshed since 3 Dec.
+
+- **Reel 13 (Kontant i bussen, Aarhus) is now our best Reel at the same age [seen, n=7].** 9,171 views at 35.6 h (+4,484 since 11.6 h). At ~26 h 8,471 against Reel 1 7,421 (27.6 h), Reel 3 5,369, Reel 9 4,435, Reel 8 2,558, Reel 5 1,840. It will pass Reel 1's total (9,596 at 180 h) today. Buffer: 48 likes, 2 comments.
+- **It did not stall, and it got there without sends [seen, n=1].** Yesterday's guess (stall at 4,500-5,000 unless sent) was wrong. Sends 1.1 per 1,000 reach (Reel 1 7.0, Reel 3 3.0), saves 1.0; skip 39 %, watch 17.5 of 36.2 s = 48 %. [hypothesis: a topic almost every bus passenger has wondered about ("kan man betale kontant?") carries reach on its own; sends are one way past 5,000, not the only one.]
+- **Reel 7 (pendlerkort udløbet, metro, Sun 6 Dec) is flopping [seen].** 1,685 views at 11.6 h: second lowest at that age (Reel 13 4,687, Reel 3 3,506, Reel 9 2,644, Reel 8 2,223, Reel 5 1,540). Worst hold so far: 52 % skipped in 3 s, avg watch 12.1 of 35.2 s = 34 %, 0 saves, sends 1.4 per 1,000.
+- **Narrow openings lose the first 3 seconds, now in 3 Reels [seen, n=7].** Skip in 3 s: openings on a moment most passengers know (Reels 1, 3, 9, 13) 33-39 %; openings on a ticket type or a narrow group (Reel 5 pendlerkort 43 %, Reel 8 lokaltog callback 40 %, Reel 7 pendlerkort 52 %) 40-52 %, and these three are our three lowest-view 3D Reels. Proposed change 5 updated to n=3.
+- **Older Reels flat [seen].** Reel 1 9,596 (+261 in 24 h), Reel 3 6,323 (+79), Reel 9 4,918 (+119), Reel 8 2,691 (+87), Reel 5 1,983 (+35).
+- **Account [seen, account].** 6 Dec 6,256 views, best day so far (5 Dec 5,934), 98.6 % from non-followers. Followers 72 to 78 (+6).
+- **YouTube small [seen, Buffer].** Reel 8 Short 174 views, Reel 13 113, Reel 9 97. IG is 25-80x YouTube.
+- Try next: open on a question or moment nearly every passenger has met (Reel 13 style). Stop: openings that name a ticket type (pendlerkort) or one line/vehicle group (n=3).
+
 ## 6 Dec 2026, 07:00 CET: daily
 Data: IG via Windsor (fresh) and Buffer (IG refreshed 6 Dec 04:28 CET). YouTube: Windsor's daily YouTube quota was used up again, so YouTube is Buffer only (refreshed 5 Dec 16:26-19:06 CET); Facebook Buffer not refreshed since 3 Dec, and Reel 13's FB post went out via Cadence, not Buffer.
 
@@ -86,5 +98,5 @@ Reels so far: 3 (drawn Reel 2, 3D Reel 1, 3D Reel 3). All bus, all Movia. Too fe
 2. Test a shorter cut (25 to 28 s) of one upcoming Reel against the 37 s ones, same hook style, to see whether watch share goes up.
 3. Test a stronger last line that names who to send it to and why, and compare shares per reach. Reel 3's line is the weakest so far.
 4. Ask Mads to let the PC check how the Facebook post shows up (Reel or video post) and read Studio's "How many chose to view" for the Shorts, once a week.
-5. (2 Dec) Open every Reel on a situation most passengers know, not on a ticket type only some hold (Reel 5 pendlerkort hook: 45 % skipped in 3 s vs 34-35 %). n=1 niche Reel, so test it once more before making it a rule.
-6. (3 Dec) End every Reel on a send line that names a habit almost everyone has ("Tag en, der altid ..."), not a ticket type or a group. Sends per 1,000 reach: 7.1 for the habit line against 3.1, 0.6 and 0.5 for the other three (n=4; topic also differs). Sends are the strongest reach signal for non-followers [source].
+5. (2 Dec) Open every Reel on a situation most passengers know, not on a ticket type only some hold (Reel 5 pendlerkort hook: 45 % skipped in 3 s vs 34-35 %). n=1 niche Reel, so test it once more before making it a rule. **Update 7 Dec: now n=3** (Reel 5 pendlerkort 43 %, Reel 8 lokaltog 40 %, Reel 7 pendlerkort udløbet 52 % skip, against 33-39 % for Reels 1, 3, 9, 13); these are the three lowest-view 3D Reels. Meets the 3-Reel bar: ready for Mads to decide.
+6. (3 Dec) End every Reel on a send line that names a habit almost everyone has ("Tag en, der altid ..."), not a ticket type or a group. Sends per 1,000 reach: 7.1 for the habit line against 3.1, 0.6 and 0.5 for the other three (n=4; topic also differs). Sends are the strongest reach signal for non-followers [source]. Caveat 7 Dec: Reel 13 reached 9,171 views at 36 h with only 1.1 sends per 1,000, so a broad topic can carry reach without sends (n=1).
