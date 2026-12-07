@@ -22,7 +22,7 @@ const Pane: React.FC<{ tex: Tex; view: View; x: number; w: number }> = ({ tex, v
     </ThreeCanvas>
   </div>
 );
-export const Long01: React.FC<{ clean?: boolean; three?: boolean }> = ({ clean, three }) => {
+export const Long01: React.FC<{ clean?: boolean; three?: boolean; alpha?: boolean }> = ({ clean, three, alpha }) => {   // alpha: overlays only, on a transparent background (for checking them on Blender stills)
   const [tex, setTex] = React.useState<Tex | null>(null);
   const [grain, setGrain] = React.useState('');
   const [handle] = React.useState(() => delayRender('font and textures'));
@@ -36,8 +36,8 @@ export const Long01: React.FC<{ clean?: boolean; three?: boolean }> = ({ clean, 
   const layout = (shotAt(t) as any).layout as string;
   const w3 = (W - 2 * GAP) / 3, w2 = (W - GAP) / 2;
   return (
-    <AbsoluteFill style={{ background: '#06090c' }}>
-      {!three ? <OffthreadVideo src={staticFile('plate.mp4')} muted style={{ position: 'absolute', left: 0, top: 0, width: W, height: H }} />
+    <AbsoluteFill style={{ background: alpha ? 'transparent' : '#06090c' }}>
+      {alpha ? null : !three ? <OffthreadVideo src={staticFile('plate.mp4')} muted style={{ position: 'absolute', left: 0, top: 0, width: W, height: H }} />
         : layout === 'tri' ? (['bus', 'train', 'metro'] as View[]).map((v, i) => <Pane key={v} tex={tex} view={v} x={i * (w3 + GAP)} w={w3} />)
         : layout === 'cmp' ? (['L', 'R'] as View[]).map((v, i) => <Pane key={v} tex={tex} view={v} x={i * (w2 + GAP)} w={w2} />)
           : <Pane key="main" tex={tex} view="main" x={0} w={W} />}

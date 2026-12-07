@@ -372,10 +372,10 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
           {col(false, LINES.find((l) => l.key === 'c4_3')!.start, 'Kortlæseren står på perronen, f.eks. i metroen', 'Check ind dér, før du stiger på', CUE.tap4b)}
         </>);
     }
-    case 'late4': return <div style={{ ...abs, left: 60, top: 180, background: 'rgba(8,12,16,.74)', borderRadius: 22, padding: '22px 30px 24px' }}><Row t={t} at={CUE.x4a} size={56}>Ikke når du har sat bagagen</Row><Row t={t} at={CUE.x4b} size={56}>Ikke når kortet er fundet frem på sædet</Row></div>;
+    case 'late4': return <div style={{ ...abs, left: 60, top: 180, opacity: ap(t, CUE.x4a - 0.12, 0.3), background: 'rgba(8,12,16,.74)', borderRadius: 22, padding: '22px 30px 24px' }}><Row t={t} at={CUE.x4a} size={56}>Ikke når du har sat bagagen</Row><Row t={t} at={CUE.x4b} size={56}>Ikke når kortet er fundet frem på sædet</Row></div>;
     case 'field4': return <FieldHead t={t} lines={[{ at: CUE.f11, big: '11 af 216', text: 'kort ikke checket ind med det samme' }, { at: CUE.f11red, big: 'Alle 11', text: 'afgiften blev stående', color: C.lose, small: true }]} />;
     case 'won4': return (
-      <div style={{ ...abs, left: 1100, top: 180, width: 760, background: 'rgba(8,12,16,.74)', borderRadius: 22, padding: '22px 30px 24px' }}>
+      <div style={{ ...abs, left: 1100, top: 180, width: 760, opacity: ap(t, LINES.find((l) => l.key === 'c4_9')!.start - 0.12, 0.3), background: 'rgba(8,12,16,.74)', borderRadius: 22, padding: '22px 30px 24px' }}>
         <Sub t={t} at={LINES.find((l) => l.key === 'c4_9')!.start} size={34} color={C.signal}><span style={{ letterSpacing: '.1em', fontWeight: 800 }}>EN AF DE FÅ SAGER, PASSAGEREN VANDT</span></Sub>
         <Row t={t} at={CUE.err4} size={46}>Kortlæseren fejlede</Row>
         <Row t={t} at={CUE.app4} ok size={46}>Checkede ind i appen i stedet</Row>
@@ -383,7 +383,7 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
         <Stamp t={t} at={CUE.stamp4} label="ANNULLERET" color={C.win} x={120} y={470} size={84} />
       </div>);
     case 'lost4': return (
-      <div style={{ ...abs, left: 1100, top: 180, width: 760, background: 'rgba(8,12,16,.74)', borderRadius: 22, padding: '22px 30px 24px' }}>
+      <div style={{ ...abs, left: 1100, top: 180, width: 760, opacity: ap(t, CUE.start4 - 0.12, 0.3), background: 'rgba(8,12,16,.74)', borderRadius: 22, padding: '22px 30px 24px' }}>
         <Row t={t} at={CUE.start4} size={46} mark={false}>Kortlæseren viste “Starter”</Row>
         <Row t={t} at={CUE.logOk4} size={46}>Loggen: læseren ved fordøren virkede</Row>
         <Stamp t={t} at={CUE.stamp4b} label="FASTHOLDT" color={C.lose} x={120} y={300} size={84} />
@@ -402,15 +402,15 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
     case 'land5': {
       const lk = ap(t, CUE.land5), xk = ap(t, CUE.x5);
       return (
-        <Right top={220}>
-          <Sub t={t} at={s0} size={40}>At du er gået i gang med at købe, er ikke nok.</Sub>
-          <div style={{ position: 'relative', height: 300, marginTop: 40 }}>
-            <div style={{ ...abs, left: 30, right: 30, top: 60, height: 10, borderRadius: 10, background: 'rgba(255,255,255,.2)' }} />
-            <div style={{ ...abs, left: 30, top: 60, height: 10, borderRadius: 10, background: C.signal, width: `${seg(t, CUE.press5, CUE.land5) * 88}%` }} />
-            <Pop t={t} at={CUE.press5} style={{ ...abs, left: 0, top: 36 }}><div style={{ width: 58, height: 58, borderRadius: 58, background: xk > 0.5 ? 'rgba(255,255,255,.3)' : '#fff', border: `8px solid ${xk > 0.5 ? C.lose : C.signal}` }} /><div style={{ fontSize: 40, fontWeight: 800, marginTop: 14, color: xk > 0.5 ? C.muted : '#fff' }}>Du trykker “køb”</div><div style={{ fontSize: 32, fontWeight: 700, color: C.lose, opacity: xk }}>tæller ikke</div></Pop>
-            <Pop t={t} at={CUE.land5} style={{ ...abs, right: 0, top: 36, textAlign: 'right' }}><div style={{ width: 58, height: 58, borderRadius: 58, background: C.win, marginLeft: 'auto', boxShadow: `0 0 40px ${C.win}`, scale: String(1 + 0.3 * Math.sin(seg(t, CUE.land5, CUE.land5 + 0.4) * Math.PI)) }} /><div style={{ fontSize: 40, fontWeight: 800, marginTop: 14 }}>Billetten lander</div><div style={{ fontSize: 32, fontWeight: 700, color: C.win, opacity: lk }}>det tidspunkt tæller</div></Pop>
+        <div style={{ ...abs, left: 1400, right: 56, top: 96, opacity: ap(t, s0 - 0.12, 0.3), background: 'rgba(8,12,16,.72)', borderRadius: 22, padding: '22px 28px 26px' }}>
+          <Sub t={t} at={s0} size={34} color="#fff">At du er gået i gang med at købe, er ikke nok.</Sub>
+          <div style={{ position: 'relative', height: 300, marginTop: 14 }}>
+            <div style={{ ...abs, left: 24, top: 30, bottom: 66, width: 10, borderRadius: 10, background: 'rgba(255,255,255,.2)' }} />
+            <div style={{ ...abs, left: 24, top: 30, width: 10, borderRadius: 10, background: C.signal, height: `${seg(t, CUE.press5, CUE.land5) * 204}px` }} />
+            <Pop t={t} at={CUE.press5} style={{ ...abs, left: 0, top: 0, display: 'flex', gap: 22 }}><div style={{ width: 58, height: 58, borderRadius: 58, flex: 'none', background: xk > 0.5 ? 'rgba(255,255,255,.3)' : '#fff', border: `8px solid ${xk > 0.5 ? C.lose : C.signal}`, boxSizing: 'border-box' }} /><div><div style={{ fontSize: 36, fontWeight: 800, color: xk > 0.5 ? C.muted : '#fff' }}>Du trykker “køb”</div><div style={{ fontSize: 30, fontWeight: 700, color: C.lose, opacity: xk }}>tæller ikke</div></div></Pop>
+            <Pop t={t} at={CUE.land5} style={{ ...abs, left: 0, top: 206, display: 'flex', gap: 22 }}><div style={{ width: 58, height: 58, borderRadius: 58, flex: 'none', background: C.win, boxShadow: `0 0 40px ${C.win}`, scale: String(1 + 0.3 * Math.sin(seg(t, CUE.land5, CUE.land5 + 0.4) * Math.PI)) }} /><div><div style={{ fontSize: 36, fontWeight: 800 }}>Billetten lander</div><div style={{ fontSize: 30, fontWeight: 700, color: C.win, opacity: lk }}>det tidspunkt tæller</div></div></Pop>
           </div>
-        </Right>);
+        </div>);
     }
     case 'field5': return <FieldHead t={t} lines={[{ at: CUE.f29, big: '29 af 216', text: 'mobilbilletten kom først efter påstigning' }, { at: CUE.f29red, big: 'Ingen', text: 'fik afgiften fjernet', color: C.lose, small: true }]} />;
     case 'dead6': return <Right><Head t={t} at={s0}>Telefonen dør</Head><div style={{ height: 10 }} /><Row t={t} at={LINES.find((l) => l.key === 'c6_2')!.start + 0.3} mark={false} size={46} color={C.muted}>Løbet tør for strøm eller gået i stykker</Row></Right>;
@@ -435,27 +435,25 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
     case 'add7': return <Zones t={t} lit={-9} far={-9} add={CUE.add7} />;
     case 'field7': return <FieldHead t={t} lines={[{ at: CUE.f14, big: '14 af 216', text: 'handlede om zoner' }, { at: CUE.f14red, big: 'Alle 14', text: 'afgiften blev stående', color: C.lose, small: true }]} />;
     case 'pend8': return (
-      <Right top={200}>
-        <Head t={t} at={s0} size={70}>Pendlerkortet har sin egen regel</Head>
-        <Row t={t} at={CUE.card8} ok size={44}>Gyldigt, personligt pendlerkort, du ikke kunne vise</Row>
-        <Pop t={t} at={CUE.tag8} style={{ display: 'flex', alignItems: 'center', gap: 26, margin: '4px 0 22px' }}><span style={{ fontSize: 40, fontWeight: 700, color: C.muted }}>kan sættes ned til</span><Tag amount="125 kr." size={96} /></Pop>
-        <Row t={t} at={CUE.send8} ok size={44}>Send en kopi til selskabet</Row>
-        <Row t={t} at={CUE.days8} ok size={44} color={C.signal}>inden 14 dage</Row>
-      </Right>);
+      <div style={{ ...abs, left: 110, top: 92, width: 1100 }}>
+        <Head t={t} at={s0} size={60}>Pendlerkortet har sin egen regel</Head>
+        <Row t={t} at={CUE.card8} ok size={38}>Gyldigt, personligt pendlerkort, du ikke kunne vise</Row>
+        <Pop t={t} at={CUE.tag8} style={{ display: 'flex', alignItems: 'center', gap: 24, marginTop: -6 }}><span style={{ fontSize: 38, fontWeight: 700, color: C.muted, textShadow: SHADOW }}>kan sættes ned til</span><Tag amount="125 kr." size={72} /></Pop>
+      </div>);
     case 'cal8': return (
-      <Mid top={210} w={1500}>
-        <Head t={t} at={s0} size={70}>Hold øje med de 14 dage</Head>
-        <div style={{ display: 'flex', gap: 12, marginTop: 24 }}>
+      <Mid top={92} w={1500}>
+        <Head t={t} at={s0} size={58}>Hold øje med de 14 dage</Head>
+        <div style={{ display: 'flex', gap: 12, marginTop: 4 }}>
           {Array.from({ length: 15 }, (_, i) => { const k = ap(t, CUE.cal8 + 0.3 + i * 0.16, 0.2); const first = i === 0, last = i === 14;
-            return <div key={i} style={{ flex: 1, height: 150, borderRadius: 14, background: first ? C.signal : last && k > 0.5 ? C.lose : k > 0.5 ? 'rgba(255,255,255,.22)' : FACE, border: EDGE, color: first ? '#11161b' : '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', scale: String(1 + 0.12 * Math.sin(k * Math.PI)), opacity: 0.35 + 0.65 * (first ? 1 : k) }}><div style={{ fontSize: 22, fontWeight: 800, letterSpacing: '.08em' }}>DAG</div><div style={{ fontSize: 58, fontWeight: 900, lineHeight: 1 }}>{i}</div></div>; })}
+            return <div key={i} style={{ flex: 1, height: 116, borderRadius: 14, background: first ? C.signal : last && k > 0.5 ? C.lose : k > 0.5 ? 'rgba(255,255,255,.22)' : FACE, border: EDGE, color: first ? '#11161b' : '#fff', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', scale: String(1 + 0.12 * Math.sin(k * Math.PI)), opacity: 0.35 + 0.65 * (first ? 1 : k) }}><div style={{ fontSize: 19, fontWeight: 800, letterSpacing: '.08em' }}>DAG</div><div style={{ fontSize: 48, fontWeight: 900, lineHeight: 1 }}>{i}</div></div>; })}
         </div>
-        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 18 }}>
-          <Sub t={t} at={CUE.cal0} size={40} color={C.signal}>↑ Dagen, afgiften er udstedt</Sub>
-          <Sub t={t} at={CUE.cal8 + 0.3 + 14 * 0.16} size={40} color={C.lose}>Fristen ↑</Sub>
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 10 }}>
+          <Sub t={t} at={CUE.cal0} size={34} color={C.signal}>↑ Dagen, afgiften er udstedt</Sub>
+          <Sub t={t} at={CUE.cal8 + 0.3 + 14 * 0.16} size={34} color={C.lose}>Fristen ↑</Sub>
         </div>
       </Mid>);
     case 'glemt8': return (
-      <div style={{ ...abs, left: 1100, top: 180, width: 760, background: 'rgba(8,12,16,.74)', borderRadius: 22, padding: '22px 30px 24px' }}>
+      <div style={{ ...abs, left: 1100, top: 180, width: 760, opacity: ap(t, CUE.glemt8 - 0.12, 0.3), background: 'rgba(8,12,16,.74)', borderRadius: 22, padding: '22px 30px 24px' }}>
         <Pop t={t} at={CUE.glemt8}><Panel tone={C.signal}>
           <div style={{ fontSize: 28, fontWeight: 800, letterSpacing: '.14em', color: C.signal }}>KUN HOS DSB</div>
           <div style={{ fontSize: 76, fontWeight: 900, lineHeight: 1.05 }}>Glemt Kort-ordning</div>
@@ -507,9 +505,9 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
           </div>
           <div style={{ height: 34 }} />
           {!two ? (<><Row t={t} at={CUE.form10} ok size={52}>Brug selskabets klageformular</Row><Row t={t} at={CUE.fast10} ok size={52} color={C.signal}>Gør det hurtigt</Row></>) : (
-            <div style={{ display: 'flex', alignItems: 'center', gap: 34 }}>
-              <Pop t={t} at={CUE.fee160}><div style={{ width: 230, height: 230, borderRadius: 230, background: `radial-gradient(circle at 35% 30%, #ffe58a, ${C.signal} 60%, #b98c08)`, border: '10px solid #b98c08', color: '#11161b', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', boxShadow: '0 20px 60px rgba(0,0,0,.5)', translate: `${Math.sin(ap(t, CUE.back160, 0.7) * Math.PI) * 120}px 0`, rotate: `${Math.sin(ap(t, CUE.back160, 0.7) * Math.PI) * 30}deg` }}><div style={{ fontSize: 92, fontWeight: 900, lineHeight: 0.95 }}>160</div><div style={{ fontSize: 40, fontWeight: 900 }}>kr.</div></div></Pop>
-              <div><Sub t={t} at={CUE.fee160} size={48} color="#fff">Det koster 160 kr. at klage til Ankenævnet</Sub><Row t={t} at={CUE.back160} ok size={48}>Du får dem tilbage, hvis du får medhold</Row><Sub t={t} at={CUE.back160 + 0.5} size={34}>Ankenævnet: næste skridt efter selskabet · medhold = du fik ret</Sub></div>
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: 34 }}>
+              <Pop t={t} at={CUE.fee160} style={{ width: 870, flex: 'none' }}><div style={{ width: 230, height: 230, borderRadius: 230, background: `radial-gradient(circle at 35% 30%, #ffe58a, ${C.signal} 60%, #b98c08)`, border: '10px solid #b98c08', color: '#11161b', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', boxShadow: '0 20px 60px rgba(0,0,0,.5)', translate: `${Math.sin(ap(t, CUE.back160, 0.7) * Math.PI) * 120}px 0`, rotate: `${Math.sin(ap(t, CUE.back160, 0.7) * Math.PI) * 30}deg` }}><div style={{ fontSize: 92, fontWeight: 900, lineHeight: 0.95 }}>160</div><div style={{ fontSize: 40, fontWeight: 900 }}>kr.</div></div></Pop>
+              <div style={{ width: 660, flex: 'none' }}><Sub t={t} at={CUE.fee160} size={44} color="#fff">Det koster 160 kr. at klage til Ankenævnet</Sub><Row t={t} at={CUE.back160} ok size={42}>Du får dem tilbage, hvis du får medhold</Row><Sub t={t} at={CUE.back160 + 0.5} size={30}>Ankenævnet: næste skridt efter selskabet · medhold = du fik ret</Sub></div>
             </div>)}
         </Mid>);
     }
@@ -540,7 +538,7 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
     }
     case 'not10': return <Mid top={270}><div style={{ textAlign: 'center' }}><Head t={t} at={s0} size={84}>Det er tal for dem, der klagede.</Head><Head t={t} at={CUE.not10} size={130} color={C.signal}>Det er ikke din chance.</Head></div></Mid>;
     case 'field10': return <FieldHead t={t} lines={[{ at: start + 0.1, text: 'Vær ærlig over for dig selv', small: true }, { at: CUE.f5, big: '5 af 216', text: 'passageren fik medhold (fik ret) i Ankenævnet' }, { at: CUE.f5 + 0.8, text: '3 annulleret · 2 sat ned', small: true }, { at: CUE.f63b, big: '62 af 63', text: 'for sent check-in i appen: afgiften blev stående', color: C.lose, small: true }]} />;
-    case 'gaeld10': return <Mid top={240} w={1400}><Head t={t} at={s0} size={74}>Betaler du ikke?</Head><div style={{ display: 'flex', alignItems: 'center', gap: 30, marginTop: 20 }}><Pop t={t} at={CUE.gaeld}><Panel tone={C.lose} style={{ fontSize: 70, fontWeight: 900 }}>Gældsstyrelsen</Panel></Pop><Pop t={t} at={CUE.gebyr} style={{ fontSize: 64, fontWeight: 900, color: C.lose, textShadow: SHADOW }}>+ ekstra gebyr</Pop></div></Mid>;
+    case 'gaeld10': return <div style={{ ...abs, right: 64, top: 92, width: 1100, textAlign: 'right' }}><Head t={t} at={s0} size={66}>Betaler du ikke?</Head><div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 22, marginTop: 4 }}><Pop t={t} at={CUE.gaeld}><Panel tone={C.lose} style={{ fontSize: 56, fontWeight: 900 }}>Gældsstyrelsen</Panel></Pop><Pop t={t} at={CUE.gebyr} style={{ fontSize: 52, fontWeight: 900, color: '#ff6b5e', background: 'rgba(8,12,16,.74)', borderRadius: 18, padding: '14px 26px', whiteSpace: 'nowrap', textShadow: SHADOW }}>+ ekstra gebyr</Pop></div></div>;
     case 'tri5': case 'tri6': case 'tri7': case 'tri8': case 'tri10': case 'tri11': return <Tri t={t} id={id} start={start} />;
     case 'end': {
       const k = ap(t, CUE.endCard, 0.5); const pl = seg(t, CUE.plate, CUE.plate + 0.7);   // after the last word: a clean plate for YouTube's end screen

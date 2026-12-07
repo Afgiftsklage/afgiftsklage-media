@@ -828,9 +828,13 @@ def run_long(build, pose, renders, workdir):
                 return pts
             def need_sub(f):
                 bpy.app.handlers.frame_change_pre.clear(); bpy.app.handlers.frame_change_pre.append(pose)
-                sc.frame_set(f, subframe=0.0); p0 = screen_pts()
-                sc.frame_set(f, subframe=sh); p1 = screen_pts()
+                sc.frame_set(f, subframe=0.0); p0 = screen_pts(); m0 = sc.camera.matrix_world.copy()
+                sc.frame_set(f, subframe=sh); p1 = screen_pts(); m1 = sc.camera.matrix_world.copy()
                 bpy.app.handlers.frame_change_pre.clear()
+                # a camera cut inside the shutter (an in-shot cut): blending would mix two angles in one frame, so
+                # render this frame once, at the frame itself
+                ang = m0.to_quaternion().rotation_difference(m1.to_quaternion()).angle
+                if (m1.translation - m0.translation).length > 0.4 or ang > math.radians(3.0): return 1, -1.0
                 ds = sorted(((p1[k][0] - p0[k][0]) ** 2 + (p1[k][1] - p0[k][1]) ** 2) ** 0.5 for k in p0 if k in p1)
                 if not ds: return SUB, 0.0
                 d = ds[int(0.98 * (len(ds) - 1))]          # ignore the odd point right at the lens
@@ -852,7 +856,7 @@ def run_long(build, pose, renders, workdir):
                     if os.path.exists(fp) and os.path.getsize(fp) > 0: continue
                     acc = None; nsub, dpx = need_sub(f); LOG.setdefault('subs', {})['%s:%d' % (rid, f)] = [nsub, round(dpx, 1)]
                     for k in range(nsub):
-                        sub = sh * k / (nsub - 1)
+                        sub = sh * k / (nsub - 1) if nsub > 1 else 0.0
                         bpy.app.handlers.frame_change_pre.clear(); bpy.app.handlers.frame_change_pre.append(pose)
                         sc.frame_set(f, subframe=sub)
                         bpy.app.handlers.frame_change_pre.clear()

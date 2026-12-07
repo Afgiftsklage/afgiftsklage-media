@@ -724,7 +724,7 @@ def pose(scene, *args):
         keys = [(i, j) for j in range(10) for i in range(10)]
         PDIM = (0.2, 0.24, 0.32, 0.1)     # the other ones must stay visible: 39 of 100 means 61 you can see too
         for idx, k in enumerate(keys):
-            o = F['tok'][k]; col = mix4(DIM, PDIM, eio(rm(t, a, a + 0.6))); z = 0.0
+            o = F['tok'][k]; col = PDIM; z = 0.0     # no fade up from DIM: that read as 3 black frames at the cut
             if idx < n:
                 ta = tl + idx * 0.014; uu = rm(t, ta, ta + 0.25)
                 col = mix4(col, AMB2, eo(uu)); z = hop(rm(t, ta, ta + 0.4), 0.3)
