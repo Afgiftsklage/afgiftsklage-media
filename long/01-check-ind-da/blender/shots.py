@@ -13,6 +13,7 @@ sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'longform'))
 from lkit import *
 import lf
 HERE = _D
+kit.K.setdefault('city', 0.0)   # pro look (look=1): keep the kit buildings; the city photo alone leaves an empty wet plain in shots that look down the street
 load_timeline(os.path.join(HERE, '..', 'remotion', 'src', 'timeline.json'))
 kit.configure(dur=TL['duration'], workdir=HERE, seed=11)
 tex_dir(os.path.join(HERE, 'tex'))

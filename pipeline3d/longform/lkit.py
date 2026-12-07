@@ -246,7 +246,10 @@ def figure(name, m, scarf=False, phone=False, h=1.0, arm_m=None):
         P['hand'] = sph(name + '_hand', 0.07, (0.014 + 0.0525 + 0.002, 0.0, -0.1), sk, ph, scale=(0.75, 1.25, 1.2))
         fing = [sph(name + '_fng%d' % i, 0.03, (0.006, -0.1 - 0.027 - 0.002, -0.03 - 0.055 * i), sk, ph, scale=(1.3, 0.9, 0.85)) for i in range(3)]
         thumb = sph(name + '_thb', 0.028, (-0.014 - 0.0224 - 0.002, 0.1 + 0.004, -0.06), sk, ph, scale=(0.8, 1.0, 1.9)); thumb.rotation_euler = (math.radians(-25), 0, 0)
-        P['mesh'] += [arm, fore, P['hand'], thumb] + fing
+        # heel of the hand: under the palm, behind and below the phone's bottom edge; the wrist meets it there, so the
+        # forearm never crosses the phone (it used to run straight through the phone's lower half)
+        heel = sph(name + '_wr_hand', 0.05, (0.014 + 0.05 + 0.006, 0.0, -0.2), sk, ph, scale=(1.0, 1.15, 1.0))
+        P['mesh'] += [arm, fore, P['hand'], heel, thumb] + fing
         P['ph_rest'] = Vector((0.42, -0.06, 0.98 * h)); P['ph_rot'] = (0, math.radians(-28), math.radians(8))
         pose_arm(P)
     return P
@@ -259,17 +262,24 @@ def pose_arm(P, reach=0.0, lift=0.0, side=-1, ear=False):
     """hold the phone: reach (0..1) pushes it forward (to show it or tap a reader), lift raises it to the face,
     ear = on a call (phone at the side of the head)"""
     if 'ph' not in P: return
-    h = P['h']; ph = P['ph']
+    h = P['h']; ph = P['ph']; reach = max(reach, -0.3)   # further back would put the phone in the face
     if ear:
-        p = Vector((0.06, -0.27, 1.22 * h)); ph.location = p; ph.rotation_euler = (math.radians(78), 0, math.radians(12))
+        p = Vector((0.03, -0.30 - 0.03 * (h - 1), 1.08 * h + 0.17)); ph.location = p
+        ph.rotation_euler = (math.radians(35), 0, math.radians(-90))   # screen faces the head, bottom towards the mouth
     else:
         p = P['ph_rest'] + Vector((0.22 * reach, 0.04 * reach, 0.16 * lift + 0.05 * reach))
         ph.location = p
         ph.rotation_euler = (P['ph_rot'][0], P['ph_rot'][1] + math.radians(18) * lift - math.radians(14) * reach, P['ph_rot'][2])
     sh = Vector((0.02, side * 0.21, 0.93 * h))
     pm = Matrix.Translation(Vector(ph.location)) @ Euler(tuple(ph.rotation_euler)).to_matrix().to_4x4()
-    grip = pm @ Vector((0.075, 0.0, -0.16))       # wrist: just under the palm, behind the phone
+    grip = pm @ Vector((0.07, 0.0, -0.27))        # wrist: under the heel of the hand, below and behind the phone
     elbow = sh.lerp(grip, 0.5) + Vector((-0.05, side * 0.06, -0.16 + 0.1 * reach))
+    # in the phone's own frame the forearm must leave the wrist downwards, so it never crosses the phone when the
+    # phone tilts forward to show it or tap a reader
+    gl = Vector((0.07, 0.0, -0.27)); d = pm.inverted() @ elbow - gl; L = d.length
+    if L > 1e-6 and d.z > -0.55 * L:
+        hz = Vector((d.x, d.y, 0.0)); hz = hz.normalized() if hz.length > 1e-6 else Vector((-1.0, 0.0, 0.0))
+        hz *= math.sqrt(max(L * L - (0.55 * L) ** 2, 0.0)); elbow = pm @ (gl + Vector((hz.x, hz.y, -0.55 * L)))
     seg(P['arm'], sh, elbow, 0.05); seg(P['fore'], elbow, grip, 0.045)
 def phone_state(P, key, glow=None, t=0.0):
     """screen image + the little light it throws on the face"""
@@ -756,7 +766,8 @@ def run_long(build, pose, renders, workdir):
                             so_ow = owner.get(so.name)
                             if so_ow == ow:
                                 # own parts: only the hand against its own phone body
-                                if not (ac.name.endswith(HANDS) or '_fng' in ac.name) or 'ph_body' not in so.name: continue
+                                own = ac.name.endswith(HANDS) or '_fng' in ac.name or ac.name.endswith('_fore') or ac.name.startswith('pw_head')
+                                if not own or 'ph_body' not in so.name: continue
                             elif any(g in so.name for g in GROUND): continue
                             if not hit(ba, boxes[so.name]): continue
                             if T(ac).overlap(T(so)):
@@ -846,6 +857,11 @@ def run_long(build, pose, renders, workdir):
             try: sc.eevee.use_motion_blur = False
             except Exception: pass
             LOG['shots'] = {}; LOG['seqmb'] = [SUB, sh]
+            # pro look (Cycles): the renders of one frame are averaged, so each gets its share of the samples (min 16)
+            cyc0 = sc.cycles.samples if K.get('look', 0) >= 1 else None
+            # SEQMB_ONCE=rid:frame,...  frames rendered once (no averaging): a screen swap inside the shutter is not a camera cut,
+            # so need_sub() can't see it (caseC 2329 "Check ind" -> "Checket ind" blended in final 3 without it)
+            ONCE = {tuple(x.split(':')) for x in os.environ.get('SEQMB_ONCE', 'caseC:2329').split(',') if ':' in x}
             for rid in ids:
                 sid, lay = renders[rid]; CUR['id'] = rid; set_pane(lay)
                 a, b = shot(sid); d = workdir + '/out/' + rid; tmp = d + '/_sub'; os.makedirs(tmp, exist_ok=True)
@@ -854,7 +870,10 @@ def run_long(build, pose, renders, workdir):
                 for f in range(f0, f1):
                     fp = d + '/%05d.jpg' % f
                     if os.path.exists(fp) and os.path.getsize(fp) > 0: continue
-                    acc = None; nsub, dpx = need_sub(f); LOG.setdefault('subs', {})['%s:%d' % (rid, f)] = [nsub, round(dpx, 1)]
+                    acc = None; nsub, dpx = need_sub(f)
+                    if (rid, str(f)) in ONCE: nsub, dpx = 1, -2.0
+                    LOG.setdefault('subs', {})['%s:%d' % (rid, f)] = [nsub, round(dpx, 1)]
+                    if cyc0: sc.cycles.samples = max(16, int(round(cyc0 / nsub)))
                     for k in range(nsub):
                         sub = sh * k / (nsub - 1) if nsub > 1 else 0.0
                         bpy.app.handlers.frame_change_pre.clear(); bpy.app.handlers.frame_change_pre.append(pose)

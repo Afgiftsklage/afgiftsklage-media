@@ -20,6 +20,7 @@ const OUT = path.join(BL, 'out');
 const BLENDER = process.env.BLENDER || 'blender';
 const FFPROBE = process.env.FFPROBE || 'ffprobe';
 const RES = process.env.RES || '100', SAMPLES = process.env.SAMPLES || '16';
+const EXTRA = (process.env.EXTRA || '').split(/\s+/).filter(Boolean);   // e.g. EXTRA="look=1 city=0" (the pro look)
 const SEQMB = new Set((process.env.SEQMB || '').split(',').map(s => s.trim()).filter(Boolean));
 const LOG = path.join(BL, 'render_all.log');
 const log = (...a) => { const l = new Date().toISOString() + ' ' + a.join(' '); console.log(l); fs.appendFileSync(LOG, l + '\n'); };
@@ -61,7 +62,7 @@ for (const id of ids) {
     const useSeq = SEQMB.has(id) || st.startsWith('partial-seq') || (state.fails[id] || 0) >= 2;
     const mode = useSeq ? 'seqmb' : 'anim';
     const t = Date.now(); log(id, 'start', mode, n, 'frames');
-    const r = blender([mode, RES, SAMPLES, id]);
+    const r = blender([mode, RES, SAMPLES, id, ...EXTRA]);
     st = status(id, n);
     log(id, mode, 'exit', r.code, st, Math.round((Date.now() - t) / 1000) + ' s');
     state.mode[id] = mode;
