@@ -226,31 +226,31 @@ def seg(o, p0, p1, r):
     p0 = Vector(p0); p1 = Vector(p1); d = p1 - p0
     o.location = (p0 + p1) / 2; o.rotation_euler = d.to_track_quat('Z', 'Y').to_euler(); o.scale = (r, r, max(d.length, 1e-4))
 def figure(name, m, scarf=False, phone=False, h=1.0, arm_m=None):
-    """kit.build_pawn plus an arm that holds the phone. The phone's screen (an img_plane) faces the figure's head."""
+    """kit.build_pawn plus an arm that holds the phone. The phone's screen (an img_plane) faces the figure's head.
+    The hand, arm and phone poses are Mads's design from the Hand pose studio (hand.py, 7 Dec 2026)."""
+    import hand
     P = build_pawn(name, m, scarf=scarf, phone=False, h=h)
     P['h'] = h
     if phone:
         body = P['body']
-        ph = empty(name + '_ph', (0.42, -0.06, 0.98 * h), body); P['ph'] = ph
-        box('ph_body', (0.028, 0.2, 0.4), (0, 0, 0), M['phone'], ph, bevel=0.012)
-        # screen on the side that faces the figure (-x), tilted up towards the eyes
+        (loc, rot) = hand.POSES['rest']
+        ph = empty(name + '_ph', (loc[0], loc[1], loc[2] * h), body); P['ph'] = ph
+        box('ph_body', hand.PHONE, (0, 0, 0), M['phone'], ph, bevel=0.012)
+        # screen on the side that faces the figure (-x)
         P['screen'] = img_plane(name + '_scr', 0.18, 0.38, 'phone.idleBus', ph, (-0.0145, 0, 0), (math.radians(90), 0, math.radians(-90)), strength=1.4)
         P['plight'] = light(name + '_pl', 'POINT', (-0.18, 0, 0.05), 6, (0.75, 0.85, 1.0), ph, shadow=False, shadow_soft_size=0.1)
-        bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=1, depth=1); arm = bpy.context.object; arm.name = name + '_arm'; smooth(arm)
-        arm.data.materials.append(arm_m or m); arm.parent = body; P['arm'] = arm
-        bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=1, depth=1); fore = bpy.context.object; fore.name = name + '_fore'; smooth(fore)
-        fore.data.materials.append(arm_m or m); fore.parent = body; P['fore'] = fore
-        # the hand grips the phone: palm on the back, fingers curled round the left edge, thumb over the right edge
+        H = hand.HAND; am = arm_m or m
+        # arm: shoulder ball, upper arm, elbow ball, forearm (tapered, radii baked in; pose_arm only moves them)
+        P['shd'] = sph(name + '_shd_arm', H['upR'], (0.02, H['shY'], H['shZ'] * h), am, body)
+        P['arm'] = cyl(name + '_arm', H['upR'], 1.0, (0, 0, 0), am, body, verts=16, r2=H['upR'] * 0.92)
+        P['elb'] = sph(name + '_elb_fore', H['upR'] * 0.92, (0, 0, 0), am, body)
+        P['fore'] = cyl(name + '_fore', H['foR'], 1.0, (0, 0, 0), am, body, verts=16, r2=H['wrR'])
+        # the hand on the phone: palm on the back, four fingers round the figure's left edge, thumb on the right edge
         sk = M['skin'] if 'skin' in M else m
-        # phone body: x -0.014..0.014 (screen side -x), y -0.1..0.1. Every part sits ON a surface, never inside it.
-        P['hand'] = sph(name + '_hand', 0.07, (0.014 + 0.0525 + 0.002, 0.0, -0.1), sk, ph, scale=(0.75, 1.25, 1.2))
-        fing = [sph(name + '_fng%d' % i, 0.03, (0.006, -0.1 - 0.027 - 0.002, -0.03 - 0.055 * i), sk, ph, scale=(1.3, 0.9, 0.85)) for i in range(3)]
-        thumb = sph(name + '_thb', 0.028, (-0.014 - 0.0224 - 0.002, 0.1 + 0.004, -0.06), sk, ph, scale=(0.8, 1.0, 1.9)); thumb.rotation_euler = (math.radians(-25), 0, 0)
-        # heel of the hand: under the palm, behind and below the phone's bottom edge; the wrist meets it there, so the
-        # forearm never crosses the phone (it used to run straight through the phone's lower half)
-        heel = sph(name + '_wr_hand', 0.05, (0.014 + 0.05 + 0.006, 0.0, -0.2), sk, ph, scale=(1.0, 1.15, 1.0))
-        P['mesh'] += [arm, fore, P['hand'], heel, thumb] + fing
-        P['ph_rest'] = Vector((0.42, -0.06, 0.98 * h)); P['ph_rot'] = (0, math.radians(-28), math.radians(8))
+        objs, HP = hand.build(name, ph, sk)
+        P['hand'] = objs[0]; P['hand_wrist'] = HP['wrist']
+        P['mesh'] += [P['shd'], P['arm'], P['elb'], P['fore']] + objs
+        P['ph_rest'] = Vector(ph.location); P['ph_rot'] = tuple(math.radians(v) for v in rot)
         pose_arm(P)
     return P
 def slim(P, k=0.78):
@@ -260,27 +260,25 @@ def slim(P, k=0.78):
 
 def pose_arm(P, reach=0.0, lift=0.0, side=-1, ear=False):
     """hold the phone: reach (0..1) pushes it forward (to show it or tap a reader), lift raises it to the face,
-    ear = on a call (phone at the side of the head)"""
+    ear = on a call (phone at the side of the head). The phone blends between Mads's studio poses (hand.POSES);
+    the arm follows by two-bone IK from the shoulder to the wrist under the palm."""
     if 'ph' not in P: return
+    import hand
     h = P['h']; ph = P['ph']; reach = max(reach, -0.3)   # further back would put the phone in the face
     if ear:
-        p = Vector((0.03, -0.30 - 0.03 * (h - 1), 1.08 * h + 0.17)); ph.location = p
-        ph.rotation_euler = (math.radians(35), 0, math.radians(-90))   # screen faces the head, bottom towards the mouth
+        loc, rot = hand.POSES['ear']
+        ph.location = (loc[0], loc[1] - 0.03 * (h - 1), 1.08 * h + 0.17)
+        ph.rotation_euler = tuple(math.radians(v) for v in rot)   # screen faces the head, bottom towards the mouth
     else:
-        p = P['ph_rest'] + Vector((0.22 * reach, 0.04 * reach, 0.16 * lift + 0.05 * reach))
-        ph.location = p
-        ph.rotation_euler = (P['ph_rot'][0], P['ph_rot'][1] + math.radians(18) * lift - math.radians(14) * reach, P['ph_rot'][2])
-    sh = Vector((0.02, side * 0.21, 0.93 * h))
-    pm = Matrix.Translation(Vector(ph.location)) @ Euler(tuple(ph.rotation_euler)).to_matrix().to_4x4()
-    grip = pm @ Vector((0.07, 0.0, -0.27))        # wrist: under the heel of the hand, below and behind the phone
-    elbow = sh.lerp(grip, 0.5) + Vector((-0.05, side * 0.06, -0.16 + 0.1 * reach))
-    # in the phone's own frame the forearm must leave the wrist downwards, so it never crosses the phone when the
-    # phone tilts forward to show it or tap a reader
-    gl = Vector((0.07, 0.0, -0.27)); d = pm.inverted() @ elbow - gl; L = d.length
-    if L > 1e-6 and d.z > -0.55 * L:
-        hz = Vector((d.x, d.y, 0.0)); hz = hz.normalized() if hz.length > 1e-6 else Vector((-1.0, 0.0, 0.0))
-        hz *= math.sqrt(max(L * L - (0.55 * L) ** 2, 0.0)); elbow = pm @ (gl + Vector((hz.x, hz.y, -0.55 * L)))
-    seg(P['arm'], sh, elbow, 0.05); seg(P['fore'], elbow, grip, 0.045)
+        (l0, r0), (l1, r1), (l2, r2) = hand.POSES['rest'], hand.POSES['lift'], hand.POSES['reach']
+        ph.location = tuple((l0[i] + lift * (l1[i] - l0[i]) + reach * (l2[i] - l0[i])) * (h if i == 2 else 1) for i in range(3))
+        ph.rotation_euler = tuple(math.radians(r0[i] + lift * (r1[i] - r0[i]) + reach * (r2[i] - r0[i])) for i in range(3))
+    H = hand.HAND
+    sh = Vector((0.02, side * abs(H['shY']), H['shZ'] * h))
+    wrist = ph.matrix_basis @ P['hand_wrist']          # matrix_basis keeps a shot's phone scale (e.g. 0.7)
+    el = hand.elbow(sh, wrist, H, side)
+    P['shd'].location = sh; P['elb'].location = el
+    hand.place(P['arm'], sh, el); hand.place(P['fore'], el, wrist)
 def phone_state(P, key, glow=None, t=0.0):
     """screen image + the little light it throws on the face"""
     if 'screen' not in P: return

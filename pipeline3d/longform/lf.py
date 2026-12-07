@@ -337,11 +337,35 @@ def build_hand_phone(screens):
     PH['mat'] = tex_mat('hp_screenm', list(screens.values())[0], emit=2.6, rough=0.25)
     plane('hp_screen', 0.096, 0.203, (0, -0.0065, 0), PH['mat'], root, rot=(math.pi / 2, 0, 0))
     PH['screens'] = screens
-    PH['fist'] = sph('hp_fist', 0.062, (0.01, 0.056, -0.075), M['skinhand'], root, scale=(1.05, 0.75, 0.95))   # palm behind the phone (y 0.009..0.10), not through it (Mads 7 Dec)
-    PH['thumb'] = cyl('hp_thumb', 0.017, 0.06, (-0.038, -0.013, -0.045), M['skinhand'], root, rot=(0, math.radians(-50), 0))
-    PH['arm'] = cyl('hp_arm', 0.05, 1.0, (0, 0, -50), M['skinhand'], None, r2=0.042)
+    # Mads's hand from the Hand pose studio (hand.py), scaled to this phone: palm on the back, fingers round her left
+    # edge, thumb on her right edge. Studio frame (x thickness, screen -x) -> this phone (y thickness, screen -y).
+    import hand
+    k = 0.105 / hand.PHONE[1]; PH['k'] = k; PH['rot'] = Matrix.Rotation(math.pi / 2, 3, 'Z')
+    objs, HP = hand.build('hp', root, M['skinhand'], rot=PH['rot'], k=k, phT=0.012 / k, phW=0.105 / k,
+                          names={'palm': 'hp_fist', 'finger': 'hp_fist', 'wrist': 'hp_fist'})
+    PH['fist'] = objs[0]; PH['hp'] = HP
+    PH['wrist'] = PH['rot'] @ (HP['wrist'] * k)
+    th = HP['thumb']; PH['thumb_rest'] = [PH['rot'] @ (q * k) for q in th['pts']]; PH['thumb_r'] = [r * k for r in th['r']]
+    PH['thumb_len'] = th['len'] * k
+    PH['thumb'] = [sph('hp_thumb', r, (0, 0, 0), M['skinhand'], root) for r in PH['thumb_r']]
+    PH['thumb_seg'] = [cyl('hp_thumb', PH['thumb_r'][i], 1.0, (0, 0, 0), M['skinhand'], root, verts=14, r2=PH['thumb_r'][i + 1]) for i in range(2)]
+    pose_thumb(0.0)
+    H = hand.HAND
+    PH['arm'] = cyl('hp_arm', H['foR'] * k, 1.0, (0, 0, -50), M['skinhand'], None, r2=H['wrR'] * k)
     PH['glow'] = light('hp_glow', 'POINT', (0, -0.25, 0), 3, (0.85, 0.92, 1.0), root, shadow=False, shadow_soft_size=0.08)
     return root
+
+def pose_thumb(press, press_at=(0.03, -0.03)):
+    """thumb from its rest pose on her right edge to the glass at press_at (x, z) and back (press 0..1)"""
+    import hand
+    r0, m0, t0 = PH['thumb_rest']
+    tip = t0.lerp(Vector((press_at[0], -(0.006 + PH['thumb_r'][2] + 0.0008), press_at[1])), clamp(press))
+    # the middle joint swings round her right edge onto the glass, so the thumb wraps the edge instead of cutting it
+    # (out past the edge first, then over the glass); the button is pressed on its right half, nearest her thumb
+    rm_ = PH['thumb_r'][1]; c = Vector((r0.x + 0.014, -(0.006 + rm_ + 0.001), (m0.z + tip.z) / 2))
+    mid = m0.lerp(c, clamp(press * 1.6))
+    for o, q in zip(PH['thumb'], (r0, mid, tip)): o.location = q
+    hand.place(PH['thumb_seg'][0], r0, mid); hand.place(PH['thumb_seg'][1], mid, tip)
 
 def close_rig(who_loc, face, side=1.0):
     """camera just above and beside her head, the phone in front of her chest facing her eyes"""
@@ -352,7 +376,7 @@ def close_rig(who_loc, face, side=1.0):
     target = phone + fw * 0.15 - rt * 0.17 + Vector((0, 0, -0.06))   # phone right of centre: titles and chips live on the left
     return eye, target, phone, head
 
-def pose_close_phone(who_loc, face, up, t, screen=None, side=1.0, press=0.0, press_at=(-0.004, -0.03)):
+def pose_close_phone(who_loc, face, up, t, screen=None, side=1.0, press=0.0, press_at=(0.03, -0.03)):
     """places the phone (hidden when up = 0). Returns (eye, target, phone) for the camera."""
     eye, target, phone, head = close_rig(who_loc, face, side)
     r = PH['root']
@@ -364,14 +388,13 @@ def pose_close_phone(who_loc, face, up, t, screen=None, side=1.0, press=0.0, pre
     q = (p - look).to_track_quat('Y', 'Z')
     r.location = p; r.rotation_euler = q.to_euler()
     if screen: set_image(PH['mat'], PH['screens'][screen])
-    # thumb: rests on the edge, press (0..1) brings it onto the button in the lower middle of the screen
+    # thumb: rests on her right edge, press (0..1) brings it onto the button in the lower middle of the screen
     k = math.sin(clamp(press) * math.pi) if press < 1 else 0.0
-    PH['thumb'].location = Vector((-0.04, -0.0245, -0.072)).lerp(Vector((press_at[0], -0.0245, press_at[1])), k)   # lies on the glass (screen at y -0.0065, thumb radius 0.017), rests on the lower edge
-    PH['thumb'].rotation_euler = (0, math.radians(-50 + 35 * k), 0)
+    pose_thumb(k, press_at)
     # forearm from just below her shoulder to the fist
     fw = Vector((math.cos(face), math.sin(face), 0)); rt = Vector((math.sin(face), -math.cos(face), 0)) * side
     bpy.context.view_layer.update()
-    # the wrist leaves the fist below the phone's bottom edge (-0.1075), so the forearm never crosses the phone
-    fist = r.matrix_world @ Vector((0.01, 0.045, -0.125)); sh = head + rt * 0.16 + fw * 0.12 + Vector((0, 0, -0.42))
+    # the wrist sits just below the phone's bottom edge (-0.1075), so the forearm never crosses the phone
+    fist = r.matrix_world @ PH['wrist']; sh = head + rt * 0.16 + fw * 0.12 + Vector((0, 0, -0.42))
     a = PH['arm']; d = fist - sh; a.location = (sh + fist) / 2; a.rotation_euler = d.to_track_quat('Z', 'Y').to_euler(); a.scale = (1, 1, d.length)
     return eye, target, phone
