@@ -24,17 +24,22 @@ CHUNKS = [
     (25.587, 27.061, 0.30, 'Det blev skrevet minutter efter.',          'Det blev skrevet minutter efter.'),
     (27.522, 28.806, 0.16, 'Dit ord mod notatet.',                      'Dit ord mod notatet.'),
     (29.253, 30.955, 0.36, 'I den her sag vandt notatet.',              'I den her sag vandt notatet.'),
-    (31.422, 33.457, 0.30, 'Hører du ikke svaret, så tag næste tog.',   'Hører du ikke svaret, så tag næste tog.'),
+    (0.116,  2.515, 0.30, 'Hørte du ikke et ja? Så tag næste tog.',    'Hørte du ikke et ja? Så tag næste tog.', 'line12'),
     (33.811, 36.859, TAIL, 'Send den til den, der altid når toget i sidste sekund.', 'Send den til den, der altid når toget i sidste sekund.'),
 ]
 MERGE = {0: [[0, 1, 2, 3], [4]]}   # chunk 0: "Otte hundrede og halvtreds" is shown as "850"
 
-raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', 'vo/vo_raw.mp3', '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
-a = np.frombuffer(raw, np.float32)
-heard = json.load(open('vo/el_words.json'))
+# Line 12 was rewritten on 8 Dec 2026 (Mads: "Hørte du ikke et ja? Så tag næste tog.", so the end answers the hook).
+# It is ONE new take of that line alone (vo/vo_line12.mp3, same voice and model), levelled to the main take.
+def load(f, gain_db=0.0):
+    r = subprocess.run(['ffmpeg', '-v', 'error', '-i', f, '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
+    return np.frombuffer(r, np.float32) * np.float32(10 ** (gain_db / 20))
+SRC = {'raw': (load('vo/vo_raw.mp3'), json.load(open('vo/el_words.json'))),
+       'line12': (load('vo/vo_line12.mp3', -0.7), json.load(open('vo/el_words_line12.json')))}   # -0.7 dB: -28.3 -> -29.0 LUFS, as the old line 12
 out = []; lines = []; words = []; t = 0.0
 fade = int(0.008 * SR)
-for n, (s, e, gap, shown, spoken) in enumerate(CHUNKS):
+for n, (s, e, gap, shown, spoken, *src) in enumerate(CHUNKS):
+    a, heard = SRC[src[0] if src else 'raw']
     s0, e0 = max(0.0, s - PRE), min(len(a) / SR, e + POST)
     seg = a[int(s0 * SR):int(e0 * SR)].copy()
     seg[:fade] *= np.linspace(0, 1, fade); seg[-fade:] *= np.linspace(1, 0, fade)
@@ -52,7 +57,7 @@ for n, (s, e, gap, shown, spoken) in enumerate(CHUNKS):
 x = np.concatenate(out)
 p = subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-af', f'atempo={TEMPO}', '-ar', '48000', '-c:a', 'libmp3lame', '-b:a', '192k', 'vo/vo.mp3'], input=x.tobytes(), check=True)
 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-af', f'atempo={TEMPO}', '-ar', '48000', 'vo/vo.wav'], input=x.tobytes(), check=True)
-json.dump({'file': 'vo.mp3', 'voice': 'ElevenLabs Isabella gIfqD5jrnhkFu8ENVbXC, eleven_v4, one take, 3 Dec 2026', 'tempo': TEMPO, 'duration': round(t, 3),
+json.dump({'file': 'vo.mp3', 'voice': 'ElevenLabs Isabella gIfqD5jrnhkFu8ENVbXC, eleven_v4, one take 3 Dec 2026; line 12 one new take 8 Dec 2026', 'tempo': TEMPO, 'duration': round(t, 3),
            'note': 'Times are in the edited audio (pauses set by tools/edit_vo.py). Word times come from the ElevenLabs alignment of the raw take, mapped through the edit.',
            'lines': lines, 'words': words}, open('vo/vo.json', 'w'), ensure_ascii=False, indent=1)
 for l in lines: print(f"{l['n']:2d} {l['start']:6.2f}-{l['end']:6.2f}  {l['shown']}")

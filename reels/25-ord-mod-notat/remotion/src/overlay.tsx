@@ -14,8 +14,8 @@ const pop = (t: number, a: number, d = 0.3) => (t < a ? 0 : E.back(seg(t, a, a +
 
 /* ---------------------------------------------------------------- captions */
 const hue = (line: number, w: string) => {
-  const bare = w.replace(/[.,:]/g, '');
-  if (line === 2 && bare === 'ja') return C.signal;
+  const bare = w.replace(/[.,:?]/g, '');
+  if ((line === 2 || line === 14) && bare === 'ja') return C.signal;   // the same yellow ja in the hook and in the answer
   if (line === 13 && bare === 'notatet') return '#ff7a6b';
   if (line === 14 && bare === 'næste') return '#7fe0a8';
   if (/\d/.test(w) || w === 'kr.') return C.signal;

@@ -1,8 +1,8 @@
 {
  "file": "vo.mp3",
- "voice": "ElevenLabs Isabella gIfqD5jrnhkFu8ENVbXC, eleven_v4, one take, 3 Dec 2026",
+ "voice": "ElevenLabs Isabella gIfqD5jrnhkFu8ENVbXC, eleven_v4, one take 3 Dec 2026; line 12 one new take 8 Dec 2026",
  "tempo": 1.04,
- "duration": 34.499,
+ "duration": 34.849,
  "note": "Times are in the edited audio (pauses set by tools/edit_vo.py). Word times come from the ElevenLabs alignment of the raw take, mapped through the edit.",
  "lines": [
   {
@@ -99,14 +99,14 @@
   {
    "n": 14,
    "start": 28.592,
-   "end": 30.548,
-   "shown": "Hører du ikke svaret, så tag næste tog.",
-   "spoken": "Hører du ikke svaret, så tag næste tog."
+   "end": 30.898,
+   "shown": "Hørte du ikke et ja? Så tag næste tog.",
+   "spoken": "Hørte du ikke et ja? Så tag næste tog."
   },
   {
    "n": 15,
-   "start": 30.921,
-   "end": 33.851,
+   "start": 31.271,
+   "end": 34.201,
    "shown": "Send den til den, der altid når toget i sidste sekund.",
    "spoken": "Send den til den, der altid når toget i sidste sekund."
   }
@@ -630,117 +630,123 @@
   },
   {
    "line": 14,
-   "w": "Hører",
-   "s": 28.571,
-   "e": 28.763
+   "w": "Hørte",
+   "s": 28.568,
+   "e": 28.788
   },
   {
    "line": 14,
    "w": "du",
-   "s": 28.801,
-   "e": 28.84
+   "s": 28.865,
+   "e": 28.942
   },
   {
    "line": 14,
    "w": "ikke",
-   "s": 28.878,
-   "e": 28.994
+   "s": 28.98,
+   "e": 29.07
   },
   {
    "line": 14,
-   "w": "svaret,",
-   "s": 29.071,
-   "e": 29.532
+   "w": "et",
+   "s": 29.122,
+   "e": 29.173
   },
   {
    "line": 14,
-   "w": "så",
-   "s": 29.571,
-   "e": 29.686
+   "w": "ja?",
+   "s": 29.249,
+   "e": 29.865
+  },
+  {
+   "line": 14,
+   "w": "Så",
+   "s": 29.942,
+   "e": 30.019
   },
   {
    "line": 14,
    "w": "tag",
-   "s": 29.763,
-   "e": 29.917
+   "s": 30.096,
+   "e": 30.249
   },
   {
    "line": 14,
    "w": "næste",
-   "s": 29.955,
-   "e": 30.224
+   "s": 30.288,
+   "e": 30.557
   },
   {
    "line": 14,
    "w": "tog.",
-   "s": 30.301,
-   "e": 30.597
+   "s": 30.634,
+   "e": 30.947
   },
   {
    "line": 15,
    "w": "Send",
-   "s": 31.064,
-   "e": 31.179
+   "s": 31.414,
+   "e": 31.529
   },
   {
    "line": 15,
    "w": "den",
-   "s": 31.256,
-   "e": 31.333
+   "s": 31.606,
+   "e": 31.683
   },
   {
    "line": 15,
    "w": "til",
-   "s": 31.41,
-   "e": 31.487
+   "s": 31.76,
+   "e": 31.837
   },
   {
    "line": 15,
    "w": "den,",
-   "s": 31.564,
-   "e": 31.718
+   "s": 31.914,
+   "e": 32.068
   },
   {
    "line": 15,
    "w": "der",
-   "s": 31.833,
-   "e": 31.948
+   "s": 32.183,
+   "e": 32.298
   },
   {
    "line": 15,
    "w": "altid",
-   "s": 32.064,
-   "e": 32.333
+   "s": 32.414,
+   "e": 32.683
   },
   {
    "line": 15,
    "w": "når",
-   "s": 32.372,
-   "e": 32.564
+   "s": 32.722,
+   "e": 32.914
   },
   {
    "line": 15,
    "w": "toget",
-   "s": 32.679,
-   "e": 32.948
+   "s": 33.029,
+   "e": 33.298
   },
   {
    "line": 15,
    "w": "i",
-   "s": 33.025,
-   "e": 33.102
+   "s": 33.375,
+   "e": 33.452
   },
   {
    "line": 15,
    "w": "sidste",
-   "s": 33.179,
-   "e": 33.41
+   "s": 33.529,
+   "e": 33.76
   },
   {
    "line": 15,
    "w": "sekund.",
-   "s": 33.487,
-   "e": 33.899
+   "s": 33.837,
+   "e": 34.249
   }
  ]
 }

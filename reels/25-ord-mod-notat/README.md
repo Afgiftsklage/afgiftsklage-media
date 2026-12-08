@@ -1,7 +1,7 @@
 # Reel 25: Ord mod notat (train, DSB, 750 + 100 kr.)
 
 She jumps off the train to check in, can't hear what the conductor shouts, takes it as a yes and jumps back on.
-The conductor's note says she never stepped off. Her word against the note: the note won. 34.5 s, 1080 x 1920, 30 fps.
+The conductor's note says she never stepped off. Her word against the note: the note won. 34.9 s, 1080 x 1920, 30 fps.
 
 - **Status:** made 3-4 Dec 2026 for the gap-Reel plan (slot Wed 30 Dec 2026 19:00, IG + FB + YouTube). Script approved
   by Mads 3 Dec 2026. The cut waits for Mads's yes; nothing is booked before that.
@@ -50,7 +50,7 @@ colours, no uniform. The train is the kit train in plain teal and white.
 | 11 | Det blev skrevet minutter efter. | A clock: 16.37 to 16.44 |
 | 12 | Dit ord mod notatet. | A scale: her word, the note |
 | 13 | I den her sag vandt notatet. | The scale tips to the note |
-| 14 | Hører du ikke svaret, så tag næste tog. | She stays out, the train leaves, she checks in (green) |
+| 14 | Hørte du ikke et ja? Så tag næste tog. | She stays out, the train leaves, she checks in (green) |
 | 15 | Send den til den, der altid når toget i sidste sekund. | The next train comes in. End card: Læs mere på afgiftsklage.dk |
 
 ## Build it
@@ -82,7 +82,10 @@ tools/finish.sh                                    # writes out/reel-25.mp4 at a
 
 ## Voice
 
-ElevenLabs, voice Isabella, one take (`vo/vo_raw.mp3`, 37.1 s), cut into lines and run 4 % faster (`vo/vo.mp3`, 34.5 s).
+ElevenLabs, voice Isabella, one take (`vo/vo_raw.mp3`, 37.1 s), cut into lines and run 4 % faster (`vo/vo.mp3`, 34.9 s).
+Line 14 was rewritten on 8 Dec 2026 (Mads approved "Hørte du ikke et ja? Så tag næste tog." so the ending answers the
+hook's "kontrolløren sagde ja"). It is one new take of that line alone (`vo/vo_line12.mp3`, word times in
+`vo/el_words_line12.json`), levelled to the main take and spliced in by `tools/edit_vo.py`. Cut 1 (3 Dec) has the old line.
 Whisper misheard two words ("850" and "notatet"), so the cut uses ElevenLabs' own word timing (`vo/el_words.json`).
 
 ## Sound
