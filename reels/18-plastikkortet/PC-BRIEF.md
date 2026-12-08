@@ -102,3 +102,12 @@ For this revision:
 3. Add the 6d overlays: the end-card follow line and the "Afgiftsklage · historie 18" tag.
 4. Re-render ONLY the shots whose camera or hands changed. Report the frame count and time estimate first.
 5. Run the full checks again: section 6 step 6 list, 6c frame-to-frame pass, motion per shot, and the voice-in-front check. Then deliver reel-18-v3.mp4 next to v2 (never overwrite v2), with a short list of what changed per shot.
+
+## 9. Revision 2 after Mads's check of v3 (8 Dec 2026)
+Mads on v3: "Its great, but some transitions that go in the same scene, like from the person to the kontrollør was previously done by moving the camera instead of cutting, which i liked more as it created a smoother transition. Otherwise everything else is fine."
+**Camera rule, refined (Reel 18 and every later Reel):** when the next subject is in the SAME place (same carriage, same platform, same desk), don't cut: move the camera from one subject to the other in one eased move (pan, dolly or rack focus), the way v2 went from you to the inspector. That move counts as the shot's one move. Hard cuts or match transitions are only for a change of place or time (platform to carriage, rewind, the slip, the end card). Everything else from section 8 stays: one subject at a time, no extra moves, no swings round the figure, at most one whip.
+For this revision:
+1. List every cut in v3 where both sides are in the same place (at least you to the inspector in the carriage, 3 to 4, and 4 to 5 if it is a cut). For each, replace the cut with one eased camera move that hands over from the first subject to the next, modelled on v2's move but calmer. Keep the voice timing, and keep each subject held long enough to read.
+2. Leave every other shot exactly as in v3. Re-render ONLY the frames that change (+ handles). Report the cut list, frame count and time estimate before rendering, then continue.
+3. Same checks as section 8 step 5: section 6 step 6 list, 6c frame-to-frame, motion per shot (overall mean must stay inside 3.3-4.6), voice in front, Whisper speech check, BVH device-vs-body check.
+4. Deliver reel-18-v4.mp4 next to v2/v3 (never overwrite), with a contact sheet, framecheck_v4\ and a short CHANGES list naming each cut that became a camera move.
