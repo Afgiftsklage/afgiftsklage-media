@@ -227,3 +227,27 @@ captured_at_utc,platform,item_id,reel,kind,posted_at_utc,age_h,views,reach,avg_w
 2026-12-07T19:54Z,yt,jtfAUCTbl6Q,09-copenhagen-card-3d,reel,2026-12-02T18:07:54Z,121.8,95,,16.36,,0,0,0,,windsor,"engaged_views 11, avg view 16.4%"
 2026-12-07T19:54Z,yt,6V-V00oJIkc,08-en-station-3d,reel,2026-12-04T18:10:54Z,73.7,159,,25.38,,1,0,0,,windsor,"engaged_views 52, avg view 61.3%"
 2026-12-07T19:54Z,yt,3ov9kS3cltA,,reel,2026-12-03T18:05:20Z,97.8,108,,24.0,,0,0,0,,windsor,"YT Short 'Død telefon i bussen' (3 Dec), not in reels.csv; engaged_views 40, avg view 71.8%"
+2026-12-08T05:46Z,ig,18172309195479930,11-lader-ligge,reel,2026-12-07T18:13:26Z,11.6,725,583,9.68,0.633,,,0,0,windsor,
+2026-12-08T05:46Z,ig,17932762209183194,07-pendlerkort-udloebet-3d,reel,2026-12-06T18:08:58Z,35.6,1904,1573,12.27,0.515,,,2,1,windsor,
+2026-12-08T05:46Z,ig,18113434586297961,13-kontant-aarhus,reel,2026-12-05T18:07:51Z,59.7,9638,7681,17.57,0.39,,,8,7,windsor,
+2026-12-08T05:46Z,ig,18420649837093156,08-en-station-3d,reel,2026-12-04T18:10:54Z,83.6,2712,2240,14.44,0.394,,,4,7,windsor,
+2026-12-08T05:46Z,ig,18429610831152419,09-copenhagen-card-3d,reel,2026-12-02T18:07:54Z,131.7,4972,4025,21.39,0.344,,,2,12,windsor,
+2026-12-08T05:46Z,ig,18457249855127436,05-zoner-3d,reel,2026-12-01T18:10:13Z,155.6,1995,1739,14.35,0.434,,,1,3,windsor,
+2026-12-08T05:46Z,ig,18129999787929290,03-kortlaeseren-3d,reel,2026-11-30T18:05:37Z,179.7,6388,5319,19.72,0.349,,,18,20,windsor,
+2026-12-08T05:46Z,ig,18030045680920793,01-kender-du-det-3d,reel,2026-11-29T18:00:51Z,203.8,9744,7450,22.66,0.329,,,51,26,windsor,
+2026-12-08T05:46Z,ig,17982481245133779,02-telefonen-doede-drawn,reel,2026-11-25T18:00:40Z,299.8,550,403,15.04,0.466,,,0,1,windsor,
+2026-12-08T05:46Z,ig,18116704196464543,,post,2026-12-03T18:00:11Z,107.8,119,52,,,,,0,2,windsor,non-Reel post (baseline): fem påstande quiz
+2026-12-08T05:46Z,ig,18122265884087235,,post,2026-12-03T12:52:36Z,112.9,102,41,,,,,0,0,windsor,non-Reel post (baseline): DSB kategorier 2025
+2026-12-08T05:46Z,ig,18226431163342603,,post,2026-11-30T18:00:09Z,179.8,128,60,,,,,0,0,windsor,non-Reel post (baseline): Metro aktindsigt
+2026-12-08T05:46Z,ig,18118527818519442,,post,2026-11-26T18:00:08Z,275.8,114,52,,,,,0,0,windsor,non-Reel post (baseline): DSB aktindsigt
+2026-12-08T05:46Z,ig,account-2026-12-06,,account,,,6483,4655,,,,,,,windsor,"IG account day total 6 Dec (final): views from non-followers 6395 (98.6%), reach non-followers 4616"
+2026-12-08T05:46Z,ig,account-2026-12-07,,account,,,1558,1102,,,,,,,windsor,"IG account day total 7 Dec (UTC day, may still fill in; Reel 11 posted 19:13 CET): views from non-followers 1497 (96.1%), reach non-followers 1074; followers_count 80 on 8 Dec (78 on 7 Dec)"
+2026-12-08T05:46Z,ig,6b0e879dbf51678f1e285a6b,11-lader-ligge,reel,2026-12-07T18:13:26Z,11.6,667,535,9.66,,6,1,0,0,buffer,Buffer metrics refreshed 8 Dec 01:28 UTC
+2026-12-08T05:46Z,yt,6b0e879ebf51678f1e285acf,11-lader-ligge,reel,2026-12-07T18:13:26Z,11.6,2,,,,0,0,,,buffer,Buffer refreshed 7 Dec 19:14 UTC (~1 h after posting); not in Windsor yet
+2026-12-08T05:46Z,yt,d1XLZCbLIPc,01-kender-du-det-3d,reel,2026-11-29T18:00:51Z,203.8,107,,27.78,,1,0,0,,windsor,"engaged_views 54, avg view 75.3%, subs +1"
+2026-12-08T05:46Z,yt,cRg_ohy43gw,03-kortlaeseren-3d,reel,2026-11-30T18:05:37Z,179.7,513,,30.24,,5,0,0,,windsor,"engaged_views 248, avg view 75.2%"
+2026-12-08T05:46Z,yt,nF9pZWcKGVo,05-zoner-3d,reel,2026-12-01T18:10:13Z,155.6,88,,22.11,,1,0,0,,windsor,"engaged_views 38, avg view 54.3%"
+2026-12-08T05:46Z,yt,jtfAUCTbl6Q,09-copenhagen-card-3d,reel,2026-12-02T18:07:54Z,131.7,97,,15.0,,0,0,0,,windsor,"engaged_views 12, avg view 20.9%"
+2026-12-08T05:46Z,yt,6V-V00oJIkc,08-en-station-3d,reel,2026-12-04T18:10:54Z,83.6,177,,25.0,,1,0,0,,windsor,"engaged_views 60, avg view 61.3%"
+2026-12-08T05:46Z,yt,DXRjTqel9l0,13-kontant-aarhus,reel,2026-12-05T18:07:51Z,59.7,114,,21.7,,0,0,0,,windsor,"engaged_views 47, avg view 52.2%; first Windsor row for Reel 13"
+2026-12-08T05:46Z,yt,3ov9kS3cltA,,reel,2026-12-03T18:05:20Z,107.7,117,,23.72,,0,0,0,,windsor,"YT Short 'Død telefon i bussen' (3 Dec), not in reels.csv; engaged_views 43, avg view 73.2%"
