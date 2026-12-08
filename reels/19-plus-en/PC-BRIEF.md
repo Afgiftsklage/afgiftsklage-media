@@ -20,22 +20,23 @@ Branch `claude/project-thread-i5ojes` of `Afgiftsklage/afgiftsklage-media` (GitH
 | # | id | time | picture (one subject per shot) |
 |---|---|---|---|
 | 1 | hook | 0.00-2.73 | dark desk, top-down: the slip lands (moving in frame one), his phone slides in at the right; slow push |
-| 2 | missing | 2.73-4.90 | close on the phone on the desk, the red glow pulses where "+1" should be; ends with the one whip (pull-out into the rewind) |
+| 2 | missing | 2.73-4.90 | no cut from 1: the camera eases from the slip to the phone; the red glow pulses where "+1" should be; ends with the one whip (pull-out into the rewind) |
 | 3 | platform | 4.90-6.65 | Enghave Brygge St.: the two hop in and stop at the edge; fixed wide, drift |
 | 4 | yesterday | 6.65-9.74 | his POV on the phone: sheet, "+1" pops on (3D badge with glow), swipe |
 | 5 | today | 9.74-12.30 | beside his head, the screen in front, the train arrives and the doors open behind it |
 | 6 | reset | 12.30-15.27 | POV: check-out, the 3D "+1" flies off the screen |
 | 7 | kontrol | 15.27-16.45 | carriage, from behind the two down the aisle: the inspector walks in |
-| 8 | scan | 16.45-18.29 | his POV: the screen "Checket ind · 1 voksen", the inspector and the scanner (red light pulses on the beep) beyond |
-| 9 | fine | 18.29-20.47 | the slip flies onto her front, a red ring on the floor under her |
+| 8 | scan | 16.45-18.29 | no cut from 7: the camera pushes forward between the two into his view (his body is hidden once the camera reaches his head): the screen "Checket ind · 1 voksen", the scanner beside it, the inspector beyond |
+| 9 | fine | 18.29-20.47 | no cut from 8: still his view, the camera pans to her as the slip flies past her head and hangs on her, facing us (lands on the word "750"); a red ring under her |
 | 10 | complaint | 20.47-23.65 | desk: the letter, then Metro's log slides in; yellow marks, purple frame |
-| 11 | board | 23.65-27.59 | the phone on the desk, a marker ring round the missing "+1"; slow descent |
-| 12 | verdict | 27.59-30.15 | five token figures land (3 red, 2 grey), the stamp FASTHOLDT slams on the slip |
+| 11 | board | 23.65-27.59 | no cut from 10: the camera pans along the desk from the papers to the phone; a marker ring round the missing "+1" |
+| 12 | verdict | 27.59-30.15 | no cut from 11: the camera pans on to the slip; five token figures land (3 red, 2 grey), the stamp FASTHOLDT slams on it |
 | 13 | tip | 30.15-32.51 | POV: tap, the "+1" pops on with a green glow, swipe |
 | 14 | send | 32.51-36.57 | at the train door: both hop on, "+1" above her, the doors close |
 
 ## 4. Camera rule (Mads 7 Dec 2026, applies to every Reel)
 "The camera moves a bit too much ... not allowing us to focus on one thing." Keep the eased, motivated style of moves, but: each shot holds ONE subject, at most one camera move (only to reveal or follow), otherwise a barely visible drift. At most one whip in the Reel (here: shot 2 into the rewind). No swings round a figure. A rack focus counts as the shot's move. Target: mean motion (ffmpeg signalstats YDIF mean) inside Reel 3's band, 3.3-4.6. The cameras in shots.py already follow this; don't add moves.
+**Refined 8 Dec 2026 (Mads, after Reel 18 v3):** when the next subject is in the SAME place, don't cut: hand over with one eased camera move (pan, dolly or rack focus). That move counts as the shot's one move. Cut only when the place or time changes. In Reel 19 this joins 1-2 (desk), 7-8-9 (carriage, one continuous camera) and 10-11-12 (desk, one camera panning along it: papers, phone, slip). The real cuts are: 2-3 (rewind), 3-4, 4-5, 5-6 (yesterday/today), 6-7 (platform to carriage), 9-10 (to the desk), 12-13, 13-14. The hand-overs use smootherstep easing; motioncheck flags the first frames of each eased move from a held frame as KINK/POP, and those are expected (starts at about 3.0, 16.3, 18.0, 23.6, 27.4 s).
 
 ## 5. Steps and gates
 Use the PC's Blender (the same one the Danish/English jobs use) as `blender -b --python shots.py -- <mode> ...`, run from `reels\19-plus-en\blender`. look=1 and city=0 are the defaults in shots.py.
@@ -63,7 +64,7 @@ While any Reel 19 job runs on the PC, run a small separate PowerShell loop besid
 ## 6c. Frame-to-frame comparison pass (required before "checked")
 Mads, 6 Dec 2026: "you say it's checked frame by frame, but you're not comparing frames". For the raw frames and the final mp4:
 1. Run `python ..\..\..\pipeline3d\longform\framediff.py <mp4 or frame folder>` (Blender's bundled python works). It flags BROKEN, JUMP, FREEZE and BLACK frames, skips cuts, and writes strips (n-2 .. n+2 with changed cells outlined). Also look for objects that vanish and return, doors not reaching their end pose, the train or figures jittering, limbs through seats, poles or the phone.
-2. Look at every flagged strip (save them to `Video\reel-19-pro\framecheck\`), fix the cause in the scene, re-render only those frames (delete them from out\ and rerun step 5; it renders only what's missing), and repeat until clean. Planned events are not errors: the whip at 4.6 s, the slip slam at 0.1 s, the stamp slam at 29.5 s, the slip landing on her at 18.4 s, the badge flying off at 13.2 s.
+2. Look at every flagged strip (save them to `Video\reel-19-pro\framecheck\`), fix the cause in the scene, re-render only those frames (delete them from out\ and rerun step 5; it renders only what's missing), and repeat until clean. Planned events are not errors: the whip at 4.6 s, the slip slam at 0.1 s, the stamp slam at 29.5 s, the slip landing on her at 18.4 s, the badge flying off at 13.2 s, and the moment his body is hidden as the camera reaches his head (about 16.7 s; the frame just before is filled by the back of his head).
 3. Report frames compared, frames flagged, causes fixed and the final result. Only then is the cut "checked".
 
 ## 6d. Follow ask on the end card + running number (Mads 7 Dec 2026, Reels 18-27)

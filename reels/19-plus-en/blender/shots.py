@@ -17,6 +17,7 @@ _D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'longform'))
 from lkit import *
 import lkit, lf, metro, hand
+from mathutils import Quaternion
 HERE = _D
 for k_, v_ in dict(look=1, city=0.0).items(): kit.K.setdefault(k_, v_)
 
@@ -208,6 +209,29 @@ def pose(scene, *args):
     aim(S['cam'], loc, tgt, lens, fs, foc, t, shake=shk, jolt=jolt)
 
 # ...... the dark desk: the slip and his phone (hook, missing), the complaint, the board, the verdict
+# desk zones for complaint -> board -> verdict (one continuous camera that pans along the desk, no cuts):
+# the papers on the left, his phone in the middle, the slip with the token figures on the right
+PAP = Vector((-0.85, 0, 0)); PHZ = Vector((0, 0, 0)); VER = Vector((0.85, 0.05, 0))
+def cam_hook(t):
+    a, b = SH['hook']; e = eio(rm(t, a, b))
+    loc = DO + Vector(lerp3((0.03, -0.42, 2.05), (0.04, -0.36, 1.9), e)); tgt = DO + Vector((0.03, 0.16, 0))
+    return tuple(loc), tuple(tgt), 40, 4.0, tuple(DO + Vector((0.05, 0, 0))), 0.2
+def cam_missing(t):
+    a, b = SH['missing']; c = DO + D_PHONE; e = eio(rm(t, C['rewind'] - 0.18, b))
+    near = c + Vector((0.02, -0.16, 0.62)); far = c + Vector((0.0, -0.8, 3.2))
+    loc = near.lerp(far, e * e) + drift(t, 1.0, 0.004)
+    return tuple(loc), tuple(c + Vector((-0.01, 0.0, 0))), 50, 2.8, tuple(c), 0.15
+def cam_complaint(t):
+    a, b = SH['complaint']; e = eio(rm(t, a, b))
+    loc = DO + PAP + Vector(lerp3((0.0, -0.75, 2.35), (0.03, -0.62, 2.05), e)); tgt = DO + PAP + Vector((0.0, -0.02, 0))
+    return tuple(loc), tuple(tgt), 38, 5.0, tuple(DO + PAP), 0.15
+def cam_board(t, bw):
+    c = DO + PHZ + Vector((0, 0, 0.02))
+    loc = c + Vector((0.05, -0.3, 1.25)) + drift(t, 2.0, 0.004)
+    return tuple(loc), tuple(c.lerp(bw, 0.25)), 45, 3.2, tuple(bw), 0.15
+def cam_verdict(t):
+    loc = DO + VER + Vector((0.0, -1.45, 1.18)) + drift(t, 2.6, 0.004)
+    return tuple(loc), tuple(DO + VER + Vector((0.02, -0.12, 0.05))), 33, 4.0, tuple(DO + VER + Vector((0, -0.3, 0))), 0.15
 def desk(t, sid, a, b, u):
     env('dark'); dp = S['dphone']; sl = S['slip']
     show(S['dscreen'], screen_key(t) if sid in ('hook', 'missing', 'board') else 'phone.000')
@@ -221,59 +245,42 @@ def desk(t, sid, a, b, u):
         sl.location = loc; sl.rotation_euler = rot
         k = eo(rm(t, C['phoneIn'] - 0.05, C['phoneIn'] + 0.4))
         dp.location = DO + D_PHONE + Vector((0.9 * (1 - k), -0.15 * (1 - k), 0)); dp.rotation_euler = (0, math.radians(90), math.radians(84) + 0.5 * (1 - k))
-        if sid == 'missing':
-            S['dglow'].data.energy = 3.0 * max(pulse_(t, C['ghost'] - 0.05), pulse_(t, C['ghost2'] - 0.05), rm(t, C['ghost2'] + 0.2, C['ghost2'] + 0.4))
-        slam_ = slam(t, [0.10], 0.03)
-        if sid == 'hook':
-            # top-down on the slip, a slow push; the phone arrives at the right edge
-            e = eio(rm(t, a, b))
-            loc = DO + Vector(lerp3((0.03, -0.42, 2.05), (0.04, -0.36, 1.9), e)); tgt = DO + Vector((0.03, 0.16, 0))
-            return tuple(loc), tuple(tgt), 40, 4.0, tuple(DO + Vector((0.05, 0, 0))), 0.2, slam_
-        # missing: close on the phone; the one move is the pull-out whip at the rewind
-        c = DO + D_PHONE; e = eio(rm(t, C['rewind'] - 0.18, b))
-        near = c + Vector((0.02, -0.16, 0.62)); far = c + Vector((0.0, -0.8, 3.2))
-        loc = near.lerp(far, e * e) + drift(t, 1.0, 0.004)
-        return tuple(loc), tuple(c + Vector((-0.01, 0.0, 0))), 50, 2.8, tuple(c), 0.15
-    if sid == 'complaint':
-        lk = eo(rm(t, C['letter'] - 0.25, C['letter'] + 0.1)); gk = eo(rm(t, C['log'] - 0.3, C['log'] + 0.05))
-        S['letter'].location = DO + Vector((-0.12, 0.2 + (1 - lk) * 1.6, 0.004)); S['letter'].rotation_euler = (0, 0, 0.06)
-        lg = S['log']; lg.location = DO + Vector((0.06 + (1 - gk) * 1.8, -0.22, 0.012)); lg.rotation_euler = (0, 0, -0.06)
-        rowy = lambda py: (0.5 - py / 560.0) * 0.56
-        for i, (cue_, py) in enumerate(((C['mark1'], 176), (C['mark2'], 304))):
-            m = eo(rm(t, cue_, cue_ + 0.22))
-            if m > 0:
-                o = S['marks'][i]; o.location = (-0.41 + 0.41 * m, rowy(py), 0.0035); o.scale = (max(m, 1e-3), 1, 1)
-        f = eo(rm(t, C['mark2'] + 0.35, C['mark2'] + 0.65))
-        if f > 0: S['frame'].location = (0, rowy(432), 0.0035); S['frame'].scale = (f, f, 1)
-        # one subject: the papers; a slow descent towards the log (reveal), nothing else
-        e = eio(rm(t, a, b))
-        loc = DO + Vector(lerp3((0.0, -0.75, 2.35), (0.03, -0.62, 2.05), e)); tgt = DO + Vector((0.0, -0.02, 0))
-        return tuple(loc), tuple(tgt), 38, 5.0, tuple(DO), 0.15
-    if sid == 'board':
-        dp.location = DO + Vector((0.0, 0.0, 0.016)); dp.rotation_euler = (0, math.radians(90), math.radians(86))
-        sl.location = DO + Vector((-0.95, 0.2, 0.006)); sl.rotation_euler = (0, 0, 0.14)
-        k = eb(rm(t, C['circle'] - 0.05, C['circle'] + 0.3))
-        if t >= C['circle'] - 0.05: vis(S['dring'], True, max(k, 1e-3) * (1.4 - 0.4 * k))
-        S['dglow'].data.energy = 2.0 + 1.0 * math.sin(t * 4)
-        c = DO + Vector((0, 0, 0.02)); e = eio(rm(t, a, C['circle'] + 0.4))
-        loc = c + Vector(lerp3((0.05, -0.32, 1.35), (0.03, -0.2, 0.92), e)) + drift(t, 2.0, 0.004)
-        bpy.context.view_layer.update(); bw = dp.matrix_world @ scr(*BADGE_PX)
-        return tuple(loc), tuple(c.lerp(bw, 0.35 * e)), 45, 3.2, tuple(bw), 0.15
-    # verdict: five little figures land (3 stay red, 2 go grey), then the stamp slams on the slip
-    sl.location = DO + Vector((0.0, 0.1, 0.006)); sl.rotation_euler = (0, 0, -0.05)
+        if sid == 'hook': return cam_hook(t) + (slam(t, [0.10], 0.03),)
+        S['dglow'].data.energy = 3.0 * max(pulse_(t, C['ghost'] - 0.05), pulse_(t, C['ghost2'] - 0.05), rm(t, C['ghost2'] + 0.2, C['ghost2'] + 0.4))
+        # same desk: no cut, the camera eases from the slip to the phone; the whip at the rewind is the planned transition
+        h = eio5(rm(t, a - 0.1, a + 0.5))
+        return blend_cam(cam_hook(SH['hook'][1]), cam_missing(t), h)
+    # complaint, board, verdict: everything stays where it is on the desk; the camera hands over along it
+    lk = eo(rm(t, C['letter'] - 0.25, C['letter'] + 0.1)); gk = eo(rm(t, C['log'] - 0.3, C['log'] + 0.05))
+    S['letter'].location = DO + PAP + Vector((-0.12, 0.2 + (1 - lk) * 1.6, 0.004)); S['letter'].rotation_euler = (0, 0, 0.06)
+    lg = S['log']; lg.location = DO + PAP + Vector((0.06 - (1 - gk) * 1.8, -0.22, 0.012)); lg.rotation_euler = (0, 0, -0.06)
+    rowy = lambda py: (0.5 - py / 560.0) * 0.56
+    for i, (cue_, py) in enumerate(((C['mark1'], 176), (C['mark2'], 304))):
+        m = eo(rm(t, cue_, cue_ + 0.22))
+        if m > 0:
+            o = S['marks'][i]; o.location = (-0.41 + 0.41 * m, rowy(py), 0.0035); o.scale = (max(m, 1e-3), 1, 1)
+    f = eo(rm(t, C['mark2'] + 0.35, C['mark2'] + 0.65))
+    if f > 0: S['frame'].location = (0, rowy(432), 0.0035); S['frame'].scale = (f, f, 1)
+    dp.location = DO + PHZ + Vector((0.0, 0.0, 0.016)); dp.rotation_euler = (0, math.radians(90), math.radians(86))
+    k = eb(rm(t, C['circle'] - 0.05, C['circle'] + 0.3))
+    if t >= C['circle'] - 0.05: vis(S['dring'], True, max(k, 1e-3) * (1.4 - 0.4 * k))
+    if sid == 'board': S['dglow'].data.energy = 2.0 + 1.0 * math.sin(t * 4)
+    sl.location = DO + VER + Vector((0.0, 0.1, 0.006)); sl.rotation_euler = (0, 0, -0.05)
+    # verdict pieces: five little figures land (3 stay red, 2 go grey), then the stamp slams on the slip
     for i, o in enumerate(S['tok']):
-        ta = C['vote'] + i * 0.12; k = rm(t, ta - 0.22, ta)
-        if k <= 0: continue
+        ta = C['vote'] + i * 0.12; kt = rm(t, ta - 0.22, ta)
+        if kt <= 0: continue
         x = -0.36 + i * 0.18 + (0.05 if i > 2 else 0)
-        o.location = DO + Vector((x, -0.5, 0.6 * (1 - k * k))); o.rotation_euler = (0, 0, 0.3 * math.sin(i * 2.1))
-        red = i < 3; c0 = (0.95, 0.27, 0.2, 0.9) if red else (0.45, 0.5, 0.55, 0.12)
-        o.color = c0
+        o.location = DO + VER + Vector((x, -0.5, 0.6 * (1 - kt * kt))); o.rotation_euler = (0, 0, 0.3 * math.sin(i * 2.1))
+        o.color = (0.95, 0.27, 0.2, 0.9) if i < 3 else (0.45, 0.5, 0.55, 0.12)
     st = rm(t, C['stamp'] - 0.1, C['stamp'])
     if st > 0:
-        s = lerp(1.6, 1.0, eo(st)); S['stamp'].location = DO + Vector((0.0, 0.05, 0.012 + 0.2 * (1 - st))); S['stamp'].rotation_euler = (0, 0, math.radians(14)); S['stamp'].scale = (s, s, s)
-    e = eio(rm(t, a, b))
-    loc = DO + Vector(lerp3((0.0, -1.55, 1.25), (0.0, -1.42, 1.15), e))
-    return tuple(loc), tuple(DO + Vector((0.02, -0.12, 0.05))), 33, 4.0, tuple(DO + Vector((0, -0.3, 0))), 0.15, slam(t, [C['stamp']], 0.025)
+        sc_ = lerp(1.6, 1.0, eo(st)); S['stamp'].location = DO + VER + Vector((0.0, 0.05, 0.012 + 0.2 * (1 - st))); S['stamp'].rotation_euler = (0, 0, math.radians(14)); S['stamp'].scale = (sc_, sc_, sc_)
+    bpy.context.view_layer.update(); bw = dp.matrix_world @ scr(*BADGE_PX)
+    a_b = SH['board'][0]; a_v = SH['verdict'][0]
+    h1 = eio5(rm(t, a_b - 0.1, a_b + 0.9)); h2 = eio5(rm(t, a_v - 0.2, a_v + 0.8))
+    if h2 > 0: return blend_cam(cam_board(t, bw), cam_verdict(t), h2) + (slam(t, [C['stamp']], 0.025),)
+    return blend_cam(cam_complaint(t), cam_board(t, bw), h1)
 
 # ...... the station: walk-in, yesterday (POV), today (over the shoulder, the train comes), reset (POV), tip (POV), send
 def train_at(t, sid):
@@ -363,47 +370,73 @@ def badge3d(t, sid):
         S['bglow'].data.energy = 2.0 * (1 - k) if t < C['badgeOff'] + 0.7 else 0
 
 # ...... the carriage: the inspector comes, the scanner reads "1 voksen", the slip lands on her
+def blend_cam(A, B, k):
+    """camera A -> B by k (0..1): positions, aim point, lens, f-stop and focus all eased together (a pan/dolly hand-over)"""
+    L = lambda x, y: tuple(Vector(x).lerp(Vector(y), k))
+    out = (L(A[0], B[0]), L(A[1], B[1]), lerp(A[2], B[2], k), lerp(A[3], B[3], k), L(A[4], B[4]),
+           lerp(A[5] if len(A) > 5 else 0.3, B[5] if len(B) > 5 else 0.3, k))
+    return out + tuple(B[6:])
+
+# ...... the carriage: ONE continuous camera (Mads 8 Dec 2026: same place = no cut, hand over with one eased move).
+# kontrol: from behind the two, the inspector walks in. scan: the camera dollies in over his left shoulder to his
+# phone and the scanner ("1 voksen"). fine: it pulls back and pans to her as the slip lands on her.
+CAR_PHONE = Vector((-1.15, 0.17, 1.47)); CAR_SCAN = Vector((-1.0, -0.03, 1.5))
+def cam_kontrol(t, sh_, ix):
+    loc = sh_ @ (Vector((-4.2, -0.08, 2.05)) + drift(t, 0.4, 0.008))
+    return tuple(loc), tuple(sh_ @ Vector((0.4, -0.5, 1.2))), 34, 3.2, tuple(sh_ @ Vector((ix, -0.58, 1.1))), 0.25
+def cam_scan(t, sh_):
+    """his view of his own phone (body hidden, like yesterday/reset/tip): the screen, the scanner beside it"""
+    loc = sh_ @ (Vector((-1.93, 0.08, 1.36)) + drift(t, 2.2, 0.003))
+    return tuple(loc), tuple(sh_ @ Vector((-1.12, 0.14, 1.55))), 26, 4.0, tuple(sh_ @ CAR_PHONE), 0.15
+def cam_fine(t, sh_):
+    """still his view: he turns his head to her as the slip lands on her"""
+    loc = sh_ @ (Vector((-1.95, 0.36, 1.62)) + drift(t, 3.1, 0.004))
+    return tuple(loc), tuple(sh_ @ (CAR_HER + Vector((-0.32, 0.06, 1.0)))), 24, 4.0, tuple(sh_ @ (CAR_HER + Vector((-0.3, 0.1, 1.0)))), 0.2
+INSP_END = -0.55
+def car_cam(t, sh_):
+    """the one carriage camera; the hand-overs ignore the shot labels (there is no cut): kontrol -> scan as he lifts
+    the phone, scan -> her just before the slip lands on the word "750" """
+    a_s = SH['scan'][0]; h1 = eio5(rm(t, a_s - 0.2, a_s + 0.8)); h2 = eio5(rm(t, C['fine'] - 0.5, C['fine'] + 0.3))
+    if h2 > 0: return blend_cam(cam_scan(t, sh_), cam_fine(t, sh_), h2)
+    A = cam_kontrol(t, sh_, lerp(3.6, INSP_END, eio(rm(t, C['inspector'] - 0.1, C['inspector'] + 1.9)))); B = cam_scan(t, sh_)
+    cam = blend_cam(A, B, h1)
+    if 0 < h1 < 1:   # the push curves round the pole (x -2.4, y 0) on its left side
+        cam = (tuple(Vector(cam[0]) + sh_.to_3x3() @ Vector((0, -0.45 * math.sin(math.pi * h1), 0))),) + cam[1:]
+    return cam
 def carriage(t, sid, a, b, u):
     env('metro'); Cc = S['car']; pose_metro_car(Cc, t, moving=True)
     sh_ = Cc['shake'].matrix_world
     you, her, insp = S['you'], S['her'], S['insp']
     place_world(you, sh_ @ CAR_YOU, math.radians(0)); place_world(her, sh_ @ CAR_HER, math.radians(0))
     k = eio(rm(t, C['inspector'] - 0.1, C['inspector'] + 1.9))
-    ix = lerp(3.6, -0.55, k); bob = 0.012 * abs(math.sin(t * 6.0)) if 0 < k < 1 else 0.0
+    ix = lerp(3.6, INSP_END, k); bob = 0.012 * abs(math.sin(t * 6.0)) if 0 < k < 1 else 0.0
     place_world(insp, sh_ @ Vector((ix, -0.58, CF)), math.radians(180), bob)
+    # the scanner sits right by his phone (inspector faces -x: local +x = world -x, local +y = world -y)
+    sk = eio5(rm(t, C['inspector'] + 1.6, C['inspector'] + 2.1))
+    S['scan'].location = tuple(Vector((0.3, 0.2, 0.95)).lerp(Vector((0.45, -0.55, 1.05)), sk))
+    S['scanlight'].data.energy = 2.0 * pulse_(t, C['scanBeep'] - 0.05, 0.4)
     vis(S['ring'], False)
-    if sid == 'kontrol':
-        pose_arm(you); phone_state(you, 'phone.000')
-        # from behind the two, down the aisle: the inspector walks in (one subject; a drift)
-        loc = sh_ @ (Vector((-4.2, -0.08, 2.05)) + drift(t, 0.4, 0.008))
-        return tuple(loc), tuple(sh_ @ Vector((0.4, -0.5, 1.2))), 34, 3.2, tuple(sh_ @ Vector((ix, -0.58, 1.1))), 0.25
-    if sid == 'scan':
-        # he holds the phone out, the scanner reads it: "1 voksen" (over his shoulder, close)
-        pose_arm(you, reach=0.9, lift=0.1); phone_screen(t, 'ok')
-        S['scan'].location = (0.42, 0.28, 1.3)
-        S['scanlight'].data.energy = 2.0 * pulse_(t, C['scanBeep'] - 0.05, 0.4)
-        bpy.context.view_layer.update()
-        R = you['root'].matrix_world; c, n, up = screen_pose(you)
-        # his view (POV like yesterday/reset/tip): his screen in front, the inspector and the scanner beyond it
-        hide_self(you, True)
-        loc = c + n * 0.78 + up * 0.14 + drift(t, 2.2, 0.003)
-        sp = S['scan'].matrix_world.translation
-        return tuple(loc), tuple(c.lerp(sp, 0.18) + up * 0.06), 26, 4.0, tuple(c), 0.15
-    # fine: the slip flies to her and stays on her front; a red ring under her (the inspector steps back, out of frame)
-    place_world(insp, sh_ @ Vector((0.35, -0.58, CF)), math.radians(180))
-    pose_arm(you); phone_state(you, 'phone.000')
-    bpy.context.view_layer.update(); hb = her['root'].matrix_world
-    k = rm(t, a, C['fine'])   # a fast slap: the whole flight inside the shot, landing on the hit
-    p_air = sh_ @ Vector((ix + 0.4, -0.58, 1.4)); p_on = hb @ Vector((0.33, 0.0, 0.78))
+    # he lifts the phone to the scanner with the scan line, lowers it as the slip comes
+    a_s = SH['scan'][0]
+    r = eio(rm(t, a_s - 0.1, a_s + 0.5)) * (1 - eio(rm(t, C['fine'] - 0.2, C['fine'] + 0.3)))
+    pose_arm(you, reach=0.9 * r, lift=0.1 * r)
+    if r > 0.01: phone_screen(t, 'ok')
+    else: phone_state(you, 'phone.000')
+    cam = car_cam(t, sh_)
+    if (sh_.inverted() @ Vector(cam[0])).x > -2.35: hide_self(you, True)   # the push ends in his eyes
+    # the slip flies from the inspector to her and hangs on her, facing us; a red ring under her
+    kf = rm(t, C['fine'] - 0.3, C['fine'])
     sl = S['fslip']
-    sl.location = p_air.lerp(p_on, k * k) + Vector((0, 0, 0.25 * math.sin(math.pi * k)))
-    sl.rotation_euler = (math.radians(90) * k + 0.6 * (1 - k), math.radians(-14) * k, math.radians(90) + 1.2 * (1 - k))
-    vis(sl, True, 0.42)
+    if kf > 0:
+        p_air = sh_ @ Vector((INSP_END - 0.35, -0.5, 1.45)); p_on = sh_ @ (CAR_HER + Vector((-0.46, 0.16, 0.92)))
+        sl.location = p_air.lerp(p_on, kf * kf) + sh_.to_3x3() @ Vector((0, 0.5 * math.sin(math.pi * kf), 0.2 * math.sin(math.pi * kf)))
+        q_on = (Vector(cam_fine(t, sh_)[0]) - p_on).to_track_quat('Z', 'Y')
+        sl.rotation_euler = Quaternion((0, 0, 1), 1.2).slerp(q_on, eo(kf)).to_euler()
+        vis(sl, True, 0.36)
     rk = eb(rm(t, C['fine'], C['fine'] + 0.35))
     if rk > 0:
         S['ring'].location = (CAR_HER.x, CAR_HER.y, CF + 0.006); s = max(rk, 1e-3); S['ring'].scale = (s, s, s)
-    loc = sh_ @ (Vector((-0.45, -0.88, 1.45)) + drift(t, 3.1, 0.006))
-    return tuple(loc), tuple(sh_ @ (CAR_HER + Vector((0.15, 0, 0.8)))), 28, 2.6, tuple(sh_ @ (CAR_HER + Vector((0, 0, 0.9)))), 0.2, slam(t, [C['fine']], 0.02)
+    return cam + ((slam(t, [C['fine']], 0.02),) if len(cam) == 6 else ())
 
 _build0 = build
 def build(ids, mblur):
