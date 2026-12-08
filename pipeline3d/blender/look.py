@@ -29,7 +29,10 @@ D = dict(look=0, gpu=1, pworld=0,
          dhdri=0.9, dhdri_bg=1.0, dbgclamp=6.0, dhdri_rot=0, dsun=0.55,  # day photo; dsun scales the kit sun by day
          wet=0.55, mist=0.22, dmist=0.10, pbloom=0.6, pbth=2.5, vign=0.62,
          xnight=0.0, xday=0.0, xdark=0.0,                                # exposure offsets per world
-         city=1, glow=0.6, lglossy=1, scr=0.3)                                               # city=1 hides the kit sky card (photo behind)
+         city=1, glow=0.6, lglossy=1, scr=0.3,                          # city=1 hides the kit sky card (photo behind)
+         mega=0, mflip=0, mt_road=2.0, mt_pave=2.0, mt_kerb=1.0)   # mega=1: Megascans surfaces (afk-assets/megascans/<slot>/, Fab licence, private); mflip=1: green-flipped normals
+# mt_* given on the command line win over the scan size prep.py found (size.txt)
+MT_SET = {a.split('=')[0] for a in sys.argv if a.startswith('mt_') and '=' in a}
 LOG = {}
 
 def K():
@@ -131,6 +134,19 @@ def _bsdf(m):
     return b if b and b.type == 'BSDF_PRINCIPLED' else None
 def _col(b): return tuple(b.inputs['Base Color'].default_value)[:3]
 
+def _surf(slot, ph, tile, tint):
+    """(folder, tile, tint) for road/pave/kerb: Megascans when mega=1 and afk-assets/megascans/<slot>/ has diff/nor/rough.jpg
+    (made by pipeline3d/looktest/megascans/prep.py; tile = the scan's real size in metres, untinted), else Poly Haven"""
+    k = K(); f = os.path.join('megascans', slot + ('_flip' if k.get('mflip', 0) >= 1 else ''))
+    if k.get('mega', 0) >= 1:
+        if all(asset(os.path.join(f, n + '.jpg')) for n in ('diff', 'nor', 'rough')):
+            t = k['mt_' + slot]; sz = asset(os.path.join(f, 'size.txt'))
+            if sz and ('mt_' + slot) not in MT_SET:
+                try: t = float(open(sz).read().strip())
+                except ValueError: pass
+            LOG.setdefault('mega', []).append('%s:%s@%gm' % (slot, f, t)); return f, t, (1.0, 1.0, 1.0)
+        LOG.setdefault('mega_polyhaven', []).append(slot)                 # no Megascans scan for this slot (e.g. kerb): Poly Haven
+    return ph, tile, tint
 VINYL = {'you', 'pB', 'pC', 'pD', 'pE', 'redp', 'skin'}
 LIGHTS = {'amber', 'headl', 'tail', 'lampm', 'strip', 'screen', 'token', 'rdot', 'winA', 'winB', 'doorglow'}
 def upgrade_materials():
@@ -142,9 +158,9 @@ def upgrade_materials():
         if b is None: continue
         n = m.name.split('.')[0]; col = _col(b); es = b.inputs['Emission Strength'].default_value
         lit = b.inputs['Emission Color'].is_linked or b.inputs['Emission Strength'].is_linked
-        if n == 'road': ground(m, 'asphalt_04', 3.0, (0.62, 0.64, 0.7), wet=k['wet'], bump=0.8, fallback=(0.03, 0.035, 0.045), frough=0.3)
-        elif n == 'pave': ground(m, 'granite_tile', 1.6, (0.75, 0.77, 0.8), wet=k['wet'] * 0.8, puddle=0.5, fallback=(0.12, 0.13, 0.15), frough=0.45)
-        elif n == 'kerb': ground(m, 'concrete_pavement', 1.2, (0.8, 0.8, 0.82), wet=k['wet'] * 0.5, box=True, bump=0.6, fallback=(0.2, 0.2, 0.21), frough=0.5)
+        if n == 'road': ground(m, *_surf('road', 'asphalt_04', 3.0, (0.62, 0.64, 0.7)), wet=k['wet'], bump=0.8, fallback=(0.03, 0.035, 0.045), frough=0.3)
+        elif n == 'pave': ground(m, *_surf('pave', 'granite_tile', 1.6, (0.75, 0.77, 0.8)), wet=k['wet'] * 0.8, puddle=0.5, fallback=(0.12, 0.13, 0.15), frough=0.45)
+        elif n == 'kerb': ground(m, *_surf('kerb', 'concrete_pavement', 1.2, (0.8, 0.8, 0.82)), wet=k['wet'] * 0.5, box=True, bump=0.6, fallback=(0.2, 0.2, 0.21), frough=0.5)
         elif n == 'bus':
             _set(b, rough=0.32, coat=1.0, es=0.0); grime(m)
         elif n in ('busroof', 'sign', 'pole', 'band'): _set(b, rough=0.4, coat=0.6, es=0.25 if n == 'sign' else 0.0)
