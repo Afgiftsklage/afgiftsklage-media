@@ -35,7 +35,7 @@ export const makeTextures = () => {
   /* the fine slip: generic, says Metro in plain text only. Date and amount from decision 25-0323 */
   const slip = make(600, 840, (c) => {
     paper(c, 600, 840);
-    text(c, 'KONTROLAFGIFT', 44, 104, 58, 900, C.ink, 'left', 2.5);
+    text(c, 'KONTROLAFGIFT', 44, 104, 50, 900, C.ink, 'left', 1.5);
     c.fillStyle = C.ink; c.fillRect(44, 128, 512, 7);
     text(c, 'Årsag', 44, 204, 32, 600, '#55606d');
     text(c, 'Ikke checket ind', 44, 252, 40, 800, C.lose);

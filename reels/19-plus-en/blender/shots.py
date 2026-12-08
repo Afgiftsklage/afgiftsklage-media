@@ -136,6 +136,16 @@ def build(ids, mblur):
         S['wait'] = [fig('w%d' % i, M[mm]) for i, mm in enumerate(('gLav', 'gCoral', 'gBlue'))]
     if 'car' in need:
         S['car'] = metro.build_carriage(MI)
+        shk = S['car']['shake']
+        M['ceil'] = mat('car_ceil', srgb('#d9dcd6'), 0.6)
+        box('ca_ceil', (10.0, 2.5, 0.12), (0, 0, 2.84), M['ceil'], shk, bevel=0.03)
+        M['calamp'] = mat('ca_lampm', (1, 1, 1), 0.3, emit=(1.0, 0.9, 0.76), es=3.0)
+        for yy in (-0.55, 0.55): box('ca_lamp', (9.0, 0.12, 0.02), (0, yy, 2.775), M['calamp'], shk)
+        kl = bpy.data.objects.get('ca_key')
+        if kl: kl.location.z = MI.z + 2.6; kl.data.energy *= 0.7     # under the new ceiling
+        M['tun'] = mat('tunnel', srgb('#15181b'), 0.85)
+        for yy in (-3.4, 3.4): box('ca_tunwall', (80, 0.3, 5.0), (0, yy, 1.6), M['tun'], S['car']['root'])
+        box('ca_tunroof', (80, 7.1, 0.3), (0, 0, 4.25), M['tun'], S['car']['root'])
         for (sx, sy), mm in zip(((1.2, 0.85), (3.6, 0.85), (-3.6, 0.85)), ('gLav', 'gCream', 'gBlue')):
             e = build_pawn('ex_car', M[mm], h=0.72); e['root'].parent = S['car']['shake']; slim(e); pose_pawn(e, (sx, sy - 0.13, 0.88), math.radians(-90))
         S['ring'] = decal('fine_ring', 1.25, 1.25, 'ring', S['car']['shake'], (0, 0, -100), (0, 0, 0), 3.0)
@@ -391,7 +401,7 @@ def cam_scan(t, sh_):
 def cam_fine(t, sh_):
     """still his view: he turns his head to her as the slip lands on her"""
     loc = sh_ @ (Vector((-1.95, 0.36, 1.62)) + drift(t, 3.1, 0.004))
-    return tuple(loc), tuple(sh_ @ (CAR_HER + Vector((-0.32, 0.06, 1.0)))), 24, 4.0, tuple(sh_ @ (CAR_HER + Vector((-0.3, 0.1, 1.0)))), 0.2
+    return tuple(loc), tuple(sh_ @ (CAR_HER + Vector((-0.38, 0.1, 1.0)))), 22, 4.0, tuple(sh_ @ (CAR_HER + Vector((-0.3, 0.1, 1.0)))), 0.2
 INSP_END = -0.55
 def car_cam(t, sh_):
     """the one carriage camera; the hand-overs ignore the shot labels (there is no cut): kontrol -> scan as he lifts
@@ -412,7 +422,7 @@ def carriage(t, sid, a, b, u):
     ix = lerp(3.6, INSP_END, k); bob = 0.012 * abs(math.sin(t * 6.0)) if 0 < k < 1 else 0.0
     place_world(insp, sh_ @ Vector((ix, -0.58, CF)), math.radians(180), bob)
     # the scanner sits right by his phone (inspector faces -x: local +x = world -x, local +y = world -y)
-    sk = eio5(rm(t, C['inspector'] + 1.6, C['inspector'] + 2.1))
+    sk = eio5(rm(t, C['inspector'] + 1.6, C['inspector'] + 2.1)) * (1 - eio5(rm(t, C['fine'] - 0.55, C['fine'] - 0.25)))   # down again before the slip flies
     S['scan'].location = tuple(Vector((0.3, 0.2, 0.95)).lerp(Vector((0.45, -0.55, 1.05)), sk))
     S['scanlight'].data.energy = 2.0 * pulse_(t, C['scanBeep'] - 0.05, 0.4)
     vis(S['ring'], False)
@@ -428,8 +438,8 @@ def carriage(t, sid, a, b, u):
     kf = rm(t, C['fine'] - 0.3, C['fine'])
     sl = S['fslip']
     if kf > 0:
-        p_air = sh_ @ Vector((INSP_END - 0.35, -0.5, 1.45)); p_on = sh_ @ (CAR_HER + Vector((-0.46, 0.16, 0.92)))
-        sl.location = p_air.lerp(p_on, kf * kf) + sh_.to_3x3() @ Vector((0, 0.5 * math.sin(math.pi * kf), 0.2 * math.sin(math.pi * kf)))
+        p_air = sh_ @ Vector((INSP_END - 0.5, -0.8, 1.4)); p_on = sh_ @ (CAR_HER + Vector((-0.5, 0.42, 0.95)))
+        sl.location = p_air.lerp(p_on, kf * kf) + sh_.to_3x3() @ Vector((0, 0.35 * math.sin(math.pi * kf), 0.15 * math.sin(math.pi * kf)))
         q_on = (Vector(cam_fine(t, sh_)[0]) - p_on).to_track_quat('Z', 'Y')
         sl.rotation_euler = Quaternion((0, 0, 1), 1.2).slerp(q_on, eo(kf)).to_euler()
         vis(sl, True, 0.36)

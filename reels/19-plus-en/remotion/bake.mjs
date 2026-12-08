@@ -11,5 +11,6 @@ const b = await chromium.launch(); const p = await b.newPage(); await p.setConte
 const res = await p.evaluate(() => window.bake());
 for (const [k, v] of Object.entries(res.files)) fs.writeFileSync(path.join(out, k + '.png'), Buffer.from(v.split(',')[1], 'base64'));
 fs.writeFileSync(path.join(out, 'screens.json'), JSON.stringify({ frames: res.frames, states: res.states }));
+fs.copyFileSync(path.join(out, 'phone.000.png'), path.join(out, 'phone.idleBus.png'));   // lkit.figure() loads this name for every phone
 console.log('wrote', Object.keys(res.files).length, 'images,', Object.keys(res.frames).length, 'phone frames ->', out);
 await b.close();
