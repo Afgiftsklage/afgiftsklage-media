@@ -9,7 +9,7 @@ Self-contained: the PC can't read the project's memory, so every rule it needs i
 - Runs only when the PC queue thread hands over the turn, and only after Reel 18 has passed Mads's check (one Reel at a time). Weekdays only (no PC jobs on Sat/Sun).
 
 ## 2. Files
-Branch `claude/project-thread-i5ojes` of `Afgiftsklage/afgiftsklage-media` (GitHub says the repo moved from afgiftsklage/afgiftsklage-media; both URLs work). Commit: 920995c or later on this branch.
+Branch `claude/project-thread-i5ojes` of `Afgiftsklage/afgiftsklage-media` (GitHub says the repo moved from afgiftsklage/afgiftsklage-media; both URLs work). Commit: 1e71eac or later on this branch.
 - `reels/19-plus-en/blender/shots.py`: the 14 shots. `tex/` holds cut 1's phone screens, slip, letter, Metro's log, stamp, ring and station sign as PNGs (baked from the Remotion drawings) and `tex/screens.json` (which screen image each frame shows).
 - `reels/19-plus-en/blender/make_plate.py`: joins the rendered frames into `remotion/public/plate.mp4`.
 - `reels/19-plus-en/remotion/`: composition `Reel19Plate` = the plate + captions, chips, rewind, tag, "Afgiftsklage · historie 19", end card, grade.
