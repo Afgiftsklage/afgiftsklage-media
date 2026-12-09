@@ -125,7 +125,7 @@ def build(ids, mblur):
     S['scanlight'] = light('scan_l', 'POINT', (0.08, 0, 0.06), 0, (1, 0.2, 0.15), sc_, shadow=False, shadow_soft_size=0.05)
     # the red "+1" as its own piece on his phone (pops on, flies off), and a glow behind it
     ph = S['you']['ph']
-    S['badge'] = decal('badge3d', BADGE_W, BADGE_W, 'badge', ph, scr(*BADGE_PX, dx=-0.019), (math.radians(90), 0, math.radians(-90)), 2.0)
+    S['badge'] = decal('badge3d', BADGE_W, BADGE_W, 'badge', ph, scr(*BADGE_PX, dx=-0.019), (math.radians(90), 0, math.radians(-90)),0.9)   # 2.0 bloomed into a red disc (Mads 9 Dec)
     S['badge'].scale = TINY; S['badge_home'] = Vector(S['badge'].location)
     S['bglow'] = light('badge_glow', 'POINT', scr(*BADGE_PX, dx=-0.06), 0, (1.0, 0.25, 0.18), ph, shadow=False, shadow_soft_size=0.02)
     # the "+1" that rides above her head at the end (a card that faces the camera)
@@ -382,9 +382,9 @@ def badge3d(t, sid):
     glow), and flies off at check-out in the reset shot (anticipation, arc, spin, grows, then gone)"""
     B = S['badge']; home = S['badge_home']
     if sid == 'yesterday' and C['badgeOn'] - 0.02 <= t < C['swipeY'] + 0.4:
-        S['bglow'].data.energy = 1.2 * pulse_(t, C['badgeOn'], 0.5)
+        S['bglow'].data.energy = 0.45 * pulse_(t, C['badgeOn'], 0.5)
     if sid == 'tip' and C['badgeTip'] - 0.02 <= t < C['swipeTip'] + 0.3:
-        S['bglow'].data.color = (0.25, 1.0, 0.5); S['bglow'].data.energy = 1.4 * pulse_(t, C['badgeTip'], 0.6)
+        S['bglow'].data.color = (0.25, 1.0, 0.5); S['bglow'].data.energy = 0.5 * pulse_(t, C['badgeTip'], 0.6)
     else: S['bglow'].data.color = (1.0, 0.25, 0.18)
     if sid == 'reset' and C['outSwipe'] <= t < C['badgeOff'] + 0.75:
         k0 = rm(t, C['badgeOff'] - 0.3, C['badgeOff'])          # anticipation: a small dip and squash
@@ -395,7 +395,7 @@ def badge3d(t, sid):
             e = eo(k); loc = home + Vector((-0.45 * e, -0.35 * e, 0.22 * math.sin(math.pi * min(1, k * 1.2)) + 0.15 * e)); s = 1 + 1.8 * e
         vis(B, k < 0.98, s); B.location = loc
         B.rotation_euler = (math.radians(90) + 3.5 * eo(k), 0.6 * eo(k), math.radians(-90))
-        S['bglow'].data.energy = 2.0 * (1 - k) if t < C['badgeOff'] + 0.7 else 0
+        S['bglow'].data.energy = 0.7 * (1 - k) if t < C['badgeOff'] + 0.7 else 0
 
 # ...... the carriage: the inspector comes, the scanner reads "1 voksen", the slip lands on her
 def blend_cam(A, B, k):
@@ -466,9 +466,49 @@ def carriage(t, sid, a, b, u):
         S['ring'].location = (CAR_HER.x, CAR_HER.y, CF + 0.006); s = max(rk, 1e-3); S['ring'].scale = (s, s, s)
     return cam + ((slam(t, [C['fine']], 0.02),) if len(cam) == 6 else ())
 
+# ...... phone screens (Mads 9 Dec 2026: "The phone screen became too bright, so you can't see the plus one nor much
+# else on it"): in Cycles lkit's screen material (image as base colour AND emission at 1.4) blows out to white and
+# blooms. Every phone.* image becomes a display: black glass, the image only as light, at SCRK; the light the screen
+# throws on hand and face is turned down to match.
+SCRK = float(os.environ.get('R19_SCRK', '0.42')); PLK = float(os.environ.get('R19_PLK', '0.35'))
+_tex_mat0 = lkit.tex_mat
+def _screen_mat(key, strength=1.0, rough=0.35):
+    if not key.startswith('phone'): return _tex_mat0(key, strength, rough)
+    name = 'tx_%s_scr%.2f' % (key, SCRK)
+    if name in lkit.IMG: return lkit.IMG[name]
+    m = _tex_mat0(key, strength, rough).copy(); m.name = name
+    nt = m.node_tree; bs = nt.nodes.get('Principled BSDF')
+    for l in list(nt.links):
+        if l.to_node == bs and l.to_socket.name == 'Base Color': nt.links.remove(l)
+    bs.inputs['Base Color'].default_value = (0.004, 0.004, 0.005, 1); bs.inputs['Roughness'].default_value = 0.12
+    bs.inputs['Emission Strength'].default_value = SCRK
+    try: bs.inputs['Coat Weight'].default_value = 0.35
+    except Exception: pass
+    m['afk_pro'] = 1; lkit.IMG[name] = m
+    return m
+lkit.tex_mat = _screen_mat
+_phone_state0 = phone_state
+def phone_state(P, key, glow=None, t=0.0):
+    _phone_state0(P, key, glow, t)
+    if 'plight' in P: P['plight'].data.energy *= PLK
+
 _build0 = build
 def build(ids, mblur):
     _build0(ids, mblur)
+    for o in bpy.data.objects:
+        if str(o.get('tex', '')).startswith('phone') and o.material_slots:
+            o.material_slots[0].material = _screen_mat(o['tex'])
+    # the lights at the screen (face light, badge glows) showed as white/green discs in the screen glass: lights only
+    for nm in ('plight', 'bglow', 'dglow', 'scanlight'):
+        for P in (S.get('you') or {}, S):
+            L = P.get(nm) if isinstance(P, dict) else None
+            if L is not None:
+                try: L.visible_glossy = False
+                except Exception: pass
+    for o in bpy.data.objects:
+        if o.type == 'LIGHT' and o.parent is not None and ('_ph' in o.parent.name or o.parent.name.startswith(('d_phone', 'insp_scan'))):
+            try: o.visible_glossy = False
+            except Exception: pass
     if 'car' in LOG['sets']:
         S['fslip'] = slip('f_slip', 'slip', w=0.6, h=0.84); S['fslip'].location = (0, 0, -100); S['props'].append(S['fslip'])
 
