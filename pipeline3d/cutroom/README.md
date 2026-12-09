@@ -34,7 +34,7 @@ Reel 19 takes about 45 s for `picture` and 8 s for `sound` in the cloud containe
 ## The edit file (see `jobs/reel-19.json`)
 - **Times** are seconds, or names: `"@fine"` (a cue from the Reel's timeline.json), `"S:kontrol"` / `"E:kontrol"` (the start or end of a shot), `"F:458"` (a frame). Each can take an offset: `"@stamp-0.35"`.
 - `timeline`, `picture`, `voice` (`file` + `json` with line and word times), `out`.
-- `cuts`: `{"at": "F:458", "t": "punch", "n": 9, "amount": 0.07, "why": "..."}`. Kinds: `cut`, `whip`, `flash`, `punch`, `dip`. Each kind brings its own sound unless `"sound": false`. **Most cuts should stay plain.** Mads's rules still apply: at most one whip per Reel, and a move instead of a cut within one place.
+- `cuts`: `{"at": "F:458", "t": "punch", "n": 9, "amount": 0.07, "why": "..."}`. Kinds: `cut`, `whip`, `flash`, `punch`, `dip`. Each kind brings its own sound unless `"sound": false`. **Default: every cut plain.** Mads, 9 Dec 2026, on the Reel 19 test: he liked the music, but missed "the natural transitions that we made the camera do in reel 18". Transitions belong in the camera, rendered in Blender (follow through the door, rack focus, the stamp's glow wiping to the platform, the slip becoming the stamp). The picture effects here are for a finished video that can't go back to the PC, and only with Mads's yes.
 - `places`: one per place, with `from`, `to`, `beds` (`[name, dB, {args}]` from `sfx.BEDS`) and `room` (small / medium / hall / dry). `j` is how long the place is heard before we see it (default `j_lead`, 0.25 s). `l` is how long it is heard after we leave (default `l_tail`, 0.2 s).
 - `sfx`: `[name, time, dB, {args, "pan": -1..1}]`, with names from `sfx.HITS`.
 - `music`:
