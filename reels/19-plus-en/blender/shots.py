@@ -150,10 +150,18 @@ def build(ids, mblur):
         # at her against the -y side): full wall, window band, rail, and tunnel lights rushing past on that side too
         nw = bpy.data.objects.get('ca_wallN')
         if nw: nw.hide_render = True; nw.hide_viewport = True
-        box('ca_wallN2', (10.0, 0.1, 2.5), (0, -1.27, 1.6), M['train'], shk, bevel=0.03)   # 5 cm out: her bag clears it
-        box('ca_wallFtop', (10.0, 0.1, 0.66), (0, 1.22, 2.55), M['train'], shk, bevel=0.03)   # the far wall up to the ceiling too
+        # Mads 9 Dec: "in irl, the metro is white, inside": white walls and ends, a lighter grey floor
+        M['carwhite'] = mat('car_white', srgb('#eceeec'), 0.45)
+        for nm in ('ca_wallF', 'ca_endA', 'ca_endB'):
+            ob = bpy.data.objects.get(nm)
+            if ob: ob.data.materials.clear(); ob.data.materials.append(M['carwhite'])
+        for ex in (5.0, -5.0): box('ca_endtop', (0.1, 2.5, 0.62), (ex, 0, 2.55), M['carwhite'], shk, bevel=0.03)   # the end walls up to the ceiling
+        fl = bpy.data.objects.get('ca_floor')
+        if fl: fl.data.materials.clear(); fl.data.materials.append(mat('car_floor', srgb('#5d6266'), 0.55))
+        box('ca_wallN2', (10.0, 0.1, 2.5), (0, -1.27, 1.6), M['carwhite'], shk, bevel=0.03)   # 5 cm out: her bag clears it
+        box('ca_wallFtop', (10.0, 0.1, 0.66), (0, 1.22, 2.55), M['carwhite'], shk, bevel=0.03)   # the far wall up to the ceiling too
         box('ca_winN2', (9.2, 0.03, 0.85), (0, -1.21, 1.75), M['twin'], shk)
-        for mx in (-3.75, -2.25, -0.75, 0.75, 2.25, 3.75): box('ca_mulN2', (0.07, 0.04, 0.87), (mx, -1.2, 1.75), M['train'], shk)
+        for mx in (-3.75, -2.25, -0.75, 0.75, 2.25, 3.75): box('ca_mulN2', (0.07, 0.04, 0.87), (mx, -1.2, 1.75), M['carwhite'], shk)
         box('ca_railN2', (9.0, 0.04, 0.04), (0, -0.4, 2.65), M['tpole'], shk)
         S['car']['tdash'] += [box('ca_tlN%d' % i, (0.8, 0.1, 0.06), (0, -2.6, 1.6), M['ltube'], S['car']['root']) for i in range(8)]
         for (sx, sy), mm in zip(((1.2, 0.85), (3.6, 0.85), (-3.6, 0.85)), ('gLav', 'gCream', 'gBlue')):
