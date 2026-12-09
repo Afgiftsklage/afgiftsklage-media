@@ -42,7 +42,25 @@ const Captions: React.FC<{ t: number }> = ({ t }) => {
     );
   }
   const big = line.n === 2 || line.n === 14;
-  return <div style={{ ...base, fontSize: big ? 84 : 74 }}>{words.map((w, n) => <Word key={n} t={t} w={w} />)}</div>;
+  // at most 2 lines on screen (PC check, 9 Dec 2026): a long line is shown in pages, each page as its words are spoken
+  const pages = paginate(words, big ? 38 : 46);
+  let pi = 0; pages.forEach((pg, k) => { if (t >= pg[0].s - 0.05) pi = k; });
+  return <div style={{ ...base, fontSize: big ? 84 : 74 }}>{pages[pi].map((w, n) => <Word key={pi + '-' + n} t={t} w={w} />)}</div>;
+};
+type W = { line: number; w: string; s: number };
+const paginate = (words: W[], maxc: number): W[][] => {
+  const len = (ws: W[]) => ws.reduce((a, w) => a + w.w.length + 1, -1);
+  if (len(words) <= maxc) return [words];
+  // the best break: after punctuation, as near the middle as possible, both halves within maxc if it can be
+  let best = -1, score = 1e9;
+  for (let i = 1; i < words.length; i++) {
+    const a = len(words.slice(0, i)), b = len(words.slice(i));
+    const punct = /[.:;]$/.test(words[i - 1].w) ? 0 : /,$/.test(words[i - 1].w) ? 4 : 12;
+    const over = Math.max(0, a - maxc) + Math.max(0, b - maxc);
+    const sc = over * 10 + punct + Math.abs(a - b) * 0.1;
+    if (sc < score) { score = sc; best = i; }
+  }
+  return [...paginate(words.slice(0, best), maxc), ...paginate(words.slice(best), maxc)];
 };
 
 /* ---------------------------------------------------------------- small pieces */
