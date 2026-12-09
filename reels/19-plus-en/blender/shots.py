@@ -631,12 +631,30 @@ TR = {   # cut time: (kind, seconds before, seconds after)
     SH['yesterday'][0]: ('screen', 0.45, 0.45), SH['today'][0]: ('screen', 0.35, 0.55), SH['reset'][0]: ('screen', 0.4, 0.4),
     SH['kontrol'][0]: ('rack', 0.4, 0.5), SH['complaint'][0]: ('paper', 0.4, 0.55), SH['tip'][0]: ('rack', 0.45, 0.45),
     SH['send'][0]: ('rack', 0.35, 0.55)}
+def _head_of(P):
+    for o in P['mesh']:
+        if o.name.startswith('pw_head'): return o.matrix_world.translation.copy()
+    return P['root'].matrix_world.translation + Vector((0, 0, 1.35))
+def _around_head(cam, k):
+    """the push to his screen curves over his shoulder (never through his head); his own figure is hidden only once
+    the lens is past his eyes, where his head is behind the camera anyway"""
+    P = S['you']
+    if P['mesh'][0].hide_render: return cam      # POV shots: already hidden
+    bpy.context.view_layer.update(); c, n, u = screen_pose(P); sd = n.cross(u).normalized(); hd = _head_of(P)
+    loc = Vector(cam[0]) + sd * (0.32 * math.sin(math.pi * k)) + u * (0.12 * math.sin(math.pi * k))
+    past = (loc - c).length < (hd - c).length - 0.04
+    if not past:   # skim round his head on his right side (head radius ~0.2 m): it slides past the edge of frame
+        v = loc - hd; R = 0.36
+        if v.length < R:
+            dirv = (v + sd * 0.25).normalized(); loc = hd + dirv * R
+    else: hide_self(P, True)
+    return (tuple(loc),) + tuple(cam[1:])
 def _transition(t, sid, cam):
     for T, (kind, pre, post) in TR.items():
         if T - pre <= t < T:
             k = eio5(rm(t, T - pre, T))
             if kind == 'screen' or (kind == 'rack' and sid in ('reset', 'tip')):
-                cam = blend_cam(cam, _fill_screen(), k)
+                cam = _around_head(blend_cam(cam, _fill_screen(), k), k)
                 if kind == 'rack': cam = _defocus(cam, k)
             elif kind == 'paper':
                 cam = blend_cam(cam, _fill_obj(S['fslip'], 0.42, 35, Vector((0, 0, 1))), k)
@@ -645,7 +663,7 @@ def _transition(t, sid, cam):
         if T <= t < T + post:
             k = eio5(rm(t, T, T + post))
             if kind == 'screen':
-                return blend_cam(_fill_screen(0.2), cam, k)
+                return _around_head(blend_cam(_fill_screen(0.2), cam, k), 1 - k)
             if kind == 'paper':
                 return blend_cam(_fill_obj(S['letter'], 0.45, 35), cam, k)
             return _defocus(cam, 1 - k)

@@ -89,3 +89,19 @@ The carriage from metro.build_carriage is cut open on the near (-y) side (built 
 4. Step 6 plate (must print 1097/1097), step 7 overlay (the captions from 15d2a2b are in), step 8 sound, saved as `reel-19-pro-v4.mp4` (never overwrite v1-v3).
 5. 6c framediff on the new mp4, looking hard at 15.2-20.6 s (the kontrol -> scan -> fine moves; the slip landing at 18.4 s is planned). YDIF per shot for kontrol/scan/fine.
 6. Stage `reel-19-pro-v4.mp4`, the new `plate.mp4` and the two test stills to `/mnt/project-files/social/gap-reels-2026-12/reel-19/` and report to the Reel 19 thread.
+
+## 9. v5 full re-render, 9 Dec 2026 evening (replaces section 8; Mads: screen too bright, missing Reel 18-style camera transitions, "a lot of quality has been left out")
+What changed in shots.py (commit given in the hand-over message; the branch head of claude/project-thread-i5ojes is fine):
+- Phone screens are display glass now (image only as light at 0.42, dark base, light coat); the screen's face light is at 35 %; the screen lights no longer show as discs in the glass; the red +1 glows softly so "+1" is readable.
+- Station: pale concrete walls and pillars, a polished granite floor (granite_tile from afk-assets), full-height glass platform screen doors along the edge with door gaps at the train doors (they slide open with the train doors in today and send).
+- Carriage: glass windows (the tunnel lights rush past outside), plus the white closed interior from section 8.
+- Desk: a dark walnut top (procedural, no file), a cool window light, a pen, soft city lights far behind.
+- Transitions made by the camera across the cuts at 6.65, 9.74, 12.30 s (push through the phone screen), 20.47 s (through the white paper: the slip on her -> the complaint letter), 15.27, 30.15, 32.51 s (rack focus through blur). The rewind whip at 4.6 s stays. These are planned motion for 6c: the frames on both sides of each cut are close-ups or blurred on purpose.
+Every frame changes, so this is a FULL render.
+1. In the r19 worktree: `git fetch origin claude/project-thread-i5ojes`, `git checkout FETCH_HEAD -- reels/19-plus-en`. Rename `blender\out\` to `blender\out_v4\` (keep it; never delete). Old plate stays as it is.
+2. Smoke test: `-- still 100 256 platform@6.0 yesterday@8.0 reset@13.25 fine@19.2 complaint@22.0 send@34.5`. Log: OPTIX, no look.missing (granite_tile must load), no handler errors. Report s/still: the glass may make the station and carriage slower; give the full estimate (1,097 frames) before starting. Copy the stills to `OneDrive\...\reel-19-pro\tests\v5\`.
+3. `-- check 10 1 all` must print `CHECK 0 distinct errors` (the cloud clip/motion results come with the hand-over).
+4. `-- seqmb 100 256 all` (resumable; pause between frames for the weekend rule, Fri 20:00). Progress file as 6b, frames_total 1097, job "Reel 19 v5".
+5. Step 6 plate (1097/1097). Step 7 overlay -> `remotion\out\Reel19Plate.mp4`. Step 8 sound as before, saved as `reel-19-pro-v5-voiceonly.mp4` (the music mix is made in the cloud from the plate).
+6. 6c framediff + YDIF per shot on the v5 mp4 (planned: the transitions above, the whip, the slip landing at 18.4 s, the stamp).
+7. Stage `plate.mp4` (name it plate-v5.mp4), `Reel19Plate.mp4` (name it overlay-v5.mp4), `reel-19-pro-v5-voiceonly.mp4` and the test stills to `/mnt/project-files/social/gap-reels-2026-12/reel-19/v5/` and report to the Reel 19 thread.
