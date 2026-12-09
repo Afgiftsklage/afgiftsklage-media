@@ -174,6 +174,7 @@ def sound(E):
         subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f64le', '-ar', str(SR), '-ac', '2', '-i', '-', '-c:a', 'pcm_s24le',
                         os.path.join(E.out, name)], input=x.tobytes(), check=True)
     save('voice.wav', voice, voice); save('bg.wav', bgL, bgR); save('music.wav', musL, musR)
+    save('music-raw.wav', mus[0] * endf, mus[1] * endf)          # not ducked: for a mix done elsewhere
     save('fx.wav', bgL - musL, bgR - musR); save('mix.wav', voice + bgL, voice + bgR)
     # check-mix reads VOICE from a .ts file
     open(os.path.join(E.out, 'voice-segments.ts'), 'w').write('export const VOICE: [number, number][] = ' + json.dumps([[round(a, 3), round(b, 3)] for a, b in E.lines]) + ';\n')
