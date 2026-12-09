@@ -43,11 +43,13 @@ const Captions: React.FC<{ t: number }> = ({ t }) => {
   }
   const big = line.n === 2 || line.n === 14;
   // at most 2 lines on screen (PC check, 9 Dec 2026): a long line is shown in pages, each page as its words are spoken
-  const pages = paginate(words, big ? 38 : 46);
+  // line 10 sits over the complaint paper (its top edge is ~110 px under the caption top): one line per page there
+  const pages = line.n === 10 ? byPunct(words) : paginate(words, big ? 38 : 46);
   let pi = 0; pages.forEach((pg, k) => { if (t >= pg[0].s - 0.05) pi = k; });
   return <div style={{ ...base, fontSize: big ? 84 : 74 }}>{pages[pi].map((w, n) => <Word key={pi + '-' + n} t={t} w={w} />)}</div>;
 };
 type W = { line: number; w: string; s: number };
+const byPunct = (words: W[]): W[][] => words.reduce<W[][]>((acc, w) => { acc[acc.length - 1].push(w); if (/[.,:]$/.test(w.w)) acc.push([]); return acc; }, [[]]).filter((p) => p.length);
 const paginate = (words: W[], maxc: number): W[][] => {
   const len = (ws: W[]) => ws.reduce((a, w) => a + w.w.length + 1, -1);
   if (len(words) <= maxc) return [words];
