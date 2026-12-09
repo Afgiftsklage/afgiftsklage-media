@@ -9,7 +9,9 @@ from kit import *
 kit.configure(dur=6.0, workdir=HERE)
 # The pro look (approved by Mads 7 Dec 2026, pipeline3d/blender/LOOK.md): Cycles, real materials, a city photo as sky,
 # our GLB bus and stop. On by default for new Reels; look=0 on the command line gives the old EEVEE look.
-for k_, v_ in dict(look=1, glbbus=1, glbstop=1).items(): kit.K.setdefault(k_, v_)
+# mega=1 (Mads 9 Dec 2026): Megascans pavement (~50 cm slabs, even grey) where afk-assets/megascans/ exists (the PC);
+# elsewhere it falls back to the Poly Haven granite by itself (log: look.mega_polyhaven).
+for k_, v_ in dict(look=1, glbbus=1, glbstop=1, mega=1).items(): kit.K.setdefault(k_, v_)
 DUR = kit.DUR
 
 # ----- timeline (seconds). Keep every time here and mirror it in remotion/src/timeline.ts
