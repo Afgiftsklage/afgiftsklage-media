@@ -512,4 +512,154 @@ def build(ids, mblur):
     if 'car' in LOG['sets']:
         S['fslip'] = slip('f_slip', 'slip', w=0.6, h=0.84); S['fslip'].location = (0, 0, -100); S['props'].append(S['fslip'])
 
+# ...... v5 scene lift (Mads 9 Dec 2026: "a lot of quality has been left out" vs Reel 18 and the long video)
+def _glass(name, tint=(0.92, 0.97, 0.98), rough=0.02):
+    m = mat(name, tint, rough); b = m.node_tree.nodes.get('Principled BSDF')
+    for k, v in (('Transmission Weight', 1.0), ('IOR', 1.45), ('Coat Weight', 0.4)):
+        try: b.inputs[k].default_value = v
+        except Exception: pass
+    m['afk_pro'] = 1; return m
+def _recolor(key, hexcol, rough=None):
+    m = M.get(key)
+    if m is None: return
+    b = m.node_tree.nodes.get('Principled BSDF'); b.inputs['Base Color'].default_value = (*srgb(hexcol), 1)
+    if rough is not None: b.inputs['Roughness'].default_value = rough
+def lift_station():
+    """a light Copenhagen-style underground station: pale concrete, a polished stone floor, full-height glass
+    platform screen doors along the edge (gaps at the train's doors, leaves slide with the train doors)"""
+    import look
+    _recolor('stwall', '#c3c7c5', 0.6); _recolor('pillar', '#d3d5d2', 0.45); _recolor('stceil', '#8e9597', 0.8)
+    _recolor('mface', '#9aa0a2', 0.6)
+    try: look.ground(M['stfloor'], 'granite_tile', 1.3, (0.95, 0.97, 1.0), wet=0.28, puddle=0.0, fallback=(0.35, 0.37, 0.39), frough=0.22); M['stfloor']['afk_pro'] = 1
+    except Exception as e: LOG.setdefault('lift_err', []).append('floor: %s' % e)
+    root = lf.ST['root']; gl = _glass('psd_glass'); st = mat('psd_steel', srgb('#8f9699'), 0.3, 0.8); st['afk_pro'] = 1
+    hd = mat('psd_head', srgb('#2b3034'), 0.4, 0.5); hd['afk_pro'] = 1
+    ind = mat('psd_lamp', (1, 1, 1), 0.3, emit=(1.0, 0.82, 0.5), es=6.0)
+    Y = 0.34; H = 2.15; L = 60.0; gaps = [(d - 0.8, d + 0.8) for d in lf.DOORS]
+    edges = [-L / 2] + [g for ab in gaps for g in ab] + [L / 2]
+    for i in range(0, len(edges), 2):
+        a_, b_ = edges[i], edges[i + 1]; n = max(1, int(round((b_ - a_) / 1.8))); w = (b_ - a_) / n
+        for j in range(n):
+            c = a_ + w * (j + 0.5)
+            box('psd_pane', (w - 0.07, 0.02, H - 0.06), (c, Y, H / 2), gl, root)
+            box('psd_post', (0.07, 0.07, H), (a_ + w * j, Y, H / 2), st, root)
+        box('psd_post', (0.07, 0.07, H), (b_, Y, H / 2), st, root)
+    box('psd_header', (L, 0.16, 0.34), (0, Y, H + 0.17), hd, root, bevel=0.02)
+    box('psd_band', (L, 0.01, 0.025), (0, Y + 0.085, H + 0.05), mat('psd_band', (1, 1, 1), 0.3, emit=(0.85, 0.93, 1.0), es=4.0), root)
+    S['psd'] = []
+    for d in lf.DOORS:
+        box('psd_ind', (0.5, 0.012, 0.05), (d, Y + 0.09, H + 0.2), ind, root)
+        for sg in (-1, 1):
+            lv = box('psd_leaf', (0.8, 0.025, H - 0.05), (d + sg * 0.4, Y - 0.04, (H - 0.05) / 2), gl, root)
+            box('psd_lframe', (0.04, 0.03, H - 0.05), (-sg * 0.38, 0, 0), st, lv)
+            S['psd'].append((lv, d, sg))
+    for nm in ('st_key',):
+        o = bpy.data.objects.get(nm)
+        if o: o.data.energy *= 1.35
+def lift_carriage():
+    """glass in the car windows, so the tunnel lights rush past outside"""
+    gl = _glass('car_glass', (0.85, 0.9, 0.92), 0.04)
+    for o in bpy.data.objects:
+        if o.name.startswith(('ca_winF', 'ca_winN2')):
+            o.data.materials.clear(); o.data.materials.append(gl)
+def _wood(name):
+    """dark walnut desk top, procedural grain (no texture file), a light clear coat"""
+    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; b = nt.nodes.get('Principled BSDF')
+    tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (0.35, 4.0, 1.0)
+    nt.links.new(tc.outputs['Object'], mp.inputs['Vector'])
+    nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 2.2; nz.inputs['Detail'].default_value = 6.0
+    nt.links.new(mp.outputs['Vector'], nz.inputs['Vector'])
+    wv = nt.nodes.new('ShaderNodeTexWave'); wv.inputs['Scale'].default_value = 2.0; wv.inputs['Distortion'].default_value = 1.6; wv.wave_profile = 'SAW'
+    wv.inputs['Detail'].default_value = 3.0
+    nt.links.new(mp.outputs['Vector'], wv.inputs['Vector'])
+    mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'FLOAT'; mx.inputs['Factor'].default_value = 0.55
+    nt.links.new(wv.outputs['Fac'], mx.inputs['A']); nt.links.new(nz.outputs['Fac'], mx.inputs['B'])
+    cr = nt.nodes.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].color = (*srgb('#2a1a10'), 1); cr.color_ramp.elements[1].color = (*srgb('#3e2817'), 1)
+    nt.links.new(mx.outputs['Result'], cr.inputs['Fac']); nt.links.new(cr.outputs['Color'], b.inputs['Base Color'])
+    b.inputs['Roughness'].default_value = 0.5
+    try: b.inputs['Coat Weight'].default_value = 0.2; b.inputs['Coat Roughness'].default_value = 0.25
+    except Exception: pass
+    m['afk_pro'] = 1; return m
+def lift_desk():
+    """a walnut desk under a warm lamp; a pen and a mug at the edge for scale; soft city lights far behind"""
+    top = bpy.data.objects.get('dk_top')
+    if top: top.data.materials.clear(); top.data.materials.append(_wood('desk_walnut'))
+    D = S['dk']
+    if D.get('key'): D['key'].data.energy *= 1.15
+    # the lamp's warm pool, plus a cool window light from the far side for shape
+    light('dk_win', 'AREA', (DO.x - 3.0, DO.y + 3.5, 2.6), 120, (0.62, 0.75, 1.0), size=4, shadow=False)
+    kit.aim(bpy.data.objects['dk_win'], DO)
+    pen = cyl('dk_pen', 0.0055, 0.15, (DO.x + 0.62, DO.y - 0.38, 0.0055), mat('pen', srgb('#16181c'), 0.3, 0.6), rot=(0, math.radians(90), math.radians(28)), verts=16)
+    bm = mat('bokeh', (1, 1, 1), 0.5, emit=(1.0, 0.78, 0.5), es=8.0)
+    import random; rnd = random.Random(19)
+    for i in range(26):
+        ang = rnd.uniform(-1.0, 1.0); r = rnd.uniform(5.5, 9.0)
+        col = (1.0, 0.78, 0.5) if rnd.random() < 0.7 else (0.6, 0.75, 1.0)
+        o = bpy.ops.mesh.primitive_uv_sphere_add(radius=rnd.uniform(0.03, 0.07), location=(DO.x + r * math.sin(ang), DO.y + r * math.cos(ang), rnd.uniform(0.6, 2.4)))
+        ob = bpy.context.object; ob.name = 'dk_bokeh'; ob.data.materials.append(mat('bokeh%d' % (i % 2), (1, 1, 1), 0.5, emit=col, es=rnd.uniform(5, 10)))
+_build1 = build
+def build(ids, mblur):
+    _build1(ids, mblur)
+    if 'station' in LOG['sets']: lift_station()
+    if 'car' in LOG['sets']: lift_carriage()
+    if 'desk' in LOG['sets']: lift_desk()
+_station0 = station
+def station(t, sid, a, b, u):
+    cam = _station0(t, sid, a, b, u)
+    x, door = train_at(t, sid)
+    k = eio(clamp(door)) if x is not None and abs(x) < 0.05 else 0.0
+    for lv, d, sg in S.get('psd', []): lv.location.x = d + sg * (0.4 + 0.78 * k)
+    return cam
+
+# ...... v5 transitions made by the camera (Mads 9 Dec 2026: "I'm missing the natural transitions that we made the
+# camera do in reel 18"). At every change of place or time the outgoing camera ends on something that fills the frame
+# and the incoming one starts from the same kind of thing: through the phone screen (the POV flashbacks), through the
+# white paper (the slip on her -> the complaint letter), or through a rack focus (reset -> carriage, the stamp -> the
+# tip, the tip -> the doors). The rewind keeps its one whip. Everything eased; no swings.
+def _fill_screen(dist=0.17, lens=32):
+    bpy.context.view_layer.update(); c, n, u = screen_pose(S['you'])
+    return (tuple(c + n * dist), tuple(c), lens, 2.4, tuple(c), 0.05)
+def _fill_obj(o, dist=0.5, lens=35, side=Vector((0, 0, 1))):
+    bpy.context.view_layer.update(); mw = o.matrix_world; c = mw.translation; nrm = (mw.to_3x3() @ side).normalized()
+    return (tuple(c + nrm * dist), tuple(c), lens, 3.0, tuple(c), 0.05)
+def _defocus(cam, amt):
+    """rack the focus to 12 cm in front of the lens at f/1.2 by amt (0..1)"""
+    if amt <= 0: return cam
+    loc = Vector(cam[0]); d = (Vector(cam[1]) - loc).normalized(); near = loc + d * 0.12
+    out = list(cam); out[3] = lerp(cam[3], 1.2, amt); out[4] = tuple(Vector(cam[4]).lerp(near, amt)); return tuple(out)
+TR = {   # cut time: (kind, seconds before, seconds after)
+    SH['yesterday'][0]: ('screen', 0.45, 0.45), SH['today'][0]: ('screen', 0.35, 0.55), SH['reset'][0]: ('screen', 0.4, 0.4),
+    SH['kontrol'][0]: ('rack', 0.4, 0.5), SH['complaint'][0]: ('paper', 0.4, 0.55), SH['tip'][0]: ('rack', 0.45, 0.45),
+    SH['send'][0]: ('rack', 0.35, 0.55)}
+def _transition(t, sid, cam):
+    for T, (kind, pre, post) in TR.items():
+        if T - pre <= t < T:
+            k = eio5(rm(t, T - pre, T))
+            if kind == 'screen' or (kind == 'rack' and sid in ('reset', 'tip')):
+                cam = blend_cam(cam, _fill_screen(), k)
+                if kind == 'rack': cam = _defocus(cam, k)
+            elif kind == 'paper':
+                cam = blend_cam(cam, _fill_obj(S['fslip'], 0.42, 35, Vector((0, 0, 1))), k)
+            else: cam = _defocus(cam, k)
+            return cam
+        if T <= t < T + post:
+            k = eio5(rm(t, T, T + post))
+            if kind == 'screen':
+                return blend_cam(_fill_screen(0.2), cam, k)
+            if kind == 'paper':
+                return blend_cam(_fill_obj(S['letter'], 0.45, 35), cam, k)
+            return _defocus(cam, 1 - k)
+    return cam
+def pose(scene, *args):
+    t = scene.frame_current_final / FPS
+    sid = kit.shot_at(TL['shot_list'], t)[0]; a, b = SH[sid]; u = rm(t, a, b)
+    park(); cam = None
+    if sid in ('hook', 'missing', 'complaint', 'board', 'verdict'): cam = desk(t, sid, a, b, u)
+    elif sid in ('kontrol', 'scan', 'fine'): cam = carriage(t, sid, a, b, u)
+    else: cam = station(t, sid, a, b, u)
+    jolt = cam[6] if len(cam) > 6 else None
+    cam = _transition(t, sid, cam[:6] if len(cam) >= 6 else cam + (0.3,))
+    loc, tgt, lens, fs, foc = cam[:5]; shk = cam[5] if len(cam) > 5 else 0.3
+    aim(S['cam'], loc, tgt, lens, fs, foc, t, shake=shk, jolt=jolt)
+
 run_long(build, pose, RENDERS, HERE)
