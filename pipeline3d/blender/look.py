@@ -30,8 +30,10 @@ D = dict(look=0, gpu=1, pworld=0,
          wet=0.55, mist=0.22, dmist=0.10, pbloom=0.6, pbth=2.5, vign=0.62,
          xnight=0.0, xday=0.0, xdark=0.0,                                # exposure offsets per world
          city=1, glow=0.6, lglossy=1, scr=0.3,                          # city=1 hides the kit sky card (photo behind)
-         mega=0, mflip=0, mt_road=2.0, mt_pave=2.0, mt_kerb=1.0)   # mega=1: Megascans surfaces (afk-assets/megascans/<slot>/, Fab licence, private); mflip=1: green-flipped normals
-# mt_* given on the command line win over the scan size prep.py found (size.txt)
+         mega=0, mega_road=0, mflip=0, mt_road=2.0, mt_pave=2.0, mt_kerb=1.0,   # mega=1: Megascans paving (afk-assets/megascans/<slot>/, Fab licence, private)
+         ms_road=1.0, ms_pave=1.6, ms_kerb=1.0, mev=0.45)                   # ms_*: slab scale (pave 1.6: ~30 cm scan slabs -> ~50 cm fliser), mev: evens out the light/dark slab tones
+# Megascans (Mads 9 Dec 2026, after the look test): mega=1 swaps only the pavement (road with mega_road=1); mflip=1 flipped normals (looked the same).
+# mt_* on the command line = metres per repeat outright; otherwise scan size from prep.py's size.txt x ms_*.
 MT_SET = {a.split('=')[0] for a in sys.argv if a.startswith('mt_') and '=' in a}
 LOG = {}
 
@@ -59,7 +61,7 @@ def _img(nt, path, color=True):
     n = nt.nodes.new('ShaderNodeTexImage'); n.image = bpy.data.images.load(path, check_existing=True)
     if not color: n.image.colorspace_settings.name = 'Non-Color'
     return n
-def ground(m, folder, tile, tint, wet=0.0, box=False, bump=1.0, puddle=0.35, fallback=(0.05, 0.055, 0.065), frough=0.4):
+def ground(m, folder, tile, tint, even=0.0, wet=0.0, box=False, bump=1.0, puddle=0.35, fallback=(0.05, 0.055, 0.065), frough=0.4):
     """scanned surface (Poly Haven), mapped in metres by object position, with puddles where it is wet"""
     T = {k: asset(os.path.join(folder, k + '.jpg')) for k in ('diff', 'nor', 'rough')}
     nt, b = _fresh(m)
@@ -74,7 +76,14 @@ def ground(m, folder, tile, tint, wet=0.0, box=False, bump=1.0, puddle=0.35, fal
         nt.links.new(mp.outputs[0], n.inputs[0])
     nm = nt.nodes.new('ShaderNodeNormalMap'); nm.inputs['Strength'].default_value = bump; nt.links.new(no.outputs[0], nm.inputs['Color'])
     tn = nt.nodes.new('ShaderNodeMix'); tn.data_type = 'RGBA'; tn.blend_type = 'MULTIPLY'; tn.inputs['Factor'].default_value = 1.0
-    nt.links.new(di.outputs[0], tn.inputs['A']); tn.inputs['B'].default_value = (*tint, 1)
+    src = di.outputs[0]
+    if even > 0:   # Megascans paving: desaturate and pull every slab towards one grey, so slabs read even (grain stays in normal/roughness)
+        bw = nt.nodes.new('ShaderNodeRGBToBW'); nt.links.new(di.outputs[0], bw.inputs[0])
+        ds = nt.nodes.new('ShaderNodeMix'); ds.data_type = 'RGBA'; ds.inputs['Factor'].default_value = 0.6
+        nt.links.new(di.outputs[0], ds.inputs['A']); nt.links.new(bw.outputs[0], ds.inputs['B'])
+        ev = nt.nodes.new('ShaderNodeMix'); ev.data_type = 'RGBA'; ev.inputs['Factor'].default_value = even
+        nt.links.new(ds.outputs['Result'], ev.inputs['A']); ev.inputs['B'].default_value = (0.30, 0.30, 0.31, 1); src = ev.outputs['Result']
+    nt.links.new(src, tn.inputs['A']); tn.inputs['B'].default_value = (*tint, 1)
     if wet > 0:
         nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = puddle; nz.inputs['Detail'].default_value = 6; nz.inputs['Roughness'].default_value = 0.62
         nt.links.new(tc.outputs['Object'], nz.inputs['Vector'])
@@ -138,15 +147,17 @@ def _surf(slot, ph, tile, tint):
     """(folder, tile, tint) for road/pave/kerb: Megascans when mega=1 and afk-assets/megascans/<slot>/ has diff/nor/rough.jpg
     (made by pipeline3d/looktest/megascans/prep.py; tile = the scan's real size in metres, untinted), else Poly Haven"""
     k = K(); f = os.path.join('megascans', slot + ('_flip' if k.get('mflip', 0) >= 1 else ''))
-    if k.get('mega', 0) >= 1:
+    if k.get('mega', 0) >= 1 and (slot != 'road' or k.get('mega_road', 0) >= 1):
         if all(asset(os.path.join(f, n + '.jpg')) for n in ('diff', 'nor', 'rough')):
             t = k['mt_' + slot]; sz = asset(os.path.join(f, 'size.txt'))
-            if sz and ('mt_' + slot) not in MT_SET:
-                try: t = float(open(sz).read().strip())
-                except ValueError: pass
-            LOG.setdefault('mega', []).append('%s:%s@%gm' % (slot, f, t)); return f, t, (1.0, 1.0, 1.0)
+            if ('mt_' + slot) not in MT_SET:
+                if sz:
+                    try: t = float(open(sz).read().strip())
+                    except ValueError: pass
+                t *= k['ms_' + slot]
+            LOG.setdefault('mega', []).append('%s:%s@%gm' % (slot, f, t)); return f, t, (1.0, 1.0, 1.0), k['mev'] if slot == 'pave' else 0.0
         LOG.setdefault('mega_polyhaven', []).append(slot)                 # no Megascans scan for this slot (e.g. kerb): Poly Haven
-    return ph, tile, tint
+    return ph, tile, tint, 0.0
 VINYL = {'you', 'pB', 'pC', 'pD', 'pE', 'redp', 'skin'}
 LIGHTS = {'amber', 'headl', 'tail', 'lampm', 'strip', 'screen', 'token', 'rdot', 'winA', 'winB', 'doorglow'}
 def upgrade_materials():

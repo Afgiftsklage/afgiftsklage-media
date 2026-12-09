@@ -39,3 +39,11 @@ replaced in after.py. Sign, timetable and phone-screen images are drawn by the s
   repaint plain yellow and strip.
 - BlenderKit: free assets also need an account (API key) to download.
 - AI text-to-3D (Meshy, Tripo, Rodin): accounts + credits; only for static props, not tested.
+
+## Quixel Megascans (Fab Standard License, NOT CC0) - added 9 Dec 2026
+Free on Fab since Nov 2026; saved to Mads's Fab library (Epic account) on 8 Dec 2026, Fab EULA accepted with his yes.
+Commercial use in our videos is allowed; the files may not be redistributed on their own, so they are never committed
+here, never in a fetch script, never uploaded. They exist only on the PC (`C:\Users\madso\afk-assets\megascans\`).
+In use: Square Concrete Pavers (pavement, `mega=1`). Downloaded, not used yet: Asphalt Road, Sidewalk Tactile Tile,
+Urban Street Cobblestone Granite, Modular Granite Curb, Metal Manhole Cover, Terrazzo Floor, Rubber Flooring,
+Furniture Fabric, Autumn Leaves Scatter. Shortlist with links: project files `looktest/megascans-2026-12-08/SHORTLIST.md`.
