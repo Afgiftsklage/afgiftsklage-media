@@ -6,7 +6,7 @@
 # Remotion lays captions, numbers and sound over these plates.
 import sys, os, math, json
 HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.abspath(os.path.join(HERE, '../../..'))
-sys.path[:0] = [os.path.join(ROOT, 'pipeline3d/longform'), os.path.join(ROOT, 'pipeline3d/blender')]
+sys.path[:0] = [HERE, os.path.join(ROOT, 'pipeline3d/longform'), os.path.join(ROOT, 'pipeline3d/blender')]   # HERE: camplan.py (Blender's --python does not add the script's folder)
 import kit
 TLJ = json.load(open(os.path.join(HERE, '../remotion/src/timeline.json')))
 kit.configure(TLJ['duration'], HERE)
@@ -217,10 +217,14 @@ def board_metro(frm, door_x, inside):
 
 QUEUE = [(-2.75, 4.2), (-1.9, 3.6), (-2.4, 3.05), (-1.5, 2.6), (-2.9, 2.5)]
 STAG = [0, 0.5, 0.25, 0.85, 1.1]
-def five_at_machine(t):
+FIVE_GO = 4.3            # the five set off for the train door right after the first ticket is taken
+def five_at_machine(t, walk=False):
     for i, P in enumerate(PW):
         q = ls(*QUEUE[i]); f = face_to(q, MPOS) if i else math.pi / 2 + 0.25
-        stand(P, q, f, t, i)
+        t0 = FIVE_GO + STAG[i] * 0.75
+        if walk and t > t0 - 0.35:     # one continuous camera shot now: they walk on from where they queued
+            walker(P, t, t0, board_metro(QUEUE[i], 0.0, (0.7 - i * 0.6, -1.4 + (i % 2) * 0.55)), speed=1.7, face0=f, face1=math.pi / 2)
+        else: stand(P, q, f, t, i)
 
 def tickets_printing(t, t_print, t_take=None):
     printed = [clamp((t - (t_print + i * 0.45)) / 0.9) for i in range(5)]
@@ -252,6 +256,8 @@ def shoot(loc, target, lens, fstop, focus, t, shake=0.6, jolt=None):
     LEG.update(loc=Vector(loc), tgt=Vector(target), lens=float(lens), fstop=float(fstop), focus=Vector(focus), shake=float(shake), jolt=jolt, t=t)
 def _aim_from_plan(t):
     import camplan
+    if 'camplan' not in kit.LOG:      # the run log says the plan was used (PC report: camplan segs 58, table frames 12090)
+        kit.LOG['camplan'] = {'segs': len(camplan.PLAN), 'table': len(camplan.TABLE), 'on': os.environ.get('CAMPLAN', '1') != '0'}
     if CAMLOG is not None:
         CAMLOG.append([CUR.get('id'), round(t, 4), [round(v, 4) for v in LEG['loc']], [round(v, 4) for v in LEG['tgt']], LEG['lens'],
                        LEG['fstop'], [round(v, 4) for v in LEG['focus']], LEG['shake'], lkit.ENVNOW[0]])
@@ -276,14 +282,12 @@ def sh_c_five(t):
         c = arc(t, 0, 3.9, ls(-4.75, 1.45, 1.5), ls(-4.35, 1.85, 1.42))
         shoot(c, ls(-3.1, 4.8, 1.18), 30, 2.4, ls(-3.0, 4.5, 1.1), t, 0.5)
     elif t < 5.25:       # B: the tray, she takes the first ticket, four stay behind
-        five_at_machine(t); tickets_printing(t, 1.0, t_take=Wd(2, 'took') + 0.05)
+        five_at_machine(t, walk=True); tickets_printing(t, 1.0, t_take=Wd(2, 'took') + 0.05)
         tr = mw((0, 0.45, 0.78)); k = eo(rm(t, 3.9, 5.25))
         shoot(tr + Vector((-0.5 + 0.08 * k, -0.68 + 0.1 * k, 0.4)), tr, 45, 2.0, tr, t, 0.3)
     elif t < 7.15:       # C: they get on, one after another, each with the step up
         tickets_printing(t, 1.0, t_take=Wd(2, 'took') + 0.05)
-        starts = QUEUE                 # they walk on from where they queued (the camera no longer cuts away here)
-        for i, P in enumerate(PW):
-            walker(P, t, 4.75 + STAG[i] * 0.75, board_metro(starts[i], 0.0, (0.7 - i * 0.6, -1.4 + (i % 2) * 0.55)), speed=1.4, face1=math.pi / 2)
+        five_at_machine(t, walk=True)
         c = arc(t, 5.25, 7.15, ls(5.2, 2.9, 1.65), ls(4.6, 2.5, 1.55))
         shoot(c, ls(-0.4, 0.4, 1.05), 32, 4.0, ls(0.0, 0.6, 1.0), t, 0.5)
     else:                # D: four slips land, the last one on "750"
@@ -378,21 +382,21 @@ def ots(eye, tg, ph, t, a, b, amt=1.0, fstop=2.4, blur=0.2):
 def sh_r1_stop(t):
     env('day')
     bus_arrive(t, 33.3, 37.4, door_t=Wd(10, 'board') + 0.35)
-    P = F['you']; f = math.pi / 2 - 0.15
-    ready = Wd(10, 'ready')
-    b, tl = idle(t); kit.pose_pawn(P, STOP_P, face=f, bob=max(0, b), tilt=tl)
-    pose_arm(P, 0.0, 0.5); phone_state(P, 'ph_ticket', 'ok' if t > ready else None, t)
+    P = F['you']
+    # one camera shot now (10 Dec): one phone the whole scene (the close-up rig), and she turns smoothly to look down
+    # the street the bus comes from instead of snapping round at the old cut
+    kf = eio(rm(t, 35.5, 36.3)); f = math.pi / 2 - 0.15 + 0.9 * kf
+    b, tl = idle(t); kit.pose_pawn(P, STOP_P, face=f, bob=max(0, b) * (1 - kf), tilt=tl * (1 - kf))
+    show_phone_parts(P, False)
+    eye, tg, ph = lf.pose_close_phone(STOP_P, f, 1.0, t, 'ticket')
     if t < 36.3:
         c = arc(t, 33.49, 36.3, Vector((10.5, -9.5, 1.1)), Vector((9.6, -8.7, 1.2)))
         shoot(c, Vector((0.5, -3.2, 1.4)), 30, 4.0, STOP_P + Vector((0, 0, 1)), t, 0.5)
     else:                # her phone, over her shoulder: the ticket is there before the bus door opens
-        show_phone_parts(P, False); f = math.pi / 2 + 0.75     # she looks down the street the bus comes from
-        kit.pose_pawn(P, STOP_P, face=f)
-        eye, tg, ph = lf.pose_close_phone(STOP_P, f, 1.0, t, 'ticket')
         ots(eye, tg, ph, t, 36.3, 37.6)
 
 def show_phone_parts(P, on):
-    for k in ('ph', 'screen', 'arm', 'fore', 'hand'):
+    for k in ('ph', 'screen', 'arm', 'elb', 'fore', 'hand'):      # the elbow ball too (it floated at her side under the close-up rig)
         o = P[k]; o.hide_render = not on
         for ch in o.children: ch.hide_render = not on
 
@@ -409,8 +413,9 @@ def stairs_z(y):
 def stair_walker(P, t, t0, pts, speed=1.3, face1=None):
     w = lf.walk(t, t0, pts, speed=speed, face1=face1)
     y = w['loc'].y - LS.y
-    if 8.6 < y < 13.4 and abs(w['loc'].x - LS.x + 1.0) < 1.7:
-        w['loc'].z = LS.z + stairs_z(y) + 0.02; w['bob'] *= 0.35     # the steps already lift and drop her
+    if 8.3 < y < 13.4 and abs(w['loc'].x - LS.x + 1.0) < 1.7:
+        z = stairs_z(y) if y >= 8.6 else 0.2 * eio(clamp((y - 8.3) / 0.3))     # eased off the last step (was a 0.2 m drop in one frame)
+        w['loc'].z = LS.z + z + 0.02; w['bob'] *= 0.35     # the steps already lift and drop her
     lf.pose_walker(P, w); return w
 
 def stairs_path(end):
@@ -423,24 +428,29 @@ def sh_r1_open(t):
     t0s = [38.0, 38.9, 39.7, 40.6]
     for i, P in enumerate(PW[1:]):
         stair_walker(P, t, t0s[i], stairs_path(ends[i]), speed=1.3, face1=-math.pi / 2)
-    g = SETS['gate']
+    g = SETS['gate']; gt = Wd(12, 'gates'); g['root'].location = ls(-1.0, 7.4)
+    a = (1 - rm(t, gt, gt + 0.5)) * rm(t, 41.3, 41.6) if t < 43.0 else 0.0     # the gate that isn't there
+    bs = g['mat'].node_tree.nodes.get('Principled BSDF'); bs.inputs['Alpha'].default_value = a; bs.inputs['Emission Strength'].default_value = 6 * a
+    if t < 43.0:     # one camera shot now (10 Dec camera rules): she comes down the stairs first and walks through the gate
+        stair_walker(PW[0], t, 37.43, stairs_path((-1.0, 7.4)) + [tuple(ls(-1.0, 4.5)), tuple(ls(-0.4, 2.0))], speed=1.3)
     if t < 41.3:
         c = arc(t, 38.24, 41.3, ls(-10.5, 8.0, 2.6), ls(-9.8, 7.6, 2.4))
         shoot(c, ls(-0.5, 7.0, 1.0), 24, 5.0, ls(-1.0, 7.0, 0.8), t, 0.5)
-    elif t < 43.0:   # the gate that isn't there
-        gt = Wd(12, 'gates'); g['root'].location = ls(-1.0, 7.4)
-        a = (1 - rm(t, gt, gt + 0.5)) * rm(t, 41.3, 41.6)
-        bs = g['mat'].node_tree.nodes.get('Principled BSDF'); bs.inputs['Alpha'].default_value = a; bs.inputs['Emission Strength'].default_value = 6 * a
-        walker(PW[0], t, 41.2, [tuple(ls(-1.0, 9.0)), tuple(ls(-1.0, 5.5)), tuple(ls(-0.4, 2.0))], speed=1.25)
+    elif t < 43.0:
         shoot(ls(1.6, 4.6, 0.75), ls(-1.0, 7.6, 0.85), 30, 3.2, ls(-1.0, 7.4, 0.8), t, 0.35)
-    elif t < 45.9:   # her phone: the ticket is there
-        who = ls(0.4, 1.7); f = -math.pi / 2 + 0.35
-        kit.pose_pawn(PW[0], who, face=f)
-        eye, tg, ph = lf.pose_close_phone(who, f, 1.0, t, 'ticket')
+    else:
+        who = ls(-0.4, 1.7); f = -math.pi / 2 + 0.35      # left of the door: she walks off to the right, away from the camera at her left shoulder
+        tw = Wd(13, 'get') - 1.35
+        if t < tw:
+            kit.pose_pawn(PW[0], who, face=f); lf.pose_close_phone(who, f, 1.0, t, 'ticket')
+        else:        # she walks on with the phone and lowers it as she reaches the door
+            w = walker(PW[0], t, tw, board_metro((-0.4, 1.7), 0.0, (0.5, -1.5)), speed=1.3, face1=math.pi / 2, face0=f)
+            lf.pose_close_phone(w['loc'], w['face'], 1 - rm(t, tw + 0.2, tw + 0.9), t, 'ticket')
+    if 43.0 <= t < 45.9:   # her phone: the ticket is there
+        eye, tg, ph = lf.close_rig(who, f)[:3]
         ots(eye, tg, ph, t, 43.0, 44.6)
-    else:            # and she gets on
-        tg = Wd(13, 'get')
-        w = walker(PW[0], t, tg - 1.35, board_metro((0.4, 1.7), 0.0, (0.5, -1.5)), speed=1.3, face1=math.pi / 2, face0=-math.pi / 2 + 0.35)
+    elif t >= 45.9:        # and she gets on
+        w = lf.walk(t, tw, board_metro((-0.4, 1.7), 0.0, (0.5, -1.5)), speed=1.3, face1=math.pi / 2, face0=f)
         c = arc(t, 45.9, 47.86, ls(1.9, 4.4, 1.6), ls(1.6, 3.9, 1.5))
         shoot(c, ls(0.0, -0.5, 1.1), 34, 3.5, w['loc'] + Vector((0, 0, 0.9)), t, 0.4)
 
@@ -474,15 +484,16 @@ def sh_r1_checkin(t):
     tc = Wd(16, 'check'); tf = Wd(16, 'finished'); tb = Wd(16, 'board', 0)
     bus_arrive(t, 57.0, 60.9, door_t=61.0)
     f = math.pi / 2 - 0.15
+    # one camera shot now (10 Dec): she stands, checks in, then walks on with the same phone and lowers it at the door
+    P = F['you']; show_phone_parts(P, False)
+    stand_p = Vector((2.85, -3.92, 0.15)); inside = Vector((2.85, -2.45, 0.15))
+    loc, fc = walk_then_board(P, t, 61.45, tb - 0.2, STOP_P, stand_p, inside, f)
+    scr = 'checkin' if t < tc + 0.25 else ('wait' if t < tf else 'ok')
+    lf.pose_close_phone(loc, fc, 1 - rm(t, tb - 0.9, tb - 0.3), t, scr, press=rm(t, tc - 0.05, tc + 0.4))
     if t < 61.6:     # check in, wait for it, then it says yes
-        P = F['you']; kit.pose_pawn(P, STOP_P, face=f); show_phone_parts(P, False)
-        scr = 'checkin' if t < tc + 0.25 else ('wait' if t < tf else 'ok')
-        eye, tg, ph = lf.pose_close_phone(STOP_P, f, 1.0, t, scr, press=rm(t, tc - 0.05, tc + 0.4))
+        eye, tg, ph = lf.close_rig(STOP_P, f)[:3]
         ots(eye, tg, ph, t, 56.3, tc, amt=0.7)
     else:            # only now she steps on, and the bus waits for her
-        P = F['you']; pose_arm(P, 0.0, 0.2); phone_state(P, 'ph_ok', 'ok', t)
-        stand_p = Vector((2.85, -3.92, 0.15)); inside = Vector((2.85, -2.45, 0.15))
-        walk_then_board(P, t, 61.45, tb - 0.2, STOP_P, stand_p, inside, f)
         c = arc(t, 61.6, 63.89, Vector((6.6, -7.7, 1.4)), Vector((6.1, -7.2, 1.4)))
         shoot(c, Vector((2.85, -3.5, 1.15)), 32, 4.0, Vector((2.85, -3.7, 1.0)), t, 0.4)
 
@@ -860,11 +871,15 @@ def sh_st_wait(t):
         ots(eye, tg, ph, t, 87.4, 88.6)
     elif t < 93.6:        # she stays on the pavement; the bus goes without her
         bus_arrive(t, 84.0, 88.0, door_t=88.3, leave_t=91.6)
-        w = lf.walk(t, 89.3, [tuple(STOP_P), tuple(STOP2)], speed=0.8, face0=f, face1=math.pi / 2 + 0.3); lf.pose_walker(P, w)
-        pose_arm(P, 0.0, 0.3); phone_state(P, 'ph_error', 'bad', t)
+        w = lf.walk(t, 89.3, [tuple(STOP_P), tuple(STOP2)], speed=0.8, face0=f, face1=math.pi / 2 + 0.3)
+        w['face'] = lf.ang_lerp(f, math.pi / 2 + 0.3, eio(rm(t, 89.3, 90.4)))   # she steps back still facing the bus (no 130 deg spin in 0.35 s)
+        lf.pose_walker(P, w)
+        show_phone_parts(P, False); lf.pose_close_phone(w['loc'], w['face'], 1.0, t, 'error')   # same phone as the close-up (one camera shot now)
         shoot(arc(t, 89.2, 93.6, Vector((8.8, -9.6, 1.25)), Vector((8.2, -9.2, 1.3))), Vector((1.5, -3.2, 1.3)), 30, 4.5, STOP2 + Vector((0, 0, 1)), t, 0.4)
-    else:                 # the next departure
-        b, tl_ = idle(t); kit.pose_pawn(P, STOP2, face=math.pi / 2 + 0.3, bob=max(0, b))
+    else:                 # the next departure (the bus is still pulling away: one camera shot now)
+        bus_arrive(t, 84.0, 88.0, door_t=88.3, leave_t=91.6)
+        b, tl_ = idle(t); kit.pose_pawn(P, STOP2, face=math.pi / 2 + 0.3, bob=max(0, b) * rm(t, 93.6, 94.4))
+        show_phone_parts(P, False); lf.pose_close_phone(STOP2, math.pi / 2 + 0.3, 1.0, t, 'error')
         k = eio(rm(t, 93.6, 95.55))
         shoot(Vector((4.2 + 0.1 * k, -5.6 + 0.25 * k, 2.15)), Vector((4.6, -4.09, 2.25)), 50, 2.0, Vector((4.6, -4.09, 2.25)), t, 0.25)
 
@@ -875,8 +890,10 @@ def walk_then_board(P, t, t_walk, t_board, frm, stand_p, inside, f):
     sp = max(1.0, d / max(0.1, t_board - t_walk - 0.3))
     if t < t_board:
         w = lf.walk(t, t_walk, [tuple(frm), tuple(stand_p)], speed=sp, face0=f, face1=math.pi / 2); lf.pose_walker(P, w)
+        return w['loc'], w['face']
     else:
         loc, bob, sq, iu = board(t, t_board, stand_p, inside); kit.pose_pawn(P, loc, face=math.pi / 2, bob=bob, squash=sq)
+        return loc, math.pi / 2
 
 def sh_r2_spin(t):
     env('day'); P = F['you']; f = math.pi / 2 - 0.15
@@ -888,9 +905,10 @@ def sh_r2_spin(t):
         eye, tg, ph = lf.pose_close_phone(STOP_P, f, 1.0, t, scr, press=rm(t, 97.3, 97.75))
         ots(eye, tg, ph, t, 95.6, 97.3)
     else:                 # the door is open, she waits; the ticket arrives; then she gets on
-        pose_arm(P, 0.0, 0.4); phone_state(P, 'ph_ticket' if t >= trec else 'ph_paying', 'ok' if t >= trec else 'wait', t)
+        show_phone_parts(P, False)          # same phone as the close-up (one camera shot now)
         stand_p = Vector((2.85, -3.92, 0.15)); inside = Vector((2.85, -2.45, 0.15))
-        walk_then_board(P, t, 104.9, tget - 0.55, STOP_P, stand_p, inside, f)
+        loc, fc = walk_then_board(P, t, 104.9, tget - 0.55, STOP_P, stand_p, inside, f)
+        lf.pose_close_phone(loc, fc, 1 - rm(t, tget - 1.25, tget - 0.65), t, 'ticket' if t >= trec else 'paying')
         shoot(arc(t, 101.8, 106.92, Vector((6.8, -7.9, 1.4)), Vector((6.2, -7.3, 1.4))), Vector((2.85, -3.5, 1.15)), 32, 4.0, Vector((2.85, -3.8, 1.0)), t, 0.4)
 
 def sh_r2_slow(t):
@@ -1227,12 +1245,16 @@ def sh_in_car(t):
     lf.pose_train(0.0, 1.0 - rm(t, 226.6, 227.2))
     for i, (x, y, f) in enumerate(((-1.3, -1.9, 0.1), (-2.1, -2.4, 0.3), (-0.9, -2.6, -0.2))):
         b, tl_ = idle(t, i); kit.pose_pawn(PW[i + 1], ls(x, y, 0.06), face=f, bob=max(0, b), tilt=tl_)
+    # one camera shot now (10 Dec): one walk for the inspector, in through the door and on down the carriage, scanner
+    # in hand all the way (he used to jump from the door to the aisle at the old cut)
+    p1 = board_metro((-2.4, 2.6), 0.0, (0.35, -1.35))
+    w = lf.walk(t, 221.4, p1, speed=1.25)
+    if t < w['t1']: lf.pose_walker(I, w)
+    else: w = walker(I, t, w['t1'], [p1[-1], tuple(ls(-0.35, -1.55, 0.06))], speed=0.8, face1=math.pi - 0.3)
+    sc = P2['scan']; fw = Vector((math.cos(w['face']), math.sin(w['face']), 0)); sc.location = w['loc'] + fw * 0.42 + Vector((0.0, -0.18, 1.0)); sc.rotation_euler = (math.radians(-60), 0, w['face'] - math.pi / 2)
     if t < 226.07:      # the inspector steps in through the open door, with the step up
-        walker(I, t, 222.9, board_metro((-2.4, 2.6), 0.0, (0.35, -1.35)), speed=1.25, face1=0.0)
         shoot(arc(t, 222.58, 226.07, ls(3.6, -1.55, 1.55), ls(3.3, -1.6, 1.5)), ls(0.0, -0.4, 1.15), 24, 3.5, ls(0, -0.6, 1.0), t, 0.35)
     else:               # and walks the carriage, checking tickets
-        w = walker(I, t, 226.1, [tuple(ls(0.35, -1.35, 0.06)), tuple(ls(-0.35, -1.55, 0.06))], speed=0.8, face1=math.pi - 0.3)
-        sc = P2['scan']; fw = Vector((math.cos(w['face']), math.sin(w['face']), 0)); sc.location = w['loc'] + fw * 0.42 + Vector((0.0, -0.18, 1.0)); sc.rotation_euler = (math.radians(-60), 0, w['face'] - math.pi / 2)
         shoot(arc(t, 226.07, 228.91, ls(2.3, -2.2, 1.6), ls(2.1, -2.1, 1.55)), w['loc'] + Vector((-0.4, 0, 1.0)), 26, 3.2, w['loc'] + Vector((0, 0, 1.0)), t, 0.35)
 
 def sh_in_off(t):
@@ -1402,7 +1424,9 @@ def sh_su_end(t):
     station_env(); go = 395.0; u = rm(t, go, go + 7.0); lf.pose_train(26 * u * u, 1.0 - rm(t, go - 1.4, go - 0.6))
     starts = [(-1.2, 1.9), (-2.0, 2.7), (-0.4, 2.6), (-2.6, 3.3), (-1.5, 3.6)]
     for i, P in enumerate(PW):
-        walker(P, t, 385.3 + STAG[i] * 1.1, board_metro(starts[i], 0.0, (0.8 - i * 0.55, -1.4 + (i % 2) * 0.5)), speed=1.2, face1=math.pi / 2)
+        w = lf.walk(t, 385.3 + STAG[i] * 1.1, board_metro(starts[i], 0.0, (0.8 - i * 0.55, -1.4 + (i % 2) * 0.5)), speed=1.2, face1=math.pi / 2)
+        if w['k'] >= 1: w['loc'] = w['loc'] + Vector((26 * u * u, 0, 0))     # on board: they leave with the train (they used to stay standing on the track)
+        lf.pose_walker(P, w)
     k = eio(rm(t, 384.81, 403.0))
     shoot(ls(5.2 - 0.4 * k, 2.7 + 0.9 * k, 1.6 + 1.6 * k), ls(-0.8 + 1.6 * k, 0.4, 1.0), 26, 5.0, ls(0, 0.8, 1.0), t, 0.4)
 
@@ -1431,4 +1455,31 @@ def _pose(scene):
     for k in ('you', 'tour'):         # a phone screen lights her face a little, it is not a lamp
         if 'plight' in F[k]: F[k]['plight'].data.energy *= 0.3
 
-run_long(build, pose, RENDERS, HERE)
+# ...... phone screens as display glass (PC brief checklist 10 Dec; the Danish thread's 14a5438, from Reel 19 v5: "the phone
+# screen became too bright, so you can't see much else on it"). In Cycles an image used as base colour AND emission blows out
+# to white and blooms: every phone screen becomes black glass with the image only as light, at EN_SCRK. That covers the
+# figures' phones and the desk phones (lkit ph_* / phone.* images) and the close-up phone in her hand (lf.PH).
+SCRK = float(os.environ.get('EN_SCRK', '0.42'))
+def _glass(m, k):
+    nt = m.node_tree; bs = nt.nodes.get('Principled BSDF')
+    for l in list(nt.links):
+        if l.to_node == bs and l.to_socket.name == 'Base Color': nt.links.remove(l)
+    bs.inputs['Base Color'].default_value = (0.004, 0.004, 0.005, 1); bs.inputs['Roughness'].default_value = 0.12
+    bs.inputs['Emission Strength'].default_value = k
+    try: bs.inputs['Coat Weight'].default_value = 0.35
+    except Exception: pass
+    m['afk_pro'] = 1
+_tex_mat0 = lkit.tex_mat
+def _screen_mat(key, strength=1.0, rough=0.35):
+    if not key.startswith(('ph_', 'phone')): return _tex_mat0(key, strength, rough)
+    name = 'tx_%s_scr%.2f' % (key, SCRK)
+    if name in lkit.IMG: return lkit.IMG[name]
+    m = _tex_mat0(key, strength, rough).copy(); m.name = name; _glass(m, SCRK); lkit.IMG[name] = m
+    return m
+lkit.tex_mat = _screen_mat
+def build_en(ids, mblur):
+    r = build(ids, mblur)
+    _glass(lf.PH['mat'], SCRK)
+    return r
+
+run_long(build_en, pose, RENDERS, HERE)

@@ -9,8 +9,9 @@
 #   cam.*         any cam.py preset or transition (blur_in/blur_out, through_in/through_out, hold, handover ...)
 # Framings come from camtable.json: L(t) = the legacy camera at time t (every frame, written by
 #   CAMPLAN=0 CHECK_STEP=1 CAMLOG=raw.json blender -b --python shots.py -- check 25 1 all ; python camplan.py --table raw.json
+#   one shot only: ... check 25 1 <shot id> ; python camplan.py --table raw.json --merge
 # Check before any render (no Blender):  python camplan.py --check
-import json, math, os, sys
+import json, os, math, sys
 import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.abspath(os.path.join(HERE, '../../../pipeline3d/blender')))
@@ -101,7 +102,8 @@ def frame(t, LEG):
 
 if __name__ == '__main__':
     if '--table' in sys.argv:        # raw CAMLOG -> camtable.json {frame: [loc, tgt, lens, fstop, focus, shake]}
-        raw = json.load(open(sys.argv[sys.argv.index('--table') + 1])); out = {}
+        raw = json.load(open(sys.argv[sys.argv.index('--table') + 1]))
+        out = json.load(open(TABLE_F)) if '--merge' in sys.argv and os.path.exists(TABLE_F) else {}   # --merge: refresh only the frames in raw
         for rid, t, loc, tgt, lens, fstop, focus, shake, env in raw:
             out[str(int(round(t * FPS)))] = [loc, tgt, round(lens, 3), round(fstop, 3), focus, round(shake, 3)]
         json.dump(out, open(TABLE_F, 'w'), separators=(',', ':')); print('camtable:', len(out), 'frames')

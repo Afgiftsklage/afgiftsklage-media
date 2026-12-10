@@ -10,27 +10,32 @@
 import math
 import numpy as np
 
-# camera shot start (s) -> place. Desk topics are separate places: the props change, so it is a new scene.
+# camera shot start (s) -> place. Desk topics are separate places: the props change, so it is a new scene. A jump in
+# story time at the same set is a new place too (station:tourist, station:buy ...): a cut is fine for a change of time.
+# station:log (the machine's log, checked later), stop:third (the same stop with a third child),
+# station:help (later, on the way to get help) are new situations.
+# station:buy / :app / :either are the two alternatives (machine OR app) and 'either way': a change of situation.
 PLACES = [
     (0.00, 'station'), (3.90, 'station'), (5.25, 'station'), (7.15, 'desk:five'), (9.80, 'station'), (11.00, 'station'),
-    (12.67, 'station'), (15.00, 'train'), (17.49, 'desk:slips'), (21.30, 'desk:slips'), (24.43, 'desk:rules'),
-    (27.70, 'desk:rules'), (33.50, 'stop'), (36.30, 'stop'), (38.23, 'station'), (41.30, 'station'), (43.00, 'station'),
-    (45.90, 'station'), (47.87, 'station'), (51.60, 'station'), (53.74, 'station'), (56.10, 'stop'), (61.60, 'stop'),
+    (12.67, 'station:tourist'), (15.00, 'train'), (17.49, 'desk:slips'), (21.30, 'desk:slips'), (24.43, 'desk:rules'),
+    (27.70, 'desk:rules'), (33.50, 'stop'), (36.30, 'stop'), (38.23, 'station'), (41.30, 'station'), (43.00, 'station:phone'),
+    (45.90, 'station:phone'), (47.87, 'station:buy'), (51.60, 'station:app'), (53.74, 'station:either'), (56.10, 'stop'), (61.60, 'stop'),
     (63.90, 'field'), (70.00, 'field'), (77.40, 'bus'), (79.60, 'stop'), (83.00, 'bus'), (84.90, 'desk:3sec'),
-    (87.37, 'stop'), (89.20, 'stop'), (93.60, 'stop'), (95.53, 'stop'), (101.80, 'stop'), (106.92, 'station'),
+    (87.37, 'stop'), (89.20, 'stop'), (93.60, 'stop'), (95.53, 'stop:spin'), (101.80, 'stop:spin'), (106.92, 'station'),
     (113.80, 'desk:fwd'), (115.90, 'station'), (120.00, 'map'), (137.20, 'map'), (145.25, 'station'), (149.93, 'train'),
     (153.40, 'train'), (156.60, 'train'), (159.00, 'desk:batt'), (161.00, 'desk:crack'), (165.24, 'desk:later'),
-    (169.30, 'desk:later'), (180.30, 'train'), (184.75, 'desk:pass'), (188.93, 'station'), (193.30, 'station'),
-    (197.00, 'station'), (199.30, 'station'), (202.30, 'desk:five2'), (205.83, 'desk:five2'), (212.00, 'stop'),
-    (217.30, 'stop'), (221.55, 'desk:kids'), (222.58, 'train'), (226.07, 'train'), (228.90, 'train'), (234.01, 'desk:id'),
+    (169.30, 'desk:later'), (180.30, 'train'), (184.75, 'desk:pass'), (188.93, 'station'), (193.30, 'station:five'),
+    (197.00, 'station:five'), (199.30, 'station:log'), (202.30, 'desk:five2'), (205.83, 'desk:five2'), (212.00, 'stop'),
+    (217.30, 'stop:third'), (221.55, 'desk:kids'), (222.58, 'train'), (226.07, 'train'), (228.90, 'train'), (234.01, 'desk:id'),
     (238.80, 'desk:id'), (241.66, 'desk:slip'), (247.20, 'desk:board'), (251.20, 'desk:board'), (255.00, 'desk:board'),
     (260.90, 'desk:board'), (262.75, 'desk:remind'), (267.26, 'desk:remind'), (270.48, 'desk:remind'), (276.64, 'desk:home'),
     (281.47, 'desk:list'), (288.87, 'desk:list'), (297.47, 'desk:list'), (306.60, 'station'), (310.49, 'desk:kinds'),
-    (316.65, 'bus'), (320.39, 'station'), (326.21, 'station'), (328.50, 'desk:card'), (332.93, 'desk:never'),
+    (316.65, 'bus'), (320.39, 'station'), (326.21, 'station:help'), (328.50, 'desk:card'), (332.93, 'desk:never'), (340.14, 'desk:counts'),
     (342.80, 'desk:first'), (362.18, 'desk:odboard'), (366.90, 'desk:odboard'), (372.12, 'field'), (378.30, 'station'),
     (384.80, 'station'),
 ]
 DUR = 403.0
+FORCE = {10204}       # frames with a small legacy cut under the thresholds (340.13: wk_never -> od_first desk topic)
 FPS = 30
 
 def camera_shots(L, table_frames):
@@ -41,7 +46,7 @@ def camera_shots(L, table_frames):
         cur = L(f / FPS)
         d0, d1 = prev.tgt - prev.loc, cur.tgt - cur.loc
         ang = math.degrees(math.acos(max(-1.0, min(1.0, float(d0 @ d1) / (np.linalg.norm(d0) * np.linalg.norm(d1) + 1e-12)))))
-        if np.linalg.norm(cur.loc - prev.loc) > 0.25 or ang > 8 or abs(cur.lens - prev.lens) > 4: cuts.append(f)
+        if np.linalg.norm(cur.loc - prev.loc) > 0.25 or ang > 8 or abs(cur.lens - prev.lens) > 4 or f in FORCE: cuts.append(f)
         prev = cur
     out = []
     for a, b in zip(cuts, cuts[1:] + [fs[-1] + 1]):
@@ -94,12 +99,75 @@ def scene(a):
 
 @scene(0.0)
 def _open_station(seg, L, oner, cam, a, b, enter, exit_):
-    """five at the machine -> push in to the tray as she takes the first ticket -> pull back and turn with them to
-    the train door: one move (was three shots)"""
-    C = cam.F(ls(-4.9, 2.2, 1.55), ls(-0.5, 0.9, 1.0), 30, 4.0, ls(-0.8, 1.0, 1.0), 0.4)
-    keys = [(0.0, L(0.0)), (3.0, L(3.0)), (4.25, L(4.4)), (4.95, L(4.95)), (6.2, C), (b - 1 / 30, C.moved(loc=ls(-4.6, 2.0, 1.52)))]
-    return seg('station', a, b, oner(keys, even=0.35), enter=enter, exit=exit_, name='station open')
+    """five at the machine, the tickets print -> the camera eases back and up, turning with them to the train door:
+    one move (was three shots). The tray close-up is left to the 'why' scene (9.8 s), where the four tickets are the
+    reveal; flying into the tray here meant a near-whip turn (frame check: tickets popping at 4.1 s)."""
+    import numpy as np
+    C = cam.F(ls(-6.3, 1.1, 2.33), ls(-0.6, 0.5, 0.9), 32, 4.0, ls(-0.9, 0.7, 1.0), 0.4)
+    A = L(0.0)
+    d = np.array(C.loc) - np.array(A.loc); d = d / np.linalg.norm(d)
+    A1 = A.moved(loc=tuple(np.array(A.loc) + 0.35 * d))       # a slow drift back while the tickets print
+    keys = [(0.0, A), (3.5, A1), (b - 1 / 30, C)]
+    return seg('station', a, b, oner(keys, even=0.5), enter=enter, exit=exit_, name='station open')
 
+
+@scene(9.80)
+def _why_tray(seg, L, oner, cam, a, b, enter, exit_):
+    """the train leaves without them -> push along the platform to the machine tray: four tickets still in it.
+    A long lens from 2.4 m instead of flying the camera 7 m into the tray (one move)."""
+    T = cam.F(ls(-1.6, 3.2, 1.2), ls(-3.4, 4.75, 0.78), 70, 2.8, ls(-3.4, 4.75, 0.78), 0.25)
+    keys = [(a, L(a)), (10.45, L(10.45)), (11.9, T), (b - 1 / 30, T.moved(loc=ls(-1.75, 3.35, 1.18)))]
+    return seg('station', a, b, oner(keys, even=0.2), enter=enter, exit=exit_, name='station why')
+
+@scene(38.23)
+def _stairs_gate(seg, L, oner, cam, a, b, enter, exit_):
+    """people come down the stairs, she is first; the camera sinks from platform height to the floor as she walks
+    through the gate that isn't there (one move, was a side view of the stairs + a cut to the floor)"""
+    S0 = cam.F(ls(2.2, 3.6, 2.2), ls(-1.0, 10.5, 1.7), 26, 5.0, ls(-1.0, 10.0, 1.4), 0.45)
+    B = L(42.5)
+    B1 = B.moved(loc=ls(1.75, 4.4, 0.95))
+    keys = [(a, S0), (41.6, B1), (b - 1 / 30, B)]
+    return seg('station', a, b, oner(keys, even=0.25), enter=enter, exit=exit_, name='station stairs')
+
+@scene(43.00)
+def _phone_board(seg, L, oner, cam, a, b, enter, exit_):
+    """later, at the platform edge: push in over her shoulder to the ticket on her phone, then the camera stays at her
+    shoulder, eases back, widens and turns with her as she gets on (one move, was two shots)"""
+    import numpy as np
+    P = L(44.6)
+    d = np.array(P.tgt) - np.array(P.loc); d = d / np.linalg.norm(d)
+    E1 = P.moved(loc=tuple(np.array(P.loc) + 0.03 * d))
+    E2 = cam.F(ls(-1.1, 1.9, 1.75), ls(0.2, -1.0, 1.05), 34, 3.5, ls(0.1, -0.6, 1.0), 0.4)   # eases back and up as she walks off to the right
+    keys = [(a, L(a)), (44.6, P), (45.55, E1), (b - 1 / 30, E2)]
+    return seg('station:phone', a, b, oner(keys, even=0.15), enter=enter, exit=exit_, name='station phone board')
+
+@scene(87.37)
+def _app_fails(seg, L, oner, cam, a, b, enter, exit_):
+    """the app fails over her shoulder -> the camera eases back and up as she steps back and the bus leaves, ending on
+    her and the departure sign together (one move, was three shots: phone, wide, sign)"""
+    import numpy as np
+    P = L(88.6)                                  # the pushed-in over-the-shoulder framing: the error is readable at once
+    away = np.array([1.84, -3.5, 0.13]); away = away / np.linalg.norm(away)
+    P1 = P.moved(loc=tuple(np.array(P.loc) + 0.05 * away))
+    E = cam.F((5.3, -8.0, 1.85), (3.6, -4.1, 1.55), 40, 4.0, (3.9, -4.2, 1.6), 0.35)
+    M = cam.F((4.3, -6.0, 1.8), (2.5, -4.3, 1.25), 40, 4.0, (2.5, -4.4, 1.2), 0.35)    # keeps her in frame as she steps back
+    keys = [(a, P), (88.9, P1), (90.9, M), (b - 1 / 30, E)]
+    return seg('stop', a, b, oner(keys, even=0.35), enter=enter, exit=exit_, name='stop app fails')
+
+@scene(33.50)
+def _stop_ready(seg, L, oner, cam, a, b, enter, exit_):
+    """the bus pulls in -> one even push from the wide to over her shoulder, landing on the ticket (was a hold then a rush)"""
+    keys = [(a, L(a + 0.05)), (37.0, L(37.0)), (b - 1 / 30, L(b - 1 / 30))]
+    return seg('stop', a, b, oner(keys, even=0.7), enter=enter, exit=exit_, name='stop ready')
+
+@scene(378.30)
+def _end_board(seg, L, oner, cam, a, b, enter, exit_):
+    """check in on the platform over her shoulder -> the camera lifts over her head as she walks to the train, and on
+    up to the high wide as it leaves (one move; the auto version swept through her head at 386 s)"""
+    M1 = cam.F(ls(-1.7, 2.1, 2.75), ls(-0.6, 0.6, 0.9), 26, 5.0, ls(-0.8, 1.0, 1.0), 0.4)    # straight up off her shoulder, above the heads
+    M2 = cam.F(ls(1.2, 3.6, 2.9), ls(-0.4, 0.6, 1.0), 26, 5.0, ls(-0.3, 0.8, 1.0), 0.4)
+    keys = [(a, L(a)), (383.9, L(383.9)), (385.2, M1), (387.4, M2), (b - 1 / 30, L(b - 1 / 30))]
+    return seg('station', a, b, oner(keys, even=0.4), enter=enter, exit=exit_, name='station end')
 
 def build(seg, L, oner, cam, table_frames=None):
     shots = camera_shots(L, table_frames)
@@ -114,8 +182,9 @@ def build(seg, L, oner, cam, table_frames=None):
         prevp = scenes[i - 1][0] if i else None; nextp = scenes[i + 1][0] if i + 1 < len(scenes) else None
         enter = cam.blur_out() if (prevp or '').startswith('desk') and p.startswith('desk') else None
         exit_ = cam.blur_in() if (nextp or '').startswith('desk') and p.startswith('desk') else None
-        if a in OVERRIDE:
-            segs.append(OVERRIDE[a](seg, L, oner, cam, a, b, enter, exit_)); continue
+        ov = [k for k in OVERRIDE if abs(k - a) < 0.05]
+        if ov:
+            segs.append(OVERRIDE[ov[0]](seg, L, oner, cam, a, b, enter, exit_)); continue
         if len(sh) == 1 and moving_runs(L, a, b) <= 1:
             body = None                                                     # legacy: it already keeps the rules
         elif len(sh) == 1:
