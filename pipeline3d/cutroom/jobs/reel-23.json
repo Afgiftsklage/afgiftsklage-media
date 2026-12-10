@@ -1,0 +1,133 @@
+{
+ "name": "reel-23-music",
+ "note": "Reel 23 pro look: calm music bed only (Mads 10 Dec 2026: every video has a calm music bed, 'no music is worse'). The voice + real ElevenLabs effects mix stays as built by tools/make_sound.py (sound/mix.flac); tools/add_music.py lays this job's ducked music stem under it and runs check-mix. Plain cuts; the transitions are made by the camera in Blender.",
+ "fps": 30,
+ "size": [
+  1080,
+  1920
+ ],
+ "timeline": "../../../reels/23-data-slaaet-fra/remotion/src/timeline.json",
+ "picture": "../../../reels/23-data-slaaet-fra/remotion/public/plate.mp4",
+ "voice": {
+  "file": "../../../reels/23-data-slaaet-fra/vo/vo.mp3",
+  "json": "../../../reels/23-data-slaaet-fra/vo/vo.json",
+  "peak_db": -3.0
+ },
+ "out": "../../../reels/23-data-slaaet-fra/out/cutroom-music",
+ "seed": 23,
+ "cuts": [
+  {
+   "at": "F:140",
+   "t": "cut",
+   "sound": false,
+   "why": "the rewind: the one whip in this Reel (camera-made)"
+  },
+  {
+   "at": "F:465",
+   "t": "cut",
+   "why": "platform -> the route map (rack focus)"
+  },
+  {
+   "at": "F:527",
+   "t": "cut",
+   "why": "into the carriage: THE moment (rack focus); the music stops here"
+  },
+  {
+   "at": "F:662",
+   "t": "cut",
+   "why": "through the white slip to the complaint letter"
+  },
+  {
+   "at": "F:886",
+   "t": "cut",
+   "why": "the tip, back on the platform (rack focus)"
+  }
+ ],
+ "places": [],
+ "sfx": [],
+ "music": {
+  "source": "placeholder score (code-made, calm), on a tempo map through every cut; swap for 'file' if Mads picks a track",
+  "beat": 0.5,
+  "gain_db": -11,
+  "hits": [
+   "@slip",
+   "@stamp"
+  ],
+  "sections": [
+   {
+    "from": 0,
+    "to": "F:140",
+    "kind": "sparse",
+    "chords": [
+     "Dm"
+    ],
+    "v": 0.7
+   },
+   {
+    "from": "F:140",
+    "to": "F:527",
+    "kind": "groove",
+    "chords": [
+     "Dm",
+     "Bb",
+     "F",
+     "C"
+    ],
+    "v": 0.6
+   },
+   {
+    "from": "@noMsg+0.6",
+    "to": "@slip",
+    "kind": "tension",
+    "chords": [
+     "Dm"
+    ],
+    "rise_into": true,
+    "v": 0.7
+   },
+   {
+    "from": "@slip",
+    "to": "@stamp",
+    "kind": "sparse",
+    "chords": [
+     "Dm",
+     "Bb",
+     "Gm",
+     "Dm"
+    ],
+    "v": 0.65
+   },
+   {
+    "from": "F:886",
+    "to": "E:send",
+    "kind": "resolve",
+    "chords": [
+     "F",
+     "C",
+     "Bb",
+     "F"
+    ],
+    "v": 0.7
+   }
+  ],
+  "stops": [
+   [
+    "F:527",
+    "@noMsg+0.6"
+   ],
+   [
+    "@stamp-0.35",
+    "@stamp"
+   ]
+  ]
+ },
+ "mix": {
+  "bed_under": 0.07,
+  "hit_under": 0.15,
+  "music_under": 0.32,
+  "ramp": 0.2,
+  "beds_db": -21,
+  "hits_db": -9,
+  "end_fade": 0.6
+ }
+}

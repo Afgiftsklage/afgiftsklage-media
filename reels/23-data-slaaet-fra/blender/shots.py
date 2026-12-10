@@ -40,13 +40,13 @@ SET = {'hook': 'void', 'para': 'void', 'crew': 'station', 'batt': 'station', 'sw
 # station (lf.build_station at MO): platform floor z = 0, edge along x at y = 0, platform towards +y, train on y < 0,
 # a train door at the train's x = 0. People on the platform face the track (-y). His left hand side is +x.
 FACE_TRACK = math.radians(-90)
-STAND = {'you': MO + Vector((0.55, 1.35, 0)), 'c1': MO + Vector((1.6, 1.0, 0)), 'c2': MO + Vector((-0.55, 1.05, 0))}   # c1 on his left (+x), c2 on his right
-WALK_IN = {k: v + Vector((2.2, 0.4, 0)) for k, v in STAND.items()}
-FACE_STAND = {'you': FACE_TRACK, 'c1': FACE_TRACK - math.radians(25), 'c2': FACE_TRACK + math.radians(25)}
+STAND = {'you': MO + Vector((0.55, 1.35, 0)), 'c1': MO + Vector((1.22, 0.82, 0)), 'c2': MO + Vector((-0.25, 0.82, 0))}   # a little triangle: the colleagues face him, c1 front-left (+x), c2 front-right
+WALK_IN = {'c2': MO + Vector((2.5, 1.55, 0)), 'you': MO + Vector((3.4, 1.62, 0)), 'c1': MO + Vector((4.3, 1.5, 0))}   # single file, in the order they stop: nobody walks through anybody
+FACE_STAND = {'you': FACE_TRACK, 'c1': math.radians(127), 'c2': math.radians(53)}
 # carriage (metro.build_carriage at MI): floor top z = 0.45 (local), car along x, seats on the +y wall
 CF = 0.45
 CAR = {'you': Vector((-1.75, 0.22, CF)), 'c1': Vector((-1.05, -0.62, CF)), 'c2': Vector((-2.5, -0.66, CF))}
-INSP_END = -0.7
+INSP_END = -0.3
 # void (hook, para): he stands in the dark at the far side of the desk room, phone in hand
 VOID = DO + Vector((0.0, -6.0, 0.0))
 # desk: the letter on the left, the slip in the middle, the terms on the right (one camera pans along it)
@@ -153,6 +153,8 @@ def build(ids, mblur):
         S['wait'] = [fig('w%d' % i, M[mm]) for i, mm in enumerate(('gLav', 'gCream', 'gBlue'))]
     if 'car' in need:
         S['car'] = metro.build_carriage(MI); close_carriage()
+        for o in bpy.data.objects:      # the poles stand under the hand rail (y 0.4), out of the inspector's way down the aisle
+            if o.name.startswith('ca_pole'): o.location.y = 0.4
         for (sx, sy), mm in zip(((1.6, 0.85), (3.6, 0.85), (-3.6, 0.85)), ('gLav', 'gCream', 'gBlue')):
             e = build_pawn('ex_car', M[mm], h=0.72); e['root'].parent = S['car']['shake']; slim(e); pose_pawn(e, (sx, sy - 0.13, 0.88), math.radians(-90))
         S['fslip'] = slip('f_slip', 'slip', w=0.6, h=0.84); S['props'].append(S['fslip'])
@@ -206,6 +208,8 @@ def pov_cam(P, dist, lens, side=0.0, up=0.0, tgt_dz=0.0, fstop=2.0):
     """looking straight at his screen from where his eyes are (his own body hidden, the hand and arm stay)"""
     bpy.context.view_layer.update()
     c, n, u = screen_pose(P); s = n.cross(u).normalized()
+    if dist < 0.72:      # the close POVs: a little further back and the phone lower in frame, so the captions
+        dist += 0.16; tgt_dz += 0.075   # (y 250-650 at the top) never sit on the screen (Reel 23 overlay check, 10 Dec)
     loc = c + n * dist + s * side + u * up; tgt = c + u * tgt_dz
     return (tuple(loc), tuple(tgt), lens, fstop, tuple(c), 0.08)
 def ots_cam(P, back=0.5, upk=0.4, side=0.4, lens=28, fstop=2.8, tgt_up=0.2):
@@ -215,7 +219,7 @@ def ots_cam(P, back=0.5, upk=0.4, side=0.4, lens=28, fstop=2.8, tgt_up=0.2):
     return (tuple(c + n * back + up * upk + sd * side), tuple(c + up * tgt_up - sd * 0.06), lens, fstop, tuple(c), 0.2)
 def OTS(P):
     """beside his head on his right, level with his ear: the edge of his head in frame, the screen beyond"""
-    return ots_cam(P, 0.55, 0.28, -0.5, 30, 2.8, 0.12)
+    return ots_cam(P, 0.8, 0.36, -0.55, 28, 2.8, 0.12)
 def drift(t, a, amp=0.012):
     return Vector((amp * math.sin(t * 0.9 + a), amp * 0.7 * math.sin(t * 0.7 + 2 * a), amp * 0.5 * math.sin(t * 0.5 + a)))
 def pulse_(t, t0, w=0.5): return math.sin(math.pi * rm(t, t0, t0 + w)) if t0 <= t <= t0 + w else 0.0
@@ -228,6 +232,7 @@ def on_screen(o, px, py, dz=-0.0172):
     o.location = scr(px, py, dx=dz)
 
 def park():
+    S['force_pov'] = False
     for P in FIGS: P['root'].location = (0, 0, -100)
     for o in S.get('props', []): o.location = (0, 0, -100)
     for k in ('touch', 'knob', 'dialog', 'dmark'): vis(S[k], False)
@@ -255,7 +260,7 @@ def void(t, sid, a, b):
     return cam
 
 # ---------- the station ----------
-WIDE = (tuple(MO + Vector((-1.3, 4.9, 1.65))), tuple(MO + Vector((0.6, 1.0, 1.0))), 30, 3.2, tuple(MO + Vector((0.55, 1.5, 1.0))), 0.25)
+WIDE = (tuple(MO + Vector((0.2, 5.0, 1.7))), tuple(MO + Vector((0.45, 1.0, 1.05))), 30, 3.2, tuple(MO + Vector((0.55, 1.1, 1.0))), 0.25)   # straight behind the little triangle: all three read
 def wide(t, seed=0.3):
     return (tuple(Vector(WIDE[0]) + drift(t, seed, 0.008)),) + WIDE[1:]
 def train_for(t, sid):
@@ -270,9 +275,9 @@ def train_for(t, sid):
 def crew_stand(t, lean=0.0):
     you, c1, c2 = S['you'], S['c1'], S['c2']
     place(you, STAND['you'], FACE_TRACK)
-    # the colleagues stand half a step behind him; on "ser" they turn to his phone and lean in
-    stand(c1, STAND['c1'], FACE_STAND['c1'] - 0.75 * lean, t, 1, 0.12 * lean)
-    stand(c2, STAND['c2'], FACE_STAND['c2'] + 0.75 * lean, t, 2, 0.12 * lean)
+    # the colleagues stand facing him; on "ser" they turn to his phone, lean in and take a small step closer
+    stand(c1, STAND['c1'] + Vector((0.05, 0.02, 0)) * lean, FACE_STAND['c1'] + math.radians(22) * lean, t, 1, 0.06 * lean)
+    stand(c2, STAND['c2'] + Vector((-0.05, 0.02, 0)) * lean, FACE_STAND['c2'] - math.radians(22) * lean, t, 2, 0.06 * lean)
 def station(t, sid, a, b):
     env('metro')
     x, door = train_for(t, sid); lf.pose_train(x, door)
@@ -282,13 +287,14 @@ def station(t, sid, a, b):
     you = S['you']
     if sid == 'crew':
         # the three come in from the right, one after another, and stop at the edge
-        for i, key in enumerate(('c1', 'you', 'c2')):
-            w = lf.walk(t, C['walk'] - 0.25 + 0.16 * i, [WALK_IN[key] - MO, STAND[key] - MO], speed=1.7, face0=math.radians(180), face1=FACE_STAND[key])
+        for i, key in enumerate(('c2', 'you', 'c1')):
+            w = lf.walk(t, C['walk'] - 0.3 + 0.06 * i, [WALK_IN[key] - MO, STAND[key] - MO], speed=1.75 - 0.05 * i, face0=math.radians(180), face1=FACE_STAND[key])
             lf.pose_walker(S[key], w, offset=MO)
         pose_arm(you); phone_state(you, screen_at(t, sid))
-        hb = eio5(rm(t, b - 0.55, b + 0.0))      # the hand-over into his screen starts here (same place: no cut)
+        hb = eio5(rm(t, b - 0.9, b + 0.0))       # the hand-over into his screen starts as they arrive (same place: no cut)
         return blend_cam(wide(t), OTS(you), hb) if hb > 0 else wide(t)
     if sid in ('batt', 'swipe', 'off', 'popup'):
+        S['force_pov'] = sid != 'batt'
         lean = eo(rm(t, C['see'], C['see'] + 0.4)) * (1 - eio(rm(t, SH['off'][0] - 0.3, SH['off'][0] + 0.3)))
         crew_stand(t, lean)
         lift = 0.35; reach = 0.0
@@ -298,10 +304,10 @@ def station(t, sid, a, b):
         phone_state(you, screen_at(t, sid), 'ok' if sid == 'swipe' and t >= C['swipeDone'] else None, t)
         screen_bits(t, sid)
         POV = pov_cam(you, 0.62, 50, up=0.03, fstop=1.8)
-        SW = ots_cam(you, 0.75, 0.35, -0.85, 22, 3.2, 0.1)   # pulled back on his right: the colleagues lean in on both sides
+        SW = pov_cam(you, 0.85, 20, up=0.04, tgt_dz=0.22, fstop=3.2)   # his POV pulled back and up: the colleagues lean in over the phone
         if sid == 'batt':
             h = eio5(rm(t, a - 0.05, a + 0.6))
-            return blend_cam(OTS(you), POV, h)
+            return blend_round(OTS(you), POV, h)
         if sid == 'swipe':
             h = eio5(rm(t, a - 0.1, a + 0.6)); h2 = eio5(rm(t, b - 0.5, b + 0.05))
             cam = blend_cam(POV, SW, h)
@@ -324,12 +330,13 @@ def station(t, sid, a, b):
         cam = pov_cam(you, 0.6, 50, up=0.03, fstop=1.8)
         cam = defocus(cam, 1 - eio5(rm(t, a, a + 0.45)))      # rack focus in from the desk
         hb = eio5(rm(t, b - 0.5, b + 0.0))                  # same place: pull back to the wide view for 'send'
-        return blend_cam(cam, wide(t, 1.3), hb) if hb > 0 else cam
+        return blend_cam(cam, wide(t, 1.3), hb) if hb > 0 else cam   # straight back out through his head: it reappears filling the frame (a wipe), then the pull-back
     # send: the same wide view as 'crew'; they walk into the open door, the doors close, the train leaves
-    for i, key in enumerate(('c1', 'c2', 'you')):
-        inside = (0.45 - 0.45 * i, -1.5 - 0.2 * (i % 2))
-        path = lf.metro_in((STAND[key].x - MO.x, STAND[key].y - MO.y), -0.2 + 0.2 * i, inside=inside)
-        w = lf.walk(t, C['board'] + 0.15 * i, [Vector(p) for p in path], speed=1.6, face0=FACE_TRACK)
+    # one after another, nearest the door first; inside they spread out
+    for i, key in enumerate(('c2', 'you', 'c1')):
+        inside = ((-0.5, -1.9), (0.85, -1.85), (0.2, -1.45))[i]   # clear of the poles at x +-1, y -1.3
+        path = lf.metro_in((STAND[key].x - MO.x, STAND[key].y - MO.y), -0.25 + 0.25 * i, inside=inside)
+        w = lf.walk(t, C['board'] + 0.35 * i, [Vector(p) for p in path], speed=1.7, face0=FACE_TRACK)
         lf.pose_walker(S[key], w, offset=MO)
     pose_arm(you); phone_state(you, screen_at(t, sid))
     for key in ('c1', 'c2', 'you'):   # inside the train: they ride with it
@@ -391,8 +398,8 @@ def carriage(t, sid, a, b):
     kf = rm(t, C['slip'] - 0.3, C['slip'])
     if kf > 0:
         sl = S['fslip']
-        p_air = sh_ @ Vector((INSP_END - 0.35, -0.45, 1.75)); p_on = sh_ @ Vector((-2.55, -0.1, 1.8))
-        sl.location = p_air.lerp(p_on, kf * kf) + sh_.to_3x3() @ Vector((0, -0.3 * math.sin(math.pi * kf), 0.15 * math.sin(math.pi * kf)))
+        p_air = sh_ @ Vector((INSP_END - 0.55, -0.15, 1.75)); p_on = sh_ @ Vector((-2.55, -0.1, 1.8))
+        sl.location = p_air.lerp(p_on, kf * kf) + sh_.to_3x3() @ Vector((0, 0.0, 0.42 * math.sin(math.pi * kf)))   # a high arc over the seated heads
         q_on = (Vector(cam_check(t, sh_)[0]) - p_on).to_track_quat('Z', 'Y')
         sl.rotation_euler = Quaternion((0, 0, 1), 1.2).slerp(q_on, eo(kf)).to_euler()
         vis(sl, True, 0.36)
@@ -454,19 +461,42 @@ def head_of(P):
     for o in P['mesh']:
         if o.name.startswith('pw_head'): return o.matrix_world.translation.copy()
     return P['root'].matrix_world.translation + Vector((0, 0, 1.35))
+def head_ball(P):
+    """centre and radius of his head (from the head mesh's bounding box, not its origin, which sits at the neck)"""
+    for o in P['mesh']:
+        if o.name.startswith('pw_head'):
+            pts = [o.matrix_world @ Vector(c) for c in o.bound_box]
+            lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
+            hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
+            return (lo + hi) / 2, max(hi - lo) / 2
+    return head_of(P) + Vector((0, 0, 0.15)), 0.25
+def blend_round(A, B, k):
+    """blend_cam, but the camera path goes round his head: a quadratic Bezier through a point just beside his cheek
+    on the over-shoulder side, where his head is out of the frame (so it can hide/unhide unseen)"""
+    out = blend_cam(A, B, k)
+    P = S['you']
+    if P['root'].location.z < -50 or k <= 0 or k >= 1: return out
+    bpy.context.view_layer.update(); hc, hr = head_ball(P); c, n, u = screen_pose(P)
+    a, b = Vector(A[0]), Vector(B[0])
+    side = (a if (a - hc).length > (b - hc).length else b) - hc; side.z = 0.0     # towards the far (over-shoulder) end
+    fwd = Vector((-n.x, -n.y, 0.0)).normalized()
+    side = side - fwd * side.dot(fwd)
+    side = side.normalized() if side.length > 1e-3 else Vector((1, 0, 0))
+    wd = hc + side * (hr + 0.2) + fwd * 0.08          # beside his cheek, a little forward
+    w = 2 * wd - (a + b) / 2                            # Bezier control so the path passes wd at k = 0.5
+    loc = a * (1 - k) ** 2 + w * 2 * k * (1 - k) + b * k * k
+    return (tuple(loc),) + tuple(out[1:])
 def around_head(cam):
-    """the camera never goes through his head: on the way to his screen it skims round it, and his own figure is
-    hidden only once the lens is past his eyes (where his head is behind the camera anyway)"""
+    """his own figure (not the arm/phone) is hidden only while his head is out of the frame or behind the lens,
+    so it never vanishes on screen; POV and pulled-back POV shots keep it hidden"""
     P = S['you']
     if P['root'].location.z < -50: return cam
-    bpy.context.view_layer.update(); c, n, u = screen_pose(P); sd = n.cross(u).normalized(); hd = head_of(P)
-    loc = Vector(cam[0]); d = (c - loc).normalized()
-    past = (hd - loc).dot(d) < 0.12          # his head is level with or behind the lens: POV
-    if past: hide_self(P, True); return cam
-    hide_self(P, False)
-    v = loc - hd; R = 0.36
-    if v.length < R: loc = hd + (v + sd * 0.25).normalized() * R
-    return (tuple(loc),) + tuple(cam[1:])
+    bpy.context.view_layer.update(); hd, hr = head_ball(P)
+    loc = Vector(cam[0]); d = (Vector(cam[1]) - loc).normalized(); v = hd - loc; dist = max(v.length, 1e-4)
+    ang = d.angle(v) if v.length > 1e-4 else math.pi
+    off = ang > math.atan(18.0 / cam[2]) + math.asin(min(1.0, (hr + 0.08) / dist)) + 0.05
+    hide_self(P, bool(S.get('force_pov') or off or dist < hr + 0.07))   # close up the head fills the frame: hiding it there is a wipe, never the inside of the mesh
+    return cam
 
 def pose(scene, *args):
     t = scene.frame_current_final / FPS
@@ -479,6 +509,8 @@ def pose(scene, *args):
     jolt = cam[6] if len(cam) > 6 else None
     cam = cam[:6]
     if s in ('station', 'car'): cam = around_head(cam)
+    if os.environ.get('R23_DBG') and S['you']['root'].location.z > -50:
+        hd, _hr = head_ball(S['you']); print('DBG hr=%.2f t=%.2f %s cam=%s head=%s dist=%.2f hidden=%s' % (_hr, t, sid, tuple(round(x, 2) for x in cam[0]), tuple(round(x, 2) for x in hd), (Vector(cam[0]) - hd).length, S['you']['mesh'][0].hide_render))
     loc, tgt, lens, fs, foc = cam[:5]; shk = cam[5] if len(cam) > 5 else 0.3
     aim(S['cam'], loc, tgt, lens, fs, foc, t, shake=shk, jolt=jolt)
 

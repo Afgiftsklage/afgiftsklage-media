@@ -34,6 +34,19 @@ Read `reels/16-fem-billetter/METHOD.md` first: the method is the same.
    `python3 ../../pipeline3d/check-mix.py out/voice.wav out/bg.wav remotion/src/voice.ts` (must say OK),
    then `tools/finish.sh` -> `out/reel-23.mp4` at about -16 LUFS.
 
+## Pro look: Blender rebuild (10 Dec 2026, for the PC queue)
+
+Cut 1 above was made before the newer video methods, so Mads put it in the PC queue for a Blender Cycles rebuild
+(after Reels 20-22). Same voice, script and timings. The PC follows `PC-BRIEF.md` (self-contained).
+- `remotion/bake.mjs` (with `src/bake.ts`) draws cut 1's screens, slip, letter, terms, stamp and station sign to
+  `blender/tex/*.png`: `NODE_PATH=$(npm root -g) node bake.mjs`.
+- `blender/shots.py`: the 15 shots on the long-video kit (`pipeline3d/longform`), Mads's hand, the metro station with
+  glass screen doors and the white closed carriage (from Reel 19 v5). Cloud: `~/bpyenv/bin/python shots.py -- <mode>`
+  after `pipeline3d/setup-cloud.sh`; PC: `blender -b --python shots.py -- <mode>`.
+- `blender/make_plate.py` -> `remotion/public/plate.mp4`; composition `Reel23Plate` = plate + the same overlay.
+- Sound: `sound/mix.flac` (voice + effects, from make_sound.py after the boarding cue moved) + the calm music bed from
+  `pipeline3d/cutroom/jobs/reel-23.json`, laid under it by `tools/add_music.py` (runs check-mix).
+
 ## Sound
 
 `sfx/` is not in the repo. The ElevenLabs sound effects (metro_station, metro_doors, metro_leave, metro_inside; made
