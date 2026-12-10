@@ -83,7 +83,7 @@ def handheld(name, key, parent=None, loc=(0, 0, 0)):
     return e, scr
 
 def card_in_hand(P, on, extra=()):
-    """swap the phone for what she holds (her travel card / his handheld) by scale only"""
+    """swap the phone for what she holds (her travel card / the conductor's handheld) by scale only"""
     for o in P['ph'].children:
         if o.name in extra: o.scale = (1, 1, 1) if on else TINY
         elif '_scr' in o.name and '|' not in o.name and o.name.endswith('_scr'):
@@ -367,7 +367,7 @@ def s_reader(t, rid):
     return tuple(loc), tuple(tgt), 30, 3.5, tuple(R(HER_DOOR, VEST_Y, 1.3)), 0.2
 
 # 5 (whistle) along the train: she is out on the platform waving the card; further down, the conductor at her door
-# blows the whistle (rack focus to him at "fløjter")
+# blows the whistle (rack focus to her at "fløjter")
 def s_whistle(t, rid):
     env('rail'); sky('rail'); her, con = S['her'], S['con']; pose_train(S['rail']['train'], 0.0, 1.0); show(S['rscr'], 'reader.idle')
     stand(her, R(HER_DOOR - 0.5, -2.45), math.radians(180 - 12), t)
@@ -382,9 +382,9 @@ def s_whistle(t, rid):
     foc = Vector(R(HER_DOOR - 0.5, -2.45, 1.3)).lerp(Vector(R(CON_DOOR + 1.0, -2.05, 1.3)), rack)
     return tuple(loc), tuple(tgt), 45, 2.2, tuple(foc), 0.15
 
-# 5b (scan) inside his doorway: his handheld, IKKE CHECKET IND kl. 16:37, she behind it (out of focus)
+# 5b (scan) inside the conductor's doorway: her handheld, IKKE CHECKET IND kl. 16:37, she behind it (out of focus)
 def s_scan(t, rid):
-    """her point of view in his doorway: he holds the handheld out to her (screen turned to her), he is soft behind it"""
+    """her point of view in the conductor's doorway: the conductor holds the handheld out (screen turned to the passenger), soft behind it"""
     env('rail'); sky('rail'); con = S['con']; pose_train(S['rail']['train'], 0.0, 0.0)
     pose_pawn(con, R(CON_DOOR + 0.1, -(metro.CAR_W / 2) + 1.05, 0.05), FACE_PLAT + math.radians(8))
     card_in_hand(con, True, ('con_hh',)); pose_arm(con, lift=0.45, reach=0.5); show(S['hscr'], 'hand.scan')
