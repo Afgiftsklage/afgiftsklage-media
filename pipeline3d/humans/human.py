@@ -611,10 +611,32 @@ def look(P, pitch=0.0, yaw=0.0):
     for b, k in (('neck_01', 0.4), ('head', 0.6)):
         pb[b].rotation_mode = 'XYZ'; pb[b].rotation_euler = (pitch * k, yaw * k, 0)
 
+PHONE_THUMB = dict(slide=0.045, inset=0.015, tilt=40.0)   # 'thumb' grip (pax_f's hand; scaled by hand size): the phone lower and turned towards the thumb
+def phone_grip(P, kind='read', side='r'):
+    """how the phone sits in the hand: 'read' (default: its back on the palm, thumb on the near edge) or 'thumb' (for
+    thumb_at taps and swipes: the phone slides up the hand, 2 cm in towards the fingers and turns 40 degrees towards
+    the thumb, so the thumb reaches more of the screen). The phone stays
+    where hold_phone puts it (screen to the eyes); the hand moves round it. Call before hold_phone; keep it per shot."""
+    ph = P.get('ph')
+    if ph is None: return
+    g = PHONE_THUMB if kind == 'thumb' else dict(slide=0.0, inset=0.0, tilt=0.0)
+    k = _hand_k(P, side)
+    old = ph.get('afk_grip', (0.0, 0.0, 0.0))
+    new = (g['slide'] * k, g['inset'] * k, g['tilt'])
+    if tuple(old) == new: return
+    ph.location.x += new[0] - old[0]; ph.location.y += new[1] - old[1]
+    # turn about the phone's own long axis (its y): the near edge (thumb side) down towards the thumb's base
+    ph.rotation_euler = (Matrix.Rotation(math.radians(-90), 3, 'Z')
+                         @ Matrix.Rotation(math.radians(new[2] * (1 if side == 'r' else -1)), 3, 'Y')).to_euler()
+    ph['afk_grip'] = new
+    P.get('grasp_placed', set()).discard(ph.name)      # let the grip fit place it again
+
 def hold_phone(P, lift=0.0, reach=0.0, side='r', look=True):
     """phone in front of the chest (lift 0..1 raises it towards the face, reach 0..1 pushes it out to show or tap),
-    screen square to the eyes; the hand target is set so the phone lands there. Copy-rotation on that hand turns on."""
+    screen square to the eyes; the hand target is set so the phone lands there. Copy-rotation on that hand turns on.
+    For thumb taps and swipes call phone_grip(P, 'thumb') first, then thumb_at()."""
     rest, T = P['rest'], P['T']
+    ph = P.get('ph')
     sgn = -1 if side == 'r' else 1
     sh = rest['upperarm_' + side]
     e = eye(P)
@@ -624,6 +646,8 @@ def hold_phone(P, lift=0.0, reach=0.0, side='r', look=True):
     y = (across - z * across.dot(z)).normalized()
     x = y.cross(z)                                    # the phone's top (forward and up)
     M3 = Matrix((x, y, z)).transposed()
+    if ph is not None:                                # the phone may sit turned in the hand (thumb_at's grip)
+        M3 = M3 @ Matrix.Rotation(math.radians(-90), 3, 'Z') @ ph.rotation_euler.to_matrix().inverted()
     hd = T['hd_' + side]
     hd.location = C - M3 @ _phone_off(P, side)
     hd.rotation_euler = M3.to_euler()
@@ -634,6 +658,8 @@ def hold_phone(P, lift=0.0, reach=0.0, side='r', look=True):
     T['el_' + side].location = Vector((-0.25, sgn * 0.55, sh.z - 0.5))
     grip(P, side)
     _fit(P, side, P.get('ph'), 'phone')
+    pb = P['arm'].pose.bones                           # the fitted resting thumb: thumb_at starts from it
+    P.setdefault('thumb_rest', {})[side] = [pb['thumb_0%d_%s' % (j, side)].rotation_quaternion.copy() for j in (1, 2, 3)]
 
 # ---------- inspectors (generic Danish look, no logos) ----------
 # Research 10 Dec 2026 (photos of DSB, Metro and Movia staff): bus (Movia) controllers wear black padded or softshell
@@ -1092,6 +1118,34 @@ def thumb(P, tap=0.0, swipe=0.0, side='r'):
         pb = P['arm'].pose.bones['thumb_01_' + side]
         pb.rotation_quaternion = Quaternion(ax, math.radians(18 * swipe)) @ pb.rotation_quaternion
     _fit(P, side, P.get('ph'), 'phone')
+
+def thumb_at(P, u, v, lift=0.0, press=0.0, side='r'):
+    """the phone hand's thumb pad on the screen at (u, v): u 0..1 from the left edge as the holder sees the screen, v
+    0..1 from the top (a screen pixel x, y -> u = x / width, v = y / height). lift 0..1 raises the pad off the glass
+    (~2 cm at 1: animate 1 -> 0 -> 1 for a tap), press (m) sinks it (keep 0: touching). Call after hold_phone, best
+    with phone_grip(P, 'thumb') before it. No thumb skin goes into the phone; where the thumb can't reach, it stops
+    as close as it can: the result's 'err' (m) says how far the pad is from the point. ~5-15 s per new pose on a
+    laptop CPU, then cached (u, v rounded to 0.002)."""
+    import grasp
+    ph = P.get('ph')
+    if ph is None: return {}
+    P.setdefault('held', {})[side] = ([ph], 'phone')
+    pb = P['arm'].pose.bones; names = ['thumb_0%d_%s' % (j, side) for j in (1, 2, 3)]
+    rest = P.get('thumb_rest', {}).get(side)             # start from the fitted thumb resting on the near edge
+    if rest:
+        for n, q in zip(names, rest): pb[n].rotation_mode = 'QUATERNION'; pb[n].rotation_quaternion = q
+    else: _thumb_set(P, side, PHONE_T)
+    bpy.context.view_layer.update()
+    Fh = P['arm'].matrix_world @ pb['hand_' + side].matrix
+    key = ('thumb_at', side, round(u / 0.002), round(v / 0.002), round(lift, 3), round(press, 4)) + grasp._key(P, side, [ph], 'thumb', Fh)
+    cache = P.setdefault('grasp_cache', {})
+    if key in cache:
+        for n, q in zip(names, cache[key][0]): pb[n].rotation_quaternion = q
+        return cache[key][1]
+    base = [grasp._q(pb[n]) for n in names]
+    r = grasp.thumb_at(P, side, ph, PHONE, (u, v), lift=lift, press=press, base=base)
+    cache[key] = ([grasp._q(pb[n]) for n in names], r)
+    return r
 
 def hands_on(P, center, width=0.30, k=1.0, depth=0.0):
     """both hands on an object (a bag on the lap, a small dog being lifted): palms on its left and right sides at

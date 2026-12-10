@@ -627,3 +627,191 @@ def settle(P, side, objs, rep=None, max_iter=30):
         if not improved: return -1
     bpy.context.view_layer.update()
     return max_iter if check(P, objs, side)['hits'] == 0 else -1
+
+# ---------- 4. the thumb pad on a point of a phone screen (thumb_at) ----------
+def _nelder_mead(f, x0, step, iters=260, tol=1e-9):
+    n = len(x0); pts = [list(x0)] + [[x0[j] + (step[j] if j == i else 0.0) for j in range(n)] for i in range(n)]
+    vals = [f(p) for p in pts]
+    for _ in range(iters):
+        order = sorted(range(n + 1), key=lambda i: vals[i]); pts = [pts[i] for i in order]; vals = [vals[i] for i in order]
+        if vals[-1] - vals[0] < tol: break
+        c = [sum(p[j] for p in pts[:-1]) / n for j in range(n)]
+        xr = [c[j] + (c[j] - pts[-1][j]) for j in range(n)]; fr = f(xr)
+        if fr < vals[0]:
+            xe = [c[j] + 2 * (c[j] - pts[-1][j]) for j in range(n)]; fe = f(xe)
+            pts[-1], vals[-1] = (xe, fe) if fe < fr else (xr, fr)
+        elif fr < vals[-2]:
+            pts[-1], vals[-1] = xr, fr
+        else:
+            xc = [c[j] + 0.5 * (pts[-1][j] - c[j]) for j in range(n)]; fc = f(xc)
+            if fc < vals[-1]: pts[-1], vals[-1] = xc, fc
+            else:
+                for i in range(1, n + 1):
+                    pts[i] = [pts[0][j] + 0.5 * (pts[i][j] - pts[0][j]) for j in range(n)]; vals[i] = f(pts[i])
+    i = min(range(n + 1), key=lambda i: vals[i]); return pts[i], vals[i]
+
+def _sd_phone(p, half, r):
+    """signed distance to a box (half sizes) whose four edges along z are rounded with radius r (the phone's shape)"""
+    qx = abs(p.x) - (half[0] - r); qy = abs(p.y) - (half[1] - r)
+    d2 = math.hypot(max(qx, 0.0), max(qy, 0.0)) + min(max(qx, qy), 0.0) - r
+    wz = abs(p.z) - half[2]
+    return min(max(d2, wz), 0.0) + math.hypot(max(d2, 0.0), max(wz, 0.0))
+
+def _np_samples(S, bones):
+    """the samples of <bones> as numpy arrays for fast blending: weights (N, nb) over S's bone list and each sample's
+    position in each of those bones' frames (nb, N, 3)"""
+    import numpy as np
+    wls = [wl for b in bones for wl in S.get(b, [])]
+    bl = sorted({b for wl in wls for b, _, _ in wl})
+    W = np.zeros((len(wls), len(bl))); Lc = np.zeros((len(bl), len(wls), 3))
+    for i, wl in enumerate(wls):
+        for b, w, loc in wl:
+            k = bl.index(b); W[i, k] = w; Lc[k, i] = (loc.x, loc.y, loc.z)
+    return bl, W, Lc
+
+def _np_blend(bl, W, Lc, Mframes, Mpre):
+    """sample positions: sum_b w_b (Mpre @ M_b) @ loc_b, with Mframes overriding some bones' frames"""
+    import numpy as np
+    out = np.zeros((W.shape[0], 3))
+    for k, b in enumerate(bl):
+        M = Mpre @ Mframes[b]
+        R = np.array(M.to_3x3()); t = np.array(M.translation)
+        out += W[:, k:k + 1] * (Lc[k] @ R.T + t)
+    return out
+
+def _np_sd_phone(p, half, r):
+    import numpy as np
+    q = np.abs(p)
+    qx = q[:, 0] - (half[0] - r); qy = q[:, 1] - (half[1] - r)
+    d2 = np.hypot(np.maximum(qx, 0), np.maximum(qy, 0)) + np.minimum(np.maximum(qx, qy), 0) - r
+    wz = q[:, 2] - half[2]
+    return np.minimum(np.maximum(d2, wz), 0) + np.hypot(np.maximum(d2, 0), np.maximum(wz, 0))
+
+def _rest_samples(P, side, bones, near=None):
+    """exact linear-blend skin samples for vertices driven mostly by <bones>: rest positions (shape keys applied, no
+    armature) and every deform weight, so positions follow any pose exactly: p = sum_b w_b Pose_b Rest_b^-1 p_rest.
+    Returns (bone list, W (N, nb), Lc (nb, N, 3) = Rest_b^-1 p_rest, vertex indices)"""
+    import numpy as np
+    sk = P['skin']; arm = P['arm']; B = arm.data.bones
+    mods = [m for m in sk.modifiers if m.show_viewport]
+    for m in mods: m.show_viewport = False
+    bpy.context.view_layer.update()
+    dg = bpy.context.evaluated_depsgraph_get(); ev = sk.evaluated_get(dg); me = ev.to_mesh()
+    Ma = arm.matrix_world.inverted() @ sk.matrix_world
+    rest = [Ma @ v.co for v in me.vertices]
+    ev.to_mesh_clear()
+    for m in mods: m.show_viewport = True
+    bpy.context.view_layer.update()
+    gname = {g.index: g.name for g in sk.vertex_groups if g.name in B}
+    want = set(bones); rows = []
+    for v in sk.data.vertices:
+        ws = [(gname[g.group], g.weight) for g in v.groups if g.group in gname and g.weight > 0.0]
+        tot = sum(w for _, w in ws)
+        if tot <= 0: continue
+        if sum(w for b, w in ws if b in want) < 0.12 * tot: continue
+        rows.append((v.index, [(b, w / tot) for b, w in ws]))
+    bl = sorted({b for _, ws in rows for b, _ in ws})
+    W = np.zeros((len(rows), len(bl))); Lc = np.zeros((len(bl), len(rows), 3))
+    Ri = {b: B[b].matrix_local.inverted() for b in bl}
+    for i, (vi, ws) in enumerate(rows):
+        for b, w in ws:
+            k = bl.index(b); W[i, k] = w; Lc[k, i] = tuple(Ri[b] @ rest[vi])
+    return bl, W, Lc, [vi for vi, _ in rows]
+
+LIM1 = 75
+def thumb_at(P, side, phone, size, screen_uv, lift=0.0, press=0.0, base=None, margin=0.0012, passes=2, contact=False):
+    """turn the thumb (3 joints) so its pad rests on the phone screen at screen_uv (u from the left edge as the holder
+    sees the screen, v from the top, 0..1 of the screen area); lift 0..1 raises it off the glass (~2 cm at 1), press
+    (m) sinks the pad that far (0 = touching). No thumb skin goes into the phone (rounded-box test on the blended
+    skin, then the real mesh check). base: the thumb quaternions to start from (default: the current ones).
+    Returns {'err': pad distance from the point (m), 'hits': real-mesh crossings, 'x': the turns}."""
+    import numpy as np
+    arm = P['arm']; pb = arm.pose.bones; B = arm.data.bones
+    names = ['thumb_0%d_%s' % (j, side) for j in (1, 2, 3)]
+    bpy.context.view_layer.update()
+    Fh = arm.matrix_world @ pb['hand_' + side].matrix
+    Mp = Fh.inverted() @ phone.matrix_world; Mpi = Mp.inverted()           # phone frame <-> hand frame
+    half = (size[0] / 2, size[1] / 2, size[2] / 2); r = min(0.008, half[0] * 0.9)
+    sw, sh = size[0] - 0.008, size[1] - 0.012                              # the screen plane of add_phone
+    u, v = screen_uv
+    tgt = np.array(((u - 0.5) * sw, (0.5 - v) * sh, half[2] + margin + 0.02 * lift - press))
+    q_start = base or [_q(pb[n]) for n in names]
+    for n, q in zip(names, q_start): pb[n].rotation_mode = 'QUATERNION'; pb[n].rotation_quaternion = q
+    A = _rest_samples(P, side, names)
+    # the pad: on the posed skin of the last thumb segment, the points within 9 mm of its far end, and of those the
+    # one furthest to the palm side (the rest mesh doesn't line up with the bone frames, so measure it posed)
+    k3 = A[0].index(names[2])
+    Hi0 = pb['hand_' + side].matrix.inverted()
+    F0 = {b: Hi0 @ pb[b].matrix for b in A[0]}
+    cand = np.nonzero(A[1][:, k3] > 0.5)[0]
+    Pc = _np_blend(A[0], A[1][cand], A[2][:, cand], F0, Matrix.Identity(4))
+    R3 = F0[names[2]].to_3x3()
+    ydir = np.array(R3 @ Vector((0, 1, 0))); pdir = np.array(R3 @ _curl_axis(P, names[2], side).cross(Vector((0, 1, 0))).normalized())
+    along = Pc @ ydir; near = along > along.max() - 0.009
+    kp = int(cand[np.nonzero(near)[0][int((Pc[near] @ pdir).argmax())]])
+    Ap = (A[0], A[1][kp:kp + 1], A[2][:, kp:kp + 1])
+    m3 = A[1][:, k3] > 0.5                                   # skin that moves with the last thumb segment
+    gap = margin + 0.02 * lift - press
+    acc = [0.0] * 5
+    Hi = pb['hand_' + side].matrix.inverted()
+    for it in range(passes):
+        bpy.context.view_layer.update()
+        q0 = [_q(pb[n]) for n in names]
+        Fcur = {b: Hi @ pb[b].matrix for b in A[0]}                # every weighted bone's frame in the hand frame
+        axes = [_curl_axis(P, n, side) for n in names]
+        Mh = B['hand_' + side].matrix_local.to_3x3(); M1i = B[names[0]].matrix_local.to_3x3().inverted()
+        hx = (M1i @ (Mh @ Vector((1, 0, 0)))).normalized(); hz = (M1i @ (Mh @ Vector((0, 0, 1)))).normalized()
+        def frames(x, q0=q0, axes=axes, hx=hx, hz=hz, Fcur=Fcur):
+            qs = [Quaternion(hz, x[0]) @ Quaternion(hx, x[1]) @ Quaternion(axes[0], x[2]) @ q0[0],
+                  Quaternion(axes[1], x[3]) @ q0[1], Quaternion(axes[2], x[4]) @ q0[2]]
+            F = dict(Fcur); par = Matrix.Identity(4)
+            for n, q in zip(names, qs):
+                pn = B[n].parent.name
+                F[n] = (F[pn] if n != names[0] else Fcur[pn] if pn in Fcur else Hi @ pb[pn].matrix) @ _rel(P, n) @ q.to_matrix().to_4x4()
+            return qs, F
+        def cost(x, frames=frames, acc=list(acc)):
+            qs, F = frames(x)
+            padp = _np_blend(*Ap, F, Mpi)[0]
+            d = _np_sd_phone(_np_blend(*A[:3], F, Mpi), half, r)
+            # the pad over the point (in the screen plane), and the thumb tip's closest skin at the wanted height
+            P3 = _np_blend(A[0], A[1][m3], A[2][:, m3], F, Mpi); d3 = d[m3]; kc = int(d3.argmin())
+            cp = P3[kc] if contact else padp                # the touching skin point (or the fixed pad point)
+            c = (float(((cp[:2] - tgt[:2]) ** 2).sum()) + (float(d3[kc]) - gap) ** 2 * 4) * 1e4
+            pen = float((np.maximum(margin - d, 0) ** 2).sum())
+            tot = [a + b for a, b in zip(acc, x)]           # joint limits on the total turn from the start pose
+            lim = sum(max(0.0, abs(a) - math.radians(LIM1)) ** 2 for a in tot[:3]) + sum(max(0.0, -a - math.radians(20), a - math.radians(90)) ** 2 for a in tot[3:])
+            return c + pen * 4e6 + lim * 50 + sum(a * a for a in tot) * 1e-3
+        if it == 0:                                        # coarse search from many starts, then refine the best few
+            grid = [[a, b, c, d, d] for a in (-0.6, 0.0, 0.6) for b in (-0.6, 0.0, 0.6) for c in (-0.6, 0.0, 0.6) for d in (0.15, 0.6)]
+            rough = sorted((_nelder_mead(cost, st, [0.2] * 5, iters=120) for st in grid), key=lambda t: t[1])[:4]
+            starts = [x for x, _ in rough]
+        else:
+            starts = [[0.0] * 5]
+        best, bv = None, None
+        for st in starts:
+            x, fv = _nelder_mead(cost, st, [0.08 if it == 0 else 0.04] * 5, iters=500)
+            x, fv = _nelder_mead(cost, x, [0.02] * 5, iters=250)
+            if bv is None or fv < bv: best, bv = x, fv
+        qs, F = frames(best)
+        for n, q in zip(names, qs): pb[n].rotation_quaternion = q
+        acc = [a + b for a, b in zip(acc, best)]
+        padp = _np_blend(*Ap, F, Mpi)[0]
+        d3 = _np_sd_phone(_np_blend(*A[:3], F, Mpi), half, r)[m3]; kc = int(d3.argmin())
+        cp = _np_blend(A[0], A[1][m3], A[2][:, m3], F, Mpi)[kc] if contact else padp
+        err = float(np.sqrt(((cp[:2] - tgt[:2]) ** 2).sum() + (float(d3[kc]) - gap) ** 2))
+        if _DEBUG:
+            dd = _np_sd_phone(_np_blend(*A[:3], F, Mpi), half, r); dom = A[1].argmax(1)
+            bad = {A[0][b]: int(((dd < margin) & (dom == b)).sum()) for b in range(len(A[0])) if ((dd < margin) & (dom == b)).any()}
+            P3 = _np_blend(A[0], A[1][m3], A[2][:, m3], F, Mpi)
+            print('  pad', [round(c * 1000) for c in padp], 'tgt', [round(c * 1000) for c in tgt], 'tip skin x %d..%d y %d..%d z %d..%d' % tuple(round(c * 1000) for c in (P3[:, 0].min(), P3[:, 0].max(), P3[:, 1].min(), P3[:, 1].max(), P3[:, 2].min(), P3[:, 2].max())))
+            for dx0 in (-0.3, 0.3):
+                xx = list(best); xx[0] += dx0; print('  x0%+.1f cost %.4g' % (dx0, cost(xx)), end='')
+                xx = list(best); xx[3] += dx0; print('  x3%+.1f cost %.4g' % (dx0, cost(xx)), end='')
+            print()
+            print('thumb_at pass', it, 'cost %.4g' % bv, 'err_mm %.1f' % (err * 1000), 'pen %.3g' % float((np.maximum(margin - dd, 0) ** 2).sum() * 4e6), 'min_d_mm %.1f' % (dd.min() * 1000), 'bad', bad, 'x', [round(math.degrees(a)) for a in best])
+    bpy.context.view_layer.update()
+    rep = check(P, _meshes([phone]), side, where=True)
+    Mw = phone.matrix_world
+    return {'err': err, 'hits': rep['hits'], 'bones': rep.get('bones'), 'x': acc,
+            'pad_w': Mw @ Vector(tuple(padp)), 'tgt_w': Mw @ Vector(tuple(tgt))}
+_DEBUG = False
