@@ -15,7 +15,7 @@ LOG = {}
 S = {}              # scene objects, filled by the Reel's build_scene()
 random.seed(7)
 argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else ["still", "50", "16", "0"]
-# look tunables; any 'key=value' argument on the command line overrides one
+# look tunables; any 'key=value' argument on the command line overrides one (look=1: the pro look, see look.py + LOOK.md)
 K = dict(fog=0.006, lamp=300, world=3.0, exp=0.0, bloom=0.3, bth=2.5, win=1.0, dglow=0.6, dlight=250, spot=2500, sun=2.0, glass=1.0, shl=60, key=1.0, busglow=0.1, navy=0.3, stop=500)
 for a in list(argv):
     if '=' in a:
@@ -222,9 +222,13 @@ def build_street():
     S['ntrees'] = []
     for x in (-13, 14, 30): 
         S['ntrees'].append((dup(tr, (x, -8.2, 1.25)), (1, 1, 1))); S['ntrees'].append((dup(cr, (x, -8.2, 3.3), scale=(1.1, 1.1, 1.2), rot=(0, 0, random.random() * 3)), (1.1, 1.1, 1.2)))
+    if K.get('look', 0) >= 1 and K.get('glbstop', 0) >= 1:   # our GLB stop: BUS plate, timetable, glass shelter (look.py)
+        import look; look.glb_stop()
 
 # ---------- bus ----------
 def build_bus(name):
+    if K.get('look', 0) >= 1 and K.get('glbbus', 0) >= 1:   # our GLB bus with a real cabin (look.py)
+        import look; return look.glb_bus(name)
     B = {}
     root = empty(name, (0, LANE_Y, 0)); body = empty(name + '_body', (0, 0, 0), root)
     B['root'], B['body'] = root, body
@@ -267,6 +271,8 @@ def build_bus(name):
     return B
 
 def pose_bus(B, x, wheel_dist, pitch=0.0, dz=0.0, door=0.0, door2=None):
+    if B.get('glb'):
+        import look; return look.pose_glb_bus(B, x, wheel_dist, pitch, dz, door, door2)
     B['root'].location = (x, LANE_Y, 0)
     B['body'].rotation_euler = (0, pitch, 0); B['body'].location = (0, 0, dz)
     for we in B['wheels']: we.rotation_euler = (0, wheel_dist / 0.5, 0)
@@ -364,6 +370,8 @@ def build_base(mblur=True):
         sc.render.use_motion_blur = mblur; sc.render.motion_blur_shutter = 0.35
         sc.render.motion_blur_position = 'START'   # shutter opens on the frame, so a cut never smears into the next shot
     except Exception as e: LOG['mb_err'] = str(e)
+    if K.get('look', 0) >= 1:   # the pro look (look.py, approved 7 Dec 2026): Cycles, real materials, city photo
+        import look; look.enable(sc)
     return cam
 
 def aim_camera(cam, loc, target, lens, fstop, focus, t, shake=1.0, bob=0.0):
@@ -378,8 +386,11 @@ def noise(t, seed, amp):
     return amp * (math.sin(t * 1.3 + seed) * 0.6 + math.sin(t * 2.9 + seed * 2.1) * 0.3 + math.sin(t * 5.3 + seed * 0.7) * 0.1)
 
 def setup_glare():
-    """bloom on the lights, in the compositor; logs what it finds so the API can be checked"""
+    """bloom on the lights, in the compositor; logs what it finds so the API can be checked.
+    With look=1 this is where the pro look finishes the scene (kit.run and lkit.run_long both call it after building)."""
     sc = bpy.context.scene
+    if K.get('look', 0) >= 1:
+        import look; look.finish(sc); return
     try:
         ng = bpy.data.node_groups.new('Comp', 'CompositorNodeTree')
         ng.interface.new_socket(name='Image', in_out='OUTPUT', socket_type='NodeSocketColor')
@@ -440,7 +451,7 @@ def run(build_scene, pose, shots, points=None, track_extra=None):
             track(shots, points, track_extra() if track_extra else None)
         else:
             sc.render.resolution_percentage = int(argv[1]); sc.eevee.taa_render_samples = int(argv[2])
-            if LOG.get('glare') != 'off': setup_glare()
+            if LOG.get('glare') != 'off' or K.get('look', 0) >= 1: setup_glare()
             if mode == 'still':
                 sc.render.image_settings.file_format = 'JPEG'; sc.render.image_settings.quality = 90
                 LOG['stills'] = {}

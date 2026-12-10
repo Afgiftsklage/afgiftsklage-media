@@ -1,0 +1,91 @@
+# The pro look (look.py): how every Blender Reel and long video looks from 7 Dec 2026
+
+Mads saw the look-test clip (OneDrive `Video\look-test-clip\`, code `pipeline3d/looktest/`) on 7 Dec 2026 and said
+"please implement it". On a card the same morning he chose **Reels 19-27 and both long videos (Danish + English)**.
+`look.py` brings that clip's look to every scene the kit already builds, without moving anything:
+
+| | old (EEVEE) | pro look (`look=1`) |
+|---|---|---|
+| Renderer | EEVEE | Cycles (OptiX on the PC's RTX 3060 Ti, CPU in the cloud), denoised, real bounce light |
+| Surfaces | glowing colours (`emit` on almost everything) | physically based: wet scanned asphalt and granite, coated bus paint with road grime, vinyl-toy figures, knitted scarf, real glass |
+| Sky + light | painted sky card + navy world | a real city photo (HDRI): night city or day city, picked per shot; plain dark world on the stage, desk and metro |
+| Finish | bloom | mist, bloom, vignette |
+| Bus + stop (Reels, `glbbus=1 glbstop=1`) | kit boxes | our GLB models: a real cabin behind glass, folding doors, BUS plate, timetable, shelter |
+
+Real lights, lamp heads, screens, tokens and lit windows keep their glow. Figures still get their colour from `o.color`
+where the kit does that; nothing is edited in the frame handler.
+
+## Turn it on
+Add `look=1` to any kit or lkit command line. The `<samples>` argument then means **Cycles samples**: 32-64 for tests,
+**256 for finals** (the look-test clip: 256 samples, ~22 s per 1080x1920 frame on the PC).
+
+```
+blender -b --python reels/19-x/shots.py -- still 50 64 3.2 8.0 look=1 glbbus=1 glbstop=1
+blender -b --python reels/19-x/shots.py -- anim 100 256 all look=1 glbbus=1 glbstop=1
+blender -b --python long/01-check-ind-da/blender/shots.py -- seq 100 256 all look=1
+```
+New Reels copied from `reels/_template/` have `look=1 glbbus=1 glbstop=1` on by default (and a key + rim light on
+"you"); `look=0` gives the old look. Long videos keep the kit bus (their boarding and door cut-outs are built on it):
+just add `look=1`. lkit.py needs no change; `env('day'|'metro'|'dark'|...)` picks the world as before.
+
+How it hooks in: `kit.build_base()` calls `look.enable()` (Cycles, GPU, world); `kit.setup_glare()` (which `kit.run` and
+`lkit.run_long` both call after building and setting the samples) calls `look.finish()` (materials, lights, compositor).
+So with `look=1` the look is applied even if `noglare` is passed to kit.run.
+
+## Once per computer: the photo and texture files (CC0, ~90 MB, not in git)
+```powershell
+& "<blender>\5.x\python\bin\python.exe" -I C:\Users\madso\afgiftsklage-media\pipeline3d\blender\fetch_assets.py C:\Users\madso\afk-assets
+```
+It ends with `ALL 14 FILES OK`. look.py finds `afk-assets` next to the repo folder by itself (any worktree in
+`C:\Users\madso\` works); elsewhere set `AFK_ASSETS` to the folder. Cloud: `python3 -I pipeline3d/blender/fetch_assets.py /tmp/ph/dl`.
+If a file is missing, look.py falls back to plain surfaces / the plain world and logs it under `look.missing` in the
+run's log json: check that before a final.
+
+## Megascans pavement (Mads 9 Dec 2026)
+The look test with free Quixel Megascans scans (`OneDrive Video\looktest\megascans-2026-12-08\`, code
+`pipeline3d/looktest/megascans/`) showed real grout, slab edges and stone grain on the pavement; the road barely changed.
+So `mega=1` swaps **only the pavement** to the Megascans "Square Concrete Pavers" scan, scaled to ~50 cm slabs
+(`ms_pave=1.6`) and pulled to one even grey (`mev=0.45`) so it doesn't read as a chessboard. New Reels from the template
+have `mega=1` on (Reel 20 on). `mega_road=1` also swaps the road (not recommended yet).
+
+The files are under the **Fab Standard License**: fine in our videos, but never commit them, upload them publicly or put
+them in a fetch script. They live only on the PC in `C:\Users\madso\afk-assets\megascans\` (made once by
+`pipeline3d/looktest/megascans/prep.py` from Mads's Fab downloads). Anywhere else (the cloud) `mega=1` silently falls back
+to the Poly Haven granite and logs `look.mega_polyhaven: [..., 'pave']`, so cloud test stills show the old paving; the
+PC final shows the new. A PC final must log `look.mega: ['pave:megascans\pave@3.2m']`.
+
+## Tunables (key=value on the command line)
+| key | default | what |
+|---|---|---|
+| `look` | 0 | 1 = pro look |
+| `glbbus`, `glbstop` | 0 | 1 = our GLB bus / stop (Reels; template sets both) |
+| `gpu` | 1 | 0 = force CPU |
+| `pworld` | 0 | 0 follow the shot, 1 night city, 2 day city, 3 plain dark |
+| `hdri`, `hdri_bg`, `hdri_rot` | 0.35, 0.55, 270 | night photo: light strength, backdrop strength, rotation (degrees) |
+| `dhdri`, `dhdri_bg`, `dhdri_rot`, `dsun` | 0.9, 1.0, 0, 0.55 | day photo, and how much of the kit sun stays by day |
+| `bgclamp`, `dbgclamp` | 1.2, 6 | backdrop brightness cap (keeps the photo's lamps from blooming over figures) |
+| `wet` | 0.55 | puddles on road/pavement/kerb (0 = dry) |
+| `mist`, `dmist` | 0.22, 0.10 | atmospheric depth by night / day |
+| `pbloom`, `pbth`, `vign` | 0.6, 2.5, 0.62 | bloom strength, bloom threshold, vignette (1 = none) |
+| `xnight`, `xday`, `xdark` | 0 | exposure offset per world |
+| `glow` | 0.6 | how much the kit bus windows keep their lit-cabin glow |
+| `scr` | 0.3 | kit phone screen (flat colour) strength |
+| `city` | 1 | 1 = the photo is the city (kit sky card, far-side blocks and far trees hidden); 0 keeps them |
+| `lglossy` | 1 | 0 = lights invisible in reflections (look-test setting) |
+| `mega` | 0 (template: 1) | 1 = Megascans pavement where afk-assets/megascans exists (PC) |
+| `mega_road`, `mflip` | 0 | 1 = Megascans road too / green-flipped normals (looked identical) |
+| `ms_pave`, `mev` | 1.6, 0.45 | Megascans slab scale (1.6 = ~50 cm), how much the slab tones are evened out |
+| `mt_road`, `mt_pave`, `mt_kerb` | from scan | metres per texture repeat, overrides scan size x `ms_*` |
+
+Helpers for shots: `look.hero_light(target)` (product-shot warm key + cool rim), `look.force_world('day'|'night'|'dark'|None)`.
+
+## Rules that came with it
+- Never import PIL in anything Blender runs on the PC (its Python has no Pillow). Sign and screen images are pre-drawn
+  PNGs in `tex/` (redraw in the cloud with `pipeline3d/looktest/bake_textures.py`, then copy).
+- Every final still gets the frame-to-frame comparison pass (`pipeline3d/longform/framediff.py` / `looktest/framediff.py`).
+- `seqmb` renders 5 times per frame: in Cycles give each of those 1/5 of the samples (the average cleans the noise), or
+  use `anim`, where Cycles does real motion blur from the handler (`frame_current_final`).
+- The city photos have no parallax: big camera moves along the street can feel flat; move the camera less, or set `city=0`
+  to bring back the kit buildings for that shot.
+- Licences and authors: `ASSETS.md`. Below the horizon the photo is replaced by a plain ground colour, so photographed
+  pavement or graffiti never shows in a reflection.
