@@ -1,0 +1,317 @@
+# long/01-check-ind-da/blender/people.py: the real people (pipeline3d/humans, Mads's option A, 10 Dec 2026) in place of
+# the vinyl pawns, behind the same calls shots.py already makes (figure, pose_pawn, pose_arm, walk, board, stand ...).
+# Kept thin on purpose: walking, steps, sitting, holding a phone or card, phone to the ear, inspectors and the POV head
+# hide all live in human.py (shared by every video); this file only maps the long video's pawn calls onto them.
+# DA_HUMANS=0 brings the pawns back.
+#
+# How the mapping works
+# - figure(name, M[key]) picks a cast member by the pawn's material key (CAST below).
+# - The phone is an empty under the figure's body (not on the hand bone). human.py puts the hand where a phone is held
+#   (hold_phone / phone_ear set the hand target), and sync_phone() places our phone from that target. So the phone's
+#   world matrix is known inside the frame handler (wmat), and the screen layers, glow light and screen convention
+#   (screen faces local -x, top +z) are the pawn ones the camera and screen checks already use.
+# - walk() notes how far along its path the figure is; the next pose_pawn() for a human uses that distance for the
+#   motion-capture walk, so the planted foot stays put. A human posed without a walk stands (with a slow breath).
+import os, sys, math, re
+import bpy
+from mathutils import Vector, Matrix, Quaternion
+_D = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'humans'))
+import lkit
+from lkit import empty, box, img_plane, light, M, S, rm, eio, clamp
+import kit
+
+ON = os.environ.get('DA_HUMANS', '1') != '0'
+human = None
+if ON:
+    import human
+
+# pawn material key -> (cast member, garment tints). One look per role across the whole video; no two people that
+# stand together share a cast member.
+CAST = {
+    'you':    ('pax_f',  {'sweater': '#f6c419', 'pants': '#283040'}),     # her: the travelling yellow
+    'pB':     ('pax_m',  {}),                                              # plaid shirt, jeans
+    'pC':     ('teen_m', {}),                                              # the teenager
+    'pD':     ('com_m',  {}),                                              # the man who runs for the bus (suit)
+    'pE':     ('com_f',  {'suit': '#a8814f'}),                             # camel coat
+    'gLav':   ('old_f',  {}),
+    'gCoral': ('pax_f2', {'t-shirt': '#c8553d'}),
+    'gTeal':  ('pax_m2', {'t-shirt': '#2f6f6a'}),
+    'uni':    ('insp_b', {}),                                              # bus / metro inspector (black jacket)
+}
+# the seated extras by vehicle (nobody shares a cast member with the people standing in the same vehicle)
+SEATED = {'ex_in': ['pax_m2', 'teen_f', 'pax_f2'], 'ex_rc': ['old_f', 'com_m', 'teen_f']}
+_seat_i = {}
+SEAT_TINT = {'pax_m2': {'t-shirt': '#46607a'}, 'teen_f': {'t-shirt': '#3f5f8a'}, 'pax_f2': {'t-shirt': '#7d8a5a'}, 'com_f': {'suit': '#5b4a3a'}}
+
+PH = (0.009, 0.078, 0.162)       # phone: thickness (x), width (y), height (z); a big modern phone
+SCR = (0.070, 0.150)             # its screen (same aspect as the 460 x 970 screen images)
+
+def _key_of(m):
+    for k, v in M.items():
+        if v is m: return k
+    return 'pB'
+
+def _dedupe_images():
+    """each human appended from humans.blend brings its own copies of the textures: point identical copies (same
+    packed bytes) at one, so the GPU holds each texture once"""
+    import hashlib
+    by = {}
+    for im in list(bpy.data.images):
+        pf = im.packed_file
+        if pf is None: continue
+        k = (pf.size, hashlib.md5(pf.data).hexdigest())
+        if k in by and by[k] is not im:
+            im.user_remap(by[k]); bpy.data.images.remove(im)
+        else: by[k] = im
+
+def person(name, m, scarf=False, phone=False, h=1.0, arm_m=None, char=None, tints=None):
+    key = _key_of(m)
+    c0, t0 = CAST.get(key, ('pax_m', {}))
+    P = human.build(name, char or c0, 'real', tints=t0 if tints is None else tints)
+    human.tune_poles(P)
+    P['h'] = h; P['key'] = key
+    # a plain empty at her eyes under the body (the camera code reads it with wmat; the constraint-driven head empty
+    # human.build makes is not readable inside the frame handler)
+    P['head_c'] = P['head']
+    P['head'] = empty(name + '_eye', tuple(human.eye(P)), P['body'])
+    if phone:
+        ph = empty(name + '_ph', (0.3, -0.07, 1.2), P['body']); P['ph'] = ph
+        P['ph_body'] = box('ph_body', PH, (0, 0, 0), M['phone'], ph, bevel=0.006)
+        P['screen'] = img_plane(name + '_scr', SCR[0], SCR[1], 'phone.idleBus', ph, (-PH[0] / 2 - 0.0005, 0, 0),
+                                (math.radians(90), 0, math.radians(-90)), strength=1.4)
+        P['plight'] = light(name + '_pl', 'POINT', (-0.12, 0, 0.03), 1.2, (0.75, 0.85, 1.0), ph, shadow=False, shadow_soft_size=0.05)
+        P['scr_off'] = -PH[0] / 2 - 0.0005; P['scr_h'] = SCR[1]
+        # her Basiskort in the same hand, shown instead of the phone when she taps a reader
+        if 'card' in M: human.add_card(P, face_mat=M['card'])
+        else: human.add_card(P, color='#f2f0ea')
+        P['card'].scale = (1e-4, 1e-4, 1e-4); P['_card'] = False
+        human.hide_head(P, True); human.hide_head(P, False)      # makes the head mask now (never while rendering)
+        P['_hold'] = (0.0, 0.0, False)
+        pose_arm(P)
+    _dedupe_images()
+    return P
+
+# ---------- the walk distance handed from walk() to the next pose_pawn() ----------
+WALK = [None]
+def reset():
+    WALK[0] = None
+
+_walk0 = lkit.walk
+def walk(path, t, t0, speed=1.25, face0=None, turn=0.45):
+    loc, face, bob, tilt, moving = _walk0(path, t, t0, speed, face0, turn)
+    if ON:
+        pts = lkit._rounded(tuple(tuple(p) for p in path))
+        best, acc, d_at = 1e9, 0.0, 0.0
+        for i in range(len(pts) - 1):
+            a, b = pts[i], pts[i + 1]; L = (b - a).length
+            if L > 1e-9:
+                u = clamp((loc - a).dot(b - a) / (L * L)); e = (a.lerp(b, u) - loc).length
+                if e < best - 1e-9: best, d_at = e, acc + u * L
+            acc += L
+        k = min(1.0, tilt / 0.035) if tilt > 0 else 0.0
+        WALK[0] = dict(d=d_at, k=k, speed=speed, ground=None)
+    return loc, face, bob, tilt, moving
+
+def walk_steps(path, t, t0, speed, ground, face0=None):
+    """walk() for a path that climbs steps: loc keeps the base height, ground(x, y) gives the floor under each foot"""
+    r = walk(path, t, t0, speed, face0)
+    if WALK[0] is not None: WALK[0]['ground'] = ground
+    return r
+
+def door_ground(edge, inside, step_h, floor_h):
+    """floor heights through a vehicle door: kerb/platform, the door step, the vehicle floor"""
+    e = Vector((edge[0], edge[1])); d = Vector((inside[0] - edge[0], inside[1] - edge[1])); L2 = max(d.length_squared, 1e-6)
+    z0 = edge[2]
+    def f(x, y):
+        u = (Vector((x, y)) - e).dot(d) / L2
+        return z0 + (floor_h if u >= 0.62 else (step_h if u >= 0.28 else 0.0))
+    return f
+
+_board0 = lkit.board
+def board(t, t0, stand, inside, step_h=0.2, floor_h=0.32):
+    """the pawn's two steps through a door, for a real person: she walks on through the door at her base height and
+    each foot lands on the kerb, the door step or the vehicle floor (ground), so she climbs with her own legs"""
+    if not ON: return _board0(t, t0, stand, inside, step_h, floor_h)
+    stand = Vector(stand); inside = Vector(inside)
+    h1 = rm(t, t0, t0 + 0.36); h2 = rm(t, t0 + 0.42, t0 + 0.84)
+    loc = stand.lerp(inside, 0.45 * eio(h1) + 0.55 * eio(h2)); loc.z = stand.z
+    d = (Vector((loc.x, loc.y)) - Vector((stand.x, stand.y))).length
+    k = eio(rm(t, t0 - 0.05, t0 + 0.2)) * (1.0 - eio(rm(t, t0 + 0.8, t0 + 1.1)))
+    WALK[0] = dict(d=d, k=k, speed=1.2, ground=door_ground(stand, inside, step_h, floor_h))
+    return loc, 0.0, 0.0, rm(t, t0, t0 + 0.84)
+
+_pose_pawn0 = kit.pose_pawn
+def pose_pawn(P, loc, face=0.0, bob=0.0, tilt=0.0, vis=1.0, squash=0.0, t=0.0):
+    if not P.get('human'):
+        WALK[0] = None; return _pose_pawn0(P, loc, face, bob, tilt, vis, squash)
+    w = WALK[0]; WALK[0] = None
+    loc = Vector(loc)
+    if P.get('seated'):
+        human.sit(P, loc, face, t, P.get('floor_z', loc.z - 0.43), hands='keep' if 'ph' in P else 'lap')
+        if 'ph' in P: _apply_hold(P)
+        return
+    arms_free = 'keep_r' if 'ph' in P else None
+    if w is None:
+        human.pose(P, loc, face, t=t, walk_k=0.0, vis=vis, arms=arms_free or 'still')
+    else:
+        human.pose(P, loc, face, t=t, walk_k=w['k'], speed=w['speed'], vis=vis, arms=arms_free or 'swing',
+                   dist=w['d'], ground=w.get('ground'))
+    if 'ph' in P: _apply_hold(P)
+
+def stand(P, loc, face, t, seed=0.0, vis=1.0):
+    WALK[0] = None
+    pose_pawn(P, loc, face, 0.0, 0.0, vis, t=t)
+
+# ---------- the phone (or Basiskort) in her right hand ----------
+def sync_phone(P):
+    """our phone empty where human.py's hand target holds a phone (body space)"""
+    T = P['T']; hd = T['hd_r']
+    r3 = hd.rotation_euler.to_matrix(); w = Vector(hd.location)
+    C = w + r3 @ Vector((0.0, human.GRIP_Y, human.GRIP_Z))
+    x, y, z = r3.col[0], r3.col[1], r3.col[2]            # x = phone top, y = across the hand, z = out of the screen
+    P['ph'].location = C
+    P['ph'].rotation_euler = Matrix((-z, y, x)).transposed().to_euler()
+
+def _low(P, k):
+    """the phone hangs at her right hip in a relaxed hand, screen towards her leg (k 0..1 from the chest hold)"""
+    rest = P['rest']; T = P['T']
+    hd = T['hd_r']; r0 = hd.rotation_euler.to_matrix(); w0 = Vector(hd.location)
+    zl = Vector((0.15, 1.0, 0.25)).normalized()
+    yl = Vector((0.85, 0.0, -0.5)); r1 = human._frame(yl, zl)
+    C1 = Vector((0.12, -0.24, rest['thigh_r'].z - 0.02))
+    w1 = C1 - r1.col[1] * human.GRIP_Y - r1.col[2] * human.GRIP_Z
+    u = human._ss(k)
+    human._arm_to(P, 'r', w0.lerp(w1, u), human._mix_r(r0, r1, u), Vector((-0.3, -0.5, rest['upperarm_r'].z - 0.55)))
+    human.grip(P, 'r', 1.0 - 0.3 * u)
+
+def pose_arm(P, reach=0.0, lift=0.0, side=-1, ear=False):
+    if not P.get('human'): return lkit.pose_arm(P, reach, lift, side, ear)
+    if 'ph' not in P: return
+    P['_hold'] = (lift, reach, ear)
+    _apply_hold(P)
+
+def _apply_hold(P):
+    lift, reach, ear = P['_hold']
+    if P.get('_card'):
+        tp = P.get('tap')                                # (reader pad world point, k) set by the shot this frame
+        if tp is not None and len(tp) > 2: P['tap_reach'] = tap_flat(P, tp[0], tp[2], clamp(tp[1]))
+        elif tp is not None: P['tap_reach'] = human.tap_card(P, tp[0], clamp(tp[1]))
+        else: human.hold_card(P, clamp(lift / 0.35))     # resting at the waist, or shown (lift) to someone
+        return
+    ph = P.pop('ph')       # human.py's phone helpers read P['ph'] as their own hand-parented phone; ours is an empty
+    try:
+        if ear:
+            human.phone_ear(P, 1.0)
+        else:
+            human.hold_phone(P, lift, max(0.0, reach))
+            if reach < 0: _low(P, -reach / 0.4)
+    finally:
+        P['ph'] = ph
+    sync_phone(P)
+    _fit_phone(P)
+
+def tap_flat(P, reader, normal, k=1.0, side='r', name='card'):
+    """human.tap_card, but the card lies flat on the reader's face (normal = world direction out of the reader)
+    instead of facing along the line from her shoulder: seen from behind her, the card no longer reads edge-on"""
+    H = human; rest = P['rest']; sgn = 1 if side == 'l' else -1
+    Bi = H._body_mw(P).inverted()
+    rb = Bi @ Vector(reader); nb = (Bi.to_3x3() @ Vector(normal)).normalized()
+    sh = H._torso(P, rest['upperarm_' + side])
+    co = H._card_off(P, name)
+    za = rb - sh; za.z *= 0.3; za.normalize()
+    z1 = (-nb * 0.8 + za * 0.2).normalized()                          # print side onto the reader's face
+    r1 = H._hand_r(P, name, H._frame(Vector((0, 0, 1)) - z1 * 0.3, z1))
+    C1 = rb - z1 * 0.012
+    H.hold_card(P, 0.0, side=side, name=name)
+    T = P['T']; hd = T['hd_' + side]
+    r0 = hd.rotation_euler.to_matrix(); w0 = hd.location.copy(); C0 = w0 + r0 @ co
+    u = H._ss(k)
+    C = C0.lerp(C1, u); r3 = H._mix_r(r0, r1, u)
+    H._arm_to(P, side, C - r3 @ co, r3, Vector((-0.2, sgn * 0.6, sh.z - 0.5)))
+    H._grip_card(P, side, name)
+    H._fit(P, side, P[name], 'show')
+    return (rb - sh).length
+
+def _fit_phone(P):
+    """fingers close onto our phone and stop on contact (grasp.py, PR 23): nothing goes through it"""
+    pb = P.get('ph_body')
+    if pb is None or P['ph'].scale.x < 0.01: return
+    P.setdefault('held', {})['r'] = ([pb], 'phone')        # human.hand_check() checks it
+    if not human.AUTO_GRASP: return
+    import grasp
+    bpy.context.view_layer.update()
+    grasp.grasp(P, 'r', pb, 'phone')
+
+_phone_state0 = lkit.phone_state
+GLOW_K = 0.05          # the pawn phone's glow light was sized for a 0.4 m phone at arm's length; a real phone is
+def phone_state(P, key, glow=None, t=0.0):     # 2.5 x smaller and 0.4 m from the face: same look at 5 % of the power
+    _phone_state0(P, key, glow, t)
+    if P.get('human') and 'plight' in P: P['plight'].data.energy *= GLOW_K
+
+def card_in_hand(P, on):
+    """the Basiskort instead of the phone (by scale only)"""
+    tiny = (1e-4, 1e-4, 1e-4)
+    P['_card'] = bool(on)
+    P['card'].scale = (1, 1, 1) if on else tiny
+    P['ph'].scale = tiny if on else (1, 1, 1)
+    _apply_hold(P)
+
+# ---------- inspectors, seated extras ----------
+_dress0 = kit.dress_inspector
+def dress_inspector(P, kind='bus'):
+    if not P.get('human'): return _dress0(P)
+    human.dress_inspector(P, kind)
+
+def build_pawn(name, m, scarf=False, phone=False, h=1.0):
+    """the seated extras (a short pawn on a seat): real people sitting, each a different person"""
+    if not ON: return kit.build_pawn(name, m, scarf, phone, h)
+    L = SEATED.get(name, SEATED['ex_in']); i = _seat_i.get(name, 0); _seat_i[name] = i + 1
+    ch = L[i % len(L)]
+    P = person(name, m, char=ch, tints=SEAT_TINT.get(ch, {}))
+    P['seated'] = True
+    return P
+
+def driver(I, shake):
+    """the bus driver at the wheel: the pawn driver set_bus_inside makes is parked, a real driver sits instead"""
+    if not ON: return None
+    I['driver']['root'].location = (0, 0, -100)
+    P = person('driver_h', M['pE'], char='driver', tints={'polo': '#1f2b3d'})
+    P['root'].parent = shake; P['seated'] = True; P['floor_z'] = 0.45
+    x = 3.30
+    for _ in range(4):        # back him up until knees and shoes are clear of the dash and the front wall (clip check)
+        human.sit(P, Vector((x, 0.65, 0.87)), 0.0, 0.0, 0.45, hands='keep')
+        bpy.context.view_layer.update()
+        over = _driver_over(P, shake)
+        if over <= 0.0: break
+        x -= over + 0.01
+    for o in shake.children:          # his seat comes back with him
+        if o.name.startswith('cab_seat'): o.location.x = x + 0.05
+    wheel = shake.matrix_world @ Vector((3.58, 0.65, 1.27))        # just behind and above the dash's back edge
+    bpy.context.view_layer.update()
+    human.hands_on(P, wheel, 0.34)
+    I['driver_h'] = P
+    return P
+
+def _driver_over(P, shake):
+    """how far (m, bus x) the seated driver's legs reach into the dash (x > 3.69 at z 0.68-1.22) or the front wall
+    (x > 3.88); <= 0 when clear"""
+    dg = bpy.context.evaluated_depsgraph_get(); inv = shake.matrix_world.inverted(); over = -1.0
+    for o in P['col'].all_objects if 'col' in P else []:
+        if o.type != 'MESH' or o.hide_render: continue
+        ev = o.evaluated_get(dg); me = ev.to_mesh(); mw = inv @ o.matrix_world
+        for v in me.vertices:
+            c = mw @ v.co
+            if 0.15 < c.y < 1.15:
+                if 0.68 < c.z < 1.22: over = max(over, c.x - 3.69)
+                if c.z < 1.20: over = max(over, c.x - 3.88)
+        ev.to_mesh_clear()
+    return over
+
+def slim(P, k=0.78):
+    if P.get('human'): return
+    return lkit.slim(P, k)
+
+def pov_self(P, on):
+    """her point of view: her own head (skin, hair, eyes, brows) hidden; neck, arms, hands and phone stay"""
+    human.hide_head(P, on)

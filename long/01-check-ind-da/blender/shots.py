@@ -13,6 +13,15 @@ sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'longform'))
 sys.path.insert(0, _D)                      # camplan.py lives next to this file (Blender's --python doesn't add it)
 from lkit import *
 import lf
+import people                               # real people (pipeline3d/humans) behind the pawn calls; DA_HUMANS=0 = pawns
+PROPS = os.environ.get('DA_PROPS', '1') != '0'   # the real-looking readers (pipeline3d/props, Mads yes 10 Dec 2026)
+if PROPS:
+    sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'props'))
+    import props as rprops
+HUMANS = people.ON
+if HUMANS:
+    figure = people.person; pose_pawn = people.pose_pawn; pose_arm = people.pose_arm; walk = people.walk
+    board = people.board; build_pawn = people.build_pawn; slim = people.slim; dress_inspector = people.dress_inspector; phone_state = people.phone_state
 HERE = _D
 kit.K.setdefault('city', 0.0)   # pro look (look=1): keep the kit buildings; the city photo alone leaves an empty wet plain in shots that look down the street
 load_timeline(os.path.join(HERE, '..', 'remotion', 'src', 'timeline.json'))
@@ -47,6 +56,7 @@ RA = Vector((-0.9, -0.75)); RB = Vector((2.0, -0.55))     # the two readers in t
 FL = 0.45                                                  # bus interior floor (local z)
 AISLE_IN = [Vector((3.2, -0.3, FL)), Vector((2.55, -0.02, FL)), Vector((-0.2, -0.08, FL))]   # down the aisle middle, clear of both reader poles
 TAP_D = 0.98                                               # where you stand to tap: the hand reaches the reader, not into it
+if HUMANS: TAP_D = 0.5                                     # a real arm reaches ~0.6 m from the shoulder
 
 # ---------- which sets a render needs ----------
 def sets_for(rid):
@@ -66,8 +76,47 @@ def sets_for(rid):
 FIGS = []
 def fig(name, m, **kw):
     P = figure(name, m, **kw); FIGS.append(P); return P
+def pad_of(hb):
+    """the tap pad of a reader (world, this frame)"""
+    R = READER.get(hb.name)
+    if R is not None:     # the props tap point (3 cm out of the ring) + 5 mm: the card rests on the lens dome
+        return wmat(R['tap']).translation + pad_n(hb) * 0.005
+    return wmat(hb) @ Vector((0.06, 0.0, -0.09))
+def pad_n(hb):
+    """world direction out of a real reader's card ring (the stander's ring is tilted)"""
+    return (wmat(READER[hb.name]['tap']).to_3x3().normalized() @ Vector((1.0, 0.0, 0.0))).normalized()
+READER = {}     # old reader housing name -> the props reader that replaced it
+def real_reader(hb, scr, kind, parent, loc, face):
+    """swap one of our box readers for a real-looking one (pipeline3d/props). Our screen plane (with its story images:
+    'Fejl', 'Starter', 'OK' ...) moves onto the new reader's display and shrinks to its size; the prop's own display
+    image is hidden. The old housing and pole go under the floor."""
+    if not PROPS: return None
+    for o in bpy.data.objects:
+        if o.name.startswith(hb.name + '_pole') or o is hb: o.location = (o.location.x, o.location.y, -100)
+    if kind == 'pole': R = rprops.pole_reader(loc, face, z=1.17, pole_h=1.95, name=hb.name + '_real')
+    else: R = rprops.stander(loc, face, 'in', name=hb.name + '_real')
+    R['root'].parent = parent
+    w0, h0 = 0.19, 0.14; im = R['screen']; d = im.dimensions
+    w1, h1 = (d.y, d.z) if d.y > 0 else (0.086, 0.064)
+    for v in scr.data.vertices: v.co.x *= w1 / w0; v.co.y *= h1 / h0
+    scr.parent = R['screen_e']; scr.location = (0.003, 0, 0); scr.rotation_euler = (math.radians(90), 0, math.radians(90))
+    im.hide_render = True
+    READER[hb.name] = R; R['scr'] = scr
+    return R
+def reader_screen(hb):
+    """world centre of a reader's display (for the cameras that zoom in on it)"""
+    R = READER.get(hb.name)
+    return wmat(R['screen_e']).translation if R is not None else None
+def tap_to(P, hb, k):
+    """a real person holds the card flat on the reader's pad (k 0..1); pawns keep their reach ramp"""
+    if not P.get('human'): return
+    R = READER.get(hb.name)
+    if R is None: P['tap'] = (pad_of(hb), k)
+    else: P['tap'] = (pad_of(hb), k, pad_n(hb))      # the card lies flat on the ring
 def park_all():
+    people.reset()
     for P in FIGS:
+        P.pop('tap', None)
         P['root'].location = (0, 0, -100); P['root'].scale = (1, 1, 1)
     for o in S.get('props', []): o.location = (0, 0, -100)
     if 'in' in S:
@@ -77,6 +126,7 @@ def park_all():
 
 def card_in_hand(P, on):
     """swap the phone for the Basiskort in her hand (by scale only: nothing but transforms change while rendering)"""
+    if P.get('human'): return people.card_in_hand(P, on)
     tiny = (1e-4, 1e-4, 1e-4)
     L = LAYERS.get(P['screen'].name, {P['screen'].get('tex'): P['screen']}); cur = P['screen'].get('cur', P['screen'].get('tex'))
     for o in P['ph'].children:
@@ -100,27 +150,40 @@ def build(ids, mblur):
         S['st_wait'] = [fig('st_w%d' % i, M[mm]) for i, mm in enumerate(('pE', 'pB'))]
     if 'busin' in need:
         I = set_bus_inside(); S['in'] = I
+        if HUMANS: people.driver(I, I['shake'])
+        real_reader(I['rA'], I['sA'], 'pole', I['shake'], (RA.x, RA.y, FL), 0.0)
+        real_reader(I['rB'], I['sB'], 'pole', I['shake'], (RB.x, RB.y, FL), math.pi)
         for nm, mm, h in (('you', 'you', 1.0), ('man', 'pB', 1.0), ('teen', 'pC', 0.86), ('run', 'pD', 1.0), ('sit', 'pE', 0.72)):
             P = fig('in_' + nm, M[mm], scarf=(nm == 'you'), phone=True, h=h); P['root'].parent = I['shake']; S['in_' + nm] = P
+            if nm == 'sit' and P.get('human'): P['seated'] = True; P['floor_z'] = FL
         if 'card' not in M: M['card'] = mat('card', (0.92, 0.92, 0.9), 0.4, emit=(1, 1, 0.97), es=0.25)
         ic = empty('in_card', (-0.004, 0.0, 0.0), S['in_you']['ph']); S['in_card'] = ic     # her Basiskort, held like the phone
-        box('in_card_b', (0.008, 0.2, 0.13), (0, 0, 0), M['card'], ic, bevel=0.006)
-        box('in_card_s', (0.009, 0.2, 0.025), (0, 0, 0.037), M['scarf'], ic)
+        cs = 0.43 if HUMANS else 1.0                                                        # real size in a real hand
+        box('in_card_b', (0.008 * cs, 0.2 * cs, 0.13 * cs), (0, 0, 0), M['card'], ic, bevel=0.006 * cs)
+        box('in_card_s', (0.009 * cs, 0.2 * cs, 0.025 * cs), (0, 0, 0.037 * cs), M['scarf'], ic)
         ic.scale = (1e-4, 1e-4, 1e-4)
         S['in_insp'] = fig('in_insp', M['uni']); dress_inspector(S['in_insp']); S['in_insp']['root'].parent = I['shake']
         pad = box('in_pad', (0.13, 0.03, 0.17), (0, 0, -100), M['paper'], I['shake'], bevel=0.005); S['in_pad'] = pad; S['props'].append(pad)
         bag = box('in_bag', (0.5, 0.3, 0.38), (0, 0, -100), M['dark'], I['shake'], bevel=0.06); S['in_bag'] = bag; S['props'].append(bag)
         for (sx, sy), mm in zip(((-2.3, 0.82), (1.5, 0.82), (-3.2, -0.78)), ('pC', 'pB', 'pD')):
-            e = build_pawn('ex_in', M[mm], h=0.72); e['root'].parent = I['shake']; slim(e); pose_pawn(e, (sx + 0.08, sy - math.copysign(0.04, sy), 0.88))
+            e = build_pawn('ex_in', M[mm], h=0.72); e['root'].parent = I['shake']; slim(e)
+            if e.get('human'): e['floor_z'] = FL; pose_pawn(e, (sx - 0.04, sy, 0.87))      # on the cushion, facing forward
+            else: pose_pawn(e, (sx + 0.08, sy - math.copysign(0.04, sy), 0.88))
+        if HUMANS:      # real legs reach further than a pawn's: the pole in front of the left seat row moves 15 cm forward
+            for o in I['shake'].children:
+                if o.name.startswith('in_pole') and abs(o.location.x + 1.7) < 0.01 and abs(o.location.y - 0.62) < 0.01:
+                    o.location.x = -1.55
     if 'metro' in need:
         lf.build_station(o=MO)
         rd = empty('m_reader_root', MO); S['m_reader'], S['m_rscr'] = build_reader('m_rd', rd, 1.25, 1.05, math.radians(90), z0=0.0, pole=1.6)
+        real_reader(S['m_reader'], S['m_rscr'], 'stand', rd, (1.25, 1.05, 0.0), math.radians(90))
         S['m_you'] = fig('m_you', M['you'], scarf=True, phone=True)
         # a Basiskort in the same hand (shown instead of the phone when she taps the platform reader)
         if 'card' not in M: M['card'] = mat('card', (0.92, 0.92, 0.9), 0.4, emit=(1, 1, 0.97), es=0.25)
         mc = empty('m_card', (-0.004, 0.0, 0.0), S['m_you']['ph']); S['m_card'] = mc
-        box('m_card_b', (0.008, 0.2, 0.13), (0, 0, 0), M['card'], mc, bevel=0.006)
-        box('m_card_s', (0.009, 0.2, 0.025), (0, 0, 0.037), M['scarf'], mc)
+        cs = 0.43 if HUMANS else 1.0
+        box('m_card_b', (0.008 * cs, 0.2 * cs, 0.13 * cs), (0, 0, 0), M['card'], mc, bevel=0.006 * cs)
+        box('m_card_s', (0.009 * cs, 0.2 * cs, 0.025 * cs), (0, 0, 0.037 * cs), M['scarf'], mc)
         mc.scale = (1e-4, 1e-4, 1e-4)
         S['m_wait'] = [fig('m_w%d' % i, M[mm]) for i, mm in enumerate(('gLav', 'gCoral', 'gTeal'))]
     if 'rail' in need:
@@ -189,11 +252,12 @@ def _sensor_h():
 def pov(P, u=0.0, fill=0.5, push=0.06, fstop=4.0, shift=0.0, cx=None):
     """her point of view of the phone in her hand: square on, the screen `fill` of the frame height at the start"""
     mw = wmat(P['ph']); R = mw.to_3x3().normalized()
-    n = (R @ Vector((-1, 0, 0))).normalized(); c = mw @ Vector((-0.0145, 0, 0))
+    n = (R @ Vector((-1, 0, 0))).normalized(); c = mw @ Vector((P.get('scr_off', -0.0145), 0, 0))
     hc = wmat(P['head']).translation
-    s0 = max(0.5, min(0.72, (hc - c).dot(n)))
+    lo, hi = (0.32, 0.55) if P.get('human') else (0.5, 0.72)      # a real person holds the phone ~0.4 m from the eyes
+    s0 = max(lo, min(hi, (hc - c).dot(n)))
     s = s0 * (1.0 - push * eio(u))
-    lens = s0 * _sensor_h() / (0.38 / fill)
+    lens = s0 * _sensor_h() / (P.get('scr_h', 0.38) / fill)
     POVUP[0] = up = (R @ Vector((0, 0, 1))).normalized()
     side = up.cross(n).normalized()                       # the picture's right (her thumb side)
     yw, pt = math.radians(TILT[0]), math.radians(TILT[1])  # a slight natural tilt (Mads, corrected 10 Dec): from a little
@@ -232,6 +296,9 @@ def hide_near_heads(cam_loc):
     for v in S.values():
         if isinstance(v, dict) and 'head' in v and 'body' in v:
             near = (wmat(v['head']).translation - cam_loc).length < 0.5
+            if v.get('human'):
+                if v.get('_pov') != near: people.pov_self(v, near); v['_pov'] = near
+                continue
             parts = v.get('_selfparts')
             if parts is None:
                 keep = {v[k].name for k in ('shd', 'arm', 'elb', 'fore', 'ph') if k in v}
@@ -273,6 +340,12 @@ def gait(t, t0, t1):
 def go_board(t, t0, mode):
     """walk from where you wait to the edge (0.8 s), then the two steps up through the door"""
     md = MODES[mode]
+    if HUMANS:       # one walk through the door (the stride never restarts); her feet find the step and the floor
+        wait, edge, ins = Vector(md['wait']), Vector(md['edge']), Vector(md['inside'])
+        g = people.door_ground(edge, ins, md['step'], md['floor'])
+        loc, face, bob, tilt, mv = people.walk_steps([wait, edge, Vector((ins.x, ins.y, wait.z))], t, t0, 1.3, g)
+        de = Vector((ins.x - edge.x, ins.y - edge.y)); u = max(0.0, min(1.0, (Vector((loc.x - edge.x, loc.y - edge.y))).dot(de) / max(de.length_squared, 1e-6)))
+        return loc, md['face'], 0.0, tilt, 0.0, u
     t_edge = t0 + 0.8
     if t < t_edge:
         loc, face, bob, tilt, mv = walk([md['wait'], md['edge']], t, t0, speed=1.3)
@@ -505,13 +578,13 @@ def pose(scene, *args):
                 face = smooth_angle(face, math.pi, eio(rm(t, tap - 0.75, tap - 0.4)))
             pose_pawn(P, loc, face, bob, 0.0, 1.0, sq)
             k = eio(rm(t, tap - 0.45, tap - 0.05)) * (1 - eio(rm(t, tap + 0.6, tap + 1.0)))
-            pose_arm(P, reach=k, lift=0.55 * k); phone_state(P, 'phone.idleBus', None, t); card_in_hand(P, True); P['plight'].data.energy = 0
+            tap_to(P, I['rA'], k); pose_arm(P, reach=k, lift=0.55 * k); phone_state(P, 'phone.idleBus', None, t); card_in_hand(P, True); P['plight'].data.energy = 0
             ok = t >= tap; show(I['sA'], 'reader.ok' if ok else 'reader.idle')
             cam = (tuple(inbus((1.9, -2.7, 2.15)) + Vector((-0.3 * u, 0.25 * u, -0.1 * u))), tuple(inbus((-0.6, -0.7, 1.35))), 30, 2.2, tuple(inbus((-0.5, -0.75, 1.4))), 0.5)
         else:
             env('metro'); P = S['m_you']; tap = C['tap4b']
             rd = MO + Vector((1.25, 1.05, 0))
-            p0 = MO + Vector((4.0, 2.6, 0)); p1 = MO + Vector((1.25, 2.12, 0))      # far enough that the hand stops at the reader, not in it
+            p0 = MO + Vector((4.0, 2.6, 0)); p1 = MO + Vector((1.25, 2.12 if not HUMANS else 1.62, 0))      # far enough that the hand stops at the reader, not in it
             if t < tap + 0.9:
                 loc, face, bob, tilt, mv = walk([p0, p1], t, tap - 3.2, 1.2)
                 face = smooth_angle(face, math.radians(-90), eio(rm(t, tap - 1.0, tap - 0.6)))
@@ -526,6 +599,7 @@ def pose(scene, *args):
                 else: pose_pawn(P, loc, face, bob, tilt)
             reach = 0.85 * eio(rm(t, tap - 0.45, tap - 0.05)) * (1 - eio(rm(t, tap + 0.45, tap + 0.8)))
             card = t < tap + 0.9
+            if card: tap_to(P, S['m_reader'], reach / 0.85)
             card_in_hand(P, card)
             if card: pose_arm(P, reach=reach, lift=max(0.55 * reach, 0.25 * eio(rm(t, tap + 0.5, tap + 0.9)))); phone_state(P, 'phone.idleMetro', None, t); P['plight'].data.energy = 0
             else: pose_arm(P, lift=0.25); phone_state(P, 'phone.idleMetro', None, t)
@@ -583,7 +657,7 @@ def pose(scene, *args):
         else: cam = (lerp3((7.0, -10.4, 2.0), (6.6, -9.9, 1.95), rm(t, t_on, b)), (2.4, -3.3, 1.3), 30, 2.4, (2.8, -3.4, 1.1), 0.6)
     elif sid == 'no2a':
         env('inside'); I = S['in']; pose_bus_inside(I, t, (t - a) * 8, True)
-        P = S['in_sit']; loc = Vector((0.75, 0.72, 0.9)); stand(P, loc, math.radians(-90), t)
+        P = S['in_sit']; loc = Vector((0.75, 0.72, 0.9)); stand(P, loc, math.radians(-90), t) if not HUMANS else stand(P, Vector((0.56, 0.82, 0.87)), 0.0, t)
         k = eo(rm(t, a + 0.25, a + 0.7)); pose_arm(P, lift=0.2 * k, reach=-0.3 * (1 - k)); phone_state(P, 'phone.idleBus', None, t)
         cam = (tuple(inbus(lerp3((2.3, -1.5, 2.05), (2.1, -1.3, 2.0), eio(u)))), tuple(inbus((0.65, 0.55, 1.55))), 28, 2.4, tuple(inbus((0.6, 0.5, 1.5))), 0.4)
     elif sid == 'no2b':
@@ -635,7 +709,7 @@ def pose(scene, *args):
             cam = (lerp3((6.8, -9.6, 1.8), (6.4, -9.2, 1.75), rm(t, on - 1.4, on + 1.0)), (2.6, -3.2, 1.35), 32, 2.2, (2.85, -3.6, 1.2), 0.6)
         else:
             env('inside'); pose_bus_inside(I, t, 0, False)
-            stand(P, seat, math.radians(0), t); ok = t >= ds
+            stand(P, seat if not HUMANS else Vector((-2.34, -0.78, 0.87)), math.radians(0), t); ok = t >= ds
             pose_arm(P, lift=0.3); phone_state(P, 'phone.doneD' if ok else 'phone.idleD', 'ok' if ok else None, t)
             # the inspector comes down the aisle from the front, stops at him, writes the note
             note = L0('c3_14')
@@ -681,6 +755,8 @@ def pose(scene, *args):
         env('inside'); I = S['in']; pose_bus_inside(I, t, 0, False)
         P = S['in_you']; at = Vector((RA.x + TAP_D, RA.y + 0.02, FL)); face = math.pi
         rscreen = inbus((RA.x + 0.13, RA.y, R_Z + 0.075))
+        if reader_screen(I['rA']) is not None: rscreen = reader_screen(I['rA'])      # the real reader's display (smaller)
+        ZK = 0.5 if PROPS else 1.0                                                     # so the zoom comes closer
         zoom = 0.0; scr = 'reader.idle'; tap = None; phone_up = False; tapk = 0.0; card = False
         if sid == 'won4':
             tap = C['err4'] - 0.1; scr = 'reader.fejl' if t >= C['err4'] else 'reader.idle'
@@ -714,6 +790,7 @@ def pose(scene, *args):
             card = tap - 1.0 < t < tap + 1.5
         up_t = (C['app4'] - 0.3) if sid == 'won4' else ((C['tip3'] - 0.2) if sid == 'tips4' else None)
         wu = eio(rm(t, up_t - 0.3, up_t + 0.1)) if up_t is not None else 0.0     # the phone comes up, no snap
+        if card: tap_to(P, I['rB'] if sid == 'tips4' else I['rA'], tapk)
         card_in_hand(P, card)
         if card: pose_arm(P, reach=-0.4 + 1.4 * tapk, lift=0.55 * tapk)     # from the lowered arm (-0.4) up to the reader, no pop
         else: pose_arm(P, lift=0.3 * wu, reach=-0.4 * (1 - wu))
@@ -728,7 +805,7 @@ def pose(scene, *args):
             if t >= C['tip3'] - 0.2: wide = ots(inbus(P['root'].location), P['root'].rotation_euler.z, rm(t, C['tip3'] - 0.2, b), back=0.6, side=0.3, up=0.3, lens=38)
         if sid == 'won4' and C['app4'] - 0.3 <= t < C['doc4'] + 1.0:
             wide = ots(inbus(at), face, rm(t, C['app4'] - 0.3, C['doc4'] + 1.0), back=0.6, side=0.3, up=0.3, lens=38)
-        close = (tuple(rscreen + Vector((0.62, -0.3, 0.1))), tuple(rscreen), 62, 2.8, tuple(rscreen), 0.25)
+        close = (tuple(rscreen + Vector((0.62, -0.3, 0.1)) * ZK), tuple(rscreen), 62, 2.8, tuple(rscreen), 0.25)
         cam = tuple(lerp3(wide[0], close[0], zoom)) if not isinstance(wide[0], Vector) else tuple(Vector(wide[0]).lerp(Vector(close[0]), zoom))
         tg = Vector(wide[1]).lerp(Vector(close[1]), zoom)
         cam = (cam, tuple(tg), lerp(wide[2], close[2], zoom), lerp(wide[3], close[3], zoom), tuple(Vector(wide[4]).lerp(Vector(close[4]), zoom)), lerp(wide[5], close[5], zoom))
@@ -1010,4 +1087,14 @@ def screens_mode():
         print('SCREENS', rid, len(rows), 'big', len(big), 'max ang %.0f' % max([r['ang'] for r in big] or [0]))
 
 if kit.argv and kit.argv[0] == 'screens': screens_mode()
-else: run_long(build_da, pose, RENDERS, HERE)
+else:
+    if HUMANS and os.environ.get('HANDCHECK') == '1':
+        # check runs only: a hand that goes through what it holds (phone, card) is an error (BRIEF-CHECKLIST, 11 Dec)
+        _pose_plain = pose
+        def pose(scene, *args):
+            _pose_plain(scene, *args)
+            for P_ in FIGS:
+                if not P_.get('human') or not P_.get('held') or P_['root'].location.z < -50: continue
+                r_ = people.human.hand_check(P_)
+                if r_['hits']: raise RuntimeError('HAND %s %s' % (P_['root'].name, sorted(k for k, v in r_['per'].items() if v)))
+    run_long(build_da, pose, RENDERS, HERE)
