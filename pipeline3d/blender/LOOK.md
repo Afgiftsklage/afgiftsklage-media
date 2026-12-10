@@ -41,6 +41,19 @@ It ends with `ALL 14 FILES OK`. look.py finds `afk-assets` next to the repo fold
 If a file is missing, look.py falls back to plain surfaces / the plain world and logs it under `look.missing` in the
 run's log json: check that before a final.
 
+## Megascans pavement (Mads 9 Dec 2026)
+The look test with free Quixel Megascans scans (`OneDrive Video\looktest\megascans-2026-12-08\`, code
+`pipeline3d/looktest/megascans/`) showed real grout, slab edges and stone grain on the pavement; the road barely changed.
+So `mega=1` swaps **only the pavement** to the Megascans "Square Concrete Pavers" scan, scaled to ~50 cm slabs
+(`ms_pave=1.6`) and pulled to one even grey (`mev=0.45`) so it doesn't read as a chessboard. New Reels from the template
+have `mega=1` on (Reel 20 on). `mega_road=1` also swaps the road (not recommended yet).
+
+The files are under the **Fab Standard License**: fine in our videos, but never commit them, upload them publicly or put
+them in a fetch script. They live only on the PC in `C:\Users\madso\afk-assets\megascans\` (made once by
+`pipeline3d/looktest/megascans/prep.py` from Mads's Fab downloads). Anywhere else (the cloud) `mega=1` silently falls back
+to the Poly Haven granite and logs `look.mega_polyhaven: [..., 'pave']`, so cloud test stills show the old paving; the
+PC final shows the new. A PC final must log `look.mega: ['pave:megascans\pave@3.2m']`.
+
 ## Tunables (key=value on the command line)
 | key | default | what |
 |---|---|---|
@@ -59,6 +72,10 @@ run's log json: check that before a final.
 | `scr` | 0.3 | kit phone screen (flat colour) strength |
 | `city` | 1 | 1 = the photo is the city (kit sky card, far-side blocks and far trees hidden); 0 keeps them |
 | `lglossy` | 1 | 0 = lights invisible in reflections (look-test setting) |
+| `mega` | 0 (template: 1) | 1 = Megascans pavement where afk-assets/megascans exists (PC) |
+| `mega_road`, `mflip` | 0 | 1 = Megascans road too / green-flipped normals (looked identical) |
+| `ms_pave`, `mev` | 1.6, 0.45 | Megascans slab scale (1.6 = ~50 cm), how much the slab tones are evened out |
+| `mt_road`, `mt_pave`, `mt_kerb` | from scan | metres per texture repeat, overrides scan size x `ms_*` |
 
 Helpers for shots: `look.hero_light(target)` (product-shot warm key + cool rim), `look.force_world('day'|'night'|'dark'|None)`.
 
