@@ -1,21 +1,23 @@
 # Reel 21 "Billetten først": PC brief (pro look, Blender Cycles on "madsifr")
 
-Self-contained: the PC can't read the project's memory, so every rule it needs is in this file. Written 10 Dec 2026, checked against `/mnt/project-files/pc-queue/BRIEF-CHECKLIST.md` (10 Dec).
+Self-contained: the PC can't read the project's memory, so every rule it needs is in this file. Written 10 Dec 2026 (real people + real machines added 10 Dec evening), checked against `/mnt/project-files/pc-queue/BRIEF-CHECKLIST.md` (10 Dec).
 
 ## 1. What this is and what's already decided
 - Gap Reel 21, slot Sun 20 Dec 2026 19:00 (IG, FB, YouTube). Train, DSB, 950 kr., Ankenævnet for Bus, Tog og Metro, decision 25-0413 (26 Feb 2026, unanimous).
 - Mads approved the 14-line script on 3 Dec 2026. The first cut (3 Dec) was a cloud three.js cut. On 10 Dec Mads put every video made before the recent method changes back in the PC queue for a Blender pro-look rebuild. This is that rebuild. The cloud cut is never booked.
 - **Voice take 2 (10 Dec 2026).** Take 1 said "Klagenævnet for bus, tog og metro" in line 11, but the board is "Ankenævnet for Bus, Tog og Metro". Take 2 (Isabella, eleven_v4, one take) fixes it. The ElevenLabs transcript matches the script word for word. The whole timeline is rebuilt on take 2 (37.43 s, 1,123 frames). Everything else in the script is unchanged.
+- **Real people and real machines (10 Dec 2026, Mads's picks).** The vinyl figures are replaced by real human figures (MakeHuman CC0, `pipeline3d/humans`, motion-capture walk): she is `pax_f` (coral sweater), the conductor is `insp` dressed as generic train staff (navy suit, light-blue shirt, tie, plain cap, no logos), plus queue, waiting and seated people. The ticket machine and the conductor's handheld are the shared realistic props (`pipeline3d/props`, no logos). She holds the card holder in Mads's own card grip (palm behind, thumb on the front) and the phone in the kit's phone grip. Switch back to the old figures only if Mads says so (`R21_HUMANS=0`).
 - The scene, cameras and sound are already built in the cloud. The PC job is: smoke test, checks, the final Cycles render, the plate, the Remotion overlay, putting the finished mix under it, and the checks on the finished file.
 - Runs only when the PC queue thread hands over the turn: one Reel at a time, in slot order, ahead of long videos. Weekdays only. Pause cleanly by Fri 20:00 (no weekend jobs unless Mads says so).
 
 ## 2. Files
 Branch `claude/project-thread-q11nak` of `Afgiftsklage/afgiftsklage-media`. Commit: the one named in the hand-over message, or later on this branch.
-- `reels/21-billetten-foerst/blender/shots.py`: 15 shots on the long-video kit (`pipeline3d/longform/lkit.py`). It uses Mads's own hand (`pipeline3d/longform/hand.py` v2.1), camera presets (`pipeline3d/blender/cam.py`, PR 19), and the pro look with Megascans pavement (`look=1 mega=1` are the defaults in shots.py).
+- `reels/21-billetten-foerst/blender/shots.py`: 15 shots on the long-video kit (`pipeline3d/longform/lkit.py`). It uses the real human figures (`pipeline3d/humans/human.py`), the realistic machines (`pipeline3d/props/props.py`, its screens are pre-drawn PNGs in `pipeline3d/props/tex/`), camera presets (`pipeline3d/blender/cam.py`, PR 19), and the pro look with Megascans pavement (`look=1 mega=1` are the defaults in shots.py).
 - `reels/21-billetten-foerst/blender/tex/`: the cards, slip, letters, reminders, stamp, ticket machine, station sign and phone screens as PNGs (baked from the Remotion drawings; no PIL needed).
 - `reels/21-billetten-foerst/blender/make_plate.py`: joins the frames into `remotion/public/plate.mp4` from a numbered, hard-linked image sequence at `-framerate 30`.
 - `reels/21-billetten-foerst/remotion/`: composition `Reel21Plate` = the plate + captions (2 lines at most), "Ægte sag fra Ankenævnet", the corner tag "Afgiftsklage · historie 21" from 3.0 s, and the end card.
 - `reels/21-billetten-foerst/sound/mix.flac`: the finished mix, made in the cloud with Cutroom (`pipeline3d/cutroom/jobs/reel-21.json`). It has the voice (take 2), a room tone per place with J/L-cuts, effects on the cues, and a calm code-made music bed (Mads 10 Dec: every video has calm music; "no music is worse"). Music ducks to 32 % under the voice. `sound/check-mix.txt`: voice over background median 16.0 dB, lowest 11.5 dB (passes 14/10). The timings are fixed by the voice, so the PC uses the mix as it is.
+- **People library (needed, new for this Reel):** `humans.blend` (~230 MB, textures packed, not in git). Put it at `C:\Users\madso\afk-assets\humans\humans.blend` and set `AFK_HUMANS=C:\Users\madso\afk-assets\humans\humans.blend` for every Blender command. If it isn't on the PC yet, copy it from the project folder `/mnt/project-files/humans/humans.blend` (Mads's newest copy, 10 Dec 20:44 CET; an older copy from before then lacks the newer cast fixes: replace it, rename the old file, never delete). Nothing to install and nothing to sign in to.
 - Assets: already on the PC in `C:\Users\madso\afk-assets` (Poly Haven "ALL 14 FILES OK" on 7 Dec, Megascans in `afk-assets\megascans\`). Never fetch them again. look.py finds them as `<repo>\..\afk-assets`, so the worktree must sit directly in `C:\Users\madso\` (or set `AFK_ASSETS=C:\Users\madso\afk-assets`).
 
 ## 3. Shot list (take 2: 37.43 s, 30 fps, 1080x1920, 1,123 frames)
@@ -44,7 +46,7 @@ Phone screens (Mads 10 Dec 2026, corrected the same day): a slight natural tilt 
 ## 4. Steps and gates
 Use the PC's Blender (the same one the other jobs use) as `blender -b --python shots.py -- <mode> ...`, run from `reels\21-billetten-foerst\blender`.
 1. **Checkout.** Make a new worktree next to the existing repo, without touching other worktrees and without switching the branch of `C:\Users\madso\afgiftsklage-media`: `cd C:\Users\madso\afgiftsklage-media`, `git fetch origin claude/project-thread-q11nak`, `git worktree add C:\Users\madso\afgiftsklage-media-r21 FETCH_HEAD`. Close Wallpaper Engine and Medal while rendering (they take 11-25% of the GPU).
-2. **Smoke test** (4 stills at final settings): `blender -b --python shots.py -- still 100 256 hook@2.0 wallet@7.7 kontrol@15.0 first@32.5`. Both phone stills must show the screen facing the lens with only a slight side tilt, sharp and readable. Open `log_still.json`. It must show:
+2. **Smoke test** (5 stills at final settings, `AFK_HUMANS` set): `blender -b --python shots.py -- still 100 256 hook@2.0 wallet@7.3 queue@10.6 kontrol@15.2 first@32.5`. The phone stills must show the screen facing the lens with only a slight side tilt, sharp and readable; in `kontrol@15.2` the conductor's whole face, cap and scanner are in frame above her phone, and no loose fingertip lies on her screen (her index finger lies straight behind the phone, its tip just past the far edge). Report the GPU memory peak (Task Manager or `nvidia-smi`): the real people add textures; the card has 8 GB. If a still runs out of GPU memory, stop and report. Open `log_still.json`. It must show:
    - `look.device` OPTIX (or CUDA);
    - no `look.missing`;
    - `look.mega` with `pave:megascans...`;
@@ -54,9 +56,9 @@ Use the PC's Blender (the same one the other jobs use) as `blender -b --python s
 3. **Dry-run checks** (no rendering). The cloud already ran these. The PC repeats them because its Blender may differ. Anything new: stop and report.
    - `-- camcheck`: must print `camera check: 10 shots, 0 whip(s), OK`.
    - `-- check 10 1 all`: must print `CHECK 0 distinct errors`.
-   - `-- clip 10 1 all`: people, hands and the camera against solids, and the hand against its phone (see 6e). Read `clip.json`. Cloud result 10 Dec: 0 flags in all 15 shots.
+   - `-- clip 10 1 all`: people, hands and the camera against solids, and the hand against its phone (see 6e). Read `clip.json`. Cloud result 10 Dec evening (real people + props): 0 flags in all 15 shots.
    - `-- motion 25 4 all`, then `python ..\..\..\pipeline3d\longform\motioncheck.py motion`. The expected flags are in 6c.
-4. **Estimate** from step 2: 1,123 frames x seconds per frame. seqmb splits the 256 samples over its sub-frames, so expect roughly the still time per frame, more on fast frames. The cloud guess is 6-14 hours. Report the estimate before you start if it's over ~12 hours.
+4. **Estimate** from step 2: 1,123 frames x seconds per frame. seqmb splits the 256 samples over its sub-frames, so expect roughly the still time per frame, more on fast frames. The cloud guess is 8-18 hours (the real people are heavier than the vinyl figures). Report the estimate before you start if it's over ~12 hours.
 5. **Final render:** start `blender -b --python shots.py -- seqmb 100 256 all` detached with a hidden window (`Start-Process -WindowStyle Hidden`). It writes `out\<shot>\<frame>.jpg`, skips frames already on disk (a stopped run resumes when started again), and keeps `progress.json`. To pause cleanly (for a Reel that comes first, or Friday 20:00), stop between frames, at a shot boundary when you can. Stopping a running render needs Mads's own yes. Rerun the same command to resume.
 6. **Plate:** run `python make_plate.py` (set `FFMPEG`/`FFPROBE` to `C:\Users\madso\tools\ffmpeg\bin\...` if they're not on PATH). It must print `plate frames 1123 expected 1123`.
 7. **Overlay:** `cd ..\remotion`, `npm install`, then `node render.mjs Reel21Plate out\Reel21Plate.mp4` (set `CHROME` to the installed Chrome if Remotion can't find one).
@@ -119,7 +121,7 @@ These are already built into the Remotion overlay, never baked into Blender fram
 Never write "Sag" or "nr.". Check both in the finished file.
 
 ## 6e. Hand vs phone check (Mads 7 Dec 2026: "Dont make the hand go through the phone")
-Every phone and wallet in a hand uses Mads's hand (hand.py v2.1), never a sphere fist. `-- clip 10 1 all` tests every 2nd frame:
+Every phone and card holder sits in a real person's hand (the humans kit's phone grip and Mads's card grip), never a sphere fist. `-- clip 10 1 all` tests every 2nd frame:
 - each figure part against the meshes it touches (BVH);
 - the hand, fingers, thumb and forearm against their own phone;
 - the camera inside a mesh.
