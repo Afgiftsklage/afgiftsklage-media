@@ -118,8 +118,9 @@ grasp.grasp(P, 'l', bag_handle, 'hook')   # anything else in a hand (styles: pho
 ```
 Measured 11 Dec (pax_f, com_m, kid_7, insp_b, insp_f x phone, shown card, paper ticket, scanner, whistle): 30-270
 crossing triangles before, 0 after on 22 of 25 pairs; kid_7 still has 8 (card), 10 (ticket) and 21 (whistle), so keep
-child hands with cards out of close-ups or check them by eye. Hidden props are skipped (stale matrices): unhide the
-prop before the hold call. Shown card spot moved (SHOW x -0.006, y 0.080) so the thumb root clears the card; the
+child hands with cards out of close-ups or check them by eye. Hidden meshes (hide_render or hide_viewport) are left out of the fit and of hand_check; a prop with nothing visible is
+skipped (stale matrices), so unhide it before the hold call. props.upgrade_scanner hides the plain box for the render
+only, so the pro scanner gets the fit. Shown card spot moved (SHOW x -0.006, y 0.080) so the thumb root clears the card; the
 'pinch' grip is now held like 'show', 12 mm lower; finger spread SHOW_SPREAD 4/-6/-15/-24 (Mads via Reel 20).
 Card and phone corners: bevel profile 0.5 (the default concave profile made notched, stacked-looking edges). Grip styles follow the GRASP taxonomy (Feix et al. 2016): medium wrap = scanner, palmar hold = shown card or
 ticket, hook = bag handle, small wrap = whistle.

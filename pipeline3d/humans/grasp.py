@@ -333,9 +333,11 @@ def _side_fn(obj):
 
 # ---------- 1. place the object in the hand (people shift what they hold until it sits) ----------
 def _meshes(objs):
+    """the meshes of the held objects and all their children that show in the render (hidden ones are skipped, e.g. the
+    plain scanner box under props.upgrade_scanner's model)"""
     out = []
     def walk(o):
-        if o.type == 'MESH' and o not in out: out.append(o)
+        if o.type == 'MESH' and o not in out and not (o.hide_render or o.hide_viewport): out.append(o)
         for c in o.children: walk(c)
     for o in objs: walk(o)
     return out
