@@ -82,10 +82,16 @@ with a small natural tilt, focus on the screen.
   (ask Mads first, as with the first asset step).
 - Round 3 (Mads 10 Dec 20:28): the note's half of the split is seen through the conductor's eyes (his hand with the
   handheld, NOTAT kl. 16:44, at the bottom of the frame; she stands in her door and leans out, 6 m down the train), so it is
-  clear whose version it is. Her half stays the outside view. The conductor's door is now car 1's front door.
+  clear whose version it is. The conductor's door is now car 1's front door.
+- Round 4 (Mads 10 Dec 21:04): both halves are POVs. Her half: her eyes, her hand holding the card up towards him, the
+  conductor at his door down the train with the whistle. The note's half: the handheld is tilted up to his eye
+  (`face_ph` turns the screen to the camera and re-runs the arm IK) and held at f/22, so "NOTAT 27-08-2025 kl. 16:44"
+  reads while she stays readable in her door. Split labels sit at the top of each half (the hands are at the bottom).
+- Leaning (Mads 10 Dec 21:04, for the video build): when the pawns become human figures, the note's half animates her
+  leaning out of her door (hand on the door frame, upper body out, then back in on "gik ind"), not a figure standing.
 - The scale (Mads preferred round 1's): her word as a speech bubble beside a small figure of her on the left pan, the note
   as the handheld on the right pan; it tips to the note on "vandt". (Round 2's framed split pictures were dropped.)
 - Figures: before the PC turn, swap the pawns for the new human figures (pipeline3d/humans on branch
   claude/project-thread-3jfe8l, cast pax_f for her, insp + dress_inspector(P, 'train') for the conductor); ask the thread
   "Make the Reel figures more human" for the poses this Reel needs (card up and waving, card to reader, leaning out of a
-  door, jumping on, holding a handheld, whistle), then rerun the checks.
+  door and back in, jumping on, holding a handheld, whistle), then rerun the checks.
