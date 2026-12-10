@@ -7,7 +7,7 @@
   1920
  ],
  "timeline": "../../../reels/19-plus-en/remotion/src/timeline.json",
- "picture": "/mnt/project-files/social/gap-reels-2026-12/reel-19/v5/plate-v5.mp4",
+ "picture": "/mnt/project-files/social/gap-reels-2026-12/reel-19/v5/plate-v5b.mp4",
  "voice": {
   "file": "../../../reels/19-plus-en/vo/vo.mp3",
   "json": "../../../reels/19-plus-en/vo/vo.json",
@@ -732,8 +732,8 @@
   "end_fade": 0.6
  },
  "finish": {
-  "picture": "/mnt/project-files/social/gap-reels-2026-12/reel-19/v5/overlay-v5.mp4",
-  "out": "../../../reels/19-plus-en/out/cutroom-v5/reel-19-v5-mix.mp4",
+  "picture": "/mnt/project-files/social/gap-reels-2026-12/reel-19/v5/overlay-v5b.mp4",
+  "out": "../../../reels/19-plus-en/out/cutroom-v5/reel-19-v5b-mix.mp4",
   "lufs": -16.0,
   "crf": 19
  }
