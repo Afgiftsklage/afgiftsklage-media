@@ -10,7 +10,7 @@ Written 10 Dec 2026 and checked line by line against `/mnt/project-files/pc-queu
 - Runs only when the PC queue thread hands over the turn: Reels go one at a time in slot order (Reels 20-23 first), each after the one before it passes Mads's check. Weekdays only.
 
 ## 2. Files
-Branch `claude/project-thread-iw2flt` of `afgiftsklage/afgiftsklage-media`. Commit: the one named in the hand-over message, or later on this branch.
+Branch `claude/project-thread-iw2flt` of `afgiftsklage/afgiftsklage-media`. Commit: 601eb62 or later on this branch.
 - `reels/24-hunden/blender/shots.py`: 16 shots in 7 camera places. `tex/` holds the slip, the complaint letter, the photo print ("Tegnet af os"), the TABT stamp, the scanner screen and the 400S sign as PNGs (baked from cut 1's drawings by `remotion/bake.mjs`).
 - `reels/24-hunden/blender/points.json`: where the dog, the bag, the slip and the route stops land on screen, per frame (written by `shots.py -- points`). The overlay pins its rings and labels to it. Re-run `-- points 10 1 all` only if a camera changes.
 - `reels/24-hunden/blender/make_plate.py`: joins the rendered frames into `remotion/public/plate.mp4` (numbered hard-linked sequence at `-framerate 30`).
