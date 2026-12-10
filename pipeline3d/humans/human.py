@@ -553,6 +553,7 @@ def _fit(P, side, obj, style):
     import grasp
     if not grasp._meshes([obj]): return    # nothing of it shows (hidden props aren't evaluated, stale positions): skip
     grasp.grasp(P, side, obj, style)
+    bpy.context.view_layer.update()         # the fitted fingers in the evaluated scene now (renders read it; Reel 23)
 
 def hand_check(P):
     """per-frame check: skin triangles of the hands that cross what they hold (0 = clean). Call after posing the
