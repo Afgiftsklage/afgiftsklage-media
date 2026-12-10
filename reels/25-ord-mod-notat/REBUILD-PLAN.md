@@ -1,0 +1,62 @@
+# Reel 25: Blender pro-look rebuild plan (10 Dec 2026)
+
+Mads, 10 Dec 2026: every video made before the recent video changes waits for its Blender pro-look version in the PC
+queue, and the current cut is not booked. Cut 1 (three.js, 3 Dec) stays as the story reference only.
+
+**What stays:** the approved script with the new line 12 (Mads 8 Dec), the voice cut `vo/vo.mp3` (34.9 s, timeline in
+`remotion/src/timeline.json`), every checked fact and every word on the props (README), and the captions, chips, split
+labels and end card as Remotion overlays on top of the plate.
+
+**What changes:** the picture is rendered in Blender on the PC, and the cameras, music and sound follow the pipeline
+as it stands on media repo main:
+- Pro look `look=1` and Megascans pavement `mega=1` (pipeline3d/blender/LOOK.md); long-video kit `lkit.py` for the
+  train platform with real rail doors, the card reader, the desk, the dark stage and Mads's hand (hand.py).
+- Camera presets `cam.py` (pipeline3d/blender/CAMERA.md): one move per shot, no cut inside one place, at most one
+  whip, transitions made by the camera. `cam.check(CAMS)` must pass before any render.
+- Cutroom (pipeline3d/cutroom) for the edit, room tones, effects and a calm music bed (always, Mads 10 Dec). Every cut
+  stays plain in Cutroom; transitions come from the camera.
+- New end card for Reels 18-27 ("Flere rigtige sager om kontrolafgifter · @afgiftsklage") and the corner tag
+  "Afgiftsklage · historie 25" from 3.0 s.
+- Checks: frame-to-frame diff, clip check (hands and figures through solids), the Whisper speech check on the final,
+  0.5 s handles on every shot.
+
+## Camera timeline (fewer moves, places joined by camera transitions)
+
+Cut 1 had 16 shots. In the rebuild they become 9 camera segments. A new segment only starts where the place or the time
+changes.
+
+| # | Time | Place | Lines | Camera (one move) | Out to the next place |
+|---|---|---|---|---|---|
+| 1 | 0.0-1.7 | dark desk | 1 "850 kr." | `push` slowly on the phone with the reminder | `through_in` the phone screen |
+| 2 | 1.7-4.0 | dark stage | 2 "Fordi du troede ... ja." | `through_out`, then `hold` on her and the conductor; overlay bubble "Ja?" | `blur_in` |
+| 3 | 4.0-5.9 | dark desk | 3 "Kontrolløren skrev noget andet." | `blur_out`, `push` on the handheld: NOTAT kl. 16:44 | the rewind is the Reel's ONE `whip` (back in time) |
+| 4 | 5.9-16.7 | platform, day | 4-8, her version | `follow` her on a spring: she steps in, remembers, jumps out by the reader, waves; the conductor whistles further down the train (rack focus at "fløjter"); she runs and jumps on at his door | `through_in` the handheld screen |
+| 5 | 16.7-17.4 | in the doorway | (end of 8) | `through_out` the handheld: IKKE CHECKET IND kl. 16:37, `hold` | `through_in` the handheld screen |
+| 6 | 17.4-20.5 | dark desk | 9 the complaint | `through_out` the phone screen, `pull` back to her letter | `blur_in` |
+| 7 | 20.5-23.2 | platform, split | 10 the note | `blur_out`; two plates of the same second from the same camera, `hold`: her version above, the note below | `blur_in` |
+| 8 | 23.2-28.5 | dark stage | 11-13 | `blur_out`, then `handover` from the clock (16.37 to 16.44) to the scale at "Dit ord"; the scale tips at "vandt" | `into_light` the glow on the note's pan |
+| 9 | 28.5-34.9 | platform, day | 14-15 | `light_out` the reader's ring, `hold`: she stays out, the train leaves, she checks in (green), the next train comes in; end card | |
+
+Open choice for Mads when the build starts (from the "One picture, brought back" rule): put a small frame of each half
+of the split on the two pans of the scale, so the split screen comes back at the verdict and the tip.
+
+## Sound and music
+A calm bed under the whole Reel (source per the current Cutroom rule). It goes almost quiet in the beat before the scale
+tips and resolves on "Hørte du ikke et ja? Så tag næste tog." Room tones per place (desk, platform with distant birds,
+inside the doorway). Effects from the shared `sfx.py`: the whistle, the doors, steps, the handheld's buzz, the clock
+ticking from 37 to 44, the two weights and the tip, the train leaving and arriving. Voice in front (check-mix passes).
+
+## When it is built
+The Blender `shots.py` and the PC brief are written when Reel 25 comes near its turn in the PC queue (the Reels go in
+slot order, one at a time), so they use the newest kit, presets and rules at that moment. Before the full render:
+a still test of the key frames and a short look test for Mads, as with the Reels before it.
+
+## The PC brief must cover /mnt/project-files/pc-queue/BRIEF-CHECKLIST.md (10 Dec version)
+Pro look + OPTIX (log: `look.device`, no `look.missing`), `mega=1`, cam presets + Cutroom, one move per place, hand.py
+v2.1 with the per-frame hand vs phone overlap check (the hook and complaint shots have phones), dim display-glass
+screens (the phone and the handheld), real glass in the train, end card + "historie 25" tag as Remotion overlays,
+captions at most 2 lines and never on the paper's text, calm music bed, plate from a numbered image sequence at
+`-framerate 30` (N/N frames), smoke test + `-- check` 0 errors, framediff/YDIF strips per shot, Whisper speech check,
+resumable detached runs writing `Video\render-status\current.json`, outputs under `OneDrive\Afgiftsklage\Video\reel-25-pro\`
+with version numbers, a worktree (never switch the main checkout's branch). Re-read the checklist when the brief is
+written: it gets a new line whenever the method improves.
