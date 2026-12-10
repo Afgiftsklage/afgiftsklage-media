@@ -91,6 +91,14 @@ with a small natural tilt, focus on the screen.
   human cast has only a male train inspector (`insp`), so ask "Make the Reel figures more human" for a female train
   inspector in the same generic navy uniform + cap before the PC turn. Her account also puts the conductor IN the open
   door when she whistles ("Alle døre er lukkede på nær hvor hun står"): use that in her half of the video.
+- READY from the figures thread (10 Dec 21:44, commit fedcaf9 on claude/project-thread-3jfe8l = main d6a7e04, PR 20;
+  re-copy /mnt/project-files/humans/humans.blend): cast `insp_f` (female conductor, navy suit, tie, hair tied back; cap via
+  dress_inspector(P,'train')); lean_out(P, loc, face, t, k, frame_pt, frame_normal, side, yaw) with k 1 -> 0 to pull back
+  in; add_card + wave_card(P, t, k, aim); tap_card(P, reader_pt, k) (shoulder distance < ~0.6 m); run with
+  pose(..., gait='run', speed=3.3, dist=d, ground=f) where f lifts the stride over the sill onto the train floor;
+  add_whistle + whistle(P, k); add_scanner + read_scanner(P, k); POV via hide_head(P) + camera at eye_world(P).
+  Note: bend= now leans the whole upper body; a shown card uses Mads's grip by default. Only quick tests there, no Cycles:
+  check every action in motion in our shots.
 - Leaning (Mads 10 Dec 21:04, for the video build): when the pawns become human figures, the note's half animates her
   leaning out of her door (hand on the door frame, upper body out, then back in on "gik ind"), not a figure standing.
 - The scale (Mads preferred round 1's): her word as a speech bubble beside a small figure of her on the left pan, the note
