@@ -45,7 +45,7 @@ uniform); the inspector steps in at the middle door; the bag goes on the seat be
 | 9 | Hunden sidder på dit skød. Ikke i tasken. | The inspector's view freezes into a print "Foto fra kontrollen (tegnet af os)", rings on the dog and the bag |
 | 10 | Uden taske skal hunden have børnebillet. 500 kr. | The slip prints and lands; stamp MOVIA 500 kr. Chip: Hund uden taske = børnebillet |
 | 11 | Du klager: Den var kun ude under kontrollen. | DARK desk: the complaint letter and our drawing. Chip: Klagerens forklaring · sag 26-0186 |
-| 12 | Klagenævnet for bus, tog og metro: Tasken gælder hele turen. Også under kontrollen. | Chip: Ankenævnet ... afgør klager, når selskabet har sagt nej. A route bar: Påstigning, Kontrol, Afstigning |
+| 12 | Ankenævnet for bus, tog og metro (new take of this line 10 Dec 2026; the first take said "Klagenævnet"): Tasken gælder hele turen. Også under kontrollen. | Chip: Ankenævnet ... afgør klager, når selskabet har sagt nej. A route bar: Påstigning, Kontrol, Afstigning |
 | 13 | Du tabte. | Stamp TABT on the slip. Chip: Afgørelse 26-0186 · 2. september 2026 |
 | 14 | Hunden bliver i tasken, til I står af. | DAYLIGHT: another stop, you step off with the dog still in its bag. Chip: I tasken, til I står af |
 | 15 | Send den til en, der altid har hunden med i bussen. | The bus drives off. End card "Læs mere på afgiftsklage.dk" |

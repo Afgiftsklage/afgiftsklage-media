@@ -60,7 +60,7 @@ cues = {
     'amount': w('amount', '500') - 0.02,    # 500 kr. stamps onto the slip chip
     'letter': S['complain'] + 0.1,          # the letter slides in beside the photo
     'claim': w('claim', 'kun') - 0.05,      # the quote highlights
-    'boardChip': w('board2', 'klagenævnet') + 0.05,
+    'boardChip': w('board2', 'ankenævnet') + 0.05,
     'route': w('rule', 'hele') - 0.05,      # the route bar fills: bag all the way
     'checkpt': w('also', 'kontrollen') - 0.05,  # the check point on the route lights up
     'stand': w('lost', 'tabte') + 0.02,     # the stamp

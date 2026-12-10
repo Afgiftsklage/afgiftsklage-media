@@ -5,20 +5,20 @@ Written 10 Dec 2026 and checked line by line against `/mnt/project-files/pc-queu
 
 ## 1. What this is and what's already decided
 - Gap Reel 24, slot Tue 29 Dec 2026 19:00 (IG, FB, YouTube). Movia bus line 400S, 500 kr., Ankenævnet decision 26-0186 (2 Sep 2026). The decision gives no vote count.
-- Mads approved the 15-line script as written (3 Dec 2026, "Yes to all"). The voice (Isabella, one take) and all timings stay exactly as approved. Cloud cut 1 (three.js) is never posted: Mads, 10 Dec 2026, every video made before the recent method changes waits for its Blender pro-look rebuild.
+- Mads approved the 15-line script as written (3 Dec 2026, "Yes to all"). The voice is that one Isabella take, except line 14: the take said "Klagenævnet", but the board is "Ankenævnet for Bus, Tog og Metro", so on 10 Dec Mads chose one new take of that line (spliced in by tools/edit_vo.py). It is a little slower, so everything after 27 s moved 0.23 s later; the Reel is now 36.67 s. Cloud cut 1 (three.js) is never posted: Mads, 10 Dec 2026, every video made before the recent method changes waits for its Blender pro-look rebuild.
 - The scene is already built, framed and checked in the cloud (`reels/24-hunden/blender/shots.py`) on the long-video kit (`pipeline3d/longform/lkit.py`), the pro look (`look=1`), the GLB bus and stop, the Megascans pavement (`mega=1`) and the camera presets (`pipeline3d/blender/cam.py`, PR 19). The PC job is: smoke test, dry-run checks, the final Cycles render, the plate, the Remotion overlay, sound, and the checks on the finished file.
 - Runs only when the PC queue thread hands over the turn: Reels go one at a time in slot order (Reels 20-23 first), each after the one before it passes Mads's check. Weekdays only.
 
 ## 2. Files
-Branch `claude/project-thread-iw2flt` of `afgiftsklage/afgiftsklage-media`. Commit: 601eb62 or later on this branch.
+Branch `claude/project-thread-iw2flt` of `afgiftsklage/afgiftsklage-media`. Commit: the one named in the hand-over message (after the 10 Dec board-name fix), or later on this branch. Not 601eb62: that one still says "Klagenævnet".
 - `reels/24-hunden/blender/shots.py`: 16 shots in 7 camera places. `tex/` holds the slip, the complaint letter, the photo print ("Tegnet af os"), the TABT stamp, the scanner screen and the 400S sign as PNGs (baked from cut 1's drawings by `remotion/bake.mjs`).
 - `reels/24-hunden/blender/points.json`: where the dog, the bag, the slip and the route stops land on screen, per frame (written by `shots.py -- points`). The overlay pins its rings and labels to it. Re-run `-- points 10 1 all` only if a camera changes.
 - `reels/24-hunden/blender/make_plate.py`: joins the rendered frames into `remotion/public/plate.mp4` (numbered hard-linked sequence at `-framerate 30`).
 - `reels/24-hunden/remotion/`: composition `Reel24Plate` = the plate + captions, chips, the photo print with its two rings, the 500 kr. badge under the slip, route labels, rewind, "Ægte sag fra Ankenævnet", "Afgiftsklage · historie 24", end card, grade.
-- `reels/24-hunden/sound/mix.flac`: the finished mix, made in the cloud: voice in front, room tones and effects ducked, AND the calm music bed (Cutroom job `pipeline3d/cutroom/jobs/reel-24-music.json`, music ducked to 32 % under the voice; check-mix median 17.3 dB, lowest 11.0 dB: OK). The PC doesn't need the music file or the effect files.
+- `reels/24-hunden/sound/mix.flac`: the finished mix, made in the cloud: voice in front, room tones and effects ducked, AND the calm music bed (Cutroom job `pipeline3d/cutroom/jobs/reel-24-music.json`, music ducked to 32 % under the voice; check-mix median 17.4 dB, lowest 10.6 dB: OK). The PC doesn't need the music file or the effect files.
 - Assets: already on the PC in `C:\Users\madso\afk-assets` (Poly Haven "ALL 14 FILES OK" on 7 Dec, plus the Megascans pavement in `afk-assets\megascans\`). Never fetch them again. look.py finds them as `<repo>\..\afk-assets`, so the worktree must sit directly in `C:\Users\madso\` (or set `AFK_ASSETS=C:\Users\madso\afk-assets`).
 
-## 3. Shot list (36.43 s, 30 fps, 1080x1920, 1,093 frames)
+## 3. Shot list (36.67 s, 30 fps, 1080x1920, 1,100 frames)
 Place = one camera. Inside a place the camera hands over with ONE eased move, never a cut. Cuts only where the place or time changes.
 | place | shots (frames) | picture | camera |
 |---|---|---|---|
@@ -27,8 +27,8 @@ Place = one camera. Inside a place the camera hands over with ONE eased move, ne
 | 3 inside the bus | free, lap, check, uneasy, photo (to 15.54 s) | he sits with the bag on his lap, the dog's head out; the bus brakes, the inspector boards at the middle door; the dog wriggles, he lifts it onto his lap; the scanner comes up | one handover wide -> over the inspector's shoulder; exit: into the scanner's flash |
 | 4 the photo (frozen) | photo end, freeze (15.54-18.80 s) | the frozen frame: dog on his lap, the empty bag on the window seat; overlay makes it a print "(tegnet af os)" with two rings | out of the light, then a hold with a barely visible drift |
 | 5 bus again | slip (18.80-22.09 s) | the slip prints from the scanner and lands on the empty bag: 500 kr. | push onto the bag; exit: through the paper |
-| 6 desk (the complaint) | complain, rule, route, lost (22.09-31.06 s) | his letter and the photo slide in; the route grows up the desk (stop -> check -> stop), the check dot pulses red; TABT slams on the slip | through the paper in, one handover letter -> slip/route; exit: blur |
-| 7 another stop | tip, send (31.06-36.43 s) | he steps off with the dog still in the bag; the bus pulls away; end card | out of blur, one slow pan |
+| 6 desk (the complaint) | complain, rule, route, lost (22.09-31.29 s) | his letter and the photo slide in; the route grows up the desk (stop -> check -> stop), the check dot pulses red; TABT slams on the slip | through the paper in, one handover letter -> slip/route; exit: blur |
+| 7 another stop | tip, send (31.29-36.67 s) | he steps off with the dog still in the bag; the bus pulls away; end card | out of blur, one slow pan |
 
 ## 4. Camera rule (Mads 7-8 Dec 2026, every Reel)
 Each shot holds ONE subject and at most one camera move (to reveal or follow), otherwise a barely visible drift. At most one whip in the Reel (here 4.65 s). Same place: hand over with one eased move, never a cut; cut only when the place or time changes. Camera-made transitions (into the flash, through the paper, rack/blur) are planned motion. `-- camcheck` checks all of this. Target: YDIF mean of the finished Reel inside 3.3-4.6. The cameras in shots.py already follow this: don't add moves.
@@ -41,10 +41,10 @@ Use the PC's Blender (the same one the other jobs use) as `blender -b --python s
    - `-- camcheck` must print `7 shots, 1 whip(s), OK`.
    - `-- check 10 1 all` must print `CHECK 0 distinct errors`.
    - `-- clip 10 1 all`: people, the dog, the bag, the scanner and the camera against the bus, seats, poles, doors and each other; read `clip.json`. Cloud result: 0 hits. Any hit: stop and report.
-   - `-- motion 25 4 all`, then `python ..\..\..\pipeline3d\longform\motioncheck.py motion`. Cloud result: 12 events, all planned (see 6c). Anything new: stop and report.
-4. **Estimate** from step 2: 1,093 frames x seconds per frame (seqmb splits the 256 samples over the motion-blur sub-frames, so expect about the still time per frame). Daylight street, bus glass and Megascans: the guess is 8-18 hours. Report the estimate before starting if it's over ~12 hours, and plan so the render pauses at a shot boundary by Friday 20:00.
+   - `-- motion 25 4 all`, then `python ..\..\..\pipeline3d\longform\motioncheck.py motion`. Cloud result (10 Dec, new timing): 12 events, all planned (see 6c). Anything new: stop and report.
+4. **Estimate** from step 2: 1,100 frames x seconds per frame (seqmb splits the 256 samples over the motion-blur sub-frames, so expect about the still time per frame). Daylight street, bus glass and Megascans: the guess is 8-18 hours. Report the estimate before starting if it's over ~12 hours, and plan so the render pauses at a shot boundary by Friday 20:00.
 5. **Final render:** start it detached with a hidden window (`Start-Process -WindowStyle Hidden`) running `blender -b --python shots.py -- seqmb 100 256 all`. It writes `out\<shot>\<frame>.jpg`, skips frames already on disk (a stopped run resumes when started again) and keeps `progress.json`. The log must show OPTIX, the Megascans pavement and no missing assets. To pause cleanly (a Reel that comes first, or Friday 20:00), stop between frames, and only with Mads's own yes (the PC's auto mode refuses otherwise); rerun the same command to resume. Run the progress loop (6b) beside it.
-6. **Plate:** `python make_plate.py` (set `FFMPEG`/`FFPROBE` to `C:\Users\madso\tools\ffmpeg\bin\...` if they're not on PATH). It must print `plate frames 1093 expected 1093`.
+6. **Plate:** `python make_plate.py` (set `FFMPEG`/`FFPROBE` to `C:\Users\madso\tools\ffmpeg\bin\...` if they're not on PATH). It must print `plate frames 1100 expected 1100`.
 7. **Overlay:** `cd ..\remotion`, `npm install`, `node render.mjs Reel24Plate out\Reel24Plate.mp4` (set `CHROME` to the installed Chrome if Remotion can't find one).
 8. **Sound + level:** from `reels\24-hunden`: `ffmpeg -y -i sound\mix.flac out\mix.wav`, then `bash tools/finish.sh remotion/out/Reel24Plate.mp4 out/reel-24-pro-v1.mp4` (Git Bash). It levels to about -16 LUFS. Copy `reel-24-pro-v1.mp4` to `OneDrive\Afgiftsklage\Video\reel-24-pro\`. Never overwrite an earlier version (a later run is v2, v3...).
 9. **Checks on the finished file** (moving clips, not stills): section 6c (frame to frame), YDIF mean for the whole Reel and per shot (target 3.3-4.6 overall; flag any shot above 8), no still longer than 1.5 s, no text cut off at the frame edge, captions at most 2 lines and never on the slip's, the letter's or the photo's own text, the "historie 24" tag only from 3.0 s, the end card shows "Læs mere på afgiftsklage.dk" with "Flere rigtige sager om kontrolafgifter · @afgiftsklage" under it, the two photo rings sit on the dog and on the empty bag, the 500 kr. badge sits under the slip (not on it), the route labels sit beside their dots, the voice is in front of the music and effects, every cue on its word.
@@ -54,10 +54,10 @@ Use the PC's Blender (the same one the other jobs use) as `blender -b --python s
 ## 6b. Progress file for Mads's queue progress bar (required)
 While any Reel 24 job runs, run a small separate PowerShell loop beside it that never touches the render. Every ~2 minutes it writes `C:\Users\madso\OneDrive\Afgiftsklage\Video\render-status\current.json` (UTF-8, create the folder if missing, write to a temp file then rename):
 ```json
-{"job":"Reel 24 Hunden på skødet","stage":"Rendering shots","frames_done":0,"frames_total":1093,"shots_done":0,"shots_total":16,"started":"2026-12-21T09:10:00+01:00","updated":"2026-12-21T09:12:00+01:00","eta":null,"note":"one short line"}
+{"job":"Reel 24 Hunden på skødet","stage":"Rendering shots","frames_done":0,"frames_total":1100,"shots_done":0,"shots_total":16,"started":"2026-12-21T09:10:00+01:00","updated":"2026-12-21T09:12:00+01:00","eta":null,"note":"one short line"}
 ```
 - `stage` is one of: Building shots | Look test | Rendering shots | Edit + sound | Done | Waiting for Mads's check.
-- `frames_done`: count the .jpg files under `reels\24-hunden\blender\out\*\` against 1093. `shots_done`: shots whose folder has all its frames (`-- spans` prints the ranges; they add up to 1093).
+- `frames_done`: count the .jpg files under `reels\24-hunden\blender\out\*\` against 1100. `shots_done`: shots whose folder has all its frames (`-- spans` prints the ranges; they add up to 1100).
 - `started`/`updated`/`eta` in ISO 8601 with +01:00; `eta` from the measured seconds per frame, null before the first frames.
 - When the job ends, write a last update with stage "Waiting for Mads's check", then stop the loop.
 
@@ -65,7 +65,7 @@ While any Reel 24 job runs, run a small separate PowerShell loop beside it that 
 Mads, 6 Dec 2026: "you say it's checked frame by frame, but you're not comparing frames". For the raw frames and the final mp4:
 1. Run `python ..\..\..\pipeline3d\longform\framediff.py <mp4 or frame folder>` (Blender's bundled python works). It flags BROKEN, JUMP, FREEZE and BLACK frames, skips cuts, and writes strips (n-2 .. n+2 with changed cells outlined). Also look for objects that vanish and return, doors not reaching their end pose, the bus or figures jittering, the dog or the bag going through his legs, the seat or the window, the inspector through a pole.
 2. Look at every flagged strip (save them to `Video\reel-24-pro\framecheck\`), fix the cause in the scene, re-render only those frames (rename them out of `out\` into `out\_old\` and rerun step 5; it renders only what's missing), and repeat until clean.
-3. Planned events, not errors (the cloud motioncheck found exactly these): the slip slam at 0.10 s (camera jolt); the whip at 4.65-5.0 s; the dog wriggling from 12.97 s; the inspector's head at 15.2 s (eased turn); into the flash at 15.5 s and the cut to the frozen photo; the slip landing on the bag at 20.0 s; the start of the push through the paper at 21.6 s, the paper filling the frame at 22.0-22.1 s and the camera coming out of the paper at 22.13 s; the TABT stamp slam at 30.32 s and the blur starting at 30.6 s; his step down from the bus onto the pavement at 32.7 s; the bus pulling away from 33.32 s. The overlay adds a white flash at 15.54 s and the rewind streaks at 4.65-5.2 s.
+3. Planned events, not errors (the cloud motioncheck found exactly these): the slip slam at 0.10 s (camera jolt); the whip at 4.65-5.0 s; the dog wriggling from 12.97 s; the inspector's head at 15.2 s (eased turn); into the flash at 15.5 s and the cut to the frozen photo; the slip landing on the bag at 20.0 s; the start of the push through the paper at 21.6 s, the paper filling the frame at 22.0-22.1 s and the camera coming out of the paper at 22.13 s; the TABT stamp slam at 30.55 s and the blur starting at 30.83 s; his step down from the bus onto the pavement at 33.0 s; the bus pulling away from 33.55 s. The overlay adds a white flash at 15.54 s and the rewind streaks at 4.65-5.2 s.
 4. Report frames compared, frames flagged, causes fixed and the final result. Only then is the cut "checked".
 
 ## 6d. End card + running number (Mads 7 Dec 2026, Reels 18-27)
@@ -75,7 +75,7 @@ Already built into the Remotion overlay (never baked into Blender frames): the e
 There is no phone in a hand in this Reel, so the hand.py v2.1 phone check doesn't apply. The scanner is held in the inspector's hand: `-- clip 10 1 all` tests every 2nd frame of every figure part, the dog, the bag and the scanner against the meshes they touch, and the camera inside a mesh. A flagged frame: fix the pose, re-render those frames, run 6c again.
 
 ## 7. Script and facts (what the speech check compares against)
-1. 500 kr. i kontrolafgift. 2. For en lille hund. 3. Og den havde sin egen taske med. 4. Du stiger på bussen med hunden i tasken. 5. Små hunde i taske kører gratis. 6. Tasken ligger på dit skød. 7. Så kommer kontrollen. 8. Hunden bliver urolig. 9. Du tager den op. 10. Kontrolløren tager et billede. 11. Hunden sidder på dit skød. Ikke i tasken. 12. Uden taske skal hunden have børnebillet. 500 kr. 13. Du klager: Den var kun ude under kontrollen. 14. Klagenævnet for bus, tog og metro: Tasken gælder hele turen. Også under kontrollen. Du tabte. 15. Hunden bliver i tasken, til I står af. Send den til en, der altid har hunden med i bussen.
+1. 500 kr. i kontrolafgift. 2. For en lille hund. 3. Og den havde sin egen taske med. 4. Du stiger på bussen med hunden i tasken. 5. Små hunde i taske kører gratis. 6. Tasken ligger på dit skød. 7. Så kommer kontrollen. 8. Hunden bliver urolig. 9. Du tager den op. 10. Kontrolløren tager et billede. 11. Hunden sidder på dit skød. Ikke i tasken. 12. Uden taske skal hunden have børnebillet. 500 kr. 13. Du klager: Den var kun ude under kontrollen. 14. Ankenævnet for bus, tog og metro: Tasken gælder hele turen. Også under kontrollen. Du tabte. 15. Hunden bliver i tasken, til I står af. Send den til en, der altid har hunden med i bussen.
 - On screen: Movia, linje 400S, Ishøj St. kl. 09.36, 500 kr., sag/afgørelse 26-0186, 2. september 2026, TABT. Never "enstemmigt" (the decision gives no vote count), never "FASTHOLDT" on the stamp. The photo is our drawing and always says "tegnet af os". No names, ages, home town or health.
 
 ## 8. Rules (always)
@@ -97,7 +97,7 @@ There is no phone in a hand in this Reel, so the hand.py v2.1 phone check doesn'
 | Real-world look (white metro, dim screens, real glass) | bus glass is real glass in the GLB bus; no metro or phone screens in this Reel |
 | End card + follow line + "historie N" tag from 3.0 s, Remotion overlays; captions max 2 lines, never on the case paper | 6d, 5.9 |
 | Narrator in front; calm music bed, ducked; mixed in the cloud if not on the PC | 2 (sound/mix.flac with music), 5.8, 5.9 |
-| Plate from numbered hard-linked sequence at -framerate 30, prints N/N | 2, 5.6 (1093/1093; tested in the cloud with dummy frames) |
+| Plate from numbered hard-linked sequence at -framerate 30, prints N/N | 2, 5.6 (1100/1100; tested in the cloud with dummy frames) |
 | Smoke test + full estimate; `-- check` 0 errors | 5.2, 5.3, 5.4 |
 | framediff + YDIF per shot, strips looked at; Whisper speech check | 6c, 5.9, 5.10 |
 | Resumable; detached hidden window; progress file every ~2 min | 5.5, 6b |

@@ -1,6 +1,6 @@
 {
  "fps": 30,
- "duration": 36.43333333333333,
+ "duration": 36.666666666666664,
  "lines": [
   {
    "n": 1,
@@ -133,48 +133,48 @@
   {
    "n": 17,
    "key": "board2",
-   "start": 24.92,
-   "end": 26.929,
-   "shown": "Klagenævnet for bus, tog og metro:",
-   "spoken": "Klagenævnet for bus, tog og metro:"
+   "start": 24.919,
+   "end": 27.167,
+   "shown": "Ankenævnet for bus, tog og metro:",
+   "spoken": "Ankenævnet for bus, tog og metro:"
   },
   {
    "n": 18,
    "key": "rule",
-   "start": 27.119,
-   "end": 28.577,
+   "start": 27.354,
+   "end": 28.813,
    "shown": "Tasken gælder hele turen.",
    "spoken": "Tasken gælder hele turen."
   },
   {
    "n": 19,
    "key": "also",
-   "start": 28.767,
-   "end": 29.782,
+   "start": 29.002,
+   "end": 30.018,
    "shown": "Også under kontrollen.",
    "spoken": "Også under kontrollen."
   },
   {
    "n": 20,
    "key": "lost",
-   "start": 30.172,
-   "end": 30.688,
+   "start": 30.407,
+   "end": 30.923,
    "shown": "Du tabte.",
    "spoken": "Du tabte."
   },
   {
    "n": 21,
    "key": "tip",
-   "start": 31.157,
-   "end": 32.68,
+   "start": 31.393,
+   "end": 32.915,
    "shown": "Hunden bliver i tasken, til I står af.",
    "spoken": "Hunden bliver i tasken, til I står af."
   },
   {
    "n": 22,
    "key": "send",
-   "start": 33.049,
-   "end": 35.326,
+   "start": 33.285,
+   "end": 35.562,
    "shown": "Send den til en, der altid har hunden med i bussen.",
    "spoken": "Send den til en, der altid har hunden med i bussen."
   }
@@ -687,240 +687,240 @@
   {
    "line": 17,
    "key": "board2",
-   "w": "Klagenævnet",
+   "w": "Ankenævnet",
    "s": 24.897,
-   "e": 25.531
+   "e": 25.611
   },
   {
    "line": 17,
    "key": "board2",
    "w": "for",
-   "s": 25.531,
-   "e": 25.735
+   "s": 25.683,
+   "e": 25.754
   },
   {
    "line": 17,
    "key": "board2",
    "w": "bus,",
-   "s": 25.735,
-   "e": 25.994
+   "s": 25.826,
+   "e": 26.214
   },
   {
    "line": 17,
    "key": "board2",
    "w": "tog",
-   "s": 26.235,
-   "e": 26.402
+   "s": 26.392,
+   "e": 26.571
   },
   {
    "line": 17,
    "key": "board2",
    "w": "og",
-   "s": 26.402,
-   "e": 26.587
+   "s": 26.642,
+   "e": 26.714
   },
   {
    "line": 17,
    "key": "board2",
    "w": "metro:",
-   "s": 26.587,
-   "e": 26.976
+   "s": 26.785,
+   "e": 27.16
   },
   {
    "line": 18,
    "key": "rule",
    "w": "Tasken",
-   "s": 27.24,
-   "e": 27.537
+   "s": 27.476,
+   "e": 27.772
   },
   {
    "line": 18,
    "key": "rule",
    "w": "gælder",
-   "s": 27.537,
-   "e": 27.962
+   "s": 27.772,
+   "e": 28.198
   },
   {
    "line": 18,
    "key": "rule",
    "w": "hele",
-   "s": 27.962,
-   "e": 28.24
+   "s": 28.198,
+   "e": 28.476
   },
   {
    "line": 18,
    "key": "rule",
    "w": "turen.",
-   "s": 28.24,
-   "e": 28.624
+   "s": 28.476,
+   "e": 28.859
   },
   {
    "line": 19,
    "key": "also",
    "w": "Også",
-   "s": 28.873,
-   "e": 29.096
+   "s": 29.109,
+   "e": 29.331
   },
   {
    "line": 19,
    "key": "also",
    "w": "under",
-   "s": 29.096,
-   "e": 29.336
+   "s": 29.331,
+   "e": 29.572
   },
   {
    "line": 19,
    "key": "also",
    "w": "kontrollen.",
-   "s": 29.336,
-   "e": 29.829
+   "s": 29.572,
+   "e": 30.064
   },
   {
    "line": 20,
    "key": "lost",
    "w": "Du",
-   "s": 30.187,
-   "e": 30.298
+   "s": 30.422,
+   "e": 30.533
   },
   {
    "line": 20,
    "key": "lost",
    "w": "tabte.",
-   "s": 30.298,
-   "e": 30.705
+   "s": 30.533,
+   "e": 30.941
   },
   {
    "line": 21,
    "key": "tip",
    "w": "Hunden",
-   "s": 31.176,
-   "e": 31.398
+   "s": 31.411,
+   "e": 31.633
   },
   {
    "line": 21,
    "key": "tip",
    "w": "bliver",
-   "s": 31.398,
-   "e": 31.62
+   "s": 31.633,
+   "e": 31.856
   },
   {
    "line": 21,
    "key": "tip",
    "w": "i",
-   "s": 31.62,
-   "e": 31.861
+   "s": 31.856,
+   "e": 32.096
   },
   {
    "line": 21,
    "key": "tip",
    "w": "tasken,",
-   "s": 31.861,
-   "e": 32.213
+   "s": 32.096,
+   "e": 32.448
   },
   {
    "line": 21,
    "key": "tip",
    "w": "til",
-   "s": 32.213,
-   "e": 32.416
+   "s": 32.448,
+   "e": 32.652
   },
   {
    "line": 21,
    "key": "tip",
    "w": "I",
-   "s": 32.416,
-   "e": 32.453
+   "s": 32.652,
+   "e": 32.689
   },
   {
    "line": 21,
    "key": "tip",
    "w": "står",
-   "s": 32.453,
-   "e": 32.565
+   "s": 32.689,
+   "e": 32.8
   },
   {
    "line": 21,
    "key": "tip",
    "w": "af.",
-   "s": 32.565,
-   "e": 32.726
+   "s": 32.8,
+   "e": 32.961
   },
   {
    "line": 22,
    "key": "send",
    "w": "Send",
-   "s": 33.168,
-   "e": 33.316
+   "s": 33.403,
+   "e": 33.551
   },
   {
    "line": 22,
    "key": "send",
    "w": "den",
-   "s": 33.316,
-   "e": 33.445
+   "s": 33.551,
+   "e": 33.681
   },
   {
    "line": 22,
    "key": "send",
    "w": "til",
-   "s": 33.445,
-   "e": 33.649
+   "s": 33.681,
+   "e": 33.885
   },
   {
    "line": 22,
    "key": "send",
    "w": "en,",
-   "s": 33.649,
-   "e": 33.779
+   "s": 33.885,
+   "e": 34.014
   },
   {
    "line": 22,
    "key": "send",
    "w": "der",
-   "s": 33.927,
-   "e": 33.982
+   "s": 34.162,
+   "e": 34.218
   },
   {
    "line": 22,
    "key": "send",
    "w": "altid",
-   "s": 33.982,
-   "e": 34.408
+   "s": 34.218,
+   "e": 34.644
   },
   {
    "line": 22,
    "key": "send",
    "w": "har",
-   "s": 34.408,
-   "e": 34.556
+   "s": 34.644,
+   "e": 34.792
   },
   {
    "line": 22,
    "key": "send",
    "w": "hunden",
-   "s": 34.556,
-   "e": 34.797
+   "s": 34.792,
+   "e": 35.033
   },
   {
    "line": 22,
    "key": "send",
    "w": "med",
-   "s": 34.797,
-   "e": 34.964
+   "s": 35.033,
+   "e": 35.199
   },
   {
    "line": 22,
    "key": "send",
    "w": "i",
-   "s": 34.964,
-   "e": 35.131
+   "s": 35.199,
+   "e": 35.366
   },
   {
    "line": 22,
    "key": "send",
    "w": "bussen.",
-   "s": 35.131,
-   "e": 35.371
+   "s": 35.366,
+   "e": 35.607
   }
  ],
  "shots": [
@@ -977,32 +977,32 @@
   {
    "id": "complain",
    "start": 22.087,
-   "end": 24.82
+   "end": 24.819
   },
   {
    "id": "rule",
-   "start": 24.82,
-   "end": 27.039
+   "start": 24.819,
+   "end": 27.274
   },
   {
    "id": "route",
-   "start": 27.039,
-   "end": 30.092
+   "start": 27.274,
+   "end": 30.327
   },
   {
    "id": "lost",
-   "start": 30.092,
-   "end": 31.057
+   "start": 30.327,
+   "end": 31.293
   },
   {
    "id": "tip",
-   "start": 31.057,
-   "end": 32.969
+   "start": 31.293,
+   "end": 33.205
   },
   {
    "id": "send",
-   "start": 32.969,
-   "end": 36.43333333333333
+   "start": 33.205,
+   "end": 36.666666666666664
   }
  ],
  "cues": {
@@ -1032,13 +1032,13 @@
   "letter": 22.187,
   "claim": 23.077,
   "boardChip": 24.947,
-  "route": 27.912,
-  "checkpt": 29.286,
-  "stand": 30.318,
-  "doors3": 31.207,
-  "hopOff": 32.203,
-  "doors3c": 33.069,
-  "go3": 33.319,
-  "endCard": 33.469
+  "route": 28.148,
+  "checkpt": 29.522,
+  "stand": 30.553,
+  "doors3": 31.443,
+  "hopOff": 32.439,
+  "doors3c": 33.305,
+  "go3": 33.555,
+  "endCard": 33.705
  }
 }

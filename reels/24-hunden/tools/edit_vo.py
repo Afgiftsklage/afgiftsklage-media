@@ -26,7 +26,7 @@ RAW = {
     'amount':   (23.992, 24.807, 0.42, '500 kr.',                               'Fem hundrede kroner.', None),
     'complain': (25.219, 25.770, 0.10, 'Du klager:',                            'Du klager:', None),
     'claim':    (26.102, 27.832, 0.40, 'Den var kun ude under kontrollen.',     'Den var kun ude under kontrollen.', None),
-    'board2':   (28.240, 30.418, 0.12, 'Klagenævnet for bus, tog og metro:',    'Klagenævnet for bus, tog og metro:', [[0, 1], [2], [3], [4], [5], [6]]),
+    'board2':   (0.0,     2.661, 0.12, 'Ankenævnet for bus, tog og metro:',     'Ankenævnet for bus, tog og metro:', None),   # from the pickup, see PICKUP
     'rule':     (30.769, 32.340, 0.12, 'Tasken gælder hele turen.',             'Tasken gælder hele turen.', None),
     'also':     (32.665, 33.757, 0.32, 'Også under kontrollen.',                'Også under kontrollen.', None),
     'lost':     (34.164, 34.716, 0.40, 'Du tabte.',                             'Du tabte.', None),
@@ -35,6 +35,12 @@ RAW = {
 }
 ORDER = list(RAW)          # film order = script order; every chunk of the take is used
 TEMPI = {}
+# Pickups: a line replaced by a later single take (raw times above are then in the pickup file).
+# board2: the take said "Klagenævnet"; the board is "Ankenævnet for Bus, Tog og Metro" (Mads chose a new take of
+# this one line, 10 Dec 2026). The pickup is slower than the take, so the pause after "bus," is shortened
+# (cut = raw span removed), it runs at 1.12, and it is levelled to the old chunk's loudness. Later lines move ~0.25 s.
+PICKUP = {'board2': {'file': 'vo/pickup_board2.mp3', 'words': 'vo/pickup_board2.json', 'cut': (1.45, 1.575), 'tempo': 1.12,
+                     'match': (28.240, 30.418)}}
 
 raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', 'vo/vo_raw.mp3', '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
 a = np.frombuffer(raw, np.float32)
@@ -48,11 +54,23 @@ out = []; lines = []; words = []; t = 0.0; marks = {}
 for n, key in enumerate(ORDER):
     s, e, gap, shown, spoken, groups = RAW[key]
     tempo = TEMPI.get(key, TEMPO)
-    s0, e0 = max(0.0, s - PRE), min(len(a) / SR, e + POST)
-    seg = a[int(s0 * SR):int(e0 * SR)].copy()
+    src, hrd = a, heard
+    if key in PICKUP:
+        pk = PICKUP[key]; tempo = pk['tempo']
+        pr = subprocess.run(['ffmpeg', '-v', 'error', '-i', pk['file'], '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
+        src = np.frombuffer(pr, np.float32).copy(); c0, c1 = pk['cut']
+        src = np.concatenate([src[:int(c0 * SR)], src[int(c1 * SR):]])
+        cl = c1 - c0; mv = lambda x: x if x <= c0 else (c0 if x < c1 else x - cl)
+        hrd = [{'w': w['w'], 's': mv(w['s']), 'e': mv(w['e'])} for w in json.load(open(pk['words']))['words']]
+        e = mv(e)
+        m0, m1 = pk['match']; old = a[int(m0 * SR):int(m1 * SR)]
+        rms = lambda x: float(np.sqrt(np.mean(x.astype(np.float64) ** 2)))
+        src = src * (rms(old) / max(1e-9, rms(src[:int(e * SR)])))
+    s0, e0 = max(0.0, s - PRE), min(len(src) / SR, e + POST)
+    seg = src[int(s0 * SR):int(e0 * SR)].copy()
     seg[:fade] *= np.linspace(0, 1, fade); seg[-fade:] *= np.linspace(1, 0, fade)
     seg = stretch(seg, tempo); dur = len(seg) / SR
-    hw = [w for w in heard if s - 0.2 <= (w['s'] + w['e']) / 2 < e + 0.2]   # Whisper's word edges are loose: go by the middle of the word
+    hw = [w for w in hrd if s - 0.2 <= (w['s'] + w['e']) / 2 < e + 0.2]   # Whisper's word edges are loose: go by the middle of the word
     toks = shown.split()
     groups = groups or [[i] for i in range(len(hw))]
     assert len(groups) == len(toks), (key, shown, [w['w'] for w in hw])
@@ -65,7 +83,7 @@ for n, key in enumerate(ORDER):
 x = np.concatenate(out)
 for name, extra in (('vo/vo.mp3', ['-c:a', 'libmp3lame', '-b:a', '192k']), ('vo/vo.wav', [])):
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-ar', '48000', *extra, name], input=x.tobytes(), check=True)
-json.dump({'file': 'vo.mp3', 'voice': 'ElevenLabs Isabella gIfqD5jrnhkFu8ENVbXC, eleven_v4, one take, 3 Dec 2026', 'tempo': TEMPO, 'duration': round(t, 3), 'marks': marks,
+json.dump({'file': 'vo.mp3', 'voice': 'ElevenLabs Isabella gIfqD5jrnhkFu8ENVbXC, eleven_v4, one take 3 Dec 2026 + pickup for line board2 10 Dec 2026', 'tempo': TEMPO, 'duration': round(t, 3), 'marks': marks,
            'note': 'Times are in the edited audio (order, pauses and tempo set by tools/edit_vo.py). Word times come from faster-whisper on the raw take, mapped through the edit.',
            'lines': lines, 'words': words}, open('vo/vo.json', 'w'), ensure_ascii=False, indent=1)
 for l in lines: print(f"{l['n']:2d} {l['key']:6s} {l['start']:6.2f}-{l['end']:6.2f}  {l['shown']}")

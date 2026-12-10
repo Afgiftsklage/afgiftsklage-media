@@ -13,7 +13,7 @@
   {"at": "F:466", "t": "cut", "why": "the flash: into the photo"},
   {"at": "F:564", "t": "cut", "why": "out of the photo: the slip"},
   {"at": "F:663", "t": "cut", "why": "through the paper to the desk: the complaint"},
-  {"at": "F:932", "t": "cut", "why": "the tip: another stop"}
+  {"at": "F:939", "t": "cut", "why": "the tip: another stop"}
  ],
  "places": [],
  "sfx": [],
@@ -26,8 +26,8 @@
    {"from": 0, "to": "F:149", "kind": "break", "chords": ["Dm"], "v": 0.8},
    {"from": "F:149", "to": "F:466", "kind": "sparse", "chords": ["F", "C", "Dm", "Bb"], "v": 0.75},
    {"from": "F:466", "to": "@amount", "kind": "sparse", "chords": ["Dm"], "v": 0.6, "rise_into": true},
-   {"from": "@amount", "to": "F:932", "kind": "sparse", "chords": ["Dm", "Bb", "Gm", "Dm"], "v": 0.7},
-   {"from": "F:932", "to": "E:send", "kind": "break", "chords": ["F", "C", "Bb", "F"], "v": 0.9}
+   {"from": "@amount", "to": "F:939", "kind": "sparse", "chords": ["Dm", "Bb", "Gm", "Dm"], "v": 0.7},
+   {"from": "F:939", "to": "E:send", "kind": "break", "chords": ["F", "C", "Bb", "F"], "v": 0.9}
   ],
   "stops": [["@stand-0.35", "@stand"]]
  },
