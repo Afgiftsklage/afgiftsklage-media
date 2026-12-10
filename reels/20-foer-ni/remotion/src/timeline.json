@@ -1,6 +1,6 @@
 {
  "fps": 30,
- "duration": 38.1,
+ "duration": 38.6,
  "lines": [
   {
    "n": 1,
@@ -78,31 +78,31 @@
    "n": 10,
    "key": "naevn",
    "start": 24.313,
-   "end": 28.652,
-   "shown": "Klagenævnet, der afgør klager over kontrolafgifter, siger: Det ændrer ikke noget.",
-   "spoken": "Klagenævnet, der afgør klager over kontrolafgifter, siger: Det ændrer ikke noget."
+   "end": 29.146,
+   "shown": "Ankenævnet, der afgør klager over kontrolafgifter, siger: Det ændrer ikke noget.",
+   "spoken": "Ankenævnet, der afgør klager over kontrolafgifter, siger: Det ændrer ikke noget."
   },
   {
    "n": 11,
    "key": "lost",
-   "start": 28.918,
-   "end": 30.701,
+   "start": 29.412,
+   "end": 31.195,
    "shown": "I den rigtige sag tabte hun.",
    "spoken": "I den rigtige sag tabte hun."
   },
   {
    "n": 12,
    "key": "tip",
-   "start": 31.237,
-   "end": 34.289,
+   "start": 31.731,
+   "end": 34.783,
    "shown": "Kører du før 9 på en hverdag, så køb en billet til turen.",
    "spoken": "Kører du før ni på en hverdag, så køb en billet til turen."
   },
   {
    "n": 13,
    "key": "send",
-   "start": 34.675,
-   "end": 37.188,
+   "start": 35.169,
+   "end": 37.682,
    "shown": "Send den til mormor, der altid tager den tidlige bus.",
    "spoken": "Send den til mormor, der altid tager den tidlige bus."
   }
@@ -559,282 +559,282 @@
   {
    "line": 10,
    "key": "naevn",
-   "w": "Klagenævnet,",
-   "s": 24.313,
-   "e": 24.961
+   "w": "Ankenævnet,",
+   "s": 24.284,
+   "e": 25.046
   },
   {
    "line": 10,
    "key": "naevn",
    "w": "der",
-   "s": 25.037,
-   "e": 25.113
+   "s": 25.123,
+   "e": 25.199
   },
   {
    "line": 10,
    "key": "naevn",
    "w": "afgør",
-   "s": 25.189,
-   "e": 25.494
+   "s": 25.275,
+   "e": 25.656
   },
   {
    "line": 10,
    "key": "naevn",
    "w": "klager",
-   "s": 25.532,
-   "e": 25.799
+   "s": 25.694,
+   "e": 26.037
   },
   {
    "line": 10,
    "key": "naevn",
    "w": "over",
-   "s": 25.875,
-   "e": 26.027
+   "s": 26.151,
+   "e": 26.265
   },
   {
    "line": 10,
    "key": "naevn",
    "w": "kontrolafgifter,",
-   "s": 26.142,
-   "e": 27.018
+   "s": 26.38,
+   "e": 27.332
   },
   {
    "line": 10,
    "key": "naevn",
    "w": "siger:",
-   "s": 27.056,
-   "e": 27.449
+   "s": 27.37,
+   "e": 27.713
   },
   {
    "line": 10,
    "key": "naevn",
    "w": "Det",
-   "s": 27.553,
-   "e": 27.705
+   "s": 27.916,
+   "e": 28.069
   },
   {
    "line": 10,
    "key": "naevn",
    "w": "ændrer",
-   "s": 27.782,
-   "e": 28.086
+   "s": 28.183,
+   "e": 28.526
   },
   {
    "line": 10,
    "key": "naevn",
    "w": "ikke",
-   "s": 28.163,
-   "e": 28.315
+   "s": 28.602,
+   "e": 28.755
   },
   {
    "line": 10,
    "key": "naevn",
    "w": "noget.",
-   "s": 28.391,
-   "e": 28.651
+   "s": 28.831,
+   "e": 29.136
   },
   {
    "line": 11,
    "key": "lost",
    "w": "I",
-   "s": 28.918,
-   "e": 28.956
+   "s": 29.412,
+   "e": 29.45
   },
   {
    "line": 11,
    "key": "lost",
    "w": "den",
-   "s": 29.032,
-   "e": 29.108
+   "s": 29.526,
+   "e": 29.602
   },
   {
    "line": 11,
    "key": "lost",
    "w": "rigtige",
-   "s": 29.184,
-   "e": 29.489
+   "s": 29.678,
+   "e": 29.983
   },
   {
    "line": 11,
    "key": "lost",
    "w": "sag",
-   "s": 29.527,
-   "e": 29.794
+   "s": 30.021,
+   "e": 30.288
   },
   {
    "line": 11,
    "key": "lost",
    "w": "tabte",
-   "s": 29.908,
-   "e": 30.175
+   "s": 30.402,
+   "e": 30.669
   },
   {
    "line": 11,
    "key": "lost",
    "w": "hun.",
-   "s": 30.225,
-   "e": 30.708
+   "s": 30.719,
+   "e": 31.202
   },
   {
    "line": 12,
    "key": "tip",
    "w": "Kører",
-   "s": 31.237,
-   "e": 31.428
+   "s": 31.731,
+   "e": 31.922
   },
   {
    "line": 12,
    "key": "tip",
    "w": "du",
-   "s": 31.504,
-   "e": 31.58
+   "s": 31.998,
+   "e": 32.074
   },
   {
    "line": 12,
    "key": "tip",
    "w": "før",
-   "s": 31.656,
-   "e": 31.885
+   "s": 32.15,
+   "e": 32.379
   },
   {
    "line": 12,
    "key": "tip",
    "w": "9",
-   "s": 31.999,
-   "e": 32.113
+   "s": 32.493,
+   "e": 32.607
   },
   {
    "line": 12,
    "key": "tip",
    "w": "på",
-   "s": 32.151,
-   "e": 32.228
+   "s": 32.645,
+   "e": 32.722
   },
   {
    "line": 12,
    "key": "tip",
    "w": "en",
-   "s": 32.266,
-   "e": 32.342
+   "s": 32.76,
+   "e": 32.836
   },
   {
    "line": 12,
    "key": "tip",
    "w": "hverdag,",
-   "s": 32.38,
-   "e": 32.951
+   "s": 32.874,
+   "e": 33.445
   },
   {
    "line": 12,
    "key": "tip",
    "w": "så",
-   "s": 32.977,
-   "e": 33.028
+   "s": 33.471,
+   "e": 33.522
   },
   {
    "line": 12,
    "key": "tip",
    "w": "køb",
-   "s": 33.104,
-   "e": 33.332
+   "s": 33.598,
+   "e": 33.826
   },
   {
    "line": 12,
    "key": "tip",
    "w": "en",
-   "s": 33.409,
-   "e": 33.485
+   "s": 33.903,
+   "e": 33.979
   },
   {
    "line": 12,
    "key": "tip",
    "w": "billet",
-   "s": 33.587,
-   "e": 33.789
+   "s": 34.081,
+   "e": 34.283
   },
   {
    "line": 12,
    "key": "tip",
    "w": "til",
-   "s": 33.866,
-   "e": 33.942
+   "s": 34.36,
+   "e": 34.436
   },
   {
    "line": 12,
    "key": "tip",
    "w": "turen.",
-   "s": 34.094,
-   "e": 34.283
+   "s": 34.588,
+   "e": 34.777
   },
   {
    "line": 13,
    "key": "send",
    "w": "Send",
-   "s": 34.675,
-   "e": 34.789
+   "s": 35.169,
+   "e": 35.283
   },
   {
    "line": 13,
    "key": "send",
    "w": "den",
-   "s": 34.866,
-   "e": 34.942
+   "s": 35.36,
+   "e": 35.436
   },
   {
    "line": 13,
    "key": "send",
    "w": "til",
-   "s": 35.018,
-   "e": 35.094
+   "s": 35.512,
+   "e": 35.588
   },
   {
    "line": 13,
    "key": "send",
    "w": "mormor,",
-   "s": 35.17,
-   "e": 35.551
+   "s": 35.664,
+   "e": 36.045
   },
   {
    "line": 13,
    "key": "send",
    "w": "der",
-   "s": 35.627,
-   "e": 35.704
+   "s": 36.121,
+   "e": 36.198
   },
   {
    "line": 13,
    "key": "send",
    "w": "altid",
-   "s": 35.818,
-   "e": 36.085
+   "s": 36.312,
+   "e": 36.579
   },
   {
    "line": 13,
    "key": "send",
    "w": "tager",
-   "s": 36.123,
-   "e": 36.313
+   "s": 36.617,
+   "e": 36.807
   },
   {
    "line": 13,
    "key": "send",
    "w": "den",
-   "s": 36.389,
-   "e": 36.466
+   "s": 36.883,
+   "e": 36.96
   },
   {
    "line": 13,
    "key": "send",
    "w": "tidlige",
-   "s": 36.58,
-   "e": 36.846
+   "s": 37.074,
+   "e": 37.34
   },
   {
    "line": 13,
    "key": "send",
    "w": "bus.",
-   "s": 36.999,
-   "e": 37.177
+   "s": 37.493,
+   "e": 37.671
   }
  ],
  "shots": [
@@ -886,22 +886,22 @@
   {
    "id": "naevn",
    "start": 24.233,
-   "end": 28.858
+   "end": 29.352
   },
   {
    "id": "lost",
-   "start": 28.858,
-   "end": 31.137
+   "start": 29.352,
+   "end": 31.631
   },
   {
    "id": "tip",
-   "start": 31.137,
-   "end": 34.575
+   "start": 31.631,
+   "end": 35.069
   },
   {
    "id": "send",
-   "start": 34.575,
-   "end": 38.1
+   "start": 35.069,
+   "end": 38.6
   }
  ],
  "cues": {
@@ -925,21 +925,21 @@
   "letter": 20.528,
   "argNy": 21.464,
   "argStop": 22.722,
-  "naevnChip": 24.463,
-  "aendrer": 27.782,
-  "stamp": 29.928,
-  "ticket": 33.537,
-  "hopOn2": 34.8,
-  "doors3": 35.85,
-  "go": 36.3,
-  "endCard": 35.125,
+  "naevnChip": 24.434,
+  "aendrer": 28.183,
+  "stamp": 30.422,
+  "ticket": 34.031,
+  "hopOn2": 35.291,
+  "doors3": 36.341,
+  "go": 36.791,
+  "endCard": 35.619,
   "arrive1": 3.299,
   "close1": 5.2,
   "go1": 5.5,
   "arrive2": 8.954,
   "close2": 10.4,
   "go2": 10.95,
-  "arrive3": 33.1,
-  "doors3o": 33.2
+  "arrive3": 33.591,
+  "doors3o": 33.691
  }
 }

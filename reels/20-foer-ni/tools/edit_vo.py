@@ -18,24 +18,35 @@ PAUSE = {'hook1': 0.12, 'hook2': 0.42, 'board': 0.12, 'sit': 0.40, 'ctrl': 0.25,
 # shown token -> spoken word indices, where they differ (numbers written as digits on screen)
 GROUPS = {'ctrl': [[0], [1], [2], [3], [4], [5], [6, 7]], 'rule': [[0], [1], [2], [3], [4, 5, 6]]}
 
-al = json.load(open('vo/align_raw.json'))
-words = [w for w in al if w.get('type', 'word') == 'word']
-raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', 'vo/vo_raw.mp3', '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
-a = np.frombuffer(raw, np.float32); total = len(a) / SR
-det = subprocess.run(['ffmpeg', '-v', 'info', '-i', 'vo/vo_raw.mp3', '-af', 'silencedetect=noise=-38dB:d=0.08', '-f', 'null', '-'], capture_output=True, text=True).stderr
-sil = [float(x) for x in re.findall(r'silence_start: ([0-9.]+)', det)]
-sil_end = [float(x) for x in re.findall(r'silence_end: ([0-9.]+)', det)]
-GAPS = list(zip(sil, sil_end))
+def load_take(mp3, align):
+    al = json.load(open(align)); ws = [w for w in al if w.get('type', 'word') == 'word']
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', mp3, '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
+    a = np.frombuffer(raw, np.float32)
+    det = subprocess.run(['ffmpeg', '-v', 'info', '-i', mp3, '-af', 'silencedetect=noise=-38dB:d=0.08', '-f', 'null', '-'], capture_output=True, text=True).stderr
+    sil = [float(x) for x in re.findall(r'silence_start: ([0-9.]+)', det)]
+    sil_end = [float(x) for x in re.findall(r'silence_end: ([0-9.]+)', det)]
+    return ws, a, len(a) / SR, sil, list(zip(sil, sil_end))
+words, a, total, sil, GAPS = load_take('vo/vo_raw.mp3', 'vo/align_raw.json')
+# lines re-voiced later, each one new take of that line alone (Mads's yes on a card, 10 Dec 2026): line 10 said
+# "Klagenævnet"; the board is Ankenævnet for Bus, Tog og Metro. The main take's words for that line are skipped.
+RETAKE = {'naevn': ('vo/vo_naevn2_raw.mp3', 'vo/align_naevn2_raw.json')}
+RETAKE_DB = {'naevn': 2.1}    # the retake came out 2.1 dB quieter than the old line 10 (LUFS): level it to match
 INNER = 0.24              # a pause INSIDE a line (after "på.", "betalt.", "siger:") is cut down to this
 
 # split the aligned words into the script's lines
 i = 0; chunks = []
 for key, shown, spoken, _ in LINES:
     n = len(spoken.split()); ws = words[i:i + n]; i += n
+    src = (a, total, GAPS)
+    if key in RETAKE:
+        ws, a2, tot2, sil2, gaps2 = load_take(*RETAKE[key]); a2 = a2 * 10 ** (RETAKE_DB.get(key, 0) / 20)
+        src = (a2, tot2, gaps2); nxt = tot2
+        end = next((s for s in sil2 if ws[-1]['start'] + 0.12 < s <= nxt), min(ws[-1]['end'], nxt))
+    else:
+        nxt = words[i]['start'] if i < len(words) else total
+        end = next((s for s in sil if ws[-1]['start'] + 0.12 < s <= nxt), min(ws[-1]['end'], nxt))
     got = ' '.join(w['text'] for w in ws); assert got.lower().replace(',', '') == spoken.lower().replace(',', ''), (key, got, spoken)
-    nxt = words[i]['start'] if i < len(words) else total
-    end = next((s for s in sil if ws[-1]['start'] + 0.12 < s <= nxt), min(ws[-1]['end'], nxt))
-    chunks.append((key, shown, spoken, ws, ws[0]['start'], end))
+    chunks.append((key, shown, spoken, ws, ws[0]['start'], end, src))
 assert i == len(words), 'take has more words than the script'
 
 fade = int(0.008 * SR)
@@ -43,7 +54,7 @@ def stretch(x, tempo):
     p = subprocess.run(['ffmpeg', '-v', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-af', f'atempo={tempo}', '-f', 'f32le', '-'], input=x.tobytes(), capture_output=True, check=True)
     return np.frombuffer(p.stdout, np.float32)
 out = []; lines = []; wout = []; t = 0.0
-for n, (key, shown, spoken, ws, s, e) in enumerate(chunks):
+for n, (key, shown, spoken, ws, s, e, (a, total, GAPS)) in enumerate(chunks):
     s0, e0 = max(0.0, s - PRE), min(total, e + POST)
     # cut the long pauses inside the line: keep INNER seconds of each, in the middle of the silence
     cuts = [(g0 + INNER / 2, g1 - INNER / 2) for g0, g1 in GAPS if s0 < g0 and g1 < e0 - POST and g1 - g0 > INNER + 0.04]
@@ -72,7 +83,7 @@ for n, (key, shown, spoken, ws, s, e) in enumerate(chunks):
 x = np.concatenate(out)
 for name, extra in (('vo/vo.mp3', ['-c:a', 'libmp3lame', '-b:a', '192k']), ('vo/vo.wav', [])):
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-ar', '48000', *extra, name], input=x.tobytes(), check=True)
-json.dump({'file': 'vo.mp3', 'voice': 'ElevenLabs Isabella gIfqD5jrnhkFu8ENVbXC, eleven_v4, one take, 3 Dec 2026', 'tempo': TEMPO, 'duration': round(t, 3), 'marks': {},
+json.dump({'file': 'vo.mp3', 'voice': 'ElevenLabs Isabella gIfqD5jrnhkFu8ENVbXC, eleven_v4, one take 3 Dec 2026; line 10 re-voiced alone 10 Dec 2026', 'tempo': TEMPO, 'duration': round(t, 3), 'marks': {},
            'note': 'Times are in the edited audio (pauses and tempo set by tools/edit_vo.py), from the ElevenLabs alignment of the raw take.',
            'lines': lines, 'words': wout}, open('vo/vo.json', 'w'), ensure_ascii=False, indent=1)
 for l in lines: print(f"{l['n']:2d} {l['key']:6s} {l['start']:6.2f}-{l['end']:6.2f}  {l['shown']}")

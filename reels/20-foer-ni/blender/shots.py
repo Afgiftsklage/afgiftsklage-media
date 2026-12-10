@@ -23,8 +23,6 @@ import lkit, lf, hand
 import cam as CAM
 HERE = _D
 for k_, v_ in dict(look=1, city=0.0, mega=1).items(): kit.K.setdefault(k_, v_)
-# seqmb: the phone screen swaps Billet -> green check at 33.537 s, inside frame 1006's shutter: render it once, not blended
-os.environ.setdefault('SEQMB_ONCE', 'tip:1006')
 
 # ---------- the clock: the voice timeline ----------
 _T = json.load(open(os.path.join(HERE, '..', 'remotion', 'src', 'timeline.json')))
@@ -442,7 +440,7 @@ def make_cams():
                 enter=CAM.through_out(tuple(c), tuple(n), dur=0.7), exit=CAM.through_in(tuple(K_['slip']), tuple(n), dur=0.6), name='card'),
         CAM.seg('desk', SH['klage'][0], SH['tip'][0], CAM.handover(A_let, B_cardd, t0=A['hand0'] - SH['klage'][0] - 0.7, t1=A['hand1'] - SH['klage'][0] - 0.7),
                 enter=CAM.through_out(tuple(DO + D_LET), (0, 0, 1), dur=0.7), exit=CAM.blur_in(dur=0.5), name='desk'),
-        CAM.seg('street', SH['tip'][0], _T['duration'], CAM.handover(A_ots, B_wide, t0=33.8 - SH['tip'][0] - 0.55, t1=34.7 - SH['tip'][0] - 0.55),
+        CAM.seg('street', SH['tip'][0], _T['duration'], CAM.handover(A_ots, B_wide, t0=2.66 - 0.55, t1=3.56 - 0.55),
                 enter=CAM.blur_out(dur=0.55), name='stop'),
     ]
     return cams
@@ -594,4 +592,7 @@ if kit.argv and kit.argv[0] == 'probe':
 elif kit.argv and kit.argv[0] == 'cams':      # camera rules only: build the scene (no render), print cam.check
     build([], True); print(CAM.check(S['cams']))
 else:
+    # seqmb: if the phone's Billet -> green check swap falls inside a frame's shutter (0.35 frame), render that frame once
+    _fb = int(A['buy'] * 30)
+    if (_fb + 0.35) / 30 > A['buy'] and 'SEQMB_ONCE' not in os.environ: os.environ['SEQMB_ONCE'] = 'tip:%d' % _fb
     run_long(build, pose, RENDERS, HERE)

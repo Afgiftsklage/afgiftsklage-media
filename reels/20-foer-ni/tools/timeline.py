@@ -54,7 +54,7 @@ cues = {
     'letter': S['klage'] + 0.12,            # her complaint slides in
     'argNy': w('klage', 'ny'),              # her two points light up on the letter
     'argStop': w('klage', 'kun'),
-    'naevnChip': w('naevn', 'Klagenævnet') + 0.15,
+    'naevnChip': w('naevn', 'Ankenævnet') + 0.15,
     'aendrer': w('naevn', 'ændrer'),
     'stamp': w('lost', 'tabte') + 0.02,     # TABT
     'ticket': w('tip', 'billet') - 0.05,    # the ticket comes up, green
@@ -71,8 +71,8 @@ cues.update({
     'card': w('sit', 'pensionistkort') - 0.13,                        # she turns the card out to show it
     'arrive2': S['ctrl'] + 0.09, 'doors2': S['ctrl'] + 0.19,          # the next stop: the bus rolls in, doors open
     'inspIn': 9.60, 'close2': 10.40, 'go2': 10.95,                    # the inspector's two steps up; doors; it leaves
-    'arrive3': 33.10, 'doors3o': 33.20,                               # the morning stop: the bus comes in behind the phone
-    'hopOn2': 34.80, 'doors3': 35.85, 'go': 36.30,                    # she steps on; doors close; the bus leaves
+    'arrive3': S['tip'] + 1.96, 'doors3o': S['tip'] + 2.06,           # the morning stop: the bus comes in behind the phone
+    'hopOn2': S['tip'] + 3.66, 'doors3': S['tip'] + 4.71, 'go': S['tip'] + 5.16,   # she steps on; doors close; it leaves
 })
 cues = {k: round(v, 3) for k, v in cues.items()}
 json.dump({'fps': FPS, 'duration': DUR, 'lines': vo['lines'], 'words': vo['words'], 'shots': shots, 'cues': cues},
