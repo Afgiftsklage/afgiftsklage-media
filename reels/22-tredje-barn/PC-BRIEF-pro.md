@@ -9,7 +9,7 @@ Self-contained: the PC can't read the project's memory, so every rule it needs i
 - Runs only when the PC queue thread hands over the turn. Queue order: Reels 20 and 21 first; Reel 22 starts after Reel 21 has passed Mads's check (one Reel at a time). Weekdays only.
 
 ## 2. Files
-Branch `claude/project-thread-b5ooyp` of `afgiftsklage/afgiftsklage-media`. Commit: cec742e or later on this branch (the hand-over message names the newest).
+Branch `claude/project-thread-b5ooyp` of `afgiftsklage/afgiftsklage-media`. Commit: ebe48f6 or later on this branch (the hand-over message names the newest).
 - `reels/22-tredje-barn/blender/shots.py`: the build, the poses and the camera timeline (CAMS, 8 camera shots). `blender/tex/` holds the slip, letter, card, reader screens (`reader.idle/one/plus`), line sign "14", stamp FASTHOLDT and the counter's tags as PNGs (drawn once by `remotion/bake.mjs`; Blender never draws text).
 - `reels/22-tredje-barn/blender/segments.json`: frame span of each camera shot (render id). `blender/make_plate.py` joins the frames into `remotion/public/plate.mp4`.
 - `reels/22-tredje-barn/remotion/`: composition `Reel22Plate` = the plate + captions, chips, rewind, tag "Ægte sag fra Ankenævnet", corner tag "Afgiftsklage · historie 22", end card, grade. The counter's tags are 3D in the plate, so the overlay draws none.
