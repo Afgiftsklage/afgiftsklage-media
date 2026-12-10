@@ -1,5 +1,14 @@
 # Reel 22: Det tredje barn (bus, Movia, 500 kr.)
 
+> **10 Dec 2026: pro-look rebuild in Blender.** Mads: every cut made before the method changes waits for its Blender
+> pro-look rebuild; cut 1 (the three.js picture below) is never booked. Same approved script and voice take. The new
+> picture is `blender/shots.py` (GLB bus + stop, Cycles pro look, Megascans pavement, Mads's hand, camera presets, the
+> counter's tags as 3D objects), the overlay is composition `Reel22Plate`, the mix is `sound/mix.flac` (calm music bed
+> added). The PC runs it from `PC-BRIEF-pro.md`. Cloud test: `~/bpyenv/bin/python blender/shots.py -- still 12 4
+> bench1@0.4 noglare` (glare aborts headless bpy in the cloud; the PC renders with it).
+> Cues `doors3` and `go` in `remotion/src/timeline.json` moved to 37.15 s and 37.4 s (from 36.458 / 36.708) so the three
+> children can queue and board 0.7 s apart without walking into each other; `make_sound.py` follows them (no words move).
+
 Work in progress (3 Dec 2026). The picture is built on ESTIMATED voice times (`tools/placeholder_vo.py`); the voice
 is recorded only after Mads approves the script. Script, shot list and fact check:
 `/mnt/project-files/social/gap-reels-2026-12/reel-22/script.md` (project files).

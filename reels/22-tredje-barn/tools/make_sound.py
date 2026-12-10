@@ -7,7 +7,11 @@
 # synthesised stand-in is used, so the Reel can still be rebuilt. Small things (steps, ticks, booms) are made in code.
 # The house mix rule is applied here: while the voice speaks, beds drop to 7 % and hits to 15 %, with 0.2 s ramps;
 # between lines everything plays at full level. The 4-second count has no voice, so the stopwatch is heard in full.
-# Usage: python3 tools/make_sound.py    (needs numpy + scipy)
+# Pro-look rebuild (10 Dec 2026): the picture is now the Blender plate (blender/shots.py), cut on its camera timeline
+# (PLACES below); the sound follows those cuts. MUSIC (Mads 10 Dec 2026: every video has a calm music bed, "no music is
+# worse"): a quiet code-made score from pipeline3d/cutroom/music.py on a tempo map through every cut, ducked to 32 %
+# under the voice (house rule), with a beat of nothing before the stamp. check-mix.py must still pass.
+# Usage: python3 tools/make_sound.py    (needs numpy + scipy; run from the Reel folder)
 import json, subprocess, sys
 import numpy as np
 from scipy import signal
@@ -17,6 +21,8 @@ DUR = T['duration']; CUE = T['cues']; SH = {s['id']: s for s in T['shots']}
 N = int(DUR * SR) + SR // 2
 rng = np.random.default_rng(22)
 hits = np.zeros(N); beds = np.zeros(N)
+# the plate's camera cuts (blender/shots.py SEGT): hook bench | stop | reader | bench | stop | bench | night | stop
+CUTS = [CUE['rewind'] + 0.11, 7.095, 9.79, 12.97, 15.81, 26.03, 32.18]
 
 def tt(d): return np.arange(int(d * SR)) / SR
 def noise(d): return rng.standard_normal(int(d * SR))
@@ -131,30 +137,30 @@ def buzz(d=0.32):                          # the wrong answer: a low, short buzz
 def kidsteps(a, b, n, g=0.25):             # lighter, quicker steps
     for i in range(n): put(hits, step() * 0.8, a + (b - a) * (i + 0.5) / n, g); put(hits, tick(2200), a + (b - a) * (i + 0.5) / n, g * 0.3)
 # hook, inside the bus: the slip lands in your hand on "500"
-inside(0.0, E('hook') - 0.05, 1.1)
+inside(0.0, CUTS[0] - 0.02, 1.1)
 put(hits, swish(0.26, 900, 3400), CUE['slipLand'] - 0.22, 0.35); put(hits, slap(1.1, 0.9), CUE['slipLand'], 0.75); put(hits, boom(48, 0.9, 0.28), CUE['slipLand'], 0.6)
 put(hits, bell(((659.3, 0.4), (987.8, 0.2)), 0.5, 0.16), CUE['barn'], 0.22)            # the camera finds the third child
 put(hits, rewind(0.38), CUE['rewind'], 0.8)
 # the stop: the bus rolls in, brakes, the doors open, the four of you step on
-street(S('board'), E('board'))
+street(CUTS[0] - 0.1, CUTS[1])
 x = LEAVE[::-1].copy(); x = fade(x[-int(2.6 * SR):], 0.4, 0.05); put(hits, x, CUE['busStop'] - 2.6, 0.55)   # the pull-away, backwards: arriving
 put(hits, hiss(0.5), CUE['busStop'] - 0.05, 0.35)
 put(hits, OPEN, CUE['doors1'] - 0.05, 0.6)
-steps(CUE['hopOn'] - 0.2, CUE['hopOn'] + 0.55, 3, 0.4); kidsteps(CUE['hopOn'] + 0.2, CUE['hopOn'] + 1.1, 7, 0.3)
+steps(CUE['hopOn'] - 0.2, CUE['hopOn'] + 0.55, 3, 0.4); kidsteps(CUE['hopOn'] + 0.25, CUE['hopOn'] + 0.9, 4, 0.22)   # she steps on, the children shuffle up to the door
 # the card on the reader: one beep, one adult
-inside(S('tap'), E('tap'), 1.2)
+inside(CUTS[1], CUTS[2], 1.2)
 put(hits, CHIME, CUE['cardTap'], 0.6); put(hits, tick(1800), CUE['cardTap'] - 0.02, 0.4)
-kidsteps(S('tap') + 0.5, S('tap') + 2.4, 9, 0.22)
+kidsteps(CUE['oneAdult'] + 0.3, CUTS[2], 5, 0.24)   # the children step on after her check-in
 # you sit down; three soft "gratis" pops (what you think)
-inside(S('think'), E('think'), 1.0)
-for i in range(4): put(hits, thunk() * 0.6, CUE['sitDown'] - 0.3 + [0.0, 0.12, 0.24, 0.34][i] + 0.6, 0.35)
+inside(CUTS[2], CUTS[3], 1.0)
+for i in range(4): put(hits, thunk() * 0.6, CUTS[2] + 0.15 + 0.12 * i, 0.35)   # they land on the seats (shots.py seated(settle_t))
 for i in range(3): put(hits, bell(((1046.5 * 2 ** (i * 2 / 12), 0.4), (2093 * 2 ** (i * 2 / 12), 0.1)), 0.3, 0.08), CUE['gratis1'] + i * 0.12, 0.3)
 # the same stop: the inspector steps on, the doors close. A beat of quiet first.
-street(S('ctrl'), E('ctrl'), 0.7)
+street(CUTS[3], CUTS[4], 0.7)
 steps(CUE['ctrlIn'] - 1.4, CUE['ctrlIn'] + 0.5, 6, 0.42)
 put(hits, DOORS, CUE['doors2'] - 0.6, 0.7)
 # THE moment: the count. Three bright notes, then the buzzer on the third child
-inside(S('rule'), E('slip'), 1.0)
+inside(CUTS[4], CUTS[5], 1.0)
 bedput(drone(E('pay') - S('rule') + 0.2, (55.0, 82.41)), S('rule'), E('pay'), 0.55, 0.4, 0.3)
 put(hits, bell(((880, 0.5), (1760, 0.2)), 0.35, 0.1), CUE['cAdult'], 0.45)
 put(hits, bell(((1174.7, 0.5), (2349, 0.2)), 0.35, 0.1), CUE['cKid1'], 0.45)
@@ -163,14 +169,13 @@ put(hits, buzz(), CUE['cKid3'], 0.6); put(hits, boom(44, 0.9, 0.3), CUE['cKid3']
 # the slip: printed, and handed to you
 put(hits, printer(0.42), CUE['print'], 0.55); put(hits, swish(0.3, 800, 3000), CUE['slipToYou'] - 0.05, 0.4); put(hits, slap(1.2, 0.6), CUE['slipToYou'] + 0.45, 0.6)
 # you hold up the card: too late
-inside(S('pay'), E('pay'), 1.0)
 put(hits, swish(0.22, 1200, 3600), CUE['cardUp'], 0.3); put(hits, buzz(0.22), CUE['no'] + 0.05, 0.4)
-# the desk: your complaint, then the stamp
+# that evening, the empty bench: your complaint, then the stamp on the red tag
 bedput(drone(E('lose') - S('klage') + 0.2, (49.0, 73.42)), S('klage'), E('lose'), 0.7, 0.2, 0.3)
 put(hits, swish(0.35, 700, 2600), CUE['letter'], 0.45); put(hits, slap(1.0, 0.7), CUE['letter'] + 0.42, 0.55)
 stamp(CUE['stamp'], 0.55, 42)   # lands on "taber", under the voice: at 1.1 it came within 9 dB of her (check-mix)
 # the fix: the same stop. You ask at the front door, one beep, all four on board, the bus leaves
-street(S('fix'), DUR, 0.9); bedput(pad(DUR - S('fix') + 0.1), S('fix'), DUR, 0.9, 0.5, 0.5)
+street(CUTS[6], DUR, 0.9); bedput(pad(DUR - CUTS[6] + 0.1), CUTS[6], DUR, 0.6, 0.5, 0.5)
 put(hits, CHIME, CUE['okScreen'], 0.6); put(hits, bell(((698.5, 0.5), (1046.5, 0.35), (1396.9, 0.2)), 1.0, 0.35), CUE['okScreen'] + 0.05, 0.3)
 steps(CUE['hopOn2'] - 0.1, CUE['hopOn2'] + 0.6, 3, 0.4); kidsteps(CUE['hopOn2'] + 0.15, CUE['hopOn2'] + 1.0, 7, 0.3)
 put(hits, DOORS, CUE['doors3'] - 0.6, 0.6)
@@ -180,17 +185,31 @@ put(hits, LEAVE, CUE['go'] - 0.05, 0.75)
 ir = lp(noise(0.7), 4500) * dec(0.7, 0.16); ir[:int(0.012 * SR)] = 0; ir /= np.sqrt(np.sum(ir ** 2))
 hits = hits + signal.fftconvolve(hits, ir)[:N] * 0.16
 
+# ---- the calm music bed (cutroom's code-made score on a tempo map through the cuts) ------------------------
+sys.path.insert(0, os.path.join('..', '..', 'pipeline3d', 'cutroom'))
+import music as MU
+beats, rep = MU.tempo_map(CUTS + [CUE['cKid3'], CUE['stamp'], CUE['okScreen']], DUR, target=0.62, lo=0.52, hi=0.76)
+SECS = [dict(**{'from': 0.0, 'to': CUTS[0], 'kind': 'break', 'chords': ['Dm'], 'v': 0.6}),
+        dict(**{'from': CUTS[0], 'to': CUTS[3], 'kind': 'sparse', 'chords': ['F', 'C', 'Dm', 'Bb'], 'v': 0.6}),
+        dict(**{'from': CUTS[3], 'to': CUTS[5], 'kind': 'break', 'chords': ['Dm', 'Bb', 'Gm', 'Dm'], 'v': 0.65}),
+        dict(**{'from': CUTS[5], 'to': CUE['stamp'] - 0.4, 'kind': 'break', 'chords': ['Dm', 'Bb'], 'v': 0.55}),
+        dict(**{'from': CUE['stamp'], 'to': CUTS[6], 'kind': 'break', 'chords': ['Dm'], 'v': 0.5}),
+        dict(**{'from': CUTS[6], 'to': DUR, 'kind': 'sparse', 'chords': ['F', 'C', 'Bb', 'F'], 'v': 0.7})]
+sc = MU.score(beats, SECS, DUR); mus = (sc[0] + sc[1])[:N] * 0.5
+mus = np.pad(mus, (0, max(0, N - len(mus))))[:N]
+mus *= db(-16) / max(1e-9, np.sqrt(np.mean(mus ** 2)) / 0.1)       # level by RMS, like cutroom (gain_db)
+
 # ---- house mix: the voice in front ------------------------------------------------------------------------
 voice_raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', 'vo/vo.wav', '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
 v = np.frombuffer(voice_raw, np.float32).astype(np.float64); voice = np.zeros(N); voice[:min(N, len(v))] = v[:N]
 voice *= db(-3.0) / np.max(np.abs(voice))
-BED_UNDER, HIT_UNDER, RAMP = 0.07, 0.15, 0.2
-t = np.arange(N) / SR; gb = np.ones(N); gh = np.ones(N)
+BED_UNDER, HIT_UNDER, MUS_UNDER, RAMP = 0.07, 0.15, 0.32, 0.2
+t = np.arange(N) / SR; gb = np.ones(N); gh = np.ones(N); gm = np.ones(N)
 for l in T['lines']:
     a, b = l['start'], l['end']
     k = np.clip(np.minimum((t - (a - RAMP)) / RAMP, ((b + RAMP) - t) / RAMP), 0, 1)   # 0 outside, 1 while speaking
-    gb = np.minimum(gb, 1 - k * (1 - BED_UNDER)); gh = np.minimum(gh, 1 - k * (1 - HIT_UNDER))
-bg = beds * db(-21) * gb + hits * db(-6.5) * gh
+    gb = np.minimum(gb, 1 - k * (1 - BED_UNDER)); gh = np.minimum(gh, 1 - k * (1 - HIT_UNDER)); gm = np.minimum(gm, 1 - k * (1 - MUS_UNDER))
+bg = beds * db(-21) * gb + hits * db(-6.5) * gh + mus * gm
 end = np.clip((DUR - t) / 0.35, 0, 1); bg *= end
 bg = np.tanh(bg * 1.2) / 1.2          # soft ceiling so a stack of hits can't clip
 mix = voice + bg

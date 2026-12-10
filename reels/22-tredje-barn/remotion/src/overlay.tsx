@@ -49,6 +49,10 @@ const Tag: React.FC<{ t: number }> = ({ t }) => (
     <div style={{ display: 'inline-block', fontSize: 29, fontWeight: 750 as any, letterSpacing: '.14em', textTransform: 'uppercase', color: '#11161b', background: C.signal, padding: '8px 16px 7px', borderRadius: 6 }}>Ægte sag fra Ankenævnet</div>
   </div>
 );
+/* corner tag (Reels 18-27, Mads 7 Dec 2026): from 3.0 s, gone before the end card's last seconds */
+const StoryTag: React.FC<{ t: number }> = ({ t }) => (
+  <div style={{ ...abs, right: 76, top: 262, opacity: 0.62 * seg(t, 3.0, 3.4) * (1 - seg(t, S.send.end - 2.2, S.send.end - 1.9)), fontSize: 26, fontWeight: 650 as any, letterSpacing: '.04em', color: 'rgba(255,255,255,.9)', textShadow: SHADOW, whiteSpace: 'nowrap' }}>Afgiftsklage · historie 22</div>
+);
 const Chip: React.FC<{ x: number; y: number; o?: number; s?: number; children: React.ReactNode; border?: string; size?: number; origin?: string }> = ({ x, y, o = 1, s = 1, children, border = 'rgba(255,255,255,.22)', size = 38, origin = '0% 50%' }) => (
   <div style={{ ...abs, left: x, top: y, opacity: o, scale: String(s), transformOrigin: origin, display: 'inline-flex', alignItems: 'center', gap: 14, padding: '11px 22px', borderRadius: 14, background: 'rgba(8,14,19,.88)', border: `2px solid ${border}`, fontSize: size, fontWeight: 700, color: '#fff', whiteSpace: 'nowrap', boxShadow: '0 12px 34px rgba(2,6,10,.6)', fontVariantNumeric: 'tabular-nums' }}>{children}</div>
 );
@@ -102,7 +106,7 @@ const HeadTags: React.FC<{ t: number }> = ({ t }) => {
 };
 
 /* ---------------------------------------------------------------- facts that are not spoken */
-const Facts: React.FC<{ t: number }> = ({ t }) => {
+const Facts: React.FC<{ t: number; plate?: boolean }> = ({ t, plate }) => {
   const id = shotAt(t).id;
   if (id === 'hook') {
     const a = pop(t, 0.25, 0.3);
@@ -114,7 +118,7 @@ const Facts: React.FC<{ t: number }> = ({ t }) => {
   }
   if (id === 'slip') {
     const a = pop(t, CUE.slipToYou + 0.4, 0.3);
-    const [x, y] = project(SLIP_LAP, t);
+    const [x, y] = plate ? [136, 1310] : project(SLIP_LAP, t);
     return a > 0 ? <Chip x={clamp(x - 60, 76, 560)} y={clamp(y + 70, 900, 1420)} s={a} o={clamp(a * 2)} size={32} border="rgba(234,75,60,.7)"><Dot c={C.lose} /><span style={{ fontWeight: 800 }}>500 kr.</span><span style={{ color: C.muted }}>børnetakst · til den voksne</span></Chip> : null;
   }
   if (id === 'klage') {
@@ -123,12 +127,12 @@ const Facts: React.FC<{ t: number }> = ({ t }) => {
   }
   if (id === 'lose') {
     const a = pop(t, CUE.stamp + 0.35, 0.3);
-    const [x, y] = project([DESK_SLIP[0], 0, DESK_SLIP[2] + 0.13], t);
-    return a > 0 ? <Chip x={clamp(x - 230, 76, 560)} y={clamp(y + 20, 900, 1440)} s={a} o={clamp(a * 2)} size={30}><span>Sag 25-0152</span><span style={{ color: C.muted }}>· 29. okt. 2025</span></Chip> : null;
+    const [x, y] = plate ? [306, 1420] : project([DESK_SLIP[0], 0, DESK_SLIP[2] + 0.13], t);
+    return a > 0 ? <Chip x={clamp(x - 230, 76, 560)} y={clamp(y + 20, 900, 1440)} s={a} o={clamp(a * 2)} size={30}><span>Afgørelse 25-0152</span><span style={{ color: C.muted }}>· 29. okt. 2025</span></Chip> : null;
   }
   if (id === 'fix') {
     const a = pop(t, CUE.okScreen, 0.3);
-    const [x, y] = project([0.2, 2.6, 0.2], t);
+    const [x, y] = plate ? [326, 1360] : project([0.2, 2.6, 0.2], t);
     return a > 0 ? <Chip x={clamp(x - 250, 76, 560)} y={clamp(y - 60, 700, 1300)} s={a} o={clamp(a * 2) * (1 - seg(t, S.fix.end - 0.12, S.fix.end))} border="rgba(53,194,122,.8)"><Dot c={C.win} /><span>1 voksen</span><span style={{ color: C.signal }}>+ 1 barn</span></Chip> : null;
   }
   return null;
@@ -141,6 +145,7 @@ const EndCard: React.FC<{ t: number }> = ({ t }) => {
     <div style={{ ...abs, left: 60, top: 600, width: 880, opacity: k, translate: `0 ${(1 - k) * 24}px`, background: 'rgba(7,12,18,.9)', border: '2px solid rgba(255,255,255,.16)', borderRadius: 28, padding: '30px 36px 32px', boxShadow: '0 18px 50px rgba(2,6,10,.5)' }}>
       <div style={{ fontSize: 42, fontWeight: 750 as any, color: C.signal, lineHeight: 1.2, marginBottom: 6 }}>Læs mere på</div>
       <div style={{ fontSize: 98, fontWeight: 900, fontStretch: '108%', letterSpacing: '-.035em', lineHeight: 1 }}>afgiftsklage.dk</div>
+      <div style={{ marginTop: 12, fontSize: 32, fontWeight: 650 as any, color: 'rgba(255,255,255,.9)', lineHeight: 1.25 }}>Flere rigtige sager om kontrolafgifter · @afgiftsklage</div>
       <div style={{ marginTop: 18, fontSize: 28, fontWeight: 600, color: 'rgba(255,255,255,.8)', lineHeight: 1.32 }}>Kilde: Ankenævnet for Bus, Tog og Metro,<br />afgørelse 25-0152 (29. okt. 2025).<br />Rejsereglerne pkt. 2.7.3.1 og 2.4.3.</div>
     </div>
   );
@@ -184,12 +189,14 @@ export const makeGrain = () => {
   c.putImageData(im, 0, 0); return cv.toDataURL('image/png');
 };
 
-export const Overlay: React.FC<{ grain: string; clean?: boolean }> = ({ grain, clean }) => {
+/* plate = the Blender pro-look plate: the counter's tags are 3D objects in the picture (no flat HeadTags), and the
+   fact chips sit at fixed places instead of following cut 1's three.js camera */
+export const Overlay: React.FC<{ grain: string; clean?: boolean; plate?: boolean }> = ({ grain, clean, plate }) => {
   const t = useCurrentFrame() / FPS;
   return (
     <AbsoluteFill style={{ fontFamily: 'Archivo', color: '#fff' }}>
       <Grade t={t} grain={grain} />
-      {clean ? null : <><Rewind t={t} /><Tag t={t} /><Captions t={t} /><HeadTags t={t} /><Facts t={t} /><EndCard t={t} /></>}
+      {clean ? null : <><Rewind t={t} /><Tag t={t} /><StoryTag t={t} /><Captions t={t} />{plate ? null : <HeadTags t={t} />}<Facts t={t} plate={plate} /><EndCard t={t} /></>}
     </AbsoluteFill>
   );
 };
