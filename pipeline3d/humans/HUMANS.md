@@ -23,7 +23,17 @@ inspector looks). Reels switch over one by one (each Reel's own thread).
 | `pax_m` | man, ~35 | plaid shirt + jeans, trainers, short hair |
 | `insp_b` | bus / metro inspector, ~40 | quilted jacket recoloured black, black trousers, light-blue shirt (RECOLOUR in make_humans.py); `dress_inspector(P, 'bus')` adds a yellow ID card and a body camera; no cap |
 | `insp` | train inspector, ~45 | suit (tint it navy `#1d2a44`), light-blue shirt, tie; `dress_inspector(P, 'train')` adds a plain navy peaked cap |
-| `old_f` | pensioner, ~75 | skirt suit, flats, grey bob |
+| `old_f` | pensioner, ~75 | trouser suit recoloured slate `#5d6b7e` (a skirt tore when she sat), flats, grey bob |
+| `kid_10` | girl, ~10 | sweater (tint it, e.g. coral `#ff7a5c`), trousers, trainers, ponytail |
+| `kid_7` | boy, ~7 | grey polo (tint it, e.g. light blue `#8fc3ea`), cargo trousers, trainers |
+| `kid_5` | girl, ~5 | white tee (tint it, e.g. warm yellow `#f2c14e`), trousers, trainers, bob |
+| `teen_m` | boy, ~16, slim | denim shirt + jeans, trainers, messy short hair (looks young enough for a child ticket) |
+| `teen_f` | girl, ~15 | white tee (tint), cargo trousers, trainers, ponytail (no CC0 hoodie exists in the packs) |
+| `com_f` | woman, ~42 | double-breasted trouser suit (reads as a coat; tint it, e.g. camel `#a8814f`), ankle boots |
+| `com_m` | man, ~30 | dark suit, brown shoes |
+| `pax_f2` | woman, ~30 | white tee (tint), cargo trousers, ankle boots, afro |
+| `pax_m2` | man, ~28 | white tee (tint), wool trousers, trainers |
+| `driver` | bus driver, ~50 | grey polo (tint it navy `#1f2b3d`), cargo trousers |
 Add people by adding a recipe (phenotype sliders 0..1 + asset names from the packs) and re-running make_humans.py.
 Shirts with the MakeHuman logo (casualsuit02/04, female_casualsuit01/02) are not used (no logos rule).
 
@@ -53,6 +63,24 @@ human.look(P, pitch, yaw)                              # head turn (pitch > 0 lo
   (one smooth colour per surface: skin, hair, clothes; reads as people but stays a designer-toy world).
 - **Clothes fit:** make_humans.py hides body skin under (and poking through) garments, and inner garments that poke
   through outer ones; outer layers sit 7 mm out so a waistband never shows through a sweater.
+
+## Actions (all called every frame, after pose() or sit())
+```python
+human.sit(P, seat, face, t, floor_z, k=1.0, hands='lap'|'keep'|'still')  # seat = world point on the cushion under
+        # the hips (z = cushion top); feet flat in front of the knees or dangling (children); k 0..1 sits down
+human.pose(P, loc, face, t, walk_k, ground=f, bend=0.15, arms='keep_r'|'carry_l'|...)  # ground f(x,y)->z: steps
+        # (a bus door step, kerb, stairs); bend leans in; keep_r = right arm on IK for a hold, left still swings
+human.add_card(P, size=human.CARD, color='#e8c35a')   # card / slip / card holder (size w,h,thickness); P['card_face'] = print plane
+human.hold_card(P, lift, aim)        # 0 = resting (lap or waist, print up), 1 = held out at chest towards aim (rad, + = left)
+human.tap_card(P, reader_world_pt, k) # card flat on a reader; returns the shoulder-reader distance (keep it under ~0.6 m)
+human.add_scanner(P); human.hold_scanner(P, raise_, target=world_pt); human.scanner_slip(P, out)   # slip prints out
+human.phone_ear(P, k); human.thumb(P, tap=0..1, swipe=-1..1)       # after add_phone / hold_phone
+human.hands_on(P, center_world, width)   # both palms on an object (bag on the lap, lifting a dog); animate center
+human.grip_point(P, 'l') + pose(arms='carry_l') + carry(P, 'l')     # a bag hanging from the hand (parent it to the empty)
+human.look(P, pitch, human.shake_no(t, t0))                          # head shake "no"
+human.hide_head(P, True)              # POV: head skin, hair, eyes, brows (and cap) hidden; neck, arms, hands stay
+```
+Several copies of one cast member are fine (names get .001; handled).
 
 ## Inspectors (generic Danish look, no logos)
 Researched from photos of DSB, Metro and Movia staff (Dec 2026): Movia bus controllers wear black padded or softshell

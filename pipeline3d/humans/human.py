@@ -79,6 +79,7 @@ def build(name, char, style='real', tints=None, parent=None):
     P['root'] = _empty(name, parent); P['body'] = _empty(name + '_b', P['root'])
     arm.parent = P['body']; arm.location = (0, 0, 0); arm.rotation_euler = (0, 0, R(90))   # MPFB faces -y; we face +x
     P['mesh'] = [o for o in col.objects if o.type == 'MESH']
+    P['own'] = list(P['mesh'])                              # the character's own meshes (props get added to 'mesh')
     for o in P['mesh']:
         for s in o.material_slots:
             if s.material and s.material.users > 1:
@@ -86,8 +87,7 @@ def build(name, char, style='real', tints=None, parent=None):
             if s.material: s.material['afk_pro'] = 1      # look.py leaves these alone (they are physically based already)
     # names of the parts
     for o in P['mesh']:
-        n = o.name.split('.')[-1] if '.' in o.name else o.name
-        if n.startswith('body'): P['skin'] = o
+        if _base(o.name).split('.')[-1].startswith('body'): P['skin'] = o
     P['head_bone'] = 'head'
     P['head'] = _empty(name + '_head', None)              # follows the head bone (camera targets, card frames)
     c = P['head'].constraints.new('CHILD_OF'); c.target = arm; c.subtarget = 'head'
@@ -149,8 +149,13 @@ def tune_poles(P):
 GARMENT_WORDS = ('suit', 'shoes', 'boots', 'flats', 'pants', 'sweater', 'shirt', 'jacket', 'top')
 SKIN_VINYL = {'pax_f': '#e2b49a', 'pax_m': '#d9a687', 'insp': '#8a5a40', 'old_f': '#e6bfa8'}
 HAIR_VINYL = {'pax_f': '#5a3a26', 'pax_m': '#3d2c22', 'insp': '#1b1714', 'old_f': '#c9c4bd'}
+import re
+def _base(name):
+    """object name without Blender's .001 copy suffix (a second copy of a cast member gets pax_f.body.001)"""
+    return re.sub(r'\.\d{3}$', '', name)
+
 def _kind(o):
-    n = o.name.lower()
+    n = _base(o.name).lower()
     if any(w in n for w in GARMENT_WORDS): return 'garment'
     if 'high-poly' in n or 'low-poly' in n: return 'eyes'
     if 'eyebrow' in n or 'eyelash' in n: return 'brow'
@@ -205,11 +210,18 @@ def _place(P, key, p, rot3=None):
     o = P['T'][key]; o.location = p
     if rot3 is not None: o.rotation_euler = rot3.to_euler()
 
-def pose(P, loc, face=0.0, t=0.0, walk_k=0.0, speed=1.25, bob=None, tilt=0.0, vis=1.0, arms='swing', dist=None, gait='walk'):
+def pose(P, loc, face=0.0, t=0.0, walk_k=0.0, speed=1.25, bob=None, tilt=0.0, vis=1.0, arms='swing', dist=None, gait='walk',
+         bend=0.0, breath=None, ground=None):
     """root at loc facing face (radians, 0 = +x). walk_k 0..1 blends from standing to the motion-capture walk at
     <speed> m/s. The gait's phase follows the distance walked (dist, default speed * t), so pass the same distance
-    you move loc by and the planted foot stays put. arms: 'swing' (the actor's arm swing), 'still' (hang relaxed), or
-    'keep' (arms on IK, e.g. after hold_phone)."""
+    you move loc by and the planted foot stays put.
+    arms: 'swing' (the actor's swing) | 'still' (hang relaxed) | 'keep' (both on IK, e.g. after hold_phone) |
+          'keep_r' / 'keep_l' (that arm on IK for a hold, the other swings) | 'carry_r' / 'carry_l' (that arm hangs
+          with a small swing, carrying a bag from grip_point()).
+    bend: torso lean forward (radians, e.g. 0.2 to lean in and read a card). breath: chest rise (radians, default a
+    slow idle breath when standing). ground: optional f(x, y) -> world z of the floor (steps, kerbs, a bus floor):
+    each foot lands on the height under it, swing feet lift over a riser, the body rises with the feet; loc.z is
+    the base height that f is measured against."""
     P['root'].location = loc; P['root'].rotation_euler = (0, 0, face)
     s = max(vis, 1e-4); P['root'].scale = (s, s, s)
     _fk_setup(P)
@@ -217,13 +229,91 @@ def pose(P, loc, face=0.0, t=0.0, walk_k=0.0, speed=1.25, bob=None, tilt=0.0, vi
     cyc_m = mo['stride_per_leg'] * P['leg']               # metres per full cycle (two steps) on our legs
     d = speed * t if dist is None else dist
     phase = d / cyc_m
-    _limbs_fk(P, legs=True, arms=(arms != 'keep'))
-    off, M = walk_fk(P, phase, walk_k, arms=(arms == 'swing'), tilt=tilt, name=gait)
-    if arms == 'still': _arms_still(P, M)
-    if arms != 'keep':
-        for s_ in ('l', 'r'): relax(P, s_)
+    P['bend'] = bend; P['seated'] = 0.0
+    if breath is None: breath = 0.012 * math.sin(2 * math.pi * 0.27 * t + (sum(map(ord, P['arm'].name)) % 7)) * (1 - walk_k)
+    ik = {'l': arms in ('keep', 'keep_l'), 'r': arms in ('keep', 'keep_r')}
+    ak = {}
+    for s_ in ('l', 'r'):
+        if arms == 'still': ak[s_] = 0.0
+        elif arms == 'carry_' + s_: ak[s_] = 0.25 * walk_k
+        else: ak[s_] = walk_k
+    _limbs_fk(P, legs=True, arms_l=not ik['l'], arms_r=not ik['r'])
+    if ground is not None: _ftable(P, gait, tilt)
+    off, M = walk_fk(P, phase, walk_k, arms=True, tilt=tilt, name=gait, bend=bend, breath=breath, arm_k=ak)
+    for s_ in ('l', 'r'):
+        if not ik[s_]: relax(P, s_)
+    if ground is not None:
+        off = _step_on(P, M, off, phase, cyc_m, face, loc, ground, _ftable(P, gait, tilt))
     P['body'].location = off if bob is None else (off.x, off.y, off.z + bob)
     P['body'].rotation_euler = (0, tilt, 0)
+
+def _ftable(P, name, tilt, n=96):
+    """per phase: each foot's position (body + FK, figure space) and whether it is planted (for stepping)"""
+    key = (name, round(tilt, 3)); T = P.setdefault('ftab', {})
+    if key in T: return T[key]
+    _ztable(P, name, tilt)
+    rows = []
+    for i in range(n):
+        off, M = walk_fk(P, i / n, 1.0, arms=False, tilt=tilt, name=name, _table=True)
+        r = {}
+        zs = {s: min((M[bn] @ lp).z for bn, lp in P['contacts'] if bn.endswith('_' + s)) for s in ('l', 'r')}
+        zm = min(zs.values())
+        for s in ('l', 'r'):
+            fh = M['foot_' + s].translation
+            r[s] = [off.x + fh.x, off.y + fh.y, zs[s] - zm < 0.03]
+        rows.append(r)
+    # planted = low AND still in the world (a heel that is down but still sliding forward is not planted yet)
+    cyc = motion(name)['stride_per_leg'] * P['leg']
+    for i in range(n):
+        for s in ('l', 'r'):
+            a, b = rows[(i - 1) % n][s][0], rows[(i + 1) % n][s][0]
+            wv = ((b - a) + 2 * cyc / n) / (2 / n) / cyc        # world speed of the foot / walking speed
+            rows[i][s][2] = rows[i][s][2] and abs(wv) < 0.25
+    T[key] = rows
+    return rows
+
+def _step_on(P, M, off, phase, cyc_m, face, loc, ground, rows):
+    """feet onto ground heights (IK legs on the FK walk's foot paths); returns the new body offset"""
+    n = len(rows); fwd = Vector((math.cos(face), math.sin(face), 0)); Rf = Matrix.Rotation(face, 3, 'Z')
+    base = loc.z if hasattr(loc, 'z') else loc[2]
+    L = Vector(loc)
+    def world(ps, s):                     # world xy of foot s at phase ps (root assumed to keep its line and pace)
+        i = int(round((ps % 1.0) * n)) % n
+        x, y, _ = rows[i][s]
+        return L + fwd * ((ps - phase) * cyc_m) + Rf @ Vector((x, y, 0))
+    def g(p, fwd_=None):                  # highest floor under the footprint (heel .. toe): a foot over an edge
+        f_ = fwd if fwd_ is None else fwd_    # stands on the step with its ball, the heel hanging off
+        return max(ground(q.x, q.y) for q in (p - f_ * 0.05, p + f_ * 0.06, p + f_ * 0.16)) - base
+    pb = P['arm'].pose.bones; T = P['T']; offs = {}; bases = {}
+    for s in ('l', 'r'):
+        i = int(round((phase % 1.0) * n)) % n
+        if rows[i][s][2]:
+            fh = M['foot_' + s].translation
+            o = g(L + Rf @ Vector((off.x + fh.x, off.y + fh.y, 0)))
+            bases[s] = o
+        else:
+            a = 0
+            while a < n and not rows[(i - a) % n][s][2]: a += 1
+            b = 0
+            while b < n and not rows[(i + b) % n][s][2]: b += 1
+            pa = world(phase - a / n, s); pbw = world(phase + b / n, s)
+            u = a / max(a + b, 1); e = u * u * (3 - 2 * u)
+            ga, gb = g(pa), g(pbw)
+            o = ga + (gb - ga) * e
+            bases[s] = o
+            o = o + 0.45 * abs(gb - ga) * math.sin(math.pi * u)      # lift the swing foot over the riser
+        offs[s] = o
+    # the body rises with the lower foot (the stance leg cannot stretch), a little more while stepping up
+    lo, hi = min(bases['l'], bases['r']), max(bases['l'], bases['r'])
+    dz = lo + 0.2 * (hi - lo)
+    for s in ('l', 'r'):
+        fm = M['foot_' + s]
+        T['ft_' + s].location = off + fm.translation + Vector((0, 0, offs[s]))
+        T['ft_' + s].rotation_euler = fm.to_3x3().to_euler()
+        T['kn_' + s].location = M['calf_' + s].translation + Vector((0.5, 0, 0))
+        pb['calf_' + s].constraints['IK'].influence = 1.0
+        pb['foot_' + s].constraints['Copy Rotation'].influence = 1.0
+    return Vector((off.x, off.y, off.z + dz))
 
 def _arms_still(P, M):
     """hanging arms while the legs walk (hands in pockets later): re-run only the arm bones with k = 0"""
@@ -313,7 +403,7 @@ def _blend(a, b, k):
     q = a.rotation_difference(b)
     return Quaternion().slerp(q, k) @ a
 
-def walk_fk(P, phase, k, arms=True, lean=0.05, tilt=0.0, name='walk', _table=False):
+def walk_fk(P, phase, k, arms=True, lean=0.05, tilt=0.0, name='walk', _table=False, bend=0.0, breath=0.0, arm_k=None):
     """pose legs (and arms) from the mocap cycle at phase (0..1 = one full cycle), blended k from standing. Sets the
     bones' matrix_basis directly; returns (body offset x, y, z) in figure space."""
     _fk_setup(P)
@@ -324,15 +414,18 @@ def walk_fk(P, phase, k, arms=True, lean=0.05, tilt=0.0, name='walk', _table=Fal
     M0, par, pb = P['M0'], P['par'], P['arm'].pose.bones
     tgt = {}
     for b in LIMB:
-        if not arms and b in ('upperarm', 'lowerarm', 'hand'): continue
+        isarm = b in ('upperarm', 'lowerarm', 'hand')
+        if not arms and isarm: continue
         for s in ('l', 'r'):
             key = b + '_' + s
-            tgt[key] = _blend(P['stand'][key], fr[key].normalized(), k)
+            kk = (arm_k or {}).get(s, k) if isarm else k
+            tgt[key] = _blend(P['stand'][key], fr[key].normalized(), kk)
     for key in DELTA:
         rest_dir = (P['rest_tail'][key] - P['rest'][key]).normalized()
         q = Quaternion().slerp(mo['mean'][key].rotation_difference(fr[key].normalized()), k)
         d = q @ rest_dir
-        if key == 'spine_01': d = Matrix.Rotation(lean * k, 3, 'Y') @ d
+        if key == 'spine_01': d = Matrix.Rotation(lean * k + bend, 3, 'Y') @ d       # bend > 0 leans forward
+        if key in ('spine_02', 'spine_03') and breath: d = Matrix.Rotation(-0.5 * breath, 3, 'Y') @ d   # chest rises
         tgt[key] = d
     # pelvis: the actor's hip line turn and roll around its average
     lm = mo['mean']['pelvis_left']; lc = fr['pelvis_left'].normalized()
@@ -382,14 +475,16 @@ def _ztable(P, name, tilt, n=96, sigma=3.0):
         T[key] = [sum(raw[(i + j) % n] * wts[j + r] for j in range(-r, r + 1)) / sum(wts) for i in range(n)]
     return T[key]
 
-def _limbs_fk(P, legs=True, arms=True):
-    """switch the IK constraints off where FK drives the bones"""
+def _limbs_fk(P, legs=True, arms=True, arms_l=None, arms_r=None):
+    """switch the IK constraints off where FK drives the bones (per arm with arms_l / arms_r)"""
     pb = P['arm'].pose.bones
+    side_on = {'l': arms if arms_l is None else arms_l, 'r': arms if arms_r is None else arms_r}
     for s in ('l', 'r'):
         if legs:
             pb['calf_' + s].constraints['IK'].influence = 0.0; pb['foot_' + s].constraints['Copy Rotation'].influence = 0.0
-        pb['lowerarm_' + s].constraints['IK'].influence = 0.0 if arms else 1.0
-        if arms: pb['hand_' + s].constraints['Copy Rotation'].influence = 0.0
+        a = side_on[s]
+        pb['lowerarm_' + s].constraints['IK'].influence = 0.0 if a else 1.0
+        if a: pb['hand_' + s].constraints['Copy Rotation'].influence = 0.0
 
 PHONE = (0.075, 0.155, 0.009)       # real phone: width, height, thickness (m)
 GRIP_Y, GRIP_Z = 0.098, 0.027       # phone centre in the hand bone's frame (from the wrist: along the hand, out of the palm)
@@ -462,9 +557,6 @@ def look(P, pitch=0.0, yaw=0.0):
     pb = P['arm'].pose.bones
     for b, k in (('neck_01', 0.4), ('head', 0.6)):
         pb[b].rotation_mode = 'XYZ'; pb[b].rotation_euler = (pitch * k, yaw * k, 0)
-
-def eye(P):
-    return P['rest']['head'] + Vector((0.09, 0.0, 0.07))
 
 def hold_phone(P, lift=0.0, reach=0.0, side='r', look=True):
     """phone in front of the chest (lift 0..1 raises it towards the face, reach 0..1 pushes it out to show or tap),
@@ -597,3 +689,328 @@ def _cap(P):
     v = cyl('_cap_visor', rad * 0.78, 0.007, (0, yb - 0.02, rad * 0.9), blk, (R(-72), 0, 0)); v.scale = (1.15, 0.8, 1)
     b = _box(P, P['arm'].name + '_cap_badge', (0.022, 0.015, 0.004), met, 0.001); b.parent = h; b.location = (0, yb + 0.005, rad + 0.002)
     P['cap_top'] = top
+
+# ---------- actions: sit, hold a card / slip, tap a reader, scanner, phone to the ear, both hands on an object ----------
+def _body_mw(P):
+    """the body empty's world matrix from root + body transforms (fresh, no depsgraph update needed)"""
+    r, b = P['root'], P['body']
+    Mr = Matrix.LocRotScale(Vector(r.location), r.rotation_euler.to_quaternion(), Vector(r.scale))
+    if r.parent is not None: Mr = r.parent.matrix_world @ Mr
+    return Mr @ Matrix.LocRotScale(Vector(b.location), b.rotation_euler.to_quaternion(), Vector(b.scale))
+
+def _ss(u):
+    u = min(max(u, 0.0), 1.0); return u * u * (3 - 2 * u)
+
+def _torso(P, v):
+    """a rest-pose point on the upper body, turned by the current torso bend (pivot: the lower spine)"""
+    b = P.get('bend', 0.0)
+    if not b: return v.copy()
+    piv = P['rest']['spine_01']
+    return piv + Matrix.Rotation(b, 3, 'Y') @ (v - piv)
+
+def eye(P):
+    return _torso(P, P['rest']['head'] + Vector((0.09, 0.0, 0.07)))
+
+def _arm_to(P, side, wrist, r3, elbow):
+    """put <side> hand on IK: wrist position and hand rotation (body space), elbow pole"""
+    T = P['T']; pb = P['arm'].pose.bones
+    T['hd_' + side].location = wrist; T['hd_' + side].rotation_euler = r3.to_euler()
+    for b in ('upperarm_', 'lowerarm_', 'hand_'): pb[b + side].matrix_basis = Matrix.Identity(4)
+    pb['lowerarm_' + side].constraints['IK'].influence = 1.0
+    pb['hand_' + side].constraints['Copy Rotation'].influence = 1.0
+    T['el_' + side].location = elbow
+
+def _frame(y, z):
+    """hand rotation from the fingers' direction y and the palm normal z (z kept exact, y made square to it)"""
+    z = z.normalized(); y = (y - z * y.dot(z)).normalized(); x = y.cross(z)
+    return Matrix((x, y, z)).transposed()
+
+def _mix_r(a, b, u):
+    return a.to_quaternion().slerp(b.to_quaternion(), u).to_matrix()
+
+def _hand_len(P, side='r'):
+    return P['arm'].data.bones['hand_' + side].length
+
+def sit(P, seat, face=0.0, t=0.0, floor_z=0.0, k=1.0, hands='lap', breathe=1.0, recline=0.05, knee_out=0.0):
+    """sit on a seat. seat: world point on the seat cushion under the hip joints (z = cushion top), floor_z: floor
+    height under the feet. k 0..1 blends standing -> seated (animate it for sitting down; turn face meanwhile).
+    Feet rest flat on the floor in front of the knees, or dangle when the legs are short (children).
+    hands: 'lap' (both hands resting on the thighs) | 'keep' (leave the arms for hold_card / hold_phone / hands_on)
+    | 'still' (hanging). Call every frame instead of pose(); hold_* calls go after it."""
+    _fk_setup(P)
+    seat = Vector(seat); s = max(P['root'].scale[0], 1e-4)
+    P['root'].location = (seat.x, seat.y, floor_z); P['root'].rotation_euler = (0, 0, face)
+    P['bend'] = -recline * k; P['seated'] = k
+    br = breathe * 0.014 * math.sin(2 * math.pi * 0.25 * t + (sum(map(ord, P['arm'].name)) % 7))
+    off, M = walk_fk(P, 0.0, 0.0, arms=True, lean=0.0, bend=P['bend'], breath=br)
+    _limbs_fk(P, legs=False, arms=(hands == 'still'))
+    rest = P['rest']; pb = P['arm'].pose.bones; T = P['T']
+    hip_z = 0.5 * (rest['thigh_l'].z + rest['thigh_r'].z)
+    th = (rest['calf_l'] - rest['thigh_l']).length; cf = (rest['foot_l'] - rest['calf_l']).length
+    ank = rest['foot_l'].z
+    sh = (seat.z - floor_z) / s                            # seat height in the figure's own units
+    hip_seated = sh + 0.11 * (P['leg'] / 0.9)              # hip joint above the cushion
+    bz = (hip_seated - hip_z) * _ss(k)
+    bx = -0.5 * (rest['thigh_l'].x + rest['thigh_r'].x) * _ss(k)
+    body = Vector((bx, 0, bz))
+    for side in ('l', 'r'):
+        for b in ('thigh_', 'calf_', 'foot_', 'ball_'): pb[b + side].matrix_basis = Matrix.Identity(4)
+        pb['calf_' + side].constraints['IK'].influence = 1.0
+        pb['foot_' + side].constraints['Copy Rotation'].influence = 1.0
+        hp = rest['thigh_' + side] + body                  # hip joint, root space
+        knee = hp + Vector((th * 0.97, 0, -0.03))
+        fz = max(ank, knee.z - cf * 0.985)                 # feet on the floor, or dangling
+        fx = knee.x + (0.06 if fz <= ank + 1e-4 else 0.10)
+        sgn = 1 if side == 'l' else -1
+        seated_ft = Vector((fx, rest['foot_' + side].y * 1.12 + sgn * knee_out, fz))
+        T['ft_' + side].location = rest['foot_' + side].lerp(seated_ft, _ss(k))
+        T['ft_' + side].rotation_euler = P['ft_rest_' + side].to_euler()
+        T['kn_' + side].location = Vector((th + 0.6, rest['calf_' + side].y + sgn * knee_out * 2, hip_z + 0.4 * _ss(k)))
+    P['body'].location = body; P['body'].rotation_euler = (0, 0, 0)
+    P['thigh_top'] = {side: rest['thigh_' + side] + Vector((th * 0.55 * _ss(k), 0, 0.075 * (P['leg'] / 0.9)))
+                      for side in ('l', 'r')}          # body space: where a hand or object rests on the lap
+    if hands == 'lap':
+        for side in ('l', 'r'): _lap_hand(P, side, k)
+    elif hands == 'still':
+        for side in ('l', 'r'): relax(P, side)
+
+def _lap_hand(P, side, k=1.0):
+    sgn = 1 if side == 'l' else -1
+    tt = P['thigh_top'][side]
+    y = Vector((1.0, -sgn * 0.25, -0.15)); z = Vector((0.1, -sgn * 0.15, -1.0))      # fingers forward, palm down
+    r3 = _frame(y, z)
+    hl = _hand_len(P, side)
+    wrist = tt + Vector((0.0, -sgn * 0.02, 0.02)) - r3.col[1] * (hl * 0.9)
+    _arm_to(P, side, wrist, r3, Vector((-0.45, sgn * 0.55, P['rest']['upperarm_' + side].z - 0.45)))
+    relax(P, side, 0.8)
+
+CARD = (0.0856, 0.054, 0.0008)       # ID-1 card (Rejsekort, pensioner card): 85.6 x 54 mm
+CARD_GRIP = (0.012, 0.034)           # lower edge of a held card: past the hand bone's tail, out of the palm (m)
+
+def add_card(P, side='r', size=CARD, face_mat=None, name='card', color='#f4f2ec'):
+    """a card or paper slip held at its lower edge between thumb and fingers (bone-parented). P[name] is the card,
+    P[name + '_face'] the plane on its print side (UV 0..1: put the card or slip image on it)."""
+    import bmesh
+    arm = P['arm']; nm = arm.name + '_' + name; L = _hand_len(P, side)
+    me = bpy.data.meshes.new(nm); bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
+    for v in bm.verts: v.co.x *= size[0]; v.co.y *= size[1]; v.co.z *= max(size[2], 0.0003)
+    if size[2] > 0.0005: bmesh.ops.bevel(bm, geom=[e for e in bm.edges if abs(e.verts[0].co.z - e.verts[1].co.z) > 1e-7], offset=0.003, segments=3, affect='EDGES')
+    bm.to_mesh(me); bm.free(); me.materials.append(_mat('afk_card_' + color, color, 0.45))
+    o = bpy.data.objects.new(nm, me); P['col'].objects.link(o); P['mesh'].append(o)
+    o.parent = arm; o.parent_type = 'BONE'; o.parent_bone = 'hand_' + side
+    # print side = +z (away from the palm); the lower edge overlaps the fingers, the thumb holds it from the front
+    o.location = (0.0, CARD_GRIP[0] + size[1] * 0.5, CARD_GRIP[1] + max(size[2], 0.0003) / 2); o.rotation_euler = (0, 0, 0)
+    bpy.ops.mesh.primitive_plane_add(size=1); f = bpy.context.object; f.name = nm + '_face'
+    for c in list(f.users_collection): c.objects.unlink(f)
+    P['col'].objects.link(f); P['mesh'].append(f)
+    for v in f.data.vertices: v.co.x *= size[0] - 0.002; v.co.y *= size[1] - 0.002
+    f.parent = o; f.location = (0, 0, max(size[2], 0.0003) / 2 + 0.0002)
+    f.data.materials.append(face_mat or _mat('afk_card_' + color, color, 0.45))
+    P[name] = o; P[name + '_face'] = f; P.setdefault('card_side', {})[name] = side
+    o['afk_size'] = size
+    return o
+
+def _card_grip(P, side, k=1.0):
+    # pinch: the fingers fold behind the card's lower edge, the thumb presses its print side
+    for f, a1, a2, a3 in (('index', 40, 70, 30), ('middle', 45, 78, 34), ('ring', 50, 84, 38), ('pinky', 55, 88, 40)):
+        for j, a in ((1, a1), (2, a2), (3, a3)): _curl(P, '%s_0%d_%s' % (f, j, side), math.radians(a * k), side)
+    for j, a in ((1, 18), (2, 22), (3, 14)): _curl(P, 'thumb_0%d_%s' % (j, side), math.radians(a * k), side)
+
+def _card_off(P, name):
+    o = P[name]; return Vector((0, o.location.y + _hand_len(P, P['card_side'][name]), o.location.z))   # from the wrist
+
+def hold_card(P, lift=1.0, aim=math.radians(90), side='r', name='card', height=0.0, reach=1.0):
+    """show a card: lift 0 = resting (on the lap when seated, at the waist when standing, print up), lift 1 = held
+    out at chest height towards aim (radians from facing, + = the figure's left: across the aisle), print facing
+    that way so the other person can read it. Animate lift 0 -> 1 over ~0.5 s to raise it. height shifts the held
+    card up/down (m)."""
+    rest = P['rest']; sgn = 1 if side == 'l' else -1
+    co = _card_off(P, name)
+    sh = _torso(P, rest['upperarm_' + side])
+    d = Vector((math.cos(aim), math.sin(aim), 0))
+    # held out: palm (and print) towards aim, fingers up
+    C1 = sh + Vector((0.14, 0, -0.16 + height)) + d * (0.30 * reach) * (P['leg'] / 0.9)
+    r1 = _frame(Vector((0, 0, 1)) - d * 0.2, d)
+    # resting: print up, fingers forward
+    if P.get('seated', 0) > 0.5:
+        C0 = P['thigh_top'][side] + Vector((0.03, -sgn * 0.03, 0.03))
+    else:
+        C0 = Vector((0.24, sgn * 0.13, 0.5 * (rest['thigh_l'].z + rest['spine_01'].z) + 0.06))
+    r0 = _frame(Vector((1, -sgn * 0.3, 0)), Vector((0.2, -sgn * 0.15, 1)))
+    u = _ss(lift)
+    C = C0.lerp(C1, u) + Vector((0, 0, 0.05 * math.sin(math.pi * u)))
+    r3 = _mix_r(r0, r1, u)
+    wrist = C - r3 @ co
+    _arm_to(P, side, wrist, r3, Vector((-0.3 + 0.2 * u, sgn * 0.55, sh.z - 0.55)))
+    _card_grip(P, side)
+
+def tap_card(P, reader, k=1.0, side='r', name='card', lift_from=0.0):
+    """hold the card flat against a reader: reader = world point on the reader's screen. k 0 = card at rest
+    (hold_card lift_from), 1 = touching the reader with the print side towards it. Returns how far the reader is
+    from the shoulder (m) so a shot can check the figure stands close enough (an arm reaches ~0.6 m)."""
+    rest = P['rest']; sgn = 1 if side == 'l' else -1
+    rb = _body_mw(P).inverted() @ Vector(reader)          # reader in body space
+    sh = _torso(P, rest['upperarm_' + side])
+    co = _card_off(P, name)
+    z1 = rb - sh; z1.z *= 0.3; z1.normalize()                         # print side faces the reader
+    r1 = _frame(Vector((0, 0, 1)) - z1 * 0.3, z1)
+    C1 = rb - z1 * 0.012
+    hold_card(P, lift_from, side=side, name=name)                     # the resting pose, then blend from it
+    T = P['T']; hd = T['hd_' + side]
+    r0 = hd.rotation_euler.to_matrix(); w0 = hd.location.copy(); C0 = w0 + r0 @ co
+    u = _ss(k)
+    C = C0.lerp(C1, u); r3 = _mix_r(r0, r1, u)
+    _arm_to(P, side, C - r3 @ co, r3, Vector((-0.2, sgn * 0.6, sh.z - 0.5)))
+    _card_grip(P, side)
+    return (rb - sh).length
+
+SCANNER = (0.08, 0.18, 0.03)         # handheld ticket scanner: width, length, thickness
+
+def add_scanner(P, side='r', size=SCANNER, screen_mat=None):
+    """a handheld scanner held like a remote: long axis along the hand, screen up (away from the palm), scan window
+    at the far end. P['scanner'], P['scanner_screen'], P['scanner_slot'] (empty where a printed slip comes out)."""
+    import bmesh
+    arm = P['arm']; nm = arm.name + '_scanner'; L = _hand_len(P, side)
+    me = bpy.data.meshes.new(nm); bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
+    for v in bm.verts:
+        v.co.x *= size[0] * (0.85 if v.co.y < 0 else 1.0); v.co.y *= size[1]; v.co.z *= size[2]
+    bmesh.ops.bevel(bm, geom=list(bm.edges), offset=0.008, segments=3, affect='EDGES')
+    bm.to_mesh(me); bm.free(); me.materials.append(_mat('afk_scanner', '#26292e', 0.45))
+    for f in me.polygons: f.use_smooth = True
+    o = bpy.data.objects.new(nm, me); P['col'].objects.link(o); P['mesh'].append(o)
+    o.parent = arm; o.parent_type = 'BONE'; o.parent_bone = 'hand_' + side
+    o.location = (0.0, size[1] * 0.5 - 0.06, 0.012 + size[2] / 2); o.rotation_euler = (0, 0, 0)
+    bpy.ops.mesh.primitive_plane_add(size=1); sc = bpy.context.object; sc.name = nm + '_screen'
+    for c in list(sc.users_collection): c.objects.unlink(sc)
+    P['col'].objects.link(sc); P['mesh'].append(sc)
+    for v in sc.data.vertices: v.co.x *= size[0] * 0.72; v.co.y *= size[1] * 0.38
+    sc.parent = o; sc.location = (0, size[1] * 0.12, size[2] / 2 + 0.0005)
+    sc.data.materials.append(screen_mat or _mat('afk_scanner_scr', '#0b1520', 0.1, emit='#7fb6ff'))
+    win = _box(P, nm + '_win', (size[0] * 0.6, 0.004, size[2] * 0.5), _mat('afk_scanner_win', '#3a0c0c', 0.1, emit='#ff3020'), 0.0)
+    win.parent = o; win.location = (0, size[1] / 2 + 0.001, 0)
+    slot = bpy.data.objects.new(nm + '_slot', None); P['col'].objects.link(slot)
+    slot.parent = o; slot.location = (0, -size[1] / 2 + 0.03, size[2] / 2)
+    P['scanner'] = o; P['scanner_screen'] = sc; P['scanner_slot'] = slot; P['scanner_side'] = side
+    return o
+
+def scanner_slip(P, out=0.0, length=0.14, mat=None):
+    """a paper slip printing from the scanner's top end: out 0..1 (animate over ~1 s). P['slip_print'] (UV 0..1)."""
+    if 'slip_print' not in P:
+        bpy.ops.mesh.primitive_plane_add(size=1); s_ = bpy.context.object; s_.name = P['arm'].name + '_slip'
+        for c in list(s_.users_collection): c.objects.unlink(s_)
+        P['col'].objects.link(s_); P['mesh'].append(s_)
+        for v in s_.data.vertices: v.co.x *= 0.058; v.co.y = (v.co.y + 0.5) * length
+        s_.data.materials.append(mat or _mat('afk_paper', '#f6f4ee', 0.7))
+        s_.parent = P['scanner_slot']; s_.rotation_euler = (math.radians(-100), 0, 0)
+        P['slip_print'] = s_
+    s_ = P['slip_print']; s_.scale = (1, max(out, 1e-3), 1); s_.hide_render = out <= 0.001
+    return s_
+
+def hold_scanner(P, raise_=0.0, target=None, side=None):
+    """scanner in hand: raise_ 0 = held at the waist pointing forward and down, 1 = at chest height with the scan
+    window aimed at target (world point: a card, a phone, a dog for a photo) and the screen tilted to the eyes.
+    Animate 0 -> 1 over ~0.6 s. Lean in with pose(..., bend=0.15) to read."""
+    side = side or P.get('scanner_side', 'r'); sgn = 1 if side == 'l' else -1
+    rest = P['rest']; sh = _torso(P, rest['upperarm_' + side])
+    o = P['scanner']; co = Vector((0, o.location.y + _hand_len(P, side), o.location.z))
+    e = eye(P)
+    C0 = Vector((0.22, sgn * 0.17, 0.5 * (rest['thigh_l'].z + rest['spine_01'].z) + 0.04))
+    r0 = _frame(Vector((1, -sgn * 0.15, -0.55)), Vector((0.3, -sgn * 0.6, 1)))
+    C1 = sh + Vector((0.36, -sgn * 0.12, -0.13)) * (P['leg'] / 0.9)
+    if target is not None:
+        tb = _body_mw(P).inverted() @ Vector(target)
+        y1 = (tb - C1).normalized()
+    else:
+        y1 = Vector((1, 0, -0.35)).normalized()
+    z1 = (e - C1).normalized()
+    r1 = _frame(y1, z1)
+    u = _ss(raise_)
+    C = C0.lerp(C1, u); r3 = _mix_r(r0, r1, u)
+    _arm_to(P, side, C - r3 @ co, r3, Vector((-0.25, sgn * 0.55, sh.z - 0.5)))
+    grip(P, side, 0.85)
+
+def phone_ear(P, k=1.0, side='r'):
+    """phone to the ear (a call): k 0 = hold_phone at the chest, 1 = screen on the cheek, phone along the jaw"""
+    hold_phone(P, 0.2, side=side)
+    T = P['T']; hd = T['hd_' + side]; sgn = 1 if side == 'l' else -1
+    r0 = hd.rotation_euler.to_matrix(); w0 = hd.location.copy()
+    ear = _torso(P, P['rest']['head'] + Vector((0.01, sgn * 0.085, 0.06)))
+    z = Vector((0.15, -sgn, 0.0))                          # screen into the cheek
+    x = Vector((-0.45, 0, 1.0))                            # the phone's long axis: from the mouth up to the ear
+    y = z.normalized().cross(x).normalized()               # fingers wrap behind the phone
+    if y.z > 0.6: y = -y
+    r1 = _frame(y, z)
+    C1 = ear + Vector((0.035, sgn * 0.012, -0.045))
+    w1 = C1 - r1.col[1] * GRIP_Y - r1.col[2] * GRIP_Z
+    u = _ss(k)
+    _arm_to(P, side, w0.lerp(w1, u), _mix_r(r0, r1, u), Vector((0.35, sgn * 0.45, P['rest']['upperarm_' + side].z - 0.7)))
+    grip(P, side)
+
+def thumb(P, tap=0.0, swipe=0.0, side='r'):
+    """the phone hand's thumb: tap 0..1 presses the screen centre, swipe -1..1 slides it across (after hold_phone)"""
+    grip(P, side)
+    for j, a0, a1 in ((1, -6, 22), (2, 4, 30), (3, 4, 26)):
+        _curl(P, 'thumb_0%d_%s' % (j, side), math.radians(a0 + (a1 - a0) * _ss(tap)), side)
+    if swipe:
+        B = P['arm'].data.bones; b = B['thumb_01_' + side]
+        n = B['hand_' + side].matrix_local.to_3x3().col[2]
+        ax = (b.matrix_local.to_3x3().inverted() @ n).normalized()
+        pb = P['arm'].pose.bones['thumb_01_' + side]
+        pb.rotation_quaternion = Quaternion(ax, math.radians(18 * swipe)) @ pb.rotation_quaternion
+
+def hands_on(P, center, width=0.30, k=1.0, depth=0.0):
+    """both hands on an object (a bag on the lap, a small dog being lifted): palms on its left and right sides at
+    center (world point), width apart. Animate center to lift it; parent the object to P['hold'] (an empty that
+    follows center) or move it yourself."""
+    cb = _body_mw(P).inverted() @ Vector(center)
+    for side in ('l', 'r'):
+        sgn = 1 if side == 'l' else -1
+        z = Vector((0.0, -sgn, 0.0))                       # palm faces the object
+        y = Vector((0.6, 0, -0.8))                         # fingers forward and down along its side
+        r3 = _frame(y, z)
+        contact = cb + Vector((-depth, sgn * width / 2, 0))
+        hl = _hand_len(P, side)
+        wrist = contact - r3.col[1] * (hl * 0.9) - r3.col[2] * 0.02
+        _arm_to(P, side, wrist, r3, Vector((-0.4, sgn * 0.6, P['rest']['upperarm_' + side].z - 0.45)))
+        relax(P, side, 0.9)
+
+def grip_point(P, side='l', drop=0.04):
+    """an empty at the closed hand's grip that follows the hand's position only (a bag parented to it hangs
+    straight down and swings with the arm). Use with pose(..., arms='carry_l')."""
+    key = 'grip_' + side
+    if key in P: return P[key]
+    e = bpy.data.objects.new(P['arm'].name + '_' + key, None); P['col'].objects.link(e)
+    c = e.constraints.new('COPY_LOCATION'); c.target = P['arm']; c.subtarget = 'hand_' + side; c.head_tail = 1.0
+    P[key] = e
+    return e
+
+def carry(P, side='l'):
+    """a closed fist round a bag handle (call after pose with arms='carry_<side>')"""
+    grip(P, side, 1.0)
+
+def shake_no(t, t0=0.0, dur=0.9, n=2, amp=math.radians(14)):
+    """yaw for look() that shakes the head "no" n times between t0 and t0 + dur (eases in and out)"""
+    if t < t0 or t > t0 + dur: return 0.0
+    u = (t - t0) / dur
+    return amp * math.sin(2 * math.pi * n * u) * math.sin(math.pi * u)
+
+def hide_head(P, on=True):
+    """POV shots: hide the head (skin weighted to the head bone), hair, eyes, brows, lashes and any cap, keeping the
+    neck, arms and hands. Toggle per shot (on=False shows it again)."""
+    skin = P.get('skin')
+    if skin is not None:
+        vg = skin.vertex_groups.get('afk_head')
+        if vg is None:
+            src = skin.vertex_groups.get('head')
+            vg = skin.vertex_groups.new(name='afk_head')
+            if src is not None:
+                idx = src.index
+                for v in skin.data.vertices:
+                    w = next((g.weight for g in v.groups if g.group == idx), 0.0)
+                    if w > 0.35: vg.add([v.index], 1.0, 'REPLACE')
+            m = skin.modifiers.new('afk_hidehead', 'MASK'); m.vertex_group = 'afk_head'; m.invert_vertex_group = True
+        skin.modifiers['afk_hidehead'].show_render = on; skin.modifiers['afk_hidehead'].show_viewport = on
+    for o in P.get('own', []) + [o for o in P['mesh'] if '_cap_' in o.name]:
+        k_ = _kind(o)
+        if k_ in ('hair', 'eyes', 'brow') or '_cap_' in o.name:
+            o.hide_render = on; o.hide_viewport = on

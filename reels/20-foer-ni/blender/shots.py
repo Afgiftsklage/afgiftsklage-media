@@ -154,14 +154,13 @@ def matte_card(o):
     b.inputs['Roughness'].default_value = 0.75
     try: b.inputs['Specular IOR Level'].default_value = 0.0
     except Exception: pass
-# The hand that holds the card, from Mads's photos (10 Dec 2026, three angles of his own hand holding a card): the
-# card is pinched at its lower corner on her right (-y). The thumb lies on the printed face (-x, towards her) and points
-# up and in; index and middle run up the back (+x) opposite it; ring and little curl under the card; the palm sits just
-# below the bottom edge. Slim fingers (radius 12-15 mm), so nothing reads as a stack of sausages on a 4 mm card.
+# The hand that holds the card (Mads 10 Dec 2026, photos: a hand showing a pendlerkort / Rejsekort to someone): the
+# card sits deep in the hand at its end on her right (-y). The palm lies against the card's back, the four fingers run
+# up behind it side by side and their tips just curl over the top edge; the thumb lies flat up the printed face from
+# the lower corner. The small print, the dates and the P stay clear. Slim fingers (radius 12-15 mm).
 # Card frame = the phone frame (x thickness, printed face -x; y width, +y = her left; card centre at z = CZ).
-CG_Y = -CW / 2 + 0.030                               # the pinch line (thumb tip and index), ~86 % across from her left: right of the small print
 def card_hand(name, ph, mat):
-    zb = CZ - CH / 2; y0 = CG_Y; ft = CT / 2          # bottom edge, half thickness
+    zb, zt = CZ - CH / 2, CZ + CH / 2; ye = -CW / 2; ft = CT / 2      # bottom and top edge, her right end
     nm = {'palm': name + '_hold_hand', 'finger': name + '_hold_fng', 'wrist': name + '_hold_fngW', 'thumb': name + '_hold_fngT'}
     objs = []
     def chain_(pts, rr, tag):
@@ -169,22 +168,17 @@ def card_hand(name, ph, mat):
         for q, r in zip(pts, rr): objs.append(sph(nm[tag], r, q, mat, ph))
         for i in range(len(pts) - 1):
             c = cyl(nm[tag], rr[i], 1.0, (0, 0, 0), mat, ph, verts=14, r2=rr[i + 1]); hand.place(c, pts[i], pts[i + 1]); objs.append(c)
-    kz = zb - 0.024                                   # knuckle line, just under the bottom edge
-    pc = Vector((0.006, y0 - 0.026, kz - 0.034)); ps = (0.044, 0.09, 0.064)           # palm block below the corner
-    objs.append(box(nm['palm'], ps, pc, mat, ph, bevel=0.018))
-    bx = ft + 0.0128                                  # a finger pad touching the back
-    chain_([(0.024, y0 + 0.002, kz), (bx + 0.001, y0 + 0.003, zb + 0.010), (bx, y0 + 0.005, zb + 0.040), (bx, y0 + 0.007, zb + 0.058)],
-           [0.0145, 0.0138, 0.013, 0.0118], 'finger')                                # index up the back, a touch inwards
-    chain_([(0.026, y0 - 0.024, kz - 0.003), (bx + 0.001, y0 - 0.023, zb + 0.006), (bx, y0 - 0.021, zb + 0.034), (bx, y0 - 0.019, zb + 0.050)],
-           [0.0142, 0.0135, 0.0127, 0.0115], 'finger')                               # middle beside it
-    for i, (dy, k) in enumerate([(-0.046, 0.92), (-0.064, 0.78)]):                    # ring, little: curled under the card
-        y = y0 + dy; r = 0.0138 * k
-        chain_([(0.024, y, kz - 0.006 - 0.004 * i), (0.008, y + 0.003, kz - 0.002 - 0.006 * i), (-0.008, y + 0.006, kz - 0.018 - 0.006 * i), (-0.004, y + 0.008, kz - 0.036 * k)],
-               [r, r * 0.95, r * 0.88, r * 0.8], 'finger')
-    tx = -(ft + 0.0135)                               # the thumb pad lies on the printed face
-    chain_([(-0.012, y0 - 0.050, kz - 0.040), (-0.024, y0 - 0.036, kz - 0.006), (tx - 0.002, y0 - 0.018, zb + 0.010), (tx, y0 - 0.002, zb + 0.030)],
-           [0.0178, 0.016, 0.0148, 0.0134], 'thumb')                                 # from the heel, up and in onto the corner
-    wl = Vector((0.008, y0 - 0.03, kz - 0.10))
+    kz = CZ - 0.004                                   # knuckle line, a little under the card's middle
+    pc = Vector((ft + 0.021, ye + 0.028, kz - 0.036)); ps = (0.036, 0.088, 0.074)    # palm against the back
+    objs.append(box(nm['palm'], ps, pc, mat, ph, bevel=0.016))
+    for i, (dy, k) in enumerate([(0.060, 1.0), (0.037, 1.04), (0.014, 0.97), (-0.008, 0.85)]):   # index .. little
+        y = ye + dy; r = 0.0135 * k; top = zt + 0.004 - 0.012 * (1 - k)
+        chain_([(ft + 0.024, y, kz), (ft + 0.015, y, kz + 0.035 * k), (ft + 0.013, y, top - 0.006), (ft + 0.002, y, top + 0.004), (-ft - 0.009, y, top - 0.004)],
+               [r, r * 0.96, r * 0.9, r * 0.84, r * 0.78], 'finger')
+    tx = -(ft + 0.0135)                               # thumb pad on the printed face
+    chain_([(ft + 0.004, ye + 0.002, zb - 0.026), (tx - 0.004, ye + 0.006, zb - 0.004), (tx, ye + 0.014, zb + 0.016), (tx, ye + 0.024, zb + 0.033)],
+           [0.0178, 0.016, 0.0148, 0.0134], 'thumb')
+    wl = Vector((ft + 0.026, ye + 0.03, kz - 0.135))
     objs.append(sph(nm['wrist'], hand.HAND['wrR'], wl, mat, ph))
     c = cyl(nm['wrist'], 0.03, 1.0, (0, 0, 0), mat, ph, verts=14, r2=0.034); hand.place(c, wl, pc + Vector((0, 0, -0.02))); objs.append(c)
     return objs, wl
