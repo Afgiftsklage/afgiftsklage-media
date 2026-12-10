@@ -161,19 +161,22 @@ for l in T['lines']:
     k = np.clip(np.minimum((t - (a - RAMP)) / RAMP, ((b + RAMP) - t) / RAMP), 0, 1)   # 0 outside, 1 while speaking
     gb = np.minimum(gb, 1 - k * (1 - BED_UNDER)); gh = np.minimum(gh, 1 - k * (1 - HIT_UNDER))
 bg = beds * db(-21) * gb + hits * db(-9) * gh
-# music bed (ElevenLabs Music, instrumental; kept outside the repo): about 23 dB under the voice while it speaks, a little up in the gaps
+# music bed (ElevenLabs Music, instrumental; kept outside the repo): about 20 dB under the voice while it speaks (as in the English
+# video; at -23 it read as 'only drones'), +5 dB in the gaps. Mads 10 Dec: every video gets a calm bed, 'No music is worse'.
+MUSIC_DB = float(os.environ.get('MUSIC_DB', '-20'))
 MUSIC = os.environ.get('MUSIC', '/mnt/project-files/youtube-long/music/bed-en-v1.mp3')
-if os.path.exists(MUSIC):
+if not os.path.exists(MUSIC): raise SystemExit('music bed missing: ' + MUSIC + ' (every video gets one; set MUSIC=)')
+if True:
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', MUSIC, '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
     m = np.frombuffer(raw, np.float32).astype(np.float64); xf = SR * 3; mus = np.zeros(N + len(m)); w = np.ones(len(m)); w[:xf] = np.linspace(0, 1, xf); w[-xf:] = np.linspace(1, 0, xf); i = 0
     while i < N: mus[i:i + len(m)] += m * w; i += len(m) - xf
     mus = mus[:N]; mus[:SR] *= np.linspace(0, 1, SR)
-    vr = np.sqrt(np.mean(voice[np.abs(voice) > 0.02] ** 2)); mus *= vr * db(-23) / np.sqrt(np.mean(mus ** 2))
+    vr = np.sqrt(np.mean(voice[np.abs(voice) > 0.02] ** 2)); mus *= vr * db(MUSIC_DB) / np.sqrt(np.mean(mus ** 2))
     gm = 1 + (gb - BED_UNDER) / (1 - BED_UNDER) * (db(5) - 1)
     for k in ('slip1', 'f62', 'f63b', 'f5', 'p1000'):            # the music steps back under the big numbers
         if k in CUE: gm *= 1 - 0.85 * np.clip(np.minimum((t - (CUE[k] - 0.6)) / 0.4, (CUE[k] + 2.6 - t) / 0.8), 0, 1)
     bg = bg + mus * gm
-    print('music under voice: -23 dB, +5 dB in gaps')
+    print('music under voice:', MUSIC_DB, 'dB, +5 dB in gaps')
 end = np.clip((DUR - t) / 0.35, 0, 1); bg *= end
 bg = np.tanh(bg * 1.2) / 1.2          # soft ceiling so a stack of hits can't clip
 mix = voice + bg
