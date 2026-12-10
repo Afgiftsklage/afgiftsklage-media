@@ -49,16 +49,18 @@ const draw = async () => {
     c.fillStyle = 'rgba(255,255,255,.16)'; c.beginPath(); c.arc(360, 40, 150, 0, 7); c.fill();
     c.fillStyle = '#e8c45a'; rr(c, 40, 92, 70, 54, 10); c.fill(); c.fillStyle = 'rgba(255,255,255,.6)'; rr(c, 40, 200, 180, 16, 8); c.fill();
   });
-  // the reader's screen (generic): "1 voksen" is what her check-in shows; "+ 1 barn" after "check ind ekstra"
-  const readerScr = (name, lines, ok) => make(name, 600, 328, (c) => {
+  // the reader's screen (generic): "1 voksen" is what her check-in shows; "+ 1 barn" after "check ind ekstra".
+  // 4:3 (400 x 300) = the display of the shared bus reader (pipeline3d/props pole_reader, 86 x 64 mm); big type so it
+  // reads on a phone when the camera pushes in
+  const readerScr = (name, lines, ok) => make(name, 400, 300, (c) => {
     c.scale(2, 2);
-    c.fillStyle = ok === null ? '#0d1a20' : '#0e2a1b'; c.fillRect(0, 0, 300, 164);
-    if (ok === null) { text(c, 'Check ind', 150, 100, 46, 800, '#cfe6ea', 'center'); return; }
-    text(c, '✓', 22, lines.length === 1 ? 102 : 104, 54, 900, '#46d48a', 'left');
+    c.fillStyle = ok === null ? '#0d1a20' : '#0e2a1b'; c.fillRect(0, 0, 200, 150);
+    if (ok === null) { text(c, 'Check', 100, 70, 38, 800, '#cfe6ea', 'center'); text(c, 'ind', 100, 112, 38, 800, '#cfe6ea', 'center'); return; }
+    text(c, '✓', 100, lines.length === 1 ? 62 : 44, lines.length === 1 ? 50 : 38, 900, '#46d48a', 'center');
     lines.forEach(([a, col], i) => {
-      let size = lines.length === 1 ? 50 : 42; c.font = `800 ${size}px ${F}`;
-      while (c.measureText(a).width > 196 && size > 20) { size -= 2; c.font = `800 ${size}px ${F}`; }
-      text(c, a, 84, lines.length === 1 ? 100 : 68 + i * 54, size, 800, col, 'left');
+      let size = lines.length === 1 ? 40 : 34; c.font = `800 ${size}px ${F}`;
+      while (c.measureText(a).width > 184 && size > 18) { size -= 2; c.font = `800 ${size}px ${F}`; }
+      text(c, a, 100, lines.length === 1 ? 118 : 88 + i * 42, size, 800, col, 'center');
     });
   });
   readerScr('reader.idle', [], null); readerScr('reader.one', [['1 voksen', '#ffffff']], true); readerScr('reader.plus', [['1 voksen', '#ffffff'], ['+ 1 barn', '#ffd15c']], true);
