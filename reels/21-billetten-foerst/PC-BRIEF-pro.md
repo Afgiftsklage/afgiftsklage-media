@@ -1,0 +1,160 @@
+# Reel 21 "Billetten først": PC brief (pro look, Blender Cycles on "madsifr")
+
+Self-contained: the PC can't read the project's memory, so every rule it needs is in this file. Written 10 Dec 2026, checked against `/mnt/project-files/pc-queue/BRIEF-CHECKLIST.md` (10 Dec).
+
+## 1. What this is and what's already decided
+- Gap Reel 21, slot Sun 20 Dec 2026 19:00 (IG, FB, YouTube). Train, DSB, 950 kr., Ankenævnet for Bus, Tog og Metro, decision 25-0413 (26 Feb 2026, unanimous).
+- Mads approved the 14-line script on 3 Dec 2026. The first cut (3 Dec) was a cloud three.js cut. On 10 Dec Mads put every video made before the recent method changes back in the PC queue for a Blender pro-look rebuild. This is that rebuild. The cloud cut is never booked.
+- **Voice take 2 (10 Dec 2026).** Take 1 said "Klagenævnet for bus, tog og metro" in line 11, but the board is "Ankenævnet for Bus, Tog og Metro". Take 2 (Isabella, eleven_v4, one take) fixes it. The ElevenLabs transcript matches the script word for word. The whole timeline is rebuilt on take 2 (37.43 s, 1,123 frames). Everything else in the script is unchanged.
+- The scene, cameras and sound are already built in the cloud. The PC job is: smoke test, checks, the final Cycles render, the plate, the Remotion overlay, putting the finished mix under it, and the checks on the finished file.
+- Runs only when the PC queue thread hands over the turn: one Reel at a time, in slot order, ahead of long videos. Weekdays only. Pause cleanly by Fri 20:00 (no weekend jobs unless Mads says so).
+
+## 2. Files
+Branch `claude/project-thread-q11nak` of `Afgiftsklage/afgiftsklage-media`. Commit: the one named in the hand-over message, or later on this branch.
+- `reels/21-billetten-foerst/blender/shots.py`: 15 shots on the long-video kit (`pipeline3d/longform/lkit.py`). It uses Mads's own hand (`pipeline3d/longform/hand.py` v2.1), camera presets (`pipeline3d/blender/cam.py`, PR 19), and the pro look with Megascans pavement (`look=1 mega=1` are the defaults in shots.py).
+- `reels/21-billetten-foerst/blender/tex/`: the cards, slip, letters, reminders, stamp, ticket machine, station sign and phone screens as PNGs (baked from the Remotion drawings; no PIL needed).
+- `reels/21-billetten-foerst/blender/make_plate.py`: joins the frames into `remotion/public/plate.mp4` from a numbered, hard-linked image sequence at `-framerate 30`.
+- `reels/21-billetten-foerst/remotion/`: composition `Reel21Plate` = the plate + captions (2 lines at most), "Ægte sag fra Ankenævnet", the corner tag "Afgiftsklage · historie 21" from 3.0 s, and the end card.
+- `reels/21-billetten-foerst/sound/mix.flac`: the finished mix, made in the cloud with Cutroom (`pipeline3d/cutroom/jobs/reel-21.json`). It has the voice (take 2), a room tone per place with J/L-cuts, effects on the cues, and a calm code-made music bed (Mads 10 Dec: every video has calm music; "no music is worse"). Music ducks to 32 % under the voice. `sound/check-mix.txt`: voice over background median 16.5 dB, lowest 11.3 dB (passes 14/10). The timings are fixed by the voice, so the PC uses the mix as it is.
+- Assets: already on the PC in `C:\Users\madso\afk-assets` (Poly Haven "ALL 14 FILES OK" on 7 Dec, Megascans in `afk-assets\megascans\`). Never fetch them again. look.py finds them as `<repo>\..\afk-assets`, so the worktree must sit directly in `C:\Users\madso\` (or set `AFK_ASSETS=C:\Users\madso\afk-assets`).
+
+## 3. Shot list (take 2: 37.43 s, 30 fps, 1080x1920, 1,123 frames)
+| # | id | time | frames | picture | camera |
+|---|---|---|---|---|---|
+| 1 | hook | 0.00-4.06 | 0-121 | home, morning light: the blue Rejsekort on the oak desk, "950 kr." | slow push on the card; exit: into the window's light |
+| 2 | platform | 4.06-6.03 | 122-180 | Aalborg St.: out of the train headlamp's light; she walks up the platform, the wallet in her hand | enter: light out; wide, holds |
+| 3 | wallet | 6.03-7.97 | 181-238 | she opens the wallet: the youth card (the wrong card) | same place, no cut: one hand-over move to over her shoulder; exit: through the card |
+| 4 | desk2 | 7.97-9.78 | 239-292 | out of the card: the right card lies on the desk at home | enter: through the card; hold; exit: soft focus |
+| 5 | queue | 9.78-11.20 | 293-335 | the queue at the ticket machine; she gives up | enter: soft focus; side view of the queue |
+| 6 | board | 11.20-12.28 | 336-367 | she hurries to the open door and steps in; the doors shut | same place, no cut: hand-over move to the door; exit: soft focus |
+| 7 | app | 12.28-13.72 | 368-411 | the carriage: beside her shoulder, the phone ("Køb billet") | enter: soft focus |
+| 8 | kontrol | 13.72-15.34 | 412-459 | the conductor comes down the aisle and stops in front of her, scanner up | same place, no cut: rack focus from the phone to him |
+| 9 | fine | 15.34-18.02 | 460-540 | dark desk, 22 Jul 2025: the slip slams down (750 kr.) | plain cut on the slam (change of time, planned); slow push; exit: through the slip |
+| 10 | complaint | 18.02-21.36 | 541-640 | Aug-Oct 2025: her complaint, DSB's two answers ("Fastholdt", 10 dage) | enter: out of the paper |
+| 11 | reminders | 21.36-23.63 | 641-708 | the two RYKKER papers, 100 kr. each | same place, no cut: hand-over move to the reminders |
+| 12 | verdict | 23.63-28.23 | 709-846 | Feb 2026: the papers together; the stamp FASTHOLDT at 27.77 s | enter: soft focus; slow push; exit: soft focus |
+| 13 | rule | 28.23-31.88 | 847-955 | now: she stands at the train door, phone up; red threshold line | enter: soft focus; beside her |
+| 14 | first | 31.88-33.81 | 956-1013 | "Billet modtaget", the line turns green, she steps in | same place, no cut: one pull back starts as she steps in |
+| 15 | send | 33.81-37.43 | 1014-1122 | the doors shut, the train leaves; end card | the same pull, ends wide |
+
+Camera rule (Mads 7 and 8 Dec 2026): each shot holds one subject with at most one eased move. When the next subject is in the same place, hand over with one camera move, never a cut. Cut only when the place or time changes, and make that cut a camera transition: light, through a card or paper, or soft focus. No whips in this Reel. `cam.check()` in the cloud: `9 shots, 0 whip(s), OK` (the 15 voice shots are 9 camera segments). The only note is the plain cut on the slam at 15.34 s, a change of time on purpose.
+
+## 4. Steps and gates
+Use the PC's Blender (the same one the other jobs use) as `blender -b --python shots.py -- <mode> ...`, run from `reels\21-billetten-foerst\blender`.
+1. **Checkout.** Make a new worktree next to the existing repo, without touching other worktrees and without switching the branch of `C:\Users\madso\afgiftsklage-media`: `cd C:\Users\madso\afgiftsklage-media`, `git fetch origin claude/project-thread-q11nak`, `git worktree add C:\Users\madso\afgiftsklage-media-r21 FETCH_HEAD`. Close Wallpaper Engine and Medal while rendering (they take 11-25% of the GPU).
+2. **Smoke test** (4 stills at final settings): `blender -b --python shots.py -- still 100 256 hook@2.0 wallet@7.7 kontrol@15.0 rule@30.0`. Open `log_still.json`. It must show:
+   - `look.device` OPTIX (or CUDA);
+   - no `look.missing`;
+   - `look.mega` with `pave:megascans...`;
+   - no `EXC`.
+
+   Also search the console for `Error in bpy.app.handlers`: in still mode a pose error is only printed, and the frame renders with the previous pose. If any of these fails, stop and report. Report seconds per still, and copy the stills to `OneDrive\Afgiftsklage\Video\reel-21-pro\tests\`.
+3. **Dry-run checks** (no rendering). The cloud already ran these. The PC repeats them because its Blender may differ. Anything new: stop and report.
+   - `-- camcheck`: must print `camera check: 9 shots, 0 whip(s), OK`.
+   - `-- check 10 1 all`: must print `CHECK 0 distinct errors`.
+   - `-- clip 10 1 all`: people, hands and the camera against solids, and the hand against its phone (see 6e). Read `clip.json`.
+   - `-- motion 25 4 all`, then `python ..\..\..\pipeline3d\longform\motioncheck.py motion`. The expected flags are in 6c.
+4. **Estimate** from step 2: 1,123 frames x seconds per frame. seqmb splits the 256 samples over its sub-frames, so expect roughly the still time per frame, more on fast frames. The cloud guess is 6-14 hours. Report the estimate before you start if it's over ~12 hours.
+5. **Final render:** start `blender -b --python shots.py -- seqmb 100 256 all` detached with a hidden window (`Start-Process -WindowStyle Hidden`). It writes `out\<shot>\<frame>.jpg`, skips frames already on disk (a stopped run resumes when started again), and keeps `progress.json`. To pause cleanly (for a Reel that comes first, or Friday 20:00), stop between frames, at a shot boundary when you can. Stopping a running render needs Mads's own yes. Rerun the same command to resume.
+6. **Plate:** run `python make_plate.py` (set `FFMPEG`/`FFPROBE` to `C:\Users\madso\tools\ffmpeg\bin\...` if they're not on PATH). It must print `plate frames 1123 expected 1123`.
+7. **Overlay:** `cd ..\remotion`, `npm install`, then `node render.mjs Reel21Plate out\Reel21Plate.mp4` (set `CHROME` to the installed Chrome if Remotion can't find one).
+8. **Sound + level:** from `reels\21-billetten-foerst`, run `ffmpeg -y -i sound\mix.flac out\mix.wav`, then `bash tools/finish.sh remotion/out/Reel21Plate.mp4 out/reel-21-pro.mp4` (Git Bash). It levels to about -16 LUFS. Copy `reel-21-pro.mp4` to `OneDrive\Afgiftsklage\Video\reel-21-pro\` as `reel-21-pro-v1.mp4`. Never overwrite an earlier version.
+9. **Checks on the finished file** (moving clips, not stills):
+   - section 6c (frame to frame) and the speech check (6f);
+   - YDIF mean for the whole Reel and per shot: target 3.3-4.6 overall; flag any shot above 8;
+   - no still longer than 1.5 s;
+   - no text cut off at the frame edge;
+   - captions at most 2 lines, never over the case papers' text, faces, hands, the phone screen, the scanner or the doors;
+   - the "historie 21" tag only from 3.0 s;
+   - the end card shows "Læs mere på afgiftsklage.dk" with the line "Flere rigtige sager om kontrolafgifter · @afgiftsklage" under it;
+   - voice in front of effects and music; every cue on its word.
+10. **Report and stop.**
+    - Commit sources locally on the worktree with author `Claude <noreply@anthropic.com>` (never Mads's name).
+    - Copy the source folder (without `out\` frames) to `OneDrive\Afgiftsklage\Backup\reel-21-pro-src\`.
+    - Copy `reel-21-pro-v1.mp4`, `remotion\public\plate.mp4` (as `plate-v1.mp4`) and the test stills to `/mnt/project-files/social/gap-reels-2026-12/reel-21/pro/`, if the project folder is reachable. Otherwise leave them in OneDrive and say where they are.
+    - Report: file path, length, LUFS, render time, seconds per frame, and the check results (6c, 6e, 6f, YDIF per shot).
+    - Write the last progress update ("Waiting for Mads's check") and stop. Don't start the next Reel's build.
+
+## 6b. Progress file for Mads's queue progress bar (required)
+While any Reel 21 job runs on the PC, run a small separate PowerShell loop beside it that never touches the render. Every ~2 minutes it writes `C:\Users\madso\OneDrive\Afgiftsklage\Video\render-status\current.json`. Use UTF-8, create the folder if it's missing, and write to a temp file, then rename it:
+```json
+{"job":"Reel 21 Billetten først","stage":"Rendering shots","frames_done":0,"frames_total":1123,"shots_done":0,"shots_total":15,"started":"2026-12-14T09:10:00+01:00","updated":"2026-12-14T09:12:00+01:00","eta":null,"note":"one short line"}
+```
+- `stage` is one of: Building shots | Look test | Rendering shots | Edit + sound | Done | Waiting for Mads's check.
+- `frames_done`: count the .jpg files under `reels\21-billetten-foerst\blender\out\*\` against 1123. `shots_done`: shots whose folder has all its frames (`-- spans` prints the frame ranges).
+- `started`, `updated` and `eta` are ISO 8601 with +01:00. Work `eta` out from the measured seconds per frame; it is null before the first frames.
+- When the job ends, write a last update with stage "Waiting for Mads's check", then stop the loop.
+
+## 6c. Frame-to-frame comparison pass (required before "checked")
+Mads, 6 Dec 2026: "you say it's checked frame by frame, but you're not comparing frames". Do this for the raw frames and the final mp4:
+1. Run `python ..\..\..\pipeline3d\longform\framediff.py <mp4 or frame folder>` (Blender's bundled python works). It flags BROKEN, JUMP, FREEZE and BLACK frames, skips cuts, and writes strips (n-2 .. n+2 with the changed cells outlined). Also look for:
+   - objects that vanish and come back;
+   - doors that don't reach their end pose;
+   - the train or figures jittering;
+   - limbs through seats, poles or the phone.
+2. Look at every flagged strip (save them to `Video\reel-21-pro\framecheck\`). Fix the cause in the scene and re-render only those frames: move them out of `out\` into `out\_old\` (never delete), then rerun step 5, which renders only what's missing. Repeat until clean.
+3. **Planned events, not errors:**
+   - **Camera transitions.** The frames on both sides of each cut are close-ups, light or blur on purpose:
+     - light at 4.06 s;
+     - through the card at 7.97 s;
+     - soft focus at 9.78, 12.28, 23.63 and 28.23 s;
+     - through the paper at 18.02 s;
+     - the plain cut on the slam at 15.34 s.
+   - **Things that land.** The slip slam at 15.46 s, the letters at 18.1-18.3 s, the answers at 18.9 and 19.5 s, the reminders at 21.9 and 22.7 s, and the stamp at 27.77 s (with a small camera jolt).
+   - **Steps.** Her two steps in through the door (11.5 s and 33.2 s), and her hurrying start towards the door at about 10.5 s.
+   - **The ticket.** The green line at 32.2 s.
+
+   The cloud's motioncheck flagged these events and the first frames of each eased camera move (KINK/CAMKINK; expected).
+4. Report frames compared, frames flagged, causes fixed and the final result. Only then is the cut "checked".
+
+## 6d. End card + running number (Mads 7 Dec 2026, Reels 18-27)
+These are already built into the Remotion overlay, never baked into Blender frames:
+- the end card line "Flere rigtige sager om kontrolafgifter · @afgiftsklage" under "Læs mere på afgiftsklage.dk";
+- the small corner tag "Afgiftsklage · historie 21", from 3.0 s.
+
+Never write "Sag" or "nr.". Check both in the finished file.
+
+## 6e. Hand vs phone check (Mads 7 Dec 2026: "Dont make the hand go through the phone")
+Every phone and wallet in a hand uses Mads's hand (hand.py v2.1), never a sphere fist. `-- clip 10 1 all` tests every 2nd frame:
+- each figure part against the meshes it touches (BVH);
+- the hand, fingers, thumb and forearm against their own phone;
+- the camera inside a mesh.
+
+The results go in `clip.json`. The phone and wallet sit on the fingers and palm, never inside them. If a frame is flagged: fix the pose, re-render those frames, and run 6c again.
+
+## 6f. Speech check (Mads 8 Dec 2026)
+Run Whisper (or the PC's transcript tool) on `reel-21-pro-v1.mp4` and compare it with the script below and the case facts. Line 11 must say "Ankenævnet". Whisper often mishears Danish place names ("Ollborg", "tåget"): that is not an error in the take. Report any word that differs.
+
+## 7. Facts on screen (decision 25-0413) and script
+- DSB lyntog, Aalborg St. -> Hobro St., Tue 22 Jul 2025.
+- Youth card not renewed for July; blue Rejsekort left on the desk at home.
+- Queue at the machine; she boarded to buy in the app; the conductor came first.
+- 750 kr.; DSB kept the fine.
+- Two reminders of 100 kr. (18 Sep, 2 Oct 2025): 950 kr. in all.
+- The board let all 950 kr. stand (26 Feb 2026).
+- No names, ages, health, school or home town.
+
+Script:
+1. 950 kr. Det startede med et Rejsekort på skrivebordet.
+2. Du skal med toget fra Aalborg til Hobro.
+3. Men i pungen har du det forkerte kort.
+4. Det rigtige ligger på skrivebordet.
+5. Og der er kø ved automaten.
+6. Så du stiger på og vil købe billetten i appen.
+7. Konduktøren når frem først.
+8. 750 kr. i kontrolafgift.
+9. Du klager. DSB siger nej.
+10. Du venter med at betale. Så kommer 2 rykkere på 100 kr.
+11. Ankenævnet for Bus, Tog og Metro lod alle 950 kr. stå.
+12. Billetten skal være købt, før du stiger på. Også når du vil betale.
+13. Billetten først. Så toget.
+14. Send den til den, der altid når toget i sidste sekund.
+
+## 8. Rules (always)
+- Animated only, never AI-generated video or images. No AI label.
+- Never post, upload or book anything. Mads approves the full cut first; a cloud thread books it.
+- Never type passwords, create accounts, sign in to anything or spend money. Install nothing. Don't touch API keys.
+- Never import PIL in anything Blender runs.
+- Never delete (rename instead). Never switch the branch of `C:\Users\madso\afgiftsklage-media`; use the r21 worktree.
+- Outputs go under `OneDrive\Afgiftsklage\Video\reel-21-pro\` with version numbers. Never overwrite an earlier version.
+- One PC job at a time. If something fails or the state is unclear, stop and report. Don't improvise around it.

@@ -5,7 +5,8 @@
 import React from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'remotion';
 import { C, CUE, E, FPS, LINES, S, WORDS, clamp, lerp, rnd, seg, shotAt } from './lib';
-import { isDark } from './story';
+/* dark glow look in the fine, complaint, reminders and verdict (same list as the Blender plate) */
+export const isDark = (id: string) => ['fine', 'complaint', 'reminders', 'verdict'].includes(id);
 
 const abs: React.CSSProperties = { position: 'absolute' };
 const SHADOW = '0 2px 0 rgba(3,7,12,.7), 0 6px 26px rgba(3,7,12,.95), 0 0 70px rgba(3,7,12,.7)';
@@ -44,7 +45,25 @@ const Captions: React.FC<{ t: number }> = ({ t }) => {
     );
   }
   const big = line.n === 13 || line.n === 8;
-  return <div style={{ ...base, fontSize: big ? 86 : 74 }}>{words.map((w, n) => <Word key={n} t={t} w={w} />)}</div>;
+  // at most 2 lines on screen (brief checklist): a long line is shown in pages, each page as its words are spoken
+  const pages = paginate(words, big ? 38 : 46);
+  let pi = 0; pages.forEach((pg, k) => { if (t >= pg[0].s - 0.05) pi = k; });
+  return <div style={{ ...base, fontSize: big ? 86 : 74 }}>{pages[pi].map((w, n) => <Word key={pi + '-' + n} t={t} w={w} />)}</div>;
+};
+type W = { line: number; w: string; s: number };
+const paginate = (words: W[], maxc: number): W[][] => {
+  const len = (ws: W[]) => ws.reduce((a, w) => a + w.w.length + 1, -1);
+  if (len(words) <= maxc) return [words];
+  // the best break: after punctuation, as near the middle as possible, both halves within maxc if it can be
+  let best = -1, score = 1e9;
+  for (let i = 1; i < words.length; i++) {
+    const a = len(words.slice(0, i)), b = len(words.slice(i));
+    const punct = /[.:;]$/.test(words[i - 1].w) ? 0 : /,$/.test(words[i - 1].w) ? 4 : 12;
+    const over = Math.max(0, a - maxc) + Math.max(0, b - maxc);
+    const sc = over * 10 + punct + Math.abs(a - b) * 0.1;
+    if (sc < score) { score = sc; best = i; }
+  }
+  return [...paginate(words.slice(0, best), maxc), ...paginate(words.slice(best), maxc)];
 };
 
 /* ---------------------------------------------------------------- small pieces */
@@ -52,6 +71,10 @@ const Tag: React.FC<{ t: number }> = ({ t }) => (
   <div style={{ ...abs, left: 76, top: 252, opacity: 1 - seg(t, S.send.start - 0.1, S.send.start + 0.1) }}>
     <div style={{ display: 'inline-block', fontSize: 29, fontWeight: 750 as any, letterSpacing: '.14em', textTransform: 'uppercase', color: '#11161b', background: C.signal, padding: '8px 16px 7px', borderRadius: 6 }}>Ægte sag fra Ankenævnet</div>
   </div>
+);
+/* our own running number (Mads 7 Dec 2026): small, low contrast, from 3.0 s, never "Sag"/"nr." */
+const StoryTag: React.FC<{ t: number }> = ({ t }) => (
+  <div style={{ ...abs, right: 76, top: 262, opacity: 0.62 * seg(t, 3.0, 3.4) * (1 - seg(t, S.send.end - 2.2, S.send.end - 1.9)), fontSize: 26, fontWeight: 650 as any, letterSpacing: '.04em', color: 'rgba(255,255,255,.9)', textShadow: SHADOW, whiteSpace: 'nowrap' }}>Afgiftsklage · historie 21</div>
 );
 const Chip: React.FC<{ x: number; y: number; o?: number; s?: number; children: React.ReactNode; border?: string; size?: number }> = ({ x, y, o = 1, s = 1, children, border = 'rgba(255,255,255,.22)', size = 38 }) => (
   <div style={{ ...abs, left: x, top: y, opacity: o, scale: String(s), transformOrigin: '0% 50%', display: 'inline-flex', alignItems: 'center', gap: 14, padding: '11px 22px', borderRadius: 14, background: 'rgba(8,14,19,.86)', border: `2px solid ${border}`, fontSize: size, fontWeight: 700, color: '#fff', whiteSpace: 'nowrap', boxShadow: '0 12px 34px rgba(2,6,10,.6)', fontVariantNumeric: 'tabular-nums' }}>{children}</div>
@@ -101,7 +124,8 @@ const Extras: React.FC<{ t: number }> = ({ t }) => {
       <div key="end" style={{ ...abs, left: 76, top: 1262, opacity: k, translate: `0 ${(1 - k) * 24}px`, textShadow: SHADOW }}>
         <div style={{ fontSize: 42, fontWeight: 750 as any, color: C.signal, lineHeight: 1.2, marginBottom: 6 }}>Læs mere på</div>
         <div style={{ fontSize: 88, fontWeight: 900, fontStretch: '108%', letterSpacing: '-.035em', lineHeight: 1 }}>afgiftsklage.dk</div>
-        <div style={{ marginTop: 14, fontSize: 30, fontWeight: 600, color: 'rgba(255,255,255,.86)', lineHeight: 1.3 }}>Kilde: Ankenævnet for Bus, Tog og Metro,<br />afgørelse 25-0413. DSB, 950 kr.</div>
+        <div style={{ marginTop: 12, fontSize: 32, fontWeight: 650 as any, color: 'rgba(255,255,255,.9)', lineHeight: 1.25 }}>Flere rigtige sager om kontrolafgifter · @afgiftsklage</div>
+        <div style={{ marginTop: 14, fontSize: 30, fontWeight: 600, color: 'rgba(255,255,255,.82)', lineHeight: 1.3 }}>Kilde: Ankenævnet for Bus, Tog og Metro,<br />afgørelse 25-0413. DSB, 950 kr.</div>
       </div>);
   }
   return <>{out}</>;
@@ -151,7 +175,7 @@ export const Overlay: React.FC<{ grain: string; clean?: boolean }> = ({ grain, c
   return (
     <AbsoluteFill style={{ fontFamily: 'Archivo', color: '#fff' }}>
       <Grade t={t} grain={grain} />
-      {clean ? null : <><Rewind t={t} /><Tag t={t} /><Captions t={t} /><Total t={t} /><Extras t={t} /></>}
+      {clean ? null : <><Rewind t={t} /><Tag t={t} /><StoryTag t={t} /><Captions t={t} /><Total t={t} /><Extras t={t} /></>}
     </AbsoluteFill>
   );
 };

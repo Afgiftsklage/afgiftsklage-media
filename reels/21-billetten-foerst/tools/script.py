@@ -13,7 +13,7 @@ LINES = [
     ('750 kr. i kontrolafgift.',                                         'Syv hundrede og halvtreds kroner i kontrolafgift.',                                   0.32),
     ('Du klager. DSB siger nej.',                                        'Du klager. DSB siger nej.',                                                           0.15),
     ('Du venter med at betale. Så kommer 2 rykkere på 100 kr.',          'Du venter med at betale. Så kommer to rykkere på hundrede kroner.',                   0.30),
-    ('Klagenævnet for bus, tog og metro lod alle 950 kr. stå.',          'Klagenævnet for bus, tog og metro lod alle ni hundrede og halvtreds kroner stå.',     0.35),
+    ('Ankenævnet for Bus, Tog og Metro lod alle 950 kr. stå.',           'Ankenævnet for Bus, Tog og Metro lod alle ni hundrede og halvtreds kroner stå.',      0.35),
     ('Billetten skal være købt, før du stiger på. Også når du vil betale.', 'Billetten skal være købt, før du stiger på. Også når du vil betale.',            0.20),
     ('Billetten først. Så toget.',                                       'Billetten først. Så toget.',                                                          0.25),
     ('Send den til den, der altid når toget i sidste sekund.',           'Send den til den, der altid når toget i sidste sekund.',                              0.60),

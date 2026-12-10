@@ -2,7 +2,7 @@
 
 She left her Rejsekort on the desk at home, met a queue at the ticket machine, boarded to buy the ticket in the app, and the conductor came first. 750 kr. plus two 100 kr. reminder fees. 37.8 s, 1080 x 1920, 30 fps.
 
-- **Status:** script approved by Mads 3 Dec 2026; cut sent for approval. Slot Sun 20 Dec 2026 19:00 (IG + FB + YT via Buffer, only after Mads's yes on the cut).
+- **Status (10 Dec 2026):** script approved by Mads 3 Dec 2026. The 3 Dec cloud cut is NOT booked: Mads (10 Dec) sent every older cut back for a Blender pro-look rebuild in the PC queue. The rebuild is ready for the PC: [PC-BRIEF-pro.md](PC-BRIEF-pro.md) (blender/shots.py, Reel21Plate overlay, Cutroom mix in sound/). Voice take 2 (10 Dec) fixes line 11: take 1 said "Klagenævnet", the board is Ankenævnet for Bus, Tog og Metro. Slot Sun 20 Dec 2026 19:00 (IG + FB + YT), only after Mads's yes on the Blender cut.
 - **Test log:** opening type 1 (everyday moment: the card on the desk, "950 kr." in frame one). Send line: habit type.
 - **Pipeline:** the cloud pipeline from Reel 16 ([METHOD.md](../16-fem-billetter/METHOD.md)) with the asset kit (train, platform, person, phone). Sound synthesised in code on the shared cues.
 
@@ -22,7 +22,7 @@ She left her Rejsekort on the desk at home, met a queue at the ticket machine, b
 Not in the Reel on purpose: her health, appointment, pension, school, home town, the conductor's tone, the ticket price (her estimate), the complaint fee, rule numbers.
 Generic on purpose: the train, platform, machine and app (no DSB livery or real app screens).
 
-## Script (Isabella, one take, edited by tools/edit_vo.py)
+## Script (Isabella, take 2 of 10 Dec 2026, edited by tools/edit_vo.py; times below are take 1's except line 11)
 
 | # | Time | Line |
 |---|---|---|
@@ -36,7 +36,7 @@ Generic on purpose: the train, platform, machine and app (no DSB livery or real 
 | 8 | 15.6 | 750 kr. i kontrolafgift. |
 | 9 | 18.4 | Du klager. DSB siger nej. |
 | 10 | 20.3 | Du venter med at betale. Så kommer 2 rykkere på 100 kr. |
-| 11 | 24.1 | Klagenævnet for bus, tog og metro lod alle 950 kr. stå. |
+| 11 | 23.7 | Ankenævnet for Bus, Tog og Metro lod alle 950 kr. stå. |
 | 12 | 28.6 | Billetten skal være købt, før du stiger på. Også når du vil betale. |
 | 13 | 32.4 | Billetten først. Så toget. |
 | 14 | 34.3 | Send den til den, der altid når toget i sidste sekund. |

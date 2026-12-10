@@ -12,24 +12,24 @@ TEMPO = 1.09
 PRE, POST = 0.025, 0.05
 TAIL = 0.6
 # (line, raw start, raw end, pause AFTER this chunk). A line may be cut in two to shorten a pause inside it.
-CHUNKS = [
-    (1, 0.000, 1.683, 0.26),   # "Ni hundrede og halvtreds kroner." | the hook's amount, then a beat
-    (1, 2.418, 4.722, None),
-    (2, 5.330, 7.264, None),
-    (3, 7.881, 9.758, None),
-    (4, 10.272, 11.943, None),
-    (5, 12.423, 13.766, None),
-    (6, 14.175, 16.632, None),
-    (7, 17.099, 18.605, None),
-    (8, 19.009, 21.647, None),
-    (9, 22.118, 22.677, 0.22),  # "Du klager." | "DSB siger nej."
-    (9, 23.149, 24.136, None),
-    (10, 24.662, 28.359, None),
-    (11, 28.813, 33.308, None),
-    (12, 33.805, 36.128, 0.2),  # "... før du stiger på." | "Også når du vil betale."
-    (12, 36.588, 37.785, None),
-    (13, 38.198, 39.937, None),
-    (14, 40.361, 43.452, None),
+CHUNKS = [   # take 2 (10 Dec 2026), edges from silencedetect on vo/vo_raw.mp3
+    (1, 0.000, 1.563, 0.26),   # "Ni hundrede og halvtreds kroner." | the hook's amount, then a beat
+    (1, 2.242, 4.511, None),
+    (2, 5.089, 7.023, None),
+    (3, 7.658, 9.543, None),
+    (4, 10.025, 11.698, None),
+    (5, 12.200, 13.510, None),
+    (6, 13.842, 16.294, None),
+    (7, 16.761, 18.293, None),
+    (8, 18.685, 21.178, None),
+    (9, 21.633, 22.204, 0.22),  # "Du klager." | "DSB siger nej."
+    (9, 22.651, 23.636, None),
+    (10, 24.180, 27.791, None),
+    (11, 28.261, 32.812, None),
+    (12, 33.328, 35.565, 0.2),  # "... før du stiger på." | "Også når du vil betale."
+    (12, 36.020, 37.173, None),
+    (13, 37.631, 39.397, None),
+    (14, 39.805, 42.930, None),
 ]
 # which spoken words make up each shown token, per line (index lists into that line's spoken words); default 1:1
 GROUPS = {
@@ -76,7 +76,7 @@ x = np.concatenate(out)
 for name, extra in (('vo/vo.mp3', ['-c:a', 'libmp3lame', '-b:a', '192k']), ('vo/vo.wav', [])):
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-af', f'atempo={TEMPO}', '-ar', '48000', *extra, name], input=x.tobytes(), check=True)
 L = [lines[k] for k in sorted(lines)]
-json.dump({'file': 'vo.mp3', 'voice': 'ElevenLabs Isabella gIfqD5jrnhkFu8ENVbXC, eleven_v4, one take, 3 Dec 2026', 'tempo': TEMPO, 'duration': round(t, 3),
+json.dump({'file': 'vo.mp3', 'voice': 'ElevenLabs Isabella gIfqD5jrnhkFu8ENVbXC, eleven_v4, take 2 (10 Dec 2026: take 1 said Klagenævnet)', 'tempo': TEMPO, 'duration': round(t, 3),
            'note': 'Times are in the edited audio (pauses set by tools/edit_vo.py). Word starts come from the ElevenLabs alignment of the raw take, mapped through the edit.',
            'lines': L, 'words': words}, open('vo/vo.json', 'w'), ensure_ascii=False, indent=1)
 for l in L: print(f"{l['n']:2d} {l['start']:6.2f}-{l['end']:6.2f}  {l['shown']}")
