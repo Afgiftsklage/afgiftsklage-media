@@ -26,7 +26,12 @@ sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'blender'))
 from lkit import *
 import lkit, cam
 HERE = _D
-for k_, v_ in dict(look=1, glbbus=1, glbstop=1, mega=1).items(): kit.K.setdefault(k_, v_)
+for k_, v_ in dict(look=1, glbbus=1, glbstop=1, mega=1, real=0).items(): kit.K.setdefault(k_, v_)
+# real=1: the real people from pipeline3d/humans (Mads chose them 10 Dec 2026; humans.blend in afk-assets/humans/)
+REAL = kit.K.get('real', 0) >= 1   # 0 until the sitting, boarding and scanner poses land (asked 10 Dec)
+if REAL:
+    sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'humans'))
+    import human
 
 # ---------- the clock: cut 1's timeline ----------
 _T = json.load(open(os.path.join(HERE, '..', 'remotion', 'src', 'timeline.json')))
@@ -148,6 +153,19 @@ def glb(name, s=1.0, parent=None):
     g.scale = (s, s, s)
     return g, parts
 
+def path_dist(fn, a, t, step=1 / 30):
+    """distance walked along fn(u) from a to t (sampled per frame): drives the mocap walk phase"""
+    if t <= a: return 0.0
+    d = 0.0; u = a; p = fn(a)
+    while u < t:
+        u2 = min(t, u + step); q = fn(u2); d += (Vector((q.x, q.y, 0)) - Vector((p.x, p.y, 0))).length; p, u = q, u2
+    return d
+
+def fig_pose(P, loc, face, t, bob=0.0, sq=0.0, walk_k=0.0, dist=0.0, arms='still'):
+    """one call for both kinds of figure: a real person (mocap walk by distance) or a pawn (bob + squash)"""
+    if P.get('human'): human.pose(P, loc, face, t, walk_k=walk_k, dist=dist, arms=arms)
+    else: pose_pawn(P, loc, face, bob, 0.0, 1.0, sq)
+
 def seated_you(name, m, parent):
     """a vinyl figure that sits: a short pawn, a lap (thighs) along the seat and shins to the floor, all one figure
     (the clip check owns them through the root), so the bag and the dog can rest ON the lap instead of floating"""
@@ -179,7 +197,10 @@ def build(ids, mblur):
     S['bag'], S['bagp'] = glb('dogbag', 1.0, body)
     S['dog'], S['dogp'] = glb('dog', 1.0, body)
     # the inspector (standing; slim enough for the aisle) with the handheld scanner and its flash
-    P = S['insp'] = build_pawn('insp', M['uni']); dress_inspector(P); slim(P, 0.8); P['root'].parent = body
+    if REAL:
+        P = S['insp'] = human.build('insp', 'insp_b', 'real', parent=body); human.tune_poles(P); human.dress_inspector(P, 'bus')
+    else:
+        P = S['insp'] = build_pawn('insp', M['uni']); dress_inspector(P); slim(P, 0.8); P['root'].parent = body
     sc_ = empty('insp_scan', (0.30, -0.08, 0.95), P['body']); S['scan'] = sc_
     box('scan_b', (0.06, 0.16, 0.24), (0, 0, 0), M['dark'], sc_, bevel=0.015)
     img_plane('scan_scr', 0.11, 0.17, 'scanner', sc_, (-0.031, 0, 0.0), (math.radians(90), 0, math.radians(-90)), strength=0.6)
@@ -191,7 +212,11 @@ def build(ids, mblur):
     kl = light('you_key', 'AREA', (YOU_AT[0] + OFF + 0.9, 0.35, 2.55), 70, (1.0, 0.9, 0.78), body, size=0.8, shadow=True)
     kit.aim(kl, (0, 0, -100)); kl.rotation_euler = (math.radians(35), math.radians(-30), math.radians(-60))
     # you on the street (boarding and stepping off): a standing figure with the bag at its side
-    Q = S['walker'] = build_pawn('walker', M['you'], scarf=True); slim(Q, 0.75)
+    if REAL:
+        # you: the man from the cast, the story's coral on the shirt (the same colour as you have in every Reel)
+        Q = S['walker'] = human.build('walker', 'pax_m', 'real', tints={'casualsuit': '#ef6a4e'}); human.tune_poles(Q)
+    else:
+        Q = S['walker'] = build_pawn('walker', M['you'], scarf=True); slim(Q, 0.75)
     S['wbag'], S['wbagp'] = glb('dogbag', 1.0, Q['body'])
     S['wdog'], S['wdogp'] = glb('dog', 0.9, S['wbag'])
     S['wdog'].location = (0, -0.01, 0.06)
@@ -361,21 +386,21 @@ def inside(t0, sid):
         dog_head(dp, t, alert, still); dog_tail(dp, t, 0.5 if t > C['land'] else 0.0)
     # the inspector: waits on the pavement at the middle door, steps in, walks to you, raises the scanner
     ins = C['inspIn']; pave = Vector((MID_DOOR_X, -2.35, 0.15 - 0.0)); door = Vector((MID_DOOR_X, -1.80, 0.15))
-    pose_insp = None
-    if t < ins:
-        # outside, on the pavement, until the bus stands (bus-local coordinates of a world point)
-        wp = Vector((X_STOP + OFF + MID_DOOR_X, LANE_Y - 2.35, 0.15))
-        lp = wp - Vector((bx, LANE_Y, bob))
-        pose_insp = (lp, math.radians(90), 0.0, 0.0)
+    def insp_at(u):
+        """where the inspector is at time u (bus-local): (loc, face, bob, squash)"""
+        if u < ins:
+            wp = Vector((X_STOP + OFF + MID_DOOR_X, LANE_Y - 2.35, 0.15))
+            return wp - Vector((bx, LANE_Y, bob)), math.radians(90), 0.0, 0.0
+        loc, hb, sq, iu = board(u, ins, B(door), B(Vector((MID_DOOR_X - 0.05, -0.95, 0.404))), step_h=0.12, floor_h=0.254)
+        w = eio(rm(u, ins + 0.85, ins + 1.55))
+        return loc.lerp(B(INSP_AT), w), lerp(math.radians(90), math.radians(180), eio(rm(u, ins + 0.7, ins + 1.4))), hb, sq
+    loc, face, hb, sq = insp_at(t)
+    hide = t0 >= FLASH and sid in ('photo', 'freeze')     # the photo is his view: he's not in it
+    if hide: insp['root'].location = (0, 0, -100)
     else:
-        loc, hb, sq, iu = board(t, ins, B(door), B(Vector((MID_DOOR_X - 0.05, -0.95, 0.404))), step_h=0.12, floor_h=0.254)
-        w = eio(rm(t, ins + 0.85, ins + 1.55))
-        loc = loc.lerp(B(INSP_AT), w)
-        face = lerp(math.radians(90), math.radians(180), eio(rm(t, ins + 0.7, ins + 1.4)))
-        pose_insp = (loc, face, hb, sq)
-        if t0 >= FLASH and sid in ('photo', 'freeze'): pose_insp = None    # the photo is his view: he's not in it
-    if pose_insp is None: insp['root'].location = (0, 0, -100)
-    else: pose_pawn(insp, pose_insp[0], pose_insp[1], pose_insp[2], 0.0, 1.0, pose_insp[3])
+        # walking only while he moves: from the door to his spot (the board() steps carry the step up)
+        wk = (rm(t, ins - 0.1, ins + 0.15) * (1 - rm(t, ins + 1.35, ins + 1.6))) if t >= ins - 0.1 else 0.0
+        fig_pose(insp, loc, face, t, hb, sq, walk_k=wk, dist=path_dist(lambda u: insp_at(u)[0], ins, t) if t > ins else 0.0)
     # the scanner: chest height, comes up to the lap at "billede", flash, down again as the slip comes
     up = eo(rm(t, C['raise'], C['raise'] + 0.5)) * (1 - eio(rm(t, C['slipLand'] + 0.2, C['slipLand'] + 0.8)))
     S['scan'].location = (lerp(0.30, 0.46, up), lerp(-0.10, 0.06, up), lerp(0.95, 1.12, up))
@@ -411,25 +436,32 @@ def street(t, sid):
     if sid == 'board':
         # waiting at the stop, the bag at your side (the dog's head out of the hole); two steps up into the front door
         stand = Vector((3.0, -4.25, 0.15)); go = C['hopOn'] - 0.3
-        loc, hb, sq, iu = board(t, go, stand, Vector((3.0, -2.55, 0.40)), step_h=0.12, floor_h=0.25)
-        w = eio(rm(t, go + 1.0, go + 1.75)); loc = loc.lerp(Vector((2.85, -2.0, 0.40)), w)     # stops in the front vestibule
+        def at(u):
+            loc, hb, sq, iu = board(u, go, stand, Vector((3.0, -2.55, 0.40)), step_h=0.12, floor_h=0.25)
+            w = eio(rm(u, go + 1.0, go + 1.75)); return loc.lerp(Vector((2.85, -2.0, 0.40)), w), w, hb, sq   # stops in the front vestibule
+        loc, w, hb, sq = at(t)
         face = lerp(math.radians(90), math.radians(10), eio(rm(w, 0.45, 1.0))); side = 0.36
-        pose_pawn(W_, loc, face, hb + 0.006 * math.sin(t * 2.2), 0.0, 1.0, sq)
+        wk = rm(t, go - 0.15, go + 0.1) * (1 - rm(t, go + 1.6, go + 1.85))
+        fig_pose(W_, loc, face, t, hb + 0.006 * math.sin(t * 2.2), sq, walk_k=wk, dist=path_dist(lambda u: at(u)[0], go, t))
         swing = math.sin(t * 9) * (hb * 4)
     else:
         # out of the middle door, down onto the pavement, then off along it; one look back as the bus leaves
         go = C['hopOff'] - 0.35; x0 = X_STOP + OFF + MID_DOOR_X - 0.10; side = 0.36
-        # to the door sill, then one step out over the gap (clear of the bus side) and down onto the pavement
-        u1 = rm(t, go, go + 0.42); u2 = rm(t, go + 0.46, go + 0.92)
-        y = lerp(LANE_Y - 0.15, LANE_Y - 1.20, eio(u1)) if u2 <= 0 else lerp(LANE_Y - 1.20, -4.15, eio(u2))
-        z = 0.404 - 0.25 * eio(rm(u2, 0.55, 1.0))
-        loc = Vector((x0, y, z)); hb = hop(u1, 0.04) + hop(u2, 0.10); sq = 0.035 * math.sin(rm(t, go + 0.86, go + 1.08) * math.pi) ** 2
-        wk = rm(t, C['go3'] + 0.2, DUR - 0.2); e = eio(wk)
-        loc = loc.lerp(Vector((x0 + 3.0, -4.7, 0.15)), e)
-        bobw = hop((wk * 6) % 1.0, 0.04) if 0 < wk < 1 else 0.0
+        def at(u):
+            # to the door sill, then one step out over the gap (clear of the bus side) and down onto the pavement
+            u1 = rm(u, go, go + 0.42); u2 = rm(u, go + 0.46, go + 0.92)
+            y = lerp(LANE_Y - 0.15, LANE_Y - 1.20, eio(u1)) if u2 <= 0 else lerp(LANE_Y - 1.20, -4.15, eio(u2))
+            z = 0.404 - 0.25 * eio(rm(u2, 0.55, 1.0))
+            loc = Vector((x0, y, z)); hb = hop(u1, 0.04) + hop(u2, 0.10); sq = 0.035 * math.sin(rm(u, go + 0.86, go + 1.08) * math.pi) ** 2
+            wk = rm(u, C['go3'] + 0.2, DUR - 0.2); e = eio(wk)
+            loc = loc.lerp(Vector((x0 + 3.0, -4.7, 0.15)), e)
+            bobw = hop((wk * 6) % 1.0, 0.04) if 0 < wk < 1 else 0.0
+            return loc, hb, sq, bobw
+        loc, hb, sq, bobw = at(t)
         face = math.radians(-90) if t < C['go3'] + 0.2 else lerp(math.radians(-90), math.radians(-10), eo(rm(t, C['go3'] + 0.2, C['go3'] + 0.7)))
         if t > DUR - 1.3: face = lerp(math.radians(-10), math.radians(-80), eio(rm(t, DUR - 1.3, DUR - 0.6)))   # turns to us once
-        pose_pawn(W_, loc, face, hb + bobw, 0.0, 1.0, sq)
+        wk = max(rm(t, go - 0.1, go + 0.1) * (1 - rm(t, go + 0.95, go + 1.15)), rm(t, C['go3'] + 0.1, C['go3'] + 0.4) * (1 - rm(t, DUR - 0.5, DUR - 0.2)))
+        fig_pose(W_, loc, face, t, hb + bobw, sq, walk_k=wk, dist=path_dist(lambda u: at(u)[0], go, t))
         swing = math.sin(t * 9) * (hb * 4 + bobw * 3)
     bg = S['wbag']; bg.location = (0.0, side, 0.42 + abs(swing) * 0.01); bg.rotation_euler = (swing * 0.08, 0, swing * 0.05)
 
