@@ -28,12 +28,18 @@ CAST = CH = {
                skin='young_caucasian_female/young_caucasian_female.mhmat'),
  'pax_m': dict(ph=dict(gender=1.0, age=0.5, muscle=0.5, weight=0.5, height=0.55, proportions=0.6, cupsize=0.5, firmness=0.5,
                race=dict(asian=0.1, caucasian=0.8, african=0.1)),
-               hair='short02/short02.mhclo', eyebrows='eyebrow002/eyebrow002.mhclo', clothes=['male_casualsuit05/male_casualsuit05.mhclo', 'shoes03/shoes03.mhclo'],
+               hair='short02/short02.mhclo', eyebrows='eyebrow002/eyebrow002.mhclo', clothes=['male_casualsuit03/male_casualsuit03.mhclo', 'shoes03/shoes03.mhclo'],
                skin='young_caucasian_male/young_caucasian_male.mhmat'),
  'insp': dict(ph=dict(gender=1.0, age=0.6, muscle=0.55, weight=0.58, height=0.6, proportions=0.6, cupsize=0.5, firmness=0.5,
                race=dict(asian=0.1, caucasian=0.6, african=0.3)),
                hair='short04/short04.mhclo', eyebrows='eyebrow003/eyebrow003.mhclo', clothes=['toigo_male_suit_3/toigo_male_suit_3.mhclo', 'shoes04/shoes04.mhclo'],
                skin='middleage_african_male/middleage_african_male.mhmat'),
+ # bus / metro inspector (Movia and Metro staff wear black: padded jacket, black trousers, light-blue shirt; no cap).
+ # The quilted jacket outfit is recoloured below (RECOLOUR): jacket and jeans to black, the striped shirt to light blue.
+ 'insp_b': dict(ph=dict(gender=1.0, age=0.45, muscle=0.55, weight=0.55, height=0.58, proportions=0.6, cupsize=0.5, firmness=0.5,
+               race=dict(asian=0.15, caucasian=0.75, african=0.1)),
+               hair='short01/short01.mhclo', eyebrows='eyebrow001/eyebrow001.mhclo', clothes=['male_casualsuit05/male_casualsuit05.mhclo', 'shoes04/shoes04.mhclo'],
+               skin='middleage_caucasian_male/middleage_caucasian_male.mhmat', recolour='casualsuit05'),
  'old_f': dict(ph=dict(gender=0.0, age=0.9, muscle=0.4, weight=0.55, height=0.4, proportions=0.5, cupsize=0.5, firmness=0.3,
                race=dict(asian=0.05, caucasian=0.9, african=0.05)),
                hair='bob02/bob02.mhclo', eyebrows='eyebrow004/eyebrow004.mhclo', clothes=['toigo_female_suit/toigo_female_suit.mhclo', 'toigo_flats/toigo_flats.mhclo'],
@@ -102,6 +108,46 @@ def hide_garment_layers(bm, clothes, reach=0.03, poke=0.012):
     for n in names[1:]:       # outer layers sit a few millimetres out, so an inner hem never shows through
         o = kids[n]; d = o.modifiers.new('Layer.out', 'DISPLACE'); d.strength = 0.007; d.mid_level = 0.0
         o.modifiers.move(o.modifiers.find('Layer.out'), 1 if len(o.modifiers) > 1 else 0)
+def recolour_casualsuit05(o):
+    """the quilted jacket outfit as a bus inspector's: jacket and jeans black (folds and quilting kept), shirt light blue"""
+    import numpy as np, colorsys
+    for sl in o.material_slots:
+        m = sl.material
+        if not m or not m.use_nodes: continue
+        tex = next((n for n in m.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image and 'diffuse' in n.image.name.lower()), None)
+        if tex is None: continue
+        im = tex.image; w, h = im.size
+        px = np.empty(w * h * 4, np.float32); im.pixels.foreach_get(px); px = px.reshape(h, w, 4)
+        rgb = px[..., :3]; L = rgb @ np.array([0.2126, 0.7152, 0.0722], np.float32)
+        mx = rgb.max(-1); mn = rgb.min(-1); sat = np.where(mx > 1e-4, (mx - mn) / np.maximum(mx, 1e-4), 0)
+        v = (np.arange(h)[:, None] + 0.5) / h; u = (np.arange(w)[None, :] + 0.5) / w
+        jeans = (u < 0.6) & (v < 0.42)
+        reddish = (rgb[..., 0] > rgb[..., 2] * 1.15) & (sat > 0.3)
+        r = 14                                                  # grow the red stripes over the dark gaps between them
+        c = np.pad(reddish.astype(np.float32), r).cumsum(0).cumsum(1)
+        box = c[2 * r:, 2 * r:] - c[:-2 * r, 2 * r:] - c[2 * r:, :-2 * r] + c[:-2 * r, :-2 * r]
+        box = np.pad(box, ((0, h - box.shape[0]), (0, w - box.shape[1])))
+        shirt = ~jeans & (box > 0.04 * (2 * r) ** 2)      # incl. the black stripes (unused UV space may turn blue: harmless)
+        cloth = L > 0.004                                      # the black background stays black
+        def detail(mask, lo, hi):
+            mean = max(float(L[mask & cloth].mean()), 1e-3) if (mask & cloth).any() else 0.2
+            return np.clip(lo + (hi - lo) * (L / mean), 0, 2.0)
+        def lin(hx):
+            c = [int(hx[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+            return np.array([((a + 0.055) / 1.055) ** 2.4 if a > 0.04045 else a / 12.92 for a in c], np.float32)
+        jk, tr, sh = lin('#1b1d22'), lin('#202126'), lin('#a9c2df')
+        jacket = cloth & ~jeans & ~shirt
+        out = rgb.copy()
+        out[jacket] = (jk * detail(jacket, 0.55, 0.45)[..., None])[jacket]
+        out[jeans & cloth] = (tr * detail(jeans, 0.6, 0.4)[..., None])[jeans & cloth]
+        out[shirt] = (sh * detail(shirt, 0.88, 0.12)[..., None])[shirt]
+        px[..., :3] = out
+        new = bpy.data.images.new(im.name + '_insp', w, h, alpha=True)
+        new.pixels.foreach_set(px.ravel()); new.pack()
+        tex.image = new
+        print('recoloured', o.name, m.name, 'jacket', int(jacket.sum()), 'jeans', int((jeans & cloth).sum()), 'shirt', int(shirt.sum()))
+RECOLOUR = {'casualsuit05': recolour_casualsuit05}
+
 HAIRS = set()
 only = argv[2].split(',') if len(argv) > 2 else list(CH)
 x = 0
@@ -118,6 +164,9 @@ for name in only:
         bm = HumanService.deserialize_from_dict(hi, st)
     except Exception:
         traceback.print_exc(); continue
+    if c.get('recolour'):
+        for o in (bm.parent.children if bm.parent else bm.children):
+            if c['recolour'] in o.name.lower(): RECOLOUR[c['recolour']](o)
     hide_under_clothes(bm)
     hide_garment_layers(bm, c['clothes'])
     rig = bm.parent if bm.parent else None

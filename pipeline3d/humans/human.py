@@ -13,7 +13,7 @@ procedural gait whose stride matches the speed. Styles: 'real' (skin with subsur
 (one matte colour per garment and a smooth, plain skin: a designer-toy finish that avoids the uncanny look).
 """
 import bpy, os, math
-from mathutils import Vector, Matrix, Euler
+from mathutils import Vector, Matrix, Euler, Quaternion
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 def lib_path():
@@ -205,44 +205,191 @@ def _place(P, key, p, rot3=None):
     o = P['T'][key]; o.location = p
     if rot3 is not None: o.rotation_euler = rot3.to_euler()
 
-def pose(P, loc, face=0.0, t=0.0, walk_k=0.0, speed=1.25, bob=None, tilt=0.0, vis=1.0, arms='swing'):
-    """root at loc facing face (radians, 0 = +x). walk_k 0..1 blends from standing to a full walking gait at <speed>
-    m/s (stride from speed: planted feet do not slide). arms: 'swing' (natural swing), 'still' (hang), or 'keep'
-    (leave the hand targets alone, e.g. after hold_phone)."""
+def pose(P, loc, face=0.0, t=0.0, walk_k=0.0, speed=1.25, bob=None, tilt=0.0, vis=1.0, arms='swing', dist=None, gait='walk'):
+    """root at loc facing face (radians, 0 = +x). walk_k 0..1 blends from standing to the motion-capture walk at
+    <speed> m/s. The gait's phase follows the distance walked (dist, default speed * t), so pass the same distance
+    you move loc by and the planted foot stays put. arms: 'swing' (the actor's arm swing), 'still' (hang relaxed), or
+    'keep' (arms on IK, e.g. after hold_phone)."""
     P['root'].location = loc; P['root'].rotation_euler = (0, 0, face)
     s = max(vis, 1e-4); P['root'].scale = (s, s, s)
-    rest, T = P['rest'], P['T']
-    cyc = t * STEP_HZ / 2.0                                   # foot cycles
-    stance = 0.62
-    stride = speed * (2.0 / STEP_HZ) * stance * walk_k        # distance the planted foot travels back per stance
-    lift = 0.11 * walk_k
-    pel = 0.0
-    for i, s_ in enumerate(('l', 'r')):
-        ph = (cyc + 0.5 * i) % 1.0
-        if ph < stance:
-            u = ph / stance; x = stride * (0.5 - u); z = 0.0; pitch = 0.0
-        else:
-            u = (ph - stance) / (1 - stance); e = 0.5 - 0.5 * math.cos(math.pi * u)
-            x = stride * (-0.5 + e); z = lift * math.sin(math.pi * u); pitch = R(-18) * math.sin(math.pi * u) * walk_k
-        fp = rest['foot_' + s_] + Vector((x, 0, z))
-        T['ft_' + s_].location = fp
-        T['ft_' + s_].rotation_euler = (Matrix.Rotation(pitch, 3, 'Y') @ P['ft_rest_' + s_]).to_euler()
-        T['kn_' + s_].location = rest['calf_' + s_] + Vector((0.6 + x, 0, 0))
-    # pelvis: lowest when both feet are down (twice per cycle), a little side sway
-    bz = -0.025 * walk_k * (0.5 + 0.5 * math.cos(4 * math.pi * cyc)) if bob is None else bob
-    P['body'].location = (0, 0.012 * walk_k * math.sin(2 * math.pi * cyc), bz - 0.012 * walk_k)
-    P['body'].rotation_euler = (0, tilt + 0.03 * walk_k, 0)
+    _fk_setup(P)
+    mo = motion(gait)
+    cyc_m = mo['stride_per_leg'] * P['leg']               # metres per full cycle (two steps) on our legs
+    d = speed * t if dist is None else dist
+    phase = d / cyc_m
+    _limbs_fk(P, legs=True, arms=(arms != 'keep'))
+    off, M = walk_fk(P, phase, walk_k, arms=(arms == 'swing'), tilt=tilt, name=gait)
+    if arms == 'still': _arms_still(P, M)
     if arms != 'keep':
-        for i, s_ in enumerate(('l', 'r')):
-            sw = math.sin(2 * math.pi * (cyc + 0.5 * i)) * 0.16 * walk_k if arms == 'swing' else 0.0
-            side = 1 if s_ == 'l' else -1
-            hp = Vector((0.03 - sw, side * 0.24, rest['hand_' + s_].z - 0.33 + 0.02 * abs(sw)))
-            # hands hang by the thighs: rest-relative turn of the A-pose hand down to the side
-            rot = Matrix.Rotation(side * R(50), 3, 'X') @ P['hd_rest_' + s_]
-            T['hd_' + s_].location = hp; T['hd_' + s_].rotation_euler = rot.to_euler()
-            P['arm'].pose.bones['hand_' + s_].constraints['Copy Rotation'].influence = 0.0   # hanging hands follow the forearm
-            relax(P, s_)
-            T['el_' + s_].location = Vector((-0.4, side * 0.5, rest['lowerarm_' + s_].z))
+        for s_ in ('l', 'r'): relax(P, s_)
+    P['body'].location = off if bob is None else (off.x, off.y, off.z + bob)
+    P['body'].rotation_euler = (0, tilt, 0)
+
+def _arms_still(P, M):
+    """hanging arms while the legs walk (hands in pockets later): re-run only the arm bones with k = 0"""
+    M0, par, pb = P['M0'], P['par'], P['arm'].pose.bones
+    for b in P['order']:
+        nb = b.rsplit('_', 1)[0]
+        if nb not in ('upperarm', 'lowerarm', 'hand'): continue
+        p = par[b]
+        prop = M[p] @ M0[p].inverted() @ M0[b]
+        cur = prop.to_3x3().col[1].normalized()
+        r3 = cur.rotation_difference(P['stand'][b]).to_matrix() @ prop.to_3x3()
+        prop = Matrix.Translation(prop.translation) @ r3.to_4x4()
+        if nb == 'hand': prop = _twist(prop, _twist_angle(prop.to_3x3(), _palm_in(b[-1])))
+        M[b] = prop
+        pb[b].matrix_basis = (M0[p].inverted() @ M0[b]).inverted() @ M[p].inverted() @ prop
+
+# ---------- motion capture walk (FK) ----------
+# The walk is real motion capture (CMU Graphics Lab, free to copy and modify), turned by mocap.py into one seamless
+# cycle of segment directions. Each frame, every leg / arm bone is swung (no twist added) so it points where the
+# actor's segment pointed; the spine, clavicles and pelvis copy the actor's movement around their own rest pose.
+# The phase follows distance walked (stride scaled to our leg length), so the planted foot stays put, and the body
+# drops until the lowest heel / ball / toe touches the floor.
+import json
+_MOTIONS = {}
+def motion(name='walk'):
+    if name not in _MOTIONS:
+        d = json.load(open(os.path.join(HERE, 'motions', name + '.json')))
+        F = d['frames']
+        def mean(k):
+            v = Vector((0, 0, 0))
+            for f in F: v += Vector(f[k])
+            return v.normalized()
+        d['mean'] = {k: mean(k) for k in F[0] if k != 'pelvis_off'}
+        _MOTIONS[name] = d
+    return _MOTIONS[name]
+
+LIMB = ('thigh', 'calf', 'foot', 'ball', 'upperarm', 'lowerarm', 'hand')
+DELTA = ('spine_01', 'spine_02', 'spine_03', 'clavicle_l', 'clavicle_r')
+
+def _fk_setup(P):
+    if 'M0' in P: return
+    arm = P['arm']; B = arm.data.bones
+    Rz = Matrix.Rotation(R(90), 4, 'Z')
+    P['M0'] = {b.name: Rz @ b.matrix_local for b in B}
+    depth = lambda b: 0 if b.parent is None else 1 + depth(b.parent)
+    P['order'] = [b.name for b in sorted(B, key=depth)]
+    P['par'] = {b.name: (b.parent.name if b.parent else None) for b in B}
+    M0 = P['M0']
+    leg = (P['rest']['calf_l'] - P['rest']['thigh_l']).length + (P['rest']['foot_l'] - P['rest']['calf_l']).length
+    P['leg'] = leg
+    # floor contact points in the bone that carries them: heel and ball under the foot bone, toe tip under the ball
+    pts = []
+    for s in ('l', 'r'):
+        a = P['rest']['foot_' + s]; bl = P['rest']['ball_' + s]; tp = P['rest_tail']['ball_' + s]
+        back = (a - bl); back.z = 0; back = back.normalized()
+        for bone, p in (('foot_' + s, Vector((a.x, a.y, 0)) + back * 0.035), ('foot_' + s, Vector((bl.x, bl.y, 0))),
+                        ('ball_' + s, Vector((tp.x, tp.y, 0)))):
+            pts.append((bone, M0[bone].inverted() @ p))
+    P['contacts'] = pts
+    # standing directions: legs as built, arms hanging relaxed (the actor's average arm while walking)
+    mo = motion()
+    st = {}
+    for b in ('thigh', 'calf', 'foot', 'ball'):
+        for s in ('l', 'r'): st[b + '_' + s] = (P['rest_tail'][b + '_' + s] - P['rest'][b + '_' + s]).normalized()
+    for b in ('upperarm', 'lowerarm', 'hand'):
+        for s in ('l', 'r'):
+            v = mo['mean'][b + '_' + s].copy(); v.x *= 0.4; st[b + '_' + s] = v.normalized()
+    P['stand'] = st
+
+def _palm_in(side):
+    return Vector((-0.3, -1.0 if side == 'l' else 1.0, 0.0)).normalized()     # towards the thigh, a little back
+
+def _twist_angle(r3, want):
+    """angle about the bone's y axis that turns its +z (the palm) as close as possible to <want>"""
+    y = r3.col[1].normalized(); z = r3.col[2]
+    w = want - y * want.dot(y)
+    if w.length < 1e-6: return 0.0
+    w.normalize()
+    return math.atan2(y.dot(z.cross(w)), z.dot(w))
+
+def _twist(m4, ang):
+    y = m4.to_3x3().col[1].normalized()
+    r3 = Matrix.Rotation(ang, 3, y) @ m4.to_3x3()
+    return Matrix.Translation(m4.translation) @ r3.to_4x4()
+
+def _blend(a, b, k):
+    q = a.rotation_difference(b)
+    return Quaternion().slerp(q, k) @ a
+
+def walk_fk(P, phase, k, arms=True, lean=0.05, tilt=0.0, name='walk', _table=False):
+    """pose legs (and arms) from the mocap cycle at phase (0..1 = one full cycle), blended k from standing. Sets the
+    bones' matrix_basis directly; returns (body offset x, y, z) in figure space."""
+    _fk_setup(P)
+    if not _table: _ztable(P, name, tilt)                 # build the floor table first (it poses the rig itself)
+    mo = motion(name); F = mo['frames']; n = len(F)
+    x = (phase % 1.0) * n; i = int(x) % n; w = x - int(x); j = (i + 1) % n
+    fr = {key: (Vector(F[i][key]) * (1 - w) + Vector(F[j][key]) * w) for key in F[i]}
+    M0, par, pb = P['M0'], P['par'], P['arm'].pose.bones
+    tgt = {}
+    for b in LIMB:
+        if not arms and b in ('upperarm', 'lowerarm', 'hand'): continue
+        for s in ('l', 'r'):
+            key = b + '_' + s
+            tgt[key] = _blend(P['stand'][key], fr[key].normalized(), k)
+    for key in DELTA:
+        rest_dir = (P['rest_tail'][key] - P['rest'][key]).normalized()
+        q = Quaternion().slerp(mo['mean'][key].rotation_difference(fr[key].normalized()), k)
+        d = q @ rest_dir
+        if key == 'spine_01': d = Matrix.Rotation(lean * k, 3, 'Y') @ d
+        tgt[key] = d
+    # pelvis: the actor's hip line turn and roll around its average
+    lm = mo['mean']['pelvis_left']; lc = fr['pelvis_left'].normalized()
+    qp = Quaternion().slerp(lm.rotation_difference(lc), k)
+    M = {}
+    for b in P['order']:
+        p = par[b]
+        prop = M0[b].copy() if p is None else M[p] @ M0[p].inverted() @ M0[b]
+        if b == 'pelvis':
+            r3 = qp.to_matrix() @ prop.to_3x3()
+            prop = Matrix.Translation(prop.translation) @ r3.to_4x4()
+        elif b in tgt:
+            cur = prop.to_3x3().col[1].normalized()
+            r3 = cur.rotation_difference(tgt[b]).to_matrix() @ prop.to_3x3()
+            prop = Matrix.Translation(prop.translation) @ r3.to_4x4()
+            sd = b[-1]
+            if b.startswith('lowerarm_') and ('hand_' + sd) in tgt:
+                # palms face the thighs: the forearm takes half the turn, the wrist the rest (no candy-wrapper wrist)
+                hp = prop @ M0[b].inverted() @ M0['hand_' + sd]
+                hc = hp.to_3x3().col[1].normalized()
+                h3 = hc.rotation_difference(tgt['hand_' + sd]).to_matrix() @ hp.to_3x3()
+                prop = _twist(prop, 0.5 * _twist_angle(h3, _palm_in(sd)))
+            elif b.startswith('hand_'):
+                prop = _twist(prop, _twist_angle(prop.to_3x3(), _palm_in(sd)))
+        M[b] = prop
+        if b in tgt or b == 'pelvis':
+            rel = M0[b] if p is None else M0[p].inverted() @ M0[b]
+            base = Matrix.Identity(4) if p is None else M[p]
+            pb[b].matrix_basis = rel.inverted() @ base.inverted() @ prop
+    # floor: drop the body until the lowest contact point touches z = 0. At full walk a smoothed table over the cycle
+    # is used: the raw lowest point jumps when contact passes from heel to toe, which shows as a jolt in the head
+    Rb = Matrix.Rotation(tilt, 3, 'Y')
+    zmin = min((Rb @ (M[bn] @ lp)).z for bn, lp in P['contacts'])
+    if not _table:
+        tab = _ztable(P, name, tilt)
+        u = (phase % 1.0) * len(tab); a = int(u) % len(tab); w_ = u - int(u)
+        zt = tab[a] * (1 - w_) + tab[(a + 1) % len(tab)] * w_
+        zmin = zmin * (1 - k) + zt * k
+    off = fr['pelvis_off'] * P['leg'] * k
+    return Vector((off.x, off.y, -zmin)), M
+
+def _ztable(P, name, tilt, n=96, sigma=3.0):
+    key = (name, round(tilt, 3)); T = P.setdefault('ztab', {})
+    if key not in T:
+        raw = [walk_fk(P, i / n, 1.0, arms=False, tilt=tilt, name=name, _table=True)[0].z * -1 for i in range(n)]
+        r = int(3 * sigma); wts = [math.exp(-0.5 * (j / sigma) ** 2) for j in range(-r, r + 1)]
+        T[key] = [sum(raw[(i + j) % n] * wts[j + r] for j in range(-r, r + 1)) / sum(wts) for i in range(n)]
+    return T[key]
+
+def _limbs_fk(P, legs=True, arms=True):
+    """switch the IK constraints off where FK drives the bones"""
+    pb = P['arm'].pose.bones
+    for s in ('l', 'r'):
+        if legs:
+            pb['calf_' + s].constraints['IK'].influence = 0.0; pb['foot_' + s].constraints['Copy Rotation'].influence = 0.0
+        pb['lowerarm_' + s].constraints['IK'].influence = 0.0 if arms else 1.0
+        if arms: pb['hand_' + s].constraints['Copy Rotation'].influence = 0.0
 
 PHONE = (0.075, 0.155, 0.009)       # real phone: width, height, thickness (m)
 GRIP_Y, GRIP_Z = 0.098, 0.027       # phone centre in the hand bone's frame (from the wrist: along the hand, out of the palm)
@@ -304,10 +451,11 @@ def grip(P, side='r', k=1.0):
     for j, a in ((1, -6), (2, 4), (3, 4)):              # the thumb lies along the near edge, off the screen
         _curl(P, 'thumb_0%d_%s' % (j, side), math.radians(a * k), side)
 
-def relax(P, side, k=0.35):
-    """a hanging hand: fingers softly bent"""
-    for f in ('index', 'middle', 'ring', 'pinky'):
-        for j in (1, 2, 3): _curl(P, '%s_0%d_%s' % (f, j, side), math.radians(14 * k * (1 + 0.15 * j)), side)
+def relax(P, side, k=1.0):
+    """a hanging hand: fingers softly curled, more towards the little finger, thumb resting along the index"""
+    for i, f in enumerate(('index', 'middle', 'ring', 'pinky')):
+        for j, a in ((1, 14), (2, 26), (3, 18)): _curl(P, '%s_0%d_%s' % (f, j, side), math.radians(a * k * (1 + 0.12 * i)), side)
+    for j, a in ((1, 6), (2, 10), (3, 12)): _curl(P, 'thumb_0%d_%s' % (j, side), math.radians(a * k), side)
 
 def look(P, pitch=0.0, yaw=0.0):
     """turn the head: pitch > 0 looks down, yaw > 0 turns to the figure's left (radians); neck takes 40 %"""
@@ -334,6 +482,118 @@ def hold_phone(P, lift=0.0, reach=0.0, side='r', look=True):
     hd = T['hd_' + side]
     hd.location = C - y * GRIP_Y - z * GRIP_Z
     hd.rotation_euler = M3.to_euler()
-    P['arm'].pose.bones['hand_' + side].constraints['Copy Rotation'].influence = 1.0
+    pb = P['arm'].pose.bones
+    for b in ('upperarm_', 'lowerarm_', 'hand_'): pb[b + side].matrix_basis = Matrix.Identity(4)   # IK starts from rest
+    pb['lowerarm_' + side].constraints['IK'].influence = 1.0
+    pb['hand_' + side].constraints['Copy Rotation'].influence = 1.0
     T['el_' + side].location = Vector((-0.25, sgn * 0.55, sh.z - 0.5))
     grip(P, side)
+
+# ---------- inspectors (generic Danish look, no logos) ----------
+# Research 10 Dec 2026 (photos of DSB, Metro and Movia staff): bus (Movia) controllers wear black padded or softshell
+# jackets, black trousers, a light-blue shirt, a yellow ID card on the chest and a body camera with a yellow tag, and
+# carry a handheld scanner; no cap. Metro stewards: light-blue shirt, black vest, no cap. Train (DSB) staff: navy
+# jacket, light-blue shirt, navy tie, some in a navy peaked cap. We copy none of the logos or exact garments: cast
+# 'insp_b' (black quilted jacket) for bus and metro, cast 'insp' (navy suit) for train, plus these props.
+def _mat(name, hexcol, rough=0.5, metal=0.0, emit=None):
+    m = bpy.data.materials.get(name)
+    if m: return m
+    m = bpy.data.materials.new(name); m.use_nodes = True; m['afk_pro'] = 1
+    b = m.node_tree.nodes['Principled BSDF']; b.inputs['Base Color'].default_value = _srgb(hexcol)
+    b.inputs['Roughness'].default_value = rough; b.inputs['Metallic'].default_value = metal
+    if emit: b.inputs['Emission Color'].default_value = _srgb(emit); b.inputs['Emission Strength'].default_value = 2.0
+    return m
+
+def _box(P, name, size, mat, bevel=0.002):
+    import bmesh
+    me = bpy.data.meshes.new(name); bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
+    for v in bm.verts: v.co.x *= size[0]; v.co.y *= size[1]; v.co.z *= size[2]
+    if bevel: bmesh.ops.bevel(bm, geom=list(bm.edges), offset=bevel, segments=2, affect='EDGES')
+    bm.to_mesh(me); bm.free(); me.materials.append(mat)
+    for f in me.polygons: f.use_smooth = True
+    o = bpy.data.objects.new(name, me); P['col'].objects.link(o); P['mesh'].append(o)
+    return o
+
+def _on_bone(P, o, bone, M_fig):
+    """parent o to <bone> so that at the rest pose it sits at M_fig (figure space)"""
+    arm = P['arm']; b = arm.data.bones[bone]
+    A = Matrix.Rotation(R(-90), 4, 'Z') @ M_fig                      # figure -> armature space
+    o.parent = arm; o.parent_type = 'BONE'; o.parent_bone = bone
+    o.matrix_parent_inverse = Matrix.Identity(4)
+    o.matrix_basis = (b.matrix_local @ Matrix.Translation((0, b.length, 0))).inverted() @ A
+
+def _chest_hit(P, y, z):
+    """front surface of the clothes at (y, z) in figure space, at the rest pose (ray from the front)"""
+    from mathutils.bvhtree import BVHTree
+    dg = bpy.context.evaluated_depsgraph_get(); best = None
+    o_ = Vector((1.0, y, z)); d_ = Vector((-1, 0, 0))
+    for o in P['mesh']:
+        if o.type != 'MESH' or _kind(o) not in ('garment', 'skin'): continue
+        Mw = P['body'].matrix_world.inverted() @ o.matrix_world
+        t = BVHTree.FromObject(o, dg)
+        loc, nrm, i, dist = t.ray_cast(Mw.inverted() @ o_, (Mw.inverted().to_3x3() @ d_).normalized())
+        if loc is not None:
+            p = Mw @ loc
+            if best is None or p.x > best.x: best = p
+    return best
+
+def dress_inspector(P, kind='bus', cap=None):
+    """props for an inspector: chest ID card and body camera (bus / metro), navy peaked cap (train, or cap=True)"""
+    bpy.context.view_layer.update()
+    r = P['rest']; chest_z = r['spine_03'].z + 0.6 * (r['neck_01'].z - r['spine_03'].z)
+    sh = abs(r['upperarm_l'].y)
+    if kind in ('bus', 'metro'):
+        # yellow ID card on the left breast (generic: yellow card, photo field, name lines; no logo)
+        y = 0.45 * sh; z = chest_z - 0.07; p = _chest_hit(P, y, z) or Vector((0.14, y, z))
+        card = _box(P, P['arm'].name + '_idcard', (0.003, 0.054, 0.086), _mat('afk_idcard', '#f2c230', 0.45), 0.0015)
+        _on_bone(P, card, 'spine_03', Matrix.Translation(p + Vector((0.004, 0, 0))) @ Matrix.Rotation(R(-8), 4, 'Y'))
+        ph = _box(P, P['arm'].name + '_idphoto', (0.001, 0.02, 0.025), _mat('afk_idwhite', '#f4f2ec', 0.6), 0.0)
+        ph.parent = card; ph.location = (0.0018, 0.012, 0.018)
+        for k_ in range(3):
+            ln = _box(P, P['arm'].name + '_idline%d' % k_, (0.001, 0.034, 0.003), _mat('afk_iddark', '#2a2a2e', 0.6), 0.0)
+            ln.parent = card; ln.location = (0.0018, 0.0, -0.012 - 0.008 * k_)
+        clip = _box(P, P['arm'].name + '_idclip', (0.006, 0.014, 0.01), _mat('afk_clip', '#1a1a1c', 0.4), 0.001)
+        clip.parent = card; clip.location = (0.0, 0.0, 0.047)
+        # body camera on the right breast: black body, lens, a small red light, yellow "recording" tag (no text)
+        y = -0.42 * sh; z = chest_z - 0.03; p = _chest_hit(P, y, z) or Vector((0.14, y, z))
+        cam = _box(P, P['arm'].name + '_bodycam', (0.028, 0.056, 0.086), _mat('afk_cam', '#111214', 0.35), 0.006)
+        _on_bone(P, cam, 'spine_03', Matrix.Translation(p + Vector((0.016, 0, 0))) @ Matrix.Rotation(R(-8), 4, 'Y'))
+        bpy.ops.mesh.primitive_cylinder_add(radius=0.011, depth=0.006, vertices=24); ln = bpy.context.object
+        for c in list(ln.users_collection): c.objects.unlink(ln)
+        P['col'].objects.link(ln); ln.data.materials.append(_mat('afk_lens', '#050608', 0.05, 0.3))
+        ln.parent = cam; ln.location = (0.015, 0.0, 0.018); ln.rotation_euler = (0, R(90), 0); P['mesh'].append(ln)
+        led = _box(P, P['arm'].name + '_led', (0.002, 0.004, 0.004), _mat('afk_led', '#ff2a1a', 0.3, emit='#ff2a1a'), 0.0)
+        led.parent = cam; led.location = (0.0145, 0.018, 0.034)
+        tag = _box(P, P['arm'].name + '_camtag', (0.002, 0.05, 0.022), _mat('afk_tag', '#f2c230', 0.5), 0.0)
+        tag.parent = cam; tag.location = (0.0145, 0.0, -0.026)
+        P['idcard'] = card; P['bodycam'] = cam
+    if cap or (cap is None and kind == 'train'):
+        _cap(P)
+    P['insp_kind'] = kind
+
+def _cap(P):
+    """a navy peaked cap (generic: navy crown, black visor, small plain metal badge)"""
+    h = P['head']; nav = _mat('afk_capnavy', '#1b2333', 0.6); blk = _mat('afk_capvisor', '#0c0d10', 0.25)
+    met = _mat('afk_capbadge', '#b9b6ae', 0.3, 0.9)
+    def cyl(nm, r_, d_, loc, mat, rot):
+        bpy.ops.mesh.primitive_cylinder_add(radius=r_, depth=d_, vertices=40); o = bpy.context.object; o.name = P['arm'].name + nm
+        for c in list(o.users_collection): c.objects.unlink(o)
+        P['col'].objects.link(o); o.data.materials.append(mat); o.parent = h; o.location = loc; o.rotation_euler = rot
+        for f in o.data.polygons: f.use_smooth = True
+        P['mesh'].append(o); return o
+    # measure the head in the head bone's frame (y up the head, z forward): top of the hair and the skull's width
+    arm = P['arm']; hb = arm.data.bones['head']; Mi = (Matrix.Rotation(R(90), 4, 'Z') @ hb.matrix_local).inverted()
+    dg = bpy.context.evaluated_depsgraph_get(); pts = []
+    for o in P['mesh']:
+        if o.type != 'MESH' or _kind(o) not in ('hair', 'skin'): continue
+        ev = o.evaluated_get(dg); Mo = P['body'].matrix_world.inverted() @ o.matrix_world
+        pts += [Mi @ (Mo @ v.co) for v in ev.data.vertices]
+    top = max(p.y for p in pts if p.xz.length < 0.12)
+    rad = max(p.xz.length for p in pts if top - 0.07 < p.y < top - 0.04 and _kind is not None) if pts else 0.095
+    rad = min(max(rad, 0.085), 0.11) + 0.004
+    yb = top - 0.060                                    # the band sits down over the skull, the visor just above the brows
+    cyl('_cap_band', rad, 0.05, (0, yb, 0.0), nav, (R(-86), 0, 0))
+    cyl('_cap_top', rad + 0.012, 0.026, (0, yb + 0.036, -0.008), nav, (R(-94), 0, 0))
+    v = cyl('_cap_visor', rad * 0.78, 0.007, (0, yb - 0.02, rad * 0.9), blk, (R(-72), 0, 0)); v.scale = (1.15, 0.8, 1)
+    b = _box(P, P['arm'].name + '_cap_badge', (0.022, 0.015, 0.004), met, 0.001); b.parent = h; b.location = (0, yb + 0.005, rad + 0.002)
+    P['cap_top'] = top

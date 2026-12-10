@@ -2,7 +2,9 @@
 
 Mads, 10 Dec 2026: "could you make the chess pieces more human? You made legs for the dog, we now have an arm for the
 phone, so I feel like we should try to go more into actual humans." This folder is the test: one shared cast of real
-human figures that any Reel or long video can use instead of the vinyl pawns. **No Reel uses it until Mads picks a look.**
+human figures that any Reel or long video can use instead of the vinyl pawns. **Mads picked the real people (option A)
+on 10 Dec 2026** and asked for a natural walk and a correct-looking inspector: both done below (mocap walk, two
+inspector looks). Reels switch over one by one (each Reel's own thread).
 
 ## What it is
 - **Bodies, clothes, hair, skin, eyes:** MakeHuman assets, all **CC0 1.0** (the `*_cc0` asset packs and MakeHuman's
@@ -18,8 +20,9 @@ human figures that any Reel or long video can use instead of the vinyl pawns. **
 | name | who | clothes (all CC0) |
 |---|---|---|
 | `pax_f` | woman, ~30 | fisherman sweater (tint it: the travelling yellow `#f6c419`), wool trousers, ankle boots, hair bun |
-| `pax_m` | man, ~35 | jacket over shirt + jeans, trainers, short hair |
-| `insp` | inspector, ~45 | suit tinted navy + our peaked cap (scene adds it on the head bone; no real uniform or logo) |
+| `pax_m` | man, ~35 | plaid shirt + jeans, trainers, short hair |
+| `insp_b` | bus / metro inspector, ~40 | quilted jacket recoloured black, black trousers, light-blue shirt (RECOLOUR in make_humans.py); `dress_inspector(P, 'bus')` adds a yellow ID card and a body camera; no cap |
+| `insp` | train inspector, ~45 | suit (tint it navy `#1d2a44`), light-blue shirt, tie; `dress_inspector(P, 'train')` adds a plain navy peaked cap |
 | `old_f` | pensioner, ~75 | skirt suit, flats, grey bob |
 Add people by adding a recipe (phenotype sliders 0..1 + asset names from the packs) and re-running make_humans.py.
 Shirts with the MakeHuman logo (casualsuit02/04, female_casualsuit01/02) are not used (no logos rule).
@@ -35,9 +38,15 @@ human.pose(P, loc, face, t, walk_k=1.0, speed=1.25)   # root at the feet, face 0
 human.hold_phone(P, lift=0.4, reach=0.0)               # screen square to her eyes, fingers round the far edge
 human.look(P, pitch, yaw)                              # head turn (pitch > 0 looks down)
 ```
-- **Walk:** procedural gait on IK feet. The planted foot stays put on the ground (stride = speed x stance time), the
-  swing foot lifts and rolls, the pelvis dips twice per cycle, arms swing opposite the legs. `walk_k` blends from
-  standing to walking, so starts and stops never pop. Use kit/lkit `walk()` for the path and heading as before.
+- **Walk = real motion capture** (CMU Graphics Lab Motion Capture Database, subject 07 trial 01; their FAQ: "may be
+  copied, modified, or redistributed without permission"). `mocap.py` turns an ASF/AMC take into one seamless cycle of
+  segment directions (`motions/walk.json`; `walk_b.json` = subject 08, a longer stride). Each frame the legs, arms,
+  spine, clavicles and pelvis are posed by FK from it; the phase follows the distance walked, stride scaled to our leg
+  length, so the planted foot stays put (measured: ~3 cm drift per step); the body drops onto the lowest heel / ball /
+  toe (smoothed, so no jolt). Palms face the thighs, fingers rest curled. `walk_k` blends standing <-> walking.
+  **Pass `dist=` (the distance the root has moved) whenever the walk speed changes along a path**, else speed*t is used.
+  `gait='walk_b'` switches the take. More takes: `python3 mocap.py walk <subject>.asf <trial>.amc motions/<name>.json`.
+- **Arms:** `arms='swing'` (the actor's swing), `'still'` (hanging relaxed), `'keep'` (IK, after `hold_phone`).
 - **Phone hand:** the phone's back lies on the palm across the hand, fingers wrap the far long edge, thumb over the
   screen edge (how people hold a phone to read). Screen = `P['screen']` (swap its material for the Reel's screen image).
 - **Styles:** `'real'` (MakeHuman skin with subsurface, real fabric textures, tints keep the weave) and `'vinyl'`
@@ -45,15 +54,26 @@ human.look(P, pitch, yaw)                              # head turn (pitch > 0 lo
 - **Clothes fit:** make_humans.py hides body skin under (and poking through) garments, and inner garments that poke
   through outer ones; outer layers sit 7 mm out so a waistband never shows through a sweater.
 
+## Inspectors (generic Danish look, no logos)
+Researched from photos of DSB, Metro and Movia staff (Dec 2026): Movia bus controllers wear black padded or softshell
+jackets, black trousers, a light-blue shirt, a yellow ID card on the chest and a body camera with a yellow tag, carry a
+handheld scanner, no cap. Metro stewards: light-blue shirt, black vest, no cap. DSB train staff: navy jacket,
+light-blue shirt, navy tie, some in a navy peaked cap. We copy no logo, colour scheme detail or exact garment:
+`insp_b` + `dress_inspector(P, 'bus')` for buses and the metro, `insp` + `dress_inspector(P, 'train')` for trains.
+The ID card is a plain yellow card with a photo field and name lines; the body camera has a lens, a red light and a
+plain yellow tag (no text). Use the case's real company in the story, never its logo on the figure.
+
 ## Test scene
-`test/scene.py` (the template bus stop in the day photo): `figs=0` pawns, `figs=1` real, `figs=2` vinyl.
+`test/scene.py` (the template bus stop in the day photo): `figs=0` pawns, `figs=1` real, `figs=2` vinyl;
+`insp=0` bus inspector, `insp=1` train inspector; shot s03 = 2 s walk clip, s04 = the inspector chest-up.
 ```
 AFK_ASSETS=/tmp/ph/dl AFK_HUMANS=/tmp/hum/humans.blend ~/bpyenv/bin/python -I test/scene.py -- still 50 64 1.0 3.0 figs=1 pworld=2
 AFK_ASSETS=/tmp/ph/dl AFK_HUMANS=/tmp/hum/humans.blend ~/bpyenv/bin/python -I test/scene.py -- anim 30 16 s03 figs=1 pworld=2
 ```
 
-## Still to do before a Reel uses it (after Mads picks)
-- Sitting pose (bus seats; the pawns squash instead), boarding steps, reaching a card to a reader, phone-to-ear.
+## Still to do as Reels need it
+- Sitting pose (bus seats; the pawns squash instead), boarding steps, reaching a card to a reader, phone-to-ear,
+  scanner in the inspector's hand: same route as the walk (a CMU take through mocap.py, or a hand-set FK pose).
 - Swap each Reel's `figure()`/`pose_pawn` calls for `human.build`/`human.pose` (Reels poke into pawn parts, so it is
   a per-Reel change, not a global switch). Rule kept: hand/forearm/head vs phone overlap check on every phone frame.
 - PC smoke test: s/frame with people vs pawns on the 3060 Ti (VRAM ~0.5 GB of textures for four people).
