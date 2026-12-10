@@ -39,10 +39,10 @@ GRIPS = {
     'phone': dict(touch=FINGERS, over=(4, 10, 12), thumb='sweep', mode='sweep'),
     # a card shown to someone (Mads's reference): palm on its back, fingers up behind it, tips over the top edge,
     # thumb flat on the print
-    'show':  dict(touch=FINGERS, over=(4, 6, 14), thumb='reach', place=0.008, mode='sweep'),
+    'show':  dict(touch=FINGERS, over=(4, 6, 14), thumb='reach', place=0.012, mode='sweep', retry=True),
     # a paper ticket / slip (lateral pinch, the most common precision hold): slip against the side of the curled
     # index finger, the thumb pad pressing it from the other side; the other fingers curled out of the way
-    'pinch': dict(touch=FINGERS, over=(4, 8, 8), thumb='reach', place=0.008, mode='sweep'),
+    'pinch': dict(touch=FINGERS, over=(4, 8, 8), thumb='reach', place=0.012, mode='sweep', retry=True),
     # a handheld scanner / remote (medium wrap): fingers round the body, thumb along the side
     'wrap':  dict(touch=FINGERS, over=(8, 12, 12), thumb='sweep', mode='sweep'),
     # a cup or a pole (medium / large wrap): the whole hand round it
@@ -333,9 +333,11 @@ def _side_fn(obj):
 
 # ---------- 1. place the object in the hand (people shift what they hold until it sits) ----------
 def _meshes(objs):
+    """the meshes of the held objects and all their children that show in the render (hidden ones are skipped, e.g. the
+    plain scanner box under props.upgrade_scanner's model)"""
     out = []
     def walk(o):
-        if o.type == 'MESH' and o not in out: out.append(o)
+        if o.type == 'MESH' and o not in out and not (o.hide_render or o.hide_viewport): out.append(o)
         for c in o.children: walk(c)
     for o in objs: walk(o)
     return out
@@ -455,30 +457,63 @@ def grasp(P, side, obj, style='wrap', report=False, place_limit=None, mode=None)
     if not objs: return {}
     arm = P['arm']; pb = arm.pose.bones
     names = _bones(side)[1:]
-    placed = P.setdefault('grasp_placed', set())
-    for o in objs:
-        if o.name in placed: continue
+    placed = P.setdefault('grasp_placed', set()); variant = P.setdefault('grasp_variant', {})
+    q_set = [_q(pb[n]) for n in names]                    # the hand-set shape (every attempt starts from it)
+    loc0 = {o.name: o.location.copy() for o in objs}
+    todo = [o for o in objs if o.name not in placed]
+    v0 = variant.get(objs[0].name, 0)
+    rep = _attempt(P, side, objs, g, style, mode, todo, place_limit, v0)
+    if g.get('retry') and todo and v0 == 0:
+        # thin props (card, ticket): if something still crosses, try again with the thumb opened while the object is
+        # placed and closed onto it from rest (wide slips, a card held low); keep whichever crosses less
+        h0 = check(P, _meshes(objs), side)['hits']
+        if h0:
+            first = ([_q(pb[n]) for n in names], {o.name: o.location.copy() for o in objs}, rep)
+            for n, q in zip(names, q_set): pb[n].rotation_quaternion = q
+            for o in objs: o.location = loc0[o.name]
+            rep = _attempt(P, side, objs, g, style, mode, todo, place_limit, 1)
+            if check(P, _meshes(objs), side)['hits'] < h0:
+                for o in objs: variant[o.name] = 1
+            else:
+                for n, q in zip(names, first[0]): pb[n].rotation_quaternion = q
+                for o in objs: o.location = first[1][o.name]
+                rep = first[2]
+            bpy.context.view_layer.update()
+            P['grasp_cache'][_key(P, side, objs, style + mode, arm.matrix_world @ pb['hand_' + side].matrix)] = (
+                [_q(pb[n]) for n in names], rep)
+    for o in todo: placed.add(o.name)
+    return rep if report else {}
+
+def _attempt(P, side, objs, g, style, mode, todo, place_limit, var):
+    """one fit: place the objects not yet placed, then close and settle. var 1 = thumb opened for the placement and
+    closed onto the object from rest (see grasp())"""
+    arm = P['arm']; pb = arm.pose.bones; names = _bones(side)[1:]
+    for o in todo:
         lim = g.get('place', 0.012) if place_limit is None else place_limit
         if mode == 'sweep':                               # the fingers will close round it: only the palm counts
-            saved = _open_hand(P, side); bpy.context.view_layer.update()
+            saved = _open_hand(P, side)
+            if var == 1:
+                for j in (1, 2, 3):
+                    n = 'thumb_0%d_%s' % (j, side); saved[n] = _q(pb[n])
+                    pb[n].rotation_mode = 'QUATERNION'; pb[n].rotation_quaternion = Quaternion()
+            bpy.context.view_layer.update()
             place(P, side, [o], lim)
             for n, q in saved.items(): pb[n].rotation_quaternion = q
         else:
             place(P, side, [o], lim)
-        placed.add(o.name)
     bpy.context.view_layer.update()
     Fh = arm.matrix_world @ pb['hand_' + side].matrix
     cache = P.setdefault('grasp_cache', {})
-    key = _key(P, side, objs, style + mode, Fh)
+    key = _key(P, side, objs, style + mode + ('v1' if var else ''), Fh)
     if key in cache:
         for n, q in zip(names, cache[key][0]):
             pb[n].rotation_mode = 'QUATERNION'; pb[n].rotation_quaternion = q
-        return cache[key][1] if report else {}
+        return cache[key][1]
     S = samples(P, side)
     tg = Target(_meshes(objs), Fh)
     if mode == 'sweep':
         rep = {f: _finger(P, side, f, tg, S, g) for f in FINGERS}
-        if g.get('thumb_from_rest'): rep['thumb'] = _thumb(P, side, tg, S, g['thumb'])   # closes onto the print
+        if g.get('thumb_from_rest') or var == 1: rep['thumb'] = _thumb(P, side, tg, S, g['thumb'])   # closes onto the print
         else: rep['thumb'] = _thumb_touch(P, side, tg, S, g['thumb'] == 'reach')
     else:
         rep = {f: (_close_touch(P, side, f, tg, S, g['over']) if f in g['touch'] else dict(u=[0] * 3, touched=False, stuck=False))
@@ -487,7 +522,7 @@ def grasp(P, side, obj, style='wrap', report=False, place_limit=None, mode=None)
     rep['settle'] = settle(P, side, _meshes(objs), rep)
     cache[key] = ([_q(pb[n]) for n in names], rep)
     if len(cache) > 4000: cache.clear()
-    return rep if report else {}
+    return rep
 
 # ---------- per-frame check on the real (evaluated, deformed, subdivided) meshes ----------
 def check(P, objs, side=None, radius=0.22, where=False):

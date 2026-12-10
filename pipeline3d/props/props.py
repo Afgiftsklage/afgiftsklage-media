@@ -503,9 +503,9 @@ def upgrade_scanner(P, image='scanner_scan'):
     R = scanner(old.name + '_pro', parent=old, image=image)
     for o in [old] + list(old.children):
         if o.type == 'MESH' and not o.name.startswith(old.name + '_pro'):
-            o.hide_render = True; o.hide_viewport = True
-    old.hide_render = True
-    # the plain box was a child mesh; our model rides on it (hidden parents still move their children)
+            o.hide_render = True      # render-hidden only: hide_viewport would drop it from the depsgraph and make
+    old.hide_render = True            # human._fit skip the grip fit (Reel 20, 10 Dec 2026)
+    # the plain box was a child mesh; our model rides on it
     P['scanner_screen'] = R['screen']; P['props_scanner'] = R
     if 'mesh' in P:
         for o in R['root'].children_recursive:

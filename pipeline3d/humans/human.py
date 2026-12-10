@@ -549,8 +549,9 @@ def _fit(P, side, obj, style):
     """fit the hand to the held object (grasp.grasp) and remember it for hand_check()"""
     if obj is None: return
     P.setdefault('held', {})[side] = ([obj], style)
-    if not AUTO_GRASP or obj.hide_viewport: return       # hidden props aren't evaluated (stale positions): skip
+    if not AUTO_GRASP: return
     import grasp
+    if not grasp._meshes([obj]): return    # nothing of it shows (hidden props aren't evaluated, stale positions): skip
     grasp.grasp(P, side, obj, style)
 
 def hand_check(P):
