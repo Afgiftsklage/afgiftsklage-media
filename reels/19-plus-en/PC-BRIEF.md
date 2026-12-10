@@ -105,3 +105,21 @@ Every frame changes, so this is a FULL render.
 5. Step 6 plate (1097/1097). Step 7 overlay -> `remotion\out\Reel19Plate.mp4`. Step 8 sound as before, saved as `reel-19-pro-v5-voiceonly.mp4` (the music mix is made in the cloud from the plate).
 6. 6c framediff + YDIF per shot on the v5 mp4 (planned: the transitions above, the whip, the slip landing at 18.4 s, the stamp).
 7. Stage `plate.mp4` (name it plate-v5.mp4), `Reel19Plate.mp4` (name it overlay-v5.mp4), `reel-19-pro-v5-voiceonly.mp4` and the test stills to `/mnt/project-files/social/gap-reels-2026-12/reel-19/v5/` and report to the Reel 19 thread.
+
+## 10. v6 partial re-render, Fri 11 Dec 2026 (Mads 10 Dec on v5b: "It goes a bit fast. Its hard determining the transition between the yesterday, and the today. Also the fine on the metro, is a bit hard to know whos getting the fine. So instead, move the camera out, instead of in")
+What changed in shots.py (commit given in the hand-over message):
+- Fine: after "Appen viser kun én rejsende" his phone stays readable, then the camera slides sideways out of his body (his head stays behind the lens), up past his left shoulder and back to a high wide of all three: him with his phone up on the left, the inspector, her with the red ring. The slip now lands stuck on HER back facing the camera.
+- Today opens on the same wide of the two at the platform edge as the platform shot (no push out of a screen any more), then eases in over his shoulder to his phone.
+- Every camera transition is a little slower (windows 0.45-0.8 s).
+- Remotion (overlay step only, no Blender): "I dag · lørdag 28. juni" chip, name tags "Han · checket ind" / "Hun · ingen billet" in the wide, and a warm faded "memory" look on the two yesterday shots (yesterday, reset).
+Only the frames around those moments change. The rest of `blender\out\` (the v5b frames, with the send shot re-rendered) is kept.
+1. In the r19 worktree: `git status` and `git log -1`. Your local commit e7140c2 (pc/reel19-v5b) must not hold changes to `reels/19-plus-en` that the branch lacks: run `git fetch origin claude/project-thread-i5ojes` and `git diff FETCH_HEAD e7140c2 --stat -- reels/19-plus-en`. If anything other than files the branch also changed shows up, STOP and report the diff. Otherwise `git checkout FETCH_HEAD -- reels/19-plus-en`.
+2. Copy `blender\out\` to `blender\out_v5b\` (a full copy; never delete it). Then MOVE these frames out of `blender\out\<shot>\` into `blender\out_v6_replaced\<shot>\` (file names are the frame numbers, `%05d.jpg`; move whichever exist in each range):
+   platform 00178-00200, yesterday 00199-00222, today 00290-00320 and 00348-00370, reset 00367-00389 and 00439-00459, kontrol 00456-00480, scan 00518-00552, fine 00546-00616 (the whole fine shot), complaint 00612-00639, verdict 00884-00906, tip 00903-00925 and 00958-00976, send 00973-00999.
+   Report how many files moved per shot (about 340 in all).
+3. Smoke test: `-- still 100 256 today@9.8 scan@17.9 fine@18.6 fine@19.8 complaint@20.6` -> `OneDrive\...\reel-19-pro\tests\v6\`. Log: OPTIX, no look.missing, no handler errors. Report s/still and the estimate for ~340 frames.
+4. `-- check 10 1 all` must print `CHECK 0 distinct errors`.
+5. `-- seqmb 100 256 platform yesterday today reset kontrol scan fine complaint verdict tip` (only the moved frames are missing, so only they render; resumable). Then, as a SEPARATE fresh run (the 9 Dec state bug turned her black late in a long run): `-- seqmb 100 256 send`. Open send frames 00975, 00990 and check she is her normal blue, not black. Progress file as 6b, frames_total = the number moved, job "Reel 19 v6". Weekend rule: pause by Fri 20:00 if not done (it is resumable).
+6. Step 6 plate (1097/1097). Step 7 overlay -> `remotion\out\Reel19Plate.mp4`. Step 8 sound as before, saved as `reel-19-pro-v6-voiceonly.mp4`.
+7. 6c framediff + YDIF per shot on the v6 mp4. Planned motion: the slide out of his eyes and the rise to the wide (17.4-18.9 s, his head passes the right edge of frame), the cut from his screen to the platform wide at 9.74 s, the other transitions, the whip, the stamp.
+8. Stage `plate.mp4` (as plate-v6.mp4), `Reel19Plate.mp4` (as overlay-v6.mp4), `reel-19-pro-v6-voiceonly.mp4` and the test stills to `/mnt/project-files/social/gap-reels-2026-12/reel-19/v6/` and report to the Reel 19 thread.

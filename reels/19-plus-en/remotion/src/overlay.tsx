@@ -89,9 +89,22 @@ const Extras: React.FC<{ t: number }> = ({ t }) => {
   };
   if (id === 'platform') chip('where', S.platform.start + 0.35, S.platform.end, <><Dot c={C.cool} /><span>Metroen</span><span style={{ color: C.muted }}>lørdag 28. juni 2025</span></>);
   if (id === 'yesterday') chip('y', S.yesterday.start + 0.15, S.yesterday.end, <><Dot c={C.amber} /><span>I går</span><span style={{ color: C.muted }}>fredag 27. juni</span></>, C.amber, 1500);
+  if (id === 'today') chip('d', S.today.start + 0.1, S.today.end, <><Dot c={C.cool} /><span>I dag</span><span style={{ color: C.muted }}>lørdag 28. juni</span></>, undefined, 1500);   // v6: Mads 10 Dec, the jump back to today must read
   if (id === 'reset') chip('r', S.reset.start + 0.15, S.reset.end, <><Dot c={C.amber} /><span>I går</span><span style={{ color: C.muted }}>check ud</span></>, C.amber, 1500);
   if (id === 'kontrol') chip('k', S.kontrol.start + 0.2, S.kontrol.end + 2, <><Dot c={C.lose} /><span>Billetkontrol</span><span style={{ color: C.muted }}>kl. 10.25</span></>);
   if (id === 'scan') chip('k2', S.scan.start - 1, S.scan.end, <><Dot c={C.lose} /><span>Billetkontrol</span><span style={{ color: C.muted }}>kl. 10.25</span></>);
+  if (id === 'fine') {   // v6 (Mads 10 Dec: "who had the ticket and who got the fine, colors arent enough"): name tags in the wide
+    const tag = (key: string, cx: number, bottom: number, start: number, body: React.ReactNode, border: string) => {
+      const s = pop(t, start, 0.3); if (s <= 0) return;
+      const o = clamp(s * 2) * (1 - seg(t, S.fine.end - 0.55, S.fine.end - 0.4));
+      out.push(<div key={key} style={{ ...abs, left: cx, top: bottom, opacity: o, translate: '-50% -100%', scale: String(s), transformOrigin: '50% 100%' }}>
+        <div style={{ display: 'inline-flex', alignItems: 'center', gap: 12, padding: '10px 20px', borderRadius: 14, background: 'rgba(8,14,19,.88)', border: `2px solid ${border}`, fontSize: 36, fontWeight: 700, whiteSpace: 'nowrap', boxShadow: '0 12px 34px rgba(2,6,10,.6)' }}>{body}</div>
+        <div style={{ width: 0, height: 0, margin: '0 auto', borderLeft: '13px solid transparent', borderRight: '13px solid transparent', borderTop: `14px solid ${border}` }} />
+      </div>);
+    };
+    tag('han', 250, 668, CUE.fine + 0.3, <><Dot c={C.win} /><span>Han</span><span style={{ color: C.muted }}>checket ind</span></>, 'rgba(53,194,122,.75)');
+    tag('hun', 742, 764, CUE.fine + 0.45, <><Dot c={C.lose} /><span>Hun</span><span style={{ color: C.muted }}>ingen billet</span></>, 'rgba(234,75,60,.8)');
+  }
   if (id === 'board') chip('b', S.board.start + 0.4, S.board.end, <><span>Ankenævnet for Bus, Tog og Metro</span></>, undefined, 1420, 34);
   if (id === 'board') chip('b2', S.board.start + 0.6, S.board.end, <><span style={{ color: C.muted }}>afgør klager over kontrolafgifter</span></>, undefined, 1496, 30);
   if (id === 'verdict') {
@@ -139,8 +152,8 @@ const Grade: React.FC<{ t: number; grain: string }> = ({ t, grain }) => {
   return (
     <>
       {/* yesterday: a warm, slightly faded look, so the jump back a day reads without a word */}
-      {warm ? <div style={{ ...abs, inset: 0, background: 'rgba(255,170,90,.13)', mixBlendMode: 'multiply' as any }} /> : null}
-      {warm ? <div style={{ ...abs, inset: 0, background: 'radial-gradient(90% 70% at 50% 55%, rgba(0,0,0,0) 50%, rgba(60,30,5,.38) 100%)' }} /> : null}
+      {warm ? <div style={{ ...abs, inset: 0, background: 'rgba(255,165,80,.2)', mixBlendMode: 'multiply' as any }} /> : null}
+      {warm ? <div style={{ ...abs, inset: 0, background: 'radial-gradient(90% 70% at 50% 55%, rgba(0,0,0,0) 45%, rgba(60,30,5,.5) 100%)' }} /> : null}
       {/* the caption scrim; heavier on bright sets, where pale walls sit behind the captions */}
       <div style={{ ...abs, inset: 0, background: heavy ? 'linear-gradient(to bottom, rgba(5,9,13,.9) 0%, rgba(5,9,13,.74) 22%, rgba(5,9,13,0) 40%)' : 'linear-gradient(to bottom, rgba(5,9,13,.86) 0%, rgba(5,9,13,.62) 20%, rgba(5,9,13,0) 36%)' }} />
       <div style={{ ...abs, inset: 0, background: 'linear-gradient(to top, rgba(5,9,13,.6) 0%, rgba(5,9,13,0) 22%)' }} />

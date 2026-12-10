@@ -417,16 +417,29 @@ def cam_scan(t, sh_):
     """his view of his own phone (body hidden, like yesterday/reset/tip): the screen, the scanner beside it"""
     loc = sh_ @ (Vector((-1.93, 0.08, 1.36)) + drift(t, 2.2, 0.003))
     return tuple(loc), tuple(sh_ @ Vector((-1.12, 0.14, 1.55))), 26, 4.0, tuple(sh_ @ CAR_PHONE), 0.15
+FINE_LOC = Vector(tuple(float(x) for x in os.environ.get('R19_FL', '-3.1,-0.75,2.45').split(','))); FINE_TGT = Vector(tuple(float(x) for x in os.environ.get('R19_FT', '-1.3,-0.2,1.3').split(',')))
 def cam_fine(t, sh_):
-    """still his view: he turns his head to her as the slip lands on her"""
-    loc = sh_ @ (Vector((-1.95, 0.36, 1.62)) + drift(t, 3.1, 0.004))
-    return tuple(loc), tuple(sh_ @ (CAR_HER + Vector((-0.38, 0.1, 1.0)))), 22, 4.0, tuple(sh_ @ (CAR_HER + Vector((-0.3, 0.1, 1.0)))), 0.2
+    """Mads 10 Dec 2026: "move the camera out, instead of in, giving us an overview of who had the ticket and who got
+    the fine, colors arent enough": the camera pulls back out of his eyes, high behind the two: his phone ("1 voksen")
+    in his hand on the left, the inspector facing us, the slip landing on her on the right"""
+    loc = sh_ @ (FINE_LOC + drift(t, 3.1, 0.004))
+    return tuple(loc), tuple(sh_ @ FINE_TGT), float(os.environ.get('R19_FLENS', '20')), 6.0, tuple(sh_ @ (CAR_HER + Vector((0.0, 0.2, 1.0)))), 0.2
 INSP_END = -0.55
+FINE_WIN = (C['fine'] - 1.0, C['fine'] + 0.45)   # after "Appen viser kun én rejsende"; Mads 10 Dec: slower
+def _bez(P0, P1, P2, P3, k):
+    m = 1 - k; return P0 * (m * m * m) + P1 * (3 * m * m * k) + P2 * (3 * m * k * k) + P3 * (k * k * k)
 def car_cam(t, sh_):
     """the one carriage camera; the hand-overs ignore the shot labels (there is no cut): kontrol -> scan as he lifts
     the phone, scan -> her just before the slip lands on the word "750" """
-    a_s = SH['scan'][0]; h1 = eio5(rm(t, a_s - 0.2, a_s + 0.8)); h2 = eio5(rm(t, C['fine'] - 0.5, C['fine'] + 0.3))
-    if h2 > 0: return blend_cam(cam_scan(t, sh_), cam_fine(t, sh_), h2)
+    a_s = SH['scan'][0]; h1 = eio5(rm(t, a_s - 0.2, a_s + 0.8)); h2 = eio5(rm(t, *FINE_WIN))
+    if h2 > 0:   # out of his eyes: sideways out of his body in front of his head (his head stays behind the lens),
+                 # then up and back over his left shoulder to the wide shot: his head enters from the edge, never pops
+        si = sh_.inverted(); A = cam_scan(t, sh_); B = cam_fine(t, sh_)
+        P0 = si @ Vector(A[0]); P3 = si @ Vector(B[0]); T0 = si @ Vector(A[1]); T3 = si @ Vector(B[1])
+        loc = _bez(P0, Vector((-1.3, 0.95, 1.3)), Vector((-2.5, 1.05, 2.48)), P3, h2)   # under the grab rails (z 2.65)
+        tgt = _bez(T0, CAR_PHONE, T3 + Vector((0.4, 0.0, 0.1)), T3, h2)
+        out = blend_cam(A, B, h2)
+        return (tuple(sh_ @ loc), tuple(sh_ @ tgt)) + out[2:]
     A = cam_kontrol(t, sh_, lerp(3.6, INSP_END, eio(rm(t, C['inspector'] - 0.1, C['inspector'] + 1.9)))); B = cam_scan(t, sh_)
     cam = blend_cam(A, B, h1)
     if 0 < h1 < 1:   # the push curves round the pole (x -2.4, y 0) on its left side
@@ -447,18 +460,26 @@ def carriage(t, sid, a, b, u):
     vis(S['ring'], False)
     # he lifts the phone to the scanner with the scan line, lowers it as the slip comes
     a_s = SH['scan'][0]
-    r = eio(rm(t, a_s - 0.1, a_s + 0.5)) * (1 - eio(rm(t, C['fine'] - 0.2, C['fine'] + 0.3)))
+    r = eio(rm(t, a_s - 0.1, a_s + 0.5)) * (1 - eio(rm(t, C['fine'] + 1.2, C['fine'] + 1.7)))   # the phone stays up in the overview: he had the ticket
     pose_arm(you, reach=0.9 * r, lift=0.1 * r)
     if r > 0.01: phone_screen(t, 'ok')
     else: phone_state(you, 'phone.000')
     cam = car_cam(t, sh_)
-    if (sh_.inverted() @ Vector(cam[0])).x > -2.35: hide_self(you, True)   # the push ends in his eyes
+    bpy.context.view_layer.update(); si = sh_.inverted(); cl = si @ Vector(cam[0]); hd = si @ _head_of(you)
+    if t < FINE_WIN[0]:
+        if cl.x > -2.35: hide_self(you, True)   # the push ends in his eyes
+    elif (cl - hd).length < 0.4 or (Vector((cl.x - hd.x, cl.y - hd.y)).length < 0.38 and cl.z < hd.z + 0.1):
+        hide_self(you, True)   # still inside his head/body on the way out
+    if os.environ.get('R19_DBG'):
+        si = sh_.inverted(); print('DBG', t, 'head', tuple(round(x, 3) for x in si @ _head_of(you)), 'herhead', tuple(round(x, 3) for x in si @ _head_of(her)),
+              'phone', tuple(round(x, 3) for x in si @ screen_pose(you)[0]), 'insp', tuple(round(x, 3) for x in si @ _head_of(S['insp'])) if 'insp' in S else '')
     # the slip flies from the inspector to her and hangs on her, facing us; a red ring under her
-    kf = rm(t, C['fine'] - 0.3, C['fine'])
+    kf = rm(t, C['fine'] - 0.4, C['fine'])
     sl = S['fslip']
     if kf > 0:
-        p_air = sh_ @ Vector((INSP_END - 0.5, -0.8, 1.4)); p_on = sh_ @ (CAR_HER + Vector((-0.5, 0.42, 0.95)))
-        sl.location = p_air.lerp(p_on, kf * kf) + sh_.to_3x3() @ Vector((0, 0.35 * math.sin(math.pi * kf), 0.15 * math.sin(math.pi * kf)))
+        p_air = sh_ @ Vector((INSP_END - 0.5, -0.8, 1.4)); p_on = sh_ @ (CAR_HER + Vector((-0.34, 0.02, 1.32)))   # stuck on HER back like a sign, facing the overview camera
+        p_c = sh_ @ (CAR_HER + Vector((-0.55, -0.8, 1.45))); u2 = kf   # a curve round her right side to her back, never through her
+        sl.location = p_air * ((1 - u2) ** 2) + p_c * (2 * u2 * (1 - u2)) + p_on * (u2 * u2)
         q_on = (Vector(cam_fine(t, sh_)[0]) - p_on).to_track_quat('Z', 'Y')
         sl.rotation_euler = Quaternion((0, 0, 1), 1.2).slerp(q_on, eo(kf)).to_euler()
         vis(sl, True, 0.36)
@@ -629,9 +650,9 @@ def _defocus(cam, amt):
     loc = Vector(cam[0]); d = (Vector(cam[1]) - loc).normalized(); near = loc + d * 0.12
     out = list(cam); out[3] = lerp(cam[3], 1.2, amt); out[4] = tuple(Vector(cam[4]).lerp(near, amt)); return tuple(out)
 TR = {   # cut time: (kind, seconds before, seconds after)
-    SH['yesterday'][0]: ('screen', 0.45, 0.45), SH['today'][0]: ('screen', 0.35, 0.55), SH['reset'][0]: ('screen', 0.4, 0.4),
-    SH['kontrol'][0]: ('rack', 0.4, 0.5), SH['complaint'][0]: ('paper', 0.4, 0.55), SH['tip'][0]: ('rack', 0.45, 0.45),
-    SH['send'][0]: ('rack', 0.35, 0.55)}
+    SH['yesterday'][0]: ('screen', 0.6, 0.6), SH['today'][0]: ('wide', 0.35, 0.8), SH['reset'][0]: ('screen', 0.55, 0.55),
+    SH['kontrol'][0]: ('rack', 0.5, 0.6), SH['complaint'][0]: ('paper', 0.5, 0.7), SH['tip'][0]: ('rack', 0.55, 0.55),
+    SH['send'][0]: ('rack', 0.45, 0.65)}   # v6: all a little slower (Mads 10 Dec: "It goes a bit fast")
 def _head_of(P):
     for o in P['mesh']:
         if o.name.startswith('pw_head'): return o.matrix_world.translation.copy()
@@ -650,11 +671,15 @@ def _around_head(cam, k):
             dirv = (v + sd * 0.25).normalized(); loc = hd + dirv * R
     else: hide_self(P, True)
     return (tuple(loc),) + tuple(cam[1:])
+def _wide_cam(t):
+    """the platform shot's wide (the two at the edge from behind): 'same place, a new day'"""
+    loc = MO + Vector((0.55, 5.4, 1.7)) + drift(t, 0.3, 0.008)
+    return tuple(loc), tuple(MO + Vector((0.4, 1.6, 1.05))), 26, 3.2, tuple(STAND_YOU + Vector((0, 0, 1.0))), 0.25
 def _transition(t, sid, cam):
     for T, (kind, pre, post) in TR.items():
         if T - pre <= t < T:
             k = eio5(rm(t, T - pre, T))
-            if kind == 'screen' or (kind == 'rack' and sid in ('reset', 'tip')):
+            if kind in ('screen', 'wide') or (kind == 'rack' and sid in ('reset', 'tip')):
                 cam = _around_head(blend_cam(cam, _fill_screen(), k), k)
                 if kind == 'rack': cam = _defocus(cam, k)
             elif kind == 'paper':
@@ -663,6 +688,8 @@ def _transition(t, sid, cam):
             return cam
         if T <= t < T + post:
             k = eio5(rm(t, T, T + post))
+            if kind == 'wide':   # v6 (Mads 10 Dec: yesterday -> today was hard to read): today opens on the same wide
+                return _around_head(blend_cam(_wide_cam(t), cam, k), k)   # of the two at the platform edge, then eases in over his shoulder
             if kind == 'screen':
                 return _around_head(blend_cam(_fill_screen(0.2), cam, k), 1 - k)
             if kind == 'paper':
