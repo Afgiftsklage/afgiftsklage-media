@@ -1,0 +1,984 @@
+{
+ "fps": 30,
+ "duration": 35.5,
+ "lines": [
+  {
+   "n": 1,
+   "key": "hook1",
+   "start": 0.024,
+   "end": 3.524,
+   "shown": "Du spørger en ansat i metroen, om din DSB-billet gælder.",
+   "spoken": "Du spørger en ansat i metroen, om din DSB-billet gælder."
+  },
+  {
+   "n": 2,
+   "key": "hook2",
+   "start": 3.695,
+   "end": 4.267,
+   "shown": "Han siger ja.",
+   "spoken": "Han siger ja."
+  },
+  {
+   "n": 3,
+   "key": "hook3",
+   "start": 4.418,
+   "end": 7.072,
+   "shown": "Så giver han dig 750 kr. i afgift.",
+   "spoken": "Så giver han dig syv hundrede og halvtreds kroner i afgift."
+  },
+  {
+   "n": 4,
+   "key": "set",
+   "start": 7.594,
+   "end": 10.427,
+   "shown": "I er fire, og togene fra lufthavnen er aflyst.",
+   "spoken": "I er fire, og togene fra lufthavnen er aflyst."
+  },
+  {
+   "n": 5,
+   "key": "orange",
+   "start": 10.619,
+   "end": 12.561,
+   "shown": "Jeres billet er en DSB Orange.",
+   "spoken": "Jeres billet er en DSB Orange."
+  },
+  {
+   "n": 6,
+   "key": "only",
+   "start": 12.712,
+   "end": 13.915,
+   "shown": "Den gælder kun i toget.",
+   "spoken": "Den gælder kun i toget."
+  },
+  {
+   "n": 7,
+   "key": "ask",
+   "start": 14.236,
+   "end": 15.055,
+   "shown": "I spørger en ansat:",
+   "spoken": "I spørger en ansat:"
+  },
+  {
+   "n": 8,
+   "key": "q",
+   "start": 15.187,
+   "end": 16.571,
+   "shown": "Gælder DSB-billetter her?",
+   "spoken": "Gælder DSB-billetter her?"
+  },
+  {
+   "n": 9,
+   "key": "yes",
+   "start": 16.802,
+   "end": 17.602,
+   "shown": "Ja, siger han.",
+   "spoken": "Ja, siger han."
+  },
+  {
+   "n": 10,
+   "key": "same",
+   "start": 18.073,
+   "end": 20.137,
+   "shown": "Samme mand tjekker jeres billet i metroen.",
+   "spoken": "Samme mand tjekker jeres billet i metroen."
+  },
+  {
+   "n": 11,
+   "key": "notvalid",
+   "start": 20.329,
+   "end": 21.619,
+   "shown": "Orange gælder ikke her.",
+   "spoken": "Orange gælder ikke her."
+  },
+  {
+   "n": 12,
+   "key": "two",
+   "start": 21.811,
+   "end": 23.948,
+   "shown": "To af jer får 750 kr. hver.",
+   "spoken": "To af jer får syv hundrede og halvtreds kroner hver."
+  },
+  {
+   "n": 13,
+   "key": "klage",
+   "start": 24.319,
+   "end": 26.936,
+   "shown": "I klager til klagenævnet for bus, tog og metro.",
+   "spoken": "I klager til klagenævnet for bus, tog og metro."
+  },
+  {
+   "n": 14,
+   "key": "vote",
+   "start": 27.128,
+   "end": 27.851,
+   "shown": "3 mod 2:",
+   "spoken": "Tre mod to:"
+  },
+  {
+   "n": 15,
+   "key": "should",
+   "start": 27.982,
+   "end": 29.652,
+   "shown": "I skulle have sagt, at det var en Orange.",
+   "spoken": "I skulle have sagt, at det var en Orange."
+  },
+  {
+   "n": 16,
+   "key": "lost",
+   "start": 29.803,
+   "end": 30.361,
+   "shown": "I tabte.",
+   "spoken": "I tabte."
+  },
+  {
+   "n": 17,
+   "key": "tip",
+   "start": 30.832,
+   "end": 32.075,
+   "shown": "Vis billetten, når du spørger.",
+   "spoken": "Vis billetten, når du spørger."
+  },
+  {
+   "n": 18,
+   "key": "send",
+   "start": 32.367,
+   "end": 34.858,
+   "shown": "Send den til den, der altid køber Orange-billetter.",
+   "spoken": "Send den til den, der altid køber Orange-billetter."
+  }
+ ],
+ "words": [
+  {
+   "line": 1,
+   "key": "hook1",
+   "w": "Du",
+   "s": 0.0,
+   "e": 0.171
+  },
+  {
+   "line": 1,
+   "key": "hook1",
+   "w": "spørger",
+   "s": 0.171,
+   "e": 0.438
+  },
+  {
+   "line": 1,
+   "key": "hook1",
+   "w": "en",
+   "s": 0.438,
+   "e": 0.59
+  },
+  {
+   "line": 1,
+   "key": "hook1",
+   "w": "ansat",
+   "s": 0.59,
+   "e": 0.933
+  },
+  {
+   "line": 1,
+   "key": "hook1",
+   "w": "i",
+   "s": 0.933,
+   "e": 1.086
+  },
+  {
+   "line": 1,
+   "key": "hook1",
+   "w": "metroen,",
+   "s": 1.086,
+   "e": 1.714
+  },
+  {
+   "line": 1,
+   "key": "hook1",
+   "w": "om",
+   "s": 1.733,
+   "e": 1.829
+  },
+  {
+   "line": 1,
+   "key": "hook1",
+   "w": "din",
+   "s": 1.829,
+   "e": 2.038
+  },
+  {
+   "line": 1,
+   "key": "hook1",
+   "w": "DSB-billet",
+   "s": 2.038,
+   "e": 2.914
+  },
+  {
+   "line": 1,
+   "key": "hook1",
+   "w": "gælder.",
+   "s": 2.914,
+   "e": 3.486
+  },
+  {
+   "line": 2,
+   "key": "hook2",
+   "w": "Han",
+   "s": 3.733,
+   "e": 3.867
+  },
+  {
+   "line": 2,
+   "key": "hook2",
+   "w": "siger",
+   "s": 3.867,
+   "e": 4.095
+  },
+  {
+   "line": 2,
+   "key": "hook2",
+   "w": "ja.",
+   "s": 4.095,
+   "e": 4.314
+  },
+  {
+   "line": 3,
+   "key": "hook3",
+   "w": "Så",
+   "s": 4.444,
+   "e": 4.558
+  },
+  {
+   "line": 3,
+   "key": "hook3",
+   "w": "giver",
+   "s": 4.558,
+   "e": 4.768
+  },
+  {
+   "line": 3,
+   "key": "hook3",
+   "w": "han",
+   "s": 4.768,
+   "e": 4.92
+  },
+  {
+   "line": 3,
+   "key": "hook3",
+   "w": "dig",
+   "s": 4.92,
+   "e": 5.091
+  },
+  {
+   "line": 3,
+   "key": "hook3",
+   "w": "750",
+   "s": 5.091,
+   "e": 5.872
+  },
+  {
+   "line": 3,
+   "key": "hook3",
+   "w": "kr.",
+   "s": 5.872,
+   "e": 6.368
+  },
+  {
+   "line": 3,
+   "key": "hook3",
+   "w": "i",
+   "s": 6.368,
+   "e": 6.577
+  },
+  {
+   "line": 3,
+   "key": "hook3",
+   "w": "afgift.",
+   "s": 6.577,
+   "e": 7.12
+  },
+  {
+   "line": 4,
+   "key": "set",
+   "w": "I",
+   "s": 7.732,
+   "e": 7.732
+  },
+  {
+   "line": 4,
+   "key": "set",
+   "w": "er",
+   "s": 7.732,
+   "e": 7.941
+  },
+  {
+   "line": 4,
+   "key": "set",
+   "w": "fire,",
+   "s": 7.941,
+   "e": 8.361
+  },
+  {
+   "line": 4,
+   "key": "set",
+   "w": "og",
+   "s": 8.532,
+   "e": 8.741
+  },
+  {
+   "line": 4,
+   "key": "set",
+   "w": "togene",
+   "s": 8.741,
+   "e": 9.046
+  },
+  {
+   "line": 4,
+   "key": "set",
+   "w": "fra",
+   "s": 9.046,
+   "e": 9.199
+  },
+  {
+   "line": 4,
+   "key": "set",
+   "w": "lufthavnen",
+   "s": 9.199,
+   "e": 9.732
+  },
+  {
+   "line": 4,
+   "key": "set",
+   "w": "er",
+   "s": 9.732,
+   "e": 9.941
+  },
+  {
+   "line": 4,
+   "key": "set",
+   "w": "aflyst.",
+   "s": 9.941,
+   "e": 10.475
+  },
+  {
+   "line": 5,
+   "key": "orange",
+   "w": "Jeres",
+   "s": 10.696,
+   "e": 10.886
+  },
+  {
+   "line": 5,
+   "key": "orange",
+   "w": "billet",
+   "s": 10.886,
+   "e": 11.191
+  },
+  {
+   "line": 5,
+   "key": "orange",
+   "w": "er",
+   "s": 11.191,
+   "e": 11.324
+  },
+  {
+   "line": 5,
+   "key": "orange",
+   "w": "en",
+   "s": 11.324,
+   "e": 11.477
+  },
+  {
+   "line": 5,
+   "key": "orange",
+   "w": "DSB",
+   "s": 11.477,
+   "e": 12.105
+  },
+  {
+   "line": 5,
+   "key": "orange",
+   "w": "Orange.",
+   "s": 12.105,
+   "e": 12.608
+  },
+  {
+   "line": 6,
+   "key": "only",
+   "w": "Den",
+   "s": 12.69,
+   "e": 12.842
+  },
+  {
+   "line": 6,
+   "key": "only",
+   "w": "gælder",
+   "s": 12.842,
+   "e": 13.166
+  },
+  {
+   "line": 6,
+   "key": "only",
+   "w": "kun",
+   "s": 13.166,
+   "e": 13.452
+  },
+  {
+   "line": 6,
+   "key": "only",
+   "w": "i",
+   "s": 13.452,
+   "e": 13.7
+  },
+  {
+   "line": 6,
+   "key": "only",
+   "w": "toget.",
+   "s": 13.7,
+   "e": 13.928
+  },
+  {
+   "line": 7,
+   "key": "ask",
+   "w": "I",
+   "s": 14.244,
+   "e": 14.358
+  },
+  {
+   "line": 7,
+   "key": "ask",
+   "w": "spørger",
+   "s": 14.358,
+   "e": 14.587
+  },
+  {
+   "line": 7,
+   "key": "ask",
+   "w": "en",
+   "s": 14.587,
+   "e": 14.758
+  },
+  {
+   "line": 7,
+   "key": "ask",
+   "w": "ansat:",
+   "s": 14.758,
+   "e": 15.103
+  },
+  {
+   "line": 8,
+   "key": "q",
+   "w": "Gælder",
+   "s": 15.175,
+   "e": 15.499
+  },
+  {
+   "line": 8,
+   "key": "q",
+   "w": "DSB-billetter",
+   "s": 15.499,
+   "e": 16.337
+  },
+  {
+   "line": 8,
+   "key": "q",
+   "w": "her?",
+   "s": 16.337,
+   "e": 16.618
+  },
+  {
+   "line": 9,
+   "key": "yes",
+   "w": "Ja,",
+   "s": 16.827,
+   "e": 17.151
+  },
+  {
+   "line": 9,
+   "key": "yes",
+   "w": "siger",
+   "s": 17.36,
+   "e": 17.455
+  },
+  {
+   "line": 9,
+   "key": "yes",
+   "w": "han.",
+   "s": 17.455,
+   "e": 17.65
+  },
+  {
+   "line": 10,
+   "key": "same",
+   "w": "Samme",
+   "s": 18.206,
+   "e": 18.491
+  },
+  {
+   "line": 10,
+   "key": "same",
+   "w": "mand",
+   "s": 18.491,
+   "e": 18.682
+  },
+  {
+   "line": 10,
+   "key": "same",
+   "w": "tjekker",
+   "s": 18.682,
+   "e": 19.025
+  },
+  {
+   "line": 10,
+   "key": "same",
+   "w": "jeres",
+   "s": 19.025,
+   "e": 19.234
+  },
+  {
+   "line": 10,
+   "key": "same",
+   "w": "billet",
+   "s": 19.234,
+   "e": 19.52
+  },
+  {
+   "line": 10,
+   "key": "same",
+   "w": "i",
+   "s": 19.52,
+   "e": 19.711
+  },
+  {
+   "line": 10,
+   "key": "same",
+   "w": "metroen.",
+   "s": 19.711,
+   "e": 20.185
+  },
+  {
+   "line": 11,
+   "key": "notvalid",
+   "w": "Orange",
+   "s": 20.447,
+   "e": 20.79
+  },
+  {
+   "line": 11,
+   "key": "notvalid",
+   "w": "gælder",
+   "s": 20.79,
+   "e": 21.247
+  },
+  {
+   "line": 11,
+   "key": "notvalid",
+   "w": "ikke",
+   "s": 21.247,
+   "e": 21.494
+  },
+  {
+   "line": 11,
+   "key": "notvalid",
+   "w": "her.",
+   "s": 21.494,
+   "e": 21.667
+  },
+  {
+   "line": 12,
+   "key": "two",
+   "w": "To",
+   "s": 21.85,
+   "e": 22.059
+  },
+  {
+   "line": 12,
+   "key": "two",
+   "w": "af",
+   "s": 22.059,
+   "e": 22.25
+  },
+  {
+   "line": 12,
+   "key": "two",
+   "w": "jer",
+   "s": 22.25,
+   "e": 22.326
+  },
+  {
+   "line": 12,
+   "key": "two",
+   "w": "får",
+   "s": 22.326,
+   "e": 22.573
+  },
+  {
+   "line": 12,
+   "key": "two",
+   "w": "750",
+   "s": 22.573,
+   "e": 23.392
+  },
+  {
+   "line": 12,
+   "key": "two",
+   "w": "kr.",
+   "s": 23.392,
+   "e": 23.85
+  },
+  {
+   "line": 12,
+   "key": "two",
+   "w": "hver.",
+   "s": 23.85,
+   "e": 23.995
+  },
+  {
+   "line": 13,
+   "key": "klage",
+   "w": "I",
+   "s": 24.295,
+   "e": 24.524
+  },
+  {
+   "line": 13,
+   "key": "klage",
+   "w": "klager",
+   "s": 24.524,
+   "e": 24.771
+  },
+  {
+   "line": 13,
+   "key": "klage",
+   "w": "til",
+   "s": 24.771,
+   "e": 24.981
+  },
+  {
+   "line": 13,
+   "key": "klage",
+   "w": "klagenævnet",
+   "s": 24.981,
+   "e": 25.552
+  },
+  {
+   "line": 13,
+   "key": "klage",
+   "w": "for",
+   "s": 25.552,
+   "e": 25.8
+  },
+  {
+   "line": 13,
+   "key": "klage",
+   "w": "bus,",
+   "s": 25.8,
+   "e": 26.067
+  },
+  {
+   "line": 13,
+   "key": "klage",
+   "w": "tog",
+   "s": 26.257,
+   "e": 26.429
+  },
+  {
+   "line": 13,
+   "key": "klage",
+   "w": "og",
+   "s": 26.429,
+   "e": 26.657
+  },
+  {
+   "line": 13,
+   "key": "klage",
+   "w": "metro.",
+   "s": 26.657,
+   "e": 26.984
+  },
+  {
+   "line": 14,
+   "key": "vote",
+   "w": "3",
+   "s": 27.308,
+   "e": 27.441
+  },
+  {
+   "line": 14,
+   "key": "vote",
+   "w": "mod",
+   "s": 27.441,
+   "e": 27.651
+  },
+  {
+   "line": 14,
+   "key": "vote",
+   "w": "2:",
+   "s": 27.651,
+   "e": 27.898
+  },
+  {
+   "line": 15,
+   "key": "should",
+   "w": "I",
+   "s": 28.03,
+   "e": 28.087
+  },
+  {
+   "line": 15,
+   "key": "should",
+   "w": "skulle",
+   "s": 28.087,
+   "e": 28.22
+  },
+  {
+   "line": 15,
+   "key": "should",
+   "w": "have",
+   "s": 28.22,
+   "e": 28.449
+  },
+  {
+   "line": 15,
+   "key": "should",
+   "w": "sagt,",
+   "s": 28.449,
+   "e": 28.658
+  },
+  {
+   "line": 15,
+   "key": "should",
+   "w": "at",
+   "s": 28.753,
+   "e": 28.849
+  },
+  {
+   "line": 15,
+   "key": "should",
+   "w": "det",
+   "s": 28.849,
+   "e": 28.887
+  },
+  {
+   "line": 15,
+   "key": "should",
+   "w": "var",
+   "s": 28.887,
+   "e": 29.039
+  },
+  {
+   "line": 15,
+   "key": "should",
+   "w": "en",
+   "s": 29.039,
+   "e": 29.23
+  },
+  {
+   "line": 15,
+   "key": "should",
+   "w": "Orange.",
+   "s": 29.23,
+   "e": 29.611
+  },
+  {
+   "line": 16,
+   "key": "lost",
+   "w": "I",
+   "s": 29.779,
+   "e": 29.991
+  },
+  {
+   "line": 16,
+   "key": "lost",
+   "w": "tabte.",
+   "s": 29.991,
+   "e": 30.333
+  },
+  {
+   "line": 17,
+   "key": "tip",
+   "w": "Vis",
+   "s": 30.866,
+   "e": 31.152
+  },
+  {
+   "line": 17,
+   "key": "tip",
+   "w": "billetten,",
+   "s": 31.152,
+   "e": 31.571
+  },
+  {
+   "line": 17,
+   "key": "tip",
+   "w": "når",
+   "s": 31.666,
+   "e": 31.704
+  },
+  {
+   "line": 17,
+   "key": "tip",
+   "w": "du",
+   "s": 31.704,
+   "e": 31.894
+  },
+  {
+   "line": 17,
+   "key": "tip",
+   "w": "spørger.",
+   "s": 31.894,
+   "e": 32.123
+  },
+  {
+   "line": 18,
+   "key": "send",
+   "w": "Send",
+   "s": 32.477,
+   "e": 32.649
+  },
+  {
+   "line": 18,
+   "key": "send",
+   "w": "den",
+   "s": 32.649,
+   "e": 32.82
+  },
+  {
+   "line": 18,
+   "key": "send",
+   "w": "til",
+   "s": 32.82,
+   "e": 33.049
+  },
+  {
+   "line": 18,
+   "key": "send",
+   "w": "den,",
+   "s": 33.049,
+   "e": 33.182
+  },
+  {
+   "line": 18,
+   "key": "send",
+   "w": "der",
+   "s": 33.239,
+   "e": 33.392
+  },
+  {
+   "line": 18,
+   "key": "send",
+   "w": "altid",
+   "s": 33.392,
+   "e": 33.792
+  },
+  {
+   "line": 18,
+   "key": "send",
+   "w": "køber",
+   "s": 33.792,
+   "e": 34.115
+  },
+  {
+   "line": 18,
+   "key": "send",
+   "w": "Orange-billetter.",
+   "s": 34.115,
+   "e": 34.858
+  }
+ ],
+ "shots": [
+  {
+   "id": "hook",
+   "start": 0,
+   "end": 3.615
+  },
+  {
+   "id": "hookB",
+   "start": 3.615,
+   "end": 4.318
+  },
+  {
+   "id": "fine",
+   "start": 4.318,
+   "end": 7.454
+  },
+  {
+   "id": "hall",
+   "start": 7.454,
+   "end": 10.519
+  },
+  {
+   "id": "ticket",
+   "start": 10.519,
+   "end": 14.136
+  },
+  {
+   "id": "ask",
+   "start": 14.136,
+   "end": 16.722
+  },
+  {
+   "id": "yes",
+   "start": 16.722,
+   "end": 17.953
+  },
+  {
+   "id": "check",
+   "start": 17.953,
+   "end": 20.249
+  },
+  {
+   "id": "red",
+   "start": 20.249,
+   "end": 21.711
+  },
+  {
+   "id": "two",
+   "start": 21.711,
+   "end": 24.219
+  },
+  {
+   "id": "klage",
+   "start": 24.219,
+   "end": 27.028
+  },
+  {
+   "id": "vote",
+   "start": 27.028,
+   "end": 30.732
+  },
+  {
+   "id": "tip",
+   "start": 30.732,
+   "end": 32.267
+  },
+  {
+   "id": "send",
+   "start": 32.267,
+   "end": 35.5
+  }
+ ],
+ "cues": {
+  "ja0": 4.115,
+  "slam": 5.111,
+  "rewind": 7.112,
+  "aflyst": 9.981,
+  "orange": 12.125,
+  "kun": 13.186,
+  "askQ": 15.155,
+  "ja1": 16.847,
+  "board": 17.31,
+  "samme": 18.226,
+  "scan": 18.732,
+  "red": 20.467,
+  "slipA": 22.573,
+  "slipB": 22.793,
+  "letter": 24.339,
+  "chipNaevn": 25.031,
+  "three": 27.308,
+  "twoV": 27.651,
+  "stand": 30.021,
+  "show": 30.886,
+  "doors": 32.517,
+  "go": 33.167,
+  "endCard": 33.049
+ }
+}
