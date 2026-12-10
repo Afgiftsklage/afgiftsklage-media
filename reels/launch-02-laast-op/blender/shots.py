@@ -154,7 +154,7 @@ def lock_pose(t):
         rz += 0.035 * sh * math.sin(t * 2 * math.pi * 3.6); loc.z += 0.0015 * sh * abs(math.sin(t * 2 * math.pi * 3.6))
     k = rm(t, *T_OFF)
     if k > 0:                                             # lifts (eased), arcs off to the right of frame, turning over
-        e = eio(k); loc += Vector((-0.05 * e, -0.42 * e ** 1.6, 0.16 * math.sin(math.pi * min(1, k * 1.1)) + 0.05 * e))
+        e = eio(k); loc += Vector((0.02 * e, -0.46 * e ** 1.4, 0.07 * math.sin(math.pi * min(1, k * 1.1)) + 0.02 * e))   # sideways out of frame, low (never at the lens)
         rx = -2.2 * e ** 1.3; rz = 0.6 * e
     return loc, (rx, ry, rz), k < 0.995
 
