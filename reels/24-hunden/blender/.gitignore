@@ -1,0 +1,6 @@
+frames/
+out/
+log_*.json
+clip.json
+*.blend1
+motion/

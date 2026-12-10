@@ -1,0 +1,35 @@
+{
+ "name": "reel-24-music",
+ "note": "Reel 24 pro look: only the calm music bed (Mads 10 Dec: every video has calm music, no music is worse). The rooms and effects stay in reels/24-hunden/tools/make_sound.py, which mixes this music-raw.wav in under the voice (music ducks to 32 %). Cuts = the place changes of blender/shots.py.",
+ "fps": 30,
+ "size": [1080, 1920],
+ "timeline": "../../../reels/24-hunden/remotion/src/timeline.json",
+ "voice": {"file": "../../../reels/24-hunden/vo/vo.wav", "json": "../../../reels/24-hunden/remotion/src/timeline.json", "peak_db": -3.0},
+ "out": "../../../reels/24-hunden/out/cutroom-music",
+ "seed": 24,
+ "cuts": [
+  {"at": "F:149", "t": "cut", "sound": false, "why": "the rewind whip: desk -> the stop"},
+  {"at": "F:215", "t": "cut", "why": "into the bus"},
+  {"at": "F:466", "t": "cut", "why": "the flash: into the photo"},
+  {"at": "F:564", "t": "cut", "why": "out of the photo: the slip"},
+  {"at": "F:663", "t": "cut", "why": "through the paper to the desk: the complaint"},
+  {"at": "F:932", "t": "cut", "why": "the tip: another stop"}
+ ],
+ "places": [],
+ "sfx": [],
+ "music": {
+  "source": "calm code-made score (Cutroom placeholder, Mads 10 Dec: any calm source that fits)",
+  "beat": 0.5,
+  "gain_db": -8,
+  "hits": ["@flash", "@amount", "@stand"],
+  "sections": [
+   {"from": 0, "to": "F:149", "kind": "break", "chords": ["Dm"], "v": 0.8},
+   {"from": "F:149", "to": "F:466", "kind": "sparse", "chords": ["F", "C", "Dm", "Bb"], "v": 0.75},
+   {"from": "F:466", "to": "@amount", "kind": "sparse", "chords": ["Dm"], "v": 0.6, "rise_into": true},
+   {"from": "@amount", "to": "F:932", "kind": "sparse", "chords": ["Dm", "Bb", "Gm", "Dm"], "v": 0.7},
+   {"from": "F:932", "to": "E:send", "kind": "break", "chords": ["F", "C", "Bb", "F"], "v": 0.9}
+  ],
+  "stops": [["@stand-0.35", "@stand"]]
+ },
+ "mix": {"bed_under": 0.07, "hit_under": 0.15, "music_under": 0.32, "ramp": 0.2, "beds_db": -21, "hits_db": -9, "end_fade": 0.6}
+}

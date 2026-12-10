@@ -3,3 +3,4 @@ remotion/out/
 out/
 # sound effects stay out of the repo: copies in the project files (see README, "Sound")
 sfx/
+remotion/public/plate.mp4

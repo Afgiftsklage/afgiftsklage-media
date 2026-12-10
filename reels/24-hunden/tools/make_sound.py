@@ -196,12 +196,26 @@ for l in T['lines']:
     k = np.clip(np.minimum((t - (a - RAMP)) / RAMP, ((b + RAMP) - t) / RAMP), 0, 1)   # 0 outside, 1 while speaking
     gb = np.minimum(gb, 1 - k * (1 - BED_UNDER)); gh = np.minimum(gh, 1 - k * (1 - HIT_UNDER))
 bg = beds * db(-21) * gb + hits * db(-6.5) * gh
-end = np.clip((DUR - t) / 0.35, 0, 1); bg *= end
-bg = np.tanh(bg * 1.2) / 1.2          # soft ceiling so a stack of hits can't clip
-mix = voice + bg
+# ---- the calm music bed (Mads 10 Dec 2026: every video has calm music; "no music is worse") ---------------
+# made by Cutroom: python3 pipeline3d/cutroom/cutroom.py pipeline3d/cutroom/jobs/reel-24-music.json sound
+# -> out/cutroom-music/music-raw.wav (not ducked). Under the voice it drops to 32 % (house rule since 9 Dec 2026).
+MUSIC = 'out/cutroom-music/music-raw.wav'
+if not os.path.exists(MUSIC): sys.exit('no music bed: run the Cutroom job first (see the comment above)')
+mraw = subprocess.run(['ffmpeg', '-v', 'error', '-i', MUSIC, '-ac', '2', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
+mus = np.frombuffer(mraw, np.float32).astype(np.float64).reshape(-1, 2).T; M = np.zeros((2, N)); M[:, :min(N, mus.shape[1])] = mus[:, :N]
+gm = np.ones(N)
+for l in T['lines']:
+    a, b = l['start'], l['end']
+    k = np.clip(np.minimum((t - (a - RAMP)) / RAMP, ((b + RAMP) - t) / RAMP), 0, 1)
+    gm = np.minimum(gm, 1 - k * (1 - 0.32))
+end = np.clip((DUR - t) / 0.35, 0, 1)
+bgL = (bg + M[0] * gm) * end; bgR = (bg + M[1] * gm) * end
+bgL = np.tanh(bgL * 1.2) / 1.2; bgR = np.tanh(bgR * 1.2) / 1.2      # soft ceiling so a stack of hits can't clip
 os.makedirs('out', exist_ok=True)
-def save(name, x):
-    x = x[:int(DUR * SR)]
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f64le', '-ar', str(SR), '-ac', '1', '-i', '-', '-ac', '2', '-c:a', 'pcm_s24le', name], input=x.tobytes(), check=True)
-save('out/voice.wav', voice); save('out/bg.wav', bg); save('out/mix.wav', mix)
+def save(name, L, R=None):
+    R = L if R is None else R; n = int(DUR * SR)
+    x = np.stack([L[:n], R[:n]], axis=1).astype(np.float64)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f64le', '-ar', str(SR), '-ac', '2', '-i', '-', '-c:a', 'pcm_s24le', name], input=x.tobytes(), check=True)
+save('out/voice.wav', voice); save('out/bg.wav', bgL, bgR); save('out/mix.wav', voice + bgL, voice + bgR)
+mix = voice + np.maximum(np.abs(bgL), np.abs(bgR))
 print('wrote out/voice.wav out/bg.wav out/mix.wav', round(DUR, 2), 's; peak', round(float(np.max(np.abs(mix))), 3))

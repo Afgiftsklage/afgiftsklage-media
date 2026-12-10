@@ -36,7 +36,7 @@ export const makeTextures = () => {
      and the fine was for the dog (journal 26-0186: "kontrolafgift på 500 kr. grundet manglende billet til hund") */
   const slip = make(600, 840, (c) => {
     paper(c, 600, 840);
-    text(c, 'KONTROLAFGIFT', 44, 104, 58, 900, C.ink, 'left', 2.5);
+    text(c, 'KONTROLAFGIFT', 44, 104, 50, 900, C.ink, 'left', 1.5);
     c.fillStyle = C.ink; c.fillRect(44, 128, 512, 7);
     text(c, 'Årsag', 44, 200, 32, 600, '#55606d');
     text(c, 'Ingen billet', 44, 248, 42, 800, C.lose);

@@ -5,6 +5,7 @@ import React from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'remotion';
 import { C, CUE, E, FPS, LINES, S, WORDS, clamp, lerp, rnd, seg, shotAt } from './lib';
 import { BAG_SEAT, DOG_LAP, project } from './story';
+import { pin } from './pins';
 
 const abs: React.CSSProperties = { position: 'absolute' };
 const SHADOW = '0 2px 0 rgba(3,7,12,.7), 0 6px 26px rgba(3,7,12,.95), 0 0 70px rgba(3,7,12,.7)';
@@ -39,7 +40,7 @@ const Captions: React.FC<{ t: number }> = ({ t }) => {
   const words = WORDS.filter((w) => keys.includes(w.key));
   const big = head.key === 'hook1';
   return (
-    <div style={{ ...abs, left: 76, top: 322, width: 930, fontWeight: 800, fontStretch: '106%', lineHeight: 1.1, letterSpacing: '-.018em', textShadow: SHADOW, opacity: o, fontSize: big ? 88 : line.key === 'send' ? 66 : line.key === 'board2' ? 66 : 74 }}>
+    <div style={{ ...abs, left: 76, top: 322, width: 930, fontWeight: 800, fontStretch: '106%', lineHeight: 1.1, letterSpacing: '-.018em', textShadow: SHADOW, opacity: o, fontSize: big ? 88 : line.key === 'send' ? 66 : line.key === 'board2' ? 66 : head.key === 'rule' ? 64 : 74 }}>
       {words.map((w, n) => <Word key={n} t={t} w={w} />)}
     </div>
   );
@@ -50,6 +51,10 @@ const Tag: React.FC<{ t: number }> = ({ t }) => (
   <div style={{ ...abs, left: 76, top: 252, opacity: 1 - seg(t, S.tip.start - 0.1, S.tip.start + 0.1) }}>
     <div style={{ display: 'inline-block', fontSize: 29, fontWeight: 750 as any, letterSpacing: '.14em', textTransform: 'uppercase', color: '#11161b', background: C.signal, padding: '8px 16px 7px', borderRadius: 6 }}>Ægte sag fra Ankenævnet</div>
   </div>
+);
+/* our own running number (Mads 7 Dec 2026, Reels 18-27): small, low contrast, from 3.0 s, never "Sag"/"nr." */
+const StoryTag: React.FC<{ t: number }> = ({ t }) => (
+  <div style={{ ...abs, right: 76, top: 262, opacity: 0.62 * seg(t, 3.0, 3.4) * (1 - seg(t, CUE.endCard - 0.1, CUE.endCard + 0.2)), fontSize: 26, fontWeight: 650 as any, letterSpacing: '.04em', color: 'rgba(255,255,255,.9)', textShadow: SHADOW, whiteSpace: 'nowrap' }}>Afgiftsklage · historie 24</div>
 );
 const Chip: React.FC<{ x: number; y: number; o?: number; s?: number; children: React.ReactNode; border?: string; size?: number; origin?: string }> = ({ x, y, o = 1, s = 1, children, border = 'rgba(255,255,255,.22)', size = 38, origin = '0% 50%' }) => (
   <div style={{ ...abs, left: x, top: y, opacity: o, scale: String(s), transformOrigin: origin, display: 'inline-flex', alignItems: 'center', gap: 14, padding: '11px 22px', borderRadius: 14, background: 'rgba(8,14,19,.88)', border: `2px solid ${border}`, fontSize: size, fontWeight: 700, color: '#fff', whiteSpace: 'nowrap', boxShadow: '0 12px 34px rgba(2,6,10,.6)', fontVariantNumeric: 'tabular-nums' }}>{children}</div>
@@ -69,7 +74,7 @@ const ShotChip: React.FC<{ t: number; id: string; at: number; y?: number; childr
 
 /* ---------------------------------------------------------------- the photo: the frozen frame gets a white border,
    tilts a little and becomes a print. Then a circle round the dog, and one round the empty bag. Our drawing, not the real photo. */
-const PhotoFrame: React.FC<{ t: number }> = ({ t }) => {
+const PhotoFrame: React.FC<{ t: number; plate?: boolean }> = ({ t, plate }) => {
   const id = shotAt(t).id;
   if (id !== 'photo' && id !== 'freeze') return null;
   if (t < CUE.flash) return null;
@@ -78,8 +83,10 @@ const PhotoFrame: React.FC<{ t: number }> = ({ t }) => {
   const box = { x: lerp(0, 92, k), y: lerp(0, 560, k), w: lerp(1080, 896, k), h: lerp(1920, 830, k) };
   const rot = lerp(0, -2.2, k);
   const r1 = pop(t, CUE.ring1, 0.35), r2 = pop(t, CUE.ring2, 0.35);
-  const [dx, dy] = project([DOG_LAP[0] + 0.02, DOG_LAP[1] + 0.22, DOG_LAP[2]], t);
-  const [bx, by] = project([BAG_SEAT[0], BAG_SEAT[1] + 0.16, BAG_SEAT[2]], t);
+  /* the plate: the dog and the empty bag where Blender drew them (points.json); cut 1: projected from the three.js scene */
+  const f = Math.round(t * FPS);
+  const [dx, dy] = plate ? (pin('dog', f) ?? [765, 902]) : project([DOG_LAP[0] + 0.02, DOG_LAP[1] + 0.22, DOG_LAP[2]], t);
+  const [bx, by] = plate ? (pin('bag', f) ?? [371, 878]) : project([BAG_SEAT[0], BAG_SEAT[1] + 0.16, BAG_SEAT[2]], t);
   const ring = (x: number, y: number, R: number, s: number, col: string) => s > 0 ? (
     <div style={{ ...abs, left: x - R, top: y - R, width: R * 2, height: R * 2, borderRadius: '50%', border: `9px solid ${col}`, scale: String(lerp(1.5, 1, clamp(s))), opacity: clamp(s * 2), boxShadow: `0 0 30px ${col}aa, inset 0 0 20px ${col}55` }} />
   ) : null;
@@ -102,14 +109,18 @@ const PhotoFrame: React.FC<{ t: number }> = ({ t }) => {
 };
 
 /* ---------------------------------------------------------------- the slip on the lap: why, and how much */
-const SlipFacts: React.FC<{ t: number }> = ({ t }) => {
+const SlipFacts: React.FC<{ t: number; plate?: boolean }> = ({ t, plate }) => {
   if (shotAt(t).id !== 'slip') return null;
   const a = pop(t, CUE.slipLand + 0.05, 0.3), b = t >= CUE.amount ? E.in(seg(t, CUE.amount - 0.1, CUE.amount)) : 0;
+  /* the plate: the slip lies on the bag mid-frame, so the badge sits under it, never on the slip's own text */
+  const sp = plate ? pin('slip', Math.round(t * FPS)) : null;
+  const by = plate ? clamp((sp ? sp[1] : 946) + 330, 1180, 1300) : 1040;
+  const cy = plate ? by + 125 : 1372;
   return (
     <>
-      {a > 0 ? <Chip x={76} y={1372} s={a} o={clamp(a * 2)} size={33}><span>Hund uden taske</span><span style={{ color: C.signal }}>= børnebillet</span></Chip> : null}
+      {a > 0 ? <Chip x={76} y={cy} s={a} o={clamp(a * 2)} size={33}><span>Hund uden taske</span><span style={{ color: C.signal }}>= børnebillet</span></Chip> : null}
       {b > 0 ? (
-        <div style={{ ...abs, left: 540, top: 1040, translate: '-50% -50%', rotate: '-6deg', scale: String(lerp(2.3, 1, b)), opacity: clamp(b * 2.5) }}>
+        <div style={{ ...abs, left: 540, top: by, translate: '-50% -50%', rotate: '-6deg', scale: String(lerp(2.3, 1, b)), opacity: clamp(b * 2.5) }}>
           <div style={{ display: 'inline-flex', alignItems: 'baseline', gap: 16, padding: '10px 34px 14px', borderRadius: 22, border: '8px solid #ff5a48', background: 'rgba(40,6,4,.9)', color: '#ff6f5e', whiteSpace: 'nowrap', boxShadow: '0 10px 30px rgba(2,6,10,.6)' }}>
             <span style={{ fontSize: 40, fontWeight: 800, letterSpacing: '.12em' }}>MOVIA</span>
             <span style={{ fontSize: 120, fontWeight: 900, fontStretch: '108%', letterSpacing: '-.01em' }}>500 kr.</span>
@@ -155,6 +166,33 @@ const Route: React.FC<{ t: number }> = ({ t }) => {
   );
 };
 
+/* the plate: the route is drawn in Blender on the desk (a line from the slip up the desk, three stops, the middle
+   one red); here only its labels, pinned to the stops, and the rule as a chip */
+const Route3D: React.FC<{ t: number }> = ({ t }) => {
+  if (shotAt(t).id !== 'route') return null;
+  const f = Math.round(t * FPS);
+  const a = pin('rstart', f), c = pin('rcheck', f), b = pin('rend', f);
+  const show = E.out(seg(t, CUE.route - 0.1, CUE.route + 0.3)), out = 1 - seg(t, S.route.end - 0.1, S.route.end);
+  const grow = seg(t, CUE.route, CUE.route + 0.9);
+  const chk = pop(t, CUE.checkpt, 0.35);
+  const label = (p: [number, number] | null, text: string, o: number, col = 'rgba(255,255,255,.92)', size = 34) => p && o > 0 ? (
+    <div style={{ ...abs, left: p[0] + 58, top: p[1], translate: '0 -50%', opacity: o * out, fontSize: size, fontWeight: 800, color: col, textShadow: SHADOW, whiteSpace: 'nowrap' }}>{text}</div>
+  ) : null;
+  return (
+    <>
+      {label(a, 'Påstigning', show)}
+      {label(b, 'Afstigning', show * clamp(grow * 3 - 2))}
+      {c && chk > 0 ? (
+        <div style={{ ...abs, left: c[0] + 58, top: c[1], translate: '0 -50%', opacity: clamp(chk * 2) * out, scale: String(lerp(0.85, 1, clamp(chk))), transformOrigin: '0% 50%', textShadow: SHADOW, whiteSpace: 'nowrap' }}>
+          <div style={{ fontSize: 36, fontWeight: 850 as any, color: '#ff8a7c' }}>Kontrol</div>
+          <div style={{ fontSize: 30, fontWeight: 700, color: 'rgba(255,255,255,.9)' }}>gælder også her</div>
+        </div>
+      ) : null}
+      {/* no rule chip here: it sat on the slip, and the caption already says it */}
+    </>
+  );
+};
+
 const EndCard: React.FC<{ t: number }> = ({ t }) => {
   if (shotAt(t).id !== 'send') return null;
   const k = E.out(seg(t, CUE.endCard, CUE.endCard + 0.4));
@@ -162,7 +200,8 @@ const EndCard: React.FC<{ t: number }> = ({ t }) => {
     <div style={{ ...abs, left: 60, top: 560, width: 880, opacity: k, translate: `0 ${(1 - k) * 24}px`, background: 'rgba(7,12,18,.9)', border: '2px solid rgba(255,255,255,.16)', borderRadius: 28, padding: '30px 36px 32px', boxShadow: '0 18px 50px rgba(2,6,10,.5)' }}>
       <div style={{ fontSize: 42, fontWeight: 750 as any, color: C.signal, lineHeight: 1.2, marginBottom: 6 }}>Læs mere på</div>
       <div style={{ fontSize: 98, fontWeight: 900, fontStretch: '108%', letterSpacing: '-.035em', lineHeight: 1 }}>afgiftsklage.dk</div>
-      <div style={{ marginTop: 18, fontSize: 28, fontWeight: 600, color: 'rgba(255,255,255,.8)', lineHeight: 1.32 }}>Kilde: Ankenævnet for Bus, Tog og Metro,<br />afgørelse 26-0186 (2. september 2026).<br />Rejsereglerne om små hunde i taske.</div>
+      <div style={{ marginTop: 12, fontSize: 32, fontWeight: 650 as any, color: 'rgba(255,255,255,.9)', lineHeight: 1.25 }}>Flere rigtige sager om kontrolafgifter · @afgiftsklage</div>
+      <div style={{ marginTop: 14, fontSize: 28, fontWeight: 600, color: 'rgba(255,255,255,.8)', lineHeight: 1.32 }}>Kilde: Ankenævnet for Bus, Tog og Metro,<br />afgørelse 26-0186 (2. september 2026).<br />Rejsereglerne om små hunde i taske.</div>
     </div>
   );
 };
@@ -206,24 +245,24 @@ export const makeGrain = () => {
   c.putImageData(im, 0, 0); return cv.toDataURL('image/png');
 };
 
-export const Overlay: React.FC<{ grain: string; clean?: boolean }> = ({ grain, clean }) => {
+export const Overlay: React.FC<{ grain: string; clean?: boolean; plate?: boolean }> = ({ grain, clean, plate }) => {
   const t = useCurrentFrame() / FPS;
   return (
     <AbsoluteFill style={{ fontFamily: 'Archivo', color: '#fff' }}>
       <Grade t={t} grain={grain} />
       {clean ? null : (
         <>
-          <PhotoFrame t={t} />
-          <Rewind t={t} /><Tag t={t} /><Captions t={t} />
+          <PhotoFrame t={t} plate={plate} />
+          <Rewind t={t} /><Tag t={t} /><StoryTag t={t} /><Captions t={t} />
           <ShotChip t={t} id="board" at={S.board.start + 0.35}><span>Movia</span><span style={{ color: C.signal }}>· linje 400S</span></ShotChip>
           <ShotChip t={t} id="free" at={CUE.ruleChip} border="rgba(53,194,122,.8)" size={34}><Tick size={38} /><span>Lille hund i taske</span><span style={{ color: '#5fe39a' }}>= gratis</span></ShotChip>
           <ShotChip t={t} id="check" at={S.check.start + 0.3}><span>Kontrollen stiger på</span><span style={{ color: C.signal }}>· Ishøj St. kl. 09.36</span></ShotChip>
-          <SlipFacts t={t} />
+          <SlipFacts t={t} plate={plate} />
           <ShotChip t={t} id="complain" at={CUE.claim}><span style={{ color: C.signal, fontWeight: 800 }}>Klagerens forklaring</span><span style={{ color: C.muted }}>· sag 26-0186</span></ShotChip>
           <ShotChip t={t} id="rule" at={CUE.boardChip} y={1372} size={30}><span>Ankenævnet for Bus, Tog og Metro</span></ShotChip>
           <ShotChip t={t} id="rule" at={CUE.boardChip + 0.25} size={28}><span style={{ color: C.muted }}>afgør klager, når selskabet har sagt nej</span></ShotChip>
-          <Route t={t} />
-          <ShotChip t={t} id="lost" at={CUE.stand + 0.1} size={28} y={1660}><Dot c={C.lose} /><span>Afgørelse 26-0186</span><span style={{ color: C.muted }}>· 2. september 2026</span></ShotChip>
+          {plate ? <Route3D t={t} /> : <Route t={t} />}
+          <ShotChip t={t} id="lost" at={CUE.stand + 0.1} size={28} y={plate ? 472 : 1660}><Dot c={C.lose} /><span>Afgørelse 26-0186</span><span style={{ color: C.muted }}>· 2. september 2026</span></ShotChip>
           <ShotChip t={t} id="tip" at={CUE.hopOff + 0.1} border="rgba(53,194,122,.8)" size={34}><Tick size={38} /><span>I tasken, til I står af</span></ShotChip>
           <EndCard t={t} />
         </>

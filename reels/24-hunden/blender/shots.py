@@ -1,0 +1,524 @@
+# reels/24-hunden/blender/shots.py: Reel 24 "Hunden på skødet" (Movia bus 400S, 500 kr., decision 26-0186) as
+# Blender plates in the pro look (pipeline3d/blender/LOOK.md: Cycles, real materials, vinyl figures, Megascans paving).
+# Mads, 10 Dec 2026: every video made before the method changes waits for its Blender rebuild; cut 1 (three.js, 3 Dec)
+# keeps its approved script, voice and timing. The clock is cut 1's voice timeline (../remotion/src/timeline.json).
+# The slip, letter, photo drawing ("Tegnet af os"), TABT stamp, scanner screen and line sign are cut 1's own drawings,
+# baked to tex/*.png by ../remotion/bake.mjs. Remotion draws captions, chips, the photo border + rings, the route
+# labels, rewind, tag "Afgiftsklage · historie 24", end card and grade on top of the plate (composition Reel24Plate),
+# pinned with points.json (this file, mode `points`).
+#
+# ONE PICTURE (Mads 8 Dec 2026): the dog bag. Empty on the desk in frame one, full on the bus, empty on the seat in the
+# inspector's photo, the route line on the desk runs THROUGH it, full again when you step off at the end.
+#
+# Camera (cam.py presets, media repo main PR 19): the camera timeline is CAMS below, separate from the narration's
+# shots. One eased move per camera shot; a cut only where the place or the time changes; the one whip is the rewind;
+# transitions are made by the camera (into the flash, through the slip paper to the letter, rack focus).
+#   ~/bpyenv/bin/python shots.py -- camcheck                     (the camera rules; numpy only, fast)
+#   ~/bpyenv/bin/python shots.py -- still 25 16 hook@0.6 lap@10.0      (cloud test stills, CPU)
+#   blender -b --python shots.py -- check 10 1 all              (pose every 2nd frame: 0 errors before any render)
+#   blender -b --python shots.py -- clip 10 1 all               (figures vs solids, camera inside a solid)
+#   blender -b --python shots.py -- points 10 1 all             (screen points for the Remotion overlay -> points.json)
+#   blender -b --python shots.py -- seqmb 100 256 all           (PC final: out/<shot>/<frame>.jpg, resumable)
+import os, sys, json
+_D = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'longform'))
+sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'blender'))
+from lkit import *
+import lkit, cam
+HERE = _D
+for k_, v_ in dict(look=1, glbbus=1, glbstop=1, mega=1).items(): kit.K.setdefault(k_, v_)
+
+# ---------- the clock: cut 1's timeline ----------
+_T = json.load(open(os.path.join(HERE, '..', 'remotion', 'src', 'timeline.json')))
+TL.update(_T)
+TL['shot_list'] = [(s['id'], s['start'], s['end']) for s in _T['shots']]
+TL['layout'] = {s['id']: 'reel' for s in _T['shots']}
+kit.configure(dur=_T['duration'], workdir=HERE, seed=24)
+tex_dir(os.path.join(HERE, 'tex'))
+C = _T['cues']
+lkit.PANE['reel'] = (1080, 1920)
+RENDERS = {sid: (sid, 'reel') for sid, a, b in TL['shot_list']}
+def SNAP(x): return round(x * FPS) / FPS     # shot edges on whole frames (kit.shot_at counts frames)
+SH = {sid: (SNAP(a), SNAP(b)) for sid, a, b in TL['shot_list']}
+DUR = _T['duration']
+
+# ---------- places ----------
+# Street (kit.build_street): road along x, the stop pole at x 4.6, pavement y < -3.6 at z 0.15. The GLB bus stands
+# with its front door at the stop when bus x = 0. Inside the bus everything is given in the GLB model's own
+# coordinates (pipeline3d/assets/build/bus.py: floor z 0.40, door side -y, front +x, seats every 0.8 m) and parented to
+# the bus body, so it rides, rocks and brakes with the bus. GLB x -> body x: + OFF.
+OFF = 2.85 - 4.15
+SEAT_TOP = 0.89                         # seat cushion top (FLOOR 0.40 + 0.44 + 0.05)
+YOU_AT = (-1.84, -0.52, SEAT_TOP + 0.005)   # you: the aisle seat behind the middle door, door side, facing forward
+WIN_SEAT = (-1.90, -0.98, SEAT_TOP)     # the window seat beside you (the bag goes there when the dog is out)
+LAP_Z = SEAT_TOP + 0.005 + 0.144         # top of your lap
+BAG_LAP = (-1.40, -0.52, LAP_Z + 0.012)         # the bag on your lap (turned so its head hole faces forward)
+DOG_LAP = (-1.39, -0.52, LAP_Z + 0.012)         # the dog sitting on your lap
+INSP_AT = (-0.40, -0.60, 0.404)          # clear of the door poles (GLB x -0.72 / 0.92, y -0.95)          # the inspector, in front of you by the middle door
+MID_DOOR_X = 0.10                       # middle door centre (GLB x)
+X_STOP = 0.0                            # bus x when it stands at the stop
+D = DO                                  # the dark desk (lkit: far away at y -400)
+# desk layout (z = 0 is the desk top). Hook: the slip and the empty bag. Later: letter, photo, the route through the bag, slip.
+# The Reel is a tall frame, so the desk is laid out from near (bottom of the frame) to far (top).
+DK_SLIP0 = Vector((0.0, -0.40, 0.006)); DK_BAG0 = Vector((0.05, 0.45, 0.0))
+DK_LETTER = Vector((-0.80, 0.25, 0.004)); DK_PHOTO = Vector((-0.78, -0.48, 0.010))
+DK_BAG = Vector((0.45, 0.62, 0.0)); DK_SLIP = Vector((0.45, -0.42, 0.006))
+ROUTE = (Vector((0.45, 0.06, 0.012)), Vector((0.45, 1.30, 0.012)))      # Påstigning (near) -> Afstigning (far), through the bag
+BAG_S = 1.2                             # the desk props are big (Reel 19 scale); the bag is scaled to match the slip
+
+# ---------- the bus over time (seconds -> bus x, wheel distance, front door, middle door, rocking) ----------
+SPEED = 8.0
+def bus_x_inside(t):
+    a, b, c = C['brake'], C['stopped'], C['doors2c'] + 0.15
+    brakeD = SPEED * (b - a) / 2
+    if t < a: return X_STOP - brakeD + SPEED * (t - a)
+    if t < b: k = (t - a) / (b - a); return X_STOP - brakeD + SPEED * (b - a) * (k - k * k / 2)
+    if t < c: return X_STOP
+    dt = t - c
+    return X_STOP + (0.9 * dt * dt if dt < 5 else 22.5 + 9.0 * (dt - 5))   # pulls away, levels out at 9 m/s
+def bus_state(t, sid):
+    """x, front door, middle door, moving, braking (0..1)"""
+    if sid == 'board':                    # the stop where you get on: front door open until it closes behind you
+        return X_STOP, 1 - eio(rm(t, C['doors1'], C['doors1'] + 0.3)), 0.0, False, 0.0
+    if sid in ('tip', 'send'):            # the stop where you get off: the middle door opens, you step out, it leaves
+        d2 = eio(rm(t, C['doors3'], C['doors3'] + 0.3)) * (1 - eio(rm(t, C['doors3c'], C['doors3c'] + 0.3)))
+        dt = max(0.0, t - C['go3']); return X_STOP + 1.4 * dt * dt + 0.2 * dt, 0.0, d2, t > C['go3'], 0.0
+    x = bus_x_inside(t)
+    d2 = eio(rm(t, C['doors2'], C['doors2'] + 0.3)) * (1 - eio(rm(t, C['doors2c'], C['doors2c'] + 0.3)))
+    moving = t < C['stopped'] or t > C['doors2c'] + 0.15
+    brk = math.sin(math.pi * rm(t, C['brake'], C['stopped'] + 0.25))
+    return x, 0.0, d2, moving, brk
+
+FLASH = SNAP(C['flash'])
+INSIDE = {'free', 'lap', 'check', 'uneasy', 'photo', 'freeze', 'slip'}
+DESK = {'hook', 'bagshot', 'complain', 'rule', 'route', 'lost'}
+def actor_time(t):
+    """the photo holds still from the flash until the slip starts printing"""
+    return FLASH if FLASH <= t < SH['slip'][0] else t
+
+# ---------- materials, decals ----------
+def alpha_mat(key, strength=1.0):
+    """an image with transparency (the stamp): emission from the image, alpha from its alpha"""
+    name = 'ta_%s_%.2f' % (key, strength)
+    if name in IMG: return IMG[name]
+    img = bpy.data.images.load(os.path.join(HERE, 'tex', key + '.png'), check_existing=True)
+    m = bpy.data.materials.new(name)
+    try: m.use_nodes = True
+    except Exception: pass
+    nt = m.node_tree; bs = nt.nodes.get('Principled BSDF')
+    ti = nt.nodes.new('ShaderNodeTexImage'); ti.image = img; ti.interpolation = 'Cubic'
+    nt.links.new(ti.outputs['Color'], bs.inputs['Base Color']); nt.links.new(ti.outputs['Color'], bs.inputs['Emission Color'])
+    nt.links.new(ti.outputs['Alpha'], bs.inputs['Alpha'])
+    bs.inputs['Emission Strength'].default_value = strength; bs.inputs['Roughness'].default_value = 0.4
+    try: m.surface_render_method = 'BLENDED'
+    except Exception: pass
+    m['afk_pro'] = 1; IMG[name] = m
+    return m
+def decal(name, w, h, key, parent=None, loc=(0, 0, 0), rot=(0, 0, 0), strength=1.0):
+    bpy.ops.mesh.primitive_plane_add(size=1); o = bpy.context.object; o.name = name
+    for v in o.data.vertices: v.co.x *= w; v.co.y *= h
+    o.data.materials.append(alpha_mat(key, strength))
+    if parent: o.parent = parent
+    o.location = loc; o.rotation_euler = rot
+    return o
+TINY = (1e-4, 1e-4, 1e-4)
+def vis(o, on, s=1.0): o.scale = (s, s, s) if on and s > 1e-4 else TINY
+def pulse_(t, t0, w=0.5): return math.sin(math.pi * rm(t, t0, t0 + w)) if t0 <= t <= t0 + w else 0.0
+def ring_(t, t0, amp, freq=11.0, decay=9.0):
+    return amp * math.sin((t - t0) * freq) * math.exp(-(t - t0) * decay) if t >= t0 else 0.0
+
+def glb(name, s=1.0, parent=None):
+    """our GLB kit model (dog / dogbag) with physically based surfaces; returns (root, parts)"""
+    import look
+    g, parts, objs = look.import_glb(name)
+    look.resurface(objs, {
+        'bag': lambda c, ao: look.plain('bag_fabric', c, 0.78, sheen=0.5, ao=ao),
+        'bag_mesh': lambda c, ao: look.plain('bag_mesh', c, 0.7, sheen=0.3, ao=ao),
+        'blanket': lambda c, ao: look.plain('blanket', c, 0.9, sheen=0.8, ao=ao),
+        'dog': lambda c, ao: look.plain('dog_coat', c, 0.62, sheen=0.4, coat=0.15, ao=ao),
+        'dog_light': lambda c, ao: look.plain('dog_light', c, 0.62, sheen=0.4, ao=ao),
+        'dog_dark': lambda c, ao: look.plain('dog_dark', c, 0.6, sheen=0.3, ao=ao),
+        'collar': lambda c, ao: look.plain('collar', c, 0.35, coat=0.5, ao=ao),
+    })
+    for n, o in parts.items():
+        if n.startswith('shadow'): o.hide_render = True; o.hide_viewport = True
+        if o.rotation_mode != 'XYZ': o.rotation_mode = 'XYZ'
+        o['e0'] = list(o.rotation_euler)
+    if parent: g.parent = parent
+    g.scale = (s, s, s)
+    return g, parts
+
+def seated_you(name, m, parent):
+    """a vinyl figure that sits: a short pawn, a lap (thighs) along the seat and shins to the floor, all one figure
+    (the clip check owns them through the root), so the bag and the dog can rest ON the lap instead of floating"""
+    P = build_pawn(name, m, scarf=True, h=0.45)
+    slim(P, 0.6)
+    for o in P['mesh']:
+        if o.name.startswith('Torus'): o.scale = (0.62, 0.62, 0.8); o.location.z = 0.47   # the scarf hugs the slim neck
+    b = P['body']
+    for sy in (-0.085, 0.085):          # two thighs along the seat, knees, shins down to the floor (toy legs)
+        P['mesh'].append(cyl(name + '_thigh', 0.072, 0.50, (0.25, sy, 0.072), m, b, rot=(0, math.radians(90), 0), verts=20))
+        P['mesh'].append(sph(name + '_knee', 0.074, (0.50, sy, 0.072), m, b))
+        P['mesh'].append(cyl(name + '_shin', 0.062, 0.42, (0.52, sy, -0.20), m, b, verts=20, r2=0.058))
+        P['mesh'].append(sph(name + '_foot', 0.07, (0.56, sy, -0.42), m, b, scale=(1.4, 0.9, 0.6)))
+    P['root'].parent = parent
+    return P
+
+# ---------- build ----------
+def build(ids, mblur):
+    base16(mblur)
+    M['you'] = mat('you24', srgb('#ef6a4e'), 0.4, emit=srgb('#ef6a4e'), es=0.15)     # cut 1's coral (the photo drawing too)
+    S['props'] = []
+    # the bus (GLB, real cabin), its line sign 400S on the panels
+    B = S['bus'] = build_bus('Bus'); body = B['body']
+    for n, o in B.get('parts', {}).items():
+        if n.startswith('sign_'):
+            import look; o.data.materials.clear(); o.data.materials.append(look.display('bus400_' + n, o, os.path.join(HERE, 'tex', 'sign400s'), 6.0))
+    # you, seated, with the bag and the dog (all parented to the bus body, GLB coordinates + OFF)
+    S['you'] = seated_you('you', M['you'], body)
+    S['bag'], S['bagp'] = glb('dogbag', 1.0, body)
+    S['dog'], S['dogp'] = glb('dog', 1.0, body)
+    # the inspector (standing; slim enough for the aisle) with the handheld scanner and its flash
+    P = S['insp'] = build_pawn('insp', M['uni']); dress_inspector(P); slim(P, 0.8); P['root'].parent = body
+    sc_ = empty('insp_scan', (0.30, -0.08, 0.95), P['body']); S['scan'] = sc_
+    box('scan_b', (0.06, 0.16, 0.24), (0, 0, 0), M['dark'], sc_, bevel=0.015)
+    img_plane('scan_scr', 0.11, 0.17, 'scanner', sc_, (-0.031, 0, 0.0), (math.radians(90), 0, math.radians(-90)), strength=0.6)
+    S['lens'] = cyl('scan_lens', 0.016, 0.01, (0.031, 0.0, 0.08), mat('lens', (0.9, 0.95, 1.0), 0.2, emit=(1, 1, 1), es=0.0), sc_, rot=(0, math.radians(90), 0))
+    S['flash'] = light('scan_flash', 'POINT', (0.12, 0, 0.08), 0, (1.0, 0.98, 0.95), sc_, shadow=False, shadow_soft_size=0.03)
+    # the slip the scanner prints (small, real size)
+    S['fslip'] = slip('f_slip', 'slip', w=0.6, h=0.84); S['fslip'].location = (0, 0, -100); S['props'].append(S['fslip'])
+    # a soft key over your seat (the cabin light is broad; this models the figure and the bag)
+    kl = light('you_key', 'AREA', (YOU_AT[0] + OFF + 0.9, 0.35, 2.55), 70, (1.0, 0.9, 0.78), body, size=0.8, shadow=True)
+    kit.aim(kl, (0, 0, -100)); kl.rotation_euler = (math.radians(35), math.radians(-30), math.radians(-60))
+    # you on the street (boarding and stepping off): a standing figure with the bag at its side
+    Q = S['walker'] = build_pawn('walker', M['you'], scarf=True); slim(Q, 0.75)
+    S['wbag'], S['wbagp'] = glb('dogbag', 1.0, Q['body'])
+    S['wdog'], S['wdogp'] = glb('dog', 0.9, S['wbag'])
+    S['wdog'].location = (0, -0.01, 0.06)
+    for o in S['wdogp'].values():
+        if o.name.startswith('tail'): o.hide_render = True
+    # the dark desk
+    S['dk'] = set_desk(); lift_desk()
+    S['dslip'] = slip('d_slip', 'slip', w=0.6, h=0.84)
+    S['letter'] = slip('d_letter', 'letter', w=0.62, h=0.86)
+    S['photo'] = img_plane('d_photo', 0.56, 0.45, 'photo', None, strength=0.85)
+    box('d_photo_card', (0.56, 0.45, 0.003), (0, 0, -0.002), M['paper'], S['photo'])
+    S['stamp'] = decal('d_stamp', 0.60, 0.167, 'stamp', None, (0, 0, -100), (0, 0, 0), 1.6)
+    S['dbag'], S['dbagp'] = glb('dogbag', BAG_S)
+    S['bagglow'] = light('d_bagglow', 'POINT', (0, 0, -100), 0, (1.0, 0.82, 0.55), shadow=False, shadow_soft_size=0.15)
+    gm = mat('route', (1, 0.8, 0.2), 0.4, emit=srgb('#f6c419'), es=6.0)
+    S['route'] = cyl('d_route', 0.012, 1.0, (0, 0, -100), gm, rot=(math.radians(90), 0, 0), verts=16)
+    S['rdots'] = [cyl('d_rdot%d' % i, 0.045, 0.012, (0, 0, -100), gm if i != 1 else mat('routek', (1, 0.3, 0.2), 0.4, emit=srgb('#ff5a48'), es=7.0), verts=32) for i in range(3)]
+    S['props'] += [S['dslip'], S['letter'], S['photo'], S['stamp']]
+    make_cams()
+
+def lift_desk():
+    """a walnut desk under a warm lamp; soft city lights far behind (as Reel 19)"""
+    top = bpy.data.objects.get('dk_top')
+    if top: top.data.materials.clear(); top.data.materials.append(_wood('desk_walnut'))
+    light('dk_win', 'AREA', (D.x - 3.0, D.y + 3.5, 2.6), 120, (0.62, 0.75, 1.0), size=4, shadow=False)
+    kit.aim(bpy.data.objects['dk_win'], D)
+    import random; rnd = random.Random(24)
+    for i in range(26):
+        ang = rnd.uniform(-1.0, 1.0); r = rnd.uniform(5.5, 9.0)
+        col = (1.0, 0.78, 0.5) if rnd.random() < 0.7 else (0.6, 0.75, 1.0)
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=rnd.uniform(0.03, 0.07), location=(D.x + r * math.sin(ang), D.y + r * math.cos(ang), rnd.uniform(0.6, 2.4)))
+        ob = bpy.context.object; ob.name = 'dk_bokeh'; ob.data.materials.append(mat('bokeh%d' % (i % 2), (1, 1, 1), 0.5, emit=col, es=rnd.uniform(5, 10)))
+def _wood(name):
+    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; b = nt.nodes.get('Principled BSDF')
+    tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (0.35, 4.0, 1.0)
+    nt.links.new(tc.outputs['Object'], mp.inputs['Vector'])
+    nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 2.2; nz.inputs['Detail'].default_value = 6.0
+    nt.links.new(mp.outputs['Vector'], nz.inputs['Vector'])
+    wv = nt.nodes.new('ShaderNodeTexWave'); wv.inputs['Scale'].default_value = 2.0; wv.inputs['Distortion'].default_value = 1.6; wv.wave_profile = 'SAW'
+    wv.inputs['Detail'].default_value = 3.0; nt.links.new(mp.outputs['Vector'], wv.inputs['Vector'])
+    mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'FLOAT'; mx.inputs['Factor'].default_value = 0.55
+    nt.links.new(wv.outputs['Fac'], mx.inputs['A']); nt.links.new(nz.outputs['Fac'], mx.inputs['B'])
+    cr = nt.nodes.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].color = (*srgb('#2a1a10'), 1); cr.color_ramp.elements[1].color = (*srgb('#3e2817'), 1)
+    nt.links.new(mx.outputs['Result'], cr.inputs['Fac']); nt.links.new(cr.outputs['Color'], b.inputs['Base Color'])
+    b.inputs['Roughness'].default_value = 0.5
+    try: b.inputs['Coat Weight'].default_value = 0.2; b.inputs['Coat Roughness'].default_value = 0.25
+    except Exception: pass
+    m['afk_pro'] = 1; return m
+
+# ---------- the camera timeline (cam.py) ----------
+# Bus segments are framed in the GLB model's coordinates (they ride with the bus: pose() adds the bus position);
+# the street and desk segments in world coordinates. 7 shots, 6 cuts, each cut a change of place or time.
+def G(x, y, z): return (x, y, z)        # GLB-space point (readability)
+def W(v): return tuple(D + Vector(v))   # desk point
+CAMS = []; BUSSEG = set()
+def make_cams():
+    global CAMS
+    F = cam.F
+    you = G(YOU_AT[0], YOU_AT[1], 1.15); lap = G(BAG_LAP[0], BAG_LAP[1], LAP_Z + 0.18)
+    # 1 desk (hook): the slip with 500 kr. and the empty bag in frame one; on "egen taske" the camera hands over to the bag
+    HOOK_A = F(W((0.0, -1.70, 1.80)), W((0.02, 0.02, 0.0)), 36, 4.0, W((0.0, -0.30, 0.0)), 0.12)
+    HOOK_B = F(W((0.06, -0.62, 1.05)), W((0.05, 0.42, 0.14)), 40, 2.8, W((0.05, 0.40, 0.18)), 0.10)
+    # 2 street: the rewind whip lands on the stop; you get on with the dog in the bag (the action moves, the camera holds)
+    SKY = F((5.2, -8.4, 1.9), (3.2, -3.8, 7.5), 30, 2.8, (3.0, -4.0, 1.2), 0.0)
+    BOARD = F((6.4, -9.2, 1.62), (2.4, -3.1, 1.15), 34, 2.4, (2.85, -3.6, 1.0), 0.2)
+    # 3 bus: you on the seat with the bag on your lap (window and street behind); as the dog gets restless the camera
+    # hands over to your lap, where the dog comes out and the inspector's scanner comes up; it ends in the flash
+    IN_WIDE = F(G(0.15, 0.06, 1.76), G(-1.80, -0.56, 1.12), 24, 2.8, you, 0.12)
+    IN_CLOSE = F(G(0.30, -0.12, 1.86), G(-1.55, -0.66, 1.10), 28, 2.4, lap, 0.10)      # past the inspector's shoulder
+    # 4 photo: the inspector's view, frozen (Remotion turns it into the print with the two rings)
+    FREEZE = F(G(-0.42, -0.74, 1.86), G(-1.72, -0.72, 1.05), 20, 4.0, G(-1.55, -0.62, 1.10), 0.0)
+    # 5 bus: the slip comes out of the scanner and lands on your lap, the camera eases onto it, then into the paper
+    SLIP_A = F(G(-0.50, 0.02, 1.62), G(-1.62, -0.80, 1.10), 28, 2.4, G(-1.85, -0.98, 1.22), 0.10)
+    SLIP_B = F(G(-1.40, -0.62, 1.86), G(-1.90, -0.98, 1.25), 34, 2.4, G(-1.90, -0.98, 1.25), 0.06)
+    # 6 desk: out of the letter paper; the letter + the photo, then one hand-over to the bag with the route through it
+    # and the slip that gets the TABT stamp
+    LETTER = F(W((-0.79, -1.30, 1.70)), W((-0.79, -0.10, 0.0)), 40, 4.0, W((-0.79, -0.10, 0.0)), 0.10)
+    VERDICT = F(W((0.45, -0.95, 2.45)), W((0.45, 0.38, 0.0)), 34, 4.0, W((0.45, 0.30, 0.05)), 0.10)
+    # 7 street (another stop, later): racked in; the doors open, you step off with the dog in the bag, the bus leaves
+    TIP_A = F((1.6, -9.6, 1.55), (-1.1, -3.4, 1.15), 30, 2.4, (-1.2, -3.6, 1.0), 0.2)
+    TIP_B = F((2.6, -9.6, 1.55), (1.9, -4.4, 1.05), 30, 2.4, (1.8, -4.7, 1.0), 0.2)
+    a1, a2, a3, a4, a5, a6, a7 = 0.0, SNAP(C['rewind']), SH['free'][0], FLASH, SH['slip'][0], SH['complain'][0], SH['tip'][0]
+    CAMS = [
+        cam.seg('desk', a1, a2, cam.handover(HOOK_A, HOOK_B, t0=C['hound'] + 0.25 - a1, t1=C['bagLit'] + 0.25 - a1),
+                subject=W((0.42, 0.12, 0.15)), name='1 desk hook'),
+        cam.seg('stop', a2, a3, cam.whip(SKY, BOARD, at=0.17, dur=0.3), name='2 stop board'),
+        cam.seg('bus', a3, a4, cam.handover(IN_WIDE, IN_CLOSE, t0=C['wriggle'] - 0.55 - a3, t1=C['lift'] + 0.2 - a3),
+                exit=cam.into_light(G(-1.46, -0.52, 1.25), dur=0.4, end_dist=0.55), subject=lap, name='3 bus seat'),
+        cam.seg('photo', a4, a5, cam.hold(FREEZE, amp=0.0015), enter=cam.light_out(G(-1.46, -0.52, LAP_Z + 0.25), dur=0.45, start_dist=0.45),
+                name='4 the photo'),
+        cam.seg('bus', a5, a6, cam.push(SLIP_A, SLIP_B, t0=C['slipLand'] - a5, t1=C['amount'] + 0.6 - a5),
+                exit=cam.through_in(G(-1.90, -0.98, 1.25), (0, 0, 1), dur=0.5), name='5 bus slip'),
+        cam.seg('desk', a6, a7, cam.handover(LETTER, VERDICT, t0=SH['rule'][0] + 1.9 - a6, t1=C['route'] - 0.05 - a6),
+                enter=cam.through_out(W(tuple(DK_LETTER + Vector((0, 0, 0.004)))), (0, 0, 1), dur=0.6), exit=cam.blur_in(dur=0.45),
+                subject=W(tuple(DK_SLIP)), name='6 desk verdict'),
+        cam.seg('stop2', a7, DUR, cam.pan(TIP_A, TIP_B, t0=C['go3'] - a7, t1=C['go3'] + 1.8 - a7),
+                enter=cam.blur_out(dur=0.5), subject=(-1.2, -3.6, 1.0), name='7 stop step off'),
+    ]
+    BUSSEG.clear(); BUSSEG.update(i for i, s in enumerate(CAMS) if s.place in ('bus', 'photo'))
+
+# ---------- posing ----------
+def park():
+    for o in S['props']: o.location = (0, 0, -100)
+    S['stamp'].location = (0, 0, -100); S['route'].location = (0, 0, -100)
+    for o in S['rdots']: o.location = (0, 0, -100)
+    S['bagglow'].location = (0, 0, -100); S['bagglow'].data.energy = 0
+    S['dbag'].location = (0, 0, -100); S['walker']['root'].location = (0, 0, -100)
+    S['flash'].data.energy = 0
+
+def dog_head(parts, t, alert=0.0, still=None):
+    """the dog looks around in small turns, pricks up when something happens"""
+    h = parts.get('head')
+    if h is None: return
+    e0 = h['e0']
+    if still is not None: yaw, tilt = still
+    else:
+        yaw = math.sin(t * 0.9 + 1) * 0.45 + math.sin(t * 2.3) * 0.12
+        tilt = -0.08 + math.sin(t * 1.7) * 0.06 - alert * 0.12
+    h.rotation_euler = (e0[0] + tilt, e0[1], e0[2] + yaw)
+def dog_tail(parts, t, wag):
+    tl = parts.get('tail')
+    if tl is None: return
+    e0 = tl['e0']; tl.rotation_euler = (e0[0], e0[1], e0[2] + wag * math.sin(t * 14))
+def flap(parts, k):
+    f = parts.get('flap')
+    if f is None: return
+    e0 = f['e0']; f.rotation_euler = (e0[0] - math.radians(70) * k, e0[1], e0[2])
+
+def B(v):   # GLB point -> bus-body local
+    return Vector((v[0] + OFF, v[1], v[2]))
+
+def inside(t0, sid):
+    """you, the bag, the dog and the inspector on the bus (actor time freezes for the photo)"""
+    t = actor_time(t0)
+    bx, d1, d2, moving, brk = bus_state(t, sid)
+    bob = 0.004 * math.sin(t * 9) if moving else 0.0
+    pose_bus(S['bus'], bx, bx, pitch=-0.012 * brk, dz=bob, door=d1, door2=d2)
+    env('day')
+    you, insp = S['you'], S['insp']
+    lean = 0.0          # (a lean pushed the head into the bag and the legs into the seat: the clip check caught it)
+    pose_pawn(you, B(YOU_AT), 0.0, 0.004 * math.sin(t * 2.0), lean)
+    # the dog: in the bag on your lap; restless; on "op" the flap opens, it comes up and sits on your lap
+    bag, dog, bp, dp = S['bag'], S['dog'], S['bagp'], S['dogp']
+    wrig = math.sin((t - C['wriggle']) * 38) * 0.035 * math.exp(-(t - C['wriggle']) * 1.2) if C['wriggle'] <= t < C['flap'] else 0.0
+    flap(bp, eo(rm(t, C['flap'], C['flap'] + 0.3)) * (1 - eio(rm(t, SH['slip'][0] + 0.08, SH['slip'][0] + 0.45))))
+    out = t >= C['lift']
+    alert = rm(t, C['inspIn'], C['inspIn'] + 0.3) - 0.5 * rm(t, C['land'] + 0.5, C['land'] + 1.2)
+    still = (0.55, 0.05) if FLASH <= t0 < SH['slip'][0] else None      # in the photo it looks at the inspector
+    if not out:
+        bag.location = B(BAG_LAP) + Vector((0, 0, abs(wrig) * 0.3)); bag.rotation_euler = (0, 0, math.radians(90) + wrig)
+        dog.parent = bag; dog.location = (0, -0.01, 0.06); dog.rotation_euler = (0, 0, 0); dog.scale = (0.9, 0.9, 0.9)
+        dog_head(dp, t, alert); dog_tail(dp, t, 0.0)
+    else:
+        # the bag lifts off your lap, round your side and down onto the window seat, open
+        k = eio(rm(t, C['lift'] + 0.05, C['land'] - 0.02))
+        p0, p1, p2 = Vector(BAG_LAP), Vector((-1.36, -0.92, LAP_Z + 0.34)), Vector(WIN_SEAT)
+        p = (p0.lerp(p1, k / 0.5) if k < 0.5 else p1.lerp(p2, (k - 0.5) / 0.5))
+        bag.location = B(p); bag.rotation_euler = (0, 0, lerp(math.radians(90), math.radians(180), eio(rm(k, 0.4, 1.0))))
+        # the dog: up out of the bag, an arc, down onto your lap, a little squash as it lands
+        lk = rm(t, C['lift'], C['land']); le = eio(lk)
+        a = B(BAG_LAP) + Vector((0, 0, 0.06)); bpos = B(DOG_LAP)
+        dog.parent = S['bus']['body']; dog.scale = (1, 1, 1)
+        dog.location = a.lerp(bpos, le) + Vector((0.12 * math.sin(lk * math.pi), 0, math.sin(lk * math.pi) * 0.28))   # the arc swings out, away from your face
+        sq = ring_(t, C['land'], 0.10, 5, 9)
+        dog.scale = (1 + sq * 0.5, 1 + sq * 0.5, 1 - sq)
+        dog.rotation_euler = (0, 0, math.radians(90) + math.sin(lk * math.pi) * 0.3 + (0.35 if still else 0.0))
+        dog_head(dp, t, alert, still); dog_tail(dp, t, 0.5 if t > C['land'] else 0.0)
+    # the inspector: waits on the pavement at the middle door, steps in, walks to you, raises the scanner
+    ins = C['inspIn']; pave = Vector((MID_DOOR_X, -2.35, 0.15 - 0.0)); door = Vector((MID_DOOR_X, -1.80, 0.15))
+    pose_insp = None
+    if t < ins:
+        # outside, on the pavement, until the bus stands (bus-local coordinates of a world point)
+        wp = Vector((X_STOP + OFF + MID_DOOR_X, LANE_Y - 2.35, 0.15))
+        lp = wp - Vector((bx, LANE_Y, bob))
+        pose_insp = (lp, math.radians(90), 0.0, 0.0)
+    else:
+        loc, hb, sq, iu = board(t, ins, B(door), B(Vector((MID_DOOR_X - 0.05, -0.95, 0.404))), step_h=0.12, floor_h=0.254)
+        w = eio(rm(t, ins + 0.85, ins + 1.55))
+        loc = loc.lerp(B(INSP_AT), w)
+        face = lerp(math.radians(90), math.radians(180), eio(rm(t, ins + 0.7, ins + 1.4)))
+        pose_insp = (loc, face, hb, sq)
+        if t0 >= FLASH and sid in ('photo', 'freeze'): pose_insp = None    # the photo is his view: he's not in it
+    if pose_insp is None: insp['root'].location = (0, 0, -100)
+    else: pose_pawn(insp, pose_insp[0], pose_insp[1], pose_insp[2], 0.0, 1.0, pose_insp[3])
+    # the scanner: chest height, comes up to the lap at "billede", flash, down again as the slip comes
+    up = eo(rm(t, C['raise'], C['raise'] + 0.5)) * (1 - eio(rm(t, C['slipLand'] + 0.2, C['slipLand'] + 0.8)))
+    S['scan'].location = (lerp(0.30, 0.46, up), lerp(-0.10, 0.06, up), lerp(0.95, 1.12, up))
+    S['scan'].rotation_euler = (0, lerp(0.0, math.radians(38), up), 0)
+    fl = math.exp(-(t0 - FLASH) * 10) if sid == 'photo' and t0 >= FLASH and t0 < FLASH + 0.6 else 0.0
+    S['flash'].data.energy = 260 * fl
+    lm = S['lens'].data.materials[0].node_tree.nodes.get('Principled BSDF')
+    lm.inputs['Emission Strength'].default_value = 60 * fl
+    # the slip: out of the scanner, flutters down onto the empty bag beside you (lands on "slipLand"); the amount follows
+    if sid == 'slip' and t >= C['print']:
+        bpy.context.view_layer.update()
+        mw = S['scan'].matrix_world; body_inv = S['bus']['body'].matrix_world.inverted()
+        start = body_inv @ (mw @ Vector((0.05, 0.0, -0.27)))
+        land = B(Vector((WIN_SEAT[0], WIN_SEAT[1], WIN_SEAT[2] + 0.378)))     # onto the empty bag, its flap shut again
+        pk = rm(t, C['print'], C['slipLand'])
+        sl = S['fslip']; sl.parent = S['bus']['body']
+        if pk < 0.4: p = start + Vector((0, 0, -0.06 * pk / 0.4)); r = (math.radians(80), 0, math.radians(90))
+        else:
+            u = (pk - 0.4) / 0.6; p = (start + Vector((0, 0, -0.06))).lerp(land, u * u) + Vector((0.03 * math.sin(u * 7), 0, 0))
+            r = (lerp(math.radians(80), 0, eo(u)), 0, lerp(math.radians(90), math.radians(100), u))
+        sl.location = p + Vector((0, 0, ring_(t, C['slipLand'], 0.006, 14, 10))); sl.rotation_euler = r
+        sl.scale = (0.3, 0.3, 0.3)
+
+def street(t, sid):
+    env('day')
+    W_ = S['walker']; bagp, dogp = S['wbagp'], S['wdogp']
+    bx, d1, d2, moving, _ = bus_state(t, sid)
+    pose_bus(S['bus'], bx, bx, door=d1, door2=d2)
+    for P in (S['you'], S['insp']): P['root'].location = (0, 0, -100)
+    S['bag'].location = (0, 0, -100); S['dog'].parent = S['bag']
+    flap(bagp, 0.0); dog_head(dogp, t)
+    swing = 0.0
+    if sid == 'board':
+        # waiting at the stop, the bag at your side (the dog's head out of the hole); two steps up into the front door
+        stand = Vector((3.0, -4.25, 0.15)); go = C['hopOn'] - 0.3
+        loc, hb, sq, iu = board(t, go, stand, Vector((3.0, -2.55, 0.40)), step_h=0.12, floor_h=0.25)
+        w = eio(rm(t, go + 1.0, go + 1.75)); loc = loc.lerp(Vector((2.85, -2.0, 0.40)), w)     # stops in the front vestibule
+        face = lerp(math.radians(90), math.radians(10), eio(rm(w, 0.45, 1.0))); side = 0.36
+        pose_pawn(W_, loc, face, hb + 0.006 * math.sin(t * 2.2), 0.0, 1.0, sq)
+        swing = math.sin(t * 9) * (hb * 4)
+    else:
+        # out of the middle door, down onto the pavement, then off along it; one look back as the bus leaves
+        go = C['hopOff'] - 0.35; x0 = X_STOP + OFF + MID_DOOR_X - 0.10; side = 0.36
+        # to the door sill, then one step out over the gap (clear of the bus side) and down onto the pavement
+        u1 = rm(t, go, go + 0.42); u2 = rm(t, go + 0.46, go + 0.92)
+        y = lerp(LANE_Y - 0.15, LANE_Y - 1.20, eio(u1)) if u2 <= 0 else lerp(LANE_Y - 1.20, -4.15, eio(u2))
+        z = 0.404 - 0.25 * eio(rm(u2, 0.55, 1.0))
+        loc = Vector((x0, y, z)); hb = hop(u1, 0.04) + hop(u2, 0.10); sq = 0.035 * math.sin(rm(t, go + 0.86, go + 1.08) * math.pi) ** 2
+        wk = rm(t, C['go3'] + 0.2, DUR - 0.2); e = eio(wk)
+        loc = loc.lerp(Vector((x0 + 3.0, -4.7, 0.15)), e)
+        bobw = hop((wk * 6) % 1.0, 0.04) if 0 < wk < 1 else 0.0
+        face = math.radians(-90) if t < C['go3'] + 0.2 else lerp(math.radians(-90), math.radians(-10), eo(rm(t, C['go3'] + 0.2, C['go3'] + 0.7)))
+        if t > DUR - 1.3: face = lerp(math.radians(-10), math.radians(-80), eio(rm(t, DUR - 1.3, DUR - 0.6)))   # turns to us once
+        pose_pawn(W_, loc, face, hb + bobw, 0.0, 1.0, sq)
+        swing = math.sin(t * 9) * (hb * 4 + bobw * 3)
+    bg = S['wbag']; bg.location = (0.0, side, 0.42 + abs(swing) * 0.01); bg.rotation_euler = (swing * 0.08, 0, swing * 0.05)
+
+def desk(t, sid):
+    env('dark')
+    for P in (S['you'], S['insp'], S['walker']): P['root'].location = (0, 0, -100)
+    dbag, dbp = S['dbag'], S['dbagp']; flap(dbp, 0.0)
+    if sid in ('hook', 'bagshot'):
+        # the slip lands (moving in frame one) beside the empty bag; the bag warms up on "hund", its hole on "taske"
+        loc, rot, _ = drop(t, 0.10 - 0.32, D + DK_SLIP0 + Vector((0.12, -0.35, 1.0)), D + DK_SLIP0, (0.6, -0.4, 1.0), (0, 0, -0.06))
+        S['dslip'].location = loc; S['dslip'].rotation_euler = rot
+        dbag.location = D + DK_BAG0; dbag.rotation_euler = (0, 0, -0.3); dbag.scale = (BAG_S,) * 3
+        k = eo(rm(t, C['hound'] - 0.1, C['hound'] + 0.4)); h = eo(rm(t, C['bagLit'] - 0.1, C['bagLit'] + 0.3))
+        S['bagglow'].location = D + DK_BAG0 + Vector((0.0, -0.05, 0.62)); S['bagglow'].data.energy = 6 * k + 6 * h
+        return
+    # complaint -> verdict: everything stays where it is; the camera hands over along the desk
+    le = eo(rm(t, C['letter'] - 0.1, C['letter'] + 0.3))
+    S['letter'].location = D + DK_LETTER + Vector((0, (1 - le) * 1.4, 0)); S['letter'].rotation_euler = (0, 0, 0.05 + (1 - le) * 0.4)
+    pe = eo(rm(t, C['claim'] - 0.15, C['claim'] + 0.25))
+    S['photo'].location = D + DK_PHOTO + Vector(((1 - pe) * -0.9, 0, 0)); S['photo'].rotation_euler = (0, 0, -0.08 + (1 - pe) * 0.3)
+    S['dslip'].location = D + DK_SLIP; S['dslip'].rotation_euler = (0, 0, -0.06)
+    dbag.location = D + DK_BAG; dbag.rotation_euler = (0, 0, 0.0); dbag.scale = (BAG_S,) * 3
+    # the route: a glowing line from the stop where you got on to the stop where you get off, THROUGH the bag
+    f = eio(rm(t, C['route'], C['route'] + 0.9))
+    if f > 0:
+        a, b = ROUTE; L = (b - a).length
+        S['route'].location = D + a + (b - a) * (f / 2); S['route'].scale = (1, 1, max(L * f, 1e-3))
+        for i, (o, p) in enumerate(zip(S['rdots'], (a, (a + b) / 2, b))):
+            show_ = (i == 0 and f > 0) or (i == 2 and f >= 0.99) or (i == 1 and t >= C['checkpt'] - 0.05)
+            s = 1.0
+            if i == 1: s = 1 + 0.6 * pulse_(t, C['checkpt'], 0.45)
+            o.location = D + p + Vector((0, 0, 0.002)) if show_ else (0, 0, -100); o.scale = (s, s, 1)
+    S['bagglow'].location = D + DK_BAG + Vector((0.0, -0.05, 0.62)); S['bagglow'].data.energy = 3 + 8 * pulse_(t, C['checkpt'], 0.6)
+    # the verdict: TABT slams onto the slip
+    st = rm(t, C['stand'] - 0.1, C['stand'])
+    if st > 0:
+        s = lerp(1.6, 1.0, eo(st)); S['stamp'].location = D + DK_SLIP + Vector((0.0, 0.05, 0.012 + 0.2 * (1 - st)))
+        S['stamp'].rotation_euler = (0, 0, math.radians(12)); S['stamp'].scale = (s, s, s)
+
+def pose(scene, *args):
+    t = scene.frame_current_final / FPS
+    sid = kit.shot_at(TL['shot_list'], t)[0]
+    park()
+    if sid in DESK: desk(t, sid)
+    elif sid in INSIDE: inside(t, sid)
+    else: street(t, sid)
+    if not CAMS: return
+    i = next((k for k, s in enumerate(CAMS) if s.a <= t < s.b), len(CAMS) - 1)
+    loc, tgt, lens, fs, foc, shk = cam.at(CAMS, t)
+    if i in BUSSEG:                  # framed in the bus: add where the bus is (the camera rides along, rocks with it)
+        bpy.context.view_layer.update(); mw = S['bus']['body'].matrix_world
+        loc, tgt, foc = (tuple(mw @ B(v)) for v in (loc, tgt, foc))
+    jolt = None
+    if sid in ('hook',): jolt = slam(t, [0.10], 0.03)
+    if sid == 'lost': jolt = slam(t, [C['stand']], 0.025)
+    aim(S['cam'], loc, tgt, lens, fs, foc, t, shake=shk, jolt=jolt)
+
+# ---------- screen points for the Remotion overlay (photo rings, route labels) ----------
+def points_mode():
+    from bpy_extras.object_utils import world_to_camera_view
+    build(list(RENDERS), False)
+    sc = bpy.context.scene; set_pane_reel = lambda: lkit.set_pane('reel'); set_pane_reel()
+    out = {'W': 1080, 'H': 1920, 'frames': {}}
+    want = {'photo', 'freeze', 'route', 'lost', 'rule', 'slip'}
+    for f in range(int(round(DUR * FPS))):
+        t = f / FPS; sid = kit.shot_at(TL['shot_list'], t)[0]
+        if sid not in want: continue
+        sc.frame_set(f); pose(sc); bpy.context.view_layer.update()
+        pts = {}
+        if sid in ('photo', 'freeze', 'slip'):
+            dm = S['dog'].matrix_world; pts['dog'] = dm @ Vector((0, -0.05, 0.30))
+            pts['bag'] = S['bag'].matrix_world @ Vector((0, 0, 0.20))
+            pts['slip'] = S['fslip'].matrix_world.translation
+        else:
+            a, b = ROUTE
+            pts.update(rstart=D + a, rcheck=D + (a + b) / 2 + Vector((0, 0, 0.35)), rend=D + b, slip=D + DK_SLIP)
+        fr = {}
+        for k, p in pts.items():
+            v = world_to_camera_view(sc, sc.camera, p)
+            fr[k] = [round(v.x * 1080, 1), round((1 - v.y) * 1920, 1), round(v.z, 3)]
+        out['frames'][f] = fr
+    json.dump(out, open(os.path.join(HERE, 'points.json'), 'w'))
+    print('POINTS', len(out['frames']), 'frames')
+
+if __name__ == '__main__' or True:
+    argv = kit.argv
+    if argv and argv[0] == 'camcheck':
+        build(list(RENDERS), False); print(cam.check(CAMS))
+    elif argv and argv[0] == 'points':
+        points_mode()
+    else:
+        run_long(build, pose, RENDERS, HERE)

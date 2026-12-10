@@ -6,7 +6,7 @@ He complained that the dog was only out during the check. The board: the bag cou
 36.4 s, 1080 x 1920, 30 fps. Gap Reel B3 for Tue 29 Dec 2026 (brief: project files `social/gap-reels-2026-12/PLAN.md`).
 
 - **How the pipeline works:** [../16-fem-billetter/METHOD.md](../16-fem-billetter/METHOD.md). Read that first.
-- **Status:** made 3 Dec 2026. Not posted, not scheduled. Mads reviews the cut first.
+- **Status:** cloud cut 1 made 3 Dec 2026, never posted. 10 Dec 2026: rebuilt in Blender for the pro look (`blender/shots.py`, Mads: old cuts wait for their Blender rebuild). The PC renders it from [PC-BRIEF-pro.md](PC-BRIEF-pro.md) (composition `Reel24Plate`, sound `sound/mix.flac` with the calm music bed). Not posted, not scheduled. Mads reviews the cut first.
 - **Pipeline:** real 3D (three.js) inside Remotion, rendered in the cloud (about 9 min). Bus, figures, dog and dog bag
   are Blender-built models from the asset kit (`pipeline3d/assets`; the dog and the bag were added for this Reel).
 - **Test log:** opening type 2 (the slip with "500 kr." in frame one); send line of the habit type.

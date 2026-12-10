@@ -8,7 +8,7 @@ const exe = process.env.CHROME || (fs.existsSync(cloud) ? cloud : null);
 const comp = process.argv[2];
 const times = process.argv.slice(3).map(Number);
 const scale = Number(process.env.SCALE || 0.5);
-const props = process.env.CAM ? { cam: process.env.CAM.split(',').map(Number), clean: true } : {};
+const props = process.env.PROPS ? JSON.parse(process.env.PROPS) : process.env.CAM ? { cam: process.env.CAM.split(',').map(Number), clean: true } : {};
 const serveUrl = await bundle({ entryPoint: path.resolve('src/index.ts'), webpackOverride: (c) => c });
 const browser = await openBrowser('chrome', { browserExecutable: exe, chromiumOptions: { gl: 'swangle' } });
 const composition = await selectComposition({ serveUrl, id: comp, inputProps: props, puppeteerInstance: browser, browserExecutable: exe });
