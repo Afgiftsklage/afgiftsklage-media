@@ -55,7 +55,8 @@ export const makeTextures = () => {
      name, logo, card number or zone codes. Her fingers hold the card's left edge (Mads 10 Dec: "just make it a card"),
      so nothing that must be read starts left of x 120. The small print sits in the band y 404..476 (of 520), its line
      centred near x 390: the camera pushes down to it and a marker sweeps over it (PRINT in shots.py). */
-  const card = make(832, 520, (c) => {
+  const drawCard = (x0: number, rs: number, dy = 0) => make(832, 520, (c) => {
+    const X = (v: number) => v - 120 + x0; const Y = (v: number) => v + dy;
     c.fillStyle = '#e9e6dc'; c.fillRect(0, 0, 832, 520);
     c.strokeStyle = 'rgba(70,95,120,.10)'; c.lineWidth = 1.6;          /* the wavy security print */
     for (let k = -6; k < 64; k++) {
@@ -65,20 +66,26 @@ export const makeTextures = () => {
     }
     c.fillStyle = '#d2441c'; c.fillRect(0, 0, 832, 40);                 /* the strip along the top edge */
     c.fillStyle = 'rgba(255,255,255,.55)'; for (let x = 14; x < 832; x += 22) c.fillRect(x, 18, 10, 4);
-    text(c, 'Pensionistkort', 120, 104, 50, 850, C.ink, 'left', 0.5);
-    text(c, 'Periodekort · alle zoner', 120, 146, 28, 700, '#3c4651');
-    c.fillStyle = C.ink; c.fillRect(120, 166, 495, 2.5);
-    c.strokeStyle = C.ink; c.lineWidth = 2.5; c.strokeRect(120, 184, 26, 24);   /* calendar mark */
-    c.fillStyle = C.ink; c.fillRect(120, 184, 26, 7); for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) c.fillRect(125 + i * 7, 195 + j * 6, 4, 3);
-    text(c, 'Gyldig i perioden', 158, 206, 26, 700, '#3c4651');
-    c.lineWidth = 4; c.strokeRect(120, 226, 240, 70); c.strokeRect(374, 226, 240, 70);
-    text(c, CASE.period[0], 240, 274, 36, 800, C.ink, 'center');
-    text(c, CASE.period[1], 494, 274, 36, 800, C.ink, 'center');
-    text(c, 'P', 722, 300, 250, 900, '#111418', 'center');                /* the large black P */
-    greek(c, 120, 330, [460, 320], 11, 26, 'rgba(60,70,80,.20)');
-    c.fillStyle = C.ink; c.fillRect(120, 392, 672, 2.5);
-    text(c, CASE.rule, 120, 454, 40, 800, C.ink);
+    text(c, 'Pensionistkort', X(120), Y(104), 50, 850, C.ink, 'left', 0.5);
+    text(c, 'Periodekort · alle zoner', X(120), Y(146), 28, 700, '#3c4651');
+    c.fillStyle = C.ink; c.fillRect(X(120), Y(166), 495, 2.5);
+    c.strokeStyle = C.ink; c.lineWidth = 2.5; c.strokeRect(X(120), Y(184), 26, 24);   /* calendar mark */
+    c.fillStyle = C.ink; c.fillRect(X(120), Y(184), 26, 7); for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) c.fillRect(X(125) + i * 7, Y(195) + j * 6, 4, 3);
+    text(c, 'Gyldig i perioden', X(158), Y(206), 26, 700, '#3c4651');
+    c.lineWidth = 4; c.strokeRect(X(120), Y(226), 240, 70); c.strokeRect(X(374), Y(226), 240, 70);
+    text(c, CASE.period[0], X(240), Y(274), 36, 800, C.ink, 'center');
+    text(c, CASE.period[1], X(494), Y(274), 36, 800, C.ink, 'center');
+    text(c, 'P', 722, Y(300), 250, 900, '#111418', 'center');                /* the large black P */
+    greek(c, X(120), Y(330), [460, 320], 11, 26, 'rgba(60,70,80,.20)');
+    c.fillStyle = C.ink; c.fillRect(X(120), Y(392) - dy / 3, 672, 2.5);
+    text(c, CASE.rule, X(120), Y(454) - dy / 3, rs, 800, C.ink);
   });
+  const card = drawCard(120, 40);
+  /* the card in a real person's hand (people kit 'show' grip, 10 Dec 2026): her thumb lies flat up the print at about
+     two thirds across, so every line that must be read sits in the left 62 % (from x 40, small print 36 px: its line
+     runs x 40..521, centred near x 280, baseline y 474); her fingertips curl over the top edge, so the block sits 30 px
+     lower; the P stays at the right, beside the thumb (PX, MKW in shots.py) */
+  const cardHeld = drawCard(40, 36, 30);
   /* her complaint: a letter. The two highlighted lines are HER points (shown with the chip "Klagerens forklaring") */
   const letter = make(600, 800, (c) => {
     paper(c, 600, 800, '#f6f3ec');
@@ -169,5 +176,5 @@ export const makeTextures = () => {
     for (let x = 0; x < 3; x++) { c.fillStyle = '#7f9aa8'; c.fillRect(x * 171 + 22, 954, 126, 60); }
   });
   const facades = [facade(4, 5, 1), facade(5, 6, 2), facade(3, 4, 3)];
-  return { slip, card, letter, sign, stop, phone: { buy, bought }, tabt, marker, glow, sky, facades };
+  return { slip, card, cardHeld, letter, sign, stop, phone: { buy, bought }, tabt, marker, glow, sky, facades };
 };

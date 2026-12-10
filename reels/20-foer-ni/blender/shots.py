@@ -21,11 +21,19 @@ sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'longform'))
 from lkit import *
 import lkit, lf, hand
 import cam as CAM
+sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'humans'))
+import human
+sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'props')); import props
+SPREAD = [float(v) for v in os.environ.get('R20_SPREAD', '4,-6,-15,-24').split(',')]   # Mads 10 Dec 2026: "space a little between fingers"
+human.SHOW_SPREAD.update(dict(zip(('index', 'middle', 'ring', 'pinky'), SPREAD)))   # kit 8, 0, -7, -14: the index (by the thumb) stays put, the others fan out, the title stays clear
+human.SHOW['x'] += float(os.environ.get('R20_SHOWX', '-0.006'))   # Reel 20: card 6 mm towards the thumb, so the thumb lands on the P, past the print
 from mathutils import Vector, Matrix, Euler
 HERE = _D
 # the upgrade package (as Reels 21-24, Mads 10 Dec 2026): the pro look with the CC0 city photo behind the street (city 1,
 # look.py default), Megascans paving, our GLB bus with its real cabin (glbbus) and the GLB stop (glbstop)
-for k_, v_ in dict(look=1, mega=1, glbbus=1, glbstop=1).items(): kit.K.setdefault(k_, v_)
+for k_, v_ in dict(look=1, mega=1, glbbus=1, glbstop=1, humans=1).items(): kit.K.setdefault(k_, v_)
+# real people (Mads 10 Dec 2026 picked the MakeHuman cast, pipeline3d/humans): humans=0 brings back the pawns
+HUM = int(kit.K['humans'])
 
 # ---------- the clock: the voice timeline ----------
 _T = json.load(open(os.path.join(HERE, '..', 'remotion', 'src', 'timeline.json')))
@@ -74,6 +82,9 @@ CZ = -0.07; CW, CH, CT = 0.2, 0.125, 0.004   # the card in the hand frame (centr
 CFX = -CT / 2 - 0.0006                      # its printed face (towards her)
 CDZ = CZ - 0.098                            # card-relative points below were set when the card's centre was at z 0.098
 PRINT = Vector((CFX - 0.001, -(390 / 832 - 0.5) * CW, CZ + (0.5 - 440 / 520) * CH))    # "Ikke gyldig hverdage kl. 7-9" on the held card
+# real people: the held card shows card_h.png (print moved left of her thumb, small print centred near x 280, 481 px long)
+PX, PY, MKW = (280, 460, 0.136 * 481 / 535) if HUM else (390, 440, 0.136)
+PRINT = Vector((CFX - 0.001, -(PX / 832 - 0.5) * CW, CZ + (0.5 - PY / 520) * CH))
 SIT_K, SIT_XY = 0.74, 1.06                  # seated: the body shorter and a little wider (head and card kept round)
 LIFT_C = 0.55                               # arm lift while she shows the card
 TINY = (1e-4, 1e-4, 1e-4)
@@ -230,6 +241,80 @@ def inspector(name, parent=None):
     if parent: P['root'].parent = parent
     return P
 
+
+# ---------- real people (pipeline3d/humans, HUMANS.md "Actions") ----------
+HUMS = []
+CK = 1.0      # set below: card-relative camera offsets scale with the card
+HSEAT = Bv(0.40, 0.47, 0.89)                # her seat cushion under the hips (GLB seat x 0.45, cushion top 0.89)
+AIM = math.radians(-35)                     # she holds the card out forward-right, over the aisle (+ = her left)
+CARD_K = human.CARD[0] / CW                 # real card (85.6 mm) / the card the props were laid out on (0.2)
+CK = CARD_K if HUM else 1.0
+_MX = Matrix(((0, -1, 0), (0, 0, 1), (-1, 0, 0)))   # old hand frame (x out of the back, y left, z up) -> card face (x right, y up, z out of the print)
+def hum(name, char, tints=None, parent=None):
+    P = human.build(name, char, 'real', tints=tints, parent=parent); human.tune_poles(P); HUMS.append(P); return P
+def card_face_mat():
+    m = tex_mat('card_h', 0.07).copy(); m.name = 'tx_card_face'
+    b = m.node_tree.nodes.get('Principled BSDF'); b.inputs['Roughness'].default_value = 0.75
+    try: b.inputs['Specular IOR Level'].default_value = 0.0
+    except Exception: pass
+    m['afk_pro'] = 1; return m
+def her_h(name, parent=None, phone=False):
+    """the pensioner (old_f, plum suit) with her pensioner card in the right hand; 'cf' is a frame on the card's face laid
+    out like the old hand frame, scaled to the real card, so the dial, marker and slip keep their old coordinates"""
+    P = hum(name, 'old_f', tints={'suit': '#7e5a8e'}, parent=parent)
+    human.add_card(P, face_mat=card_face_mat(), color='#e9e6dc')
+    cf = empty(name + '_cf', (0, 0, 0), P['card_face'])
+    cf.location = -CARD_K * (_MX @ Vector((CFX, 0, CZ))); cf.rotation_euler = _MX.to_euler(); cf.scale = (CARD_K,) * 3
+    P['cf'] = cf
+    if phone:
+        human.add_phone(P)
+        P['ph'].scale = TINY
+        hs = P['screen']; hs.hide_render = True
+        sc_ = img_plane(name + '_scr', human.PHONE[0] - 0.008, human.PHONE[1] - 0.012, 'phone.000', P['ph'], tuple(hs.location), tuple(hs.rotation_euler), 1.0)
+        P['screen'] = sc_
+        P['plight'] = light(name + '_pl', 'POINT', (0, 0, 0.12), 0, (0.75, 0.85, 1.0), P['ph'], shadow=False, shadow_soft_size=0.05)
+        try: P['plight'].visible_glossy = False
+        except Exception: pass
+    return P
+def insp_h(name, parent=None):
+    P = hum(name, 'insp_b', parent=parent); human.dress_inspector(P, 'bus'); human.add_scanner(P)
+    props.upgrade_scanner(P)      # the shared rugged handheld (pipeline3d/props, Mads yes 10 Dec 2026); one screen image all shot
+    return P
+def show_obj(o, on):
+    o.scale = o.get('s1', (1, 1, 1)) if on else TINY
+def walk_d(path, t, t0, speed):
+    """lkit.walk's eased distance along the path (the mocap walk's phase follows it) and its speed share 0..1"""
+    pts = [Vector(p) for p in path]; total = sum((pts[i + 1] - pts[i]).length for i in range(len(pts) - 1))
+    acc = 0.5; T = total / speed; tt = clamp(t - t0, 0, T); ta = acc / speed * 2
+    if T > 2 * ta:
+        vc = total / (T - ta)
+        if tt < ta: d = 0.5 * (vc / ta) * tt * tt
+        elif tt > T - ta: d = total - 0.5 * (vc / ta) * (T - tt) ** 2
+        else: d = vc * (tt - ta / 2)
+        k = eio(min(1.0, tt / ta, (T - tt) / ta)) if 0 < tt < T else 0.0
+    else: d = total * eio(tt / T) if T > 0 else 0.0; k = math.sin(math.pi * tt / T) if 0 < tt < T else 0.0
+    return d, k
+def hwalk(P, path, t, t0, speed, ground=None, arms='swing', face0=None, z=None):
+    loc, face, bob, tilt, mv = walk(path, t, t0, speed, face0=face0)
+    d, k = walk_d(path, t, t0, speed)
+    if z is not None: loc = Vector((loc.x, loc.y, z))
+    human.pose(P, loc, face, t, walk_k=k, speed=speed, dist=d, ground=ground, arms=arms)
+    return loc, face, k
+def bus_ground(x0=0.0):
+    """kerb 0.15 -> the door step 0.28 -> the cabin floor 0.40 (GLB low-floor bus at the stop; door line y ~ -3.0)"""
+    def f(x, y):
+        if y < -3.05: return 0.15
+        if y < -2.72: return 0.28
+        return 0.40
+    return f
+def seated_h(P, t, k=1.0, lift=1.0):
+    """her in her seat, the left hand in the lap, the card in the right: lift 0 resting, 1 held out towards AIM"""
+    human.sit(P, HSEAT, 0.0, t, FL, 1.0, hands='keep'); human._lap_hand(P, 'l')
+    human.hold_card(P, lift * k, AIM, height=0.06)
+    human.look(P, 0.12, -0.25)
+DRV_DX, DRV_Z = -0.08, 0.89     # driver: seat a little behind the dummy's middle, cushion height as the passenger seats (tuned on stills)
+EXTRA_SEATS = [(Bv(-0.42, 0.86, 0.89), 'pax_m', {'shirt': '#5a6e7a'}), (Bv(-1.22, 0.47, 0.89), 'com_f', {'suit': '#a8814f'}),
+               (Bv(-2.02, -0.47, 0.89), 'pax_f2', {'shirt': '#3e8e63', 'tee': '#3e8e63'})]
 # ---------- build ----------
 def build(ids, mblur):
     LOG['sets'] = ['street', 'busin', 'desk']
@@ -249,29 +334,45 @@ def build(ids, mblur):
             o.data.materials.clear(); o.data.materials.append(look.display('tt4a_' + o.name, o, os.path.join(HERE, 'tex', 'timetable4a'), 0.5))
     dbox = box('disp_box', (0.74, 0.1, 0.3), DISP + Vector((0, 0.04, 0)), M['dark'], bevel=0.02)
     S['disp'] = img_plane('disp_scr', 0.66, 0.227, 'disp.0825', None, DISP + Vector((0, -0.012, 0)), (math.radians(90), 0, 0), strength=1.5)
-    S['st_you'] = her('st_you')
-    S['st_insp'] = inspector('st_insp')
-    S['st_wait'] = [fig('st_w%d' % i, M[mm]) for i, mm in enumerate(('pE', 'pB'))]
-    # bus interior: her (walks, sits), the inspector, three seated passengers
     body = B['body']
-    S['in_you'] = her('in_you', body)
-    S['in_insp'] = inspector('in_insp', body)
-    S['extras'] = []
-    for (sx, sy), mm in zip(((-0.35, 0.98), (-1.15, 0.52), (-1.95, -0.52)), ('pC', 'pB', 'pD')):   # GLB seats behind her
-        e = build_pawn('ex_in', M[mm], h=0.72); e['root'].parent = body; slim(e); S['extras'].append((e, Bv(sx + 0.08, sy - math.copysign(0.12 if abs(sy) > 0.9 else 0.04, sy), 0.90)))   # window seat: off the wall
+    if HUM:
+        S['st_you'] = her_h('st_you', phone=True)
+        S['st_insp'] = insp_h('st_insp')
+        S['st_wait'] = [hum('st_w0', 'pax_f', {'sweater': '#f6c419'}), hum('st_w1', 'pax_m')]
+        S['in_you'] = her_h('in_you', body)
+        S['in_insp'] = insp_h('in_insp', body)
+        S['extras'] = [(hum('ex_in%d' % i, ch, tn, body), at) for i, (at, ch, tn) in enumerate(EXTRA_SEATS)]
+        drv = S['bus'].get('parts', {}).get('driver')
+        if drv is not None:      # the GLB's white driver dummy -> a real person in the driver's seat (body space)
+            bpy.context.view_layer.update(); iv = body.matrix_world.inverted()
+            bb = [iv @ (drv.matrix_world @ Vector(c)) for c in drv.bound_box]
+            mn = Vector([min(v[i] for v in bb) for i in range(3)]); mx = Vector([max(v[i] for v in bb) for i in range(3)])
+            LOG['driver_bb'] = [[round(v, 3) for v in mn], [round(v, 3) for v in mx]]
+            drv.hide_render = True; drv.hide_viewport = True
+            S['driver'] = (hum('drv_h', 'pax_m', {'shirt': '#c9d3dc'}, body), Vector(((mn.x + mx.x) / 2 + DRV_DX, (mn.y + mx.y) / 2, DRV_Z)))
+    else:
+        S['st_you'] = her('st_you')
+        S['st_insp'] = inspector('st_insp')
+        S['st_wait'] = [fig('st_w%d' % i, M[mm]) for i, mm in enumerate(('pE', 'pB'))]
+        # bus interior: her (walks, sits), the inspector, three seated passengers
+        S['in_you'] = her('in_you', body)
+        S['in_insp'] = inspector('in_insp', body)
+        S['extras'] = []
+        for (sx, sy), mm in zip(((-0.35, 0.98), (-1.15, 0.52), (-1.95, -0.52)), ('pC', 'pB', 'pD')):   # GLB seats behind her
+            e = build_pawn('ex_in', M[mm], h=0.72); e['root'].parent = body; slim(e); S['extras'].append((e, Bv(sx + 0.08, sy - math.copysign(0.12 if abs(sy) > 0.9 else 0.04, sy), 0.90)))   # window seat: off the wall
     # a soft key over her seat (the cabin light is broad; this models her and the card)
     kl = light('you_key', 'AREA', tuple(SEAT + Vector((0.9, -0.35, 1.75))), 22, (1.0, 0.92, 0.8), body, size=0.8, shadow=True)
     kl.rotation_euler = (math.radians(35), math.radians(-30), math.radians(-60))
     # the dial that rises off the card in her hand, and the slip that lands on it (both ride on her phone hand)
-    ph = S['in_you']['ph']
+    ph = S['in_you']['cf'] if HUM else S['in_you']['ph']
     S['hdial'] = build_dial('d20h', 0.052, ph)
-    S['hmark'] = decal('mk20h', 0.136, 0.017, 'marker', ph, PRINT, FACE_X, 0.45, 0.5); S['hmark'].scale = TINY
+    S['hmark'] = decal('mk20h', MKW, 0.017, 'marker', ph, PRINT, FACE_X, 0.45, 0.5); S['hmark'].scale = TINY
     S['hslip'] = img_plane('sl20h', 0.17, 0.238, 'slip', ph, (0, 0, -100), FACE_X, strength=0.4)
     box('sl20h_b', (0.17, 0.238, 0.002), (0, 0, -0.0014), M['paper'], S['hslip'])
     # the desk: her letter, the two arguments, the card, the dial, the slip, the TABT stamp
     S['dk'] = set_desk()
     S['letter'] = slip('d_letter', 'letter', w=0.45, h=0.6)
-    S['dcard'] = img_plane('d_card', 0.416, 0.26, 'card', None, (0, 0, -100), strength=0.45); matte_card(S['dcard'])
+    S['dcard'] = img_plane('d_card', 0.416, 0.26, 'card_h' if HUM else 'card', None, (0, 0, -100), strength=0.45); matte_card(S['dcard'])
     box('d_card_b', (0.416, 0.26, 0.006), (0, 0, -0.0035), M['paper'], S['dcard'], bevel=0.002)
     S['dslip'] = slip('d_slip', 'slip', w=0.3, h=0.42)
     S['ddial'] = build_dial('d20d', 0.12)
@@ -295,6 +396,10 @@ def park():
                 if o.name.startswith('pw_body'): o.scale = (1, 1, 1)
         for o in P['mesh']: o.hide_render = False
         pose_arm(P)
+    for P in HUMS:
+        P['root'].location = (0, 0, -100); P['root'].scale = (1, 1, 1)
+        if 'card' in P: P['card'].scale = (1, 1, 1)
+        if 'ph' in P and 'cf' in P: P['ph'].scale = TINY; P['plight'].data.energy = 0
     S['hdial']['root'].location = (0, 0, -100); vis(S['hmark'], False); S['hslip'].location = (0, 0, -100)
     for e, at in S.get('extras', []): e['root'].location = (0, 0, -100)
 
@@ -353,25 +458,43 @@ def walk_board(P, t, path, t_board, speed=1.3, ride_x=0.0, face_end=math.radians
     loc, bob, sq, ub = board(t, t_board, KERB, INBUS, 0.13, 0.25)      # low-floor GLB bus: floor at 0.40
     pose_pawn(P, loc + Vector((ride_x, 0, 0)), face_end, bob, -0.12 * math.sin(ub * math.pi), 1.0, sq)
 def waiting(t):
-    for i, w in enumerate(S['st_wait']): stand(w, Vector((-3.4 - 1.6 * i, -5.65 + 0.15 * i, 0.15)), math.radians(70 + 20 * i), t, i)
+    for i, w in enumerate(S['st_wait']):
+        loc = Vector((-3.4 - 1.6 * i, -5.65 + 0.15 * i, 0.15)); face = math.radians(70 + 20 * i)
+        if HUM: human.pose(w, loc, face, t + 1.7 * i, 0.0)
+        else: stand(w, loc, face, t, i)
+def hwalk_board(P, t, path, t_board, speed=1.3, ride_x=0.0, arms='swing'):
+    """real people: walk the path to the kerb so they reach it at t_board, then on through the door, up the step
+    and onto the cabin floor (human.pose ground=); once on board they ride with the bus"""
+    path = [Vector(p) for p in path]
+    plen = sum((path[i + 1] - path[i]).length for i in range(len(path) - 1))
+    full = path + [INBUS]
+    loc, face, k = hwalk(P, full, t, t_board - plen / speed, speed, ground=bus_ground(), arms=arms, z=0.15)
+    if t > t_board: P['root'].location.x += ride_x
 
 def in_scene(t, x, moving=True):
     """inside the GLB bus at street x (doors shut): it rides along the street, a small engine shake when moving"""
     env('day')
     bob = (0.003 * math.sin(t * 6.3) + 0.0015 * math.sin(t * 10.1)) if moving else 0.0
     pose_bus(S['bus'], x, x, pitch=0.002 * math.sin(t * 1.9) if moving else 0.0, dz=bob, door=0.0)
-    for e, at in S['extras']: pose_pawn(e, at, 0.0)
+    for i, (e, at) in enumerate(S['extras']):
+        if HUM: human.sit(e, at, 0.0, t + 1.3 * i, FL, 1.0, hands='lap'); human.look(e, 0.1 + 0.05 * i, 0.15 * (i - 1))
+        else: pose_pawn(e, at, 0.0)
 def insp_in_aisle(t):
     P = S['in_insp']; face = math.atan2(SEAT.y - INSP_AT.y, SEAT.x - INSP_AT.x)
+    if HUM:
+        human.pose(P, INSP_AT, face, t, 0.0, arms='keep_r', bend=0.08)
+        human.hold_scanner(P, 0.35 + 0.03 * math.sin(t * 2.3))
+        return
     stand(P, INSP_AT, face, t, 1.3)
     P['scan'].location = (0.42, -0.2, 0.96 + 0.01 * math.sin(t * 2.3))
 
 def hand_card(t, t_off=None):
     """the card scene in her hand: the marker over the small print, the dial rising off it, the wedge, the sweep,
     then the slip landing on top"""
-    P = S['in_you']; card_mode(P, True)
+    P = S['in_you']
+    if not HUM: card_mode(P, True)
     mk = eo(rm(t, A['mark'] - 0.05, A['mark'] + 0.3))
-    if mk > 0: S['hmark'].scale = (max(mk, 1e-3), 1, 1); S['hmark'].location = PRINT + Vector((0, 0.065 * (1 - mk), 0))
+    if mk > 0: S['hmark'].scale = (max(mk, 1e-3), 1, 1); S['hmark'].location = PRINT + Vector((0, MKW / 2 * (1 - mk), 0))
     D = S['hdial']; ku = eb(rm(t, A['lift'] - 0.05, A['lift'] + 0.55))
     if ku > 0:
         R = D['root']; R.location = PRINT.lerp(Vector((-0.075, 0.0, 0.142 + CDZ)), eo(min(1, ku))); s = max(ku, 1e-3); R.scale = (s, s, s)
@@ -387,15 +510,23 @@ def hand_card(t, t_off=None):
 
 def pose_hook(t):
     in_scene(t, 40.0 + t * 6.5)
-    seated(S['in_you'], t); hand_card(t)
+    if HUM: seated_h(S['in_you'], t)
+    else: seated(S['in_you'], t)
+    hand_card(t)
     insp_in_aisle(t)
 def pose_board(t):
     env('day'); x = pose_street_bus(t, A['arrive1'], A['close1'], A['go1']); waiting(t)
-    P = S['st_you']; card_mode(P, True); pose_arm(P, lift=0.1)
+    P = S['st_you']
+    if HUM:
+        hwalk_board(P, t, [Vector((3.95, -5.35, 0.15)), Vector((2.85, -4.3, 0.15)), KERB], A['board1'], ride_x=x, arms='keep_r')
+        human.hold_card(P, 0.0, AIM); return
+    card_mode(P, True); pose_arm(P, lift=0.1)
     walk_board(P, t, [Vector((3.95, -5.35, 0.15)), Vector((2.85, -4.3, 0.15)), KERB], A['board1'], ride_x=x)
 def pose_seat(t):
     dt = max(0.0, t - A['go1']); in_scene(t, 0.9 * dt * dt + 0.3 * dt, True)      # pulling away from the stop she got on at
-    P = S['in_you']; card_mode(P, True)
+    P = S['in_you']
+    if HUM: return seat_h(P, t)
+    card_mode(P, True)
     if t < A['sit0']:
         # a careful pace in a moving bus, down the middle of the aisle (it is 0.6 m wide between the seat rows)
         path = [DOOR_IN, Bv(3.2, -0.03, FL), Bv(1.2, -0.01, FL), SEAT_FRONT]; sp = 0.9
@@ -413,14 +544,57 @@ def pose_seat(t):
     ks = eio(rm(t, A['sit1'] - 0.1, A['sit1'] + 0.5)); show_card(P, ks)
     if ks <= 0:      # the card drawn in to her chest while she turns round between the seat rows
         pose_arm(P, reach=-0.3 * math.sin(math.pi * rm(t, A['sit0'] - 0.75, A['sit0'] + 0.15)))
+def seat_h(P, t):
+    """real people: down the aisle from the front door (card resting in her hand), a turn through the aisle side, she
+    sits down, then the card comes up towards the aisle"""
+    sp = 0.9; t_sit = A['sit0'] - 0.45                       # the sit itself: t_sit .. sit1 (~0.85 s)
+    path = [DOOR_IN, Bv(3.2, -0.03, FL), Bv(1.2, -0.01, FL), SEAT_FRONT]
+    plen = sum((path[i + 1] - path[i]).length for i in range(len(path) - 1))
+    if t < t_sit:
+        loc, face, bob, tilt, mv = walk(path, t, t_sit - 0.15 - plen / sp, sp, face0=math.radians(90))
+        d, k = walk_d(path, t, t_sit - 0.15 - plen / sp, sp)
+        face = face % (2 * math.pi)
+        face = lerp(face, 2 * math.pi, eio(rm(t, t_sit - 0.55, t_sit + 0.1)))      # she turns round through the aisle side (-y)
+        human.pose(P, Vector((loc.x, loc.y, FL)), face, t, walk_k=k, speed=sp, dist=d, arms='keep_r')
+        human.hold_card(P, 0.0, AIM)
+        return
+    u = rm(t, t_sit, A['sit1'])
+    face = lerp(math.radians(330), 2 * math.pi, eio(rm(t, t_sit - 0.55, t_sit + 0.1)))
+    seat = Vector((lerp(SEAT_FRONT.x, HSEAT.x, eio(u)), lerp(SEAT_FRONT.y, HSEAT.y, eio(u)), HSEAT.z))
+    human.sit(P, seat, face, t, FL, eio(u), hands='keep'); human._lap_hand(P, 'l', eio(u))
+    ks = eio(rm(t, A['sit1'] - 0.1, A['sit1'] + 0.5))
+    human.hold_card(P, ks, AIM, height=0.06)
+    human.look(P, 0.12 * ks, -0.25 * ks)
+THUMB = [float(v) for v in os.environ.get('R20_THUMB', '-6,4,4').split(',')]
+def thumb_flat(P):
+    """the kit's phone grip leaves the thumb standing up over the screen's near edge: lay it along the edge instead"""
+    for j, a in zip((1, 2, 3), THUMB): human._curl(P, 'thumb_0%d_r' % j, math.radians(a), 'r')
+def stop_h(P, t, x):
+    """the next morning: at the stop with her phone (the ticket bought on the phone), then she boards"""
+    P['ph'].scale = (1, 1, 1); P['card'].scale = TINY
+    ok = t >= A['buy']
+    if t < A['walk3']:
+        human.pose(P, STOP, math.radians(90), t, 0.0, arms='keep_r')
+        human.hold_phone(P, lift=0.45 + (0.06 * math.sin(rm(t, A['buy'], A['buy'] + 0.3) * math.pi) if ok else 0.0))
+        phone_state(P, 'phone.001' if ok else 'phone.000', 'ok' if ok else None, t)
+        thumb_flat(P)
+    else:
+        hwalk_board(P, t, [STOP, KERB], A['board3'], speed=1.25, ride_x=x, arms='keep_r')
+        human.hold_phone(P, lift=0.45 * (1 - eio(rm(t, A['walk3'], A['walk3'] + 0.5))), look=False)
+        phone_state(P, 'phone.001', None, t)
 def pose_ctrl(t):
     env('day'); x = pose_street_bus(t, A['arrive2'], A['close2'], A['go2']); waiting(t)
     P = S['st_insp']
-    walk_board(P, t, [Vector((6.2, -5.7, 0.15)), Vector((3.4, -4.4, 0.15)), KERB], A['board2'], speed=1.35, ride_x=x)
+    if HUM:
+        hwalk_board(P, t, [Vector((6.2, -5.7, 0.15)), Vector((3.4, -4.4, 0.15)), KERB], A['board2'], speed=1.35, ride_x=x, arms='keep_r')
+        human.hold_scanner(P, 0.0)
+    else: walk_board(P, t, [Vector((6.2, -5.7, 0.15)), Vector((3.4, -4.4, 0.15)), KERB], A['board2'], speed=1.35, ride_x=x)
     show(S['disp'], 'disp.0825')
 def pose_card(t):
     in_scene(t, 60.0 + (t - SH['look'][0]) * 7.0)
-    seated(S['in_you'], t); hand_card(t)
+    if HUM: seated_h(S['in_you'], t)
+    else: seated(S['in_you'], t)
+    hand_card(t)
     insp_in_aisle(t)
 
 # the desk (DO-relative; everything lies flat)
@@ -456,12 +630,14 @@ def pose_desk(t):
 def pose_stop(t):
     env('day'); x = pose_street_bus(t, A['arrive3'], A['close3'], A['go3']); waiting(t)
     P = S['st_you']; show(S['disp'], 'disp.tip')
+    if HUM: return stop_h(P, t, x)
     if t < A['walk3']:
         stand(P, STOP, math.radians(90), t)
         ok = t >= A['buy']
         pose_arm(P, lift=0.3 + (0.1 * math.sin(rm(t, A['buy'], A['buy'] + 0.3) * math.pi) if ok else 0.0))
         face_cam(P, S.get('ots_eye'), 1.0 - eio(rm(t, A['walk3'] - 0.35, A['walk3'])))
         phone_state(P, 'phone.001' if ok else 'phone.000', 'ok' if ok else None, t)
+        thumb_flat(P)
     else:
         pose_arm(P, lift=0.3 * (1 - eio(rm(t, A['walk3'], A['walk3'] + 0.5)))); phone_state(P, 'phone.001', None, t)
         walk_board(P, t, [STOP, KERB], A['board3'], speed=1.25, ride_x=x)
@@ -475,10 +651,13 @@ class whipd(CAM.whip):
         f = super().__call__(t, a, b); return f.moved(loc=f.loc + CAM.drift(t, 0.4, 0.004 * (1 - rm(t, a + self.at - 0.2, a + self.at))))
 def card_frame():
     """world points of the card in her hand at the seated pose: centre, normal (towards her), up, the print line"""
-    park(); pose_bus(S['bus'], 0.0, 0.0); seated(S['in_you'], 0.0); card_mode(S['in_you'], True); insp_in_aisle(0.0)
+    park(); pose_bus(S['bus'], 0.0, 0.0)
+    if HUM: seated_h(S['in_you'], 0.0)
+    else: seated(S['in_you'], 0.0); card_mode(S['in_you'], True)
+    insp_in_aisle(0.0)
     bpy.context.view_layer.update()
     iv = S['bus']['body'].matrix_world.inverted(); ir = iv.to_3x3()        # world -> bus body space (the cameras ride along)
-    mw = S['in_you']['ph'].matrix_world; r = mw.to_3x3().normalized()
+    mw = (S['in_you']['cf'] if HUM else S['in_you']['ph']).matrix_world; r = mw.to_3x3().normalized()
     c = mw @ Vector((CFX, 0, CZ)); n = (r @ Vector((-1, 0, 0))).normalized(); u = (r @ Vector((0, 0, 1))).normalized()
     hd = S['in_you']['head'].matrix_world.translation.copy()
     return dict(c=iv @ c, n=(ir @ n).normalized(), u=(ir @ u).normalized(), pr=iv @ (mw @ PRINT), slip=iv @ (mw @ Vector((-0.11, 0.022, 0.10 + CDZ))),
@@ -488,9 +667,9 @@ def find_ots(K_):
     soft behind it, the far windows and the passing street beyond; the lens keeps the card at ~42 % of the frame width
     (a portrait frame is 20.25 mm wide on the 36 mm sensor). Logs how far the line of sight passes the inspector."""
     c, u, n, ip = K_['c'], K_['u'], K_['n'], K_['insp']
-    nh = Vector((n.x, n.y, 0)).normalized(); D = 1.25
-    p = c + nh * D + Vector((0, 0, 0.16)); tgt = c + u * 0.03
-    lens = 20.25 * (p - c).length / 0.452
+    nh = Vector((n.x, n.y, 0)).normalized(); D = 0.78 if HUM else 1.25
+    p = c + nh * D + Vector((0, 0, 0.10 if HUM else 0.16)); tgt = c + u * 0.03 * CK
+    lens = 20.25 * (p - c).length / (0.29 if HUM else 0.452)        # real card: ~30 % of the frame width, her face beside it
     ab = c - p; k = max(0.0, min(1.0, (ip - p).dot(ab) / ab.length_squared)); clr = (p + ab * k - ip).length
     LOG['ots_pts'] = {k_: [round(v, 3) for v in K_[k_]] for k_ in ('c', 'head', 'insp', 'pr')}
     LOG['ots'] = dict(cam=[round(v, 3) for v in p], lens=round(lens, 1), insp_clear=round(clr, 3), n=[round(v, 2) for v in n])
@@ -502,7 +681,9 @@ def make_cams():
     ots_loc, ots_tgt, ots_lens = find_ots(K_)
     A_card = F(ots_loc, ots_tgt, ots_lens, 2.4, c)
     vd = (ots_loc - K_['pr']).normalized()
-    A_print = F(K_['pr'] + vd * 0.36 + u * 0.03, K_['pr'] + u * 0.05, 40, 3.2, K_['pr'] + u * 0.04)
+    if HUM:      # the real card: the same framing from 0.32 m on an 80 mm lens (Blender's kit never focuses closer than 0.3 m)
+        A_print = F(K_['pr'] + vd * 0.32 + u * 0.03 * CK, K_['pr'] + u * 0.05 * CK, 80, 5.6, K_['pr'] + u * 0.04 * CK)
+    else: A_print = F(K_['pr'] + vd * 0.36 + u * 0.03, K_['pr'] + u * 0.05, 40, 3.2, K_['pr'] + u * 0.04)
     B_win = F(ots_loc, ots_loc + Vector((0.25, -1.0, -0.12)), ots_lens, 2.4, ots_loc + Vector((0.6, -2.0, -0.2)))
     # street, boarding: behind her on the pavement, the door and the 4A sign on the bus side
     A_st = F((4.6, -7.4, 1.75), (2.45, -3.0, 1.45), 30, 3.2, (2.85, -3.6, 1.2))
@@ -542,20 +723,34 @@ def phone_ots():
     """the next morning, over her right shoulder onto the phone in her hand (screen faces her): search the spot behind
     her where the line of sight clears her head by 9 cm, at most 45 degrees off the screen, the bus door beyond it;
     the lens keeps the screen at ~33 % of the frame width"""
-    park(); P = S['st_you']; stand(P, STOP, math.radians(90), 0.0); pose_arm(P, lift=0.3); bpy.context.view_layer.update()
-    mw = P['ph'].matrix_world; r = mw.to_3x3().normalized()
-    c = mw @ Vector((-0.0145, 0, 0)); n = (r @ Vector((-1, 0, 0))).normalized(); hd = P['head'].matrix_world.translation.copy()
+    park(); P = S['st_you']
+    if HUM:
+        P['ph'].scale = (1, 1, 1); human.pose(P, STOP, math.radians(90), 0.0, 0.0, arms='keep_r'); human.hold_phone(P, lift=0.45)
+        bpy.context.view_layer.update(); mw = P['ph'].matrix_world; r = mw.to_3x3().normalized()
+        c = mw @ Vector((0, 0, human.PHONE[2] / 2)); n = (r @ Vector((0, 0, 1))).normalized()
+        bpy.context.view_layer.update(); hd = P['head'].matrix_world.translation.copy()
+    else:
+        stand(P, STOP, math.radians(90), 0.0); pose_arm(P, lift=0.3); bpy.context.view_layer.update()
+        mw = P['ph'].matrix_world; r = mw.to_3x3().normalized()
+        c = mw @ Vector((-0.0145, 0, 0)); n = (r @ Vector((-1, 0, 0))).normalized(); hd = P['head'].matrix_world.translation.copy()
+    if HUM:      # real people: behind her and well to her right (about 60 degrees off her back), above, down past her forearm onto the screen; the bus beyond
+        f = Vector((0, 1, 0)); rgt = Vector((1, 0, 0))
+        _o = [float(v) for v in os.environ.get('R20_OTS', '0.30,0.60,0.18,0.34').split(',')]
+        p = hd - f * _o[0] + rgt * _o[1] + Vector((0, 0, _o[2])); d = (p - c).length; lens = max(24.0, min(70.0, 20.25 * d / _o[3]))
+        LOG['phone_ots'] = [[round(v, 2) for v in p], round(lens, 1)]; S['ots_eye'] = p.copy()
+        return F(p, c + Vector((0, 0, 0.01)), lens, 2.8, c)
+    HR, D0, PW = (0.37, 0.42, 0.45)     # head clearance, min distance, frame width at the phone
     door = Vector((2.85, -2.95, 1.4)); best = None
     for dx in [x * 0.05 for x in range(0, 17)]:
         for dy in [y * 0.05 for y in range(-14, 3)]:
             for dz in [z * 0.05 for z in range(-2, 9)]:
                 p = hd + Vector((dx, dy, dz)); ab = c - p
                 k = max(0.0, min(1.0, (hd - p).dot(ab) / ab.length_squared)); clr = (p + ab * k - hd).length
-                if clr < 0.37 or (p - hd).length < 0.42: continue
+                if clr < HR or (p - hd).length < D0: continue
                 if (p - c).normalized().dot(n) < math.cos(math.radians(45)): continue
-                d = ab.length; lens = max(28.0, min(70.0, 20.25 * d / (0.18 / 0.40)))
+                d = ab.length; lens = max(28.0, min(70.0, 20.25 * d / PW))
                 pr = CAM.project(F(p, c, lens), tuple(door))
-                sc_ = abs(d - 0.8) + (abs(pr[0] - 0.5) * 0.6 + abs(pr[1] - 0.3) * 0.4 if pr else 2.0)
+                sc_ = abs(d - (0.55 if HUM else 0.8)) + (abs(pr[0] - 0.5) * 0.6 + abs(pr[1] - 0.3) * 0.4 if pr else 2.0)
                 if best is None or sc_ < best[0]: best = (sc_, p, lens, clr)
     LOG['phone_ots'] = [round(best[0], 3), [round(v, 2) for v in best[1]], round(best[2], 1), round(best[3], 3)]
     S['ots_eye'] = best[1].copy()
@@ -595,6 +790,8 @@ def pose(scene, *args):
     t = scene.frame_current_final / FPS
     sg = CAM.seg_at(S['cams'], t)
     park(); POSE[sg.name](t)
+    if HUM and 'driver' in S:      # the driver sits at the wheel in every shot that shows the bus
+        P_, at_ = S['driver']; human.sit(P_, at_, 0.0, t, FL, 1.0, hands='lap'); human.look(P_, 0.05, 0.0)
     loc, tgt, lens, fs, foc, shk = CAM.at(S['cams'], t)
     if sg.name in BUSSEG:            # framed in the bus: add where the bus is (the camera rides along, rocks with it)
         bpy.context.view_layer.update(); mw = S['bus']['body'].matrix_world

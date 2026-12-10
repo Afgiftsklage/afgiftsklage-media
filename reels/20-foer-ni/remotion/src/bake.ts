@@ -16,7 +16,7 @@ const text = (c: CanvasRenderingContext2D, s: string, x: number, y: number, size
   const files: Record<string, string> = {};
   const T = makeTextures();
   const img = (t: any) => png(t.image as HTMLCanvasElement);
-  files['card'] = img(T.card); files['slip'] = img(T.slip); files['letter'] = img(T.letter);
+  files['card'] = img(T.card); files['card_h'] = img(T.cardHeld); files['slip'] = img(T.slip); files['letter'] = img(T.letter);
   files['stamp'] = img(T.tabt); files['marker'] = img(T.marker); files['sign4a'] = img(T.sign);
   files['phone.000'] = img(T.phone.buy); files['phone.001'] = img(T.phone.bought);
 
