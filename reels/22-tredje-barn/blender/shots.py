@@ -190,7 +190,7 @@ def build(ids, mblur):
     # the complaint letter (night), the stamp (night, on the red tag)
     S['slip'] = slip('slip', 'slip', w=0.3, h=0.42); S['props'].append(S['slip'])
     S['letter'] = slip('letter', 'letter', w=0.31, h=0.4); S['props'].append(S['letter'])
-    S['stamp'] = decal('stamp', 0.5, 0.139, 'stamp', None, (0, 0, -100), (0, 0, 0), 2.2)
+    S['stamp'] = decal('stamp', 0.5, 0.139, 'stamp', None, (0, 0, -100), (0, 0, 0), 1.4)   # 1.4: 2.2 washed the red out to pink (preview 10 Dec)
     # the counter: one tag over each head, every state its own plane (a flip swaps them at the edge-on moment)
     S['tags'] = []
     for i in range(4):
@@ -424,13 +424,14 @@ def bench_scene(t, sid):
     # he waits just behind the high count camera (out of its view, so the four tags stay clear), then steps in
     # to stand in front of her bench while the camera hands over to the two-shot (print - 0.75 .. print + 0.45)
     p_wait = bl(-3.95, 0.0, FLOOR); p_in = bl(-5.52, 0.0, FLOOR)
-    if t < C['print'] - 1.8:
+    T_IN = C['print'] - 1.8             # he steps in briskly (1.4 m/s) and the camera follows him in as soon as he is past it, so he only brushes the bottom of the count view (preview 10 Dec)
+    if t < T_IN:
         ix = walk([tuple(bl(-3.9, 0.0, FLOOR)), tuple(p_wait)], t, arr - 0.4, 1.1, FACE_REAR)
     else:
-        ix = walk([tuple(p_wait), tuple(p_in)], t, C['print'] - 1.8, 1.15, FACE_REAR)
+        ix = walk([tuple(p_wait), tuple(p_in)], t, T_IN, 1.4, FACE_REAR)
     shake = 0.22 * math.sin((t - C['no']) * 15) * (1 - rm(t, C['no'], C['no'] + 0.6)) if C['no'] <= t < C['no'] + 0.6 else 0.0
     her = bl(SEAT_X, SEAT_Y[0], FLOOR); d_ = her - Vector(ix[0])
-    face_i = smooth_angle(ix[1], math.atan2(d_.y, d_.x), eio(rm(t, arr + 0.6, arr + 1.0)) if t < C['print'] - 1.8 else eio(rm(t, C['print'] - 0.5, C['print'] - 0.1)))
+    face_i = smooth_angle(ix[1], math.atan2(d_.y, d_.x), eio(rm(t, arr + 0.6, arr + 1.0)) if t < T_IN else eio(rm(t, C['print'] - 0.5, C['print'] - 0.1)))
     pp(insp, ix[0], face_i + shake, ix[2], ix[3])
     cu = rm(t, C['cardUp'] - 0.25, C['cardUp'] + 0.3) * (1 - rm(t, C['no'] + 0.5, C['no'] + 1.0))
     seated(t, arm=dict(reach=0.9 * eio(cu), lift=0.35 * eio(cu)))
@@ -480,7 +481,7 @@ def night_scene(t):
     S['letter'].location = seat_loc(1) + Vector((0.1, 0.0, 0.014 + 0.6 * (1 - lk))); S['letter'].rotation_euler = (0, 0, math.radians(95) + 0.4 * (1 - lk))
     st = rm(t, C['stamp'] - 0.12, C['stamp'])
     if st > 0:
-        s = lerp(1.7, 1.0, eo(st)); S['stamp'].location = red.location + Vector((0.06, -0.04, 0.0)) + Vector((0.35, 0, 0.18)) * (1 - st)
+        s = lerp(1.7, 1.0, eo(st)); S['stamp'].location = red.location + Vector((0.05, -0.03, -0.105)) + Vector((0.35, 0, 0.18)) * (1 - st)   # lands just under the tag, overlapping its lower edge: both read (preview 10 Dec)
         S['stamp'].scale = (s, s, s)
         S['stamp']['tilt'] = math.radians(-12)
 
@@ -513,7 +514,7 @@ CAMS = [
     cam.seg('reader', T_CUT2, T_CUT3, cam.push(F_RD_A, F_RD_B, t0=0.35, t1=C['oneAdult'] - T_CUT2), name='reader', subject=RD_C),
     cam.seg('bench', T_CUT3, T_CUT4, cam.push(F_BENCH_W, F_BENCH_N), name='bench2', subject=EYE_BENCH),
     cam.seg('stop', T_CUT4, T_CUT5, cam.pan(F_CTRL_A, F_CTRL_B, t0=0.3, t1=C['ctrlIn'] - T_CUT4), name='stop2'),
-    cam.seg('bench', T_CUT5, T_CUT6, cam.handover(F_COUNT, F_TWO, t0=C['print'] - 0.75 - T_CUT5, t1=C['print'] + 0.45 - T_CUT5), name='bench3', subject=EYE_BENCH),
+    cam.seg('bench', T_CUT5, T_CUT6, cam.handover(F_COUNT, F_TWO, t0=C['print'] - 1.3 - T_CUT5, t1=C['print'] + 0.45 - T_CUT5), name='bench3', subject=EYE_BENCH),
     cam.seg('night', T_CUT6, T_CUT7, cam.push(F_NIGHT_A, F_NIGHT_B, t0=0.2, t1=C['stamp'] - 0.15 - T_CUT6), name='night'),
     cam.seg('stop', T_CUT7, DUR, cam.handover(F_FIX_A, F_FIX_B, t0=C['hopOn2'] - T_CUT7, t1=C['go'] + 0.4 - T_CUT7), name='stop3'),
 ]
