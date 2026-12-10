@@ -24,9 +24,7 @@ import cam as CAM
 sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'humans'))
 import human
 sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'props')); import props
-SPREAD = [float(v) for v in os.environ.get('R20_SPREAD', '4,-6,-15,-24').split(',')]   # Mads 10 Dec 2026: "space a little between fingers"
-human.SHOW_SPREAD.update(dict(zip(('index', 'middle', 'ring', 'pinky'), SPREAD)))   # kit 8, 0, -7, -14: the index (by the thumb) stays put, the others fan out, the title stays clear
-human.SHOW['x'] += float(os.environ.get('R20_SHOWX', '-0.006'))   # Reel 20: card 6 mm towards the thumb, so the thumb lands on the P, past the print
+# the card grip (fingers spaced a little, Mads 10 Dec 2026; card x -0.006) is the people kit's default since PR 23
 from mathutils import Vector, Matrix, Euler
 HERE = _D
 # the upgrade package (as Reels 21-24, Mads 10 Dec 2026): the pro look with the CC0 city photo behind the street (city 1,
@@ -66,6 +64,7 @@ A = dict(
 # the bus through the real street; GLB x -> body x: + OFF (the GLB front door sits where the kit's front door was, 2.85).
 OFF = 2.85 - 4.15
 def Bv(x, y, z): return Vector((x + OFF, y, z))
+CHECK_MODE = bool(kit.argv) and kit.argv[0] == 'check'
 FL = 0.40                                   # cabin floor (body z)
 SEAT = Bv(0.60, 0.47, 0.77)                 # her seat: far side, aisle seat at GLB x 0.45 opposite the middle door (faces +x)
 SEAT_FRONT = Bv(0.50, 0.02, FL)             # where she turns and sits back from (seat back in front at GLB x 1.01: her card
@@ -279,6 +278,8 @@ def her_h(name, parent=None, phone=False):
 def insp_h(name, parent=None):
     P = hum(name, 'insp_b', parent=parent); human.dress_inspector(P, 'bus'); human.add_scanner(P)
     props.upgrade_scanner(P)      # the shared rugged handheld (pipeline3d/props, Mads yes 10 Dec 2026); one screen image all shot
+    for o in [P['scanner']] + list(P['scanner'].children_recursive):   # stay evaluated (hidden in renders only), so the
+        o.hide_viewport = False                                         # grip fit and hand_check see the shell in the hand
     return P
 def show_obj(o, on):
     o.scale = o.get('s1', (1, 1, 1)) if on else TINY
@@ -565,10 +566,6 @@ def seat_h(P, t):
     ks = eio(rm(t, A['sit1'] - 0.1, A['sit1'] + 0.5))
     human.hold_card(P, ks, AIM, height=0.06)
     human.look(P, 0.12 * ks, -0.25 * ks)
-THUMB = [float(v) for v in os.environ.get('R20_THUMB', '-6,4,4').split(',')]
-def thumb_flat(P):
-    """the kit's phone grip leaves the thumb standing up over the screen's near edge: lay it along the edge instead"""
-    for j, a in zip((1, 2, 3), THUMB): human._curl(P, 'thumb_0%d_r' % j, math.radians(a), 'r')
 def stop_h(P, t, x):
     """the next morning: at the stop with her phone (the ticket bought on the phone), then she boards"""
     P['ph'].scale = (1, 1, 1); P['card'].scale = TINY
@@ -577,7 +574,6 @@ def stop_h(P, t, x):
         human.pose(P, STOP, math.radians(90), t, 0.0, arms='keep_r')
         human.hold_phone(P, lift=0.45 + (0.06 * math.sin(rm(t, A['buy'], A['buy'] + 0.3) * math.pi) if ok else 0.0))
         phone_state(P, 'phone.001' if ok else 'phone.000', 'ok' if ok else None, t)
-        thumb_flat(P)
     else:
         hwalk_board(P, t, [STOP, KERB], A['board3'], speed=1.25, ride_x=x, arms='keep_r')
         human.hold_phone(P, lift=0.45 * (1 - eio(rm(t, A['walk3'], A['walk3'] + 0.5))), look=False)
@@ -637,7 +633,6 @@ def pose_stop(t):
         pose_arm(P, lift=0.3 + (0.1 * math.sin(rm(t, A['buy'], A['buy'] + 0.3) * math.pi) if ok else 0.0))
         face_cam(P, S.get('ots_eye'), 1.0 - eio(rm(t, A['walk3'] - 0.35, A['walk3'])))
         phone_state(P, 'phone.001' if ok else 'phone.000', 'ok' if ok else None, t)
-        thumb_flat(P)
     else:
         pose_arm(P, lift=0.3 * (1 - eio(rm(t, A['walk3'], A['walk3'] + 0.5)))); phone_state(P, 'phone.001', None, t)
         walk_board(P, t, [STOP, KERB], A['board3'], speed=1.25, ride_x=x)
@@ -790,6 +785,13 @@ def pose(scene, *args):
     t = scene.frame_current_final / FPS
     sg = CAM.seg_at(S['cams'], t)
     park(); POSE[sg.name](t)
+    if HUM and CHECK_MODE:         # BRIEF-CHECKLIST 11 Dec 2026: no hand skin through what it holds, every frame
+        bpy.context.view_layer.update(); hits = {}
+        for P_ in HUMS:
+            if P_['root'].location.z < -20 or not P_.get('held'): continue
+            r_ = human.hand_check(P_)
+            if r_['hits']: hits[P_['root'].name] = r_['hits']
+        if hits: raise RuntimeError('hand_check ' + ' '.join('%s:%d' % kv for kv in sorted(hits.items())))
     if HUM and 'driver' in S:      # the driver sits at the wheel in every shot that shows the bus
         P_, at_ = S['driver']; human.sit(P_, at_, 0.0, t, FL, 1.0, hands='lap'); human.look(P_, 0.05, 0.0)
     loc, tgt, lens, fs, foc, shk = CAM.at(S['cams'], t)
