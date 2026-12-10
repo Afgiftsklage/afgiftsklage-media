@@ -154,9 +154,40 @@ def matte_card(o):
     b.inputs['Roughness'].default_value = 0.75
     try: b.inputs['Specular IOR Level'].default_value = 0.0
     except Exception: pass
-# Mads's phone hand, with the wrist raised for the card: the card is 0.125 tall (the phone 0.4), so the phone's
-# wDrop 0.11 left a bare wrist stick under the card. Mads tunes the rest in the Card hold studio.
-CARD_HAND = dict(hand.HAND, wDrop=0.03)
+# The hand that holds the card, from Mads's photos (10 Dec 2026, three angles of his own hand holding a card): the
+# card is pinched at its lower corner on her right (-y). The thumb lies on the printed face (-x, towards her) and points
+# up and in; index and middle run up the back (+x) opposite it; ring and little curl under the card; the palm sits just
+# below the bottom edge. Slim fingers (radius 12-15 mm), so nothing reads as a stack of sausages on a 4 mm card.
+# Card frame = the phone frame (x thickness, printed face -x; y width, +y = her left; card centre at z = CZ).
+CG_Y = -CW / 2 + 0.030                               # the pinch line (thumb tip and index), ~86 % across from her left: right of the small print
+def card_hand(name, ph, mat):
+    zb = CZ - CH / 2; y0 = CG_Y; ft = CT / 2          # bottom edge, half thickness
+    nm = {'palm': name + '_hold_hand', 'finger': name + '_hold_fng', 'wrist': name + '_hold_fngW', 'thumb': name + '_hold_fngT'}
+    objs = []
+    def chain_(pts, rr, tag):
+        pts = [Vector(q) for q in pts]
+        for q, r in zip(pts, rr): objs.append(sph(nm[tag], r, q, mat, ph))
+        for i in range(len(pts) - 1):
+            c = cyl(nm[tag], rr[i], 1.0, (0, 0, 0), mat, ph, verts=14, r2=rr[i + 1]); hand.place(c, pts[i], pts[i + 1]); objs.append(c)
+    kz = zb - 0.024                                   # knuckle line, just under the bottom edge
+    pc = Vector((0.006, y0 - 0.026, kz - 0.034)); ps = (0.044, 0.09, 0.064)           # palm block below the corner
+    objs.append(box(nm['palm'], ps, pc, mat, ph, bevel=0.018))
+    bx = ft + 0.0128                                  # a finger pad touching the back
+    chain_([(0.024, y0 + 0.002, kz), (bx + 0.001, y0 + 0.003, zb + 0.010), (bx, y0 + 0.005, zb + 0.040), (bx, y0 + 0.007, zb + 0.058)],
+           [0.0145, 0.0138, 0.013, 0.0118], 'finger')                                # index up the back, a touch inwards
+    chain_([(0.026, y0 - 0.024, kz - 0.003), (bx + 0.001, y0 - 0.023, zb + 0.006), (bx, y0 - 0.021, zb + 0.034), (bx, y0 - 0.019, zb + 0.050)],
+           [0.0142, 0.0135, 0.0127, 0.0115], 'finger')                               # middle beside it
+    for i, (dy, k) in enumerate([(-0.046, 0.92), (-0.064, 0.78)]):                    # ring, little: curled under the card
+        y = y0 + dy; r = 0.0138 * k
+        chain_([(0.024, y, kz - 0.006 - 0.004 * i), (0.008, y + 0.003, kz - 0.002 - 0.006 * i), (-0.008, y + 0.006, kz - 0.018 - 0.006 * i), (-0.004, y + 0.008, kz - 0.036 * k)],
+               [r, r * 0.95, r * 0.88, r * 0.8], 'finger')
+    tx = -(ft + 0.0135)                               # the thumb pad lies on the printed face
+    chain_([(-0.012, y0 - 0.050, kz - 0.040), (-0.024, y0 - 0.036, kz - 0.006), (tx - 0.002, y0 - 0.018, zb + 0.010), (tx, y0 - 0.002, zb + 0.030)],
+           [0.0178, 0.016, 0.0148, 0.0134], 'thumb')                                 # from the heel, up and in onto the corner
+    wl = Vector((0.008, y0 - 0.03, kz - 0.10))
+    objs.append(sph(nm['wrist'], hand.HAND['wrR'], wl, mat, ph))
+    c = cyl(nm['wrist'], 0.03, 1.0, (0, 0, 0), mat, ph, verts=14, r2=0.034); hand.place(c, wl, pc + Vector((0, 0, -0.02))); objs.append(c)
+    return objs, wl
 def add_holder(P, name):
     """her pensioner card, a plain card (no holder), in Mads's hand rebuilt for the card's thickness. Card, print and
     card hand are named <name>_hold* so card_mode shows them together and hides the phone and the phone hand."""
@@ -164,10 +195,9 @@ def add_holder(P, name):
     cb = box(name + '_hold_b', (CT, CW, CH), (0, 0, CZ), M['paper'], ph, bevel=0.0012)
     hc = img_plane(name + '_hold_card', CW * 0.998, CH * 0.996, 'card', ph, (CFX, 0, CZ), FACE_X, strength=0.07); matte_card(hc)
     sk = M['skin'] if 'skin' in M else M['her']
-    nm = {'palm': name + '_hold_hand', 'finger': name + '_hold_fng', 'wrist': name + '_hold_fngW', 'thumb': name + '_hold_fngT'}
-    objs, HP = hand.build(name + '_hold', ph, sk, phT=CT, phW=CW, names=nm, H=CARD_HAND)
+    objs, wl = card_hand(name, ph, sk)
     P['hold'] = [cb, hc] + objs; P['card'] = hc
-    P['wrist_phone'] = P['hand_wrist']; P['wrist_card'] = HP['wrist']
+    P['wrist_phone'] = P['hand_wrist']; P['wrist_card'] = wl
     for o in P['hold']: o['s0'] = list(o.scale); o.scale = TINY     # a finger segment's length is its z scale
 def card_mode(P, on):
     """swap the phone and its hand for the card and the card hand (by scale only: nothing but transforms change while
