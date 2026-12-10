@@ -60,3 +60,9 @@ captions at most 2 lines and never on the paper's text, calm music bed, plate fr
 resumable detached runs writing `Video\render-status\current.json`, outputs under `OneDrive\Afgiftsklage\Video\reel-25-pro\`
 with version numbers, a worktree (never switch the main checkout's branch). Re-read the checklist when the brief is
 written: it gets a new line whenever the method improves.
+
+## Reference added 10 Dec 2026 (BRIEF-CHECKLIST "References (not hard rules)")
+Instagram Reel DgH54vPB7ob (3D fusion reactor explainer), for two things only: one plain, surprising truth that people
+repeat in the comments (here: "Dit ord mod notatet. I den her sag vandt notatet."), and realistic 3D with real-looking
+materials and one unbroken camera trip (segment 4 on the platform is that trip). Its silent format does not apply.
+Never share or engage with that post.
