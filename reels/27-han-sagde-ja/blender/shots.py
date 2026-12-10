@@ -354,6 +354,15 @@ def hold_at(P, loc, x_axis, z_axis):
     Mw = Matrix((x, y, z)).transposed().to_4x4(); Mw.translation = loc
     P['ph'].matrix_basis = P['body'].matrix_world.inverted() @ Mw
     arm_to_ph(P)
+def holster(P):
+    """off duty for a moment: the scanner sits in a holster on his belt and the arm is put away, like the other
+    pawns (Mads 10 Dec: a hanging arm on the cone looked broken)"""
+    bpy.context.view_layer.update(); B = P['body'].matrix_world; R3 = B.to_3x3().normalized()
+    hold_at(P, B @ Vector((0.02, -0.3, 0.47)), R3 @ Vector((0, -1, 0)), R3 @ Vector((0, 0.22, 1)))
+    hid = [o for o in P['root'].children_recursive if o.type == 'MESH' and not o.hide_render
+           and o.name.startswith(P['root'].name + '_')]
+    for o in hid: o.hide_render = True
+    S.setdefault('tiphide', []).extend(hid)
 def screen_world(P):
     bpy.context.view_layer.update(); mw = P['ph'].matrix_world; r = mw.to_3x3().normalized()
     return mw @ Vector((-0.02, 0, 0)), (r @ Vector((-1, 0, 0))).normalized(), (r @ Vector((0, 0, 1))).normalized()
@@ -380,7 +389,7 @@ def station(t, sid, a, b, u):
     stand(st, P_ST, face_st, t, 3); stand(you, P_YOU, face_you, t, 1)
     # the steward carries the scanner low at his side, not pointed at anyone (Mads 10 Dec: no scanning the air)
     bpy.context.view_layer.update(); B = st['body'].matrix_world; R3 = B.to_3x3().normalized()
-    hold_at(st, B @ Vector((0.06, -0.44, 0.52)), R3 @ Vector((0, -1, 0)), R3 @ Vector((0.15, 0, 1)))
+    holster(st)
     case_by('you', you, side=-0.42, back=-0.12)
     if sid in ('hook', 'hookB'):
         # the question: you hold the phone, the screen towards yourself (he never sees the ticket)
@@ -402,7 +411,7 @@ def station(t, sid, a, b, u):
         pose_arm(you, lift=0.2); phone_state(you, 'phone.000')
         stand(st, P_ST, math.atan2(-d.y, -d.x), t, 3)
         bpy.context.view_layer.update(); B = st['body'].matrix_world; R3 = B.to_3x3().normalized()
-        hold_at(st, B @ Vector((0.06, -0.44, 0.52)), R3 @ Vector((0, -1, 0)), R3 @ Vector((0.15, 0, 1)))
+        holster(st)
         _yc = [float(v) for v in os.environ.get('R27_YESCAM', '2.8,0.45,1.8,27').split(',')]
         cam = MO + Vector(_yc[:3]); tgt = G + d * 0.2 + Vector((0, 0, 1.0))
         return tuple(cam), tuple(tgt), _yc[3], 2.8, tuple(G + d * 0.35 + Vector((0, 0, 1.1))), 0.2
@@ -411,7 +420,7 @@ def station(t, sid, a, b, u):
         show_screen_out(you, 'phone.000', reach=0.8, lift=0.25)
         c, n, up = screen_world(you)
         cam = c + n * 0.78 + Vector((0, 0, 0.1)); tgt = c - n * 0.3 + Vector((0, 0, 0.16))
-        S['tiphide'] = [o for o in st['root'].children_recursive if o.type == 'MESH' and not o.hide_render]
+        S.setdefault('tiphide', []).extend(_h := [o for o in st['root'].children_recursive if o.type == 'MESH' and not o.hide_render])
         for o in S['tiphide']: o.hide_render = True
         return tuple(cam), tuple(tgt), 30, 2.8, tuple(c), 0.15
     # send: the train leaves; they stay on the platform
