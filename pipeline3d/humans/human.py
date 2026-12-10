@@ -8,9 +8,9 @@ A human uses the same calls as a pawn, so a shot can swap one for the other:
     P = human.build('her', 'pax_f', style='real', jacket='#f6c419')
     human.pose(P, loc, face, t=t, walk_k=0..1, speed=1.25)      # root at the feet, faces +x at face=0 (like pose_pawn)
     human.hold_phone(P, lift=0..1, reach=0..1)                  # right hand holds the phone, screen to the face
-Legs and arms are two-bone IK chains on empties (feet planted on the ground while walking, no sliding); the walk is a
-procedural gait whose stride matches the speed. Styles: 'real' (skin with subsurface, textured clothes) and 'soft'
-(one matte colour per garment and a smooth, plain skin: a designer-toy finish that avoids the uncanny look).
+The walk is real motion capture (CMU, see mocap.py) applied by FK, phase locked to the distance walked so the planted
+foot stays put; arms swing, hang ('still') or go on IK ('keep', hold_phone). Inspectors: dress_inspector(P, 'bus' |
+'metro' | 'train'). Styles: 'real' (skin with subsurface, textured clothes) and 'vinyl' (one smooth colour per surface).
 """
 import bpy, os, math
 from mathutils import Vector, Matrix, Euler, Quaternion
