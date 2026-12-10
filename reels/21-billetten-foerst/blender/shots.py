@@ -51,9 +51,9 @@ CARD_HOME = Vector((0.06, -0.04, 0.762))     # the blue Rejsekort on the home de
 MACH = Vector((-2.7, -5.6, 0.0))             # ticket machine at the back of the platform, facing the track (+y)
 # her marks on the platform (RO-relative)
 P_WALLET = Vector((1.15, -3.0, 0.0))         # where she stands with her wallet
-P_QUEUE = Vector((-2.55, -3.25, 0.0))        # third in the queue
+P_QUEUE = Vector((-2.6, -2.5, 0.0))         # third in the queue (behind the two at qpos 0, 1)
 P_RULE = Vector((0.08, -2.25, 0.0))          # at the door, phone up (the rule, then the habit)
-INSIDE = Vector((0.0, -0.55, 0.05))          # just inside the door
+INSIDE = Vector((0.0, -0.78, 0.05))          # in the vestibule, clear of the closing doors (its back wall is at y -0.18)
 FACE_TRACK = math.radians(90)                # facing +y = the train
 
 FIGS = []
@@ -219,6 +219,7 @@ def build_rail():
     """the station platform at RO (lkit.set_rail's halt, dressed as a town station: Megascans pavement on the
     platform, a canopy with the station name, the ticket machine) with the train, and our own carriage at RI"""
     R_ = set_rail(); S['rail'] = R_; T = R_['train']; S['train'] = T
+    R_['car']['root'].location.z -= 500    # the kit's own rail carriage sits at RI too: ours (build_car) replaces it
     open_rail_doors(T)
     # generic intercity colours (no operator livery): pale grey body, dark window band, a muted wine stripe
     for key, col, rough in (('train', '#dfe3e6', 0.32), ('trainstripe', '#7e2e3a', 0.4), ('tdoor', '#c9ced2', 0.35)):
@@ -380,6 +381,9 @@ def park():
 
 def _v3(loc, z=0.0):
     return V((loc[0], loc[1], loc[2] if len(loc) > 2 else z))
+def qpos(i):
+    # the queue at the ticket machine, 0.95 m apart (she is third, at P_QUEUE)
+    return R(MACH.x + 0.05 * i, MACH.y + 1.05 + 1.1 * i, 0)
 def screen_vis(P, on):
     # the screen and every preloaded image layer of it (the layers are copies: they keep their own hide flag)
     for o in [P['screen']] + list((lkit.LAYERS.get(P['screen'].name) or {}).values()): o.hide_render = not on
@@ -397,10 +401,10 @@ def train_x(t, sid):
     """the train: in at the platform (doors shut) at the start; doors open 10.8 s for her; shut 12.16 s; for the rule
     shot open again; she steps in 33.63 s, the doors shut, it leaves from 35.5 s"""
     if sid in ('rule', 'first', 'send'):
-        door = 1.0 - eio(rm(t, C['hopIn2'] + 0.85, C['hopIn2'] + 1.25))
+        door = 1.0 - eio(rm(t, C['hopIn2'] + 0.95, C['hopIn2'] + 1.35))   # after her second step (board() takes 0.84 s)
         x = TX + 22 * (rm(t, C['depart'], C['depart'] + 3.0) ** 2)
         return x, door
-    door = eio(rm(t, C['queueStep'] + 0.4, C['queueStep'] + 0.9)) * (1 - eio(rm(t, C['doorsClose'] - 0.1, C['doorsClose'] + 0.35)))
+    door = eio(rm(t, C['queueStep'] + 0.4, C['queueStep'] + 0.9)) * (1 - eio(rm(t, C['hopIn'] + 0.9, C['hopIn'] + 1.3)))   # shut only once she is in
     return TX, door
 
 def pose_rail(t, sid):
@@ -420,13 +424,12 @@ def pose_rail(t, sid):
         pose_arm(you, 0.0, lift)
         out = eio(rm(t, C['cardOut'] - 0.1, C['cardOut'] + 0.35))
         S['ycard'].location = (-0.0165, 0, 0.05 + 0.105 * out)
-        for i, P in enumerate(S['queue']): stand(P, R(MACH.x + 0.05 * i, MACH.y + 1.05 + 0.85 * i, 0), math.radians(-90), t, i)
+        for i, P in enumerate(S['queue']): stand(P, qpos(i), math.radians(-90), t, i)
     elif sid in ('queue', 'board'):
         # the queue at the machine; she gives up, walks to the open door and steps in (doors shut behind her)
         qs = rm(t, C['queueStep'], C['queueStep'] + 0.6)
         for i, P in enumerate(S['queue']):
-            y0 = MACH.y + 1.05 + 0.85 * i; y1 = y0 - 0.3 * eio(qs) if i == 1 else y0
-            stand(P, R(MACH.x + 0.05 * i, y1, 0), math.radians(-90), t, i)
+            stand(P, qpos(i) - Vector((0, 0.18 * eio(qs) if i == 1 else 0.0, 0)), math.radians(-90), t, i)
         show_wallet(False)     # the phone is back in her hand (every shot sets this itself: frames render in any order)
         t_walk = C['queueStep'] + 0.25
         if t < C['hopIn']:
@@ -445,7 +448,7 @@ def pose_rail(t, sid):
             stand(you, R(P_RULE.x, P_RULE.y, 0), FACE_TRACK, t)
         else:
             loc, bob, sq, ins = board(t, C['hopIn2'], R(P_RULE.x, P_RULE.y, 0), R(INSIDE.x, INSIDE.y, INSIDE.z), 0.03, 0.05)
-            pose_pawn(you, loc, FACE_TRACK, bob, 0.0, 1.0, sq)
+            pose_pawn(you, loc + Vector((x - TX, 0, 0)), FACE_TRACK, bob, 0.0, 1.0, sq)   # inside, she leaves with the train
         up = 1 - eio(rm(t, C['hopIn2'] - 0.35, C['hopIn2'] + 0.1))
         pose_arm(you, 0.0, 0.85 * up)
         ok = t >= C['buyOk']
@@ -457,7 +460,7 @@ def pose_rail(t, sid):
         S['line_l'].data.color = (1.0, 0.2, 0.15) if g < 0.5 else (0.2, 1.0, 0.45)
         S['line_l'].data.energy = 60 * (1 - rm(t, C['depart'], C['depart'] + 1.5))
         S['line_l'].location = R(0, metro.PLAT_Y - 0.12, 0.25)
-        for i, P in enumerate(S['queue']): stand(P, R(MACH.x + 0.05 * i, MACH.y + 1.05 + 0.85 * i, 0), math.radians(-90), t, i)
+        for i, P in enumerate(S['queue']): stand(P, qpos(i), math.radians(-90), t, i)
 
 def pose_carriage(t, sid):
     pose_car(t)
@@ -472,8 +475,8 @@ def pose_carriage(t, sid):
     pose_pawn(P, I(loc.x, loc.y, CF), face, bob, tilt)
     up = eio(rm(t, C['slam'] - 0.6, C['slam'] - 0.25))
     S['scan'].location = (0.48 + 0.05 * up, -0.14, 0.98 + 0.18 * up)
-    for P_, (x, y) in zip(S['ride'], ((-2.4 - 0.6, 0.86), (2.4 - 0.6, -0.86))):
-        pose_pawn(P_, I(x, y, CF + 0.1), math.radians(0 if y < 0 else 0), idle(t, x)[0])
+    for P_, (x, y) in zip(S['ride'], ((-2.4 - 0.48, 0.86), (2.4 - 0.48, -0.86))):
+        pose_pawn(P_, I(x, y, 0.94), math.radians(0), idle(t, x)[0] * 0.3)   # on the seat (its top is at 0.94), not through it
 
 # the desk layout (DO-relative): fine in the middle; letters on the left, answers on the right; reminders in the
 # middle-right; the verdict: slip with the two reminders, the stamp on the slip

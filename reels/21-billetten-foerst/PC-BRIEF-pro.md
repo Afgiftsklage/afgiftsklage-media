@@ -15,7 +15,7 @@ Branch `claude/project-thread-q11nak` of `Afgiftsklage/afgiftsklage-media`. Comm
 - `reels/21-billetten-foerst/blender/tex/`: the cards, slip, letters, reminders, stamp, ticket machine, station sign and phone screens as PNGs (baked from the Remotion drawings; no PIL needed).
 - `reels/21-billetten-foerst/blender/make_plate.py`: joins the frames into `remotion/public/plate.mp4` from a numbered, hard-linked image sequence at `-framerate 30`.
 - `reels/21-billetten-foerst/remotion/`: composition `Reel21Plate` = the plate + captions (2 lines at most), "Ægte sag fra Ankenævnet", the corner tag "Afgiftsklage · historie 21" from 3.0 s, and the end card.
-- `reels/21-billetten-foerst/sound/mix.flac`: the finished mix, made in the cloud with Cutroom (`pipeline3d/cutroom/jobs/reel-21.json`). It has the voice (take 2), a room tone per place with J/L-cuts, effects on the cues, and a calm code-made music bed (Mads 10 Dec: every video has calm music; "no music is worse"). Music ducks to 32 % under the voice. `sound/check-mix.txt`: voice over background median 16.5 dB, lowest 11.3 dB (passes 14/10). The timings are fixed by the voice, so the PC uses the mix as it is.
+- `reels/21-billetten-foerst/sound/mix.flac`: the finished mix, made in the cloud with Cutroom (`pipeline3d/cutroom/jobs/reel-21.json`). It has the voice (take 2), a room tone per place with J/L-cuts, effects on the cues, and a calm code-made music bed (Mads 10 Dec: every video has calm music; "no music is worse"). Music ducks to 32 % under the voice. `sound/check-mix.txt`: voice over background median 16.5 dB, lowest 11.5 dB (passes 14/10). The timings are fixed by the voice, so the PC uses the mix as it is.
 - Assets: already on the PC in `C:\Users\madso\afk-assets` (Poly Haven "ALL 14 FILES OK" on 7 Dec, Megascans in `afk-assets\megascans\`). Never fetch them again. look.py finds them as `<repo>\..\afk-assets`, so the worktree must sit directly in `C:\Users\madso\` (or set `AFK_ASSETS=C:\Users\madso\afk-assets`).
 
 ## 3. Shot list (take 2: 37.43 s, 30 fps, 1080x1920, 1,123 frames)
@@ -26,7 +26,7 @@ Branch `claude/project-thread-q11nak` of `Afgiftsklage/afgiftsklage-media`. Comm
 | 3 | wallet | 6.03-7.97 | 181-238 | she opens the wallet: the youth card (the wrong card) | same place, no cut: one hand-over move to over her shoulder; exit: through the card |
 | 4 | desk2 | 7.97-9.78 | 239-292 | out of the card: the right card lies on the desk at home | enter: through the card; hold; exit: soft focus |
 | 5 | queue | 9.78-11.20 | 293-335 | the queue at the ticket machine; she gives up | enter: soft focus; side view of the queue |
-| 6 | board | 11.20-12.28 | 336-367 | she hurries to the open door and steps in; the doors shut | same place, no cut: hand-over move to the door; exit: soft focus |
+| 6 | board | 11.20-12.28 | 336-367 | she hurries to the open door and steps in (the doors start to shut once she is in, just after the cut) | same place, no cut: hand-over move to the door; exit: soft focus |
 | 7 | app | 12.28-13.72 | 368-411 | the carriage: beside her shoulder, the phone ("Køb billet") | enter: soft focus |
 | 8 | kontrol | 13.72-15.34 | 412-459 | the conductor comes down the aisle and stops in front of her, scanner up | same place, no cut: rack focus from the phone to him |
 | 9 | fine | 15.34-18.02 | 460-540 | dark desk, 22 Jul 2025: the slip slams down (750 kr.) | plain cut on the slam (change of time, planned); slow push; exit: through the slip |
@@ -52,7 +52,7 @@ Use the PC's Blender (the same one the other jobs use) as `blender -b --python s
 3. **Dry-run checks** (no rendering). The cloud already ran these. The PC repeats them because its Blender may differ. Anything new: stop and report.
    - `-- camcheck`: must print `camera check: 9 shots, 0 whip(s), OK`.
    - `-- check 10 1 all`: must print `CHECK 0 distinct errors`.
-   - `-- clip 10 1 all`: people, hands and the camera against solids, and the hand against its phone (see 6e). Read `clip.json`.
+   - `-- clip 10 1 all`: people, hands and the camera against solids, and the hand against its phone (see 6e). Read `clip.json`. Cloud result 10 Dec: 0 flags in all 15 shots.
    - `-- motion 25 4 all`, then `python ..\..\..\pipeline3d\longform\motioncheck.py motion`. The expected flags are in 6c.
 4. **Estimate** from step 2: 1,123 frames x seconds per frame. seqmb splits the 256 samples over its sub-frames, so expect roughly the still time per frame, more on fast frames. The cloud guess is 6-14 hours. Report the estimate before you start if it's over ~12 hours.
 5. **Final render:** start `blender -b --python shots.py -- seqmb 100 256 all` detached with a hidden window (`Start-Process -WindowStyle Hidden`). It writes `out\<shot>\<frame>.jpg`, skips frames already on disk (a stopped run resumes when started again), and keeps `progress.json`. To pause cleanly (for a Reel that comes first, or Friday 20:00), stop between frames, at a shot boundary when you can. Stopping a running render needs Mads's own yes. Rerun the same command to resume.
