@@ -35,7 +35,7 @@ TL['layout'] = {rid: lay for rid, (sid, lay) in RENDERS.items()}
 
 # ---------- places (the halt at RO: train along x on y = 0, platform on y < -1.55, platform top z = 0) ----------
 HER_DOOR = 3.4                              # car 1, rear door: where she steps in and out
-CON_DOOR = -3.4                             # car 1, front door: the conductor's door (she jumps on there); close enough that his POV shows her
+CON_DOOR = -3.4                             # car 1, front door: the conductor's door (she jumps on there); close enough that her POV shows the passenger
 VEST_Y = -(metro.CAR_W / 2) + 0.62          # standing in a vestibule (it is 1.3 m deep), floor z 0.05
 FACE_TRAIN = math.radians(90); FACE_PLAT = math.radians(-90)
 READER = (HER_DOOR + 2.1, -2.75)            # the platform reader, screen towards the back of the platform
@@ -366,7 +366,7 @@ def s_reader(t, rid):
     tgt = R(HER_DOOR + 0.6, -1.4, 1.25)
     return tuple(loc), tuple(tgt), 30, 3.5, tuple(R(HER_DOOR, VEST_Y, 1.3)), 0.2
 
-# 5 (whistle) along the train: she is out on the platform waving the card; further down, the conductor at his door
+# 5 (whistle) along the train: she is out on the platform waving the card; further down, the conductor at her door
 # blows the whistle (rack focus to him at "fløjter")
 def s_whistle(t, rid):
     env('rail'); sky('rail'); her, con = S['her'], S['con']; pose_train(S['rail']['train'], 0.0, 1.0); show(S['rscr'], 'reader.idle')
@@ -402,7 +402,7 @@ def s_split(t, rid):
     stand(con, R(CON_DOOR + 1.0, -2.05), math.radians(-8), t, 2.0); card_in_hand(con, True, ()); pose_arm(con, lift=1.0); S['whistle'].scale = (1, 1, 1)
     if rid == 'split.her':
         # her version through her own eyes (Mads 10 Dec 21:04: "make her story a POV"): her hand holds the card up
-        # towards the conductor, who stands down the train at his door with the whistle
+        # towards the conductor, who stands down the train at her door with the whistle
         hp = R(HER_DOOR - 0.5, -2.45); hf = math.radians(180 - 12)
         pose_pawn(her, hp, hf); card_in_hand(her, True, ('her_card',)); pose_arm(her, lift=0.8, reach=1.0)
         hide_self(her, True); hide_dress(her)
