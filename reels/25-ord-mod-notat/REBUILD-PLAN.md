@@ -66,3 +66,10 @@ Instagram Reel DgH54vPB7ob (3D fusion reactor explainer), for two things only: o
 repeat in the comments (here: "Dit ord mod notatet. I den her sag vandt notatet."), and realistic 3D with real-looking
 materials and one unbroken camera trip (segment 4 on the platform is that trip). Its silent format does not apply.
 Never share or engage with that post.
+
+## Hard rule added 10 Dec 2026 (BRIEF-CHECKLIST, Mads)
+Whenever a phone screen is shown, the phone faces the camera squarely (not tilted) and its screen is sharp and readable.
+In Reel 25 that means: segment 1 (the reminder with 850 kr.), segment 6 (the phone beside her letter) and every
+`through_in` / `through_out` on a phone or handheld screen. The handheld (NOTAT kl. 16:44, IKKE CHECKET IND kl. 16:37)
+follows the same rule. Cut 1's tilted phone in the hook does not carry over: the push in segment 1 runs straight at a
+square-on phone, with focus on the screen.
