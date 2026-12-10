@@ -325,3 +325,34 @@ captured_at_utc,platform,item_id,reel,kind,posted_at_utc,age_h,views,reach,avg_w
 2026-12-09T19:54Z,yt,DXRjTqel9l0,13-kontant-aarhus,reel,2026-12-05T18:07:51Z,97.8,122,,21.51,,1,0,0,,windsor,"engaged_views 53, avg view 55.3%"
 2026-12-09T19:54Z,yt,43sw5L_zU_E,07-pendlerkort-udloebet-3d,reel,2026-12-06T18:08:58Z,73.8,64,,22.86,,0,0,0,,windsor,"engaged_views 21, avg view 57.4%"
 2026-12-09T19:54Z,yt,3ov9kS3cltA,,reel,2026-12-03T18:05:20Z,145.8,117,,23.72,,0,0,0,,windsor,"YT Short 'Død telefon i bussen' (3 Dec), not in reels.csv; engaged_views 43, avg view 73.2%"
+2026-12-10T05:47Z,ig,18030045680920793,01-kender-du-det-3d,reel,2026-11-29T18:00:51Z,251.8,9875,7565,22.68,0.329,,,58,26,windsor,
+2026-12-10T05:47Z,ig,18129999787929290,03-kortlaeseren-3d,reel,2026-11-30T18:05:37Z,227.7,6476,5384,19.71,0.35,,,18,20,windsor,
+2026-12-10T05:47Z,ig,18457249855127436,05-zoner-3d,reel,2026-12-01T18:10:13Z,203.6,2013,1753,14.31,0.435,,,1,3,windsor,
+2026-12-10T05:47Z,ig,18429610831152419,09-copenhagen-card-3d,reel,2026-12-02T18:07:54Z,179.7,4999,4032,21.38,0.344,,,2,12,windsor,
+2026-12-10T05:47Z,ig,18420649837093156,08-en-station-3d,reel,2026-12-04T18:10:54Z,131.6,2736,2255,14.46,0.393,,,4,7,windsor,
+2026-12-10T05:47Z,ig,18113434586297961,13-kontant-aarhus,reel,2026-12-05T18:07:51Z,107.7,9995,7929,17.69,0.387,,,8,7,windsor,
+2026-12-10T05:47Z,ig,17932762209183194,07-pendlerkort-udloebet-3d,reel,2026-12-06T18:08:58Z,83.6,1967,1628,12.29,0.511,,,2,1,windsor,
+2026-12-10T05:47Z,ig,18172309195479930,11-lader-ligge,reel,2026-12-07T18:13:26Z,59.6,1343,1083,11.43,0.578,,,1,0,windsor,
+2026-12-10T05:47Z,ig,17972356992223650,14-ikke-en-billet,reel,2026-12-08T18:14:58Z,35.5,2105,1643,15.66,0.492,,,2,5,windsor,
+2026-12-10T05:47Z,ig,17917521120592477,12-klag-3-trin,reel,2026-12-09T18:13:41Z,11.6,980,795,11.49,0.588,,,2,3,windsor,
+2026-12-10T05:47Z,ig,18116704196464543,,post,2026-12-03T18:00:11Z,155.8,134,58,,,,,0,2,windsor,non-Reel post (baseline): fem påstande quiz
+2026-12-10T05:47Z,ig,18122265884087235,,post,2026-12-03T12:52:36Z,160.9,118,45,,,,,0,0,windsor,non-Reel post (baseline): DSB kategorier 2025
+2026-12-10T05:47Z,ig,18226431163342603,,post,2026-11-30T18:00:09Z,227.8,130,62,,,,,0,0,windsor,non-Reel post (baseline): Metro aktindsigt
+2026-12-10T05:47Z,ig,18118527818519442,,post,2026-11-26T18:00:08Z,323.8,118,54,,,,,0,0,windsor,non-Reel post (baseline): DSB aktindsigt
+2026-12-10T05:47Z,ig,account-2026-12-08,,account,,,2807,2006,,,,,,,windsor,"IG account day total 8 Dec (final): views from non-followers 2731 (97.3%), reach non-followers 1988"
+2026-12-10T05:47Z,ig,account-2026-12-09,,account,,,1481,1129,,,,,,,windsor,"IG account day total 9 Dec (UTC day, may still fill in; Reel 12 posted 19:13 CET): views from non-followers 1436 (97.0%), reach non-followers 1098; followers_count 83 on 10 Dec (83 on 9 Dec)"
+2026-12-10T05:47Z,ig,6b0e87bf0956e433fd9df265,12-klag-3-trin,reel,2026-12-09T18:13:41Z,11.6,808,656,10.91,,9,2,2,2,buffer,Buffer metrics refreshed 9 Dec 23:29 UTC
+2026-12-10T05:47Z,ig,6b0e87bcbf51678f1e286b60,14-ikke-en-billet,reel,2026-12-08T18:14:58Z,35.5,2092,1641,15.61,,25,2,2,5,buffer,Buffer metrics refreshed 9 Dec 23:29 UTC
+2026-12-10T05:47Z,ig,6b0e879dbf51678f1e285a6b,11-lader-ligge,reel,2026-12-07T18:13:26Z,59.6,1343,1083,11.41,,15,1,1,0,buffer,Buffer metrics refreshed 9 Dec 23:29 UTC
+2026-12-10T05:47Z,yt,6b0e87c0bf51678f1e286eed,12-klag-3-trin,reel,2026-12-09T18:13:41Z,11.6,0,,,,0,0,,,buffer,Buffer refreshed 9 Dec 22:15 UTC (~4 h after posting); not in Windsor yet
+2026-12-10T05:47Z,yt,6b0e87be12bfe4362f16d8a7,14-ikke-en-billet,reel,2026-12-08T18:14:58Z,35.5,65,,,,0,0,,,buffer,Buffer refreshed 9 Dec 22:15 UTC; not in Windsor yet
+2026-12-10T05:47Z,yt,6b0e879ebf51678f1e285acf,11-lader-ligge,reel,2026-12-07T18:13:26Z,59.6,95,,,,1,0,,,buffer,Buffer refreshed 9 Dec 22:15 UTC
+2026-12-10T05:47Z,yt,d1XLZCbLIPc,01-kender-du-det-3d,reel,2026-11-29T18:00:51Z,251.8,111,,26.32,,1,0,0,,windsor,"engaged_views 57, avg view 73.2%, subs +1"
+2026-12-10T05:47Z,yt,cRg_ohy43gw,03-kortlaeseren-3d,reel,2026-11-30T18:05:37Z,227.7,515,,30.0,,5,0,0,,windsor,"engaged_views 250, avg view 75.0%"
+2026-12-10T05:47Z,yt,nF9pZWcKGVo,05-zoner-3d,reel,2026-12-01T18:10:13Z,203.6,88,,22.11,,1,0,0,,windsor,"engaged_views 38, avg view 54.3%"
+2026-12-10T05:47Z,yt,jtfAUCTbl6Q,09-copenhagen-card-3d,reel,2026-12-02T18:07:54Z,179.7,98,,15.0,,0,0,0,,windsor,"engaged_views 12, avg view 20.9%"
+2026-12-10T05:47Z,yt,6V-V00oJIkc,08-en-station-3d,reel,2026-12-04T18:10:54Z,131.6,181,,24.59,,1,0,0,,windsor,"engaged_views 61, avg view 61.7%"
+2026-12-10T05:47Z,yt,DXRjTqel9l0,13-kontant-aarhus,reel,2026-12-05T18:07:51Z,107.7,123,,21.11,,1,0,0,,windsor,"engaged_views 54, avg view 54.7%"
+2026-12-10T05:47Z,yt,43sw5L_zU_E,07-pendlerkort-udloebet-3d,reel,2026-12-06T18:08:58Z,83.6,73,,20.77,,0,0,0,,windsor,"engaged_views 26, avg view 58.0%"
+2026-12-10T05:47Z,yt,enBBWF7MJKo,11-lader-ligge,reel,2026-12-07T18:13:26Z,59.6,89,,22.94,,1,0,0,,windsor,"engaged_views 34, avg view 64.8%; first Windsor row for Reel 11"
+2026-12-10T05:47Z,yt,3ov9kS3cltA,,reel,2026-12-03T18:05:20Z,155.7,117,,23.72,,0,0,0,,windsor,"YT Short 'Død telefon i bussen' (3 Dec), not in reels.csv; engaged_views 43, avg view 73.2%"
