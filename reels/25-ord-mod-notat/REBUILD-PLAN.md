@@ -80,7 +80,12 @@ with a small natural tilt, focus on the screen.
   behind the hedge, farms across the fields, a tactile strip, a bin, a timetable board and leafier trees (`build_town`).
   On the PC this needs a one-time download of about 45 MB: `python tools/fetch_assets_r25.py C:\Users\madso\afk-assets 4k`
   (ask Mads first, as with the first asset step).
-- The split is the decided "picture brought back": the scale's pans hold framed pictures of the two halves
-  (`tex/pan.her.png`, `tex/pan.note.png` = frames of the split plates; re-make them from the final split plates).
-- The note's half of the split gets the handheld with NOTAT kl. 16:44 in its corner (Remotion overlay, beside the label
-  "Kontrollørens notat kl. 16.44"), so it reads as the note's version on sight.
+- Round 3 (Mads 10 Dec 20:28): the note's half of the split is seen through the conductor's eyes (his hand with the
+  handheld, NOTAT kl. 16:44, at the bottom of the frame; she stands in her door and leans out, 6 m down the train), so it is
+  clear whose version it is. Her half stays the outside view. The conductor's door is now car 1's front door.
+- The scale (Mads preferred round 1's): her word as a speech bubble beside a small figure of her on the left pan, the note
+  as the handheld on the right pan; it tips to the note on "vandt". (Round 2's framed split pictures were dropped.)
+- Figures: before the PC turn, swap the pawns for the new human figures (pipeline3d/humans on branch
+  claude/project-thread-3jfe8l, cast pax_f for her, insp + dress_inspector(P, 'train') for the conductor); ask the thread
+  "Make the Reel figures more human" for the poses this Reel needs (card up and waving, card to reader, leaning out of a
+  door, jumping on, holding a handheld, whistle), then rerun the checks.

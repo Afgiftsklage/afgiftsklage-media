@@ -34,7 +34,7 @@ TL['layout'] = {rid: lay for rid, (sid, lay) in RENDERS.items()}
 
 # ---------- places (the halt at RO: train along x on y = 0, platform on y < -1.55, platform top z = 0) ----------
 HER_DOOR = 3.4                              # car 1, rear door: where she steps in and out
-CON_DOOR = -(metro.CAR_L + 0.4) + 3.4       # car 2, front door: the conductor's door (she jumps on there)
+CON_DOOR = -3.4                             # car 1, front door: the conductor's door (she jumps on there); close enough that his POV shows her
 VEST_Y = -(metro.CAR_W / 2) + 0.62          # standing in a vestibule (it is 1.3 m deep), floor z 0.05
 FACE_TRAIN = math.radians(90); FACE_PLAT = math.radians(-90)
 READER = (HER_DOOR + 2.1, -2.75)            # the platform reader, screen towards the back of the platform
@@ -260,15 +260,13 @@ def build_scale():
             st = cyl('sc_str', 0.005, 1.0, (0, 0, 0), M['chrome'], p, verts=6)
             seg(st, (0.3 * math.cos(a), 0.3 * math.sin(a), 0.02), (0, 0, B['hang']), 0.005)
         B['pans'].append(p)
-    # the split comes back (Mads 10 Dec): each pan holds a framed picture of its half of the split, her version on
-    # the left, the note's version on the right. tex/pan.her.png + pan.note.png are frames of the split plates.
-    for p, key in zip(B['pans'], ('pan.her', 'pan.note')):
-        fr = empty('sc_frame', (0, 0.02, 0.03), p); fr.rotation_euler = (math.radians(-10), 0, 0)
-        box('sc_fr_back', (0.6, 0.035, 0.54), (0, 0.02, 0.27), M['dark'], fr, bevel=0.01)
-        for (sx, sz, w, h) in ((0, 0.0, 0.6, 0.04), (0, 0.54, 0.6, 0.04), (-0.3, 0.27, 0.04, 0.58), (0.3, 0.27, 0.04, 0.58)):
-            box('sc_fr_edge', (w, 0.05, h), (sx, 0.0, sz), M['brass'], fr, bevel=0.008)
-        img_plane('sc_pic_' + key, 0.54, 0.48, key, fr, (0, -0.002, 0.27), (math.radians(90), 0, 0), strength=0.7)
-        box('sc_fr_leg', (0.04, 0.3, 0.04), (0, 0.16, 0.12), M['dark'], fr)
+    # Mads 10 Dec 20:28: the first scale (her word as a bubble, the note as the handheld), with her on the pan too.
+    # Left pan: a small figure of her under the speech bubble. Right pan: the handheld with NOTAT kl. 16:44.
+    mini = build_pawn('sc_her', M['you'], scarf=True); mini['root'].parent = B['pans'][0]
+    pose_pawn(mini, (0, 0, 0.03), math.radians(-90), vis=0.3); B['mini'] = mini
+    B['word'] = decal('sc_word', 0.24, 0.185, 'bubble', B['pans'][0], (0.24, -0.16, 0.4), (math.radians(90), 0, 0), 1.0)
+    B['note'], B['nscr'] = handheld('sc_note', 'hand.note', B['pans'][1], (0, 0, 0.29))
+    B['note'].rotation_euler = (0, 0, math.radians(90)); B['note'].scale = (2.0, 2.0, 2.0)
     B['glow'] = light('sc_glow', 'POINT', (0, 0, 0), 0, (1.0, 0.7, 0.3), root, shadow=False, shadow_soft_size=0.3)
     S['scale'] = B
 
@@ -291,10 +289,17 @@ def park():
     for o in S.get('props', []): o.location = (0, 0, -100)
     for P in FIGS:
         for o in P['mesh']: o.hide_render = False
+        for o in P['body'].children:
+            if o.type == 'MESH': o.hide_render = False
         pose_arm(P)
     card_in_hand(S['her'], False, ('her_card',)); card_in_hand(S['con'], False, ('con_hh',))
     S['whistle'].scale = TINY; S['hh'].rotation_euler = (0, 0, 0); S['hh'].location = (-0.004, 0, 0)
     if 'scale' in S: S['scale']['root'].location = (0, 0, -100)
+def hide_dress(P):
+    """POV from a uniformed figure: the cap, buttons, belt and collar sit on the body (not in P['mesh'])"""
+    keep = ('_arm', '_fore', '_hand', '_thb', '_elb_fore', '_shd_arm')
+    for o in P['body'].children:
+        if o.type == 'MESH' and not o.name.endswith(keep) and '_fng' not in o.name: o.hide_render = True
 def drift(t, a, amp=0.01):
     return Vector((amp * math.sin(t * 0.9 + a), amp * 0.7 * math.sin(t * 0.7 + 2 * a), amp * 0.5 * math.sin(t * 0.5 + a)))
 def R(x, y, z=0.0): return RO + Vector((x, y, z))
@@ -380,7 +385,22 @@ def s_split(t, rid):
     if rid == 'split.her':
         stand(her, R(HER_DOOR - 0.5, -2.45), math.radians(180 - 12), t); card_in_hand(her, True, ('her_card',)); pose_arm(her, lift=0.9, reach=0.7)
     else:
-        stand(her, R(HER_DOOR - 0.1, VEST_Y + 0.12, 0.05), FACE_TRAIN + math.radians(35), t); card_in_hand(her, True, ('her_card',)); pose_arm(her, lift=0.2)
+        # the note's version through the conductor's eyes (Mads 10 Dec 20:28: "make it from his POV"): his hand with the
+        # handheld at the bottom of the frame, and down the train she stands in her doorway and goes in
+        # in the door, leaning out (the note: she stood in the door, shouted, did not come out, went in)
+        stand(her, R(HER_DOOR - 0.1, -1.68, 0.03), math.radians(180 + 25), t); card_in_hand(her, True, ('her_card',)); pose_arm(her, lift=0.75, reach=0.5)
+        waiting(t)
+        cp = R(CON_DOOR + 1.0, -2.05); face = math.radians(4)
+        pose_pawn(con, cp, face); S['whistle'].scale = TINY
+        card_in_hand(con, True, ('con_hh',)); pose_arm(con, lift=0.65, reach=0.5); show(S['hscr'], 'hand.note')
+        hide_self(con, True); hide_dress(con)
+        f = Vector((math.cos(face), math.sin(face), 0))
+        loc = Vector(cp) + f * 0.12 + Vector((0, 0, 1.36))
+        bpy.context.view_layer.update()
+        hp = Vector(R(HER_DOOR - 0.1, -1.68, 1.0)); hh = S['hh'].matrix_world.translation
+        dv = ((hp - loc).normalized() * 0.62 + (hh - loc).normalized() * 0.38).normalized()
+        tgt = loc + dv * 5.0
+        return tuple(loc), tuple(tgt), 34, 2.8, tuple(R(HER_DOOR - 0.1, -1.68, 1.1)), 0.05
     waiting(t)
     loc = R(HER_DOOR + 3.3, -4.7, 1.7)
     return tuple(loc), tuple(R(HER_DOOR - 2.2, -1.5, 1.1)), 40, 5.6, tuple(R(HER_DOOR - 0.3, -1.8, 1.1)), 0.0
@@ -393,7 +413,7 @@ def s_scale(t, rid):
     pose_scale(tilt, tip)
     o = S['scale']['o']
     loc = o + Vector((0.05, -4.3, 1.3)) + drift(t, 1.7, 0.006)
-    return tuple(loc), tuple(o + Vector((0, 0, 1.05))), 38, 5.6, tuple(o + Vector((0, 0, 1.1))), 0.1
+    return tuple(loc), tuple(o + Vector((0, 0, 1.05))), 33, 5.6, tuple(o + Vector((0, 0, 1.1))), 0.1
 
 # 9 (next) she stays out; the train leaves behind her; she taps the platform reader (green)
 def s_next(t, rid):
