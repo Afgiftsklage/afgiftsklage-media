@@ -1,0 +1,494 @@
+{
+ "voice": "Isabella (ElevenLabs gIfqD5jrnhkFu8ENVbXC, eleven_v4, one take, 10 Dec 2026)",
+ "file": "vo.mp3",
+ "duration": 31.95,
+ "lines": [
+  {
+   "n": 1,
+   "text": "Du har lige fået en kontrolafgift på 750 kroner.",
+   "start": 0.0,
+   "end": 4.0
+  },
+  {
+   "n": 2,
+   "text": "Har du en sag? Det kan du nu se gratis.",
+   "start": 4.08,
+   "end": 7.12
+  },
+  {
+   "n": 3,
+   "text": "Ét spørgsmål ad gangen. Du svarer med et tryk.",
+   "start": 7.16,
+   "end": 10.48
+  },
+  {
+   "n": 4,
+   "text": "Så får du et ærligt svar. Også når chancen er lille.",
+   "start": 10.52,
+   "end": 14.24
+  },
+  {
+   "n": 5,
+   "text": "Vil du klage, ser du først, hvad brevet siger.",
+   "start": 14.28,
+   "end": 16.96
+  },
+  {
+   "n": 6,
+   "text": "Brevet bygges af dine svar, rejsereglerne og tekst skrevet af Mads.",
+   "start": 17.0,
+   "end": 21.76
+  },
+  {
+   "n": 7,
+   "text": "Du kopierer det, sætter det ind i selskabets klageformular og sender det selv.",
+   "start": 21.8,
+   "end": 26.24
+  },
+  {
+   "n": 8,
+   "text": "Gratis vurdering. Klagebrev 49 kroner.",
+   "start": 26.44,
+   "end": 29.76
+  },
+  {
+   "n": 9,
+   "text": "Send den til den, der lige har fået en.",
+   "start": 29.88,
+   "end": 31.95
+  }
+ ],
+ "words": [
+  {
+   "w": "Du",
+   "start": 0.0,
+   "end": 0.06
+  },
+  {
+   "w": "har",
+   "start": 0.06,
+   "end": 0.18
+  },
+  {
+   "w": "lige",
+   "start": 0.18,
+   "end": 0.4
+  },
+  {
+   "w": "fået",
+   "start": 0.4,
+   "end": 0.66
+  },
+  {
+   "w": "en",
+   "start": 0.66,
+   "end": 0.82
+  },
+  {
+   "w": "kontrolafgift",
+   "start": 0.82,
+   "end": 1.66
+  },
+  {
+   "w": "på",
+   "start": 1.66,
+   "end": 1.82
+  },
+  {
+   "w": "750",
+   "start": 1.82,
+   "end": 2.42
+  },
+  {
+   "w": "kroner.",
+   "start": 2.42,
+   "end": 3.54
+  },
+  {
+   "w": "Har",
+   "start": 3.54,
+   "end": 4.06
+  },
+  {
+   "w": "du",
+   "start": 4.06,
+   "end": 4.22
+  },
+  {
+   "w": "en",
+   "start": 4.22,
+   "end": 4.32
+  },
+  {
+   "w": "sag?",
+   "start": 4.32,
+   "end": 4.56
+  },
+  {
+   "w": "Det",
+   "start": 4.74,
+   "end": 5.2
+  },
+  {
+   "w": "kan",
+   "start": 5.2,
+   "end": 5.36
+  },
+  {
+   "w": "du",
+   "start": 5.36,
+   "end": 5.46
+  },
+  {
+   "w": "nu",
+   "start": 5.46,
+   "end": 5.64
+  },
+  {
+   "w": "se",
+   "start": 5.64,
+   "end": 5.82
+  },
+  {
+   "w": "gratis.",
+   "start": 5.82,
+   "end": 6.58
+  },
+  {
+   "w": "Et",
+   "start": 6.68,
+   "end": 7.18
+  },
+  {
+   "w": "spørgsmål",
+   "start": 7.18,
+   "end": 7.84
+  },
+  {
+   "w": "er",
+   "start": 7.84,
+   "end": 7.96
+  },
+  {
+   "w": "gangen.",
+   "start": 7.96,
+   "end": 8.4
+  },
+  {
+   "w": "Du",
+   "start": 8.4,
+   "end": 8.84
+  },
+  {
+   "w": "svarer",
+   "start": 8.84,
+   "end": 9.26
+  },
+  {
+   "w": "med",
+   "start": 9.26,
+   "end": 9.4
+  },
+  {
+   "w": "ét",
+   "start": 9.4,
+   "end": 9.62
+  },
+  {
+   "w": "tryk.",
+   "start": 9.62,
+   "end": 9.94
+  },
+  {
+   "w": "Så",
+   "start": 10.06,
+   "end": 10.54
+  },
+  {
+   "w": "får",
+   "start": 10.54,
+   "end": 10.78
+  },
+  {
+   "w": "du",
+   "start": 10.78,
+   "end": 10.94
+  },
+  {
+   "w": "et",
+   "start": 10.94,
+   "end": 11.1
+  },
+  {
+   "w": "ærligt",
+   "start": 11.1,
+   "end": 11.48
+  },
+  {
+   "w": "svar.",
+   "start": 11.48,
+   "end": 11.78
+  },
+  {
+   "w": "Også",
+   "start": 11.96,
+   "end": 12.48
+  },
+  {
+   "w": "når",
+   "start": 12.48,
+   "end": 12.8
+  },
+  {
+   "w": "chancen",
+   "start": 12.8,
+   "end": 13.32
+  },
+  {
+   "w": "er",
+   "start": 13.32,
+   "end": 13.4
+  },
+  {
+   "w": "lille.",
+   "start": 13.4,
+   "end": 13.78
+  },
+  {
+   "w": "Vil",
+   "start": 14.04,
+   "end": 14.3
+  },
+  {
+   "w": "du",
+   "start": 14.3,
+   "end": 14.44
+  },
+  {
+   "w": "klage,",
+   "start": 14.44,
+   "end": 14.86
+  },
+  {
+   "w": "ser",
+   "start": 14.92,
+   "end": 15.08
+  },
+  {
+   "w": "du",
+   "start": 15.08,
+   "end": 15.26
+  },
+  {
+   "w": "først,",
+   "start": 15.26,
+   "end": 15.68
+  },
+  {
+   "w": "hvad",
+   "start": 15.68,
+   "end": 15.8
+  },
+  {
+   "w": "brevet",
+   "start": 15.8,
+   "end": 16.08
+  },
+  {
+   "w": "siger.",
+   "start": 16.08,
+   "end": 16.48
+  },
+  {
+   "w": "Brevet",
+   "start": 16.7,
+   "end": 17.22
+  },
+  {
+   "w": "bygges",
+   "start": 17.22,
+   "end": 17.72
+  },
+  {
+   "w": "af",
+   "start": 17.72,
+   "end": 17.84
+  },
+  {
+   "w": "dine",
+   "start": 17.84,
+   "end": 18.14
+  },
+  {
+   "w": "svar,",
+   "start": 18.14,
+   "end": 18.44
+  },
+  {
+   "w": "rejsereglerne",
+   "start": 18.62,
+   "end": 19.54
+  },
+  {
+   "w": "og",
+   "start": 19.54,
+   "end": 19.78
+  },
+  {
+   "w": "tekst",
+   "start": 19.78,
+   "end": 20.22
+  },
+  {
+   "w": "skrevet",
+   "start": 20.22,
+   "end": 20.74
+  },
+  {
+   "w": "af",
+   "start": 20.74,
+   "end": 20.94
+  },
+  {
+   "w": "Mads.",
+   "start": 20.94,
+   "end": 21.18
+  },
+  {
+   "w": "Du",
+   "start": 21.36,
+   "end": 21.78
+  },
+  {
+   "w": "kopierer",
+   "start": 21.78,
+   "end": 22.3
+  },
+  {
+   "w": "det,",
+   "start": 22.3,
+   "end": 22.38
+  },
+  {
+   "w": "sætter",
+   "start": 22.46,
+   "end": 22.92
+  },
+  {
+   "w": "det",
+   "start": 22.92,
+   "end": 23.0
+  },
+  {
+   "w": "ind",
+   "start": 23.0,
+   "end": 23.2
+  },
+  {
+   "w": "i",
+   "start": 23.2,
+   "end": 23.34
+  },
+  {
+   "w": "selskabets",
+   "start": 23.34,
+   "end": 23.94
+  },
+  {
+   "w": "klageformular",
+   "start": 23.94,
+   "end": 24.64
+  },
+  {
+   "w": "og",
+   "start": 24.64,
+   "end": 24.98
+  },
+  {
+   "w": "sender",
+   "start": 24.98,
+   "end": 25.4
+  },
+  {
+   "w": "det",
+   "start": 25.4,
+   "end": 25.46
+  },
+  {
+   "w": "selv.",
+   "start": 25.46,
+   "end": 25.72
+  },
+  {
+   "w": "Gratis",
+   "start": 26.1,
+   "end": 26.62
+  },
+  {
+   "w": "vurdering.",
+   "start": 26.62,
+   "end": 27.16
+  },
+  {
+   "w": "Klagebrev",
+   "start": 27.58,
+   "end": 28.1
+  },
+  {
+   "w": "49",
+   "start": 28.1,
+   "end": 28.38
+  },
+  {
+   "w": "kroner.",
+   "start": 28.38,
+   "end": 29.24
+  },
+  {
+   "w": "Send",
+   "start": 29.24,
+   "end": 29.84
+  },
+  {
+   "w": "den",
+   "start": 29.84,
+   "end": 30.04
+  },
+  {
+   "w": "til",
+   "start": 30.04,
+   "end": 30.24
+  },
+  {
+   "w": "den,",
+   "start": 30.24,
+   "end": 30.48
+  },
+  {
+   "w": "der",
+   "start": 30.54,
+   "end": 30.68
+  },
+  {
+   "w": "lige",
+   "start": 30.68,
+   "end": 30.9
+  },
+  {
+   "w": "har",
+   "start": 30.9,
+   "end": 31.08
+  },
+  {
+   "w": "fået",
+   "start": 31.08,
+   "end": 31.44
+  },
+  {
+   "w": "en.",
+   "start": 31.44,
+   "end": 31.56
+  }
+ ],
+ "speech_check": "Whisper large-v3 10 Dec 2026: matches the approved script word for word ('ad gangen' heard as 'er gangen', normal for Danish 'ad'); numbers 750 and 49 correct."
+}
