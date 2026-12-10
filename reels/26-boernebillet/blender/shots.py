@@ -56,7 +56,7 @@ DOOR2 = Vector((-0.26, -1.15, FL))         # the middle doorway of bus 2
 # desk (DO): the slip, the ticket, 25 day tiles
 D_SLIP = Vector((-0.2, 0.17, 0.004)); D_TICK = Vector((0.24, 0.12, 0.006))
 # the board (CO): a long table with five figures behind it and the ticket in the middle
-B_TOP = 0.76; B_TICK = Vector((0.0, -0.12, B_TOP + 0.004))
+B_TOP = 0.76; B_TICK = Vector((0.0, -0.22, B_TOP + 0.004))
 TK_W, TK_H, TK_T = 0.13, 0.235, 0.004      # the ticket as held (texture 420 x 760)
 
 FIGS = []
@@ -221,7 +221,7 @@ def build_board():
     box('b_dais', (2.7, 0.7, 0.3), (CO.x, CO.y + 0.62, 0.15), M['bleg'])
     base = token_mesh(); B['tok'] = []
     for i in range(5):
-        o = dup(base, (CO.x - 0.76 + 0.38 * i, CO.y + 0.62, 0.3)); o.scale = (0.74, 0.74, 0.74); o.color = DIM; B['tok'].append(o)   # on a low dais, so they sit above the table
+        o = dup(base, (CO.x - 0.64 + 0.32 * i, CO.y + 0.62, 0.3)); o.scale = (0.66, 0.66, 0.66); o.color = DIM; B['tok'].append(o)   # on a low dais, so they sit above the table
     B['tick'] = paper('b_tick', 'ticket.barn', 0.2, 0.362, 0.5)
     B['stamp'] = decal('b_stamp', 0.3, 0.0833, 'stamp', 1.6)
     B['key'] = light('b_key', 'SPOT', (CO.x + 0.8, CO.y - 2.6, 3.6), 650, (1.0, 0.88, 0.7), spot_size=1.0, spot_blend=0.8, shadow_soft_size=0.4)
@@ -409,11 +409,11 @@ BACK_BUS1 = IB(CASH.x, CASH.y - 0.23, CASH.z + 0.85)          # your back at the
 A_BUS1a = CK.F(IB(1.65, -0.3, 1.72), IB(3.35, 0.12, 1.42), 28, 3.2, IB(3.4, 0.1, 1.3), 0.2)   # from the aisle: you in profile, the machine, the driver behind his glass
 A_BUS1b = CK.F(IB(3.08, -0.36, 1.1), IB(3.42, 0.08, 0.99), 40, 2.8, IB(3.42, 0.08, 0.96), 0.12)   # close on the slot and your hand
 A_BUS2a = CK.F(IB(-1.9, 0.25, 1.75), IB(0.6, -0.45, 1.15), 24, 3.2, IB(0.2, -0.3, 1.1), 0.2)    # from the rear aisle (clear of the seated extras)
-A_BUS2b = CK.F(IB(-0.35, -0.75, 1.7), IB(0.85, -0.25, 1.5), 34, 2.6, IB(0.72, -0.28, 1.52), 0.15)   # over your shoulder: the ticket held out, the inspector behind it
+A_BUS2b = CK.F(IB(0.3, -0.75, 1.6), IB(0.95, -0.22, 1.5), 34, 2.6, IB(0.72, -0.28, 1.52), 0.15)   # beside you (your head out of frame, Mads 10 Dec): the ticket held out, the inspector behind it
 SLIP_BUS2 = IB(*SLIP_HELD_L)
 A_DESK0 = CK.F(DO + V3(0.05, -0.55, 1.6), DO + V3(0.02, -0.05, 0.0), 32, 4.5, DO + V3(0.02, -0.05, 0), 0.12)
 A_DESK1 = CK.F(DO + V3(0.08, -0.42, 1.32), DO + V3(0.04, 0.0, 0.0), 32, 4.5, DO + V3(0.04, 0, 0), 0.12)
-A_BOARD0 = CK.F(CO + V3(0.05, -1.6, 1.5), CO + V3(0.0, 0.2, 0.98), 22, 4.0, CO + B_TICK, 0.15)
+A_BOARD0 = CK.F(CO + V3(0.03, -1.25, 1.85), CO + V3(0.0, 0.08, 0.98), 24, 4.0, CO + B_TICK, 0.15)   # higher and closer: the ticket big in front, the five behind (Mads 10 Dec)
 A_BOARD1 = CK.F(CO + V3(0.05, -0.95, 1.35), CO + B_TICK + V3(0, 0.02, 0), 40, 3.2, CO + B_TICK, 0.12)
 A_TIP0 = CK.F(IB(3.9, -0.6, 1.72), IB(3.47, -0.08, 1.57), 36, 2.4, IB(3.51, -0.08, 1.58), 0.12)   # over your right shoulder onto the ticket you read
 A_TIP1 = CK.F(IB(3.88, -0.56, 1.71), IB(3.48, -0.08, 1.58), 46, 2.4, IB(3.51, -0.08, 1.58), 0.1)

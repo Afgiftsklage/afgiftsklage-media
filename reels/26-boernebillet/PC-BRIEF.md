@@ -12,7 +12,7 @@ Self-contained: the PC can't read the project's memory, so every rule it needs i
 - Runs only when the PC queue thread hands over the turn, in slot order (Reels 20-25 first), one Reel at a time. Weekdays only.
 
 ## 2. Files
-Branch `claude/project-thread-xudo17` of `afgiftsklage/afgiftsklage-media`. Commit: 6f04e18 or later on this branch.
+Branch `claude/project-thread-xudo17` of `afgiftsklage/afgiftsklage-media`. Commit: the one in the hand-over message (10 Dec evening: the camera fixes after Mads's preview stills), or the branch head.
 - `reels/26-boernebillet/blender/shots.py`: the 13 render ids (8 camera shots). `tex/` holds the slip, the three ticket faces (barn, red, voksen), the two till screens, the stamp, the stop sign and the bus reader screen as PNGs (made in the cloud by `tools/make_tex.py`; the PC never runs it).
 - `reels/26-boernebillet/blender/make_plate.py`: joins the rendered frames into `remotion/public/plate.mp4` from one numbered, hard-linked image sequence read at `-framerate 30`.
 - `reels/26-boernebillet/remotion/`: composition `Reel26Plate` = the plate + captions (never more than 2 lines), chips, rewind, the tag "Ægte sag fra Ankenævnet", "Afgiftsklage · historie 26" from 3.0 s, the end card, the grade. (`Reel26Test` is a cloud check on a slideshow of test stills; ignore it.)
@@ -28,7 +28,7 @@ Branch `claude/project-thread-xudo17` of `afgiftsklage/afgiftsklage-media`. Comm
 | ticket | 247-287 | 8.22-9.60 | no cut: the camera hands over to the machine's slot; the till says "1 BARN 12,00 kr.", the ticket prints and he takes it |
 | change | 288-320 | 9.60-10.69 | the second bus, from inside at the rear: the middle door opens, he steps in |
 | check | 321-394 | 10.69-13.17 | same camera: the street races past (27 minutes), the inspector walks down from the front; the camera hands over to over his shoulder |
-| adult | 395-464 | 13.17-15.51 | over his shoulder: the ticket held up, it turns red on "16"; the slip comes out; the camera pushes into the slip |
+| adult | 395-464 | 13.17-15.51 | beside him (his head out of frame, Mads 10 Dec): the ticket held up, it turns red on "16"; the slip comes out; the camera pushes into the slip |
 | late | 465-540 | 15.51-18.04 | out of the slip onto the desk: 25 tiles light (1-14 amber, 15-25 red) |
 | gone | 541-596 | 18.04-19.91 | same camera: the driver's small figure fades and sinks; push into the ticket on the desk |
 | naevn | 597-699 | 19.91-23.32 | out of the ticket onto the board's table: five figures behind it light up |
@@ -78,7 +78,7 @@ While any Reel 26 job runs, a small separate PowerShell loop beside it (never to
 Mads, 6 Dec 2026: "you say it's checked frame by frame, but you're not comparing frames". For the raw frames and the final mp4:
 1. `python ..\..\..\pipeline3d\longform\framediff.py <mp4 or frame folder>` flags BROKEN, JUMP, FREEZE and BLACK frames, skips cuts, and writes strips (n-2 .. n+2 with changed cells outlined). Also look for things that vanish and come back, the bus doors not reaching their end pose, figures jittering, the hand or arm through the machine, the ticket or a seat.
 2. Look at every flagged strip (save them to `Video\reel-26-pro\framecheck\`), fix the cause, re-render only those frames (move them out of `out\` into `out\_old\`, never delete; rerun step 5, it renders only what's missing), and repeat until clean.
-3. Planned events (not errors): the slip slam at 0.1 s (a small camera jolt); the coins dropping at 6.8 s; the ticket printing in small steps at 8.3-8.8 s and taken at 9.4 s; the ticket turning red at 13.4 s; the slip coming out at 14.4-14.9 s; the push into the slip 15.0-15.5 s and out of the slip on the desk 15.5-16.2 s (the frames on both sides are paper close-ups on purpose); the tiles lighting 15.7-17.1 s; the driver's figure sinking at 18.2 s; the push into the desk ticket 19.3-19.9 s and out of the board's ticket 19.9-20.6 s; the figures hopping at 23.5 and 26.7 s; the stamp slam at 28.9 s (a small camera jolt); BARN -> VOKSEN at 31.4 s; the blur transitions round 4.3, 6.4, 9.6, 30.3 and 32.3 s; the bus pulling away from 32.6 s. Around 12.4-12.8 s the back of his head passes close in front of the camera during the hand-over (a foreground wipe): look at it in motion and report if it reads as broken. The cloud motioncheck also flags the eased starts and stops of every camera move; those are expected.
+3. Planned events (not errors): the slip slam at 0.1 s (a small camera jolt); the coins dropping at 6.8 s; the ticket printing in small steps at 8.3-8.8 s and taken at 9.4 s; the ticket turning red at 13.4 s; the slip coming out at 14.4-14.9 s; the push into the slip 15.0-15.5 s and out of the slip on the desk 15.5-16.2 s (the frames on both sides are paper close-ups on purpose); the tiles lighting 15.7-17.1 s; the driver's figure sinking at 18.2 s; the push into the desk ticket 19.3-19.9 s and out of the board's ticket 19.9-20.6 s; the figures hopping at 23.5 and 26.7 s; the stamp slam at 28.9 s (a small camera jolt); BARN -> VOKSEN at 31.4 s; the blur transitions round 4.3, 6.4, 9.6, 30.3 and 32.3 s; the bus pulling away from 32.6 s. Around 12.1-12.6 s his back passes close in front of the camera during the hand-over (a foreground wipe): look at it in motion and report if it reads as broken. The cloud motioncheck also flags the eased starts and stops of every camera move; those are expected.
 4. Report frames compared, frames flagged, causes fixed and the final result. Only then is the cut "checked".
 
 ## 6d. End card and running number (Mads 7 Dec 2026, Reels 18-27)
@@ -86,6 +86,9 @@ Already in the Remotion overlay (never baked into Blender frames): "Flere rigtig
 
 ## 6e. Hand vs ticket check (Mads 7 Dec 2026: "Dont make the hand go through the phone")
 The ticket is held in Mads's hand (hand.py v2.1) exactly like a phone: the paper card is the hand's `ph_body`, so `-- clip` tests the hand, fingers, thumb and forearm against the ticket, every figure part against the solids it touches (the machine, seats, doors), and the camera inside any mesh. The cloud run: 0 hits on all 13 ids (after lowering the ticket machine so his forearm clears it and moving the inspector's slip off his hand). A flagged frame on the PC: fix the pose, re-render those frames, run 6c again.
+
+## 6f. Changes after Mads's preview stills (10 Dec 2026)
+Mads saw 8 cloud preview stills and said yes to two camera changes (the cropped slip at the start stays): the inspector shot is now framed from beside the boy, so his head no longer fills a third of the frame as a blur; the board is filmed from higher and closer with the ticket nearer the front edge of the table, so the ticket reads about three times bigger, and the five figures stand closer together (spacing 0.32, scale 0.66) so all five fit. Cloud re-checks: cam.check OK, `-- check` 0 errors, `-- clip` 0 hits on all 13 ids, motioncheck only planned flags.
 
 ## 7. Rules (always)
 - Animated only, never AI-generated video or images. No AI label.
