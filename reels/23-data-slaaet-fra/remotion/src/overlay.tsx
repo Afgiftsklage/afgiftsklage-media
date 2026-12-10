@@ -38,7 +38,7 @@ const Captions: React.FC<{ t: number }> = ({ t }) => {
     return (
       <div style={{ ...abs, left: 70, top: 300, width: 940, fontWeight: 800, fontStretch: '106%', lineHeight: 1.04, letterSpacing: '-.018em', textShadow: SHADOW, opacity: o }}>
         <div style={{ fontSize: 196, fontWeight: 900, fontStretch: '110%', letterSpacing: '-.045em', lineHeight: 0.92 }}>{words.slice(0, 2).map((w, n) => <Word key={n} t={t} w={w} />)}</div>
-        <div style={{ fontSize: 80, marginTop: 10 }}>{words.slice(2).map((w, n) => <Word key={n} t={t} w={w} />)}</div>
+        <div style={{ fontSize: 68, marginTop: 10, whiteSpace: 'nowrap' }}>{words.slice(2).map((w, n) => <Word key={n} t={t} w={w} />)}</div>
       </div>
     );
   }

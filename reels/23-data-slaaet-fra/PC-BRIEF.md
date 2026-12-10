@@ -45,6 +45,9 @@ Branch `claude/project-thread-wb3r2s` of `Afgiftsklage/afgiftsklage-media` (GitH
 ## 4b. Phone screens (Mads 10 Dec 2026)
 Whenever a phone screen is shown, it faces the camera with at most a slight natural tilt (slightly tilted looks better than dead square), never tilted down or away, and the screen content is sharp and readable. shots.py does this for every screen moment (the POV cameras sit on the screen's axis with about 3 degrees of tilt; the moves into his view come in along that axis). Check it on the smoke stills and in 6c; in the wide shots the phone in his hand is small and is not a screen moment.
 
+## 4c. Preview stills approved (Mads 10 Dec 2026 19:59 CET)
+Mads saw 8 cloud preview stills with the overlay (/mnt/project-files/social/gap-reels-2026-12/reel-23/preview-stills/) and said yes, and that he likes the first-person POV style as a way to set our content apart. Keep the framing as built. After that the hook was fixed: the phone sits a little lower (tgt_dz 0.01 in `void()`) and the line under "750 kr." is one line at 68 px, so no caption touches the phone.
+
 ## 5. Steps and gates
 Use the PC's Blender (the same one the Danish/English jobs and Reel 19 used) as `blender -b --python shots.py -- <mode> ...`, run from `reels\23-data-slaaet-fra\blender`. look=1, city=0 and mega=1 are the defaults in shots.py. Start every long step detached with a hidden window (`Start-Process -WindowStyle Hidden`), so it survives the session.
 1. **Checkout.** New worktree next to the existing repo, never switching the branch of the main checkout: `cd C:\Users\madso\afgiftsklage-media`, `git fetch origin claude/project-thread-wb3r2s`, `git worktree add C:\Users\madso\afgiftsklage-media-r23 FETCH_HEAD`. Close Wallpaper Engine and Medal while rendering (they take 11-25 % of the GPU).

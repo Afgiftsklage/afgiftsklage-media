@@ -254,7 +254,8 @@ def void(t, sid, a, b):
         k = rm(t, C['dataOff0'] - 0.35, C['dataOff0'] - 0.1) * (1 - rm(t, C['dataOff0'] + 0.1, C['dataOff0'] + 0.35))
         if k > 0.02: on_screen(S['touch'], *TILE_DATA); vis(S['touch'], True, 0.5 + 0.5 * k)
     e = eio(rm(t, 0, SH['para'][1]))
-    cam = pov_cam(you, 0.66 - 0.06 * e, 50, up=0.035, fstop=2.2)
+    # tgt_dz 0.01: the phone sits ~90 px lower than the other close POVs, under the tall 750 kr. hook block (Mads stills 10 Dec)
+    cam = pov_cam(you, 0.66 - 0.06 * e, 50, up=0.035, tgt_dz=0.01, fstop=2.2)
     if sid == 'para':
         w = rm(t, C['rewind'], b); w = w * w
         if w > 0:   # the rewind whip: the camera swings up and away, motion blur does the rest
