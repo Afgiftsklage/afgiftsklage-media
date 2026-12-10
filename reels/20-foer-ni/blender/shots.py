@@ -67,8 +67,9 @@ INSP_AT = Bv(2.92, 0.0, FL)               # the inspector in the aisle in front 
 BUSSEG = {'hook', 'seat', 'card'}           # camera segments framed in the bus (body space; they ride with it)
 STOP = Vector((2.85, -4.45, 0.15)); KERB = Vector((2.85, -3.45, 0.15)); INBUS = Vector((2.85, -2.10, 0.15))   # past the GLB folding door leaves
 DISP = Vector((4.6, -4.13, 1.98))           # the stop's real-time display (on the pole), faces -y
-CZ = 0.098; CW, CH = 0.2, 0.125            # the card face on the holder (holder-local z of its centre; size)
-PRINT = Vector((-0.0155, -(320 / 832 - 0.5) * CW, CZ + (0.5 - 440 / 520) * CH))    # "Ikke gyldig hverdage kl. 7-9" on the held card
+CZ = -0.01; CW, CH = 0.19, 0.304           # the portrait card face in its sleeve (holder-local z of its centre; size)
+SLEEVE = (0.028, 0.2, 0.32)                 # the slim card sleeve she holds (her grip is built for the 0.2 x 0.4 phone)
+PRINT = Vector((-0.0155, -(246 / 520 - 0.5) * CW, CZ + (0.5 - 340 / 832) * CH))    # "Ikke gyldig hverdage kl. 7-9" on the held card
 SIT_K, SIT_XY = 0.74, 1.06                  # seated: the body shorter and a little wider (head and card kept round)
 LIFT_C = 0.55                               # arm lift while she shows the card
 TINY = (1e-4, 1e-4, 1e-4)
@@ -150,10 +151,10 @@ def matte_card(o):
     try: b.inputs['Specular IOR Level'].default_value = 0.0
     except Exception: pass
 def add_holder(P, name):
-    """a dark blue plastic card holder the size of the phone (as the holder in the decision's photo), held in the same
-    grip; her pensioner card shows in its upper half"""
+    """a slim dark blue sleeve around her portrait pensioner card (as the holder in the decision's photo), held in the
+    phone grip (fingers wrap its edge low down, the thumb on the other edge)"""
     ph = P['ph']; hm = mat('holder', srgb('#0e1630'), 0.5)
-    hb = box(name + '_hold_b', hand.PHONE, (0, 0, 0), hm, ph, bevel=0.01)
+    hb = box(name + '_hold_b', SLEEVE, (0, 0, CZ), hm, ph, bevel=0.006)
     hbs = hm.node_tree.nodes.get('Principled BSDF')
     try: hbs.inputs['Specular IOR Level'].default_value = 0.25    # dark plastic, not a mirror of the bright cabin
     except Exception: pass
@@ -220,21 +221,21 @@ def build(ids, mblur):
     # the dial that rises off the card in her hand, and the slip that lands on it (both ride on her phone hand)
     ph = S['in_you']['ph']
     S['hdial'] = build_dial('d20h', 0.052, ph)
-    S['hmark'] = decal('mk20h', 0.136, 0.017, 'marker', ph, PRINT, FACE_X, 0.45, 0.5); S['hmark'].scale = TINY
+    S['hmark'] = decal('mk20h', 0.165, 0.02, 'marker', ph, PRINT, FACE_X, 0.45, 0.5); S['hmark'].scale = TINY
     S['hslip'] = img_plane('sl20h', 0.17, 0.238, 'slip', ph, (0, 0, -100), FACE_X, strength=0.4)
     box('sl20h_b', (0.17, 0.238, 0.002), (0, 0, -0.0014), M['paper'], S['hslip'])
     # the desk: her letter, the two arguments, the card, the dial, the slip, the TABT stamp
     S['dk'] = set_desk()
     S['letter'] = slip('d_letter', 'letter', w=0.45, h=0.6)
-    S['dcard'] = img_plane('d_card', 0.416, 0.26, 'card', None, (0, 0, -100), strength=0.45); matte_card(S['dcard'])
-    box('d_card_b', (0.416, 0.26, 0.006), (0, 0, -0.0035), M['paper'], S['dcard'], bevel=0.002)
+    S['dcard'] = img_plane('d_card', 0.26, 0.416, 'card', None, (0, 0, -100), strength=0.45); matte_card(S['dcard'])
+    box('d_card_b', (0.26, 0.416, 0.006), (0, 0, -0.0035), M['paper'], S['dcard'], bevel=0.002)
     S['dslip'] = slip('d_slip', 'slip', w=0.3, h=0.42)
     S['ddial'] = build_dial('d20d', 0.12)
     S['marks'] = [decal('d_mk%d' % i, 0.36, 0.05, 'marker', S['letter'], (0, 0, -100), (0, 0, 0), 0.4, 0.5) for i in range(2)]
     S['tags'] = [decal('d_tag%d' % i, 0.3, 0.067, k, None, (0, 0, -100), (0, 0, 0), 1.0) for i, k in enumerate(('tag.ny', 'tag.stop'))]
     sm = mat('strike', srgb('#d6453a'), 0.4, emit=srgb('#ff4a3a'), es=2.0)
     S['strikes'] = [box('d_strike%d' % i, (0.3, 0.012, 0.003), (0, 0, -100), sm) for i in range(2)]
-    S['stamp'] = decal('d_stamp', 0.34, 0.094, 'stamp', None, (0, 0, -100), (0, 0, 0), 1.6)
+    S['stamp'] = decal('d_stamp', 0.25, 0.069, 'stamp', None, (0, 0, -100), (0, 0, 0), 1.6)
     S['props'] += [S['letter'], S['dcard'], S['dslip'], S['stamp']] + S['tags'] + S['strikes']
     lift_desk()
     lay_desk()
@@ -379,8 +380,8 @@ def pose_card(t):
     insp_in_aisle(t)
 
 # the desk (DO-relative; everything lies flat)
-D_LET = Vector((-0.02, -0.42, 0.004)); D_CARD = Vector((0.0, 0.24, 0.006)); D_DIAL = Vector((0.08, 0.56, 0.01))
-D_SLIP = Vector((-0.30, 0.44, 0.003)); D_TAG = [Vector((-0.02, 0.04, 0.012)), Vector((0.03, -0.045, 0.012))]
+D_LET = Vector((-0.02, -0.42, 0.004)); D_CARD = Vector((0.0, 0.27, 0.006)); D_DIAL = Vector((0.14, 0.60, 0.01))
+D_SLIP = Vector((-0.30, 0.44, 0.003)); D_TAG = [Vector((-0.02, 0.0, 0.012)), Vector((0.03, -0.085, 0.012))]
 def lay_desk():
     S['letter'].location = DO + D_LET; S['letter'].rotation_euler = (0, 0, 0.04)
     S['dcard'].location = DO + D_CARD; S['dcard'].rotation_euler = (0, 0, -0.06)
@@ -404,7 +405,7 @@ def pose_desk(t):
         else: st.location = (0, 0, -100)
     stp = rm(t, A['stamp'] - 0.1, A['stamp'])
     if stp > 0:
-        sc_ = lerp(1.6, 1.0, eo(stp)); S['stamp'].location = DO + D_CARD + Vector((0.02, -0.01, 0.012 + 0.2 * (1 - stp)))
+        sc_ = lerp(1.6, 1.0, eo(stp)); S['stamp'].location = DO + D_CARD + Vector((0.0, 0.06, 0.012 + 0.2 * (1 - stp)))
         S['stamp'].rotation_euler = (0, 0, math.radians(12)); S['stamp'].scale = (sc_, sc_, sc_)
     else: S['stamp'].location = (0, 0, -100)
     S['dk']['red'].data.energy = 420 * pulse(t, [A['stamp']]) + 160 * pulse(t, [A['strike'], A['strike'] + 0.25])

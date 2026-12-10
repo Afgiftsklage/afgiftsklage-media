@@ -48,35 +48,38 @@ export const makeTextures = () => {
     text(c, CASE.fine, 40, 664, 132, 900, C.ink, 'left', -5);
     greek(c, 44, 730, [420, 300], 14, 34);
   });
-  /* THE CARD (Mads 10 Dec 2026: "more like an actual card", simplified so it is easy to read). Modelled on the photo of
-     her real card in the decision: a paper period-card insert in a dark plastic holder, white paper with a fine wavy
-     security print, a coloured strip along the top edge, a large black P (pensioner), the period in two boxes with a
-     calendar mark, thin rules, and the small print "Ikke gyldig hverdage kl. 7-9" at the bottom. Generic: no company
-     name, logo, card number or zone codes. The small print sits in the band y 404..476 (of 520), its line centred near
-     x 320: the camera pushes down to it and a marker sweeps over it (PRINT in shots.py). */
-  const card = make(832, 520, (c) => {
-    c.fillStyle = '#e9e6dc'; c.fillRect(0, 0, 832, 520);
+  /* THE CARD (Mads 10 Dec 2026: "more like an actual card", simplified so it is easy to read; then "why is it on a grey
+     box?": so it is a portrait card that fills her hand, in a slim dark sleeve). Modelled on the photo of her real card
+     in the decision: a paper period-card insert, white paper with a fine wavy security print, a coloured strip along the
+     top edge, a large black P (pensioner), the period in two boxes with a calendar mark, thin rules, and the small print
+     "Ikke gyldig hverdage kl. 7-9". Generic: no company name, logo, card number or zone codes.
+     Portrait 520 x 832. Everything that must be read sits above y 389 (her fingers and thumb hold the lower part; the
+     fingers cover the left ~70 px below it). The small print line is centred at x 246, y 340 (PRINT in shots.py). */
+  const card = make(520, 832, (c) => {
+    c.fillStyle = '#e9e6dc'; c.fillRect(0, 0, 520, 832);
     c.strokeStyle = 'rgba(70,95,120,.10)'; c.lineWidth = 1.6;          /* the wavy security print */
-    for (let k = -6; k < 64; k++) {
+    for (let k = -6; k < 100; k++) {
       c.beginPath();
-      for (let x = 0; x <= 832; x += 8) { const y = k * 9 + 7 * Math.sin(x / 38 + k * 0.45) + 4 * Math.sin(x / 97); x ? c.lineTo(x, y) : c.moveTo(x, y); }
+      for (let x = 0; x <= 520; x += 8) { const y = k * 9 + 7 * Math.sin(x / 38 + k * 0.45) + 4 * Math.sin(x / 97); x ? c.lineTo(x, y) : c.moveTo(x, y); }
       c.stroke();
     }
-    c.fillStyle = '#d2441c'; c.fillRect(0, 0, 832, 40);                 /* the strip along the top edge */
-    c.fillStyle = 'rgba(255,255,255,.55)'; for (let x = 14; x < 832; x += 22) c.fillRect(x, 18, 10, 4);
-    text(c, 'Pensionistkort', 40, 104, 50, 850, C.ink, 'left', 0.5);
-    text(c, 'Periodekort · alle zoner', 40, 146, 28, 700, '#3c4651');
-    c.fillStyle = C.ink; c.fillRect(40, 166, 560, 2.5);
-    c.strokeStyle = C.ink; c.lineWidth = 2.5; c.strokeRect(40, 184, 26, 24);   /* calendar mark */
-    c.fillStyle = C.ink; c.fillRect(40, 184, 26, 7); for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) c.fillRect(45 + i * 7, 195 + j * 6, 4, 3);
-    text(c, 'Gyldig i perioden', 78, 206, 26, 700, '#3c4651');
-    c.lineWidth = 4; c.strokeRect(40, 226, 262, 70); c.strokeRect(326, 226, 262, 70);
-    text(c, CASE.period[0], 171, 275, 40, 800, C.ink, 'center');
-    text(c, CASE.period[1], 457, 275, 40, 800, C.ink, 'center');
-    text(c, 'P', 712, 300, 250, 900, '#111418', 'center');                /* the large black P */
-    greek(c, 40, 330, [480, 340], 11, 26, 'rgba(60,70,80,.20)');
-    c.fillStyle = C.ink; c.fillRect(40, 392, 752, 2.5);
-    text(c, CASE.rule, 40, 454, 40, 800, C.ink);
+    c.fillStyle = '#d2441c'; c.fillRect(0, 0, 520, 40);                 /* the strip along the top edge */
+    c.fillStyle = 'rgba(255,255,255,.55)'; for (let x = 12; x < 520; x += 22) c.fillRect(x, 18, 10, 4);
+    text(c, 'Pensionistkort', 30, 98, 44, 850, C.ink, 'left', 0.3);
+    c.fillStyle = C.ink; c.fillRect(30, 116, 460, 2.5);
+    c.strokeStyle = C.ink; c.lineWidth = 2.5; c.strokeRect(30, 134, 24, 22);    /* calendar mark */
+    c.fillStyle = C.ink; c.fillRect(30, 134, 24, 6); for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) c.fillRect(35 + i * 6, 144 + j * 5, 4, 3);
+    text(c, 'Gyldig i perioden', 64, 154, 24, 700, '#3c4651');
+    c.strokeStyle = C.ink; c.lineWidth = 4; c.strokeRect(30, 170, 262, 56); c.strokeRect(30, 236, 262, 56);
+    text(c, CASE.period[0], 161, 211, 36, 800, C.ink, 'center');
+    text(c, CASE.period[1], 161, 277, 36, 800, C.ink, 'center');
+    text(c, 'P', 410, 292, 230, 900, '#111418', 'center');                /* the large black P */
+    c.fillStyle = C.ink; c.fillRect(30, 310, 460, 2.5);
+    text(c, CASE.rule, 30, 352, 32, 800, C.ink);
+    c.fillStyle = C.ink; c.fillRect(30, 372, 460, 2.5);
+    text(c, 'Periodekort', 90, 440, 28, 700, '#3c4651');
+    text(c, 'alle zoner', 90, 476, 28, 700, '#3c4651');
+    greek(c, 90, 520, [380, 300, 340], 11, 26, 'rgba(60,70,80,.18)');
   });
   /* her complaint: a letter. The two highlighted lines are HER points (shown with the chip "Klagerens forklaring") */
   const letter = make(600, 800, (c) => {
