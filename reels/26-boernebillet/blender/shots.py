@@ -60,6 +60,45 @@ B_TOP = 0.76; B_TICK = Vector((0.0, -0.22, B_TOP + 0.004))
 TK_W, TK_H, TK_T = 0.13, 0.235, 0.004      # the ticket as held (texture 420 x 760)
 
 FIGS = []
+# The hand that holds a paper ticket (Mads 10 Dec 2026: "make the hand better fitted for the actual ticket, and not a
+# phone"). Mads's phone hand wraps four fingers round the phone's edge; on a 4 mm paper ticket that read as a stack of
+# sausages. This is a pinch: the hand sits under the ticket's lower corner on his right (-y), the thumb pad lies on the
+# printed front (-x) over the bottom corner, the index finger runs up the back (+x) behind it, and the other three
+# fingers curl into a loose fist below the bottom edge. Same skin, slimmer fingers (radius 13-15 mm instead of 20).
+# Ticket frame = the phone frame (x thickness, front -x; y width, +y = his left; z height, bottom edge at -TK_H/2).
+# The wrist sits where the phone hand's did (just below, a little behind), so lkit.pose_arm's poses still fit.
+PH_GRIP_Y = -0.032                                   # the pinch line (index + thumb), towards his right-hand corner
+PH_COIN = Vector((0.0, PH_GRIP_Y - 0.004, -0.092))   # the coins sit in the same pinch before he pays
+def paper_hand(name, ph, mat):
+    zb = -TK_H / 2; ft = TK_T / 2                     # bottom edge, half thickness
+    y0 = PH_GRIP_Y
+    nm = {'palm': name + '_hand', 'finger': name + '_fng', 'wrist': name + '_fngW', 'thumb': name + '_fngT'}
+    objs = []
+    def chain_(pts, rr, tag):
+        pts = [Vector(p) for p in pts]
+        for p, r in zip(pts, rr): objs.append(sph(nm[tag], r, p, mat, ph))
+        for i in range(len(pts) - 1):
+            c = cyl(nm[tag], rr[i], 1.0, (0, 0, 0), mat, ph, verts=14, r2=rr[i + 1]); hand.place(c, pts[i], pts[i + 1]); objs.append(c)
+    # the back of the hand: a rounded block below the bottom edge, a little behind the ticket's plane
+    pc = Vector((0.014, y0 + 0.036, zb - 0.068)); ps = (0.04, 0.094, 0.086)
+    objs.append(box(nm['palm'], ps, pc, mat, ph, bevel=0.017))
+    kz = zb - 0.0205                                  # knuckle line: 20 mm under the bottom edge
+    # index: up the back of the ticket, gently bent, tip ~5 cm above the bottom edge
+    chain_([(0.021, y0, kz), (0.0185, y0, zb + 0.008), (0.0168, y0 + 0.002, zb + 0.036), (0.0165, y0 + 0.005, zb + 0.056)],
+           [0.0145, 0.0138, 0.013, 0.0118], 'finger')
+    # middle, ring, little: curled under, the nails towards him (a loose fist)
+    for i, (dy, k) in enumerate([(0.0275, 1.0), (0.053, 0.95), (0.076, 0.82)]):
+        y = y0 + dy; r = 0.0142 * k
+        chain_([(0.022, y, kz - 0.002 * i), (-0.009, y, kz - 0.006 - 0.002 * i), (-0.02, y, kz - 0.033 * k), (-0.008, y, kz - 0.047 * k)],
+               [r, r * 0.95, r * 0.88, r * 0.8], 'finger')
+    # thumb: from the side of the fist on his right, round under the corner and up onto the printed front
+    chain_([(0.006, y0 - 0.02, zb - 0.052), (-0.0165, y0 - 0.019, zb - 0.024), (-0.0205, y0 - 0.012, zb + 0.004), (-0.0195, y0 - 0.004, zb + 0.027)],
+           [0.0175, 0.0158, 0.0146, 0.0132], 'thumb')
+    # wrist + heel of the hand
+    wl = Vector((0.016, y0 + 0.034, zb - 0.135))
+    objs.append(sph(nm['wrist'], hand.HAND['wrR'], wl, mat, ph))
+    c = cyl(nm['wrist'], 0.03, 1.0, (0, 0, 0), mat, ph, verts=14, r2=0.034); hand.place(c, wl, pc + Vector((0, 0, -0.02))); objs.append(c)
+    return objs, wl
 def fig_ticket(name, m, scarf=False, h=1.0):
     """an lkit figure whose hand (Mads's hand, hand.py v2.1) holds a paper ticket instead of a phone. The ticket card
     keeps the phone's name ph_body, so the clip check tests the hand, fingers and forearm against it."""
@@ -72,14 +111,14 @@ def fig_ticket(name, m, scarf=False, h=1.0):
     try: P['plight'].visible_glossy = False
     except Exception: pass
     # coins in the same hand before he pays
-    P['coins'] = [cyl(name + '_coin%d' % i, 0.024, 0.006, (-0.03, 0.02 - 0.02 * i, -0.06 + 0.012 * i), M['coin'], ph, rot=(0, math.radians(90), 0), verts=24) for i in range(3)]
+    P['coins'] = [cyl(name + '_coin%d' % i, 0.024, 0.006, tuple(PH_COIN + Vector((-0.0025 + 0.0025 * i, 0.007 * i, 0.011 * i))), M['coin'], ph, rot=(0, math.radians(90), 0), verts=24) for i in range(3)]
     H = hand.HAND; am = m
     P['shd'] = sph(name + '_shd_arm', H['upR'], (0.02, H['shY'], H['shZ'] * h), am, body)
     P['arm'] = cyl(name + '_arm', H['upR'], 1.0, (0, 0, 0), am, body, verts=16, r2=H['upR'] * 0.92)
     P['elb'] = sph(name + '_elb_fore', H['upR'] * 0.92, (0, 0, 0), am, body)
     P['fore'] = cyl(name + '_fore', H['foR'], 1.0, (0, 0, 0), am, body, verts=16, r2=H['wrR'])
-    objs, HP = hand.build(name, ph, M['skin'], phT=TK_T, phW=TK_W)
-    P['hand'] = objs[0]; P['hand_wrist'] = HP['wrist']
+    objs, wrist = paper_hand(name, ph, M['skin'])
+    P['hand'] = objs[0]; P['hand_wrist'] = wrist
     P['mesh'] += [P['shd'], P['arm'], P['elb'], P['fore']] + objs
     FIGS.append(P); pose_arm(P)
     return P
@@ -298,7 +337,7 @@ def pose_bus1(t, sid):
         if t < tc: continue
         u = rm(t, tc, tc + 0.18)
         land = mw @ Vector((-0.05 + 0.05 * i, -0.07, 0.133 + 0.007 * i))
-        bpy.context.view_layer.update(); src = P['ph'].matrix_world @ Vector((-0.03, 0.0, -0.05))
+        bpy.context.view_layer.update(); src = P['ph'].matrix_world @ (PH_COIN + Vector((-0.016, 0.007 * i, 0.04 + 0.011 * i)))   # just above the pinch, clear of the fingers
         co.location = src.lerp(land, u * u) + Vector((0, -0.05 * math.sin(math.pi * u), 0.05 * math.sin(math.pi * u)))   # a small arc towards you, clear of your wrist
         co.rotation_euler = (0, 0, 0.7 * i) if u >= 1 else (1.2 * (1 - u), 0.3 * i, 0.7 * i)
     if C['print'] <= t < C['pocket']:
