@@ -19,6 +19,7 @@ sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'blender'))
 from lkit import *
 import lkit, metro, hand
 import cam as CP
+import numpy as np
 V = Vector
 HERE = _D
 for k_, v_ in dict(look=1, mega=1).items(): kit.K.setdefault(k_, v_)
@@ -258,7 +259,7 @@ def build_car(IO):
         box('c_wallHi', (L, 0.1, 0.62), (0, y, 2.33), wallm, sh, bevel=0.02)
         box('c_win', (L, 0.02, 0.95), (0, y * 0.995, 1.545), gl, sh)
         for px in range(-7, 8, 2): box('c_pillar', (0.22, 0.12, 0.97), (px, y, 1.545), wallm, sh)
-        box('c_rack', (L, 0.36, 0.03), (0, sy * 1.05, 2.15), pro('c_rackm', (0.7, 0.72, 0.74), 0.3, 0.8), sh)
+        box('c_rack', (L, 0.36, 0.03), (0, sy * 1.05, 2.36), pro('c_rackm', (0.7, 0.72, 0.74), 0.3, 0.8), sh)
     box('c_ceil', (L, 2.7, 0.1), (0, 0, 2.66), wallm, sh)
     lm = pro('c_lampm', (1, 1, 1), 0.3, emit=(1.0, 0.95, 0.86), es=4.0)
     for sy in (-0.42, 0.42): box('c_lamp', (L - 1, 0.14, 0.02), (0, sy, 2.6), lm, sh)
@@ -384,6 +385,10 @@ def _v3(loc, z=0.0):
 def qpos(i):
     # the queue at the ticket machine, 0.95 m apart (she is third, at P_QUEUE)
     return R(MACH.x + 0.05 * i, MACH.y + 1.05 + 1.1 * i, 0)
+def pov_hide(on):
+    # her view: hide her own figure (hair, backpack and straps too) but keep the arm, hand and phone
+    P = S['you']; hide_self(P, on)
+    for o in S.setdefault('you_extra', [o for o in bpy.data.objects if o.name.startswith(('you_hair', 'you_pack', 'you_strap'))]): o.hide_render = on
 def screen_vis(P, on):
     # the screen and every preloaded image layer of it (the layers are copies: they keep their own hide flag)
     for o in [P['screen']] + list((lkit.LAYERS.get(P['screen'].name) or {}).values()): o.hide_render = not on
@@ -466,17 +471,17 @@ def pose_carriage(t, sid):
     pose_car(t)
     you = S['you']; shk = S['car']['shake']
     stand(you, I(2.7, 0.02, CF), math.radians(180), t)
-    pose_arm(you, 0.0, 0.85)
+    pose_arm(you, 0.0, 0.85)   # the phone stays up: the purchase isn't done when he arrives
     phone_on(you, 'phone.buy', None, t)
     # the conductor comes down the aisle, then stops in front of her and raises the scanner
     P = S['insp']; t0 = SH['app'][0] - 0.3      # down the aisle while she taps; in front of her before the slam
-    loc, face, bob, tilt, mv = walk(((-3.4, -0.02), (1.0, 0.0)), t, t0, 1.5)
+    loc, face, bob, tilt, mv = walk(((-3.4, -0.02), (-0.4, 0.06), (1.55, 0.16)), t, t0, 1.5)   # closer, in the aisle (the seats start at y 0.53)   # ends beside her phone, not hidden behind it
     if not mv: bob, tilt = idle(t, 2)
     pose_pawn(P, I(loc.x, loc.y, CF), face, bob, tilt)
     up = eio(rm(t, C['slam'] - 0.6, C['slam'] - 0.25))
     S['scan'].location = (0.48 + 0.05 * up, -0.14, 0.98 + 0.18 * up)
-    for P_, (x, y) in zip(S['ride'], ((-2.4 - 0.48, 0.86), (2.4 - 0.48, -0.86))):
-        pose_pawn(P_, I(x, y, 0.94), math.radians(0), idle(t, x)[0] * 0.3)   # on the seat (its top is at 0.94), not through it
+    for P_, (x, y) in zip(S['ride'], ((-2.4 - 0.48, 0.64), (2.4 - 0.48, -0.64))):   # inner half of the seat: heads clear of the racks
+        pose_pawn(P_, I(x, y, 0.94), math.radians(0), idle(t, x)[0] * 0.3, 0.0, 0.84)   # on the seat (its top is at 0.94), not through it
 
 # the desk layout (DO-relative): fine in the middle; letters on the left, answers on the right; reminders in the
 # middle-right; the verdict: slip with the two reminders, the stamp on the slip
@@ -531,11 +536,20 @@ def world_of(o, local=(0, 0, 0)):
 def normal_of(o, axis=(0, 0, 1)):
     bpy.context.view_layer.update(); return (o.matrix_world.to_3x3().normalized() @ Vector(axis)).normalized()
 CAMS = []; MAKING = [False]
+POV_END = [C['hopIn2'] - 0.3]      # the rule shot is her view until here (into the screen), then the platform
 def make_cams():
     """the framings come from the posed scene, so they follow the props exactly (call after build)"""
     sc = bpy.context.scene; CAMS.clear(); have = set(LOG['sets']); MAKING[0] = True
     try: _make_cams(sc, have)
     finally: MAKING[0] = False
+def pov_frame(t, have, need, fallback, d=0.6, lens=35, fstop=2.8):
+    # the camera on the screen's normal, d in front of it, aimed at its centre: the screen sits square and sharp
+    if need in have:
+        bpy.context.scene.frame_set(int(round(t * FPS))); pose_scene(t); bpy.context.view_layer.update()
+        c = world_of(S['you']['screen']); n = normal_of(S['you']['screen'])
+    else:
+        c, n = Vector(fallback), Vector((0, -1, 0.25)).normalized()
+    return F(c + n * d, c, lens, fstop, c)
 def _make_cams(sc, have):
     sh = lambda sid: SH[sid]
     def at(t):   # pose the scene at time t (no camera) and update
@@ -576,8 +590,13 @@ def _make_cams(sc, have):
         at(C['appTap']); phc = world_of(S['you']['screen'])
     else:
         phc = yp + Vector((-0.42, 0.06, 1.14))
-    A = F(yp + Vector((0.3, 0.72, 1.42)), phc + Vector((-0.55, -0.12, 0.08)), 35, 2.0, phc)
-    segs.append(CP.seg('carriage', SH['app'][0], SH['fine'][0], CP.rack(A, focus_to=tuple(I(1.0, 0.0, CF + 1.35)), t0=C['inspector'] + 0.05 - SH['app'][0], t1=C['inspector'] + 0.55 - SH['app'][0]),
+    # her view (POV, her own body hidden; arm + hand stay): the phone square to the lens and sharp (Mads 10 Dec:
+    # a phone screen is always shown square and readable), then one pan up from the phone to the conductor
+    # The phone stays sharp the whole time; the conductor walks up behind it, soft but plain (red cap, uniform), and stops
+    # beside it: the purchase isn't done when he arrives. One slow push towards the screen.
+    A = pov_frame(C['appTap'] - 0.3, have, 'car', phc, d=0.66, fstop=4.0); A = A.moved(tgt=A.tgt + np.array((0.0, 0.07, 0.0)))   # phone a touch left of centre:
+    B = pov_frame(C['appTap'] - 0.3, have, 'car', phc, d=0.56, fstop=4.0); B = B.moved(tgt=B.tgt + np.array((0.0, 0.07, 0.0)))   # room for him on the right
+    segs.append(CP.seg('carriage', SH['app'][0], SH['fine'][0], CP.push(A, B, t0=0.3),
                        enter=CP.blur_out(dur=0.45), subject=tuple(phc), name='carriage (app, conductor)'))
     # 6 desk, 22 July 2025, 15.49-18.29: the slip slams down (plain cut on the hit); slow push; into the paper
     s0 = Dk(*SLIP0)
@@ -602,10 +621,16 @@ def _make_cams(sc, have):
         at(C['buyOk'] - 1.0); phr = world_of(S['you']['screen'])
     else:
         phr = pr + Vector((0.06, 0.42, 1.14))
-    A = F(pr + Vector((0.95, -0.55, 1.5)), phr + Vector((-0.25, 0.25, -0.1)), 34, 2.8, phr)
+    # 9a her view on the phone (square, sharp): the app, then "Billet modtaget"; into the screen on "Så toget"
+    A = pov_frame(C['buyOk'] - 1.0, have, 'rail', phr)
+    segs.append(CP.seg('phone (now)', SH['rule'][0], POV_END[0], CP.hold(A, 0.002), enter=CP.blur_out(dur=0.5),
+                       exit=CP.through_in(tuple(A.tgt), tuple((A.loc - A.tgt) / max(1e-6, float(((A.loc - A.tgt) ** 2).sum()) ** 0.5)), dur=0.45), subject=tuple(phr), name='phone (rule, ticket)'))
+    # 9b the platform: she steps in over the green line, the doors shut; one pull back as the train leaves (end card)
+    A = F(R(2.4, -4.2, 1.65), R(-0.2, -1.3, 1.2), 30, 4.0, R(0.0, -1.6, 1.2))
     B = F(R(3.8, -4.7, 2.0), R(-0.8, -0.9, 1.25), 28, 4.5, R(0, -1.2, 1.2))
-    segs.append(CP.seg('platform (now)', SH['rule'][0], _T['duration'], CP.pull(A, B, t0=C['hopIn2'] + 0.15 - SH['rule'][0], t1=C['depart'] + 0.6 - SH['rule'][0]),
-                       enter=CP.blur_out(dur=0.5), subject=tuple(phr), name='platform (rule, habit)'))
+    segs.append(CP.seg('platform (now)', POV_END[0], _T['duration'], CP.pull(A, B, t0=C['depart'] - 0.6 - POV_END[0], t1=C['depart'] + 1.2 - POV_END[0]),
+                       enter=CP.light_out(tuple(R(0, metro.PLAT_Y - 0.12, 0.01)), dur=0.5, start_dist=0.35, normal=(0, -0.55, 0.83)),
+                       subject=tuple(R(0, -1.6, 1.2)), name='platform (steps in, train leaves)'))   # out of the green line's light
     CAMS.extend(segs)
     return CAMS
 
@@ -623,6 +648,7 @@ def pose(scene, *args):
     t = scene.frame_current_final / FPS
     if not CAMS: make_cams(); scene.frame_set(int(round(t * FPS))); return
     sid = pose_scene(t)
+    pov_hide(sid in ('app', 'kontrol') or (sid in ('rule', 'first') and t < POV_END[0]))
     loc, tgt, lens, fs, foc, shk = CP.at(CAMS, t)
     jolt = slam(t, [C['slam']], 0.02) if sid == 'fine' else slam(t, [C['stamp']], 0.012) if sid == 'verdict' else None
     aim(S['cam'], loc, tgt, lens, fs, foc, t, shake=shk, jolt=jolt)

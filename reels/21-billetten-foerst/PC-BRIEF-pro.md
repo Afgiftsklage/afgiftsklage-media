@@ -27,22 +27,24 @@ Branch `claude/project-thread-q11nak` of `Afgiftsklage/afgiftsklage-media`. Comm
 | 4 | desk2 | 7.97-9.78 | 239-292 | out of the card: the right card lies on the desk at home | enter: through the card; hold; exit: soft focus |
 | 5 | queue | 9.78-11.20 | 293-335 | the queue at the ticket machine; she gives up | enter: soft focus; side view of the queue |
 | 6 | board | 11.20-12.28 | 336-367 | she hurries to the open door and steps in (the doors start to shut once she is in, just after the cut) | same place, no cut: hand-over move to the door; exit: soft focus |
-| 7 | app | 12.28-13.72 | 368-411 | the carriage: beside her shoulder, the phone ("Køb billet") | enter: soft focus |
-| 8 | kontrol | 13.72-15.34 | 412-459 | the conductor comes down the aisle and stops in front of her, scanner up | same place, no cut: rack focus from the phone to him |
+| 7 | app | 12.28-13.72 | 368-411 | the carriage, her view: the phone square to the lens and sharp ("Køb billet"); her own body hidden, arm and hand stay | enter: soft focus; one slow push towards the screen |
+| 8 | kontrol | 13.72-15.34 | 412-459 | still her view: the phone stays sharp and up (the ticket isn't bought); the conductor walks up behind it and stops beside it, scanner up | same push continues (no cut) |
 | 9 | fine | 15.34-18.02 | 460-540 | dark desk, 22 Jul 2025: the slip slams down (750 kr.) | plain cut on the slam (change of time, planned); slow push; exit: through the slip |
 | 10 | complaint | 18.02-21.36 | 541-640 | Aug-Oct 2025: her complaint, DSB's two answers ("Fastholdt", 10 dage) | enter: out of the paper |
 | 11 | reminders | 21.36-23.63 | 641-708 | the two RYKKER papers, 100 kr. each | same place, no cut: hand-over move to the reminders |
 | 12 | verdict | 23.63-28.23 | 709-846 | Feb 2026: the papers together; the stamp FASTHOLDT at 27.77 s | enter: soft focus; slow push; exit: soft focus |
-| 13 | rule | 28.23-31.88 | 847-955 | now: she stands at the train door, phone up; red threshold line | enter: soft focus; beside her |
-| 14 | first | 31.88-33.81 | 956-1013 | "Billet modtaget", the line turns green, she steps in | same place, no cut: one pull back starts as she steps in |
-| 15 | send | 33.81-37.43 | 1014-1122 | the doors shut, the train leaves; end card | the same pull, ends wide |
+| 13 | rule | 28.23-31.88 | 847-955 | now, her view at the train door: the phone square and sharp (the app) | enter: soft focus; holds |
+| 14 | first | 31.88-33.81 | 956-1013 | "Billet modtaget" (green glow) in her view; at 32.92 s into the screen, out of the green line's light onto the platform: she steps in over the green line | through the screen / out of the light (camera transition) |
+| 15 | send | 33.81-37.43 | 1014-1122 | the doors shut, the train leaves with her inside; end card | one pull back as it leaves, ends wide |
 
-Camera rule (Mads 7 and 8 Dec 2026): each shot holds one subject with at most one eased move. When the next subject is in the same place, hand over with one camera move, never a cut. Cut only when the place or time changes, and make that cut a camera transition: light, through a card or paper, or soft focus. No whips in this Reel. `cam.check()` in the cloud: `9 shots, 0 whip(s), OK` (the 15 voice shots are 9 camera segments). The only note is the plain cut on the slam at 15.34 s, a change of time on purpose.
+Camera rule (Mads 7 and 8 Dec 2026): each shot holds one subject with at most one eased move. When the next subject is in the same place, hand over with one camera move, never a cut. Cut only when the place or time changes, and make that cut a camera transition: light, through a card or paper, or soft focus. No whips in this Reel. `cam.check()` in the cloud: `10 shots, 0 whip(s), OK` (the 15 voice shots are 10 camera segments).
+
+Phone screens (Mads 10 Dec 2026): whenever a phone screen is shown, the phone faces the camera squarely, not tilted, and the content is sharp and readable. Both screen moments (shots 7-8 and 13-14) are her own view, with the camera on the screen's normal (`pov_frame` in shots.py). Her figure is hidden in those frames; only the arm, hand and phone show. The phone never goes soft while it's in frame. The only note is the plain cut on the slam at 15.34 s, a change of time on purpose.
 
 ## 4. Steps and gates
 Use the PC's Blender (the same one the other jobs use) as `blender -b --python shots.py -- <mode> ...`, run from `reels\21-billetten-foerst\blender`.
 1. **Checkout.** Make a new worktree next to the existing repo, without touching other worktrees and without switching the branch of `C:\Users\madso\afgiftsklage-media`: `cd C:\Users\madso\afgiftsklage-media`, `git fetch origin claude/project-thread-q11nak`, `git worktree add C:\Users\madso\afgiftsklage-media-r21 FETCH_HEAD`. Close Wallpaper Engine and Medal while rendering (they take 11-25% of the GPU).
-2. **Smoke test** (4 stills at final settings): `blender -b --python shots.py -- still 100 256 hook@2.0 wallet@7.7 kontrol@15.0 rule@30.0`. Open `log_still.json`. It must show:
+2. **Smoke test** (4 stills at final settings): `blender -b --python shots.py -- still 100 256 hook@2.0 wallet@7.7 kontrol@15.0 first@32.5`. Both phone stills must show the screen square and sharp. Open `log_still.json`. It must show:
    - `look.device` OPTIX (or CUDA);
    - no `look.missing`;
    - `look.mega` with `pave:megascans...`;
@@ -50,7 +52,7 @@ Use the PC's Blender (the same one the other jobs use) as `blender -b --python s
 
    Also search the console for `Error in bpy.app.handlers`: in still mode a pose error is only printed, and the frame renders with the previous pose. If any of these fails, stop and report. Report seconds per still, and copy the stills to `OneDrive\Afgiftsklage\Video\reel-21-pro\tests\`.
 3. **Dry-run checks** (no rendering). The cloud already ran these. The PC repeats them because its Blender may differ. Anything new: stop and report.
-   - `-- camcheck`: must print `camera check: 9 shots, 0 whip(s), OK`.
+   - `-- camcheck`: must print `camera check: 10 shots, 0 whip(s), OK`.
    - `-- check 10 1 all`: must print `CHECK 0 distinct errors`.
    - `-- clip 10 1 all`: people, hands and the camera against solids, and the hand against its phone (see 6e). Read `clip.json`. Cloud result 10 Dec: 0 flags in all 15 shots.
    - `-- motion 25 4 all`, then `python ..\..\..\pipeline3d\longform\motioncheck.py motion`. The expected flags are in 6c.
@@ -99,7 +101,9 @@ Mads, 6 Dec 2026: "you say it's checked frame by frame, but you're not comparing
      - through the card at 7.97 s;
      - soft focus at 9.78, 12.28, 23.63 and 28.23 s;
      - through the paper at 18.02 s;
-     - the plain cut on the slam at 15.34 s.
+     - the plain cut on the slam at 15.34 s;
+     - into the phone screen and out of the green line's light at 32.92 s.
+   - **Her view (POV).** In 12.28-15.34 s and 28.23-32.92 s her own body is hidden on purpose, so only the arm, hand and phone show.
    - **Things that land.** The slip slam at 15.46 s, the letters at 18.1-18.3 s, the answers at 18.9 and 19.5 s, the reminders at 21.9 and 22.7 s, and the stamp at 27.77 s (with a small camera jolt).
    - **Steps.** Her two steps in through the door (11.5 s and 33.2 s), and her hurrying start towards the door at about 10.5 s.
    - **The ticket.** The green line at 32.2 s.
