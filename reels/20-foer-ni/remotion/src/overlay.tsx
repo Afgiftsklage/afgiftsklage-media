@@ -117,16 +117,22 @@ const Tag: React.FC<{ t: number }> = ({ t }) => (
     <div style={{ display: 'inline-block', fontSize: 29, fontWeight: 750 as any, letterSpacing: '.14em', textTransform: 'uppercase', color: '#11161b', background: C.signal, padding: '8px 16px 7px', borderRadius: 6 }}>Ægte sag fra Ankenævnet</div>
   </div>
 );
+/* the series tag (Mads 7 Dec 2026): small, top right, from 3.0 s, never on the opening; gone before the end card */
+const StoryTag: React.FC<{ t: number }> = ({ t }) => (
+  <div style={{ ...abs, right: 76, top: 262, opacity: 0.62 * seg(t, 3.0, 3.4) * (1 - seg(t, S.send.end - 2.2, S.send.end - 1.9)), fontSize: 26, fontWeight: 650 as any, letterSpacing: '.04em', color: 'rgba(255,255,255,.9)', textShadow: SHADOW, whiteSpace: 'nowrap' }}>Afgiftsklage · historie 20</div>
+);
 const Chip: React.FC<{ x: number; y: number; o?: number; s?: number; children: React.ReactNode; border?: string; size?: number }> = ({ x, y, o = 1, s = 1, children, border = 'rgba(255,255,255,.22)', size = 38 }) => (
   <div style={{ ...abs, left: x, top: y, opacity: o, scale: String(s), transformOrigin: '0% 50%', display: 'inline-flex', alignItems: 'center', gap: 14, padding: '11px 22px', borderRadius: 14, background: 'rgba(8,14,19,.88)', border: `2px solid ${border}`, fontSize: size, fontWeight: 700, color: '#fff', whiteSpace: 'nowrap', boxShadow: '0 12px 34px rgba(2,6,10,.6)', fontVariantNumeric: 'tabular-nums' }}>{children}</div>
 );
 const Dot: React.FC<{ c: string }> = ({ c }) => <span style={{ width: 16, height: 16, borderRadius: 99, background: c, display: 'inline-block', boxShadow: `0 0 18px ${c}` }} />;
 
-const Chips: React.FC<{ t: number }> = ({ t }) => {
+const Chips: React.FC<{ t: number; plate?: boolean }> = ({ t, plate }) => {
   const id = shotAt(t).id; const sh = S[id];
   const out = (o: number) => o * (1 - seg(t, sh.end - 0.12, sh.end));
   if (id === 'paid') { const s = pop(t, CUE.paidOk, 0.3); return s > 0 ? <Chip x={76} y={1372} s={s} o={out(clamp(s * 2))} border="rgba(53,194,122,.8)"><Dot c={C.win} /><span>Betalt</span><span style={{ color: C.muted }}>{CASE.period[0].slice(0, 5)}–{CASE.period[1]}</span></Chip> : null; }
   if (id === 'board') { const s = pop(t, sh.start + 0.45, 0.3); return s > 0 ? <Chip x={76} y={1452} s={s} o={out(clamp(s * 2))} size={31}><span style={{ color: C.signal, fontWeight: 800 }}>{CASE.company} · linje {CASE.line}</span><span style={{ color: C.muted }}>· {CASE.day} {CASE.date}</span></Chip> : null; }
+  if (plate && id === 'ctrl') return null;      // the stop's display in the picture shows 4A 08:25
+  if (plate && id === 'paid') { const s = pop(t, CUE.paidOk, 0.3); return s > 0 ? <Chip x={76} y={1560} s={s} o={out(clamp(s * 2))} size={34} border="rgba(53,194,122,.8)"><Dot c={C.win} /><span>Betalt</span><span style={{ color: C.muted }}>{CASE.period[0].slice(0, 5)}–{CASE.period[1]}</span></Chip> : null; }
   if (id === 'ctrl') { const s = pop(t, CUE.clock - 0.05, 0.3); return s > 0 ? <Chip x={76} y={540} s={s} o={out(clamp(s * 2))} size={64} border="rgba(246,196,25,.7)"><span style={{ fontSize: 30, color: C.muted, letterSpacing: '.1em' }}>KL.</span><span style={{ fontWeight: 900 }}>{CASE.time}</span></Chip> : null; }
   if (id === 'klage') { const s = pop(t, CUE.letter + 0.3, 0.3); return s > 0 ? <Chip x={76} y={1452} s={s} o={out(clamp(s * 2))} size={31}><span style={{ color: C.signal, fontWeight: 800 }}>Klagerens forklaring</span></Chip> : null; }
   if (id === 'naevn') { const s = pop(t, CUE.naevnChip, 0.3); return s > 0 ? <Chip x={76} y={1452} s={s} o={out(clamp(s * 2))} size={31}><span>Ankenævnet for Bus, Tog og Metro</span></Chip> : null; }
@@ -142,7 +148,8 @@ const EndCard: React.FC<{ t: number }> = ({ t }) => {
     <div style={{ ...abs, left: 60, top: 600, width: 880, opacity: k, translate: `0 ${(1 - k) * 24}px`, background: 'rgba(7,12,18,.9)', border: '2px solid rgba(255,255,255,.16)', borderRadius: 28, padding: '30px 36px 32px', boxShadow: '0 18px 50px rgba(2,6,10,.5)' }}>
       <div style={{ fontSize: 42, fontWeight: 750 as any, color: C.signal, lineHeight: 1.2, marginBottom: 6 }}>Læs mere på</div>
       <div style={{ fontSize: 98, fontWeight: 900, fontStretch: '108%', letterSpacing: '-.035em', lineHeight: 1 }}>afgiftsklage.dk</div>
-      <div style={{ marginTop: 18, fontSize: 28, fontWeight: 600, color: 'rgba(255,255,255,.8)', lineHeight: 1.32 }}>Kilde: Ankenævnet for Bus, Tog og Metro,<br />afgørelse {CASE.sag} ({CASE.decided}).</div>
+      <div style={{ marginTop: 12, fontSize: 32, fontWeight: 650 as any, color: 'rgba(255,255,255,.9)', lineHeight: 1.25 }}>Flere rigtige sager om kontrolafgifter · @afgiftsklage</div>
+      <div style={{ marginTop: 16, fontSize: 26, fontWeight: 600, color: 'rgba(255,255,255,.7)', lineHeight: 1.32 }}>Kilde: Ankenævnet for Bus, Tog og Metro,<br />afgørelse {CASE.sag} ({CASE.decided}).</div>
     </div>
   );
 };
@@ -166,10 +173,11 @@ const Rewind: React.FC<{ t: number }> = ({ t }) => {
 };
 
 const DARK = new Set(['rule', 'fine', 'klage', 'naevn', 'lost']);
-const Grade: React.FC<{ t: number; grain: string }> = ({ t, grain }) => {
+const DARK_PLATE = new Set(['klage', 'naevn', 'lost']);       // the plate: only the desk is dark; look/rule/fine are the card in the bus
+const Grade: React.FC<{ t: number; grain: string; plate?: boolean }> = ({ t, grain, plate }) => {
   const f = Math.round(t * FPS);
-  const id = shotAt(t).id; const dark = DARK.has(id);
-  const look = id === 'look';
+  const id = shotAt(t).id; const dark = (plate ? DARK_PLATE : DARK).has(id);
+  const look = plate ? (id === 'look' || id === 'rule' || id === 'fine') : id === 'look';
   return (
     <>
       {/* the caption scrim: deep blue behind the text in daylight, near black on the dark set */}
@@ -190,12 +198,14 @@ export const makeGrain = () => {
   c.putImageData(im, 0, 0); return cv.toDataURL('image/png');
 };
 
-export const Overlay: React.FC<{ grain: string; clean?: boolean }> = ({ grain, clean }) => {
+export const Overlay: React.FC<{ grain: string; clean?: boolean; plate?: boolean }> = ({ grain, clean, plate }) => {
   const t = useCurrentFrame() / FPS;
   return (
     <AbsoluteFill style={{ fontFamily: 'Archivo', color: '#fff' }}>
-      <Grade t={t} grain={grain} />
-      {clean ? null : <><Rewind t={t} /><Tag t={t} /><Captions t={t} /><StopStrip t={t} /><Clock t={t} /><Chips t={t} /><EndCard t={t} /></>}
+      <Grade t={t} grain={grain} plate={plate} />
+      {clean ? null : plate
+        ? <><Rewind t={t} /><Tag t={t} /><StoryTag t={t} /><Captions t={t} /><Chips t={t} plate /><EndCard t={t} /></>
+        : <><Rewind t={t} /><Tag t={t} /><Captions t={t} /><StopStrip t={t} /><Clock t={t} /><Chips t={t} /><EndCard t={t} /></>}
     </AbsoluteFill>
   );
 };

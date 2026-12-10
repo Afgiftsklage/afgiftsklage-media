@@ -62,6 +62,18 @@ cues = {
     'doors3': S['send'] + 0.30, 'go': S['send'] + 0.70,
     'endCard': S['send'] + 0.55,
 }
+# Blender pro-look rebuild (10 Dec 2026): the action in blender/shots.py runs on these. The hook is now INSIDE the bus
+# (the card held out at 08:25), so the street action starts after the rewind: bus 4A is already at the stop with its
+# doors open when the picture lands there; she walks up and steps on with two steps; the doors close; it pulls away.
+cues.update({
+    'arrive1': S['board'] - 0.53, 'doors1': S['board'] - 0.43,       # (under the rewind: not heard)
+    'hopOn': 4.23, 'close1': 5.20, 'go1': 5.50,
+    'card': w('sit', 'pensionistkort') - 0.13,                        # she turns the card out to show it
+    'arrive2': S['ctrl'] + 0.09, 'doors2': S['ctrl'] + 0.19,          # the next stop: the bus rolls in, doors open
+    'inspIn': 9.60, 'close2': 10.40, 'go2': 10.95,                    # the inspector's two steps up; doors; it leaves
+    'arrive3': 33.10, 'doors3o': 33.20,                               # the morning stop: the bus comes in behind the phone
+    'hopOn2': 34.80, 'doors3': 35.85, 'go': 36.30,                    # she steps on; doors close; the bus leaves
+})
 cues = {k: round(v, 3) for k, v in cues.items()}
 json.dump({'fps': FPS, 'duration': DUR, 'lines': vo['lines'], 'words': vo['words'], 'shots': shots, 'cues': cues},
           open('remotion/src/timeline.json', 'w'), ensure_ascii=False, indent=1)

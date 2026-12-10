@@ -127,27 +127,30 @@ def inside(a, b, g=1.3): bedput(loop(INSIDE, b - a + 0.1), a, b, g, 0.15, 0.2)
 S = lambda k: SH[k]['start']; E = lambda k: SH[k]['end']
 OPEN = smp('doors_open', peak=0.6, standin=lambda: np.concatenate([thunk(), hiss(0.5)]))
 ARRIVE = LEAVE[::-1].copy()                       # the pull-away played backwards: a bus coming in and stopping
-# hook, 08:25: the bus comes in and stops (air brakes); the strip's bus dot lands on the second stop
-street(0.0, S('paid') + 0.1, 1.0)
-put(hits, fade(ARRIVE[-int(1.5 * SR):], 0.05, 0.02), CUE['brake'] - 1.5, 0.7)
-put(hits, hiss(0.55), CUE['brake'] - 0.05, 0.5); put(hits, thunk(), CUE['brake'], 0.4)
-put(hits, bell(((1046.5, 0.5), (1568, 0.25)), 0.4, 0.12), CUE['brake'] + 0.02, 0.25)
-# inside: the card, "betalt" (a soft chime), then the rewind
-inside(S('paid'), E('paid'), 1.2)
+# Blender rebuild (10 Dec 2026): the picture now follows the cues in tools/timeline.py (arrive/doors/hopOn/close/go
+# for each stop). The hook is inside the bus at 08:25 (her card held out), so no street or brake there.
+# hook + paid: inside the bus, the card, "betalt" (a soft chime), then the rewind
+inside(0.0, S('board') + 0.1, 1.2)
 put(hits, swish(0.22, 1200, 3600), S('paid') + 0.02, 0.25)
 put(hits, CHIME, CUE['paidOk'], 0.4)
 put(hits, rewind(0.38), CUE['rewind'], 0.8)
-# the stop before: the doors open, three hops on board
-street(S('board'), E('board'), 0.9)
-put(hits, OPEN, CUE['doors1'] - 0.05, 0.6)
+# the stop before: the bus is standing with its doors open; she hops on, the doors close, the bus leaves
+street(S('board'), E('board') + 0.1, 0.9)
 steps(CUE['hopOn'] - 0.3, CUE['hopOn'] + 0.45, 3, 0.4)
+put(hits, DOORS, CUE['close1'] - 0.65, 0.5)
+put(hits, LEAVE[:int(1.2 * SR)], CUE['go1'] - 0.05, 0.5)
 # inside: down the aisle, the card comes up, she sits
-inside(S('sit'), E('ctrl'), 1.3)
+inside(S('sit'), S('ctrl') + 0.1, 1.3)
 steps(S('sit') + 0.05, CUE['sitDown'] - 0.1, 4, 0.3)
 put(hits, swish(0.2, 1500, 4200), CUE['card'] - 0.05, 0.22); put(hits, thunk(), CUE['sitDown'], 0.35)
-# the next stop: doors open, the inspector steps in. 08:25 (a low hit under the clock time)
+# the next stop, from the street: the bus pulls in (brakes), doors open, the inspector steps in, doors close, it leaves
+street(S('ctrl'), E('ctrl'), 0.9)
+put(hits, fade(ARRIVE[-int(1.2 * SR):], 0.05, 0.02), CUE['arrive2'] - 1.2 + 0.25, 0.55)
+put(hits, hiss(0.5), CUE['arrive2'] + 0.02, 0.4)
 put(hits, OPEN, CUE['doors2'] - 0.05, 0.6)
-steps(CUE['inspIn'], CUE['inspIn'] + 0.8, 3, 0.45)
+steps(CUE['inspIn'] - 0.25, CUE['inspIn'] + 0.55, 3, 0.45)
+put(hits, DOORS, CUE['close2'] - 0.65, 0.5)
+put(hits, LEAVE[:int(1.2 * SR)], CUE['go2'] - 0.05, 0.4)
 put(hits, boom(52, 0.6, 0.18), CUE['clock'], 0.45); put(hits, tick(1800), CUE['clock'], 0.3)
 # the card, close: almost nothing. A marker squeak on "nederst"
 bedput(air(E('look') - S('look') + 0.2, 300), S('look'), E('look'), 0.8, 0.1, 0.1)
@@ -167,7 +170,9 @@ for k in ('argNy', 'argStop'): put(hits, squeak(0.3), k and CUE[k], 0.25)
 put(hits, bell(((587.3, 0.4), (880, 0.2)), 0.6, 0.2), CUE['naevnChip'], 0.2)
 stamp(CUE['stamp'], 1.1, 42)
 # DAYLIGHT: the same stop. A ticket first (the chime), then on board, and the bus leaves
-street(S('tip'), DUR, 0.9); bedput(pad(DUR - S('tip') + 0.1), S('tip'), DUR, 0.9, 0.5, 0.5)
+street(S('tip'), DUR, 0.9)
+put(hits, fade(ARRIVE[-int(1.2 * SR):], 0.05, 0.02), CUE['arrive3'] - 1.2 + 0.25, 0.55)
+put(hits, OPEN, CUE['doors3o'] - 0.05, 0.55)
 put(hits, CHIME, CUE['ticket'], 0.6); put(hits, bell(((698.5, 0.5), (1046.5, 0.35), (1396.9, 0.2)), 1.0, 0.35), CUE['ticket'] + 0.05, 0.3)
 steps(CUE['hopOn2'] - 0.28, CUE['hopOn2'] + 0.47, 3, 0.4)
 put(hits, DOORS, CUE['doors3'] - 0.65, 0.6)
@@ -187,7 +192,19 @@ for l in T['lines']:
     a, b = l['start'], l['end']
     k = np.clip(np.minimum((t - (a - RAMP)) / RAMP, ((b + RAMP) - t) / RAMP), 0, 1)   # 0 outside, 1 while speaking
     gb = np.minimum(gb, 1 - k * (1 - BED_UNDER)); gh = np.minimum(gh, 1 - k * (1 - HIT_UNDER))
-bg = beds * db(-21) * gb + hits * db(-6.5) * gh
+# the calm music bed (Mads 10 Dec 2026: "as long as its calm, and its there. No music is worse"): made by Cutroom,
+#   python3 pipeline3d/cutroom/cutroom.py pipeline3d/cutroom/jobs/reel-20.json sound   -> out/cutroom/music-raw.wav
+# It drops to 32 % under the voice (Cutroom's rule; at 7 % it pumps between lines that are 0.1-0.4 s apart).
+MUS_UNDER = 0.32; gm = np.ones(N)
+for l in T['lines']:
+    a, b = l['start'], l['end']
+    k = np.clip(np.minimum((t - (a - RAMP)) / RAMP, ((b + RAMP) - t) / RAMP), 0, 1); gm = np.minimum(gm, 1 - k * (1 - MUS_UNDER))
+music = np.zeros(N)
+if os.path.exists('out/cutroom/music-raw.wav'):
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', 'out/cutroom/music-raw.wav', '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
+    m = np.frombuffer(raw, np.float32).astype(np.float64); music[:min(N, len(m))] = m[:N]
+else: print('  (no out/cutroom/music-raw.wav: run Cutroom first; mixing without music)')
+bg = beds * db(-21) * gb + hits * db(-6.5) * gh + music * gm
 end = np.clip((DUR - t) / 0.35, 0, 1); bg *= end
 bg = np.tanh(bg * 1.2) / 1.2          # soft ceiling so a stack of hits can't clip
 mix = voice + bg
@@ -195,5 +212,5 @@ os.makedirs('out', exist_ok=True)
 def save(name, x):
     x = x[:int(DUR * SR)]
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f64le', '-ar', str(SR), '-ac', '1', '-i', '-', '-ac', '2', '-c:a', 'pcm_s24le', name], input=x.tobytes(), check=True)
-save('out/voice.wav', voice); save('out/bg.wav', bg); save('out/mix.wav', mix)
+save('out/voice.wav', voice); save('out/bg.wav', bg); save('out/mix.wav', mix); save('out/music.wav', music * gm * end)
 print('wrote out/voice.wav out/bg.wav out/mix.wav', round(DUR, 2), 's; peak', round(float(np.max(np.abs(mix))), 3))

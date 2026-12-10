@@ -1,0 +1,34 @@
+{
+ "name": "reel-20-music",
+ "note": "Reel 20 'Foer 9', Blender pro-look rebuild (10 Dec 2026). Music only: the calm bed Mads asked for ('as long as its calm, and its there. No music is worse'). The effects stay in reels/20-foer-ni/tools/make_sound.py (real ElevenLabs bus, doors, stamp), which reads out/music-raw.wav and ducks it to 32 % under the voice. Plain cuts only: every transition is made by the camera in Blender.",
+ "fps": 30,
+ "size": [1080, 1920],
+ "timeline": "../../../reels/20-foer-ni/remotion/src/timeline.json",
+ "voice": {"file": "../../../reels/20-foer-ni/vo/vo.mp3", "json": "../../../reels/20-foer-ni/vo/vo.json", "peak_db": -3.0},
+ "out": "../../../reels/20-foer-ni/out/cutroom",
+ "seed": 20,
+ "cuts": [
+  {"at": "S:board", "t": "cut", "sound": false, "why": "the rewind lands: the stop before (the whip at 3.71 is the camera's; the rewind sound is its whoosh)"},
+  {"at": "S:sit", "t": "cut", "sound": false, "why": "street to inside the bus (blur out of the street)"},
+  {"at": "S:ctrl", "t": "cut", "sound": false, "why": "change of time: the next stop, the inspector"},
+  {"at": "S:look", "t": "cut", "sound": false, "why": "through the stop display onto her card"},
+  {"at": "S:klage", "t": "cut", "sound": false, "why": "change of time: the complaint at the desk"},
+  {"at": "S:tip", "t": "cut", "sound": false, "why": "change of time: the morning stop, the tip"}
+ ],
+ "music": {
+  "source": "placeholder score (code-made, on a tempo map through every cut), kept calm: no tension section, slow beat",
+  "beat": 0.6,
+  "gain_db": -10,
+  "hits": ["@land", "@slip", "@stamp"],
+  "sections": [
+   {"from": 0, "to": "S:board", "kind": "break", "chords": ["Dm"], "v": 0.8},
+   {"from": "S:board", "to": "S:look", "kind": "sparse", "chords": ["F", "C", "Dm", "Bb"], "v": 0.75},
+   {"from": "S:look", "to": "@slip", "kind": "break", "chords": ["Dm", "Bb"], "v": 0.85},
+   {"from": "@slip", "to": "@stamp", "kind": "sparse", "chords": ["Dm", "Bb", "Gm", "Dm"], "v": 0.7},
+   {"from": "@stamp+0.4", "to": "S:tip", "kind": "break", "chords": ["Bb"], "v": 0.6},
+   {"from": "S:tip", "to": "E:send", "kind": "resolve", "chords": ["F", "C", "Bb", "F"], "v": 0.55}
+  ],
+  "stops": [["@stamp-0.35", "@stamp"]]
+ },
+ "mix": {"bed_under": 0.07, "hit_under": 0.15, "music_under": 0.32, "ramp": 0.2, "beds_db": -21, "hits_db": -9, "end_fade": 0.6}
+}
