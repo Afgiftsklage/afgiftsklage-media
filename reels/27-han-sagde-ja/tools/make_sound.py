@@ -147,17 +147,42 @@ put(hits, train_leave(3.0), CUE['go'] - 0.05, 0.6)
 ir = lp(noise(0.7), 4500) * dec(0.7, 0.16); ir[:int(0.012 * SR)] = 0; ir /= np.sqrt(np.sum(ir ** 2))
 hits = hits + signal.fftconvolve(hits, ir)[:N] * 0.16
 
+# ---- music: a calm bed under the whole Reel (house rule, Mads 10 Dec 2026: always calm music that fits) ----
+# Synthesised here: soft electric-piano chords + a slow pad + a few high notes. A minor, 72 bpm, Am-F-C-G.
+def keys(f, d, vel=1.0):                   # one soft e-piano note: sine + a little 2nd/3rd harmonic, slow decay
+    t = tt(d); env = (1 - np.exp(-t / 0.01)) * np.exp(-t / 1.1)
+    x = np.sin(2 * np.pi * f * t) + 0.25 * np.sin(2 * np.pi * 2 * f * t) * np.exp(-t / 0.35) + 0.08 * np.sin(2 * np.pi * 3 * f * t) * np.exp(-t / 0.2)
+    return fade(x * env * vel, 0.003, 0.3)
+def score(d):
+    out = np.zeros(int(d * SR) + SR * 4); beat = 60 / 72; bar = 4 * beat
+    prog = [(110.0, (220.0, 261.63, 329.63)), (87.31, (174.61, 220.0, 261.63)), (130.81, (196.0, 261.63, 329.63)), (98.0, (196.0, 246.94, 293.66))]
+    tops = [659.25, 523.25, 587.33, 493.88]
+    i = 0; t0 = 0.0
+    while t0 < d:
+        root, ch = prog[i % 4]
+        put(out, keys(root, bar * 1.6, 0.55), t0)                        # bass note, held
+        for j, f in enumerate(ch): put(out, keys(f, bar * 1.4, 0.32), t0 + j * 0.06)   # a gently rolled chord
+        put(out, keys(ch[1], bar, 0.18), t0 + 2 * beat)                   # a soft repeat on beat 3
+        if i % 2 == 1: put(out, keys(tops[i % 4], bar, 0.14), t0 + 3 * beat)   # a high note every other bar
+        tp = tt(bar); pad = sum(np.sin(2 * np.pi * f * 0.5 * tp + k) for k, f in enumerate(ch)) * 0.12
+        put(out, lp(pad, 900) * np.sin(np.pi * np.linspace(0, 1, len(tp))) ** 0.8, t0)
+        i += 1; t0 += bar
+    return lp(out[:int(d * SR)], 5000)
+music = np.zeros(N); m = score(DUR + 0.5); music[:len(m)] = m[:N]
+music *= 1 / (np.max(np.abs(music)) + 1e-9)
+music[:int(0.6 * SR)] *= np.linspace(0, 1, int(0.6 * SR))
+
 # ---- house mix: the voice in front ------------------------------------------------------------------------
 voice_raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', 'vo/vo.wav', '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
 v = np.frombuffer(voice_raw, np.float32).astype(np.float64); voice = np.zeros(N); voice[:min(N, len(v))] = v[:N]
 voice *= db(-3.0) / np.max(np.abs(voice))
-BED_UNDER, HIT_UNDER, RAMP = 0.07, 0.15, 0.2
-t = np.arange(N) / SR; gb = np.ones(N); gh = np.ones(N)
+BED_UNDER, HIT_UNDER, MUS_UNDER, RAMP = 0.07, 0.15, 0.32, 0.2   # music ducks less (0.32): at 0.07 it pumps in short gaps
+t = np.arange(N) / SR; gb = np.ones(N); gh = np.ones(N); gm = np.ones(N)
 for l in T['lines']:
     a, b = l['start'], l['end']
     k = np.clip(np.minimum((t - (a - RAMP)) / RAMP, ((b + RAMP) - t) / RAMP), 0, 1)   # 0 outside, 1 while speaking
-    gb = np.minimum(gb, 1 - k * (1 - BED_UNDER)); gh = np.minimum(gh, 1 - k * (1 - HIT_UNDER))
-bg = beds * db(-21) * gb + hits * db(-6.5) * gh
+    gb = np.minimum(gb, 1 - k * (1 - BED_UNDER)); gh = np.minimum(gh, 1 - k * (1 - HIT_UNDER)); gm = np.minimum(gm, 1 - k * (1 - MUS_UNDER))
+bg = beds * db(-21) * gb + hits * db(-6.5) * gh + music * db(-18) * gm
 end = np.clip((DUR - t) / 0.35, 0, 1); bg *= end
 bg = np.tanh(bg * 1.2) / 1.2          # soft ceiling so a stack of hits can't clip
 mix = voice + bg
