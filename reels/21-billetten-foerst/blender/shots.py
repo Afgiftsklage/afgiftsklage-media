@@ -419,9 +419,10 @@ def build(ids, mblur):
         # fingers folded behind the lower edge, thumb on the front); our leather model rides on the kit's card, whose
         # own box is hidden. Wallet frame (x thickness, front -x; y across; z up) -> card frame (x across, y up, z print)
         human.add_card(P, size=(0.10, 0.063, 0.013), name='holder', color='#5a3a26')
-        P['holder'].hide_render = True; P['holder_face'].hide_render = True
+        for o_ in (P['holder'], P['holder_face']): o_.data = bpy.data.meshes.new(o_.name + '_none')   # the kit's own box goes (hide_render alone came back on)
         wl = empty('wallet', (0, 0, 0), P['holder']); S['wallet'] = wl
-        wl.matrix_basis = Matrix(((0, -1, 0, 0), (0, 0, 1, 0), (-1, 0, 0, 0), (0, 0, 0, 1)))   # a rotation (det +1), not a mirror @ Matrix.Diagonal((1.0, 1 / 2.05, 1 / 2.05, 1.0))
+        wl.matrix_basis = Matrix(((0, -1, 0, 0), (0, 0, 1, 0), (-1, 0, 0, 0), (0, 0, 0, 1))) @ Matrix.Diagonal((1.0, 1 / 2.05, 1 / 2.05, 1.0))   # a rotation (det +1, not a mirror), then down to real size: 10 x 6.3 cm, the card 8.8 x 5.5 cm
+        wl.location = (0, 0, -float(os.environ.get('R21_WLZ', '0.003')))   # the leather front sits under the kit's thumb (it lies on it, not in it)
         build_wallet(wl)
         S['ycard'] = card_obj('ycard', 'card.youth', 0.18, 0.1136, wl, (YC_X, 0, YC_Z), (math.radians(90), 0, math.radians(-90)), t=0.0015)
         S['wl_s'] = None; S['phand'] = []
@@ -449,7 +450,14 @@ def build(ids, mblur):
     else:
         S['insp'] = fig('insp', M['uni']); dress_inspector(S['insp'])
     sc_ = empty('insp_scan', (0.48, -0.14, 0.98), S['insp']['body']); S['scan'] = sc_
-    if HUM: human.add_scanner(S['insp']); props.upgrade_scanner(S['insp'])   # the detailed rugged handheld (pipeline3d/props)
+    if HUM:
+        human.add_scanner(S['insp']); props.upgrade_scanner(S['insp'])   # the detailed rugged handheld (pipeline3d/props)
+        # upgrade_scanner hides the plain box with hide_viewport, and the kit's grip fit skips hidden props (so his
+        # fingers went through the new model): empty the plain meshes instead and keep them visible to the fit
+        old_ = S['insp']['scanner']
+        for o_ in [old_] + list(old_.children):
+            if o_.type == 'MESH' and not o_.name.startswith(old_.name + '_pro'):
+                o_.data = bpy.data.meshes.new(o_.name + '_none'); o_.hide_viewport = False
     else:
         box('scan_b', (0.07, 0.14, 0.24), (0, 0, 0), M['dark'], sc_, bevel=0.015)
         box('scan_w', (0.072, 0.1, 0.06), (0.002, 0, 0.06), pro('scanred', (0.4, 0.02, 0.02), 0.3, emit=(1, 0.15, 0.1), es=5), sc_)
@@ -510,14 +518,9 @@ def board_h(t, t0, a, b):
     u = rm(t, t0, t0 + 0.9); loc = Vector(a).lerp(Vector(b), eio(u)); loc.z = a[2] + (b[2] - a[2]) * eio(rm(t, t0 + 0.25, t0 + 0.55))
     k = math.sin(min(u, 1.0) * math.pi) ** 0.5 if 0 < u < 1 else 0.0
     return loc, k, (Vector(b) - Vector(a)).length * eio(u)
-def idx_fix(P):
-    # the kit's wrapped index tip came up through her phone (a loose fingertip on the screen in her view): any curl
-    # pierces it, so it lies straight behind the phone, tip just past the far edge (call after every grip/thumb)
-    a1, a2, a3 = (float(v) for v in os.environ.get('R21_IDX', '0,0,0').split(','))
-    for j, a in ((1, a1), (2, a2), (3, a3)): human._curl(P, 'index_0%d_r' % j, math.radians(a), 'r')
 def arm(P, reach=0.0, lift=0.0):
     """the phone hand: Mads's vinyl hand (lkit.pose_arm) or the human's real grip (human.hold_phone)"""
-    if P.get('human'): human.hold_phone(P, lift=lift, reach=reach); idx_fix(P)
+    if P.get('human'): human.hold_phone(P, lift=lift, reach=reach)   # the kit's grip fit (grasp.py) settles every finger on the phone
     else: pose_arm(P, reach, lift)
 def pov_hide(on):
     # her view: hide her own figure (hair, backpack and straps too) but keep the arm, hand and phone
@@ -647,8 +650,8 @@ def pose_carriage(t, sid):
     pose_car(t)
     you = S['you']; shk = S['car']['shake']
     stand(you, I(2.7, 0.02, CF), math.radians(180), t)
-    arm(you, 0.0, float(os.environ.get('R21_LIFT', '1.0')) if you.get('human') else 0.85)   # the phone stays up: the purchase isn't done when he arrives
-    if you.get('human'): human.thumb(you, tap=math.sin(math.pi * rm(t, C['appTap'] - 0.15, C['appTap'] + 0.35))); idx_fix(you)   # taps "Køb billet"
+    arm(you, 0.0, float(os.environ.get('R21_LIFT', '1.3')) if you.get('human') else 0.85)   # the phone stays up: the purchase isn't done when he arrives
+    if you.get('human'): human.thumb(you, tap=math.sin(math.pi * rm(t, C['appTap'] - 0.15, C['appTap'] + 0.35)))   # taps "Køb billet"
     phone_on(you, 'phone.buy', None, t)
     # the conductor comes down the aisle, then stops in front of her and raises the scanner
     P = S['insp']; t0 = SH['app'][0] - 0.3      # down the aisle while she taps; in front of her before the slam
@@ -664,8 +667,9 @@ def pose_carriage(t, sid):
         bpy.context.view_layer.update()
         human.hold_scanner(P, 0.25 + 0.75 * up, target=world_of(S['you']['screen']))
     else: S['scan'].location = (0.48 + 0.05 * up, -0.14, 0.98 + 0.18 * up)
-    for P_, (x, y) in zip(S['ride'], ((-2.4 - 0.48, 0.64), (2.4 - 0.48, -0.64))):   # inner half of the seat: heads clear of the racks
-        if P_.get('human'): human.sit(P_, I(x, y, 0.94), math.radians(0), t, I(0, 0, CF).z)
+    rdx, rdy = (float(os.environ.get('R21_SEATDX', '-0.58')), float(os.environ.get('R21_SEATY', '0.72'))) if HUM else (-0.48, 0.64)
+    for P_, (x, y) in zip(S['ride'], ((-2.4 + rdx, rdy), (2.4 + rdx, -rdy))):   # aisle-side place of the double seat, hips near the back (real people)
+        if P_.get('human'): human.sit(P_, I(x, y, float(os.environ.get('R21_SEATZ', '0.955'))), math.radians(0), t, I(0, 0, CF).z)
         else: pose_pawn(P_, I(x, y, 0.94), math.radians(0), idle(t, x)[0] * 0.3, 0.0, 0.84)   # on the seat (its top is at 0.94), not through it
 
 # the desk layout (DO-relative): fine in the middle; letters on the left, answers on the right; reminders in the
@@ -764,7 +768,7 @@ def _make_cams(sc, have):
         cardc = pw + Vector((0.06, 0.42, 1.2)); cardn = Vector((0, -1, 0))
     if HUM and 'rail' in have:   # a real-size holder: over her right shoulder, ~0.5 m from the card, along its face
         od = (cardn.normalized() + Vector((float(os.environ.get('R21_OTSX', '0.55')), 0, 0.15))).normalized()
-        B = F(cardc + od * float(os.environ.get('R21_OTSD', '0.62')), cardc + Vector((0, 0, -0.01)), 45, 2.8, cardc)
+        B = F(cardc + od * float(os.environ.get('R21_OTSD', '0.36')), cardc + Vector((0, 0, -0.01)), 45, 2.8, cardc)
     else:
         B = F(pw + Vector((0.66, -0.18, 1.48)), cardc + Vector((0, 0, -0.02)), 45, 2.4, cardc)
     segs.append(CP.seg('platform', SH['platform'][0], SH['desk2'][0], CP.handover(A, B, t0=C['walletOpen'] - 0.55 - SH['platform'][0], t1=C['walletOpen'] + 0.3 - SH['platform'][0]),
@@ -791,9 +795,9 @@ def _make_cams(sc, have):
     # The phone stays sharp the whole time; the conductor walks up behind it, soft but plain (red cap, uniform), and stops
     # beside it: the purchase isn't done when he arrives. One slow push towards the screen.
     dA, dB = (0.36, float(os.environ.get('R21_DB', '0.34'))) if HUM else (0.66, 0.56)     # a real person: the lens at her eyes, ~36 cm from a real phone
-    lz = 24 if HUM else 35                              # real scale: a wider lens holds her phone and his face + scanner
+    lz = float(os.environ.get('R21_LZ', '20')) if HUM else 35                              # real scale: a wider lens holds her phone and his face + scanner
     A = pov_frame(C['appTap'] - 0.3, have, 'car', phc, d=dA, fstop=4.0, lens=lz); A = A.moved(tgt=A.tgt + np.array((0.0, 0.05 if HUM else 0.07, 0.0)))   # phone a touch left of centre:
-    B = pov_frame(C['appTap'] - 0.3, have, 'car', phc, d=dB, fstop=4.0, lens=lz); B = B.moved(tgt=B.tgt + np.array((0.0, float(os.environ.get('R21_KY', '-0.03')) if HUM else 0.07, float(os.environ.get('R21_KUP', '0.13')) if HUM else 0.0)))   # real scale: the push ends tilted up, the phone low, him and the scanner above it   # room for him on the right
+    B = pov_frame(C['appTap'] - 0.3, have, 'car', phc, d=dB, fstop=4.0, lens=lz); B = B.moved(tgt=B.tgt + np.array((0.0, float(os.environ.get('R21_KY', '-0.03')) if HUM else 0.07, float(os.environ.get('R21_KUP', '0.16')) if HUM else 0.0)))   # real scale: the push ends tilted up, the phone low, him and the scanner above it   # room for him on the right
     segs.append(CP.seg('carriage', SH['app'][0], SH['fine'][0], CP.push(A, B, t0=0.3),
                        enter=CP.blur_out(dur=0.45), subject=tuple(phc), name='carriage (app, conductor)'))
     # 6 desk, 22 July 2025, 15.49-18.29: the slip slams down (plain cut on the hit); slow push; into the paper
@@ -865,14 +869,27 @@ elif kit.argv and kit.argv[0] == 'probe':      # debug: where the phone screen f
               'hidden', scr.hide_render, 'scale', tuple(round(x, 3) for x in scr.scale), 'root', tuple(round(x, 2) for x in P['root'].location),
               'face', round(math.degrees(P['root'].rotation_euler.z)), 'cam', tuple(round(x, 2) for x in S['cam'].location))
         for k, c in (lkit.LAYERS.get(scr.name) or {}).items(): print('   layer', k, c.name, tuple(round(x, 3) for x in c.scale), c.hide_render, c.material_slots[0].material.name)
+elif kit.argv and kit.argv[0] == 'handcheck':   # the kit's grip check (human.hand_check): skin through what a hand holds, every 2nd frame
+    ids = kit.argv[1:] or [s_ for s_, a, b in TL['shot_list']]
+    build(ids, False); lkit.preload(); sc = bpy.context.scene; tot = 0; bad = []
+    for sid, a, b in TL['shot_list']:
+        if sid not in ids: continue
+        for f in range(int(round(a * FPS)), int(round(b * FPS)), 2):
+            sc.frame_set(f); pose(sc)
+            for P_ in FIGS:
+                if not P_.get('human') or not P_.get('held'): continue
+                r = human.hand_check(P_)
+                if r['hits']: tot += r['hits']; bad.append((sid, f, P_['arm'].name, r['per']))
+        print('HANDCHECK', sid, sum(1 for x in bad if x[0] == sid), 'frames')
+    print('HANDCHECK total hits', tot); json.dump(bad, open(os.path.join(HERE, 'handcheck.json'), 'w'), indent=0, default=str)
 elif kit.argv and kit.argv[0] == 'handcam':   # debug: her phone/card hand from 4 sides at time t (handcam <t> <obj>)
     t = float(kit.argv[1]); key = kit.argv[2] if len(kit.argv) > 2 else 'ph'
-    build(['app', 'kontrol'], False); lkit.preload(); sc = bpy.context.scene
+    build(['app', 'kontrol'] if key == 'ph' else ['wallet'], False); lkit.preload(); sc = bpy.context.scene
     sc.frame_set(int(round(t * FPS))); pose(sc); bpy.context.view_layer.update()
     P = S['you']; o = P[key]; c = o.matrix_world.translation.copy(); M3 = o.matrix_world.to_3x3().normalized()
     cam = bpy.data.objects.new('hcam', bpy.data.cameras.new('hcam')); sc.collection.objects.link(cam); sc.camera = cam
     cam.data.lens = 50; cam.data.clip_start = 0.005; sc.render.resolution_percentage = 30; sc.cycles.samples = 8
-    nn = normal_of(P['screen']); c = world_of(P['screen'])
+    nn = normal_of(P['screen']) if key == 'ph' else M3.col[2]; c = world_of(P['screen']) if key == 'ph' else c
     for ob in sc.objects:
         if ob.type == 'MESH' and not ob.hide_render and (ob.matrix_world.translation - c).length < 0.15: print('NEAR', ob.name, tuple(round(x, 3) for x in ob.matrix_world.translation), tuple(round(x, 4) for x in ob.scale), ob.parent.name if ob.parent else None)
     if os.environ.get('HC_LIST'): raise SystemExit
