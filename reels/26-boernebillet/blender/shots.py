@@ -22,9 +22,14 @@ _D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'longform'))
 from lkit import *
 import lkit, hand
+from mathutils import Matrix
 import cam as CK
+sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'humans'))
+import human
 HERE = _D
-for k_, v_ in dict(look=1, city=0.0, mega=1).items(): kit.K.setdefault(k_, v_)
+for k_, v_ in dict(look=1, city=0.0, mega=1, hum=1).items(): kit.K.setdefault(k_, v_)
+HUM = int(kit.K['hum'])          # real people (Mads picked them 10 Dec 2026, pipeline3d/humans); hum=0 = the old pawns
+TNOW = [0.0]
 
 # ---------- the clock ----------
 _T = json.load(open(os.path.join(HERE, '..', 'remotion', 'src', 'timeline.json')))
@@ -49,7 +54,7 @@ STOP_W = Vector((2.85, -4.45, 0.15)); KERB = Vector((2.85, -3.45, 0.15)); INBUS 
 FL = 0.45
 def IB(x, y, z): return BO + Vector((x, y, z))
 CASH = Vector((3.45, -0.5, FL))            # you at the driver (bus 1 and the tip)
-MACH = Vector((3.42, 0.2, 1.0))           # the driver's ticket machine on its post, screen and slot towards you (-y)
+MACH = Vector((3.42, 0.2, 1.52 if HUM else 1.0))   # the driver's ticket machine on its post, screen and slot towards you (-y); 1.07 m above the floor for real people
 AISLE2 = Vector((0.15, -0.22, FL))         # you in bus 2, in the aisle by the middle door
 INSP2 = Vector((1.32, -0.16, FL))          # where the inspector stops, facing you
 DOOR2 = Vector((-0.26, -1.15, FL))         # the middle doorway of bus 2
@@ -132,6 +137,88 @@ def ticket_vis(P, on, key='ticket.barn', coins=False):
 def fig(name, m, h=1.0):
     P = build_pawn(name, m, h=h); FIGS.append(P); return P
 
+# ---------- real people (pipeline3d/humans, Mads 10 Dec 2026) ----------
+# The boy holds the ticket in a pinch on the real hand, the same grip Mads approved on the vinyl hand: thumb pad on the
+# printed front, index finger behind, the other three curled. The finger pose is fixed (PINCH); the ticket's place in
+# the hand is measured from the posed finger pads when he is built, so any cast member's hand fits. In a real hand
+# the ticket is a long receipt, 70 % of the vinyl-world size (9.1 x 16.5 cm).
+BOY = os.environ.get('R26_BOY', 'pax_m')     # the 16-year-old: pax_m stands in until the figures thread adds a teen
+PINCH = dict(index=(25, 44, 30), middle=(70, 90, 60), ring=(80, 95, 60), pinky=(85, 95, 60), thumb=(0, 0, 0))
+TK_S = 0.7
+def pinch_fingers(P):
+    for f, angs in PINCH.items():
+        for j, a in enumerate(angs): human._curl(P, '%s_0%d_r' % (f, j + 1), math.radians(a), 'r')
+def pinch_frame(P):
+    """the ticket's centre frame in the right hand bone's frame (armature space, at the bone head)"""
+    pb = P['arm'].pose.bones
+    pinch_fingers(P); bpy.context.view_layer.update()
+    Hi = pb['hand_r'].matrix.inverted()
+    lp = lambda b, k: (Hi @ pb[b].head).lerp(Hi @ pb[b].tail, k)
+    tp = lp('thumb_03_r', 0.7); ip = lp('index_03_r', 0.6)
+    n = (ip - tp).normalized(); mid = (tp + ip) / 2                 # ticket +x: from the thumb (front) to the index (back)
+    up = mid - Vector((0, 0.07, 0)); up = (up - n * up.dot(n)).normalized()
+    side = up.cross(n)
+    W, H = TK_W * TK_S, TK_H * TK_S
+    G = Matrix((n, side, up)).transposed().to_4x4(); G.translation = mid + up * (H / 2 - 0.018) - side * (W / 2 - 0.03)
+    return G
+PH_COIN_H = Vector((0.0, TK_W / 2 - 0.03 / TK_S, -TK_H / 2 + 0.018 / TK_S))   # the pinch point in the ticket frame
+def fig_ticket_h(name, char, tints=None):
+    P = human.build(name, char, 'real', tints or {}); human.tune_poles(P); P['h'] = 1.0
+    P['G'] = pinch_frame(P)
+    arm = P['arm']; L = arm.data.bones['hand_r'].length
+    ph = empty(name + '_ph', (0, 0, 0), None); ph.parent = arm; ph.parent_type = 'BONE'; ph.parent_bone = 'hand_r'
+    ph.matrix_basis = Matrix.Translation((0, -L, 0)) @ P['G'] @ Matrix.Scale(TK_S, 4); P['ph'] = ph
+    P['card'] = box('ph_body', (TK_T, TK_W, TK_H), (0, 0, 0), M['paper'], ph, bevel=0.0008)
+    P['screen'] = img_plane(name + '_tk', TK_W * 0.985, TK_H * 0.985, 'ticket.barn', ph, (-TK_T / 2 - 0.0006, 0, 0), (math.radians(90), 0, math.radians(-90)), strength=0.55)
+    P['plight'] = light(name + '_pl', 'POINT', (-0.14, 0, 0.0), 0, (1.0, 0.3, 0.2), ph, shadow=False, shadow_soft_size=0.05)
+    try: P['plight'].visible_glossy = False
+    except Exception: pass
+    P['coins'] = [cyl(name + '_coin%d' % i, 0.024, 0.006, tuple(PH_COIN_H + Vector((-0.0025 + 0.0025 * i, -0.01 * i, 0.012 * i))), M['coin'], ph, rot=(0, math.radians(90), 0), verts=24) for i in range(3)]
+    FIGS.append(P)
+    return P
+def fig_h(name, char, tints=None):
+    P = human.build(name, char, 'real', tints or {}); human.tune_poles(P); P['h'] = 1.0; FIGS.append(P); return P
+def hum_hold(P, reach=0.0, lift=0.0, at=None):
+    """the right hand holds the ticket up in front of him, its printed front towards his eyes (lift raises it to read,
+    reach pushes it out to show it; at = a world point the pinch goes to as reach grows: the machine's tray or slot);
+    the hand target is solved from the ticket's place in the pinch"""
+    T = P['T']; e = human.eye(P); sh = P['rest']['upperarm_r']
+    C = Vector((0.30 + 0.17 * reach, -0.08 + 0.03 * reach, e.z - 0.40 + 0.2 * lift - 0.04 * reach))
+    x = (C - e).normalized()
+    z = Vector((0, 0, 1)); z = (z - x * z.dot(x)).normalized(); y = z.cross(x)
+    if at is not None:
+        af = P['root'].matrix_world.inverted() @ Vector(at)                 # the world point in his own frame
+        pin = PH_COIN_H * TK_S                                              # the pinch, from the ticket's centre
+        C = C.lerp(af - (y * pin.y + z * pin.z), reach)
+    Tc = Matrix((x, y, z)).transposed().to_4x4(); Tc.translation = C
+    Hf = Tc @ P['G'].inverted()
+    hd = T['hd_r']; hd.location = Hf.translation; hd.rotation_euler = Hf.to_euler()
+    pb = P['arm'].pose.bones
+    for b in ('upperarm_r', 'lowerarm_r', 'hand_r'): pb[b].matrix_basis = Matrix.Identity(4)
+    pb['lowerarm_r'].constraints['IK'].influence = 1.0
+    pb['hand_r'].constraints['Copy Rotation'].influence = 1.0
+    T['el_r'].location = Vector((-0.25, -0.55, sh.z - 0.5))
+    pinch_fingers(P)
+_pose_arm_k = pose_arm
+def pose_arm(P, reach=0.0, lift=0.0, side=-1, ear=False, at=None):
+    if P.get('human'): return hum_hold(P, reach, lift, at)
+    return _pose_arm_k(P, reach, lift, side, ear)
+_pose_pawn_k = pose_pawn
+def pose_pawn(P, loc, face=0.0, bob=0.0, tilt=0.0, vis=1.0, squash=0.0, walk_k=0.0, dist=None, arms='still'):
+    """a pawn as before; a person stands (walk_k 0) or walks (walk_k > 0, dist = metres walked so far)"""
+    if not P.get('human'): return _pose_pawn_k(P, loc, face, bob, tilt, vis, squash)
+    human.pose(P, Vector(loc), face, TNOW[0], walk_k, dist=dist, arms=arms, vis=vis, bob=(bob if walk_k <= 0 else None))
+def hwalk(P, path, t, t0, speed=1.25, face0=None, bob_k=1.0):
+    """walk a figure along path (lkit.walk); a person gets the motion-capture gait locked to the distance walked"""
+    loc, face, bob, tilt, mv = walk(path, t, t0, speed, face0=face0)
+    if not P.get('human'):
+        return loc, face, bob, tilt, mv
+    k = clamp(tilt / 0.035)
+    d = 0.0; prev = Vector(path[0]); n = int(max(0.0, min(t, t0 + 30) - t0) * 60)
+    for i in range(1, n + 1):
+        p = walk(path, t0 + i / 60.0, t0, speed, face0=face0)[0]; d += (p - prev).length; prev = p
+    return loc, face, k, d, mv
+
 def alpha_mat(key, strength=1.0):
     name = 'ta_%s_%.2f' % (key, strength)
     if name in IMG: return IMG[name]
@@ -174,21 +261,22 @@ def build(ids, mblur):
     M['machine'] = mat('machine', srgb('#2a3036'), 0.4, 0.4)
     M['uni'] = M.get('uni') or mat('uni2', srgb('#1f3550'), 0.5)
     S['props'] = []
-    S['you'] = fig_ticket('you', M['you'], scarf=True)
+    S['you'] = fig_ticket_h('you', BOY) if HUM else fig_ticket('you', M['you'], scarf=True)
     if 'street' in need:
         S['bus'] = build_bus('Bus'); open_bus_doors(S['bus'])
-        S['st_wait'] = [fig('st_w%d' % i, M[mm]) for i, mm in enumerate(('pE', 'pB'))]
+        S['st_wait'] = ([fig_h('st_w0', 'pax_f', {'sweater': '#7d8c99'}), fig_h('st_w1', 'old_f')] if HUM else
+                        [fig('st_w%d' % i, M[mm]) for i, mm in enumerate(('pE', 'pB'))])
     if 'busin' in need:
         I = set_bus_inside(); S['in'] = I
-        for o in I['near']:                     # cameras stand outside the near wall and look in through it
-            try: o.visible_camera = False
+        for o in I['near']:                     # pawns: cameras stood outside the near wall and looked in through it;
+            try: o.visible_camera = bool(HUM)   # with real people every bus camera is inside, so the wall is seen
             except Exception: pass
         dr = I['driver']
         # the driver's ticket machine: a dark box on a post by the cab, its screen and slot face the passenger
         mroot = empty('mach', (0, 0, 0), I['shake']); mroot.location = MACH; S['mach'] = mroot
         box('mach_body', (0.26, 0.24, 0.22), (0, 0, 0), M['machine'], mroot, bevel=0.025)
         box('mach_tray', (0.2, 0.1, 0.02), (0, -0.07, 0.12), M['dark'], mroot, bevel=0.006)
-        cyl('mach_post', 0.025, 0.6, (0, 0.05, -0.41), M['pole'], mroot)
+        pl = MACH.z - 0.11 - 0.29; cyl('mach_post', 0.025, pl, (0, 0.05, -0.11 - pl / 2), M['pole'], mroot)
         box('mach_slot', (0.15, 0.012, 0.012), (0, -0.121, -0.072), M['dark'], mroot)
         S['till'] = img_plane('mach_scr', 0.16, 0.087, 'till.barn', mroot, (0, -0.1215, 0.035), (math.radians(90), 0, 0), strength=1.1)
         try: S['till'].visible_glossy = True
@@ -196,7 +284,8 @@ def build(ids, mblur):
         S['mtick'] = paper('m_tick', 'ticket.barn', TK_W, TK_H); S['props'].append(S['mtick'])
         S['mcoins'] = [cyl('m_coin%d' % i, 0.024, 0.006, (0, 0, -100), M['coin'], None, verts=24) for i in range(3)]
         S['props'] += S['mcoins']
-        S['insp'] = fig('insp', M['uni']); dress_inspector(S['insp'])
+        if HUM: S['insp'] = fig_h('insp', 'insp_b'); human.dress_inspector(S['insp'], 'bus')      # Movia look, no logos
+        else: S['insp'] = fig('insp', M['uni']); dress_inspector(S['insp'])
         S['bslip'] = paper('b_slip', 'slip', 0.2, 0.28, 0.6); S['props'].append(S['bslip'])
         S['redl'] = light('red_glow', 'POINT', (0, 0, -100), 0, (1.0, 0.22, 0.15), None, shadow=False, shadow_soft_size=0.15)
         for (sx, sy), mm in zip(((0.6, 0.82), (2.4, 0.82), (-2.3, -0.78), (-3.2, 0.82)), ('pC', 'pB', 'pD', 'pE')):
@@ -303,6 +392,12 @@ def pose_street(t, sid):
         pose_bus(S['bus'], 0.0, 0.0, door=1.0)
         t0 = C['hopOn'] - 0.8
         if t < t0: stand(P, STOP_W, math.radians(90), t)
+        elif P.get('human'):
+            if t < t0 + 0.8:
+                loc, face, k, d, mv = hwalk(P, [STOP_W, KERB], t, t0, speed=1.3); pose_pawn(P, loc, math.radians(90), walk_k=k, dist=d)
+            else:   # up the steps (until the figures thread has a step-up: walking up the step line)
+                loc, bob, sq, u = board(t, t0 + 0.8, KERB, INBUS, 0.2, 0.32)
+                pose_pawn(P, loc, math.radians(90), walk_k=0.8 * math.sin(math.pi * min(u, 1.0)) ** 0.5, dist=(STOP_W - KERB).length + (loc - KERB).length)
         else:
             loc, face, bob, tilt, sq = go_board(t, t0); pose_pawn(P, loc, face, bob, tilt, 1.0, sq)
         ticket_vis(P, False, coins=True); pose_arm(P, lift=0.1)
@@ -330,23 +425,26 @@ def pose_bus1(t, sid):
     rc = eio(rm(t, C['coins'] - 0.45, C['coins'] - 0.05)) * (1 - eio(rm(t, C['coins'] + 0.25, C['coins'] + 0.7)))
     # the ticket: you reach for it as it comes out, take it, and keep it, without a look
     rt = eio(rm(t, C['pocket'] - 0.4, C['pocket']))
-    pose_arm(P, reach=max(rc, rt), lift=0.15 * max(rc, rt))
+    bpy.context.view_layer.update()
+    tray, slot = mw @ Vector((0, -0.07, 0.17)), mw @ Vector((0, -0.16, -0.09))
+    pose_arm(P, reach=max(rc, rt), lift=0.15 * max(rc, rt), at=(tray if rc >= rt else slot) if P.get('human') else None)
     ticket_vis(P, t >= C['pocket'], 'ticket.barn', coins=t < C['coins'])
     for i, co in enumerate(S['mcoins']):
         tc = C['coins'] + 0.06 * i
         if t < tc: continue
         u = rm(t, tc, tc + 0.18)
         land = mw @ Vector((-0.05 + 0.05 * i, -0.07, 0.133 + 0.007 * i))
-        bpy.context.view_layer.update(); src = P['ph'].matrix_world @ (PH_COIN + Vector((-0.016, 0.007 * i, 0.04 + 0.011 * i)))   # just above the pinch, clear of the fingers
-        co.location = src.lerp(land, u * u) + Vector((0, -0.05 * math.sin(math.pi * u), 0.05 * math.sin(math.pi * u)))   # a small arc towards you, clear of your wrist
+        bpy.context.view_layer.update(); src = P['ph'].matrix_world @ ((PH_COIN_H if P.get('human') else PH_COIN) + Vector((-0.016, 0.007 * i, 0.04 + 0.011 * i)))   # just above the pinch, clear of the fingers
+        arc = Vector((0, 0, 0.06 * math.sin(math.pi * u))) if HUM else Vector((0, -0.05 * math.sin(math.pi * u), 0.05 * math.sin(math.pi * u)))
+        co.location = src.lerp(land, u * u) + arc   # a small arc up (pawns: towards you), clear of your wrist
         co.rotation_euler = (0, 0, 0.7 * i) if u >= 1 else (1.2 * (1 - u), 0.3 * i, 0.7 * i)
     if C['print'] <= t < C['pocket']:
         # out of the slot, a little at a time (a thermal printer), hanging towards you
         k = rm(t, C['print'], C['printed'] + 0.05); st = math.floor(k * 9) / 9 * 0.7 + 0.3 * k
-        out = TK_H * st
+        ks = TK_S if HUM else 1.0; out = TK_H * ks * st
         mt.location = mw @ Vector((0, -0.125, -0.072 - out / 2 + 0.006)); mt.rotation_euler = (S['mach'].matrix_world.to_euler())
         mt.rotation_euler = (math.radians(90) + 0.05 * math.sin(t * 3), 0, 0)
-        mt.scale = (1, max(st, 1e-3), 1)
+        mt.scale = (ks, max(st, 1e-3) * ks, 1)
 
 def pose_bus2(t, sid):
     """the second bus: you step in at the middle door, 27 minutes go by, the inspector comes, the ticket turns red"""
@@ -366,15 +464,21 @@ def pose_bus2(t, sid):
     t_in = C['off1']
     if t < t_in + 0.84:
         loc, bob, sq, u = board(t, t_in, DOOR2 + Vector((0, -0.75, -0.2)), DOOR2 + Vector((0, 0.25, 0)), 0.12, 0.2)
-        pose_pawn(P, sh_ @ loc, math.radians(90), bob, 0.0, 1.0, sq)
+        if P.get('human'): pose_pawn(P, sh_ @ loc, math.radians(90), walk_k=0.8 * math.sin(math.pi * min(u, 1.0)) ** 0.5, dist=(loc - (DOOR2 + Vector((0, -0.75, -0.2)))).length)
+        else: pose_pawn(P, sh_ @ loc, math.radians(90), bob, 0.0, 1.0, sq)
     else:
-        loc, face, bob, tilt, mv = walk([DOOR2 + Vector((0, 0.25, 0)), AISLE2], t, t_in + 0.84, 1.0, face0=math.radians(90))
+        path = [DOOR2 + Vector((0, 0.25, 0)), AISLE2]
+        loc, face, bob, tilt, mv = hwalk(P, path, t, t_in + 0.84, 1.0, face0=math.radians(90))
         face = smooth_angle(face, 0.0, eio(rm(t, C['insp'] - 0.6, C['insp'] + 0.1)))      # turns to the front as the inspector comes
-        pose_pawn(P, sh_ @ loc, face, bob, tilt)
+        if P.get('human'): pose_pawn(P, sh_ @ loc, face, walk_k=bob, dist=1.05 + tilt)
+        else: pose_pawn(P, sh_ @ loc, face, bob, tilt)
     # the inspector walks down the aisle from the front and stops in front of you
-    ip, fi, bi, ti, mv = walk([Vector((3.2, -0.3, FL)), Vector((2.4, -0.12, FL)), INSP2], t, C['insp'] - 0.75, 1.25, face0=math.pi)
-    k_ = clamp((ip - INSP2).length / 0.35); bi *= k_; ti *= k_                    # her step bob fades out as she arrives (no last-frame jump)
-    pose_pawn(Q, sh_ @ ip, fi, bi, ti, 1.0)                                       # she stands at the front from the start (never pops in)
+    ip, fi, bi, ti, mv = hwalk(Q, [Vector((3.2, -0.3, FL)), Vector((2.4, -0.12, FL)), INSP2], t, C['insp'] - 0.75, 1.25, face0=math.pi)
+    if Q.get('human'):
+        pose_pawn(Q, sh_ @ ip, fi, walk_k=bi, dist=ti, arms='swing' if bi > 0.02 else 'still')
+    else:
+        k_ = clamp((ip - INSP2).length / 0.35); bi *= k_; ti *= k_                # her step bob fades out as she arrives (no last-frame jump)
+        pose_pawn(Q, sh_ @ ip, fi, bi, ti, 1.0)                                   # she stands at the front from the start (never pops in)
     # you hold the ticket up for her to read; on "16" it turns red
     sk = eio(rm(t, C['show'] - 0.35, C['show'] + 0.15))
     pose_arm(P, reach=0.85 * sk, lift=0.35 * sk)
@@ -457,6 +561,17 @@ A_BOARD1 = CK.F(CO + V3(0.05, -0.95, 1.35), CO + B_TICK + V3(0, 0.02, 0), 40, 3.
 A_TIP0 = CK.F(IB(3.9, -0.6, 1.72), IB(3.47, -0.08, 1.57), 36, 2.4, IB(3.51, -0.08, 1.58), 0.12)   # over your right shoulder onto the ticket you read
 A_TIP1 = CK.F(IB(3.88, -0.56, 1.71), IB(3.48, -0.08, 1.58), 46, 2.4, IB(3.51, -0.08, 1.58), 0.1)
 A_SEND = CK.F(V3(9.0, -10.8, 2.1), V3(2.0, -2.0, 1.5), 30, 4.0, V3(1.0, -1.75, 1.4), 0.25)
+if HUM:   # real people stand 1.8 m (the pawns' heads were at 1.3 m) and the machine sits at 1.07 m: the same shots, raised
+    A_STOP0 = CK.F(V3(5.3, -7.4, 2.0), V3(2.6, -3.2, 1.55), 30, 2.8, STOP_W + V3(0, 0, 1.4), 0.3)
+    A_STOP1 = CK.F(V3(3.35, -5.2, 2.0), V3(2.85, -2.6, 1.7), 34, 2.4, INBUS + V3(0, 0, 1.55), 0.25)
+    BACK_STOP = INBUS + V3(0, -0.2, 1.62)
+    BACK_BUS1 = IB(CASH.x, CASH.y - 0.2, CASH.z + 1.3)
+    A_BUS1a = CK.F(IB(1.65, -0.3, 2.05), IB(3.38, 0.05, 1.72), 28, 3.2, IB(3.4, 0.0, 1.7), 0.2)
+    A_BUS1b = CK.F(IB(3.08, -0.36, 1.62), IB(3.42, 0.08, 1.5), 40, 2.8, IB(3.42, 0.08, 1.48), 0.12)
+    A_BUS2a = CK.F(IB(-1.9, -0.62, 1.95), IB(0.6, -0.1, 1.55), 24, 3.2, IB(0.2, -0.25, 1.55), 0.2)   # down the aisle on the door side: he comes in from the right
+    A_BUS2b = CK.F(IB(0.02, -0.6, 2.1), IB(0.95, -0.15, 1.84), 34, 2.6, IB(0.6, -0.27, 1.82), 0.15)   # over his right shoulder: the ticket, the inspector behind it
+    A_TIP0 = CK.F(IB(3.86, -0.86, 2.2), IB(3.53, -0.2, 1.96), 36, 2.4, IB(3.53, -0.2, 1.96), 0.12)
+    A_TIP1 = CK.F(IB(3.82, -0.8, 2.17), IB(3.53, -0.2, 1.96), 46, 2.4, IB(3.53, -0.2, 1.96), 0.1)
 s_ = lambda k: SH[k][0]
 CAMS = [
     CK.seg('desk', 0.0, s_('board'), CK.push(A_HOOK0, A_HOOK1, t0=0.15, t1=-0.3), exit=CK.blur_in(dur=0.5), name='hook'),
@@ -476,7 +591,7 @@ CAMS = [
 ]
 
 def pose(scene, *args):
-    t = scene.frame_current_final / FPS
+    t = scene.frame_current_final / FPS; TNOW[0] = t
     sid = kit.shot_at(TL['shot_list'], t)[0]
     park()
     if sid in ('hook', 'late', 'gone'): pose_desk(t, sid)

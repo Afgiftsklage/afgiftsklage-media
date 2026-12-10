@@ -765,7 +765,7 @@ def run_long(build, pose, renders, workdir):
                             so_ow = owner.get(so.name)
                             if so_ow == ow:
                                 # own parts: only the hand against its own phone body
-                                own = ac.name.endswith(HANDS) or '_fng' in ac.name or ac.name.endswith('_fore') or ac.name.startswith('pw_head')
+                                own = ac.name.endswith(HANDS) or '_fng' in ac.name or ac.name.endswith('_fore') or ac.name.startswith('pw_head') or ac.name.endswith('.body')   # .body = a real person's skin (pipeline3d/humans)
                                 if not own or 'ph_body' not in so.name: continue
                             elif any(g in so.name for g in GROUND): continue
                             if not hit(ba, boxes[so.name]): continue
