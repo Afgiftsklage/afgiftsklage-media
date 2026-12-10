@@ -353,6 +353,11 @@ def build_hand_phone(screens):
     H = hand.HAND
     PH['arm'] = cyl('hp_arm', H['foR'] * k, 1.0, (0, 0, -50), M['skinhand'], None, r2=H['wrR'] * k)
     PH['glow'] = light('hp_glow', 'POINT', (0, -0.25, 0), 3, (0.85, 0.92, 1.0), root, shadow=False, shadow_soft_size=0.08)
+    # the glow lights her face only: never seen in the glass (with the phone square to the camera its reflection was a
+    # white blob over the screen text)
+    PH['glow'].data.specular_factor = 0.0
+    try: PH['glow'].visible_glossy = False
+    except Exception: pass
     return root
 
 def pose_thumb(press, press_at=(0.03, -0.03)):
@@ -376,15 +381,18 @@ def close_rig(who_loc, face, side=1.0):
     target = phone + fw * 0.15 - rt * 0.17 + Vector((0, 0, -0.06))   # phone right of centre: titles and chips live on the left
     return eye, target, phone, head
 
-def pose_close_phone(who_loc, face, up, t, screen=None, side=1.0, press=0.0, press_at=(0.03, -0.03)):
+def pose_close_phone(who_loc, face, up, t, screen=None, side=1.0, press=0.0, press_at=(0.03, -0.03), square=0.75):
     """places the phone (hidden when up = 0). Returns (eye, target, phone) for the camera."""
     eye, target, phone, head = close_rig(who_loc, face, side)
     r = PH['root']
     if up <= 0.001: r.location = (0, 0, -50); PH['arm'].location = (0, 0, -50); return eye, target, phone
     raise_ = (1 - eo(clamp(up))) * 0.22
     p = phone + Vector((math.sin(t * 1.3) * 0.004, 0, math.sin(t * 1.7 + 1) * 0.004 - raise_))
-    look = head + Vector((0, 0, 0.04))
-    # the screen (-y side of the body) faces her eyes, not the camera (Mads, 2 Dec)
+    # Mads 10 Dec (replaces 2 Dec "faces her eyes"): whenever a screen is shown, the viewer must read it easily, never
+    # tilted down or away; a slight natural tilt toward her looks better than dead square (his correction the same day).
+    # So the phone faces a point 75 % of the way from her eyes to this rig's camera point (not the live camera, so it
+    # never swivels with a camera move; the ots push-in runs along the rig line). square=0 is the old 'faces her eyes'.
+    look = (head + Vector((0, 0, 0.04))).lerp(eye, float(square))
     q = (p - look).to_track_quat('Y', 'Z')
     r.location = p; r.rotation_euler = q.to_euler()
     if screen: set_image(PH['mat'], PH['screens'][screen])

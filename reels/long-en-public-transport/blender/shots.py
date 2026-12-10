@@ -141,7 +141,7 @@ def stairs():
     for sx in (-2.65, 0.65):
         rail = box('stair_rail', (0.05, 4.6, 0.05), (sx, 11.0, 2.0), M['inpole'], r); rail.rotation_euler = (math.atan2(2.4, 4.3), 0, 0)
         for i in range(4): cyl('stair_post', 0.025, 0.95, (sx, 9.2 + i * 1.3, 0.55 + i * 0.73), M['inpole'], r)
-    box('stair_light', (3.0, 0.1, 0.06), (-1.0, 12.8, 3.2), M['warmstrip'], r)
+    box('stair_light', (3.0, 0.1, 0.06), (-1.0, 12.8, 4.35), M['warmstrip'], r)     # under the ceiling (z 4.5): at 3.2 her head went through it
 
 def ghost_gate(o):
     """a ticket gate drawn as a faint red hologram: shown, then it dissolves ('there are often no gates')"""
@@ -212,18 +212,28 @@ def walker(P, t, t0, pts, speed=1.35, face1=None, face0=None):
 
 def to_world(pts): return [tuple(LS + Vector((p[0], p[1], p[2] if len(p) > 2 else 0.0))) for p in pts]
 
-def board_metro(frm, door_x, inside):
-    return to_world(lf.metro_in(frm, door_x, inside))
+def board_metro(frm, door_x, inside, aisle=False):
+    pts = lf.metro_in(frm, door_x, inside)
+    if aisle and abs(inside[0] - door_x) > 0.8:     # along the aisle first, then step in: the straight line went through the pole at door +-1.0
+        pts.insert(4, (inside[0], -0.95, 0.06))     # -0.95: deep enough that the sideways step clears the door frame
+    return to_world(pts)
 
-QUEUE = [(-2.75, 4.2), (-1.9, 3.6), (-2.4, 3.05), (-1.5, 2.6), (-2.9, 2.5)]
-STAG = [0, 0.5, 0.25, 0.85, 1.1]
+QUEUE = [(-2.75, 4.2), (-1.9, 3.6), (-2.45, 2.95), (-1.5, 2.6), (-3.35, 2.35)]     # 0.85 m or more apart (pawn bases 0.38: they stood inside each other)
+# where the five stand inside the metro: one row down the aisle, clear of the poles at x = +-1.0, y = -1.3 (lf.build_train)
+# and 0.95 m or more apart (pawn base radius 0.38); the far spots are taken first so nobody walks through anybody
+# (the clip check found her standing inside a pole for 9 s at the end, and the queue walking through each other)
+INSIDE = [(1.6, -1.45), (0.45, -1.45), (-2.5, -1.45), (-1.55, -1.45), (-0.5, -1.45)]
 FIVE_GO = 4.3            # the five set off for the train door right after the first ticket is taken
+# who boards when and where they stand: worked out by a 2D walk simulation (lf.walk pacing) so that every pair stays
+# 0.8 m or more apart, centre to centre, the whole way through the one door (clip check: they walked through each other)
+FIVE_BOARD = {3: (0.0, INSIDE[0]), 2: (0.0, INSIDE[2]), 4: (0.5, INSIDE[1]), 1: (1.2, INSIDE[3]), 0: (1.3, INSIDE[4])}
+END_BOARD = {0: (385.3, INSIDE[0]), 2: (385.7, INSIDE[2]), 1: (386.0, INSIDE[1]), 4: (386.4, INSIDE[3]), 3: (386.9, INSIDE[4])}
 def five_at_machine(t, walk=False):
     for i, P in enumerate(PW):
         q = ls(*QUEUE[i]); f = face_to(q, MPOS) if i else math.pi / 2 + 0.25
-        t0 = FIVE_GO + STAG[i] * 0.75
-        if walk and t > t0 - 0.35:     # one continuous camera shot now: they walk on from where they queued
-            walker(P, t, t0, board_metro(QUEUE[i], 0.0, (0.7 - i * 0.6, -1.4 + (i % 2) * 0.55)), speed=1.7, face0=f, face1=math.pi / 2)
+        t0, spot = FIVE_BOARD[i]
+        if walk and t > FIVE_GO + t0 - 0.35:     # one continuous camera shot now: they walk on from where they queued
+            walker(P, t, FIVE_GO + t0, board_metro(QUEUE[i], 0.0, spot, aisle=True), speed=1.7, face0=f, face1=math.pi / 2)
         else: stand(P, q, f, t, i)
 
 def tickets_printing(t, t_print, t_take=None):
@@ -424,13 +434,18 @@ def stairs_path(end):
 def sh_r1_open(t):
     station_env()
     k = eo(rm(t, 38.3, 41.0)); lf.pose_train(-45 * (1 - k), rm(t, 41.0, 41.6))
-    ends = [(-4.6, 1.5), (4.6, 1.6), (-9.0, 1.8), (2.6, 2.7)]
-    t0s = [38.0, 38.9, 39.7, 40.6]
+    ends = [(-4.6, 1.5), (5.6, 2.6), (-9.0, 1.8), (-5.6, 4.6)]     # (2.6, 2.7) walked through the camera, (4.6, 1.6) brushed it, (-6, 3.6) the machine
+    t0s = [33.2, 34.2, 35.2, 36.4]     # 0.95 m or more apart all the way (2D walk simulation; two walked through each other)     # already spread down the stairs when the scene starts, she comes last (nobody waits stacked at the top)
     for i, P in enumerate(PW[1:]):
         stair_walker(P, t, t0s[i], stairs_path(ends[i]), speed=1.3, face1=-math.pi / 2)
     g = SETS['gate']; gt = Wd(12, 'gates'); g['root'].location = ls(-1.0, 7.4)
     a = (1 - rm(t, gt, gt + 0.5)) * rm(t, 41.3, 41.6) if t < 43.0 else 0.0     # the gate that isn't there
     bs = g['mat'].node_tree.nodes.get('Principled BSDF'); bs.inputs['Alpha'].default_value = a; bs.inputs['Emission Strength'].default_value = 6 * a
+    if a <= 0: g['root'].location = ls(0, -400)     # out of the way while unseen (a passenger walked through the invisible posts)
+    op = eio(rm(t, 41.45, 41.75))      # the flaps slide open into the posts as she reaches them (she walked through them)
+    for o in g['root'].children:
+        if o.name.startswith('gate_flap'):
+            sx = 1.0 - 0.9 * op; o.scale.x = sx; o.location.x = math.copysign(0.54 - 0.25 * sx, o.location.x)     # outer edge stays at 0.54
     if t < 43.0:     # one camera shot now (10 Dec camera rules): she comes down the stairs first and walks through the gate
         stair_walker(PW[0], t, 37.43, stairs_path((-1.0, 7.4)) + [tuple(ls(-1.0, 4.5)), tuple(ls(-0.4, 2.0))], speed=1.3)
     if t < 41.3:
@@ -933,9 +948,12 @@ def sh_r2_fwd(t):
         desk_cam(t, 113.8, 115.9, (0.0, -1.2, 1.35), (0.05, -1.05, 1.25), (0.02, 0.02, 0), hits=[tf + 0.75])
     else:                 # buy for the group, travel with them
         station_env(); lf.pose_train(0.0, 1.0)
-        starts = [(-0.9, 2.3), (-1.6, 2.8), (-0.2, 2.9), (-1.1, 3.4)]
+        # starts, order and spots from the 2D walk simulation: 0.8 m or more apart the whole way, clear of the poles
+        # (the clip check had two of them walking through each other and one standing inside a pole)
+        starts = [(-0.6, 2.0), (-1.7, 2.6), (0.5, 2.7), (-0.6, 3.4)]
+        board = {0: (116.2, INSIDE[0]), 2: (116.4, INSIDE[3]), 1: (116.8, INSIDE[1]), 3: (117.3, INSIDE[4])}
         for i, P in enumerate(PW[:4]):
-            walker(P, t, 116.2 + i * 0.35, board_metro(starts[i], 0.0, (0.8 - i * 0.6, -1.45 + (i % 2) * 0.5)), speed=1.3, face1=math.pi / 2)
+            t0, spot = board[i]; walker(P, t, t0, board_metro(starts[i], 0.0, spot, aisle=True), speed=1.3, face1=math.pi / 2)
         shoot(arc(t, 115.9, 120.0, ls(4.6, 3.4, 1.6), ls(4.0, 2.9, 1.55)), ls(-0.4, 0.4, 1.05), 30, 4.0, ls(0, 0.8, 1.0), t, 0.45)
 
 def sh_r3_map(t):
@@ -983,7 +1001,7 @@ def inside_train_env():
 def sh_r4_batt(t):
     inside_train_env(); tb = Wd(44, 'battery'); tfine = Wd(45, 'fined')
     who = ls(1.6, -1.55, 0.06); f = math.pi - 0.15; P = PW[0]
-    I = F['insp']; w = lf.walk(t, 151.0, [tuple(ls(-7.0, -1.6, 0.06)), tuple(ls(0.5, -1.6, 0.06))], speed=0.7, face1=0.0); lf.pose_walker(I, w)
+    I = F['insp']; w = lf.walk(t, 151.0, [tuple(ls(-7.0, -1.84, 0.06)), tuple(ls(0.5, -1.84, 0.06))], speed=0.7, face1=0.0); lf.pose_walker(I, w)     # y -1.84: between the poles (-1.3) and the benches (he walked through three poles at -1.6)
     if t < 159.0:
         kit.pose_pawn(P, who, face=f)
         scr = 'batt' if t < tb else 'off'
@@ -1243,7 +1261,7 @@ def sh_in_car(t):
     station_env(); ti = Wd(67, 'Inspectors')
     I = F['insp']; door = 0.0
     lf.pose_train(0.0, 1.0 - rm(t, 226.6, 227.2))
-    for i, (x, y, f) in enumerate(((-1.3, -1.9, 0.1), (-2.1, -2.4, 0.3), (-0.9, -2.6, -0.2))):
+    for i, (x, y, f) in enumerate(((-1.3, -1.9, 0.1), (-2.2, -1.25, 0.3), (-3.1, -1.95, -0.2))):   # clear of the benches (clip check)
         b, tl_ = idle(t, i); kit.pose_pawn(PW[i + 1], ls(x, y, 0.06), face=f, bob=max(0, b), tilt=tl_)
     # one camera shot now (10 Dec): one walk for the inspector, in through the door and on down the carriage, scanner
     # in hand all the way (he used to jump from the door to the aisle at the old cut)
@@ -1359,9 +1377,9 @@ def sh_wk_card(t):
     elif t < 328.5:    # on the way to get help, they are checked
         station_env(); lf.pose_train(0, 0)
         for i, P in enumerate(PW[:2]):
-            walker(P, t, 326.2 + i * 0.15, [tuple(ls(-4.0 + i * 0.4, 2.3 + i * 0.6)), tuple(ls(0.2 + i * 0.4, 2.3 + i * 0.6))], speed=1.25, face1=0.0)
+            walker(P, t, 326.2 + i * 0.15, [tuple(ls(-4.0 + i * 0.3, 2.3 + i * 0.85)), tuple(ls(0.2 + i * 0.3, 2.3 + i * 0.85))], speed=1.25, face1=0.0)     # 0.9 m apart (0.72 overlapped)
         stand(F['insp'], ls(1.3, 2.6), math.pi, t, 3)
-        shoot(arc(t, 326.21, 328.5, ls(-1.0, -0.2, 1.4), ls(-0.4, -0.15, 1.4)), ls(0.2, 2.6, 1.0), 28, 4.0, ls(0.3, 2.6, 1.0), t, 0.4)
+        shoot(arc(t, 326.21, 328.5, ls(-1.0, 0.2, 1.4), ls(-0.4, 0.25, 1.4)), ls(0.2, 2.6, 1.0), 28, 4.0, ls(0.3, 2.6, 1.0), t, 0.4)
     else:              # 750, cut to 125 by the board
         env('dark'); o = P3['cut']; place(o, t, t750, DO + Vector((0, 0, 0.004)), 0.05); show(o, 'slip_cut' if t >= t125 - 0.05 else 'slip_metro')
         desk_cam(t, 328.5, 332.93, (0.05, -1.2, 1.5), (0.05, -1.0, 1.3), (0, 0, 0), hits=[t750, t125])
@@ -1424,7 +1442,7 @@ def sh_su_end(t):
     station_env(); go = 395.0; u = rm(t, go, go + 7.0); lf.pose_train(26 * u * u, 1.0 - rm(t, go - 1.4, go - 0.6))
     starts = [(-1.2, 1.9), (-2.0, 2.7), (-0.4, 2.6), (-2.6, 3.3), (-1.5, 3.6)]
     for i, P in enumerate(PW):
-        w = lf.walk(t, 385.3 + STAG[i] * 1.1, board_metro(starts[i], 0.0, (0.8 - i * 0.55, -1.4 + (i % 2) * 0.5)), speed=1.2, face1=math.pi / 2)
+        t0, spot = END_BOARD[i]; w = lf.walk(t, t0, board_metro(starts[i], 0.0, spot, aisle=True), speed=1.2, face1=math.pi / 2)
         if w['k'] >= 1: w['loc'] = w['loc'] + Vector((26 * u * u, 0, 0))     # on board: they leave with the train (they used to stay standing on the track)
         lf.pose_walker(P, w)
     k = eio(rm(t, 384.81, 403.0))
