@@ -639,7 +639,7 @@
   ]
  ],
  "music": {
-  "source": "placeholder score (code-made, on a tempo map through every cut); swap for 'file' once Mads picks a source",
+  "source": "calm code-made score (Mads 10 Dec: always calm music, any source that fits); no drums except a soft kick per bar, gentle riser into the fine",
   "beat": 0.5,
   "gain_db": -8,
   "hits": [
@@ -652,22 +652,23 @@
    {
     "from": 0,
     "to": "F:147",
-    "kind": "hook",
+    "kind": "break",
     "chords": [
      "Dm"
-    ]
+    ],
+    "v": 0.8
    },
    {
     "from": "F:147",
     "to": "@badgeOff",
-    "kind": "groove",
+    "kind": "sparse",
     "chords": [
      "Dm",
      "Bb",
      "F",
      "C"
     ],
-    "v": 0.85
+    "v": 0.75
    },
    {
     "from": "@badgeOff",
@@ -676,20 +677,22 @@
     "chords": [
      "Bb",
      "Dm"
-    ]
+    ],
+    "v": 0.85
    },
    {
     "from": "F:458",
     "to": "@fine",
-    "kind": "tension",
+    "kind": "sparse",
     "chords": [
      "Dm"
     ],
+    "v": 0.6,
     "rise_into": true
    },
    {
     "from": "@fine",
-    "to": "@stamp",
+    "to": "F:905",
     "kind": "sparse",
     "chords": [
      "Dm",
@@ -697,12 +700,12 @@
      "Gm",
      "Dm"
     ],
-    "v": 0.8
+    "v": 0.7
    },
    {
     "from": "F:905",
     "to": "E:send",
-    "kind": "resolve",
+    "kind": "break",
     "chords": [
      "F",
      "C",
