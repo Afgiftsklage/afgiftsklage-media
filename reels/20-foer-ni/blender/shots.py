@@ -21,7 +21,7 @@ sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'longform'))
 from lkit import *
 import lkit, lf, hand
 import cam as CAM
-from mathutils import Vector, Matrix
+from mathutils import Vector, Matrix, Euler
 HERE = _D
 for k_, v_ in dict(look=1, city=0.0, mega=1).items(): kit.K.setdefault(k_, v_)
 
@@ -468,15 +468,19 @@ def phone_ots():
     LOG['phone_ots'] = [round(best[0], 3), [round(v, 2) for v in best[1]], round(best[2], 1), round(best[3], 3)]
     S['ots_eye'] = best[1].copy()
     return F(best[1], c + Vector((0, 0, 0.03)), best[2], 2.4, c)
+TILT = (math.radians(5), math.radians(-6), math.radians(9))   # roll, top back, turn towards her
 def face_cam(P, eye, k):
-    """turn the phone in her hand so its screen faces the camera squarely and upright (Mads 10 Dec 2026: a shown phone
-    screen faces the camera, not tilted, content sharp), blended by k; the arm follows by the same two-bone IK"""
+    """turn the phone in her hand so its screen faces the camera with a small natural tilt (Mads 10 Dec 2026: readable and sharp,
+    never tilted down or away), blended by k; the arm follows by the same two-bone IK"""
     if k <= 0 or eye is None: return
     bpy.context.view_layer.update()
     ph = P['ph']; bw = ph.parent.matrix_world; w = bw @ ph.location
     d = (Vector(eye) - w).normalized(); up = Vector((0, 0, 1)); up = (up - d * up.dot(d)).normalized()
     xa = -d; za = up; ya = za.cross(xa)
     want = Matrix((xa, ya, za)).transposed()                       # columns: local x, y, z in world
+    # a small natural tilt, never dead square (Mads 10 Dec 2026 correction): a little roll in the hand, the screen
+    # turned a touch towards her, the top leaning back a touch (never down or away: still easy to read)
+    want = want @ Euler(TILT, 'XYZ').to_matrix()
     cur = ph.rotation_euler.to_matrix(); loc_want = bw.to_3x3().normalized().inverted() @ want
     q = cur.to_quaternion().slerp(loc_want.to_quaternion(), k)
     ph.rotation_euler = q.to_euler('XYZ', ph.rotation_euler)
