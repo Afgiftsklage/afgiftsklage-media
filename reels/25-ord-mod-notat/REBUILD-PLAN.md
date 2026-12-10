@@ -30,7 +30,7 @@ changes.
 | 1 | 0.0-1.7 | dark desk | 1 "850 kr." | `push` slowly on the phone with the reminder | `through_in` the phone screen |
 | 2 | 1.7-4.0 | dark stage | 2 "Fordi du troede ... ja." | `through_out`, then `hold` on her and the conductor; overlay bubble "Ja?" | `blur_in` |
 | 3 | 4.0-5.9 | dark desk | 3 "Kontrolløren skrev noget andet." | `blur_out`, `push` on the handheld: NOTAT kl. 16:44 | the rewind is the Reel's ONE `whip` (back in time) |
-| 4 | 5.9-16.7 | platform, day | 4-8, her version | `follow` her on a spring: she steps in, remembers, jumps out by the reader, waves; the conductor whistles further down the train (rack focus at "fløjter"); she runs and jumps on at his door | `through_in` the handheld screen |
+| 4 | 5.9-16.7 | platform, day | 4-8, her version | `follow` her on a spring: she steps in, remembers, jumps out by the reader, waves; the conductor whistles further down the train (rack focus at "fløjter"); she runs and jumps on at the conductor's door | `through_in` the handheld screen |
 | 5 | 16.7-17.4 | in the doorway | (end of 8) | `through_out` the handheld: IKKE CHECKET IND kl. 16:37, `hold` | `through_in` the handheld screen |
 | 6 | 17.4-20.5 | dark desk | 9 the complaint | `through_out` the phone screen, `pull` back to her letter | `blur_in` |
 | 7 | 20.5-23.2 | platform, split | 10 the note | `blur_out`; two plates of the same second from the same camera, `hold`: her version above, the note below | `blur_in` |
@@ -80,13 +80,17 @@ with a small natural tilt, focus on the screen.
   behind the hedge, farms across the fields, a tactile strip, a bin, a timetable board and leafier trees (`build_town`).
   On the PC this needs a one-time download of about 45 MB: `python tools/fetch_assets_r25.py C:\Users\madso\afk-assets 4k`
   (ask Mads first, as with the first asset step).
-- Round 3 (Mads 10 Dec 20:28): the note's half of the split is seen through the conductor's eyes (his hand with the
+- Round 3 (Mads 10 Dec 20:28): the note's half of the split is seen through the conductor's eyes (her hand with the
   handheld, NOTAT kl. 16:44, at the bottom of the frame; she stands in her door and leans out, 6 m down the train), so it is
   clear whose version it is. The conductor's door is now car 1's front door.
-- Round 4 (Mads 10 Dec 21:04): both halves are POVs. Her half: her eyes, her hand holding the card up towards him, the
-  conductor at his door down the train with the whistle. The note's half: the handheld is tilted up to his eye
+- Round 4 (Mads 10 Dec 21:04): both halves are POVs. Her half: her eyes, her hand holding the card up towards the
+  conductor at her door down the train with the whistle. The note's half: the handheld is tilted up to the conductor's eye
   (`face_ph` turns the screen to the camera and re-runs the arm IK) and held at f/22, so "NOTAT 27-08-2025 kl. 16:44"
   reads while she stays readable in her door. Split labels sit at the top of each half (the hands are at the bottom).
+- The conductor is a WOMAN (her complaint: "hun står i toget ... hun råbte"; the note itself is written as "jeg"). The
+  human cast has only a male train inspector (`insp`), so ask "Make the Reel figures more human" for a female train
+  inspector in the same generic navy uniform + cap before the PC turn. Her account also puts the conductor IN the open
+  door when she whistles ("Alle døre er lukkede på nær hvor hun står"): use that in her half of the video.
 - Leaning (Mads 10 Dec 21:04, for the video build): when the pawns become human figures, the note's half animates her
   leaning out of her door (hand on the door frame, upper body out, then back in on "gik ind"), not a figure standing.
 - The scale (Mads preferred round 1's): her word as a speech bubble beside a small figure of her on the left pan, the note

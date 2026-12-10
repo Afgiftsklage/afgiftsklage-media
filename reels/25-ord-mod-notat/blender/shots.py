@@ -402,7 +402,7 @@ def s_split(t, rid):
     stand(con, R(CON_DOOR + 1.0, -2.05), math.radians(-8), t, 2.0); card_in_hand(con, True, ()); pose_arm(con, lift=1.0); S['whistle'].scale = (1, 1, 1)
     if rid == 'split.her':
         # her version through her own eyes (Mads 10 Dec 21:04: "make her story a POV"): her hand holds the card up
-        # towards him, and down the train the conductor stands at his door with the whistle
+        # towards the conductor, who stands down the train at his door with the whistle
         hp = R(HER_DOOR - 0.5, -2.45); hf = math.radians(180 - 12)
         pose_pawn(her, hp, hf); card_in_hand(her, True, ('her_card',)); pose_arm(her, lift=0.8, reach=1.0)
         hide_self(her, True); hide_dress(her)
@@ -413,8 +413,8 @@ def s_split(t, rid):
         cp = Vector(R(CON_DOOR + 1.0, -2.05, 1.15)); card = S['card'].matrix_world.translation
         dv = ((cp - loc).normalized() * 0.58 + (card - loc).normalized() * 0.42).normalized()
         return tuple(loc), tuple(loc + dv * 5.0), 32, 5.6, tuple(cp), 0.05
-    # the note's version through the conductor's eyes (Mads 10 Dec 20:28: "make it from his POV"): his hand with the
-    # handheld low in the frame, its screen tilted up to him so the NOTAT reads (Mads 21:04), and down the train she
+    # the note's version through the conductor's eyes (Mads 10 Dec 20:28, POV; the conductor is a woman): her hand with the
+    # handheld low in the frame, its screen tilted up to the eye so the NOTAT reads (Mads 21:04), and down the train she
     # stands in her doorway, leaning out (the note: she stood in the door, shouted, did not come out, went in)
     stand(her, R(HER_DOOR - 0.1, -1.68, 0.03), math.radians(180 + 25), t); card_in_hand(her, True, ('her_card',)); pose_arm(her, lift=0.75, reach=0.5)
     waiting(t)
