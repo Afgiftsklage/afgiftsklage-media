@@ -507,7 +507,7 @@ def add_phone(P, side='r', screen_mat=None, body_mat=None):
     import bmesh
     bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
     for v in bm.verts: v.co.x *= PHONE[0]; v.co.y *= PHONE[1]; v.co.z *= PHONE[2]
-    bmesh.ops.bevel(bm, geom=[e for e in bm.edges if abs(e.verts[0].co.z - e.verts[1].co.z) > 1e-6], offset=0.008, segments=4, affect='EDGES')
+    bmesh.ops.bevel(bm, geom=[e for e in bm.edges if abs(e.verts[0].co.z - e.verts[1].co.z) > 1e-6], offset=0.008, segments=4, affect='EDGES', profile=0.5)
     bm.to_mesh(me); bm.free()
     ph = bpy.data.objects.new(nm, me); P['col'].objects.link(ph)
     for f in me.polygons: f.use_smooth = True
@@ -522,7 +522,11 @@ def add_phone(P, side='r', screen_mat=None, body_mat=None):
     # towards +z, measured on the rest pose of every cast member)
     # grip: the phone's back lies on the palm across the hand (its long axis along the hand's x), the fingers wrap its
     # far long edge onto the screen and the thumb rests on the near edge, as people hold a phone to read it
-    ph.location = (0.0, GRIP_Y - L, GRIP_Z); ph.rotation_euler = (0, 0, math.radians(-90))
+    # the far long edge sits at the middle finger's last joint, so the fingertips reach round it (every hand size:
+    # a fixed spot put a man's knuckles at the edge and a child's fingertips past it)
+    B = arm.data.bones; Mi = B['hand_' + side].matrix_local.inverted()
+    gy = (Mi @ B['middle_03_' + side].head_local).y + 0.004 - PHONE[0] / 2 if 'middle_03_' + side in B else GRIP_Y
+    ph.location = (0.0, gy - L, GRIP_Z); ph.rotation_euler = (0, 0, math.radians(-90))
     # screen: a thin plane just off the face that points out of the palm
     bpy.ops.mesh.primitive_plane_add(size=1); sc_ = bpy.context.object; sc_.name = nm + '_scr'
     for v in sc_.data.vertices: v.co.x *= PHONE[0] - 0.008; v.co.y *= PHONE[1] - 0.012
@@ -537,6 +541,33 @@ def add_phone(P, side='r', screen_mat=None, body_mat=None):
     sc_.data.materials.append(screen_mat)
     P['ph'] = ph; P['screen'] = sc_; P['mesh'] += [ph, sc_]
     return ph
+
+# ---------- fingers that touch, never go through (grasp.py, 10 Dec 2026) ----------
+AUTO_GRASP = True     # every hold call fits the fingers to what is held; False = the old hand-set angles only
+
+def _fit(P, side, obj, style):
+    """fit the hand to the held object (grasp.grasp) and remember it for hand_check()"""
+    if obj is None: return
+    P.setdefault('held', {})[side] = ([obj], style)
+    if not AUTO_GRASP or obj.hide_viewport: return       # hidden props aren't evaluated (stale positions): skip
+    import grasp
+    grasp.grasp(P, side, obj, style)
+
+def hand_check(P):
+    """per-frame check: skin triangles of the hands that cross what they hold (0 = clean). Call after posing the
+    frame; returns {'hits': n, 'per': {object: n}}. Shot checks: fail the frame if hits > 0."""
+    import grasp
+    out = {'hits': 0, 'per': {}}
+    for side, (objs, _) in P.get('held', {}).items():
+        r = grasp.check(P, grasp._meshes(objs), side)
+        out['hits'] += r['hits']; out['per'].update(r['per'])
+    return out
+
+def _phone_off(P, side):
+    """the phone centre from the wrist in the hand bone's frame (follows any shift grasp.place() made)"""
+    ph = P.get('ph')
+    if ph is None: return Vector((0.0, GRIP_Y, GRIP_Z))
+    return Vector((ph.location.x, ph.location.y + _hand_len(P, side), ph.location.z))
 
 from mathutils import Quaternion
 def _curl(P, bone, ang, side):
@@ -593,7 +624,7 @@ def hold_phone(P, lift=0.0, reach=0.0, side='r', look=True):
     x = y.cross(z)                                    # the phone's top (forward and up)
     M3 = Matrix((x, y, z)).transposed()
     hd = T['hd_' + side]
-    hd.location = C - y * GRIP_Y - z * GRIP_Z
+    hd.location = C - M3 @ _phone_off(P, side)
     hd.rotation_euler = M3.to_euler()
     pb = P['arm'].pose.bones
     for b in ('upperarm_', 'lowerarm_', 'hand_'): pb[b + side].matrix_basis = Matrix.Identity(4)   # IK starts from rest
@@ -601,6 +632,7 @@ def hold_phone(P, lift=0.0, reach=0.0, side='r', look=True):
     pb['hand_' + side].constraints['Copy Rotation'].influence = 1.0
     T['el_' + side].location = Vector((-0.25, sgn * 0.55, sh.z - 0.5))
     grip(P, side)
+    _fit(P, side, P.get('ph'), 'phone')
 
 # ---------- inspectors (generic Danish look, no logos) ----------
 # Research 10 Dec 2026 (photos of DSB, Metro and Movia staff): bus (Movia) controllers wear black padded or softshell
@@ -621,7 +653,7 @@ def _box(P, name, size, mat, bevel=0.002):
     import bmesh
     me = bpy.data.meshes.new(name); bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
     for v in bm.verts: v.co.x *= size[0]; v.co.y *= size[1]; v.co.z *= size[2]
-    if bevel: bmesh.ops.bevel(bm, geom=list(bm.edges), offset=bevel, segments=2, affect='EDGES')
+    if bevel: bmesh.ops.bevel(bm, geom=list(bm.edges), offset=bevel, segments=2, affect='EDGES', profile=0.5)
     bm.to_mesh(me); bm.free(); me.materials.append(mat)
     for f in me.polygons: f.use_smooth = True
     o = bpy.data.objects.new(name, me); P['col'].objects.link(o); P['mesh'].append(o)
@@ -752,6 +784,17 @@ def _mix_r(a, b, u):
 def _hand_len(P, side='r'):
     return P['arm'].data.bones['hand_' + side].length
 
+def _hand_k(P, side='r'):
+    """hand size against pax_f's (the hand the in-hand prop spots were tuned on): wrist to the last finger joint"""
+    B = P['arm'].data.bones; n = 'middle_03_' + side
+    if n not in B: return 1.0
+    return (B['hand_' + side].matrix_local.inverted() @ B[n].head_local).y / 0.134
+
+def _in_hand(P, side, x, y, z):
+    """an in-hand spot tuned on pax_f (bone-tail space, x y z) scaled to this hand from the wrist"""
+    k = _hand_k(P, side); L = _hand_len(P, side); L0 = 0.027
+    return (x * k, (y + L0) * k - L, z * k)
+
 def sit(P, seat, face=0.0, t=0.0, floor_z=0.0, k=1.0, hands='lap', breathe=1.0, recline=0.05, knee_out=0.0):
     """sit on a seat. seat: world point on the seat cushion under the hip joints (z = cushion top), floor_z: floor
     height under the feet. k 0..1 blends standing -> seated (animate it for sitting down; turn face meanwhile).
@@ -812,7 +855,7 @@ CARD_GRIP = (0.012, 0.034)           # lower edge of a held card: past the hand 
 # the palm against its back, the four fingers run up behind it side by side with only the tips curling over the top
 # edge, the thumb lies flat up the printed face from the lower corner. Numbers are in the hand bone's frame at its
 # tail (x across the hand towards the index, y along the fingers, z out of the palm), tuned on close-up renders.
-SHOW = dict(x=0.006, y=0.068, z=0.026, rot=-0.3)
+SHOW = dict(x=-0.006, y=0.080, z=0.026, rot=-0.3)   # 11 Dec: 12 mm up, 6 mm to the little finger: the thumb's root clears the card
 
 def add_card(P, side='r', size=CARD, face_mat=None, name='card', color='#f4f2ec', grip='show'):
     """a card or paper slip in <side> hand (bone-parented). grip 'show' (default: palm behind the card, fingers up
@@ -823,20 +866,33 @@ def add_card(P, side='r', size=CARD, face_mat=None, name='card', color='#f4f2ec'
     arm = P['arm']; nm = arm.name + '_' + name; L = _hand_len(P, side)
     me = bpy.data.meshes.new(nm); bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
     for v in bm.verts: v.co.x *= size[0]; v.co.y *= size[1]; v.co.z *= max(size[2], 0.0003)
-    if size[2] > 0.0005: bmesh.ops.bevel(bm, geom=[e for e in bm.edges if abs(e.verts[0].co.z - e.verts[1].co.z) > 1e-7], offset=0.003, segments=3, affect='EDGES')
+    if size[2] > 0.0005: bmesh.ops.bevel(bm, geom=[e for e in bm.edges if abs(e.verts[0].co.z - e.verts[1].co.z) > 1e-7], offset=0.003, segments=6, affect='EDGES', profile=0.5)
     bm.to_mesh(me); bm.free(); me.materials.append(_mat('afk_card_' + color, color, 0.45))
     o = bpy.data.objects.new(nm, me); P['col'].objects.link(o); P['mesh'].append(o)
     o.parent = arm; o.parent_type = 'BONE'; o.parent_bone = 'hand_' + side
     # print side = +z (away from the palm); the lower edge overlaps the fingers, the thumb holds it from the front
-    o.location = (0.0, CARD_GRIP[0] + size[1] * 0.5, CARD_GRIP[1] + max(size[2], 0.0003) / 2); o.rotation_euler = (0, 0, 0)
-    if grip == 'show':
+    o.location = _in_hand(P, side, 0.0, CARD_GRIP[0], CARD_GRIP[1]); o.location.y += size[1] * 0.5; o.location.z += max(size[2], 0.0003) / 2
+    o.rotation_euler = (0, 0, 0)
+    if grip in ('show', 'pinch'):
+        # 'pinch' (a paper slip) is held the same way, a little lower in the hand: people show a paper ticket like a
+        # card (photos, 10 Dec 2026); the old thumb-and-finger-tips pinch put the fingers through the slip
         sx = 1 if side == 'r' else -1                     # +x of the right hand's bone points to the index side
-        o.location = (sx * (SHOW['x'] + 0.0), SHOW['y'], SHOW['z'] + max(size[2], 0.0003) / 2)
+        o.location = _in_hand(P, side, sx * SHOW['x'], SHOW['y'] - (0.012 if grip == 'pinch' else 0.0), SHOW['z'])
+        o.location.z += max(size[2], 0.0003) / 2
         o.rotation_euler = (0, 0, SHOW['rot'] * sx)
-    bpy.ops.mesh.primitive_plane_add(size=1); f = bpy.context.object; f.name = nm + '_face'
-    for c in list(f.users_collection): c.objects.unlink(f)
+    # the print: a copy of the card's top face (same rounded corners), UV 0..1 across the card, a hair above it
+    import bmesh
+    fm = bpy.data.meshes.new(nm + '_face'); bm = bmesh.new(); bm.from_mesh(me)
+    top = max(v.co.z for v in bm.verts)
+    bmesh.ops.delete(bm, geom=[f_ for f_ in bm.faces if f_.normal.z < 0.99 or min(v.co.z for v in f_.verts) < top - 1e-7], context='FACES')
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context='VERTS')
+    for v in bm.verts: v.co.z = 0.0
+    uv = bm.loops.layers.uv.new('UVMap')
+    for f_ in bm.faces:
+        for l in f_.loops: l[uv].uv = (l.vert.co.x / size[0] + 0.5, l.vert.co.y / size[1] + 0.5)
+    bm.to_mesh(fm); bm.free()
+    f = bpy.data.objects.new(nm + '_face', fm)
     P['col'].objects.link(f); P['mesh'].append(f)
-    for v in f.data.vertices: v.co.x *= size[0] - 0.002; v.co.y *= size[1] - 0.002
     f.parent = o; f.location = (0, 0, max(size[2], 0.0003) / 2 + 0.0002)
     f.data.materials.append(face_mat or _mat('afk_card_' + color, color, 0.45))
     P[name] = o; P[name + '_face'] = f; P.setdefault('card_side', {})[name] = side
@@ -845,7 +901,7 @@ def add_card(P, side='r', size=CARD, face_mat=None, name='card', color='#f4f2ec'
     return o
 
 SHOW_F = {'index': (12, 12, 70), 'middle': (12, 12, 72), 'ring': (14, 14, 72), 'pinky': (16, 16, 70)}
-SHOW_SPREAD = {'index': 8.0, 'middle': 0.0, 'ring': -7.0, 'pinky': -14.0}      # degrees: fingers together, side by side
+SHOW_SPREAD = {'index': 4.0, 'middle': -6.0, 'ring': -15.0, 'pinky': -24.0}    # degrees: a little space between the fingers (Mads, 10 Dec 2026, via Reel 20)
 SHOW_T = dict(swing=-30.0, flat=-38.0, j2=4.0, j3=6.0)
 def _turn(P, bone, axis_hand, ang, side):
     """turn a bone about an axis given in the hand bone's frame (after any rotation it already has)"""
@@ -867,14 +923,13 @@ def _show_grip(P, side, k=1.0):
     _curl(P, 'thumb_03_' + side, math.radians(SHOW_T['j3'] * k), side)
 
 def _grip_card(P, side, name='card', k=1.0):
-    if P.get('card_grip', {}).get(name, 'pinch') == 'show': _show_grip(P, side, k)
-    else: _card_grip(P, side, k)
+    _show_grip(P, side, k)                               # 'show' and 'pinch' (see add_card); _card_grip is the old pinch
 
 def _card_grip(P, side, k=1.0):
     # pinch: the fingers fold behind the card's lower edge, the thumb presses its print side
     for f, a1, a2, a3 in (('index', 40, 70, 30), ('middle', 45, 78, 34), ('ring', 50, 84, 38), ('pinky', 55, 88, 40)):
         for j, a in ((1, a1), (2, a2), (3, a3)): _curl(P, '%s_0%d_%s' % (f, j, side), math.radians(a * k), side)
-    for j, a in ((1, 18), (2, 22), (3, 14)): _curl(P, 'thumb_0%d_%s' % (j, side), math.radians(a * k), side)
+    _thumb_set(P, side, SHOW_T, k)                       # thumb flat on the print side (grasp() closes it onto the slip)
 
 def _hand_r(P, name, r_card):
     """hand rotation that puts the card at r_card (the card may sit turned in the hand)"""
@@ -907,6 +962,7 @@ def hold_card(P, lift=1.0, aim=math.radians(90), side='r', name='card', height=0
     wrist = C - r3 @ co
     _arm_to(P, side, wrist, r3, Vector((-0.3 + 0.2 * u, sgn * 0.55, sh.z - 0.55)))
     _grip_card(P, side, name)
+    _fit(P, side, P[name], 'show')
 
 def tap_card(P, reader, k=1.0, side='r', name='card', lift_from=0.0):
     """hold the card flat against a reader: reader = world point on the reader's screen. k 0 = card at rest
@@ -926,6 +982,7 @@ def tap_card(P, reader, k=1.0, side='r', name='card', lift_from=0.0):
     C = C0.lerp(C1, u); r3 = _mix_r(r0, r1, u)
     _arm_to(P, side, C - r3 @ co, r3, Vector((-0.2, sgn * 0.6, sh.z - 0.5)))
     _grip_card(P, side, name)
+    _fit(P, side, P[name], 'show')
     return (rb - sh).length
 
 SCANNER = (0.08, 0.18, 0.03)         # handheld ticket scanner: width, length, thickness
@@ -939,12 +996,13 @@ def add_scanner(P, side='r', size=SCANNER, screen_mat=None):
     me = bpy.data.meshes.new(nm); bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
     for v in bm.verts:
         v.co.x *= size[0] * (0.85 if v.co.y < 0 else 1.0); v.co.y *= size[1]; v.co.z *= size[2]
-    bmesh.ops.bevel(bm, geom=list(bm.edges), offset=0.008, segments=3, affect='EDGES')
+    bmesh.ops.bevel(bm, geom=list(bm.edges), offset=0.008, segments=3, affect='EDGES', profile=0.5)
     bm.to_mesh(me); bm.free(); me.materials.append(_mat('afk_scanner', '#26292e', 0.45))
     for f in me.polygons: f.use_smooth = True
     o = bpy.data.objects.new(nm, me); P['col'].objects.link(o); P['mesh'].append(o)
     o.parent = arm; o.parent_type = 'BONE'; o.parent_bone = 'hand_' + side
-    o.location = (0.0, size[1] * 0.5 - 0.06, 0.012 + size[2] / 2); o.rotation_euler = (0, 0, 0)
+    o.location = _in_hand(P, side, 0.0, -0.06, 0.026); o.location.y += size[1] * 0.5; o.location.z += size[2] / 2   # back on the palm skin
+    o.rotation_euler = (0, 0, 0)
     bpy.ops.mesh.primitive_plane_add(size=1); sc = bpy.context.object; sc.name = nm + '_screen'
     for c in list(sc.users_collection): c.objects.unlink(sc)
     P['col'].objects.link(sc); P['mesh'].append(sc)
@@ -994,6 +1052,7 @@ def hold_scanner(P, raise_=0.0, target=None, side=None):
     _arm_to(P, side, C - r3 @ co, r3, Vector((-0.25, sgn * 0.55, sh.z - 0.5)))
     grip(P, side, 0.85)
     _thumb_set(P, side, SCAN_T)                          # thumb along the shell's side, off the screen
+    _fit(P, side, P['scanner'], 'wrap')
 
 def phone_ear(P, k=1.0, side='r'):
     """phone to the ear (a call): k 0 = hold_phone at the chest, 1 = screen on the cheek, phone along the jaw"""
@@ -1007,10 +1066,11 @@ def phone_ear(P, k=1.0, side='r'):
     if y.z > 0.6: y = -y
     r1 = _frame(y, z)
     C1 = ear + Vector((0.035, sgn * 0.012, -0.045))
-    w1 = C1 - r1.col[1] * GRIP_Y - r1.col[2] * GRIP_Z
+    w1 = C1 - r1 @ _phone_off(P, side)
     u = _ss(k)
     _arm_to(P, side, w0.lerp(w1, u), _mix_r(r0, r1, u), Vector((0.35, sgn * 0.45, P['rest']['upperarm_' + side].z - 0.7)))
     grip(P, side)
+    _fit(P, side, P.get('ph'), 'phone')
 
 def thumb(P, tap=0.0, swipe=0.0, side='r'):
     """the phone hand's thumb: tap 0..1 presses the screen centre, swipe -1..1 slides it across (after hold_phone)"""
@@ -1030,6 +1090,7 @@ def thumb(P, tap=0.0, swipe=0.0, side='r'):
         ax = (b.matrix_local.to_3x3().inverted() @ n).normalized()
         pb = P['arm'].pose.bones['thumb_01_' + side]
         pb.rotation_quaternion = Quaternion(ax, math.radians(18 * swipe)) @ pb.rotation_quaternion
+    _fit(P, side, P.get('ph'), 'phone')
 
 def hands_on(P, center, width=0.30, k=1.0, depth=0.0):
     """both hands on an object (a bag on the lap, a small dog being lifted): palms on its left and right sides at
@@ -1156,7 +1217,7 @@ def add_whistle(P, side='r', mat=None):
     for f in o.data.polygons: f.use_smooth = True
     sx = 1 if side == 'r' else -1
     o.parent = arm; o.parent_type = 'BONE'; o.parent_bone = 'hand_' + side
-    o.location = (sx * 0.040, 0.045, 0.030); o.rotation_euler = (0, math.radians(90), 0)   # across the fist, 3 cm out
+    o.location = _in_hand(P, side, sx * 0.040, 0.045, 0.030); o.rotation_euler = (0, math.radians(90), 0)   # across the fist, 3 cm out
     P['whistle'] = o; P['whistle_side'] = side
     return o
 
@@ -1178,6 +1239,7 @@ def whistle(P, k=1.0, side=None):
     sh = _torso(P, rest['upperarm_' + side])
     _arm_to(P, side, w0.lerp(w1, u), _mix_r(r0, r1, u), Vector((0.15, sgn * 0.6, sh.z - 0.6)))
     fist(P, side)
+    _fit(P, side, P['whistle'], 'fist')
 
 def fist(P, side='r', k=1.0):
     """a loose fist (holding a whistle, a strap, a bag handle)"""
@@ -1204,4 +1266,5 @@ def read_scanner(P, k=1.0, side=None):
     _arm_to(P, side, C - r3 @ co, r3, Vector((-0.25, sgn * 0.55, sh.z - 0.5)))
     grip(P, side, 0.55)                                  # fingers round the sides, off the screen
     _thumb_set(P, side, SCAN_T)
+    _fit(P, side, P['scanner'], 'wrap')
     look(P, 0.42 * u, 0.0)
