@@ -52,7 +52,7 @@ cues = {
     'reply1': w(9, 'dsb') - 0.05, 'reply2': w(9, 'nej') - 0.12,
     'deadline': w(10, 'venter') - 0.05,        # the second answer's 10-day deadline lights up
     'rem1': w(10, '2') - 0.05, 'rem2': w(10, '100') - 0.05,
-    'stamp': w(11, 'stå') + 0.02,
+    'stamp': w(11, '950') - 0.03,             # FASTHOLDT lands on "950": readable ~1.3 s before the soft focus out
     'redLine': w(12, 'før') - 0.05,            # the threshold lights red: no ticket yet
     'buyOk': w(13, 'billetten') + 0.25,        # the phone: ticket received, the line turns green
     'hopIn2': w(13, 'toget') - 0.05,

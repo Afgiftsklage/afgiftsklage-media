@@ -490,7 +490,8 @@ SLIP0 = Vector((0.0, 0.06, 0.006))
 COMP = [Vector((-0.38, 0.02, 0.004)), Vector((-0.27, -0.06, 0.008))]
 REPL = [Vector((0.36, 0.04, 0.005)), Vector((0.47, -0.05, 0.009))]
 REM = [Vector((1.28, 0.06, 0.012)), Vector((1.36, -0.12, 0.016))]
-VSLIP = Vector((-0.12, 0.04, 0.006)); VREM = [Vector((0.33, 0.2, 0.012)), Vector((0.36, -0.14, 0.016))]
+# verdict stacked for the tall frame: the slip on top, the two reminders fanned below it, the stamp on the slip only
+VSLIP = Vector((-0.1, 0.3, 0.006)); VREM = [Vector((0.0, -0.22, 0.012)), Vector((0.07, -0.48, 0.016))]
 def lay(o, p, rz=0.0):
     o.location = DO + p; o.rotation_euler = (0, 0, rz)
 def drop_on(o, t, t0, p, rz=0.0, air=(0.3, -0.55, 0.9)):
@@ -520,8 +521,8 @@ def pose_desk(t, sid):
         st = C['stamp']
         if t >= st - 0.12:
             u = rm(t, st - 0.12, st); s = 1.0 + 0.6 * (1 - eo(u))
-            S['stamp'].location = DO + VSLIP + Vector((0.0, -0.12, 0.02 + 0.3 * (1 - u))); S['stamp'].rotation_euler = (0, 0, 0.32)
-            S['stamp'].scale = (s, s, s)
+            S['stamp'].location = DO + VSLIP + Vector((0.0, 0.07, 0.03 + 0.3 * (1 - u))); S['stamp'].rotation_euler = (0, 0, 0.22)
+            s *= 0.82; S['stamp'].scale = (s, s, s)   # 0.51 m wide: stays on the 0.6 m slip
     D = S['dk']
     D['red'].data.energy = 240 * pulse(t, [C['slam']] if sid == 'fine' else [C['stamp']] if sid == 'verdict' else [])
 
@@ -555,7 +556,8 @@ def pov_frame(t, have, need, fallback, d=0.6, lens=35, fstop=2.8, yaw=10.0, pitc
     n = Matrix.Rotation(math.radians(yaw), 3, 'Z') @ n
     side = n.cross(Vector((0, 0, 1))).normalized()
     n = (Matrix.Rotation(math.radians(pitch), 3, side) @ n).normalized()
-    return F(c + n * d, c, lens, fstop, c)
+    # aim a little above the screen so the phone sits below the 2-line caption (its header was hidden under it)
+    return F(c + n * d, c + Vector((0, 0, 0.07)), lens, fstop, c)
 def _make_cams(sc, have):
     sh = lambda sid: SH[sid]
     def at(t):   # pose the scene at time t (no camera) and update
@@ -616,10 +618,10 @@ def _make_cams(sc, have):
     segs.append(CP.seg('desk (aug-okt 2025)', SH['complaint'][0], SH['verdict'][0], CP.handover(A, B, t0=C['rem1'] - 0.75 - SH['complaint'][0], t1=C['rem1'] - 0.12 - SH['complaint'][0]),
                        enter=CP.through_out(tuple(c0 + Vector((0, 0.04, 0))), (0, 0, 1), dur=0.6), name='desk (complaint, reminders)'))
     # 8 desk, Feb 2026, 23.98-28.52: the three papers slide together; slow push; FASTHOLDT; soft focus out
-    v0 = Dk(0.08, 0.02, 0)
-    A = F(Dk(0.1, -0.8, 1.9), v0 + Vector((0, 0.06, 0)), 38, 3.2, v0)
-    B = F(Dk(0.06, -0.62, 1.55), v0 + Vector((0, 0.05, 0)), 38, 3.2, v0)
-    segs.append(CP.seg('desk (feb 2026)', SH['verdict'][0], SH['rule'][0], CP.push(A, B, t0=0.6, t1=-0.6), enter=CP.blur_out(dur=0.5), exit=CP.blur_in(dur=0.45), name='desk (verdict)'))
+    v0 = Dk(-0.02, 0.02, 0)     # the stack sits between the caption (top 25 %) and the chips (from 70 %)
+    A = F(Dk(-0.01, -0.75, 2.95), v0 + Vector((0, 0.02, 0)), 38, 4.0, v0)
+    B = F(Dk(-0.02, -0.68, 2.65), v0 + Vector((0, 0.04, 0)), 38, 4.0, v0)
+    segs.append(CP.seg('desk (feb 2026)', SH['verdict'][0], SH['rule'][0], CP.push(A, B, t0=0.6, t1=-0.5), enter=CP.blur_out(dur=0.5), exit=CP.blur_in(dur=0.38), name='desk (verdict)'))
     # 9 platform, 28.52-37.80: behind her at the door, phone up, red line; the ticket comes, green; she steps in;
     #   one pull back as the doors shut and the train leaves (the end card sits over it)
     pr = R(*P_RULE)
