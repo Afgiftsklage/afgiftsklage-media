@@ -99,6 +99,11 @@ with a small natural tilt, focus on the screen.
   add_whistle + whistle(P, k); add_scanner + read_scanner(P, k); POV via hide_head(P) + camera at eye_world(P).
   Note: bend= now leans the whole upper body; a shown card uses Mads's grip by default. Only quick tests there, no Cycles:
   check every action in motion in our shots.
+- Machine props (Mads approved 10 Dec 22:06): media repo pipeline3d/props (PROPS.md; branch claude/project-thread-cu7c1u
+  until PR 22 merges). Swap our build_reader box for the classic `stander` (check-in pole) on the Haslev platform and use
+  props.tap(R) as the card point for human.tap_card; props.upgrade_scanner(P) after human.add_scanner for the conductor's
+  handheld, keeping our own screens (hand.scan "IKKE CHECKET IND kl. 16:37", hand.note "NOTAT kl. 16:44"). No logos.
+  Do this with the human figures before the PC turn, then rerun the checks.
 - Leaning (Mads 10 Dec 21:04, for the video build): when the pawns become human figures, the note's half animates her
   leaning out of her door (hand on the door frame, upper body out, then back in on "gik ind"), not a figure standing.
 - The scale (Mads preferred round 1's): her word as a speech bubble beside a small figure of her on the left pan, the note
