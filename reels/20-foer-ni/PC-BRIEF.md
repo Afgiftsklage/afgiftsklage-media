@@ -27,7 +27,7 @@ Same place = one eased camera move, never a cut. Cuts only where the place or ti
 | 4 | ctrl | ctrl | 8.86-12.16 | next stop, street: bus arrives, the inspector steps on; the camera hands over to the stop display "4A 08:25", then pushes through it |
 | 5 | card | look, rule, fine | 12.16-20.41 | out of the display onto her card; push to the small print (marker), the 3D dial rises with the red 7-9 wedge, the hands sweep to 8:25 inside the red (slam), the slip "KONTROLAFGIFT 1.000 kr." lands; ends pushing through the slip's paper |
 | 6 | desk | klage, naevn, lost | 20.41-31.63 | out of the paper onto the desk: her letter with two marked points, the camera hands over to the card; the points are struck, the stamp TABT lands on the card |
-| 7 | stop | tip, send | 31.63-38.60 | the morning stop: over her shoulder, the phone shows "Billet / Køb", then the green check; hand-over to the bus, she boards, it leaves |
+| 7 | stop | tip, send | 31.63-38.60 | the morning stop: over her shoulder, the phone faces the camera squarely and upright (Mads 10 Dec: a shown screen is never tilted and always readable) and shows "Billet / Køb", then the green check; hand-over to the bus, she boards, it leaves |
 
 ## 4. Camera rule (Mads 7 + 8 Dec 2026, every Reel)
 One subject per shot, at most one camera move (to reveal or follow), otherwise a barely visible drift. At most one whip in the Reel (here: 3.71 s into the rewind). Same place: hand over with one eased move, never a cut. `-- cams` in the cloud printed: 7 shots, 1 whip, 1 move each, OK. Target mean motion (YDIF) 3.3-4.6. Don't add moves.
@@ -64,6 +64,9 @@ Mads, 6 Dec 2026: "you say it's checked frame by frame, but you're not comparing
 
 ## 6d. End card + running number (Mads 7 Dec 2026, Reels 18-27)
 Built into the Remotion overlay (never baked into the Blender frames): "Flere rigtige sager om kontrolafgifter · @afgiftsklage" under "Læs mere på afgiftsklage.dk", and the corner tag "Afgiftsklage · historie 20" from 3.0 s. Never "Sag" or "nr.". Check both in the finished file.
+
+## 6f. Phone screen check (Mads 10 Dec 2026)
+The only phone screen is in the stop shot, 31.63-34.5 s. On the finished file the phone must face the camera squarely (not tilted) and "Billet", "Bus · voksen", "Køb" and the green check must be sharp and readable at full size. If not: stop and report.
 
 ## 6e. Hand vs phone/card check (Mads 7 Dec 2026: "Dont make the hand go through the phone")
 Every phone and the card holder sit in Mads's hand (hand.py v2.1). `-- clip 10 1 all` tests every 2nd frame: each figure part against the meshes it touches, hand/fingers/thumb/forearm against what they hold, and the camera inside a mesh. Expected (cloud, 10 Dec): only her seated body against the seat cushion (`pw_body.005` vs `seat.003`) in hook, paid, sit, look, rule, fine and one frame of klage. That is by design (she sits on it). Anything else, including a hand through the phone or holder: fix, re-render those frames, run 6c again.

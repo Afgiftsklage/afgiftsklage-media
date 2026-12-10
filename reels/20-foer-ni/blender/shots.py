@@ -21,6 +21,7 @@ sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'longform'))
 from lkit import *
 import lkit, lf, hand
 import cam as CAM
+from mathutils import Vector, Matrix
 HERE = _D
 for k_, v_ in dict(look=1, city=0.0, mega=1).items(): kit.K.setdefault(k_, v_)
 
@@ -373,6 +374,7 @@ def pose_stop(t):
         stand(P, STOP, math.radians(90), t)
         ok = t >= A['buy']
         pose_arm(P, lift=0.3 + (0.1 * math.sin(rm(t, A['buy'], A['buy'] + 0.3) * math.pi) if ok else 0.0))
+        face_cam(P, S.get('ots_eye'), 1.0 - eio(rm(t, A['walk3'] - 0.35, A['walk3'])))
         phone_state(P, 'phone.001' if ok else 'phone.000', 'ok' if ok else None, t)
     else:
         pose_arm(P, lift=0.3 * (1 - eio(rm(t, A['walk3'], A['walk3'] + 0.5)))); phone_state(P, 'phone.001', None, t)
@@ -459,12 +461,29 @@ def phone_ots():
                 k = max(0.0, min(1.0, (hd - p).dot(ab) / ab.length_squared)); clr = (p + ab * k - hd).length
                 if clr < 0.37 or (p - hd).length < 0.42: continue
                 if (p - c).normalized().dot(n) < math.cos(math.radians(45)): continue
-                d = ab.length; lens = max(28.0, min(70.0, 20.25 * d / (0.18 / 0.33)))
+                d = ab.length; lens = max(28.0, min(70.0, 20.25 * d / (0.18 / 0.40)))
                 pr = CAM.project(F(p, c, lens), tuple(door))
                 sc_ = abs(d - 0.8) + (abs(pr[0] - 0.5) * 0.6 + abs(pr[1] - 0.3) * 0.4 if pr else 2.0)
                 if best is None or sc_ < best[0]: best = (sc_, p, lens, clr)
     LOG['phone_ots'] = [round(best[0], 3), [round(v, 2) for v in best[1]], round(best[2], 1), round(best[3], 3)]
+    S['ots_eye'] = best[1].copy()
     return F(best[1], c + Vector((0, 0, 0.03)), best[2], 2.4, c)
+def face_cam(P, eye, k):
+    """turn the phone in her hand so its screen faces the camera squarely and upright (Mads 10 Dec 2026: a shown phone
+    screen faces the camera, not tilted, content sharp), blended by k; the arm follows by the same two-bone IK"""
+    if k <= 0 or eye is None: return
+    bpy.context.view_layer.update()
+    ph = P['ph']; bw = ph.parent.matrix_world; w = bw @ ph.location
+    d = (Vector(eye) - w).normalized(); up = Vector((0, 0, 1)); up = (up - d * up.dot(d)).normalized()
+    xa = -d; za = up; ya = za.cross(xa)
+    want = Matrix((xa, ya, za)).transposed()                       # columns: local x, y, z in world
+    cur = ph.rotation_euler.to_matrix(); loc_want = bw.to_3x3().normalized().inverted() @ want
+    q = cur.to_quaternion().slerp(loc_want.to_quaternion(), k)
+    ph.rotation_euler = q.to_euler('XYZ', ph.rotation_euler)
+    H = hand.HAND; h = P['h']
+    sh = Vector((0.02, -abs(H['shY']), H['shZ'] * h)); wrist = ph.matrix_basis @ P['hand_wrist']
+    el = hand.elbow(sh, wrist, H, -1)
+    P['shd'].location = sh; P['elb'].location = el; hand.place(P['arm'], sh, el); hand.place(P['fore'], el, wrist)
 def ots_world(loc, face, back=0.55, side=0.75, up=0.2, lens=38):
     """over her right shoulder down at the phone (as the Danish long video's ots(), standing figure h 1)"""
     loc = Vector(loc); f = Vector((math.cos(face), math.sin(face), 0)); r = Vector((math.sin(face), -math.cos(face), 0))
