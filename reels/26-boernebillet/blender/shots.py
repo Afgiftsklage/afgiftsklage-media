@@ -25,6 +25,7 @@ import lkit, hand
 from mathutils import Matrix
 import cam as CK
 sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'humans'))
+sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'props'))
 import human
 HERE = _D
 for k_, v_ in dict(look=1, city=0.0, mega=1, hum=1).items(): kit.K.setdefault(k_, v_)
@@ -291,6 +292,18 @@ def build(ids, mblur):
         S['till'] = img_plane('mach_scr', 0.16, 0.087, 'till.barn', mroot, (0, -0.1215, 0.035), (math.radians(90), 0, 0), strength=1.1)
         try: S['till'].visible_glossy = True
         except Exception: pass
+        if HUM:     # the shared real machines (pipeline3d/props, Mads approved 10 Dec 2026): bus readers on their grab poles,
+            import props as RP          # the driver's machine in the same powder coat and steel (no prop for a driver's till)
+            PM = RP.materials()
+            for o in list(I['shake'].children):
+                if o.name.split('_')[0] in ('rdA', 'rdB'): o.location.z -= 100        # the kit's box readers make way
+            S['readers'] = []
+            for nm, (x, y, f) in (('prA', (-0.9, -0.75, 0.0)), ('prB', (2.0, -0.55, math.pi))):
+                R = RP.pole_reader((x, y, FL), f, z=1.32, name=nm); R['root'].parent = I['shake']; S['readers'].append(R)
+            for o in mroot.children:
+                if o.name.startswith('mach_body'): o.data.materials[0] = PM['coat_graphite']
+                elif o.name.startswith(('mach_tray', 'mach_post')): o.data.materials[0] = PM['steel']
+                elif o.name.startswith('mach_slot'): o.data.materials[0] = PM['slot']
         S['mtick'] = paper('m_tick', 'ticket.barn', TK_W, TK_H); S['props'].append(S['mtick'])
         S['mcoins'] = [cyl('m_coin%d' % i, 0.024, 0.006, (0, 0, -100), M['coin'], None, verts=24) for i in range(3)]
         S['props'] += S['mcoins']
