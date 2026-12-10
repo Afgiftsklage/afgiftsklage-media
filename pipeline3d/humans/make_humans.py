@@ -33,7 +33,14 @@ CAST = CH = {
  'insp': dict(ph=dict(gender=1.0, age=0.6, muscle=0.55, weight=0.58, height=0.6, proportions=0.6, cupsize=0.5, firmness=0.5,
                race=dict(asian=0.1, caucasian=0.6, african=0.3)),
                hair='short04/short04.mhclo', eyebrows='eyebrow003/eyebrow003.mhclo', clothes=['toigo_male_suit_3/toigo_male_suit_3.mhclo', 'shoes04/shoes04.mhclo'],
-               skin='middleage_african_male/middleage_african_male.mhmat'),
+               skin='middleage_african_male/middleage_african_male.mhmat', recolour='suit_3'),   # red patterned tie -> navy (DSB staff wear navy ties)
+ # female train inspector (Reel 25: the DSB conductor in case 25-0462 is a woman), about 45: the women's trouser suit in the
+ # men's navy suit colours (same texture layout: navy jacket + trousers, light-blue shirt), navy tie; cap via dress_inspector.
+ 'insp_f': dict(ph=dict(gender=0.0, age=0.654, muscle=0.5, weight=0.52, height=0.55, proportions=0.6, cupsize=0.5, firmness=0.45,
+               race=dict(asian=0.05, caucasian=0.9, african=0.05)),
+               hair='ponytail01/ponytail01.mhclo', eyebrows='eyebrow003/eyebrow003.mhclo',
+               clothes=['toigo_female_suit_2/toigo_female_suit_2.mhclo', 'shoes04/shoes04.mhclo'],     # hair tied back under the cap, black shoes
+               skin='middleage_caucasian_female/middleage_caucasian_female.mhmat', recolour='suit_2', recolour_fn='train_f'),
  # bus / metro inspector (Movia and Metro staff wear black: padded jacket, black trousers, light-blue shirt; no cap).
  # The quilted jacket outfit is recoloured below (RECOLOUR): jacket and jeans to black, the striped shirt to light blue.
  'insp_b': dict(ph=dict(gender=1.0, age=0.45, muscle=0.55, weight=0.55, height=0.58, proportions=0.6, cupsize=0.5, firmness=0.5,
@@ -219,7 +226,41 @@ def recolour_suit_2(o, hexcol='#5d6b7e'):
         new = bpy.data.images.new(im.name + '_slate', w, h, alpha=True); new.pixels.foreach_set(px.ravel()); new.pack()
         tex.image = new
         print('recoloured', o.name, int(mag.sum()))
-RECOLOUR = {'casualsuit05': recolour_casualsuit05, 'suit_2': recolour_suit_2}
+def _tie_navy(px, hexcol='#1d2638'):
+    """the tie strip of the toigo suit atlas (top right): saturated pattern pixels -> navy, keeping a faint pattern"""
+    import numpy as np
+    h, w = px.shape[:2]
+    # Blender pixel rows run bottom-up: the tie sits at x 1749-1906, y 77-528 from the top of the 2048 atlas
+    x0, x1 = int(w * 1740 / 2048), int(w * 1915 / 2048); y0, y1 = h - int(h * 540 / 2048), h - int(h * 70 / 2048)
+    reg = px[y0:y1, x0:x1, :3]
+    mx = reg.max(-1); mn = reg.min(-1); sat = np.where(mx > 1e-4, (mx - mn) / np.maximum(mx, 1e-4), 0)
+    m = (reg[..., 0] > reg[..., 2] * 1.15) | (mn > 0.45)            # the red / light tie pattern, not the navy cloth
+    c = np.array([int(hexcol[i:i + 2], 16) / 255 for i in (1, 3, 5)], np.float32)      # byte images hold sRGB values
+    L = reg @ np.array([0.2126, 0.7152, 0.0722], np.float32); mean = max(float(L[m].mean()), 1e-3) if m.any() else 0.2
+    out = reg.copy(); out[m] = (c * np.clip(0.8 + 0.2 * L / mean, 0.5, 1.4)[..., None])[m]
+    px[y0:y1, x0:x1, :3] = out
+    return int(m.sum())
+def _atlas(o, fn, suffix, src=None):
+    import numpy as np
+    for sl in o.material_slots:
+        m = sl.material
+        if not m or not m.use_nodes: continue
+        tex = next((n for n in m.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image and 'norm' not in n.image.name.lower() and 'spec' not in n.image.name.lower()), None)
+        if tex is None: continue
+        im = bpy.data.images.load(src) if src else tex.image
+        w, h = im.size
+        px = np.empty(w * h * 4, np.float32); im.pixels.foreach_get(px); px = px.reshape(h, w, 4)
+        n = fn(px)
+        new = bpy.data.images.new(tex.image.name + suffix, w, h, alpha=True); new.pixels.foreach_set(px.ravel()); new.pack()
+        tex.image = new
+        print('recoloured', o.name, suffix, n)
+def recolour_suit_3(o):
+    _atlas(o, _tie_navy, '_navytie')
+def recolour_train_f(o):
+    """women's suit 2 shares the men's suit 3 atlas layout: take the men's navy suit image, navy tie"""
+    src = os.path.join(os.path.expanduser('~/.config/blender/5.3/extensions/.user/user_default/mpfb/data/clothes'), 'toigo_male_suit_3', 'NewSuit3.png')
+    _atlas(o, _tie_navy, '_trainnavy', src)
+RECOLOUR = {'casualsuit05': recolour_casualsuit05, 'suit_2': recolour_suit_2, 'suit_3': recolour_suit_3, 'train_f': recolour_train_f}
 
 HAIRS = set()
 only = argv[2].split(',') if len(argv) > 2 else list(CH)
@@ -239,7 +280,7 @@ for name in only:
         traceback.print_exc(); continue
     if c.get('recolour'):
         for o in (bm.parent.children if bm.parent else bm.children):
-            if c['recolour'] in o.name.lower(): RECOLOUR[c['recolour']](o)
+            if c['recolour'] in o.name.lower(): RECOLOUR[c.get('recolour_fn', c['recolour'])](o)
     hide_under_clothes(bm)
     hide_garment_layers(bm, c['clothes'])
     rig = bm.parent if bm.parent else None

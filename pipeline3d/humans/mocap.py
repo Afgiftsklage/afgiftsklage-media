@@ -94,7 +94,7 @@ def to_fig(v, fwd):
     up = np.array([0, 1, 0]); f = fwd / np.linalg.norm(fwd); left = np.cross(up, f)
     return np.array([v @ f, v @ left, v @ up])
 
-def extract_cycle(asf, amc, fps_out=120, trim=(0.15, 0.85), smooth=25.0):
+def extract_cycle(asf, amc, fps_out=120, trim=(0.15, 0.85), smooth=25.0, min_gap=40):
     B, order = parse_asf(asf); F = parse_amc(amc)
     P = [fk(B, order, f)[0] for f in F]
     n = len(P)
@@ -109,7 +109,7 @@ def extract_cycle(asf, amc, fps_out=120, trim=(0.15, 0.85), smooth=25.0):
     strikes = []
     for i in range(a + 1, b):
         if vel[i] < np.percentile(vel[a:b], 30) and vel[i - 1] >= np.percentile(vel[a:b], 30): strikes.append(i)
-    strikes = [s for k, s in enumerate(strikes) if k == 0 or s - strikes[k - 1] > 40]
+    strikes = [s for k, s in enumerate(strikes) if k == 0 or s - strikes[k - 1] > min_gap]
     if len(strikes) < 2: raise RuntimeError('no full cycle found %s' % strikes)
     i0, i1 = strikes[0], strikes[1]
     # units: CMU length unit -> metres via the leg (femur + tibia), reported so human.py can scale stride to its legs
@@ -160,6 +160,12 @@ def extract_cycle(asf, amc, fps_out=120, trim=(0.15, 0.85), smooth=25.0):
 
 if __name__ == '__main__':
     kind, asf, amc, outp = sys.argv[1:5]
-    c = extract_cycle(asf, amc)
+    # optional: trim start/end (fractions of the take) and the shortest gap between two strikes (frames at 120 fps);
+    # short run takes need e.g.  run 09.asf 09_01.amc motions/run.json 0.02 0.98 30
+    ex = [float(a) for a in sys.argv[5:8]]
+    kw = {}
+    if len(ex) >= 2: kw['trim'] = (ex[0], ex[1])
+    if len(ex) >= 3: kw['min_gap'] = int(ex[2])
+    c = extract_cycle(asf, amc, **kw)
     json.dump(c, open(outp, 'w'), separators=(',', ':'))
     print(kind, c['source'], len(c['frames']), 'frames, cycle %.2f s, stride/leg %.2f, loop gap %.1f deg' % (c['seconds_at_120fps'], c['stride_per_leg'], c['loop_gap_deg']))

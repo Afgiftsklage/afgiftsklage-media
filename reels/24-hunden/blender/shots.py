@@ -26,9 +26,9 @@ sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'blender'))
 from lkit import *
 import lkit, cam
 HERE = _D
-for k_, v_ in dict(look=1, glbbus=1, glbstop=1, mega=1, real=0).items(): kit.K.setdefault(k_, v_)
+for k_, v_ in dict(look=1, glbbus=1, glbstop=1, mega=1, real=1).items(): kit.K.setdefault(k_, v_)
 # real=1: the real people from pipeline3d/humans (Mads chose them 10 Dec 2026; humans.blend in afk-assets/humans/)
-REAL = kit.K.get('real', 0) >= 1   # 0 until the sitting, boarding and scanner poses land (asked 10 Dec)
+REAL = kit.K.get('real', 1) >= 1   # real people (pipeline3d/humans) + the real dog and bag; real=0 = the old pawns + GLB
 if REAL:
     sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'humans'))
     import human
@@ -59,6 +59,10 @@ WIN_SEAT = (-1.90, -0.98, SEAT_TOP)     # the window seat beside you (the bag go
 LAP_Z = SEAT_TOP + 0.005 + 0.144         # top of your lap
 BAG_LAP = (-1.40, -0.52, LAP_Z + 0.012)         # the bag on your lap (turned so its head hole faces forward)
 DOG_LAP = (-1.39, -0.52, LAP_Z + 0.012)         # the dog sitting on your lap
+if REAL:    # the seated man's thighs (human.sit, measured: thigh tops x -1.59, z 1.075, knees x -1.39): mid-thigh, clear of the belly
+    LAP_Z = 1.072
+    BAG_LAP = (-1.50, -0.52, LAP_Z + 0.02)
+    DOG_LAP = (-1.48, -0.52, LAP_Z + 0.01)
 INSP_AT = (-0.40, -0.60, 0.404)          # clear of the door poles (GLB x -0.72 / 0.92, y -0.95)          # the inspector, in front of you by the middle door
 MID_DOOR_X = 0.10                       # middle door centre (GLB x)
 X_STOP = 0.0                            # bus x when it stands at the stop
@@ -153,21 +157,51 @@ def glb(name, s=1.0, parent=None):
     g.scale = (s, s, s)
     return g, parts
 
+def tint_shirt(P, hexcol):
+    """the cast's plaid shirt + jeans are one texture: recolour only the shirt (everything that isn't denim blue),
+    keeping the weave and folds, so the story's coral is on the shirt and the jeans stay jeans"""
+    o = next((o for o in P['mesh'] if 'casualsuit' in o.name), None)
+    if o is None: return
+    m = o.material_slots[0].material.copy(); o.material_slots[0].material = m
+    nt = m.node_tree; bs = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'); base = bs.inputs['Base Color']
+    if not base.links: return
+    src = base.links[0].from_socket; nt.links.remove(base.links[0])
+    N = nt.nodes.new; L = nt.links.new
+    sep = N('ShaderNodeSeparateColor'); sep.mode = 'HSV'; L(src, sep.inputs[0])
+    def op(kind, a, b):
+        n = N('ShaderNodeMath'); n.operation = kind
+        for i, x in enumerate((a, b)):
+            if isinstance(x, (int, float)): n.inputs[i].default_value = x
+            else: L(x, n.inputs[i])
+        return n.outputs[0]
+    blue = op('MULTIPLY', op('MULTIPLY', op('GREATER_THAN', sep.outputs[0], 0.5), op('LESS_THAN', sep.outputs[0], 0.78)),
+              op('GREATER_THAN', sep.outputs[1], 0.12))
+    bw = N('ShaderNodeRGBToBW'); L(src, bw.inputs[0])
+    lum = op('MULTIPLY', bw.outputs[0], 2.2)
+    rgb = N('ShaderNodeRGB'); rgb.outputs[0].default_value = srgb(hexcol) + (1,) if len(srgb(hexcol)) == 3 else srgb(hexcol)
+    tin = N('ShaderNodeVectorMath'); tin.operation = 'SCALE'; L(rgb.outputs[0], tin.inputs[0]); L(lum, tin.inputs['Scale'])
+    mix = N('ShaderNodeMix'); mix.data_type = 'RGBA'
+    fac = [x for x in mix.inputs if x.name == 'Factor' and x.type == 'VALUE'][0]; ca, cb = [x for x in mix.inputs if x.type == 'RGBA']
+    L(blue, fac); L(tin.outputs[0], ca); L(src, cb)
+    L([x for x in mix.outputs if x.type == 'RGBA'][0], base)
+
 REALDOG = kit.K.get('realdog', 1 if REAL else 0) >= 1
 
-def dogkit(kind, s=1.0, parent=None, fur_body=True):
+def dogkit(kind, s=1.0, parent=None, fur_body=True, carried=False):
     """the dog / the dog bag: realdog.py (a terrier with real hair, a soft fabric carrier) or the old GLB kit model;
     same parts interface (head, tail, flap pivots carry 'e0')"""
     if not REALDOG: return glb(kind, s, parent)
     import realdog
     if kind == 'dog': g, parts = realdog.build_dog('rdog', parent, fur_body=fur_body)
-    else: g, parts = realdog.build_carrier('rbag', parent)
+    else: g, parts = realdog.build_carrier('rbag', parent, carried=carried)
     for o in parts.values():
+        if isinstance(o, list): continue
         if o.rotation_mode != 'XYZ': o.rotation_mode = 'XYZ'
         o['e0'] = list(o.rotation_euler)
     g.scale = (s, s, s)
     return g, parts
 
+WARMS = 'carry_l' if REAL else 'still'
 DOG_IN_Y = 0.035 if REALDOG else -0.01     # the real dog's head sits through the hole (its skull is further back)
 
 def _hide_tree(o):
@@ -182,9 +216,12 @@ def path_dist(fn, a, t, step=1 / 30):
         u2 = min(t, u + step); q = fn(u2); d += (Vector((q.x, q.y, 0)) - Vector((p.x, p.y, 0))).length; p, u = q, u2
     return d
 
-def fig_pose(P, loc, face, t, bob=0.0, sq=0.0, walk_k=0.0, dist=0.0, arms='still'):
-    """one call for both kinds of figure: a real person (mocap walk by distance) or a pawn (bob + squash)"""
-    if P.get('human'): human.pose(P, loc, face, t, walk_k=walk_k, dist=dist, arms=arms)
+def fig_pose(P, loc, face, t, bob=0.0, sq=0.0, walk_k=0.0, dist=0.0, arms='still', ground=None):
+    """one call for both kinds of figure: a real person (mocap walk by distance, feet on ground(x, y) when given:
+    loc.z is then the pavement base) or a pawn (bob + squash)"""
+    if P.get('human'):
+        if ground is not None: loc = Vector((loc.x, loc.y, 0.0))
+        human.pose(P, loc, face, t, walk_k=walk_k, dist=dist, arms=arms, ground=ground)
     else: pose_pawn(P, loc, face, bob, 0.0, 1.0, sq)
 
 def seated_you(name, m, parent):
@@ -214,7 +251,11 @@ def build(ids, mblur):
         if n.startswith('sign_'):
             import look; o.data.materials.clear(); o.data.materials.append(look.display('bus400_' + n, o, os.path.join(HERE, 'tex', 'sign400s'), 6.0))
     # you, seated, with the bag and the dog (all parented to the bus body, GLB coordinates + OFF)
-    S['you'] = seated_you('you', M['you'], body)
+    if REAL:
+        # you: the same man as on the street, seated (human.sit), hands on the bag, then on the dog
+        Y = S['you'] = human.build('you', 'pax_m', 'real', parent=body); human.tune_poles(Y); tint_shirt(Y, '#ef6a4e')
+    else:
+        S['you'] = seated_you('you', M['you'], body)
     S['bag'], S['bagp'] = dogkit('dogbag', 1.0, body)
     S['dog'], S['dogp'] = dogkit('dog', 1.0, body)
     # the inspector (standing; slim enough for the aisle) with the handheld scanner and its flash
@@ -222,11 +263,26 @@ def build(ids, mblur):
         P = S['insp'] = human.build('insp', 'insp_b', 'real', parent=body); human.tune_poles(P); human.dress_inspector(P, 'bus')
     else:
         P = S['insp'] = build_pawn('insp', M['uni']); dress_inspector(P); slim(P, 0.8); P['root'].parent = body
-    sc_ = empty('insp_scan', (0.30, -0.08, 0.95), P['body']); S['scan'] = sc_
-    box('scan_b', (0.06, 0.16, 0.24), (0, 0, 0), M['dark'], sc_, bevel=0.015)
-    img_plane('scan_scr', 0.11, 0.17, 'scanner', sc_, (-0.031, 0, 0.0), (math.radians(90), 0, math.radians(-90)), strength=0.6)
-    S['lens'] = cyl('scan_lens', 0.016, 0.01, (0.031, 0.0, 0.08), mat('lens', (0.9, 0.95, 1.0), 0.2, emit=(1, 1, 1), es=0.0), sc_, rot=(0, math.radians(90), 0))
-    S['flash'] = light('scan_flash', 'POINT', (0.12, 0, 0.08), 0, (1.0, 0.98, 0.95), sc_, shadow=False, shadow_soft_size=0.03)
+    if REAL:
+        # the scanner in his right hand (human.add_scanner: long axis along the hand, screen up, scan window at +y)
+        scr = img_plane('scan_scr', 0.11, 0.17, 'scanner', None, (0, 0, -100))
+        human.add_scanner(P, 'r', size=(0.08, 0.18, 0.03), screen_mat=scr.material_slots[0].material)
+        scr.hide_render = True
+        sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'props')); import props
+        props.upgrade_scanner(P)                       # the rugged handheld (Mads approved the props 10 Dec), same grip
+        if os.path.exists(os.path.join(HERE, 'tex', 'scanner.png')): props.screen(P['props_scanner'], os.path.join(HERE, 'tex', 'scanner.png'))
+        sc_ = S['scan'] = P['scanner']
+        S['lens'] = cyl('scan_lens', 0.016, 0.006, (0.0, 0.092, 0.0), mat('lens', (0.9, 0.95, 1.0), 0.2, emit=(1, 1, 1), es=0.0), sc_, rot=(math.radians(90), 0, 0))
+        S['lens'].hide_render = True                   # (the props scanner has its own red scan window; the flash light does the rest)
+        S['flash'] = light('scan_flash', 'POINT', (0.0, 0.14, 0.0), 0, (1.0, 0.98, 0.95), sc_, shadow=False, shadow_soft_size=0.03)
+        S['flash']['loc0'] = (0.0, 0.14, 0.0)
+    else:
+        sc_ = empty('insp_scan', (0.30, -0.08, 0.95), P['body']); S['scan'] = sc_
+        box('scan_b', (0.06, 0.16, 0.24), (0, 0, 0), M['dark'], sc_, bevel=0.015)
+        img_plane('scan_scr', 0.11, 0.17, 'scanner', sc_, (-0.031, 0, 0.0), (math.radians(90), 0, math.radians(-90)), strength=0.6)
+        S['lens'] = cyl('scan_lens', 0.016, 0.01, (0.031, 0.0, 0.08), mat('lens', (0.9, 0.95, 1.0), 0.2, emit=(1, 1, 1), es=0.0), sc_, rot=(0, math.radians(90), 0))
+        S['flash'] = light('scan_flash', 'POINT', (0.12, 0, 0.08), 0, (1.0, 0.98, 0.95), sc_, shadow=False, shadow_soft_size=0.03)
+        S['flash']['loc0'] = (0.12, 0, 0.08)
     # the slip the scanner prints (small, real size)
     S['fslip'] = slip('f_slip', 'slip', w=0.6, h=0.84); S['fslip'].location = (0, 0, -100); S['props'].append(S['fslip'])
     # a soft key over your seat (the cabin light is broad; this models the figure and the bag)
@@ -235,15 +291,15 @@ def build(ids, mblur):
     # you on the street (boarding and stepping off): a standing figure with the bag at its side
     if REAL:
         # you: the man from the cast, the story's coral on the shirt (the same colour as you have in every Reel)
-        Q = S['walker'] = human.build('walker', 'pax_m', 'real', tints={'casualsuit': '#ef6a4e'}); human.tune_poles(Q)
+        Q = S['walker'] = human.build('walker', 'pax_m', 'real'); human.tune_poles(Q); tint_shirt(Q, '#ef6a4e')
     else:
         Q = S['walker'] = build_pawn('walker', M['you'], scarf=True); slim(Q, 0.75)
-    S['wbag'], S['wbagp'] = dogkit('dogbag', 1.0, Q['body'])
+    S['wbag'], S['wbagp'] = dogkit('dogbag', 1.0, human.grip_point(Q, 'l') if REAL else Q['body'], carried=REAL)
     S['wdog'], S['wdogp'] = dogkit('dog', 0.9, S['wbag'], fur_body=False)
-    S['wdog'].location = (0, DOG_IN_Y, 0.06)
+    S['wdog'].location = (0, DOG_IN_Y, 0.03 if REALDOG else 0.06)
     if REALDOG: _hide_tree(S['wdogp']['tail'])
     for o in S['wdogp'].values():
-        if o.name.startswith('tail'): o.hide_render = True
+        if not isinstance(o, list) and o.name.startswith('tail'): o.hide_render = True
     # the dark desk
     S['dk'] = set_desk(); lift_desk()
     S['dslip'] = slip('d_slip', 'slip', w=0.6, h=0.84)
@@ -308,6 +364,8 @@ def make_cams():
     # hands over to your lap, where the dog comes out and the inspector's scanner comes up; it ends in the flash
     IN_WIDE = F(G(0.15, 0.06, 1.76), G(-1.80, -0.56, 1.12), 24, 2.8, you, 0.12)
     IN_CLOSE = F(G(0.30, -0.12, 1.86), G(-1.55, -0.66, 1.10), 28, 2.4, lap, 0.10)      # past the inspector's shoulder
+    if REAL:    # the real inspector is broader and taller than the pawn: from the aisle, his shoulder only at the edge
+        IN_CLOSE = F(G(0.12, 0.14, 1.84), G(-1.58, -0.62, 1.10), 28, 2.4, lap, 0.10)
     # 4 photo: the inspector's view, frozen (Remotion turns it into the print with the two rings)
     FREEZE = F(G(-0.42, -0.74, 1.86), G(-1.72, -0.72, 1.05), 20, 4.0, G(-1.55, -0.62, 1.10), 0.0)
     # 5 bus: the slip comes out of the scanner and lands on your lap, the camera eases onto it, then into the paper
@@ -359,9 +417,27 @@ def dog_head(parts, t, alert=0.0, still=None):
         tilt = -0.08 + math.sin(t * 1.7) * 0.06 - alert * 0.12
     h.rotation_euler = (e0[0] + tilt, e0[1], e0[2] + yaw)
 def dog_tail(parts, t, wag):
+    """a slow, easy wag (Mads 10 Dec: "a tail that wiggles slowly"): ~0.65 Hz, wag 1 = about 30 degrees each way"""
     tl = parts.get('tail')
     if tl is None: return
-    e0 = tl['e0']; tl.rotation_euler = (e0[0], e0[1], e0[2] + wag * math.sin(t * 14))
+    e0 = tl['e0']; w = math.sin(t * 4.1) + 0.15 * math.sin(t * 9.3 + 1.0)
+    tl.rotation_euler = (e0[0] + 0.06 * wag * math.sin(t * 8.2), e0[1], e0[2] + wag * 0.52 * w)
+
+def dog_life(parts, t, blink=True):
+    """the small things that keep a real dog alive on screen: breathing, a blink now and then, an ear that flicks"""
+    b = parts.get('body')
+    if b is not None and REALDOG:
+        br = math.sin(2 * math.pi * 0.42 * t)
+        b.scale = (1.0 + 0.01 * br, 1.0, 1.0 + 0.016 * br)          # the chest rises and falls
+    for e in parts.get('eyes', []):
+        ph = (t + 0.7) % 3.3 if blink else 1.0                                         # a blink every 3.3 s, 0.14 s long
+        e.scale = (1, 1, 0.12 if ph < 0.07 else (0.12 + 0.88 * (ph - 0.07) / 0.07 if ph < 0.14 else 1.0))
+    for k, off, per in (('earL', 0.4, 4.7), ('earR', 2.9, 6.1)):
+        ear = parts.get(k)
+        if ear is None or 'e0' not in ear: continue
+        ph = (t + off) % per
+        fl = math.sin(math.pi * ph / 0.25) if ph < 0.25 else 0.0     # a quick flick, then still
+        e0 = ear['e0']; ear.rotation_euler = (e0[0] - 0.35 * fl, e0[1], e0[2])
 def flap(parts, k):
     f = parts.get('flap')
     if f is None: return
@@ -379,7 +455,8 @@ def inside(t0, sid):
     env('day')
     you, insp = S['you'], S['insp']
     lean = 0.0          # (a lean pushed the head into the bag and the legs into the seat: the clip check caught it)
-    pose_pawn(you, B(YOU_AT), 0.0, 0.004 * math.sin(t * 2.0), lean)
+    if you.get('human'): human.sit(you, Vector((B(YOU_AT).x, B(YOU_AT).y, SEAT_TOP)), 0.0, t, floor_z=0.404, hands='keep')
+    else: pose_pawn(you, B(YOU_AT), 0.0, 0.004 * math.sin(t * 2.0), lean)
     # the dog: in the bag on your lap; restless; on "op" the flap opens, it comes up and sits on your lap
     bag, dog, bp, dp = S['bag'], S['dog'], S['bagp'], S['dogp']
     wrig = math.sin((t - C['wriggle']) * 38) * 0.035 * math.exp(-(t - C['wriggle']) * 1.2) if C['wriggle'] <= t < C['flap'] else 0.0
@@ -390,7 +467,8 @@ def inside(t0, sid):
     if not out:
         bag.location = B(BAG_LAP) + Vector((0, 0, abs(wrig) * 0.3)); bag.rotation_euler = (0, 0, math.radians(90) + wrig)
         dog.parent = bag; dog.location = (0, DOG_IN_Y, 0.06); dog.rotation_euler = (0, 0, 0); dog.scale = (0.9, 0.9, 0.9)
-        dog_head(dp, t, alert); dog_tail(dp, t, 0.0)
+        if REALDOG: dp['tail'].scale = TINY          # in the bag: the tail stays inside (it poked out of the back)
+        dog_head(dp, t, alert); dog_tail(dp, t, 0.0); dog_life(dp, t)
     else:
         # the bag lifts off your lap, round your side and down onto the window seat, open
         k = eio(rm(t, C['lift'] + 0.05, C['land'] - 0.02))
@@ -401,11 +479,24 @@ def inside(t0, sid):
         lk = rm(t, C['lift'], C['land']); le = eio(lk)
         a = B(BAG_LAP) + Vector((0, 0, 0.06)); bpos = B(DOG_LAP)
         dog.parent = S['bus']['body']; dog.scale = (1, 1, 1)
+        if REALDOG: dp['tail'].scale = (1, 1, 1)
         dog.location = a.lerp(bpos, le) + Vector((0.12 * math.sin(lk * math.pi), 0, math.sin(lk * math.pi) * 0.28))   # the arc swings out, away from your face
         sq = ring_(t, C['land'], 0.10, 5, 9)
         dog.scale = (1 + sq * 0.5, 1 + sq * 0.5, 1 - sq)
         dog.rotation_euler = (0, 0, math.radians(90) + math.sin(lk * math.pi) * 0.3 + (0.35 if still else 0.0))
-        dog_head(dp, t, alert, still); dog_tail(dp, t, 0.5 if t > C['land'] else 0.0)
+        dog_head(dp, t, alert, still); dog_tail(dp, t, eio(rm(t, C['land'], C['land'] + 0.6))); dog_life(dp, t, blink=still is None)
+    if you.get('human'):
+        # your hands: on the bag (steadying it, then lifting it onto the window seat), then round the dog on your lap
+        bpy.context.view_layer.update()
+        bagc = bag.matrix_world @ Vector((0, 0, 0.15))
+        if not out: human.hands_on(you, bagc, width=0.60)
+        else:
+            dogc = dog.matrix_world @ Vector((0, 0.02, 0.12))
+            u = eio(rm(t, C['land'] - 0.05, C['land'] + 0.4))
+            human.hands_on(you, bagc.lerp(dogc, u), width=lerp(0.60, 0.27, u))
+        for sd in ('l', 'r'): human.relax(you, sd, 0.25)     # flat palms on the fabric / the coat (a 0.9 curl dug the fingers in)
+        insp_k = eio(rm(t, C['inspIn'] + 0.6, C['inspIn'] + 1.3))
+        human.look(you, lerp(0.45, 0.05, insp_k) if not out else lerp(0.4, 0.1, insp_k), lerp(0.0, 0.25, insp_k))
     # the inspector: waits on the pavement at the middle door, steps in, walks to you, raises the scanner
     ins = C['inspIn']; pave = Vector((MID_DOOR_X, -2.35, 0.15 - 0.0)); door = Vector((MID_DOOR_X, -1.80, 0.15))
     def insp_at(u):
@@ -417,7 +508,7 @@ def inside(t0, sid):
         w = eio(rm(u, ins + 0.85, ins + 1.55))
         return loc.lerp(B(INSP_AT), w), lerp(math.radians(90), math.radians(180), eio(rm(u, ins + 0.7, ins + 1.4))), hb, sq
     loc, face, hb, sq = insp_at(t)
-    hide = t0 >= FLASH and sid in ('photo', 'freeze')     # the photo is his view: he's not in it
+    hide = sid in ('photo', 'freeze') and (t0 >= FLASH or REAL)     # the photo is his view: he's not in it (the real man's shoulder filled the frame before the flash)
     if hide: insp['root'].location = (0, 0, -100)
     else:
         # walking only while he moves: from the door to his spot (the board() steps carry the step up)
@@ -425,17 +516,29 @@ def inside(t0, sid):
         fig_pose(insp, loc, face, t, hb, sq, walk_k=wk, dist=path_dist(lambda u: insp_at(u)[0], ins, t) if t > ins else 0.0)
     # the scanner: chest height, comes up to the lap at "billede", flash, down again as the slip comes
     up = eo(rm(t, C['raise'], C['raise'] + 0.5)) * (1 - eio(rm(t, C['slipLand'] + 0.2, C['slipLand'] + 0.8)))
-    S['scan'].location = (lerp(0.30, 0.46, up), lerp(-0.10, 0.06, up), lerp(0.95, 1.12, up))
-    S['scan'].rotation_euler = (0, lerp(0.0, math.radians(38), up), 0)
+    if insp.get('human'):
+        if not hide:
+            bpy.context.view_layer.update()
+            human.hold_scanner(insp, up, target=dog.matrix_world @ Vector((0, 0, 0.15)))
+    else:
+        S['scan'].location = (lerp(0.30, 0.46, up), lerp(-0.10, 0.06, up), lerp(0.95, 1.12, up))
+        S['scan'].rotation_euler = (0, lerp(0.0, math.radians(38), up), 0)
     fl = math.exp(-(t0 - FLASH) * 10) if sid == 'photo' and t0 >= FLASH and t0 < FLASH + 0.6 else 0.0
-    S['flash'].data.energy = 260 * fl
+    fl_ = S['flash']
+    if hide:    # his view: the flash goes off just below the camera (where his scanner is), not with his hidden body
+        if fl_.parent is not S['bus']['body']: fl_.parent = S['bus']['body']
+        fl_.location = B(G(-0.58, -0.70, 1.52))
+    else:
+        if fl_.parent is not S['scan']: fl_.parent = S['scan']
+        fl_.location = tuple(fl_['loc0'])
+    fl_.data.energy = 260 * fl
     lm = S['lens'].data.materials[0].node_tree.nodes.get('Principled BSDF')
     lm.inputs['Emission Strength'].default_value = 60 * fl
     # the slip: out of the scanner, flutters down onto the empty bag beside you (lands on "slipLand"); the amount follows
     if sid == 'slip' and t >= C['print']:
         bpy.context.view_layer.update()
         mw = S['scan'].matrix_world; body_inv = S['bus']['body'].matrix_world.inverted()
-        start = body_inv @ (mw @ Vector((0.05, 0.0, -0.27)))
+        start = body_inv @ (insp['scanner_slot'].matrix_world.translation if insp.get('human') else mw @ Vector((0.05, 0.0, -0.27)))
         land = B(Vector((WIN_SEAT[0], WIN_SEAT[1], WIN_SEAT[2] + 0.378)))     # onto the empty bag, its flap shut again
         pk = rm(t, C['print'], C['slipLand'])
         sl = S['fslip']; sl.parent = S['bus']['body']
@@ -446,6 +549,16 @@ def inside(t0, sid):
         sl.location = p + Vector((0, 0, ring_(t, C['slipLand'], 0.006, 14, 10))); sl.rotation_euler = r
         sl.scale = (0.3, 0.3, 0.3)
 
+def door_ground(x, y):
+    """world floor height at the bus's door side when it stands at the stop (measured by raycast): the kerb
+    (0.16 to y -3.47), the road gap, then the bus floor (0.40 from y -2.77)"""
+    if y < -3.47: return 0.16
+    if y > -2.77: return 0.42
+    # the road gap between the kerb and the floor: a foot that lands in it lands on the road; but a one-frame climb
+    # of 40 cm popped the head (motion check), so the step up is spread over the last 25 cm before the floor edge
+    u = (y + 3.02) / 0.25
+    return 0.025 if u <= 0 else 0.025 + (0.42 - 0.025) * (u * u * (3 - 2 * u))
+
 def street(t, sid):
     env('day')
     W_ = S['walker']; bagp, dogp = S['wbagp'], S['wdogp']
@@ -453,7 +566,7 @@ def street(t, sid):
     pose_bus(S['bus'], bx, bx, door=d1, door2=d2)
     for P in (S['you'], S['insp']): P['root'].location = (0, 0, -100)
     S['bag'].location = (0, 0, -100); S['dog'].parent = S['bag']
-    flap(bagp, 0.0); dog_head(dogp, t)
+    flap(bagp, 0.0); dog_head(dogp, t); dog_life(dogp, t)
     swing = 0.0
     if sid == 'board':
         # waiting at the stop, the bag at your side (the dog's head out of the hole); two steps up into the front door
@@ -464,7 +577,7 @@ def street(t, sid):
         loc, w, hb, sq = at(t)
         face = lerp(math.radians(90), math.radians(10), eio(rm(w, 0.45, 1.0))); side = 0.36
         wk = rm(t, go - 0.15, go + 0.1) * (1 - rm(t, go + 1.6, go + 1.85))
-        fig_pose(W_, loc, face, t, hb + 0.006 * math.sin(t * 2.2), sq, walk_k=wk, dist=path_dist(lambda u: at(u)[0], go, t))
+        fig_pose(W_, loc, face, t, hb + 0.006 * math.sin(t * 2.2), sq, walk_k=wk, dist=path_dist(lambda u: at(u)[0], go, t), arms=WARMS, ground=door_ground if REAL else None)
         swing = math.sin(t * 9) * (hb * 4)
     else:
         # out of the middle door, down onto the pavement, then off along it; one look back as the bus leaves
@@ -480,12 +593,19 @@ def street(t, sid):
             bobw = hop((wk * 6) % 1.0, 0.04) if 0 < wk < 1 else 0.0
             return loc, hb, sq, bobw
         loc, hb, sq, bobw = at(t)
-        face = math.radians(-90) if t < C['go3'] + 0.2 else lerp(math.radians(-90), math.radians(-10), eo(rm(t, C['go3'] + 0.2, C['go3'] + 0.7)))
+        face = math.radians(-90) if t < C['go3'] + 0.2 else lerp(math.radians(-90), math.radians(-10), eio(rm(t, C['go3'] + 0.1, C['go3'] + 0.8)))   # eased in too: the bag swung round on an ease-out start
         if t > DUR - 1.3: face = lerp(math.radians(-10), math.radians(-80), eio(rm(t, DUR - 1.3, DUR - 0.6)))   # turns to us once
         wk = max(rm(t, go - 0.1, go + 0.1) * (1 - rm(t, go + 0.95, go + 1.15)), rm(t, C['go3'] + 0.1, C['go3'] + 0.4) * (1 - rm(t, DUR - 0.5, DUR - 0.2)))
-        fig_pose(W_, loc, face, t, hb + bobw, sq, walk_k=wk, dist=path_dist(lambda u: at(u)[0], go, t))
+        fig_pose(W_, loc, face, t, hb + bobw, sq, walk_k=wk, dist=path_dist(lambda u: at(u)[0], go, t), arms=WARMS, ground=door_ground if REAL else None)
         swing = math.sin(t * 9) * (hb * 4 + bobw * 3)
-    bg = S['wbag']; bg.location = (0.0, side, 0.42 + abs(swing) * 0.01); bg.rotation_euler = (swing * 0.08, 0, swing * 0.05)
+    bg = S['wbag']
+    if W_.get('human'):
+        # the bag hangs from your left hand by its handles (human.grip_point follows the hand), long side along your walk
+        human.carry(W_, 'l')
+        bg.location = Vector((0, 0, -(0.29 + 0.125 + 0.012))) + Vector((-math.sin(face), math.cos(face), 0)) * 0.19   # the handles' top in the fist, clear of the leg
+        bg.rotation_euler = (0, 0, face)
+    else:
+        bg.location = (0.0, side, 0.42 + abs(swing) * 0.01); bg.rotation_euler = (swing * 0.08, 0, swing * 0.05)
 
 def desk(t, sid):
     env('dark')

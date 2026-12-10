@@ -76,7 +76,7 @@ def _hair_mat(name):
     try: h.model = 'CHIANG'
     except Exception: pass
     at = nt.nodes.new('ShaderNodeAttribute'); at.attribute_name = 'tan'; at.attribute_type = 'GEOMETRY'
-    mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs['To Min'].default_value = 0.06; mr.inputs['To Max'].default_value = 0.62
+    mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs['To Min'].default_value = 0.11; mr.inputs['To Max'].default_value = 0.62
     nt.links.new(at.outputs['Fac'], mr.inputs['Value']); nt.links.new(mr.outputs['Result'], h.inputs['Melanin'])
     h.inputs['Melanin Redness'].default_value = 0.78
     h.inputs['Roughness'].default_value = 0.42
@@ -176,9 +176,16 @@ def build_dog(name='rdog', parent=None, seed=24, fur_body=True):
         if abs(p.x) < 0.05 and p.y < -0.03 and p.z > 0.06: return Vector((0, 0.1, -1))   # chest: down
         return Vector((0, 0.8, -0.6))                                        # back and sides: back and down
     def tan_body(p):
+        """a white terrier with tan markings: the head and neck, a saddle over the back, the rump round the tail,
+        a patch on each haunch; ragged edges (noise) so they read as fur, not paint"""
         k = 0.0
-        if p.z > 0.21: k = max(k, min(1, (p.z - 0.21) / 0.03))                  # tan from the neck up
-        if (p - Vector((0.02, 0.07, 0.14))).length < 0.045 + 0.012 * _noise(p, 60): k = 1.0   # one tan patch at the back
+        if p.z > 0.205: k = max(k, min(1, (p.z - 0.205) / 0.03))                   # tan from the neck up
+        e = 0.012 * _noise(p, 55)
+        if p.z > 0.1 and p.y > -0.015 and abs(p.x) < 0.075 + e: k = max(k, min(1, (p.y + 0.015) / 0.02))   # the saddle
+        if (p - Vector((0, 0.11, 0.1))).length < 0.06 + e: k = 1.0                  # the rump round the tail
+        for sx in (1, -1):
+            if (p - Vector((0.06 * sx, 0.05, 0.085))).length < 0.032 + e: k = 1.0  # haunch patches
+        if p.z < 0.05 or (p.y < -0.06 and p.z < 0.2): k = min(k, 0.0)              # white legs, chest and paws
         return k
     if fur_body: add_fur(body, 380000, lambda p, n: 0.006 if p.z < 0.04 else 0.011, comb_body, tan_body, hair, rng)
     # head (its own pivot at the neck, so it can turn)
@@ -213,6 +220,7 @@ def build_dog(name='rdog', parent=None, seed=24, fur_body=True):
         for c in list(e.users_collection): c.objects.unlink(e)
         _link(e, hp); e.name = name + '_eye%s' % ('L' if sx > 0 else 'R'); e.location = on_head(0.02 * sx, 0.028, 0.0045)
         e.data.materials.append(eye); [setattr(p_, 'use_smooth', True) for p_ in e.data.polygons]
+        parts.setdefault('eyes', []).append(e)
     nose = _mat(name + '_nose', '#141111', 0.38, coat=0.35)
     bpy.ops.mesh.primitive_uv_sphere_add(radius=0.011, segments=24, ring_count=12)
     no = bpy.context.object
@@ -243,12 +251,13 @@ def build_dog(name='rdog', parent=None, seed=24, fur_body=True):
         ear = _link(bpy.data.objects.new(name + '_ear%s' % ('L' if sx > 0 else 'R'), me), hp)
         ear.location = (0.031 * sx, 0.006, 0.05); ear.rotation_euler = (R(-6), R(22) * sx, R(-12) * sx); ear.scale = (sx, 1, 1)
         ear.data.materials.append(skin_tan); [setattr(p_, 'use_smooth', True) for p_ in me.polygons]
+        parts['ear' + ('L' if sx > 0 else 'R')] = ear
         add_fur(ear, 700000, 0.0028, lambda p, n: Vector((0, -0.3, 1)), lambda p: 1.0, hair, rng, segs=3)
     # tail: a short, slightly curved tail, its own pivot
     tp = _empty(name + '_tailpivot', root, (0, 0.15, 0.085)); parts['tail'] = tp
-    tail = _mesh_from_meta(name + '_tail', [_cap((0, 0, 0), (0, 0.035, 0.06), 0.012), _cap((0, 0.035, 0.06), (0, 0.04, 0.11), 0.009)], tp, res=0.003)
-    tail.data.materials.append(skin)
-    add_fur(tail, 420000, 0.01, lambda p, n: Vector((0, 0.2, 1)), lambda p: 1.0 if p.z > 0.08 else 0.0, hair, rng)
+    tail = _mesh_from_meta(name + '_tail', [_cap((0, 0, 0), (0, 0.04, 0.07), 0.014), _cap((0, 0.04, 0.07), (0, 0.035, 0.155), 0.0095)], tp, res=0.003)
+    tail.data.materials.append(skin_tan)
+    add_fur(tail, 420000, 0.013, lambda p, n: Vector((0, 0.25, 1)), lambda p: 0.0 if p.z > 0.135 else 1.0, hair, rng)
     # a leather collar with a small ring + round tag: sits on the body where the neck meets the head
     leather = _mat(name + '_leather', '#7c2a24', 0.48, coat=0.15); steel = _mat(name + '_steel', '#b8b9bb', 0.25, metal=1.0)
     bpy.ops.mesh.primitive_torus_add(major_radius=0.047, minor_radius=0.0055, major_segments=48, minor_segments=10)
@@ -262,7 +271,8 @@ def build_dog(name='rdog', parent=None, seed=24, fur_body=True):
     for c in list(tag.users_collection): c.objects.unlink(tag)
     _link(tag, tg); tag.name = name + '_tag'; tag.location = (0, -0.006, -0.016); tag.rotation_euler = (R(90), 0, 0)
     tag.data.materials.append(steel)
-    for k in ('head', 'tail'): parts[k]['e0'] = tuple(parts[k].rotation_euler)
+    tp.rotation_euler = (R(28), 0, 0)                    # the tail carried up over the back, not out behind
+    for k in ('head', 'tail', 'earL', 'earR'): parts[k]['e0'] = tuple(parts[k].rotation_euler)
     return root, parts
 
 # ---------------------------------------------------------------- the carrier
@@ -357,10 +367,11 @@ def _plane(name, w, h, mat, parent):
     o = _link(bpy.data.objects.new(name, me), parent); o.data.materials.append(mat)
     return o
 
-def build_carrier(name='rbag', parent=None, col='#3f5d6b'):
+def build_carrier(name='rbag', parent=None, col='#3f5d6b', carried=False):
     """a soft-sided pet carrier: padded nylon shell with creases, black mesh windows bound in piping,
     piping on every edge, a zip round the top, webbing straps that run down the sides into the handles,
-    and a top flap with a fleece-lined head opening (parts['flap'] hinges at the back edge)."""
+    and a top flap with a fleece-lined head opening (parts['flap'] hinges at the back edge).
+    carried=True: the two handles stand up and meet above the bag (held in one hand: its grip is at parts['grip'])"""
     root = _empty(name, parent); parts = {'dogbag': root}
     nylon = _weave_mat(name + '_nylon', col); trim = _weave_mat(name + '_trim', '#1a1e22', 600.0)
     nylon.node_tree.nodes['Principled BSDF'].inputs['Roughness'].default_value = 0.78
@@ -396,7 +407,8 @@ def build_carrier(name='rbag', parent=None, col='#3f5d6b'):
     for sy_ in (1, -1):
         cu = bpy.data.curves.new(name + '_handle', 'CURVE'); cu.dimensions = '3D'; cu.extrude = 0.013; cu.bevel_depth = 0.0025
         sp = cu.splines.new('BEZIER'); sp.bezier_points.add(2)
-        for bp_, co in zip(sp.bezier_points, ((-0.13, 0, H - 0.015), (0, sy_ * 0.07, H + 0.035), (0.13, 0, H - 0.015))):   # webbing flops outwards
+        mid = (0, -sy_ * (D / 2 - 0.03), H + 0.125) if carried else (0, sy_ * 0.07, H + 0.035)     # carried: up to the hand; else flops outwards
+        for bp_, co in zip(sp.bezier_points, ((-0.13, 0, H - 0.015), mid, (0.13, 0, H - 0.015))):
             bp_.co = co; bp_.handle_left_type = bp_.handle_right_type = 'AUTO'
         cu.materials.append(trim)
         ho = _link(bpy.data.objects.new(name + '_handle%d' % sy_, cu), root); ho.location = (0, sy_ * (D / 2 - 0.03), 0)
@@ -421,4 +433,5 @@ def build_carrier(name='rbag', parent=None, col='#3f5d6b'):
     _link(col_, hinge); col_.name = name + '_collar'; col_.location = (0.0, -(D / 2 - 0.01) - 0.01, 0.012); col_.scale = (1, 1, 0.75)
     col_.data.materials.append(fleece); [setattr(p_, 'use_smooth', True) for p_ in col_.data.polygons]
     parts['flap']['e0'] = tuple(hinge.rotation_euler)
+    parts['grip'] = _empty(name + '_grip', root, (0, 0, H + 0.125))
     return root, parts
