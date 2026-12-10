@@ -238,7 +238,7 @@ def lap_cam(t):
 def wide_cam(t):
     """beat 9: the camera pulls up and back: figure, laptop, phone, slip, lamp, the city lights"""
     e = eio5(rm(t, 26.25, 30.2))
-    A = lap_cam(t); far = W((-1.55, 2.0, 2.45)); tgt = W((1.05, -0.12, 0.84))
+    A = lap_cam(t); far = W((-1.9, 1.3, 3.1)); tgt = W((1.12, -0.06, 0.78))   # high enough to see the slip over its head
     return (tuple(Vector(A[0]).lerp(far, e) + drift(t, 3.3, 0.003)), tuple(Vector(A[1]).lerp(tgt, e)), lerp(50, 28, e), lerp(3.2, 4.5, e),
             tuple(Vector(A[4]).lerp(W((0.75, 0.05, 0.95)), e)), 0.1)
 
