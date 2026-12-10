@@ -67,9 +67,9 @@ repeat in the comments (here: "Dit ord mod notatet. I den her sag vandt notatet.
 materials and one unbroken camera trip (segment 4 on the platform is that trip). Its silent format does not apply.
 Never share or engage with that post.
 
-## Hard rule added 10 Dec 2026 (BRIEF-CHECKLIST, Mads)
-Whenever a phone screen is shown, the phone faces the camera squarely (not tilted) and its screen is sharp and readable.
-In Reel 25 that means: segment 1 (the reminder with 850 kr.), segment 6 (the phone beside her letter) and every
-`through_in` / `through_out` on a phone or handheld screen. The handheld (NOTAT kl. 16:44, IKKE CHECKET IND kl. 16:37)
-follows the same rule. Cut 1's tilted phone in the hook does not carry over: the push in segment 1 runs straight at a
-square-on phone, with focus on the screen.
+## Phone screens (BRIEF-CHECKLIST, Mads 10 Dec 2026, corrected the same day)
+Whenever a phone screen is shown, its content is sharp and readable. A slight natural tilt is fine and looks better than
+dead square; the phone must never tilt down or away so the screen is awkward to read. In Reel 25 that covers segment 1
+(the reminder with 850 kr.), segment 6 (the phone beside her letter), the handheld (NOTAT kl. 16:44, IKKE CHECKET IND
+kl. 16:37) and every `through_in` / `through_out` on a screen. Segment 1 pushes in on a phone turned towards the camera
+with a small natural tilt, focus on the screen.
