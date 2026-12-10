@@ -1,12 +1,17 @@
 # reels/_template/shots.py: the smallest working 3D Reel. Copy this folder to reels/NN-<name>/ and build the story here.
 # 6 seconds, 3 shots: the bus arrives at the stop, close-up of "you" checking in on the phone, the inspector steps out.
-#   blender -b --python reels/_template/shots.py -- still 50 16 1.0 3.0 5.0
+#   blender -b --python reels/_template/shots.py -- still 50 64 1.0 3.0 5.0      (samples = Cycles samples; finals 256)
 import os, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', 'pipeline3d', 'blender'))
 import kit
 from kit import *
 kit.configure(dur=6.0, workdir=HERE)
+# The pro look (approved by Mads 7 Dec 2026, pipeline3d/blender/LOOK.md): Cycles, real materials, a city photo as sky,
+# our GLB bus and stop. On by default for new Reels; look=0 on the command line gives the old EEVEE look.
+# mega=1 (Mads 9 Dec 2026): Megascans pavement (~50 cm slabs, even grey) where afk-assets/megascans/ exists (the PC);
+# elsewhere it falls back to the Poly Haven granite by itself (log: look.mega_polyhaven).
+for k_, v_ in dict(look=1, glbbus=1, glbstop=1, mega=1).items(): kit.K.setdefault(k_, v_)
 DUR = kit.DUR
 
 # ----- timeline (seconds). Keep every time here and mirror it in remotion/src/timeline.ts
@@ -23,6 +28,8 @@ def build_scene(mblur=True):
     S['you'] = build_pawn('you', M['you'], scarf=True, phone=True)
     S['insp'] = build_pawn('insp', M['uni']); dress_inspector(S['insp'])
     S['other'] = build_pawn('other', M['pC'])
+    if kit.K['look'] >= 1:                                                 # product-shot key + rim on "you"
+        import look; look.hero_light(STOP)
 
 def camera(t):
     """returns camera location, target, lens (mm), f-stop, focus point"""
