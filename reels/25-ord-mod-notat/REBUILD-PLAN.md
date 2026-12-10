@@ -3,7 +3,7 @@
 Mads, 10 Dec 2026: every video made before the recent video changes waits for its Blender pro-look version in the PC
 queue, and the current cut is not booked. Cut 1 (three.js, 3 Dec) stays as the story reference only.
 
-**What stays:** the approved script with the new line 12 (Mads 8 Dec), the voice cut `vo/vo.mp3` (34.9 s, timeline in
+**What stays:** the approved script with the new line 12 (Mads 8 Dec) and line 9 re-voiced with the board's real name (10 Dec), the voice cut `vo/vo.mp3` (35.1 s, timeline in
 `remotion/src/timeline.json`), every checked fact and every word on the props (README), and the captions, chips, split
 labels and end card as Remotion overlays on top of the plate.
 
@@ -35,7 +35,7 @@ changes.
 | 6 | 17.4-20.5 | dark desk | 9 the complaint | `through_out` the phone screen, `pull` back to her letter | `blur_in` |
 | 7 | 20.5-23.2 | platform, split | 10 the note | `blur_out`; two plates of the same second from the same camera, `hold`: her version above, the note below | `blur_in` |
 | 8 | 23.2-28.5 | dark stage | 11-13 | `blur_out`, then `handover` from the clock (16.37 to 16.44) to the scale at "Dit ord"; the scale tips at "vandt" | `into_light` the glow on the note's pan |
-| 9 | 28.5-34.9 | platform, day | 14-15 | `light_out` the reader's ring, `hold`: she stays out, the train leaves, she checks in (green), the next train comes in; end card | |
+| 9 | 28.7-35.1 | platform, day | 14-15 | `light_out` the reader's ring, `hold`: she stays out, the train leaves, she checks in (green), the next train comes in; end card | |
 
 Open choice for Mads when the build starts (from the "One picture, brought back" rule): put a small frame of each half
 of the split on the two pans of the scale, so the split screen comes back at the verdict and the tip.

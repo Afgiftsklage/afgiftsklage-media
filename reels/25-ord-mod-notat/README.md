@@ -1,7 +1,7 @@
 # Reel 25: Ord mod notat (train, DSB, 750 + 100 kr.)
 
 She jumps off the train to check in, can't hear what the conductor shouts, takes it as a yes and jumps back on.
-The conductor's note says she never stepped off. Her word against the note: the note won. 34.9 s, 1080 x 1920, 30 fps.
+The conductor's note says she never stepped off. Her word against the note: the note won. 35.1 s, 1080 x 1920, 30 fps.
 
 - **Status:** made 3-4 Dec 2026 for the gap-Reel plan (slot Wed 30 Dec 2026 19:00, IG + FB + YouTube). Script approved
   by Mads 3 Dec 2026. The cut waits for Mads's yes; nothing is booked before that.
@@ -45,7 +45,7 @@ colours, no uniform. The train is the kit train in plain teal and white.
 | 6 | Du springer ud igen og vifter med kortet. | She hops out and waves the card |
 | 7 | Kontrolløren fløjter og råber noget, du ikke kan høre. | Along the train: the whistle, a scrambled bubble, her doors close |
 | 8 | Du tror, det er et ja, og hopper på. | She runs and jumps on at the conductor's door. The handheld: IKKE CHECKET IND |
-| 9 | Du klager til klagenævnet for bus, tog og metro. | Desk: her complaint |
+| 9 | Du klager til Ankenævnet for Bus, Tog og Metro. | Desk: her complaint |
 | 10 | Men i notatet står du i døren og går ind. | Split screen: her version above, the note below |
 | 11 | Det blev skrevet minutter efter. | A clock: 16.37 to 16.44 |
 | 12 | Dit ord mod notatet. | A scale: her word, the note |
@@ -82,10 +82,12 @@ tools/finish.sh                                    # writes out/reel-25.mp4 at a
 
 ## Voice
 
-ElevenLabs, voice Isabella, one take (`vo/vo_raw.mp3`, 37.1 s), cut into lines and run 4 % faster (`vo/vo.mp3`, 34.9 s).
+ElevenLabs, voice Isabella, one take (`vo/vo_raw.mp3`, 37.1 s), cut into lines and run 4 % faster (`vo/vo.mp3`, 35.1 s).
 Line 14 was rewritten on 8 Dec 2026 (Mads approved "Hørte du ikke et ja? Så tag næste tog." so the ending answers the
 hook's "kontrolløren sagde ja"). It is one new take of that line alone (`vo/vo_line12.mp3`, word times in
 `vo/el_words_line12.json`), levelled to the main take and spliced in by `tools/edit_vo.py`. Cut 1 (3 Dec) has the old line.
+Line 9 got one new take on 10 Dec 2026 (`vo/vo_line9.mp3`, +1.9 dB): the main take said "klagenævnet", the board's
+real name is "Ankenævnet for Bus, Tog og Metro" (Whisper heard the new take word for word).
 Whisper misheard two words ("850" and "notatet"), so the cut uses ElevenLabs' own word timing (`vo/el_words.json`).
 
 ## Sound
