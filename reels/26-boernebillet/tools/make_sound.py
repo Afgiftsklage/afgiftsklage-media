@@ -139,29 +139,27 @@ inside(S('driver'), E('ticket'), 1.0)
 for i in range(3): put(hits, coin(), CUE['coins'] + i * 0.12, 0.45)
 put(hits, printer(0.7), CUE['print'], 0.6)
 put(hits, swish(0.22, 1200, 4200), CUE['pocket'], 0.35)
-# off the first bus, which leaves
-street(S('change'), E('change'))
-steps(CUE['off1'], CUE['off1'] + 0.45, 2, 0.4)
-put(hits, DOORS, CUE['go1'] - 0.3 - 0.65, 0.6)
-put(hits, LEAVE[:int(2.2 * SR)], CUE['go1'] - 0.05, 0.7)
-# inside the second bus: the clock runs 27 minutes, the doors open, the inspector comes down the aisle
-inside(S('check'), E('adult'), 1.2)
+# the second bus (Blender cut: we see it from inside): its middle door opens, you step up and in, it closes;
+# the first bus leaves outside, far off
+inside(S('change'), E('adult'), 1.2)
+put(hits, smp('doors_open', peak=0.5, standin=lambda: hiss(0.5)), S('change') - 0.15, 0.5)
+steps(CUE['off1'], CUE['off1'] + 0.84, 2, 0.4)
+put(hits, DOORS, CUE['on2'] + 0.15 - 0.65, 0.45)
+put(hits, LEAVE[:int(2.2 * SR)], CUE['go1'] - 0.05, 0.3)
+# the clock runs 27 minutes; the inspector comes down the aisle from the front
 ratchet(CUE['clock'], CUE['clockDone'], 27, 1300, 2000, 0.2)
-put(hits, smp('doors_open', peak=0.5, standin=lambda: hiss(0.5)), CUE['insp'] - 0.55, 0.5)
-steps(CUE['insp'], CUE['insp'] + 1.1, 4, 0.45)
+steps(CUE['insp'] - 0.75, CUE['insp'] + 0.75, 5, 0.4)
 # the ticket held up: "1 BARN" turns red; the slip
 put(hits, boom(50, 0.7, 0.2), CUE['red'], 0.6); put(hits, blip(620, 0.12), CUE['red'], 0.25)
 put(hits, printer(0.4), CUE['slip'] - 0.4, 0.45); put(hits, slap(1.1, 0.8), CUE['slip'] + 0.25, 0.5)
 # 25 days: one tick a tile, lower once past the 14-day line
-bedput(drone(E('late') - S('late') + 0.2, (49.0, 73.42)), S('late'), E('late'), 0.7, 0.2, 0.3)
+bedput(drone(E('gone') - S('late') + 0.2, (49.0, 73.42)), S('late'), E('gone'), 0.7, 0.2, 0.3)   # the desk, both shots
 for i in range(25):
     at = CUE['days'] + (i / 25) * (CUE['days25'] - CUE['days'])
     put(hits, bell(((1320 if i < 14 else 660, 0.5), (2640 if i < 14 else 990, 0.15)), 0.16, 0.04), at, 0.18)
 put(hits, boom(44, 0.8, 0.25), CUE['days25'], 0.55)
-# the first bus drives away from the empty stop
-street(S('gone'), E('gone'))
-put(hits, DOORS, S('gone') + 0.2 - 0.65, 0.5)
-put(hits, LEAVE, CUE['drive'] - 0.05, 0.75)
+# still the desk (Blender cut): the driver's little figure fades and sinks; a bus pulls away, far off
+put(hits, LEAVE, CUE['drive'] - 0.05, 0.4)
 # the board: a low room, two soft notes for the two, three hard ones for the three, the stamp
 bedput(drone(E('vote') - S('naevn') + 0.2, (46.25, 69.3)), S('naevn'), E('vote'), 0.75, 0.3, 0.3)
 put(hits, swish(0.4, 500, 1800), CUE['panel'], 0.3)
@@ -191,12 +189,38 @@ for l in T['lines']:
     k = np.clip(np.minimum((t - (a - RAMP)) / RAMP, ((b + RAMP) - t) / RAMP), 0, 1)   # 0 outside, 1 while speaking
     gb = np.minimum(gb, 1 - k * (1 - BED_UNDER)); gh = np.minimum(gh, 1 - k * (1 - HIT_UNDER))
 bg = beds * db(-21) * gb + hits * db(-6.5) * gh
-end = np.clip((DUR - t) / 0.35, 0, 1); bg *= end
-bg = np.tanh(bg * 1.2) / 1.2          # soft ceiling so a stack of hits can't clip
-mix = voice + bg
+
+# ---- a calm music bed (Mads 10 Dec 2026: every video has calm music; no music is worse) -------------------------------
+# The code-made score from Cutroom (pipeline3d/cutroom/music.py): soft pads and a little bass on a tempo map that passes
+# through every change of place and the stamp. Under the voice it drops to 32 % (Cutroom's house mix), between lines full.
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'pipeline3d', 'cutroom'))
+import sfx as _sfx, music as _music
+_sfx.seed(26)
+cuts = [S(k) for k in ('board', 'driver', 'change', 'late', 'naevn', 'tip', 'send')]
+beats, _rep = _music.tempo_map(cuts + [CUE['stamp']], DUR, 0.55)
+SEC = [dict(zip(('from', 'to', 'kind', 'chords', 'v'), x)) for x in (
+    (0.0, S('board'), 'sparse', ['Dm'], 0.7),
+    (S('board'), S('late'), 'sparse', ['Dm', 'Bb', 'F', 'C'], 0.75),
+    (S('late'), S('naevn'), 'break', ['Bb', 'Dm'], 0.65),
+    (S('naevn'), CUE['stamp'], 'sparse', ['Dm', 'Bb', 'Gm', 'Dm'], 0.7),
+    (CUE['stamp'], S('tip'), 'sparse', ['Dm'], 0.55),
+    (S('tip'), DUR, 'resolve', ['F', 'C', 'Bb', 'F'], 0.75))]
+mus = _music.score(beats, SEC, DUR)[:, :N]
+if mus.shape[1] < N: mus = np.pad(mus, ((0, 0), (0, N - mus.shape[1])))
+mus *= db(-10) / max(1e-9, np.sqrt(np.mean(mus ** 2)) / 0.1)           # level by RMS, calm
+i0, i1 = int((CUE['stamp'] - 0.35) * SR), int(CUE['stamp'] * SR); mus[:, i0:i1] = 0  # a breath of nothing before the stamp
+gm = np.ones(N)
+for l in T['lines']:
+    a_, b_ = l['start'], l['end']
+    k = np.clip(np.minimum((t - (a_ - RAMP)) / RAMP, ((b_ + RAMP) - t) / RAMP), 0, 1); gm = np.minimum(gm, 1 - k * (1 - 0.32))
+bgL, bgR = bg + mus[0] * gm, bg + mus[1] * gm
+end = np.clip((DUR - t) / 0.6, 0, 1); bgL *= end; bgR *= end
+bgL, bgR = np.tanh(bgL * 1.2) / 1.2, np.tanh(bgR * 1.2) / 1.2          # soft ceiling so a stack of hits can't clip
 os.makedirs('out', exist_ok=True)
-def save(name, x):
-    x = x[:int(DUR * SR)]
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f64le', '-ar', str(SR), '-ac', '1', '-i', '-', '-ac', '2', '-c:a', 'pcm_s24le', name], input=x.tobytes(), check=True)
-save('out/voice.wav', voice); save('out/bg.wav', bg); save('out/mix.wav', mix)
-print('wrote out/voice.wav out/bg.wav out/mix.wav', round(DUR, 2), 's; peak', round(float(np.max(np.abs(mix))), 3))
+def save(name, L, R=None):
+    R = L if R is None else R; n = int(DUR * SR); x = np.stack([L[:n], R[:n]], axis=1).astype(np.float64)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f64le', '-ar', str(SR), '-ac', '2', '-i', '-', '-c:a', 'pcm_s24le', name], input=x.tobytes(), check=True)
+save('out/voice.wav', voice); save('out/bg.wav', bgL, bgR); save('out/music.wav', mus[0] * gm * end, mus[1] * gm * end)
+save('out/mix.wav', voice + bgL, voice + bgR)
+open('out/voice-segments.ts', 'w').write('export const VOICE: [number, number][] = ' + json.dumps([[round(l['start'], 3), round(l['end'], 3)] for l in T['lines']]) + ';\n')
+print('wrote out/voice.wav out/bg.wav out/music.wav out/mix.wav', round(DUR, 2), 's; peak', round(float(max(np.max(np.abs(voice + bgL)), np.max(np.abs(voice + bgR)))), 3))

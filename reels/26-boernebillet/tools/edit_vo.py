@@ -7,7 +7,7 @@ import json, subprocess, sys, os
 import numpy as np
 sys.path.insert(0, os.path.dirname(__file__)); from lines import LINES
 SR = 44100
-TEMPO = 1.06              # single case: a touch faster than recorded, not the 1.12 Mads found too fast on Reel 17
+TEMPO = 1.00              # natural speed (pro-look rebuild 10 Dec 2026: Mads finds 33 s too fast, a dense Reel ~36-40 s; Reel 19 runs 36.6 s)
 PRE, POST = 0.025, 0.05
 TAIL = 0.8
 # key -> raw start, raw end, pause AFTER the line in the edit (s)

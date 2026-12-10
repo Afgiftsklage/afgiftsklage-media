@@ -1,136 +1,136 @@
 {
  "file": "vo.mp3",
  "voice": "ElevenLabs Isabella gIfqD5jrnhkFu8ENVbXC, eleven_v4, one take, 3 Dec 2026",
- "tempo": 1.06,
- "duration": 34.267,
+ "tempo": 1.0,
+ "duration": 35.84,
  "marks": {},
  "note": "Times are in the edited audio (pauses and tempo set by tools/edit_vo.py). Word times come from the ElevenLabs alignment of the raw take, mapped through the edit.",
  "lines": [
   {
    "n": 1,
    "key": "hook1",
-   "start": 0.024,
-   "end": 1.727,
+   "start": 0.025,
+   "end": 1.801,
    "shown": "1.000 kr. i kontrolafgift.",
    "spoken": "Tusind kroner i kontrolafgift."
   },
   {
    "n": 2,
    "key": "hook2",
-   "start": 1.948,
-   "end": 3.843,
+   "start": 2.026,
+   "end": 4.011,
    "shown": "For den billet, chaufføren selv solgte dig.",
    "spoken": "For den billet, chaufføren selv solgte dig."
   },
   {
    "n": 3,
    "key": "board",
-   "start": 4.273,
-   "end": 6.0,
+   "start": 4.446,
+   "end": 6.264,
    "shown": "Du er 16 og stiger på bussen.",
    "spoken": "Du er seksten og stiger på bussen."
   },
   {
    "n": 4,
    "key": "driver",
-   "start": 6.231,
-   "end": 7.756,
+   "start": 6.499,
+   "end": 8.103,
    "shown": "Chaufføren spørger ikke om din alder.",
    "spoken": "Chaufføren spørger ikke om din alder."
   },
   {
    "n": 5,
    "key": "ticket",
-   "start": 7.947,
-   "end": 8.934,
+   "start": 8.298,
+   "end": 9.324,
    "shown": "Du får en børnebillet.",
    "spoken": "Du får en børnebillet."
   },
   {
    "n": 6,
    "key": "change",
-   "start": 9.304,
-   "end": 10.111,
+   "start": 9.699,
+   "end": 10.53,
    "shown": "Du skifter bus.",
    "spoken": "Du skifter bus."
   },
   {
    "n": 7,
    "key": "check",
-   "start": 10.341,
-   "end": 12.421,
+   "start": 10.765,
+   "end": 12.958,
    "shown": "27 minutter senere: kontrol.",
    "spoken": "Syvogtyve minutter senere: kontrol."
   },
   {
    "n": 8,
    "key": "adult",
-   "start": 12.732,
-   "end": 14.479,
+   "start": 13.273,
+   "end": 15.119,
    "shown": "Fra 16 år skal du have voksenbillet.",
    "spoken": "Fra seksten år skal du have voksenbillet."
   },
   {
    "n": 9,
    "key": "late",
-   "start": 14.97,
-   "end": 17.158,
+   "start": 15.614,
+   "end": 17.925,
    "shown": "Klagen kommer først efter 25 dage.",
    "spoken": "Klagen kommer først efter femogtyve dage."
   },
   {
    "n": 10,
    "key": "gone",
-   "start": 17.349,
-   "end": 18.693,
+   "start": 18.12,
+   "end": 19.532,
    "shown": "For sent til at spørge chaufføren.",
    "spoken": "For sent til at spørge chaufføren."
   },
   {
    "n": 11,
    "key": "naevn",
-   "start": 19.164,
-   "end": 22.134,
+   "start": 20.007,
+   "end": 23.145,
    "shown": "Sagen ender i klagenævnet for bus, tog og metro.",
    "spoken": "Sagen ender i klagenævnet for bus, tog og metro."
   },
   {
    "n": 12,
    "key": "two",
-   "start": 22.384,
-   "end": 25.128,
+   "start": 23.4,
+   "end": 26.3,
    "shown": "To af fem siger: Fejlen er mest chaufførens.",
    "spoken": "To af fem siger: Fejlen er mest chaufførens."
   },
   {
    "n": 13,
    "key": "three",
-   "start": 25.438,
-   "end": 27.768,
+   "start": 26.615,
+   "end": 29.073,
    "shown": "Tre siger: Du skulle selv have tjekket billetten.",
    "spoken": "Tre siger: Du skulle selv have tjekket billetten."
   },
   {
    "n": 14,
    "key": "lose",
-   "start": 27.999,
-   "end": 28.518,
+   "start": 29.308,
+   "end": 29.846,
    "shown": "Du taber.",
    "spoken": "Du taber."
   },
   {
    "n": 15,
    "key": "tip",
-   "start": 29.039,
-   "end": 30.659,
+   "start": 30.371,
+   "end": 32.078,
    "shown": "Læs billetten, før du sætter dig.",
    "spoken": "Læs billetten, før du sætter dig."
   },
   {
    "n": 16,
    "key": "send",
-   "start": 30.97,
-   "end": 33.42,
+   "start": 32.393,
+   "end": 34.99,
    "shown": "Send den til en, hvis barn lige er fyldt 16.",
    "spoken": "Send den til en, hvis barn lige er fyldt seksten."
   }
@@ -141,679 +141,679 @@
    "key": "hook1",
    "w": "1.000",
    "s": 0.0,
-   "e": 0.377
+   "e": 0.4
   },
   {
    "line": 1,
    "key": "hook1",
    "w": "kr.",
-   "s": 0.453,
-   "e": 0.83
+   "s": 0.48,
+   "e": 0.88
   },
   {
    "line": 1,
    "key": "hook1",
    "w": "i",
-   "s": 0.906,
-   "e": 0.981
+   "s": 0.96,
+   "e": 1.04
   },
   {
    "line": 1,
    "key": "hook1",
    "w": "kontrolafgift.",
-   "s": 1.057,
-   "e": 1.708
+   "s": 1.12,
+   "e": 1.81
   },
   {
    "line": 2,
    "key": "hook2",
    "w": "For",
-   "s": 1.949,
-   "e": 1.986
+   "s": 2.027,
+   "e": 2.067
   },
   {
    "line": 2,
    "key": "hook2",
    "w": "den",
-   "s": 2.062,
-   "e": 2.137
+   "s": 2.147,
+   "e": 2.227
   },
   {
    "line": 2,
    "key": "hook2",
    "w": "billet,",
-   "s": 2.213,
-   "e": 2.565
+   "s": 2.307,
+   "e": 2.68
   },
   {
    "line": 2,
    "key": "hook2",
    "w": "chaufføren",
-   "s": 2.616,
-   "e": 3.043
+   "s": 2.734,
+   "e": 3.187
   },
   {
    "line": 2,
    "key": "hook2",
    "w": "selv",
-   "s": 3.118,
-   "e": 3.345
+   "s": 3.267,
+   "e": 3.507
   },
   {
    "line": 2,
    "key": "hook2",
    "w": "solgte",
-   "s": 3.42,
-   "e": 3.647
+   "s": 3.587,
+   "e": 3.827
   },
   {
    "line": 2,
    "key": "hook2",
    "w": "dig.",
-   "s": 3.722,
-   "e": 3.835
+   "s": 3.907,
+   "e": 4.027
   },
   {
    "line": 3,
    "key": "board",
    "w": "Du",
-   "s": 4.276,
-   "e": 4.342
+   "s": 4.449,
+   "e": 4.519
   },
   {
    "line": 3,
    "key": "board",
    "w": "er",
-   "s": 4.418,
-   "e": 4.493
+   "s": 4.599,
+   "e": 4.679
   },
   {
    "line": 3,
    "key": "board",
    "w": "16",
-   "s": 4.569,
-   "e": 5.022
+   "s": 4.759,
+   "e": 5.239
   },
   {
    "line": 3,
    "key": "board",
    "w": "og",
-   "s": 5.173,
-   "e": 5.248
+   "s": 5.399,
+   "e": 5.479
   },
   {
    "line": 3,
    "key": "board",
    "w": "stiger",
-   "s": 5.286,
-   "e": 5.474
+   "s": 5.519,
+   "e": 5.719
   },
   {
    "line": 3,
    "key": "board",
    "w": "på",
-   "s": 5.512,
-   "e": 5.625
+   "s": 5.759,
+   "e": 5.879
   },
   {
    "line": 3,
    "key": "board",
    "w": "bussen.",
-   "s": 5.701,
-   "e": 5.993
+   "s": 5.959,
+   "e": 6.269
   },
   {
    "line": 4,
    "key": "driver",
    "w": "Chaufføren",
-   "s": 6.235,
-   "e": 6.64
+   "s": 6.503,
+   "e": 6.933
   },
   {
    "line": 4,
    "key": "driver",
    "w": "spørger",
-   "s": 6.716,
-   "e": 6.942
+   "s": 7.013,
+   "e": 7.253
   },
   {
    "line": 4,
    "key": "driver",
    "w": "ikke",
-   "s": 7.018,
-   "e": 7.169
+   "s": 7.333,
+   "e": 7.493
   },
   {
    "line": 4,
    "key": "driver",
    "w": "om",
-   "s": 7.206,
-   "e": 7.244
+   "s": 7.533,
+   "e": 7.573
   },
   {
    "line": 4,
    "key": "driver",
    "w": "din",
-   "s": 7.32,
-   "e": 7.471
+   "s": 7.653,
+   "e": 7.813
   },
   {
    "line": 4,
    "key": "driver",
    "w": "alder.",
-   "s": 7.546,
-   "e": 7.754
+   "s": 7.893,
+   "e": 8.113
   },
   {
    "line": 5,
    "key": "ticket",
    "w": "Du",
-   "s": 7.945,
-   "e": 8.021
+   "s": 8.296,
+   "e": 8.376
   },
   {
    "line": 5,
    "key": "ticket",
    "w": "får",
-   "s": 8.058,
-   "e": 8.172
+   "s": 8.416,
+   "e": 8.536
   },
   {
    "line": 5,
    "key": "ticket",
    "w": "en",
-   "s": 8.247,
-   "e": 8.323
+   "s": 8.616,
+   "e": 8.696
   },
   {
    "line": 5,
    "key": "ticket",
    "w": "børnebillet.",
-   "s": 8.36,
-   "e": 8.926
+   "s": 8.736,
+   "e": 9.336
   },
   {
    "line": 6,
    "key": "change",
    "w": "Du",
-   "s": 9.307,
-   "e": 9.326
+   "s": 9.702,
+   "e": 9.722
   },
   {
    "line": 6,
    "key": "change",
    "w": "skifter",
-   "s": 9.402,
-   "e": 9.704
+   "s": 9.802,
+   "e": 10.122
   },
   {
    "line": 6,
    "key": "change",
    "w": "bus.",
-   "s": 9.779,
-   "e": 10.09
+   "s": 10.202,
+   "e": 10.532
   },
   {
    "line": 7,
    "key": "check",
    "w": "27",
-   "s": 10.425,
-   "e": 10.803
+   "s": 10.854,
+   "e": 11.254
   },
   {
    "line": 7,
    "key": "check",
    "w": "minutter",
-   "s": 10.878,
-   "e": 11.18
+   "s": 11.334,
+   "e": 11.654
   },
   {
    "line": 7,
    "key": "check",
    "w": "senere:",
-   "s": 11.256,
-   "e": 11.642
+   "s": 11.734,
+   "e": 12.144
   },
   {
    "line": 7,
    "key": "check",
    "w": "kontrol.",
-   "s": 12.02,
-   "e": 12.416
+   "s": 12.544,
+   "e": 12.964
   },
   {
    "line": 8,
    "key": "adult",
    "w": "Fra",
-   "s": 12.732,
-   "e": 12.77
+   "s": 13.273,
+   "e": 13.313
   },
   {
    "line": 8,
    "key": "adult",
    "w": "16",
-   "s": 12.845,
-   "e": 13.223
+   "s": 13.393,
+   "e": 13.793
   },
   {
    "line": 8,
    "key": "adult",
    "w": "år",
-   "s": 13.298,
-   "e": 13.449
+   "s": 13.873,
+   "e": 14.033
   },
   {
    "line": 8,
    "key": "adult",
    "w": "skal",
-   "s": 13.487,
-   "e": 13.6
+   "s": 14.073,
+   "e": 14.193
   },
   {
    "line": 8,
    "key": "adult",
    "w": "du",
-   "s": 13.638,
-   "e": 13.676
+   "s": 14.233,
+   "e": 14.273
   },
   {
    "line": 8,
    "key": "adult",
    "w": "have",
-   "s": 13.751,
-   "e": 13.826
+   "s": 14.353,
+   "e": 14.433
   },
   {
    "line": 8,
    "key": "adult",
    "w": "voksenbillet.",
-   "s": 13.864,
-   "e": 14.477
+   "s": 14.473,
+   "e": 15.123
   },
   {
    "line": 9,
    "key": "late",
    "w": "Klagen",
-   "s": 14.977,
-   "e": 15.279
+   "s": 15.622,
+   "e": 15.942
   },
   {
    "line": 9,
    "key": "late",
    "w": "kommer",
-   "s": 15.355,
-   "e": 15.581
+   "s": 16.022,
+   "e": 16.262
   },
   {
    "line": 9,
    "key": "late",
    "w": "først",
-   "s": 15.657,
-   "e": 15.883
+   "s": 16.342,
+   "e": 16.582
   },
   {
    "line": 9,
    "key": "late",
    "w": "efter",
-   "s": 15.959,
-   "e": 16.185
+   "s": 16.662,
+   "e": 16.902
   },
   {
    "line": 9,
    "key": "late",
    "w": "25",
-   "s": 16.26,
-   "e": 16.789
+   "s": 16.982,
+   "e": 17.542
   },
   {
    "line": 9,
    "key": "late",
    "w": "dage.",
-   "s": 16.864,
-   "e": 17.157
+   "s": 17.622,
+   "e": 17.932
   },
   {
    "line": 10,
    "key": "gone",
    "w": "For",
-   "s": 17.349,
-   "e": 17.415
+   "s": 18.12,
+   "e": 18.19
   },
   {
    "line": 10,
    "key": "gone",
    "w": "sent",
-   "s": 17.491,
-   "e": 17.717
+   "s": 18.27,
+   "e": 18.51
   },
   {
    "line": 10,
    "key": "gone",
    "w": "til",
-   "s": 17.755,
-   "e": 17.793
+   "s": 18.55,
+   "e": 18.59
   },
   {
    "line": 10,
    "key": "gone",
    "w": "at",
-   "s": 17.868,
-   "e": 17.944
+   "s": 18.67,
+   "e": 18.75
   },
   {
    "line": 10,
    "key": "gone",
    "w": "spørge",
-   "s": 17.981,
-   "e": 18.17
+   "s": 18.79,
+   "e": 18.99
   },
   {
    "line": 10,
    "key": "gone",
    "w": "chaufføren.",
-   "s": 18.245,
-   "e": 18.689
+   "s": 19.07,
+   "e": 19.54
   },
   {
    "line": 11,
    "key": "naevn",
    "w": "Sagen",
-   "s": 19.233,
-   "e": 19.497
+   "s": 20.08,
+   "e": 20.36
   },
   {
    "line": 11,
    "key": "naevn",
    "w": "ender",
-   "s": 19.572,
-   "e": 19.799
+   "s": 20.44,
+   "e": 20.68
   },
   {
    "line": 11,
    "key": "naevn",
    "w": "i",
-   "s": 19.837,
-   "e": 19.874
+   "s": 20.72,
+   "e": 20.76
   },
   {
    "line": 11,
    "key": "naevn",
    "w": "klagenævnet",
-   "s": 19.95,
-   "e": 20.554
+   "s": 20.84,
+   "e": 21.48
   },
   {
    "line": 11,
    "key": "naevn",
    "w": "for",
-   "s": 20.629,
-   "e": 20.704
+   "s": 21.56,
+   "e": 21.64
   },
   {
    "line": 11,
    "key": "naevn",
    "w": "bus,",
-   "s": 20.78,
-   "e": 21.072
+   "s": 21.72,
+   "e": 22.03
   },
   {
    "line": 11,
    "key": "naevn",
    "w": "tog",
-   "s": 21.308,
-   "e": 21.535
+   "s": 22.28,
+   "e": 22.52
   },
   {
    "line": 11,
    "key": "naevn",
    "w": "og",
-   "s": 21.61,
-   "e": 21.686
+   "s": 22.6,
+   "e": 22.68
   },
   {
    "line": 11,
    "key": "naevn",
    "w": "metro.",
-   "s": 21.761,
-   "e": 22.129
+   "s": 22.76,
+   "e": 23.15
   },
   {
    "line": 12,
    "key": "two",
    "w": "To",
-   "s": 22.412,
-   "e": 22.563
+   "s": 23.429,
+   "e": 23.589
   },
   {
    "line": 12,
    "key": "two",
    "w": "af",
-   "s": 22.638,
-   "e": 22.714
+   "s": 23.669,
+   "e": 23.749
   },
   {
    "line": 12,
    "key": "two",
    "w": "fem",
-   "s": 22.751,
-   "e": 22.94
+   "s": 23.789,
+   "e": 23.989
   },
   {
    "line": 12,
    "key": "two",
    "w": "siger:",
-   "s": 23.015,
-   "e": 23.355
+   "s": 24.069,
+   "e": 24.429
   },
   {
    "line": 12,
    "key": "two",
    "w": "Fejlen",
-   "s": 23.695,
-   "e": 23.997
+   "s": 24.789,
+   "e": 25.109
   },
   {
    "line": 12,
    "key": "two",
    "w": "er",
-   "s": 24.072,
-   "e": 24.147
+   "s": 25.189,
+   "e": 25.269
   },
   {
    "line": 12,
    "key": "two",
    "w": "mest",
-   "s": 24.223,
-   "e": 24.449
+   "s": 25.349,
+   "e": 25.589
   },
   {
    "line": 12,
    "key": "two",
    "w": "chaufførens.",
-   "s": 24.487,
-   "e": 25.129
+   "s": 25.629,
+   "e": 26.309
   },
   {
    "line": 13,
    "key": "three",
    "w": "Tre",
-   "s": 25.484,
-   "e": 25.71
+   "s": 26.663,
+   "e": 26.903
   },
   {
    "line": 13,
    "key": "three",
    "w": "siger:",
-   "s": 25.786,
-   "e": 26.106
+   "s": 26.983,
+   "e": 27.323
   },
   {
    "line": 13,
    "key": "three",
    "w": "Du",
-   "s": 26.389,
-   "e": 26.465
+   "s": 27.623,
+   "e": 27.703
   },
   {
    "line": 13,
    "key": "three",
    "w": "skulle",
-   "s": 26.503,
-   "e": 26.616
+   "s": 27.743,
+   "e": 27.863
   },
   {
    "line": 13,
    "key": "three",
    "w": "selv",
-   "s": 26.767,
-   "e": 26.918
+   "s": 28.023,
+   "e": 28.183
   },
   {
    "line": 13,
    "key": "three",
    "w": "have",
-   "s": 26.993,
-   "e": 27.069
+   "s": 28.263,
+   "e": 28.343
   },
   {
    "line": 13,
    "key": "three",
    "w": "tjekket",
-   "s": 27.106,
-   "e": 27.371
+   "s": 28.383,
+   "e": 28.663
   },
   {
    "line": 13,
    "key": "three",
    "w": "billetten.",
-   "s": 27.408,
-   "e": 27.757
+   "s": 28.703,
+   "e": 29.073
   },
   {
    "line": 14,
    "key": "lose",
    "w": "Du",
-   "s": 27.997,
-   "e": 28.034
+   "s": 29.306,
+   "e": 29.346
   },
   {
    "line": 14,
    "key": "lose",
    "w": "taber.",
-   "s": 28.185,
-   "e": 28.516
+   "s": 29.506,
+   "e": 29.856
   },
   {
    "line": 15,
    "key": "tip",
    "w": "Læs",
-   "s": 29.096,
-   "e": 29.323
+   "s": 30.432,
+   "e": 30.672
   },
   {
    "line": 15,
    "key": "tip",
    "w": "billetten,",
-   "s": 29.398,
-   "e": 29.851
+   "s": 30.752,
+   "e": 31.232
   },
   {
    "line": 15,
    "key": "tip",
    "w": "før",
-   "s": 29.927,
-   "e": 30.078
+   "s": 31.312,
+   "e": 31.472
   },
   {
    "line": 15,
    "key": "tip",
    "w": "du",
-   "s": 30.153,
-   "e": 30.228
+   "s": 31.552,
+   "e": 31.632
   },
   {
    "line": 15,
    "key": "tip",
    "w": "sætter",
-   "s": 30.304,
-   "e": 30.53
+   "s": 31.712,
+   "e": 31.952
   },
   {
    "line": 15,
    "key": "tip",
    "w": "dig.",
-   "s": 30.606,
-   "e": 30.653
+   "s": 32.032,
+   "e": 32.082
   },
   {
    "line": 16,
    "key": "send",
    "w": "Send",
-   "s": 31.12,
-   "e": 31.233
+   "s": 32.552,
+   "e": 32.672
   },
   {
    "line": 16,
    "key": "send",
    "w": "den",
-   "s": 31.309,
-   "e": 31.384
+   "s": 32.752,
+   "e": 32.832
   },
   {
    "line": 16,
    "key": "send",
    "w": "til",
-   "s": 31.459,
-   "e": 31.535
+   "s": 32.912,
+   "e": 32.992
   },
   {
    "line": 16,
    "key": "send",
    "w": "en,",
-   "s": 31.648,
-   "e": 31.787
+   "s": 33.112,
+   "e": 33.259
   },
   {
    "line": 16,
    "key": "send",
    "w": "hvis",
-   "s": 31.811,
-   "e": 31.988
+   "s": 33.285,
+   "e": 33.472
   },
   {
    "line": 16,
    "key": "send",
    "w": "barn",
-   "s": 32.026,
-   "e": 32.29
+   "s": 33.512,
+   "e": 33.792
   },
   {
    "line": 16,
    "key": "send",
    "w": "lige",
-   "s": 32.365,
-   "e": 32.592
+   "s": 33.872,
+   "e": 34.112
   },
   {
    "line": 16,
    "key": "send",
    "w": "er",
-   "s": 32.667,
-   "e": 32.743
+   "s": 34.192,
+   "e": 34.272
   },
   {
    "line": 16,
    "key": "send",
    "w": "fyldt",
-   "s": 32.78,
-   "e": 32.969
+   "s": 34.312,
+   "e": 34.512
   },
   {
    "line": 16,
    "key": "send",
    "w": "16.",
-   "s": 33.082,
-   "e": 33.422
+   "s": 34.632,
+   "e": 34.992
   }
  ]
 }

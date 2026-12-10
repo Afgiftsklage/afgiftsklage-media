@@ -33,7 +33,8 @@ const Captions: React.FC<{ t: number }> = ({ t }) => {
   const o = clamp((to - t) / 0.1);
   const words = WORDS.filter((w) => w.key === line.key);
   const big = line.key === 'hook1' || line.key === 'hook2';
-  return <div style={{ ...abs, left: 76, top: 322, width: 930, fontWeight: 800, fontStretch: '106%', lineHeight: 1.1, letterSpacing: '-.018em', textShadow: SHADOW, opacity: o, fontSize: big ? 86 : line.key === 'send' ? 66 : 74 }}>{words.map((w, n) => <Word key={n} t={t} w={w} />)}</div>;
+  /* the font size keeps every line within two rows */
+  return <div style={{ ...abs, left: 76, top: 322, width: 930, fontWeight: 800, fontStretch: '106%', lineHeight: 1.1, letterSpacing: '-.018em', textShadow: SHADOW, opacity: o, fontSize: big ? (line.shown.length > 34 ? 74 : 86) : line.shown.length > 40 ? 60 : line.shown.length > 30 ? 66 : 74 }}>{words.map((w, n) => <Word key={n} t={t} w={w} />)}</div>;
 };
 
 /* ---------------------------------------------------------------- small pieces */
@@ -41,6 +42,10 @@ const Tag: React.FC<{ t: number }> = ({ t }) => (
   <div style={{ ...abs, left: 76, top: 252, opacity: 1 - seg(t, S.tip.start - 0.1, S.tip.start + 0.1) }}>
     <div style={{ display: 'inline-block', fontSize: 29, fontWeight: 750 as any, letterSpacing: '.14em', textTransform: 'uppercase', color: '#11161b', background: C.signal, padding: '8px 16px 7px', borderRadius: 6 }}>Ægte sag fra Ankenævnet</div>
   </div>
+);
+/* our own running number (Mads 7 Dec 2026): small, low contrast, from 3.0 s, never "Sag"/"nr." */
+const StoryTag: React.FC<{ t: number }> = ({ t }) => (
+  <div style={{ ...abs, right: 76, top: 262, opacity: 0.62 * seg(t, 3.0, 3.4) * (1 - seg(t, S.send.end - 2.2, S.send.end - 1.9)), fontSize: 26, fontWeight: 650 as any, letterSpacing: '.04em', color: 'rgba(255,255,255,.9)', textShadow: SHADOW, whiteSpace: 'nowrap' }}>Afgiftsklage · historie 26</div>
 );
 const Chip: React.FC<{ x: number; y: number; o?: number; s?: number; children: React.ReactNode; border?: string; size?: number }> = ({ x, y, o = 1, s = 1, children, border = 'rgba(255,255,255,.22)', size = 38 }) => (
   <div style={{ ...abs, left: x, top: y, opacity: o, scale: String(s), transformOrigin: '0% 50%', display: 'inline-flex', alignItems: 'center', gap: 14, padding: '11px 22px', borderRadius: 14, background: 'rgba(8,14,19,.88)', border: `2px solid ${border}`, fontSize: size, fontWeight: 700, color: '#fff', whiteSpace: 'nowrap', boxShadow: '0 12px 34px rgba(2,6,10,.6)', fontVariantNumeric: 'tabular-nums' }}>{children}</div>
@@ -65,7 +70,7 @@ const Chips: React.FC<{ t: number }> = ({ t }) => {
   }
   if (id === 'adult') {
     const b = pop(t, CUE.slip + 0.2);
-    return <Chip x={76} y={560} s={b} o={out(b)} border="rgba(255,122,107,.7)"><M>Kontrolafgift</M><span>1.000 kr.</span></Chip>;
+    return <Chip x={76} y={1420} s={b} o={out(b)} border="rgba(255,122,107,.7)"><M>Kontrolafgift</M><span>1.000 kr.</span></Chip>;
   }
   if (id === 'gone') { const a = pop(t, S.gone.start + 0.3); return <Chip x={76} y={1420} s={a} o={out(a)}><M>Movias klagefrist</M><span>14 dage</span></Chip>; }
   if (id === 'naevn') { const a = pop(t, CUE.panel + 0.2); return <Chip x={76} y={1420} s={a} o={out(a)} size={32}><M>Ankenævnet for Bus, Tog og Metro</M></Chip>; }
@@ -86,29 +91,15 @@ const Chips: React.FC<{ t: number }> = ({ t }) => {
   return null;
 };
 
-/* the 25 days: one tile a day, the company's 14-day deadline as a line after day 14. Facts: 25 days (decision), 14 days (Movia's deadline, as the board quotes it) */
+/* the 25 days: the tiles are in the Blender picture (5 x 5 on the desk, 1-14 amber, 15-25 red); the overlay adds
+   the two facts. Facts: 25 days (decision), 14 days (Movia's deadline, as the board quotes it) */
 const Days: React.FC<{ t: number }> = ({ t }) => {
   if (shotAt(t).id !== 'late') return null;
-  const n = Math.round(lerp(0, CASE.days, E.inOut(seg(t, CUE.days, CUE.days25))));
-  const cols = 7, size = 104, gap = 14, x0 = (1080 - (cols * size + (cols - 1) * gap)) / 2, y0 = 560;
-  const tiles = Array.from({ length: CASE.days }, (_, i) => {
-    const on = i < n; const late = i >= CASE.deadline; const x = x0 + (i % cols) * (size + gap), y = y0 + Math.floor(i / cols) * (size + gap);
-    const k = on ? E.back(clamp((t - (CUE.days + (i / CASE.days) * (CUE.days25 - CUE.days))) / 0.18)) : 0;
-    const col = late ? C.lose : C.signal;
-    return (
-      <div key={i} style={{ ...abs, left: x, top: y, width: size, height: size, borderRadius: 16, background: on ? `${col}26` : 'rgba(255,255,255,.04)', border: `3px solid ${on ? col : 'rgba(255,255,255,.14)'}`, scale: String(on ? 0.85 + 0.15 * k : 0.85),
-        display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 46, fontWeight: 850 as any, color: on ? (late ? '#ff8a7c' : '#ffe07a') : 'rgba(255,255,255,.25)', boxShadow: on ? `0 0 30px ${col}55` : undefined, fontVariantNumeric: 'tabular-nums' }}>{i + 1}</div>
-    );
-  });
-  /* the deadline marker sits between day 14 and day 15 */
-  const mx = x0 + 0 * (size + gap) - gap / 2 - 2, my = y0 + 2 * (size + gap) - gap / 2;
-  const d = pop(t, CUE.days + 0.9 * (CASE.deadline / CASE.days) * (CUE.days25 - CUE.days));
+  const d = pop(t, CUE.days + 0.9 * (CASE.deadline / CASE.days) * (CUE.days25 - CUE.days)), e = pop(t, CUE.days25);
   return (
     <>
-      {tiles}
-      <div style={{ ...abs, left: mx, top: my - 3, width: 7 * (size + gap), height: 6, background: '#fff', borderRadius: 3, opacity: clamp(d * 2), boxShadow: '0 0 18px rgba(255,255,255,.6)' }} />
-      <Chip x={76} y={1060} s={d} o={clamp(d * 2)} size={34}><span>Movias klagefrist: 14 dage</span></Chip>
-      <Chip x={76} y={1145} s={pop(t, CUE.days25)} o={clamp(pop(t, CUE.days25) * 2)} size={34} border="rgba(255,122,107,.7)"><Dot c={C.lose} /><span>Klagen kom efter 25 dage</span></Chip>
+      <Chip x={76} y={1440} s={d} o={clamp(d * 2)} size={34}><span>Movias klagefrist: 14 dage</span></Chip>
+      <Chip x={76} y={1528} s={e} o={clamp(e * 2)} size={34} border="rgba(255,122,107,.7)"><Dot c={C.lose} /><span>Klagen kom efter 25 dage</span></Chip>
     </>
   );
 };
@@ -120,7 +111,8 @@ const EndCard: React.FC<{ t: number }> = ({ t }) => {
     <div style={{ ...abs, left: 60, top: 560, width: 880, opacity: k, translate: `0 ${(1 - k) * 24}px`, background: 'rgba(7,12,18,.9)', border: '2px solid rgba(255,255,255,.16)', borderRadius: 28, padding: '30px 36px 32px', boxShadow: '0 18px 50px rgba(2,6,10,.5)' }}>
       <div style={{ fontSize: 42, fontWeight: 750 as any, color: C.signal, lineHeight: 1.2, marginBottom: 6 }}>Læs mere på</div>
       <div style={{ fontSize: 98, fontWeight: 900, fontStretch: '108%', letterSpacing: '-.035em', lineHeight: 1 }}>afgiftsklage.dk</div>
-      <div style={{ marginTop: 18, fontSize: 28, fontWeight: 600, color: 'rgba(255,255,255,.8)', lineHeight: 1.32 }}>Kilde: Ankenævnet for Bus, Tog og Metro,<br />afgørelse 25-0345 (17. december 2025).</div>
+      <div style={{ marginTop: 14, fontSize: 32, fontWeight: 650 as any, color: 'rgba(255,255,255,.9)', lineHeight: 1.25 }}>Flere rigtige sager om kontrolafgifter · @afgiftsklage</div>
+      <div style={{ marginTop: 16, fontSize: 28, fontWeight: 600, color: 'rgba(255,255,255,.8)', lineHeight: 1.32 }}>Kilde: Ankenævnet for Bus, Tog og Metro,<br />afgørelse 25-0345 (17. december 2025).</div>
     </div>
   );
 };
@@ -144,7 +136,7 @@ const Rewind: React.FC<{ t: number }> = ({ t }) => {
 
 const Grade: React.FC<{ t: number; grain: string }> = ({ t, grain }) => {
   const f = Math.round(t * FPS);
-  const id = shotAt(t).id; const dark = id === 'hook' || id === 'late' || id === 'naevn' || id === 'vote';
+  const id = shotAt(t).id; const dark = id === 'hook' || id === 'late' || id === 'gone' || id === 'naevn' || id === 'vote';
   const focus = 0;
   return (
     <>
@@ -170,7 +162,7 @@ export const Overlay: React.FC<{ grain: string; clean?: boolean }> = ({ grain, c
   return (
     <AbsoluteFill style={{ fontFamily: 'Archivo', color: '#fff' }}>
       <Grade t={t} grain={grain} />
-      {clean ? null : <><Rewind t={t} /><Tag t={t} /><Captions t={t} /><Chips t={t} /><Days t={t} /><EndCard t={t} /></>}
+      {clean ? null : <><Rewind t={t} /><Tag t={t} /><StoryTag t={t} /><Captions t={t} /><Chips t={t} /><Days t={t} /><EndCard t={t} /></>}
     </AbsoluteFill>
   );
 };
