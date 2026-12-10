@@ -1,0 +1,737 @@
+{
+ "name": "reel-19-v5",
+ "note": "Reel 19 v5 (camera-made transitions straddle the place-change frames and complete 0.4-0.55 s later). Plain cuts, music + rooms only, same mix rules. Place changes on the same frames as v3.",
+ "fps": 30,
+ "size": [
+  1080,
+  1920
+ ],
+ "timeline": "../../../reels/19-plus-en/remotion/src/timeline.json",
+ "picture": "/mnt/project-files/social/gap-reels-2026-12/reel-19/v5/plate-v5.mp4",
+ "voice": {
+  "file": "../../../reels/19-plus-en/vo/vo.mp3",
+  "json": "../../../reels/19-plus-en/vo/vo.json",
+  "peak_db": -3.0
+ },
+ "out": "../../../reels/19-plus-en/out/cutroom-v5",
+ "seed": 19,
+ "cuts": [
+  {
+   "at": "F:147",
+   "t": "cut",
+   "sound": false,
+   "why": "the rewind: the one whip in this Reel; the rewind sound is its whoosh"
+  },
+  {
+   "at": "F:200",
+   "t": "cut",
+   "why": "into yesterday (a memory)"
+  },
+  {
+   "at": "F:292",
+   "t": "cut",
+   "why": "back to today: plain cut, the hall sound leads it (J-cut)"
+  },
+  {
+   "at": "F:369",
+   "t": "cut",
+   "why": "into the reset (a memory)"
+  },
+  {
+   "at": "F:458",
+   "t": "cut",
+   "why": "Saa kommer kontrollen: weight on the line"
+  },
+  {
+   "at": "F:614",
+   "t": "cut",
+   "why": "change of time: the story is over, now the complaint"
+  },
+  {
+   "at": "F:905",
+   "t": "cut",
+   "why": "the tip"
+  },
+  {
+   "at": "F:975",
+   "t": "cut",
+   "why": "the send line"
+  }
+ ],
+ "j_lead": 0.25,
+ "l_tail": 0.5,
+ "places": [
+  {
+   "name": "desk",
+   "from": 0,
+   "to": "F:147",
+   "beds": [
+    [
+     "drone",
+     -5.2,
+     {
+      "notes": [
+       49.0,
+       73.42,
+       98.0
+      ]
+     }
+    ]
+   ],
+   "room": "small"
+  },
+  {
+   "name": "platform",
+   "from": "F:147",
+   "to": "F:200",
+   "beds": [
+    [
+     "hall",
+     -4.0
+    ]
+   ],
+   "room": "hall"
+  },
+  {
+   "name": "yesterday",
+   "from": "F:200",
+   "to": "F:292",
+   "beds": [
+    [
+     "air",
+     -10.5,
+     {
+      "colour": 900
+     }
+    ],
+    [
+     "hall",
+     -16.0
+    ]
+   ],
+   "room": "small",
+   "j": 0.12
+  },
+  {
+   "name": "today",
+   "from": "F:292",
+   "to": "F:369",
+   "beds": [
+    [
+     "hall",
+     -4.0
+    ]
+   ],
+   "room": "hall",
+   "j": 0.3
+  },
+  {
+   "name": "reset",
+   "from": "F:369",
+   "to": "@badgeOff+0.1",
+   "beds": [
+    [
+     "air",
+     -10.5,
+     {
+      "colour": 900
+     }
+    ]
+   ],
+   "room": "small",
+   "l": 0.4
+  },
+  {
+   "name": "reset-empty",
+   "from": "@badgeOff+0.1",
+   "to": "F:458",
+   "beds": [
+    [
+     "air",
+     -10.5,
+     {
+      "colour": 900
+     }
+    ],
+    [
+     "drone",
+     -3.0
+    ]
+   ],
+   "room": "small",
+   "j": 0.0
+  },
+  {
+   "name": "carriage",
+   "from": "F:458",
+   "to": "F:614",
+   "beds": [
+    [
+     "ride",
+     -2.5
+    ]
+   ],
+   "room": "medium",
+   "j": 0.35,
+   "l": 0.45
+  },
+  {
+   "name": "complaint",
+   "from": "F:614",
+   "to": "S:board",
+   "beds": [
+    [
+     "air",
+     -12.0,
+     {
+      "colour": 900
+     }
+    ]
+   ],
+   "room": "small",
+   "j": 0.0
+  },
+  {
+   "name": "board",
+   "from": "S:board",
+   "to": "S:verdict",
+   "beds": [
+    [
+     "drone",
+     -4.4,
+     {
+      "notes": [
+       49.0,
+       73.42
+      ]
+     }
+    ]
+   ],
+   "room": "small",
+   "j": 0.4
+  },
+  {
+   "name": "verdict",
+   "from": "S:verdict",
+   "to": "F:905",
+   "beds": [
+    [
+     "drone",
+     -3.0,
+     {
+      "notes": [
+       49.0,
+       73.42
+      ]
+     }
+    ]
+   ],
+   "room": "small",
+   "j": 0.3
+  },
+  {
+   "name": "tip",
+   "from": "F:905",
+   "to": "F:975",
+   "beds": [
+    [
+     "air",
+     -8.0,
+     {
+      "colour": 700
+     }
+    ]
+   ],
+   "room": "small"
+  },
+  {
+   "name": "send",
+   "from": "F:975",
+   "to": "E:send",
+   "beds": [
+    [
+     "hall",
+     -6.0
+    ]
+   ],
+   "room": "hall",
+   "j": 0.3
+  }
+ ],
+ "sfx": [
+  [
+   "boom",
+   "@slam",
+   -1.4,
+   {
+    "f": 46,
+    "d": 1.0,
+    "tau": 0.3
+   }
+  ],
+  [
+   "slap",
+   "@slam",
+   -1.9,
+   {
+    "pitch": 0.95,
+    "body": 1.2
+   }
+  ],
+  [
+   "swish",
+   "@phoneIn-0.05",
+   -6.9,
+   {
+    "d": 0.26,
+    "f0": 900,
+    "f1": 3600
+   }
+  ],
+  [
+   "tick",
+   "@phoneIn+0.3",
+   -6.0,
+   {
+    "f": 1200
+   }
+  ],
+  [
+   "blip",
+   "@ghost",
+   -9.1,
+   {
+    "f": 520,
+    "d": 0.09
+   }
+  ],
+  [
+   "blip",
+   "@ghost2",
+   -9.1,
+   {
+    "f": 520,
+    "d": 0.09
+   }
+  ],
+  [
+   "rewind",
+   "@rewind",
+   -1.9,
+   {
+    "d": 0.36
+   }
+  ],
+  [
+   "steps",
+   "@walk+0.12",
+   0.0,
+   {
+    "n": 9,
+    "every": 0.14
+   }
+  ],
+  [
+   "tap",
+   "@tapIcon",
+   -6.0
+  ],
+  [
+   "swish",
+   "@sheetUp",
+   -10.5,
+   {
+    "d": 0.22,
+    "f0": 1200,
+    "f1": 3000
+   }
+  ],
+  [
+   "tap",
+   "@tapPlus",
+   -6.0
+  ],
+  [
+   "swish",
+   "@sheetDown",
+   -12.0,
+   {
+    "d": 0.2,
+    "f0": 3000,
+    "f1": 1200
+   }
+  ],
+  [
+   "pop",
+   "@badgeOn",
+   -3.1,
+   {
+    "f": 880
+   }
+  ],
+  [
+   "zipp",
+   "@swipeY",
+   -6.9,
+   {
+    "d": 0.26
+   }
+  ],
+  [
+   "ok",
+   "@swipeY+0.27",
+   -6.9
+  ],
+  [
+   "zipp",
+   "@swipeT",
+   -6.9,
+   {
+    "d": 0.4
+   }
+  ],
+  [
+   "ok",
+   "@swipeT+0.42",
+   -6.9
+  ],
+  [
+   "arrive",
+   "S:today+0.05",
+   -13.0,
+   {
+    "d": 2.4
+   }
+  ],
+  [
+   "zipp",
+   "@outSwipe",
+   -8.0,
+   {
+    "d": 0.4
+   }
+  ],
+  [
+   "bell",
+   "@outSwipe+0.42",
+   -9.1,
+   {
+    "freqs": [
+     [
+      987.8,
+      0.5
+     ],
+     [
+      1318.5,
+      0.3
+     ]
+    ],
+    "d": 0.5,
+    "tau": 0.15
+   }
+  ],
+  [
+   "unpop",
+   "@badgeOff",
+   -1.9,
+   {
+    "f": 900
+   }
+  ],
+  [
+   "boom",
+   "@badgeOff+0.1",
+   -6.9,
+   {
+    "f": 58,
+    "d": 0.6,
+    "tau": 0.18
+   }
+  ],
+  [
+   "boom",
+   "@inspector",
+   -3.1,
+   {
+    "f": 62,
+    "d": 0.5,
+    "tau": 0.14
+   }
+  ],
+  [
+   "boom",
+   "@inspector+0.3",
+   -1.9,
+   {
+    "f": 52,
+    "d": 0.7,
+    "tau": 0.2
+   }
+  ],
+  [
+   "blip",
+   "@scanBeep",
+   -8.0,
+   {
+    "f": 1800,
+    "d": 0.08
+   }
+  ],
+  [
+   "blip",
+   "@scanBeep+0.12",
+   -8.0,
+   {
+    "f": 1800,
+    "d": 0.08
+   }
+  ],
+  [
+   "blip",
+   "@one+0.15",
+   -6.9,
+   {
+    "f": 420,
+    "d": 0.16
+   }
+  ],
+  [
+   "slap",
+   "@fine",
+   -0.9,
+   {
+    "pitch": 1.0,
+    "body": 1.4
+   }
+  ],
+  [
+   "boom",
+   "@fine",
+   -0.9,
+   {
+    "f": 44,
+    "d": 1.1,
+    "tau": 0.34
+   }
+  ],
+  [
+   "swish",
+   "@letter-0.2",
+   -6.0,
+   {
+    "d": 0.26,
+    "f0": 600,
+    "f1": 2600
+   }
+  ],
+  [
+   "swish",
+   "@log-0.25",
+   -6.0,
+   {
+    "d": 0.26,
+    "f0": 900,
+    "f1": 3600
+   }
+  ],
+  [
+   "squeak",
+   "@mark1",
+   -8.0,
+   {
+    "d": 0.22
+   }
+  ],
+  [
+   "squeak",
+   "@mark2",
+   -8.0,
+   {
+    "d": 0.22
+   }
+  ],
+  [
+   "squeak",
+   "@circle-0.1",
+   -6.9,
+   {
+    "d": 0.34
+   }
+  ],
+  [
+   "ticks",
+   "@vote",
+   -5.2,
+   {
+    "n": 5,
+    "every": 0.12
+   }
+  ],
+  [
+   "boom",
+   "@stamp",
+   0.0,
+   {
+    "f": 42,
+    "d": 1.2,
+    "tau": 0.36
+   }
+  ],
+  [
+   "slap",
+   "@stamp",
+   -0.9,
+   {
+    "pitch": 0.8,
+    "body": 1.6
+   }
+  ],
+  [
+   "tap",
+   "@tapTip",
+   -6.0
+  ],
+  [
+   "pop",
+   "@badgeTip",
+   -2.5,
+   {
+    "f": 1046.5
+   }
+  ],
+  [
+   "zipp",
+   "@swipeTip",
+   -6.9,
+   {
+    "d": 0.32
+   }
+  ],
+  [
+   "ok",
+   "@swipeTip+0.34",
+   -6.9
+  ],
+  [
+   "pop",
+   "@sendIn",
+   -6.0,
+   {
+    "f": 1174.7
+   }
+  ],
+  [
+   "hiss",
+   "S:send-0.15",
+   -9.1,
+   {
+    "d": 0.5
+   }
+  ],
+  [
+   "steps",
+   "@sendIn+0.6",
+   0.0,
+   {
+    "n": 9,
+    "every": 0.13
+   }
+  ]
+ ],
+ "music": {
+  "source": "placeholder score (code-made, on a tempo map through every cut); swap for 'file' once Mads picks a source",
+  "beat": 0.5,
+  "gain_db": -8,
+  "hits": [
+   "@slam",
+   "@badgeOff",
+   "@fine",
+   "@stamp"
+  ],
+  "sections": [
+   {
+    "from": 0,
+    "to": "F:147",
+    "kind": "hook",
+    "chords": [
+     "Dm"
+    ]
+   },
+   {
+    "from": "F:147",
+    "to": "@badgeOff",
+    "kind": "groove",
+    "chords": [
+     "Dm",
+     "Bb",
+     "F",
+     "C"
+    ],
+    "v": 0.85
+   },
+   {
+    "from": "@badgeOff",
+    "to": "F:458",
+    "kind": "break",
+    "chords": [
+     "Bb",
+     "Dm"
+    ]
+   },
+   {
+    "from": "F:458",
+    "to": "@fine",
+    "kind": "tension",
+    "chords": [
+     "Dm"
+    ],
+    "rise_into": true
+   },
+   {
+    "from": "@fine",
+    "to": "@stamp",
+    "kind": "sparse",
+    "chords": [
+     "Dm",
+     "Bb",
+     "Gm",
+     "Dm"
+    ],
+    "v": 0.8
+   },
+   {
+    "from": "F:905",
+    "to": "E:send",
+    "kind": "resolve",
+    "chords": [
+     "F",
+     "C",
+     "Bb",
+     "F"
+    ],
+    "v": 0.9
+   }
+  ],
+  "stops": [
+   [
+    "@stamp-0.35",
+    "@stamp"
+   ]
+  ]
+ },
+ "mix": {
+  "bed_under": 0.07,
+  "hit_under": 0.15,
+  "music_under": 0.32,
+  "ramp": 0.2,
+  "beds_db": -21,
+  "hits_db": -9,
+  "end_fade": 0.6
+ },
+ "finish": {
+  "picture": "/mnt/project-files/social/gap-reels-2026-12/reel-19/v5/overlay-v5.mp4",
+  "out": "../../../reels/19-plus-en/out/cutroom-v5/reel-19-v5-mix.mp4",
+  "lufs": -16.0,
+  "crf": 19
+ }
+}
