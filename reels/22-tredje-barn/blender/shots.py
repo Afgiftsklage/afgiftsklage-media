@@ -316,7 +316,7 @@ def board_one(P, t, t_on, wait, inside_path, x_bus=0.0, t_queue=None, queue=None
     loc = walker(P, [IN_STEP] + inside_path, t, t_on + 0.84, 1.25, FACE_ROAD)
     if x_bus: P['root'].location.x += x_bus
 # inside: she stops at the reader (just behind the door, screen towards the door); the children go down the aisle
-YOU_RD = bl(READER[0] + 0.68, READER[1] + 0.09, FLOOR)   # clear of the folding door leaf; the card stops on the pad
+YOU_RD = bl(READER[0] + 0.68, READER[1] + 0.37, FLOOR)   # beside the screen's line of sight (the camera ends square on the screen), clear of the door leaf
 IN_PATH_YOU = [YOU_RD]
 IN_PATH_KID = [bl(DOOR_X - 0.35, -0.3, FLOOR), bl(2.3, 0.05, FLOOR), bl(1.5, 0.0, FLOOR), bl(-1.0, 0.0, FLOOR)]   # round the reader, down the middle of the aisle
 KIDS_ON1 = [C['oneAdult'] + 0.35 + 0.45 * k for k in range(3)]          # they queue at the door until she has checked in
@@ -362,10 +362,10 @@ def stop_scene(t, sid):
     # children hop on after her; the doors close and the bus pulls away with all four on board
     a = SH['stop3'][0]; on_you = a + 0.3
     if t < on_you + 0.84: board_one(you, t, on_you, KERB_STAND, IN_PATH_YOU)
-    elif t < C['okScreen'] + 0.45:
-        you_at_reader(you, t, on_you + 0.84, C['okScreen'] - 0.25, x_bus=x, look_driver=(C['ask'], C['okScreen'] - 0.25), hold=0.35, back=0.35)
+    elif t < C['okScreen'] + 0.75:      # turns back from the driver first, then taps (her arm never swings through his cab)
+        you_at_reader(you, t, on_you + 0.84, C['okScreen'], x_bus=x, look_driver=(C['ask'], C['okScreen'] - 0.6), hold=0.35, back=0.35)
     else:      # checked in: she steps aside before the children step in (they never walk through her)
-        t0_ = C['okScreen'] + 0.45; u_ = eio(rm(t, t0_, t0_ + 0.4)); tt_ = C['okScreen'] - 0.25
+        t0_ = C['okScreen'] + 0.75; u_ = eio(rm(t, t0_, t0_ + 0.4))
         # steps aside to the free floor over the front wheel arch (clear of the driver's partition), then turns to the
         # door to watch the children come in: they pass between her and the reader
         # (the one free spot: between the wheel-arch seat at x <= 1.77 and the box at x 2.35; she shuffles aside and
@@ -493,8 +493,9 @@ F_HOOK_WIN = F(W(-4.45, 0.0, 2.2), W(-5.0, -4.0, 1.6), 14, 2.8, W(-5.0, -4.0, 1.
 F_STOP_W = F((DOOR_X + 6.4, -10.8, 2.2), (DOOR_X - 1.2, -3.6, 1.15), 30, 3.2, (DOOR_X - 0.8, -4.0, 1.0), 0.25)
 F_STOP_DOOR = F((DOOR_X + 2.7, -6.6, 1.6), (DOOR_X - 0.2, -3.0, 1.15), 32, 2.6, (DOOR_X, -3.2, 1.1), 0.25)
 RD_C = W(READER[0], READER[1], FLOOR + 0.98)
-F_RD_A = F(W(3.2, 0.55, 2.3), W(2.1, READER[1], 1.3), 26, 2.8, RD_C, 0.2)
-F_RD_B = F(W(2.95, 0.3, 2.05), W(READER[0], READER[1], 1.38), 30, 2.4, RD_C, 0.2)
+RD_SCR = W(READER[0] + 0.0455, READER[1], FLOOR + 1.06)          # the reader screen's centre
+F_RD_A = F(W(2.75, READER[1] + 0.05, 2.15), RD_SCR, 28, 2.8, RD_SCR, 0.15)   # above her as she steps in, looking down at the reader
+F_RD_B = F(W(2.52, READER[1] + 0.03, FLOOR + 1.06), RD_SCR, 32, 4.0, RD_SCR, 0.1)   # (3 cm off the axis keeps the yaw off +-180 deg, so the camera's euler never wraps) square on the screen (Mads 10 Dec: screens face the camera, sharp), her card on the pad below it
 F_BENCH_W = F(W(-4.3, 0.0, 2.25), W(SEAT_X, -0.04, 1.45), 14, 2.8, W(SEAT_X + 0.15, 0.0, 1.45), 0.2)
 F_BENCH_N = F(W(-4.5, 0.0, 2.2), W(SEAT_X, -0.04, 1.5), 14, 2.8, W(SEAT_X + 0.15, 0.0, 1.5), 0.2)
 F_CTRL_A = F((DOOR_X + 3.4, -8.2, 1.7), (DOOR_X + 3.2, -4.4, 1.25), 30, 3.0, (DOOR_X + 3.0, -4.4, 1.2), 0.25)
