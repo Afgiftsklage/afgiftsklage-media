@@ -296,10 +296,11 @@ def desk(t, sid, a, b, u):
     sl.location = DO + VER + Vector((0.0, 0.1, 0.006)); sl.rotation_euler = (0, 0, -0.05)
     # verdict pieces: five little figures land (3 stay red, 2 go grey), then the stamp slams on the slip
     for i, o in enumerate(S['tok']):
-        ta = C['vote'] + i * 0.12; kt = rm(t, ta - 0.22, ta)
+        # they fall in from above the top of frame (PC v5: from 0.6 m they popped in mid-air, close to the lens)
+        ta = C['vote'] + i * 0.12; kt = rm(t, ta - 0.42, ta)
         if kt <= 0: continue
         x = -0.36 + i * 0.18 + (0.05 if i > 2 else 0)
-        o.location = DO + VER + Vector((x, -0.5, 0.6 * (1 - kt * kt))); o.rotation_euler = (0, 0, 0.3 * math.sin(i * 2.1))
+        o.location = DO + VER + Vector((x, -0.5, 1.7 * (1 - kt * kt))); o.rotation_euler = (0, 0, 0.3 * math.sin(i * 2.1))
         o.color = (0.95, 0.27, 0.2, 0.9) if i < 3 else (0.45, 0.5, 0.55, 0.12)
     st = rm(t, C['stamp'] - 0.1, C['stamp'])
     if st > 0:
