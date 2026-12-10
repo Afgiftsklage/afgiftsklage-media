@@ -55,8 +55,7 @@ def build(name, spec, phone=False, kid=False, inspector=None):
             import props; props.upgrade_scanner(P)      # the detailed rugged handheld on the plain one's bone
             P['scanner'].hide_viewport = False         # still evaluated (not rendered) so grasp fits the fingers to its shell
     if phone:
-        human.add_phone(P)
-        P['ph'].location.y += GRIP_ACROSS
+        human.add_phone(P)          # the kit seats it by hand size (fingertips round the far edge, grasp fit)
         # the film's screen pictures are portrait with their top at the phone's top: turn the plane's UVs a quarter turn
         me = P['screen'].data; uv = me.uv_layers.active.data
         if UV_TURN:
@@ -199,7 +198,8 @@ def hold_at(P, phone_w, look_w, up=1.0, side='r'):
     y = z.cross(x)
     M3 = Matrix((x, y, z)).transposed()
     hd = T['hd_' + side]
-    hd.location = C - y * (human.GRIP_Y + GRIP_ACROSS) - z * human.GRIP_Z - x * GRIP_LOW     # the hand holds the lower part: the screen stays clear
+    off = human._phone_off(P, side)     # where the kit seated the phone in this hand (follows grasp.place)
+    hd.location = C - M3 @ off - x * GRIP_LOW     # as human.hold_phone; the hand holds the lower part: the screen stays clear
     hd.rotation_euler = M3.to_euler()
     pb = P['arm'].pose.bones
     k = 1.0 if up > 0.001 else 0.0      # she keeps hold all the way: pose_close_phone raises and lowers the phone itself
