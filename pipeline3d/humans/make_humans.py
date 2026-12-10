@@ -40,10 +40,62 @@ CAST = CH = {
                race=dict(asian=0.15, caucasian=0.75, african=0.1)),
                hair='short01/short01.mhclo', eyebrows='eyebrow001/eyebrow001.mhclo', clothes=['male_casualsuit05/male_casualsuit05.mhclo', 'shoes04/shoes04.mhclo'],
                skin='middleage_caucasian_male/middleage_caucasian_male.mhmat', recolour='casualsuit05'),
+ # --- added 10 Dec 2026 evening for Reels 22, 23, 26 and the long videos (MakeHuman age slider: 0.1875 = 11 y, 0.5 = 25 y,
+ #     1.0 = 90 y; linear between). Plain garments, tint them per Reel (white tees and the grey polo need a tint).
+ 'kid_10': dict(ph=dict(gender=0.0, age=0.169, muscle=0.5, weight=0.45, height=0.55, proportions=0.5, cupsize=0.0, firmness=0.5,
+               race=dict(asian=0.1, caucasian=0.8, african=0.1)),
+               hair='ponytail01/ponytail01.mhclo', eyebrows='eyebrow001/eyebrow001.mhclo',
+               clothes=['toigo_wool_pants/toigo_wool_pants.mhclo', 'toigo_fisherman_sweater/toigo_fisherman_sweater.mhclo', 'shoes05/shoes05.mhclo'],
+               skin='young_caucasian_female/young_caucasian_female.mhmat'),
+ 'kid_7': dict(ph=dict(gender=1.0, age=0.1125, muscle=0.5, weight=0.5, height=0.5, proportions=0.5, cupsize=0.0, firmness=0.5,
+               race=dict(asian=0.1, caucasian=0.8, african=0.1)),
+               hair='short02/short02.mhclo', eyebrows='eyebrow002/eyebrow002.mhclo',
+               clothes=['cortu_cargo_pants/cortu_cargo_pants.mhclo', 'namuhekam_male_polo_shirt/namuhekam_male_polo_shirt.mhclo', 'shoes06/shoes06.mhclo'],
+               skin='young_caucasian_male/young_caucasian_male.mhmat'),
+ 'kid_5': dict(ph=dict(gender=0.0, age=0.075, muscle=0.5, weight=0.55, height=0.5, proportions=0.5, cupsize=0.0, firmness=0.5,
+               race=dict(asian=0.1, caucasian=0.8, african=0.1)),
+               hair='bob01/bob01.mhclo', eyebrows='eyebrow001/eyebrow001.mhclo',
+               clothes=['toigo_wool_pants/toigo_wool_pants.mhclo', 'joepal_crude_t-shirt_female/joepal_crude_t-shirt_female.mhclo', 'shoes05/shoes05.mhclo'],
+               skin='young_caucasian_female/young_caucasian_female.mhmat'),
+ 'teen_m': dict(ph=dict(gender=1.0, age=0.299, muscle=0.45, weight=0.4, height=0.48, proportions=0.55, cupsize=0.0, firmness=0.5,
+               race=dict(asian=0.1, caucasian=0.8, african=0.1)),
+               hair='cortu_short_messy_hair/cortu_short_messy_hair.mhclo', eyebrows='eyebrow002/eyebrow002.mhclo',
+               clothes=['male_casualsuit01/male_casualsuit01.mhclo', 'shoes05/shoes05.mhclo'],
+               skin='young_caucasian_male/young_caucasian_male.mhmat'),
+ 'teen_f': dict(ph=dict(gender=0.0, age=0.277, muscle=0.45, weight=0.45, height=0.5, proportions=0.55, cupsize=0.35, firmness=0.5,
+               race=dict(asian=0.3, caucasian=0.6, african=0.1)),
+               hair='ponytail01/ponytail01.mhclo', eyebrows='eyebrow004/eyebrow004.mhclo',
+               clothes=['cortu_cargo_pants/cortu_cargo_pants.mhclo', 'joepal_crude_t-shirt_female/joepal_crude_t-shirt_female.mhclo', 'shoes06/shoes06.mhclo'],
+               skin='young_asian_female/young_asian_female.mhmat'),
+ 'com_f': dict(ph=dict(gender=0.0, age=0.63, muscle=0.45, weight=0.5, height=0.55, proportions=0.6, cupsize=0.5, firmness=0.5,
+               race=dict(asian=0.1, caucasian=0.8, african=0.1)),
+               hair='toigo_inverted_bob/toigo_inverted_bob.mhclo', eyebrows='eyebrow003/eyebrow003.mhclo',
+               clothes=['toigo_female_double-breasted_suit/toigo_female_double-breasted_suit.mhclo', 'toigo_ankle_boots_female/toigo_ankle_boots_female.mhclo'],
+               skin='middleage_caucasian_female/middleage_caucasian_female.mhmat'),
+ 'com_m': dict(ph=dict(gender=1.0, age=0.54, muscle=0.55, weight=0.5, height=0.6, proportions=0.6, cupsize=0.5, firmness=0.5,
+               race=dict(asian=0.1, caucasian=0.3, african=0.6)),
+               hair='short03/short03.mhclo', eyebrows='eyebrow003/eyebrow003.mhclo',
+               clothes=['male_elegantsuit01/male_elegantsuit01.mhclo', 'shoes01/shoes01.mhclo'],
+               skin='young_african_male/young_african_male.mhmat'),
+ 'driver': dict(ph=dict(gender=1.0, age=0.68, muscle=0.5, weight=0.62, height=0.55, proportions=0.5, cupsize=0.5, firmness=0.5,
+               race=dict(asian=0.5, caucasian=0.45, african=0.05)),
+               hair='short04/short04.mhclo', eyebrows='eyebrow002/eyebrow002.mhclo',
+               clothes=['cortu_cargo_pants/cortu_cargo_pants.mhclo', 'namuhekam_male_polo_shirt/namuhekam_male_polo_shirt.mhclo', 'shoes04/shoes04.mhclo'],
+               skin='middleage_asian_male/middleage_asian_male.mhmat'),
+ 'pax_f2': dict(ph=dict(gender=0.0, age=0.45, muscle=0.5, weight=0.5, height=0.52, proportions=0.6, cupsize=0.5, firmness=0.5,
+               race=dict(asian=0.05, caucasian=0.25, african=0.7)),
+               hair='afro01/afro01.mhclo', eyebrows='eyebrow001/eyebrow001.mhclo',
+               clothes=['cortu_cargo_pants/cortu_cargo_pants.mhclo', 'toigo_basic_tucked_t-shirt/toigo_basic_tucked_t-shirt.mhclo', 'toigo_ankle_boots_female/toigo_ankle_boots_female.mhclo'],
+               skin='young_african_female/young_african_female.mhmat'),
+ 'pax_m2': dict(ph=dict(gender=1.0, age=0.42, muscle=0.5, weight=0.45, height=0.5, proportions=0.6, cupsize=0.5, firmness=0.5,
+               race=dict(asian=0.7, caucasian=0.25, african=0.05)),
+               hair='short01/short01.mhclo', eyebrows='eyebrow002/eyebrow002.mhclo',
+               clothes=['toigo_wool_pants/toigo_wool_pants.mhclo', 'elvs_crude_t-shirt_male/elvs_crude_t-shirt_male.mhclo', 'shoes02/shoes02.mhclo'],
+               skin='young_asian_male/young_asian_male.mhmat'),
  'old_f': dict(ph=dict(gender=0.0, age=0.9, muscle=0.4, weight=0.55, height=0.4, proportions=0.5, cupsize=0.5, firmness=0.3,
                race=dict(asian=0.05, caucasian=0.9, african=0.05)),
-               hair='bob02/bob02.mhclo', eyebrows='eyebrow004/eyebrow004.mhclo', clothes=['toigo_female_suit/toigo_female_suit.mhclo', 'toigo_flats/toigo_flats.mhclo'],
-               skin='old_caucasian_female/old_caucasian_female.mhmat'),
+               hair='bob02/bob02.mhclo', eyebrows='eyebrow004/eyebrow004.mhclo', clothes=['toigo_female_suit_2/toigo_female_suit_2.mhclo', 'toigo_flats/toigo_flats.mhclo'],
+               skin='old_caucasian_female/old_caucasian_female.mhmat', recolour='suit_2'),   # trouser suit (a skirt tears when she sits)
 }
 def hide_under_clothes(bm, reach=0.045):
     # body skin that pokes through clothes: hide every body vertex whose outward normal hits a garment within reach
@@ -146,7 +198,28 @@ def recolour_casualsuit05(o):
         new.pixels.foreach_set(px.ravel()); new.pack()
         tex.image = new
         print('recoloured', o.name, m.name, 'jacket', int(jacket.sum()), 'jeans', int((jeans & cloth).sum()), 'shirt', int(shirt.sum()))
-RECOLOUR = {'casualsuit05': recolour_casualsuit05}
+def recolour_suit_2(o, hexcol='#5d6b7e'):
+    """the magenta trouser suit as a calm slate blue-grey (the white shirt and tie stay)"""
+    import numpy as np
+    for sl in o.material_slots:
+        m = sl.material
+        if not m or not m.use_nodes: continue
+        tex = next((n for n in m.node_tree.nodes if n.type == 'TEX_IMAGE' and n.image and 'norm' not in n.image.name.lower() and 'spec' not in n.image.name.lower()), None)
+        if tex is None: continue
+        im = tex.image; w, h = im.size
+        px = np.empty(w * h * 4, np.float32); im.pixels.foreach_get(px); px = px.reshape(h, w, 4)
+        rgb = px[..., :3]; L = rgb @ np.array([0.2126, 0.7152, 0.0722], np.float32)
+        mx = rgb.max(-1); mn = rgb.min(-1); sat = np.where(mx > 1e-4, (mx - mn) / np.maximum(mx, 1e-4), 0)
+        mag = (sat > 0.3) & (rgb[..., 0] > rgb[..., 1] * 1.3) & (rgb[..., 2] > rgb[..., 1] * 1.2)
+        c = [int(hexcol[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        c = np.array([((a + 0.055) / 1.055) ** 2.4 if a > 0.04045 else a / 12.92 for a in c], np.float32)
+        mean = max(float(L[mag].mean()), 1e-3) if mag.any() else 0.3
+        out = rgb.copy(); out[mag] = (c * np.clip(0.55 + 0.45 * L / mean, 0, 2)[..., None])[mag]
+        px[..., :3] = out
+        new = bpy.data.images.new(im.name + '_slate', w, h, alpha=True); new.pixels.foreach_set(px.ravel()); new.pack()
+        tex.image = new
+        print('recoloured', o.name, int(mag.sum()))
+RECOLOUR = {'casualsuit05': recolour_casualsuit05, 'suit_2': recolour_suit_2}
 
 HAIRS = set()
 only = argv[2].split(',') if len(argv) > 2 else list(CH)
