@@ -67,11 +67,16 @@ export const makeTextures = () => {
   });
   /* phone screens: a generic check-in app. Only the clock times are facts (from the decisions). */
   const scr = (draw: (c: Ctx) => void, bg = '#12313b') => make(460, 1000, (c) => { c.fillStyle = bg; c.fillRect(0, 0, 460, 1000); draw(c); });
+  /* the hand holds the phone by its edges (fingers left, thumb right), so every word on a screen stays inside a safe
+     column 300 px wide in the middle (Mads 10 Dec: screen text sharp and readable, nothing covered) */
+  const SAFE = 300;
+  const fit = (c: Ctx, s: string, size: number, weight: number) => { c.font = `${weight} ${size}px ${F}`; while (c.measureText(s).width > SAFE && size > 28) { size -= 2; c.font = `${weight} ${size}px ${F}`; } return size; };
+  const ctext = (c: Ctx, s: string, y: number, size: number, weight: number, color: string) => text(c, s, 230, y, fit(c, s, size, weight), weight, color, 'center');
   const status = (c: Ctx, clock: string) => { text(c, clock, 36, 62, 34, 700, '#dff3f6'); c.fillStyle = '#dff3f6'; rr(c, 372, 36, 52, 26, 7); c.fill(); };
   const appIdle = (clock: string, mode = 'Bus') => scr((c) => {
     status(c, clock);
-    text(c, 'Check ind', 230, 250, 76, 900, '#ffffff', 'center');
-    text(c, mode, 230, 330, 44, 600, '#8fb4bb', 'center');
+    ctext(c, 'Check ind', 250, 76, 900, '#ffffff');
+    ctext(c, mode, 330, 44, 600, '#8fb4bb');
     c.fillStyle = '#0a1f27'; rr(c, 40, 640, 380, 124, 62); c.fill();
     c.fillStyle = '#ffffff'; c.beginPath(); c.arc(102, 702, 46, 0, 7); c.fill();
     text(c, 'Swipe', 280, 720, 46, 700, '#6f979f', 'center');
@@ -85,17 +90,17 @@ export const makeTextures = () => {
   };
   const appDone = (clock: string, when = '') => scr((c) => {
     status(c, clock); tick(c);
-    text(c, 'Checket ind', 230, 560, 68, 900, '#ffffff', 'center');
-    if (when) text(c, 'kl. ' + when, 230, 660, 64, 800, '#ffd15c', 'center');
+    ctext(c, 'Checket ind', 560, 68, 900, '#ffffff');
+    if (when) ctext(c, 'kl. ' + when, 660, 64, 800, '#ffd15c');
   }, '#0c2219');
   /* a message screen: an icon and up to three lines. Generic, no real app. */
   const msg = (clock: string, icon: 'tick' | 'dots' | 'none', lines: string[], bg = '#12313b', col = '#ffffff') => scr((c) => {
     status(c, clock);
     if (icon === 'tick') tick(c);
     if (icon === 'dots') { for (let i = 0; i < 3; i++) { c.fillStyle = i === 1 ? '#ffffff' : '#5f8a93'; c.beginPath(); c.arc(150 + i * 80, 330, 26, 0, 7); c.fill(); } }
-    lines.forEach((l, i) => { let size = 66; c.font = `900 ${size}px ${F}`; while (c.measureText(l).width > 400 && size > 30) { size -= 2; c.font = `900 ${size}px ${F}`; } text(c, l, 230, 560 + i * 84, size, i ? 700 : 900, i ? '#bfd6da' : col, 'center'); });
+    lines.forEach((l, i) => ctext(c, l, 560 + i * 84, 66, i ? 700 : 900, i ? '#bfd6da' : col));
   }, bg);
-  const lock = (clock: string) => scr((c) => { text(c, clock, 230, 330, 130, 800, '#dfe7ea', 'center', -2); }, '#05090c');
+  const lock = (clock: string) => scr((c) => { ctext(c, clock, 330, 130, 800, '#dfe7ea'); }, '#05090c');
   const dead = scr((c) => {                                   // flat battery: an empty outline with one red sliver
     c.strokeStyle = '#59636b'; c.lineWidth = 12; rr(c, 120, 420, 200, 104, 18); c.stroke();
     c.fillStyle = '#59636b'; rr(c, 326, 452, 18, 40, 6); c.fill();
@@ -108,7 +113,7 @@ export const makeTextures = () => {
     idleFix: appIdle('08:14'), doneFix: appDone('08:14'), lock: lock('08:14'), dead,
     buying: msg('08:14', 'dots', ['Køber billet', 'vent ...']), ticket: msg('08:14', 'tick', ['Billet modtaget'], '#0c2219'),
     slow: msg('11:28', 'dots', ['Checker ind', 'vent ...']), zones: msg('08:14', 'tick', ['Alle zoner', 'på turen'], '#0c2219'),
-    pendler: msg('08:14', 'tick', ['Pendlerkort', 'gyldigt'], '#0c2219'), klage: msg('08:14', 'none', ['Klag til selskabet', 'først'], '#12313b'),
+    pendler: msg('08:14', 'tick', ['Pendlerkort', 'gyldigt'], '#0c2219'), klage: msg('08:14', 'none', ['Klag til', 'selskabet først'], '#12313b'),
     paid: msg('17:40', 'tick', ['Rejsen er betalt'], '#0c2219'),
     note: msg('08:14', 'none', ['Kl. 08:14', 'Linje 12'], '#12313b'),
   };

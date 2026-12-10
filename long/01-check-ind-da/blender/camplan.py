@@ -43,7 +43,8 @@ INCUTS = {   # times = the first frame of the new camera (from the motion dump, 
     'rule2': [(29.40, 'blur')], 'log2': [(38.333, 'blur'), (40.833, 'blur')], 'land5': [(196.233, 'blur')],
     'caseD': [(86.333, 'blur')], 'won4': [(159.367, 'blur'), (162.467, 'blur')], 'tips4': [(178.933, 'blur')],
     'dead6': [(209.433, 'blur')],
-    'field3': [(117.2, 'blur')],      # = C['fMetro'] - 0.9 on a frame (shots.py field_cam switches back to the wide here)
+    'field3': [(117.2, 'blur')],
+    'tri1.bus': [(20.067, 'blur')],      # point of view while boarding -> the platform view as the vehicle leaves (shots.py tri_pane)      # = C['fMetro'] - 0.9 on a frame (shots.py field_cam switches back to the wide here)
 }
 
 # where the camera goes 'through' on each desk shot: surface point (relative to the desk origin) and its normal

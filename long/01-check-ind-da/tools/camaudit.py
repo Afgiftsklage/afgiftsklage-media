@@ -34,7 +34,7 @@ for rid in order:
         na = np.median(np.r_[an[max(1, k - 3):k], an[k + 1:k + 4]]) if n > 4 else 0.0
         return (tr[k] > CUT_M and tr[k] > 4 * nt) or (an[k] > CUT_DEG and an[k] > 4 * na)
     cuts = [k for k in range(1, n) if big(k)]
-    key = rid
+    key = rid.rsplit('.', 1)[0] + '.bus' if rid.endswith(('.train', '.metro')) else rid.replace('.R', '.L') if rid.endswith('.R') else rid   # as camplan.apply
     allowed = {round(tc * FPS) for tc, _ in camplan.INCUTS.get(key, ())}
     line = f'{rid:<12s}'
     for k in cuts:

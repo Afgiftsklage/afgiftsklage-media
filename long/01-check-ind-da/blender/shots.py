@@ -169,13 +169,87 @@ def _clear(cam, ph, head, r, need):
         if ok(mid): hi = mid
         else: lo = mid
     return cam + (r * 0.04 + Vector((0, 0, 0.012))) * hi
+# ...... phone screens square to the camera (Mads 10 Dec, PC checklist: "the phone faces the camera squarely, not tilted,
+# so the viewer clearly sees what's happening, and the screen content is sharp and readable"). The screen faces her eyes,
+# and her big pawn head (r 0.27) sits on that line, so no camera outside her head sees it square. Every over-the-shoulder
+# phone shot is now her point of view: the camera on the screen's normal at her eyes, her own head hidden from the camera
+# (it still casts its shadow), her hand and arm holding the phone, one eased push in. Roll is matched to the screen's long
+# edge. DA_POV=0 brings back the old over-the-shoulder camera.
+POV = os.environ.get('DA_POV', '1') == '1'
+POVCAM = [None]
+TILT = (float(os.environ.get('DA_TILT_YAW', '13')), float(os.environ.get('DA_TILT_PITCH', '5')))   # degrees off square
+CAMSHIFT = [0.0, 0.0]  # lens shift x, y: moves the phone in the picture without turning it (portrait panes: low, the vehicle above;
+                       # main frame: to the side the shot's captions and panels leave free, see POV_CX)
+CURSID = [None]
+POV_CX = {'slow3': 420, 'tips4': 1500, 'buy5': 420, 'dead6': 420, 'rule2': 1650, 'glemt8': 450, 'add7': 1650,
+          'won4': 700, 'fyn6': 500}   # where the phone's centre sits (px of 1920) in shots whose overlays need the middle
+POVUP = [None]            # this frame's screen 'up' (set by pov(), used after aim() to level the picture on the screen)
+def _sensor_h():
+    r = bpy.context.scene.render; return 36.0 * r.resolution_y / r.resolution_x if r.resolution_x >= r.resolution_y else 36.0
+def pov(P, u=0.0, fill=0.5, push=0.06, fstop=4.0, shift=0.0, cx=None):
+    """her point of view of the phone in her hand: square on, the screen `fill` of the frame height at the start"""
+    mw = wmat(P['ph']); R = mw.to_3x3().normalized()
+    n = (R @ Vector((-1, 0, 0))).normalized(); c = mw @ Vector((-0.0145, 0, 0))
+    hc = wmat(P['head']).translation
+    s0 = max(0.5, min(0.72, (hc - c).dot(n)))
+    s = s0 * (1.0 - push * eio(u))
+    lens = s0 * _sensor_h() / (0.38 / fill)
+    POVUP[0] = up = (R @ Vector((0, 0, 1))).normalized()
+    side = up.cross(n).normalized()                       # the picture's right (her thumb side)
+    yw, pt = math.radians(TILT[0]), math.radians(TILT[1])  # a slight natural tilt (Mads, corrected 10 Dec): from a little
+    d = (n * math.cos(yw) + side * math.sin(yw)); d = (d * math.cos(pt) + up * math.sin(pt)).normalized()   # right and above
+    cam = c + d * s; POVCAM[0] = cam.copy()
+    if cx is None: cx = POV_CX.get(CURSID[0], 960)
+    CAMSHIFT[0] = (960 - cx) / 1920.0 if shift == 0.0 else 0.0; CAMSHIFT[1] = shift
+    return tuple(cam), tuple(c), lens, fstop, tuple(c), 0.25
+def wmat(o):
+    """o's world matrix from this frame's own transforms (matrix_world is not updated inside the frame handler)"""
+    m = o.matrix_basis.copy()
+    while o.parent is not None:
+        m = o.parent.matrix_basis @ o.matrix_parent_inverse @ m; o = o.parent
+    return m
+def holder(ph):
+    """the figure whose phone is nearest the point (within 0.6 m)"""
+    best = None; bd = 0.6
+    for v in S.values():
+        if isinstance(v, dict) and 'ph' in v and 'head' in v:
+            d = (wmat(v['ph']).translation - ph).length
+            if d < bd: best, bd = v, d
+    return best
+def level_on_screen(cam, w=1.0):
+    """after aim(): turn the camera about its own axis so the screen's long edge is upright in the picture (w: how much,
+    so a camera carried in from another shot turns level gradually)"""
+    su = POVUP[0]
+    if su is None or w <= 0: return
+    q = cam.matrix_basis.to_quaternion(); fw = q @ Vector((0, 0, -1)); cu = q @ Vector((0, 1, 0))
+    sp = su - fw * su.dot(fw)
+    if sp.length < 1e-6: return
+    sp.normalize(); ang = math.atan2(cu.cross(sp).dot(fw), cu.dot(sp))
+    cam.rotation_euler = (__import__('mathutils').Quaternion(fw, ang * w) @ q).to_euler()
+def hide_near_heads(cam_loc):
+    """her point of view: when the camera is at her head, her own head, body and what sits on them drop out of the
+    camera's view (they still cast shadows); her arm, hand and phone stay"""
+    for v in S.values():
+        if isinstance(v, dict) and 'head' in v and 'body' in v:
+            near = (wmat(v['head']).translation - cam_loc).length < 0.5
+            parts = v.get('_selfparts')
+            if parts is None:
+                keep = {v[k].name for k in ('shd', 'arm', 'elb', 'fore', 'ph') if k in v}
+                if 'ph' in v: keep |= {o.name for o in v['ph'].children_recursive}
+                parts = [v['body'], v['head']] + list(v.get('mesh', [])) + [c for c in v['body'].children if c.type == 'MESH']
+                v['_selfparts'] = parts = [o for o in {o.name: o for o in parts}.values() if o.name not in keep]
+            for o in parts:
+                if o.visible_camera == near: o.visible_camera = not near
 def ots(loc, face, u=0.0, back=0.55, side=0.75, up=0.2, lens=38, h=1.0, push=0.1, fstop=2.0):
     """over the right shoulder, looking down at the screen in her hand (the screen faces her, so we see it past her cheek).
     The pawn head is big (r 0.27), so the camera is moved out until the view of the phone clears it; the lens is
-    lengthened by the same ratio so the phone keeps its size."""
+    lengthened by the same ratio so the phone keeps its size. With POV on (default): her point of view instead (pov())."""
     loc = Vector(loc); f = Vector((math.cos(face), math.sin(face), 0)); r = Vector((math.sin(face), -math.cos(face), 0))
     import hand; px, py, pz = hand.POSES['rest'][0]   # the phone in Mads's Normal pose (figure-local: +y = her left = -r)
     ph = loc + f * px - r * py + Vector((0, 0, pz * h))
+    if POV:
+        P = holder(ph)
+        if P is not None: return pov(P, u)
     head = loc + Vector((0, 0, 1.08 * h + 0.2))
     cam0 = head - f * (back - push * u) + r * side + Vector((0, 0, up))
     cam = _clear(cam0, ph, head, r, 0.43)
@@ -235,8 +309,17 @@ def slip_on_desk(o, t, t_land, p_land, yaw=0.0, scale=0.62):
     loc, rot, u = drop(t, t_land - 0.32, DO + p_land + Vector((0.1, -0.4, 1.1)), DO + p_land, rot_air=(0.6, -0.4, yaw + 1.0), rot_land=(0, 0, yaw))
     if t < t_land - 0.32: o.location = (0, 0, -100); return
     o.location = loc; o.rotation_euler = rot; o.scale = (scale, scale, scale)
-def desk_cam(t, a, b, hits=(), wide=False, tgt=Vector((0, 0, 0))):
+def desk_cam(t, a, b, hits=(), wide=False, tgt=Vector((0, 0, 0)), top=None, near=False):
+    """the desk from the front, or with top = the x to centre on: straight down, so a phone lying there is square to
+    the camera (Mads 10 Dec) and its screen ~60 % of the frame height; one eased push down"""
     u = rm(t, a, b)
+    if top is not None:
+        if isinstance(top, tuple): cx0, h0, h1 = top
+        else: cx0, h0, h1 = (top, 0.92, 0.82) if near else (top, 1.24, 1.1)
+        hgt = lerp(h0, h1, eio(u)); c = DO + Vector((cx0, 0.0, 0.0))
+        POVUP[0] = Vector((0, 1, 0))     # level: the phone's top is the picture's top
+        cl = c + Vector((0.0, -hgt * math.tan(math.radians(11)), hgt)); POVCAM[0] = cl
+        return tuple(cl), tuple(c), 38, 2.8, tuple(c), 0.3, None
     if wide: loc = lerp3((0.25, -2.3, 1.9), (0.05, -2.0, 1.6), eio(u)); lens = 34
     else: loc = lerp3((0.15, -1.55, 1.35), (0.0, -1.3, 1.15), eio(u)); lens = 38
     return tuple(DO + Vector(loc)), tuple(DO + tgt), lens, 2.6, tuple(DO + tgt), 0.4, slam(t, hits, 0.03)
@@ -296,7 +379,7 @@ def tri_pane(t, mode, a, b, screen0, screen1=None, t_ok=None, t_hop=None, t_go=N
         loc, face, bob, tilt, sq, ub = go_board(t, t_hop, mode)
         pose_pawn(P, loc, face, bob, tilt, 1.0, sq)
         if mode == 'metro' and ub >= 1.0:   # inside the lit train: turn and stand
-            k = eio(rm(t, board_done(t_hop), board_done(t_hop) + 0.5)); pose_pawn(P, md['inside'] + Vector((0.6 * k, -0.25 * k, md['floor'])), lerp(md['face'], math.radians(-180), k), 0.0, 0.0)
+            k = 0.0 if POV else eio(rm(t, board_done(t_hop), board_done(t_hop) + 0.5)); pose_pawn(P, md['inside'] + Vector((0.6 * k, -0.25 * k, md['floor'])), lerp(md['face'], math.radians(-180), k), 0.0, 0.0)
     else:
         stand(P, md['wait'], md['face'], t, 1.0)
     on = t_ok is not None and t >= t_ok
@@ -318,6 +401,10 @@ def tri_pane(t, mode, a, b, screen0, screen1=None, t_ok=None, t_hop=None, t_go=N
         for i, w in enumerate(S['m_wait']): stand(w, MO + Vector((-4.0 - 2.6 * i, 2.4 + 0.9 * (i % 2), 0)), math.radians(-90 + 25 * i), t, i)
     if t_hop is not None and t >= board_done(t_hop) and x:   # on board: she rides away with it
         P['root'].location.x += x
+    # her point of view while she checks in and steps on (the screen readable all the way); once she is aboard, a focus
+    # blur (camplan INCUTS, tri1) hands over to the platform view behind her, so the vehicle leaving is seen from outside
+    tsw = round((board_done(t_hop) + 0.3) * FPS) / FPS if t_hop is not None else 1e9
+    if POV and t < tsw: return pov(P, u, fill=0.36, push=0.0 if t_hop is not None else 0.08, shift=0.09)   # boarding is the pane's one move
     return ots_far(md, u)
 
 def bus_inside_ots(t, P, loc_local, face, a, b, screen0, screen1=None, t_ok=None, moving=True, dist=0.0, glow1='ok', h=1.0):
@@ -388,7 +475,8 @@ def pose(scene, *args):
             if prv not in ENDCAM: ENDCAM[prv] = cam_only(prv, shot(RENDERS[prv][0])[1] - 0.5 / FPS)
             prev_end = ENDCAM[prv]
     sid = RENDERS[rid][0]; a, b = shot(sid); u = rm(t, a, b)
-    park_all()
+    CURSID[0] = sid
+    park_all(); POVUP[0] = None; POVCAM[0] = None; CAMSHIFT[0] = CAMSHIFT[1] = 0.0
     if 'dk' in S: flash(t, [])
     cam = None
     pane = rid.split('.')[1] if '.' in rid else None
@@ -675,20 +763,20 @@ def pose(scene, *args):
             pose_pawn(S['in_insp'], ip, fi, bi, ti)
             cam = (tuple(inbus(lerp3((-0.2, -2.9, 2.1), (-0.1, -2.6, 2.0), rm(t, die + 2.6, b)))), tuple(inbus((-0.1, -0.4, 1.35))), 32, 2.2, tuple(inbus((0.0, -0.4, 1.35))), 0.5)
     elif sid in ('after6',):
-        env('dark'); o = S['dk_phone']; o.location = DO + Vector((0, 0, 0.012)); o.rotation_euler = (0, 0, 0.18)
+        env('dark'); o = S['dk_phone']; o.location = DO + Vector((0, 0, 0.012)); o.rotation_euler = (0, 0, 0.0)
         on = a + 0.8; show(S['dk_scr'], 'phone.ticket' if t >= on else 'phone.dead')
         S['dk_pl'].data.energy = 10 if t >= on else 0
-        flash(t, [C['x6']], 0.7); cam = desk_cam(t, a, b)
+        flash(t, [C['x6']], 0.7); cam = desk_cam(t, a, b, top=(0.314, 1.3, 1.2))   # the phone left of the panel (captions/panels: Right)
     elif sid == 'fyn6':
         die = C['fyn6'] + 0.6; paid = C['paid6']
         if t < paid - 1.6:
             P = S['in_you']; cam = bus_inside_ots(t, P, Vector((0.3, -0.35, FL)), math.radians(170), a, paid - 1.6, 'phone.ticket', 'phone.dead', die, True, (t - a) * 7, glow1=None)
             if t >= die: P['plight'].data.energy = 0
         else:
-            env('dark'); o = S['dk_phone']; o.location = DO + Vector((-0.3, 0, 0.012)); o.rotation_euler = (0, 0, 0.12)
+            env('dark'); o = S['dk_phone']; o.location = DO + Vector((-0.28, 0, 0.012)); o.rotation_euler = (0, 0, 0.0)
             show(S['dk_scr'], 'phone.paid' if t >= paid else 'phone.dead'); S['dk_pl'].data.energy = 10 if t >= paid else 0
-            slip_on_desk(S['slips'][0], t, paid - 1.2, Vector((0.38, 0.02, 0.006)), -0.08, 0.55)
-            flash(t, [C['drop6']], 0.6); cam = desk_cam(t, paid - 1.6, b, [C['drop6']])
+            slip_on_desk(S['slips'][0], t, paid - 1.2, Vector((0.03, 0.02, 0.006)), -0.04, 0.55)   # beside the phone: the panel has the right
+            flash(t, [C['drop6']], 0.6); cam = desk_cam(t, paid - 1.6, b, [C['drop6']], top=(0.25, 1.55, 1.45))
     # ---------------- 7 Zoner
     elif sid in ('zone7', 'add7'):
         env('rail'); R = S['rail']; R['pose_car'](R['car'], t)
@@ -722,16 +810,16 @@ def pose(scene, *args):
     elif sid in ('route10', 'site10', 'form10', 'write10', 'reason10', 'gaeld10'):
         env('dark')
         if sid in ('form10', 'write10', 'reason10'):
-            o = S['dk_phone']; o.location = DO + Vector((-0.28, 0, 0.012)); o.rotation_euler = (0, 0, 0.14)
+            o = S['dk_phone']; o.location = DO + Vector((-0.28, 0, 0.012)); o.rotation_euler = (0, 0, 0.0)
             show(S['dk_scr'], 'phone.klage' if sid == 'form10' else 'phone.note'); S['dk_pl'].data.energy = 9
         if sid in ('route10', 'write10', 'reason10', 'gaeld10'):
-            slip_on_desk(S['slips'][0], t, a - 1.0, Vector((0.3 if sid != 'route10' else 0.0, 0.02, 0.006)), -0.06, 0.55)
+            slip_on_desk(S['slips'][0], t, a - 1.0, Vector((0.03 if sid in ('write10', 'reason10') else 0.3 if sid != 'route10' else 0.0, 0.02, 0.006)), -0.04 if sid in ('write10', 'reason10') else -0.06, 0.55)
         hits = []
         if sid == 'gaeld10':
             hits = [C['gaeld'], C['gebyr']]; slip_on_desk(S['slips'][1], t, C['gaeld'], Vector((-0.3, -0.02, 0.006)), 0.08, 0.55)
         if sid == 'reason10': hits = [C['proof10']]
         flash(t, hits, 0.6 if sid != 'gaeld10' else 1.0)
-        cam = desk_cam(t, a, b, hits, wide=(sid == 'site10'))
+        cam = desk_cam(t, a, b, hits, wide=(sid == 'site10'), top={'form10': (0.034, 1.3, 1.2), 'write10': (0.25, 1.55, 1.45), 'reason10': (0.25, 1.45, 1.4)}.get(sid))   # phone (and slip) left, panels right
     elif sid == 'fee10':
         env('dark'); hit = C['fee160']
         for k, co in enumerate(S['coins']):
@@ -822,6 +910,9 @@ def pose(scene, *args):
                     o.scale.z = hh / o['h0']; o.location.z = 0.3 + hh / 2 if outside else o['z0']
                 else: o.visible_camera = not outside
     aim(S['cam'], loc, tgt, lens, fs, foc, t, shake=shk, jolt=jolt)
+    if POVUP[0] is not None: level_on_screen(S['cam'], max(0.0, min(1.0, 1.0 - ((Vector(loc) - POVCAM[0]).length - 0.05) / 0.5)))
+    hide_near_heads(S['cam'].location)
+    if (S['cam'].data.shift_x, S['cam'].data.shift_y) != tuple(CAMSHIFT): S['cam'].data.shift_x, S['cam'].data.shift_y = CAMSHIFT
 
 # ...... phone screens as display glass (PC checklist 10 Dec, from Reel 19 v5: "The phone screen became too bright, so
 # you can't see ... much else on it"): in Cycles lkit's screen material (image as base colour AND emission) blows out
@@ -859,4 +950,64 @@ def build_da(ids, mblur):
             except Exception: pass
     return r
 
-run_long(build_da, pose, RENDERS, HERE)
+def screens_mode():
+    """dry run (Mads 10 Dec: a phone screen shown to the viewer faces the camera squarely and is readable): every <step>th
+    frame of each render id, every visible phone.* screen in frame -> angle between the screen's normal and the line to
+    the camera, roll of the screen's long edge in the picture, size in pixels, blocked or not. -> motion/screens/<id>.json
+    blender -b --python shots.py -- screens <step> 1 all|<ids>"""
+    import json, math as _m
+    from bpy_extras.object_utils import world_to_camera_view
+    argv = kit.argv; step = int(argv[1]); items = argv[3:]
+    ids = list(RENDERS) if items in ([], ['all']) else items
+    sc = bpy.context.scene; build_da(sorted(set(ids)), False); preload()
+    bpy.app.handlers.frame_change_pre.clear()
+    os.makedirs(HERE + '/motion/screens', exist_ok=True)
+    scr = [o for o in bpy.data.objects if str(o.get('tex', '')).startswith('phone') and o.type == 'MESH']
+    cam = sc.camera
+    for rid in ids:
+        sid, lay = RENDERS[rid]; CUR['id'] = rid; set_pane(lay); a, b = shot(sid)
+        W, H = sc.render.resolution_x * sc.render.resolution_percentage / 100, sc.render.resolution_y * sc.render.resolution_percentage / 100
+        rows = []
+        for f in range(int(round(a * FPS)), int(round(b * FPS)), step):
+            sc.frame_set(f)
+            try: pose(sc)
+            except Exception: rows.append({'t': round(f / FPS, 3), 'err': 1}); continue
+            vl = bpy.context.view_layer; vl.update(); dg = bpy.context.evaluated_depsgraph_get()
+            cp = cam.matrix_world.translation
+            for o in scr:
+                if o.hide_render or not o.visible_camera or o.matrix_world.to_scale().x < 0.3: continue
+                par = o.parent
+                hidden = False
+                while par is not None:
+                    if par.hide_render or par.matrix_world.translation.z < -20: hidden = True
+                    par = par.parent
+                if hidden: continue
+                mw = o.matrix_world; c = mw.translation
+                vs = [mw @ v.co for v in o.data.vertices]
+                pv = [world_to_camera_view(sc, cam, v) for v in vs]
+                if any(q.z <= 0 for q in pv): continue
+                xs = [q.x * W for q in pv]; ys = [q.y * H for q in pv]
+                ix0, ix1 = max(0, min(xs)), min(W, max(xs)); iy0, iy1 = max(0, min(ys)), min(H, max(ys))
+                if ix1 <= ix0 or iy1 <= iy0: continue
+                area = (max(xs) - min(xs)) * (max(ys) - min(ys)); inf = (ix1 - ix0) * (iy1 - iy0) / max(area, 1e-6)
+                n = (mw.to_3x3() @ Vector((0, 0, 1))).normalized(); tc = (cp - c).normalized()
+                cosv = max(-1.0, min(1.0, n.dot(tc)))
+                if cosv <= 0: continue            # its back is to us
+                up = mw.to_3x3() @ Vector((0, 1, 0)); p0 = world_to_camera_view(sc, cam, c); p1 = world_to_camera_view(sc, cam, c + up.normalized() * 0.05)
+                roll = _m.degrees(_m.atan2((p1.x - p0.x) * W, (p1.y - p0.y) * H))
+                dr = (c + n * 0.002 - cp).normalized(); org = cp.copy(); left = (c - cp).length - 0.003
+                for _k in range(4):     # what the camera cannot see (her own hidden head) does not block
+                    hit, loc, nn, idx, ho, mx = sc.ray_cast(dg, org, dr, distance=left)
+                    if not hit or ho is None or ho.visible_camera: break
+                    left -= (loc - org).length + 0.002; org = loc + dr * 0.002; hit = False
+                fwc = cam.matrix_world.to_quaternion() @ Vector((0, 0, -1)); axis = _m.degrees(_m.acos(max(-1.0, min(1.0, -n.dot(fwc)))))
+                rows.append({'t': round(f / FPS, 3), 'o': o.name, 'axis': round(axis, 1), 'tex': o.get('cur', o['tex']) if o.get('cur') else o['tex'],
+                             'ang': round(_m.degrees(_m.acos(cosv)), 1), 'roll': round(roll, 1),
+                             'h': round(max(ys) - min(ys)), 'w': round(max(xs) - min(xs)), 'in': round(inf, 2), 'bb': [round(ix0), round(H - iy1), round(ix1), round(H - iy0)],
+                             'blk': (ho.name if hit and ho is not None else '')})
+        json.dump({'W': W, 'H': H, 'rows': rows}, open(HERE + '/motion/screens/%s.json' % rid, 'w'))
+        big = [r for r in rows if r.get('h', 0) >= 120]
+        print('SCREENS', rid, len(rows), 'big', len(big), 'max ang %.0f' % max([r['ang'] for r in big] or [0]))
+
+if kit.argv and kit.argv[0] == 'screens': screens_mode()
+else: run_long(build_da, pose, RENDERS, HERE)
