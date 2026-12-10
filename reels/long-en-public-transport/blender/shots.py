@@ -13,9 +13,13 @@ kit.configure(TLJ['duration'], HERE)
 import lkit
 from lkit import *
 import lf, bpy
+import hum_en          # real people instead of pawns (Mads 10 Dec, option A); humans=0 keeps the pawns
+hum_en.install()
+pose_arm = hum_en.pose_arm
 
 def phone_state(P, key, glow=None, t=0.0):
     """lkit's phone screen + face light, but the light at a third: at full strength it washed her front green-white"""
+    if hum_en.phone_state(P, key, glow, t): return
     lkit.phone_state(P, key, glow, t)
     if 'plight' in P: P['plight'].data.energy *= 0.35
 from mathutils import Vector
@@ -112,18 +116,26 @@ def build(ids, mblur):
     lf.extra_materials()
     SCR, MCH = textures(); SETS['mch'] = MCH
     lf.build_station(LS); lf.build_machine(MPOS, MFACE)
+    if hum_en.props_on(): hum_en.real_machine(MPOS, MFACE)     # the approved real ticket machine (pipeline3d/props)
     stairs()
     SETS['gate'] = ghost_gate(ls(-1.0, 8.2))
-    for i, c in enumerate(COLS): PW.append(build_pawn('p%d' % i, M[c], scarf=(i == 0)))
-    F['you'] = figure('fyou', M['gYou'], scarf=True, phone=True)
-    F['tour'] = figure('ftour', M['gBlue'], phone=True)
-    for P in (F['you'], F['tour']): fix_phone(P)
+    if not hum_en.on():
+        for i, c in enumerate(COLS): PW.append(build_pawn('p%d' % i, M[c], scarf=(i == 0)))
+        F['you'] = figure('fyou', M['gYou'], scarf=True, phone=True)
+        F['tour'] = figure('ftour', M['gBlue'], phone=True)
+        for P in (F['you'], F['tour']): fix_phone(P)
     F['case'] = box('suitcase', (0.42, 0.26, 0.6), (0, 0, -60), M['gCoral'], bevel=0.05)
     cyl('case_h', 0.015, 0.4, (0, 0.0, 0.5), M['msteel'], F['case'])
     lf.build_hand_phone({'checkin': SCR['checkin'], 'wait': SCR['wait'], 'ok': SCR['ok'], 'ticket': SCR['ticket'], 'app': SCR['app']})
+    if hum_en.on():      # after the hand phone: their phone screens copy its display-glass material
+        for i, spec in enumerate(hum_en.PASS): PW.append(hum_en.build('p%d' % i, spec, phone=(i == 0)))
+        F['you'] = hum_en.build('fyou', hum_en.HER, phone=True)
+        F['tour'] = hum_en.build('ftour', hum_en.TOUR, phone=True)
+        F['case_a'] = hum_en.pull_rig(F['tour'], F['case'], 'l')     # she pulls her case with her left hand
     SETS['bus'] = build_bus('Bus'); cut_bus_doors(SETS['bus'])
     SETS['desk'] = set_desk(); desk_props()
-    insp = build_pawn('insp', M['uni']); dress_inspector(insp); F['insp'] = insp
+    if hum_en.on(): F['insp'] = hum_en.build('insp', ('insp_b', {}), inspector='bus')     # black jacket, ID card, body camera (bus + metro)
+    else: insp = build_pawn('insp', M['uni']); dress_inspector(insp); F['insp'] = insp
     build2(); build3()
 
 def fix_phone(P):
@@ -187,7 +199,8 @@ def park():
     far = Vector((0, 0, -100))
     for P in PW: kit.pose_pawn(P, far)
     for k in ('you', 'tour', 'insp'): kit.pose_pawn(F[k], far)
-    F['case'].location = far
+    F['case'].location = far if 'case_a' not in F else Vector((0, 0, 0.3))
+    if 'case_a' in F: F['case_a'].location = far
     for o in PARK: o.location = far; o.scale = (1, 1, 1)
     for P in KIDS: kit.pose_pawn(P, far)
     if 'field' in SETS: pose_field(SETS['field']['all'], 0, {})
@@ -293,8 +306,8 @@ def sh_c_five(t):
         shoot(c, ls(-3.1, 4.8, 1.18), 30, 2.4, ls(-3.0, 4.5, 1.1), t, 0.5)
     elif t < 5.25:       # B: the tray, she takes the first ticket, four stay behind
         five_at_machine(t, walk=True); tickets_printing(t, 1.0, t_take=Wd(2, 'took') + 0.05)
-        tr = mw((0, 0.45, 0.78)); k = eo(rm(t, 3.9, 5.25))
-        shoot(tr + Vector((-0.5 + 0.08 * k, -0.68 + 0.1 * k, 0.4)), tr, 45, 2.0, tr, t, 0.3)
+        tr = mw(hum_en.remap('tray', (0, 0.45, 0.78))); k = eo(rm(t, 3.9, 5.25))
+        shoot(tr + Vector((-0.5 + 0.08 * k, -0.68 + 0.1 * k, 0.4)) * hum_en.mk('tray'), tr, 45, 2.0 / hum_en.mk('tray'), tr, t, 0.3)
     elif t < 7.15:       # C: they get on, one after another, each with the step up
         tickets_printing(t, 1.0, t_take=Wd(2, 'took') + 0.05)
         five_at_machine(t, walk=True)
@@ -316,27 +329,31 @@ def sh_c_why(t):
     for P in PW: kit.pose_pawn(P, Vector((0, 0, -100)))
     lf.pose_machine(t, [1] * 5, taken=[1], light_k=0.6)
     go = 10.2; u = rm(t, go, go + 6.0); lf.pose_train(26 * u * u, 1 - rm(t, 9.8, 10.2))
-    tr = mw((0, 0.45, 0.78))
+    tr = mw(hum_en.remap('tray', (0, 0.45, 0.78)))
     if t < 11.0:
         shoot(ls(2.6, 1.6, 0.7), ls(-3.6, 1.9, 1.15), 24, 5.0, ls(-3.4, 4.6, 0.9), t, 0.3)
     else:
         k = eo(rm(t, 11.0, 12.67))
-        shoot(tr + Vector((-0.42 + 0.06 * k, -0.62 + 0.1 * k, 0.38 - 0.04 * k)), tr, 45, 2.0, tr, t, 0.25)
+        shoot(tr + Vector((-0.42 + 0.06 * k, -0.62 + 0.1 * k, 0.38 - 0.04 * k)) * hum_en.mk('tray'), tr, 45, 2.0 / hum_en.mk('tray'), tr, t, 0.25)
 
 def sh_i_board(t):
     station_env(); lf.pose_train(0.0, 1.0)
     P = F['tour']; t0 = 12.35
+    if 'case_a' in F: P['carry'] = 'l'
     w = walker(P, t, t0, board_metro((8.6, 3.0), 4.6, (4.1, -1.5)), speed=1.25, face1=math.pi - 0.3)
     lift = eo(rm(t, 15.4, 16.0)); pose_arm(P, 0.0, lift); phone_state(P, 'ph_app', None if lift < 0.5 else 'wait', t)
     fw = Vector((math.cos(w['face']), math.sin(w['face']), 0)); rt = Vector((math.sin(w['face']), -math.cos(w['face']), 0))
-    F['case'].location = w['loc'] + rt * 0.56 - fw * 0.15 + Vector((0, 0, 0.32 + w['bob'] * 0.3)); F['case'].rotation_euler = (0, 0, w['face'])   # beside her, standing on the floor (was half under it, 9 cm into her)
+    if 'case_a' in F: hum_en.pull_case(F['case_a'], w, 'l')      # real people: she pulls it by the handle
+    else: F['case'].location = w['loc'] + rt * 0.56 - fw * 0.15 + Vector((0, 0, 0.32 + w['bob'] * 0.3)); F['case'].rotation_euler = (0, 0, w['face'])   # beside her, standing on the floor (was half under it, 9 cm into her)
     for i, P2 in enumerate(PW[1:3]): stand(P2, ls(-5.5 - i * 1.2, 3.4 + i * 0.8), -0.4, t, i)
     if t < 15.0:
         c = arc(t, 12.67, 15.0, ls(10.5, 6.8, 1.7), ls(9.4, 5.6, 1.6))
         shoot(c, w['loc'] + Vector((-0.6, -0.5, 0.9)), 34, 3.5, w['loc'] + Vector((0, 0, 0.9)), t, 0.5)
     else:                # over her shoulder inside the train: only now she starts buying
         show_phone_parts(P, False); who = ls(4.1, -1.5); f = math.pi / 2 + 0.25
-        kit.pose_pawn(P, who, face=f); F['case'].location = who + Vector((0.55, 0.28, 0.32))
+        kit.pose_pawn(P, who, face=f)
+        if 'case_a' in F: P['carry'] = None; hum_en.stand_case(F['case_a'], who + Vector((0.55, 0.28, 0.02)), f)
+        else: F['case'].location = who + Vector((0.55, 0.28, 0.32))
         lf.PH['arm'].data.materials[0] = M['gBlue']
         eye, tg, ph = lf.pose_close_phone(who, f, max(0.02, rm(t, 15.0, 15.5)), t, 'app', press=rm(t, 16.6, 17.05))
         ots(eye, tg, ph, t, 15.3, 16.6)
@@ -406,6 +423,7 @@ def sh_r1_stop(t):
         ots(eye, tg, ph, t, 36.3, 37.6)
 
 def show_phone_parts(P, on):
+    if hum_en.show_phone_parts(P, on): return
     for k in ('ph', 'screen', 'arm', 'elb', 'fore', 'hand'):      # the elbow ball too (it floated at her side under the close-up rig)
         o = P[k]; o.hide_render = not on
         for ch in o.children: ch.hide_render = not on
@@ -422,14 +440,19 @@ def stairs_z(y):
 
 def stair_walker(P, t, t0, pts, speed=1.3, face1=None):
     w = lf.walk(t, t0, pts, speed=speed, face1=face1)
+    if hum_en.is_h(P):          # real people: feet land on the steps (human.pose ground=), the root stays at platform level
+        w['loc'].z = LS.z; P['ground'] = STAIR_F; lf.pose_walker(P, w); return w
     y = w['loc'].y - LS.y
     if 8.3 < y < 13.4 and abs(w['loc'].x - LS.x + 1.0) < 1.7:
         z = stairs_z(y) if y >= 8.6 else 0.2 * eio(clamp((y - 8.3) / 0.3))     # eased off the last step (was a 0.2 m drop in one frame)
         w['loc'].z = LS.z + z + 0.02; w['bob'] *= 0.35     # the steps already lift and drop her
     lf.pose_walker(P, w); return w
 
+STAIR_F = hum_en.stair_ground(LS)
 def stairs_path(end):
-    return [tuple(ls(-1.0, 13.2, 2.45)), tuple(ls(-1.0, 9.0, 0.0)), tuple(ls(*end))]
+    # real people: straight on off the last step before turning (turning on a step made the body pop, frame check)
+    off = [tuple(ls(-1.0, 8.3, 0.0))] if hum_en.on() and end[1] < 8.3 and abs(end[0] + 1.0) > 0.3 else []
+    return [tuple(ls(-1.0, 13.2, 2.45)), tuple(ls(-1.0, 9.0, 0.0))] + off + [tuple(ls(*end))]
 
 def sh_r1_open(t):
     station_env()
@@ -478,8 +501,8 @@ def sh_r1_buy(t):
         stand(PW[0], ls(*QUEUE[0]), math.pi / 2 + 0.25, t)
         lf.pose_machine(t, [0] * 5, light_k=0.0)
         machine_screen('day' if t >= Wd(14, 'day') else 'single')
-        sc = mw((0, 0.31, 1.36)); k = eio(rm(t, 47.86, 51.6))
-        shoot(mw((0.35 - 0.2 * k, 1.35 - 0.25 * k, 1.42)), sc, 45, 2.6, sc, t, 0.25)
+        sc = mw(hum_en.remap('scr', (0, 0.31, 1.36))); k = eio(rm(t, 47.86, 51.6))
+        shoot(mw(hum_en.remap('scr', (0.35 - 0.2 * k, 1.35 - 0.25 * k, 1.42))), sc, 45, 2.6 / hum_en.mk('scr'), sc, t, 0.25)
     elif t < 53.74:  # or the app
         who = ls(-1.6, 3.4); f = 2.36
         kit.pose_pawn(PW[0], who, face=f); lf.pose_machine(t, [0] * 5, light_k=0.3)
@@ -657,6 +680,7 @@ def build2():
     import random as R; r = R.Random(63); keys = list(SETS['field']['all']['tok']); r.shuffle(keys)
     SETS['k63'] = keys[:63]; SETS['k5'] = keys[100:105]
     SETS['bin'] = set_bus_inside()
+    if hum_en.props_on(): hum_en.real_readers(SETS['bin'])
     # departure display on the stop pole
     P2['dep'] = img_plane('dep_disp', 0.62, 0.23, 'dep_next', None, (4.6, -4.09, 2.25), (math.pi / 2, 0, 0), strength=1.6); PARK.append(P2['dep'])
     box('dep_case', (0.7, 0.06, 0.3), (4.6, -4.03, 2.25), M['dark'])
@@ -676,6 +700,7 @@ def build2():
     P2['scan_m'] = mat('scanlight', (0, 0, 0), 0.3, emit=(0.3, 0.6, 1.0), es=6)
     box('scan_w', (0.1, 0.03, 0.04), (0, -0.17, 0.0), P2['scan_m'], sc)
     P2['scan_l'] = light('scan_l', 'SPOT', (0, -0.18, 0), 0, (1.0, 0.2, 0.15), sc, rot=(math.radians(90), 0, 0), spot_size=0.9, shadow=False)
+    if hum_en.props_on(): hum_en.real_scanner(sc)
     build_zonemap()
     pl = empty('airport', (0, 0, -100)); PARK.append(pl); P2['plane'] = pl
     cyl('pl_body', 0.07, 0.6, (0, 0, 0), M['gYel'], pl, rot=(0, math.pi / 2, 0)); box('pl_wing', (0.16, 0.7, 0.03), (0, 0, 0), M['gYel'], pl); box('pl_tail', (0.08, 0.24, 0.02), (-0.27, 0, 0.02), M['gYel'], pl); box('pl_fin', (0.1, 0.02, 0.14), (-0.27, 0, 0.08), M['gYel'], pl)
@@ -686,7 +711,8 @@ def build2():
         d_ = sph('route%d' % i, 0.05, (0, 0, -100), M['scarf']); PARK.append(d_); P2['dots'].append(d_)
     P2['tick2'] = lf.card('tick2c', 1.6, 0.89, (0, 0, -100), lf.tex_mat('tick2m', bpy.data.images.load(os.path.join(TEX, 'tick2.png'), check_existing=True), emit=0.3)); PARK.append(P2['tick2'])
     # kids (two ride free, the third needs a ticket)
-    for i, c in enumerate(('gTeal', 'gYel', 'gCoral')): KIDS.append(build_pawn('kid%d' % i, M[c], h=0.62))
+    for i, c in enumerate(('gTeal', 'gYel', 'gCoral')):
+        KIDS.append(hum_en.build('kid%d' % i, hum_en.KIDS_CAST[i], kid=True) if hum_en.on() else build_pawn('kid%d' % i, M[c], h=0.62))
     # five tickets held in hand (rule 6)
     P2['held'] = [lf.card('held%d' % i, 0.21, 0.117, (0, 0, -100), bpy.data.materials['ticketm']) for i in range(5)]; PARK.extend(P2['held'])
 
@@ -1078,11 +1104,11 @@ def sh_r6_five(t):
         c = arc(t, 193.3, 197.0, ls(-4.75, 1.45, 1.5), ls(-4.35, 1.85, 1.42)); shoot(c, ls(-3.1, 4.8, 1.18), 30, 2.4, ls(-3.0, 4.5, 1.1), t, 0.5)
     elif t < 199.3:       # B: she takes the first, four stay
         station_env(); five_at_machine(t); tickets_printing(t, tpaid - 0.1, t_take=ttook + 0.05)
-        tr = mw((0, 0.45, 0.78)); k = eo(rm(t, 197.0, 199.3)); shoot(tr + Vector((-0.5 + 0.08 * k, -0.68 + 0.1 * k, 0.4)), tr, 45, 2.0, tr, t, 0.3)
+        tr = mw(hum_en.remap('tray', (0, 0.45, 0.78))); k = eo(rm(t, 197.0, 199.3)); shoot(tr + Vector((-0.5 + 0.08 * k, -0.68 + 0.1 * k, 0.4)) * hum_en.mk('tray'), tr, 45, 2.0 / hum_en.mk('tray'), tr, t, 0.3)
     elif t < 202.3:       # C: the machine's log: five prints, 18:22:40 to 18:22:54
         station_env(); lf.pose_machine(t, [1] * 5, taken=[1], light_k=0.4)
         n = sum(1 for i in range(5) if t >= 199.45 + i * 0.33); lf.set_image(lf.MC['scr_mat'], SETS['t2']['log%d' % n])   # rows from the first word, no blank screen
-        sc = mw((0, 0.31, 1.36)); k = eio(rm(t, 199.3, 202.3)); shoot(mw((0.3 - 0.1 * k, 1.75 - 0.2 * k, 1.45)), mw((0.2, 0.31, 1.33)), 40, 2.8, sc, t, 0.25)   # log right of centre, chip top left
+        sc = mw(hum_en.remap('scr', (0, 0.31, 1.36))); k = eio(rm(t, 199.3, 202.3)); shoot(mw(hum_en.remap('scr', (0.3 - 0.1 * k, 1.75 - 0.2 * k, 1.45))), mw(hum_en.remap('scr', (0.2, 0.31, 1.33))), 40, 2.8 / hum_en.mk('scr'), sc, t, 0.25)   # log right of centre, chip top left
     else:                 # D-F: four slips on 750, the 3,000 total, all four fines stand
         env('dark'); hits = [Wd(59, 'Four') + 0.3, Wd(59, 'them') + 0.15, Wd(59, 'fined') + 0.1, t750]
         spots = [(-0.55, 0.1, 0.25), (0.05, -0.12, -0.12), (0.62, 0.15, 0.18), (0.02, 0.32, 0.06)]
@@ -1102,14 +1128,23 @@ def sh_r6_kids(t):
     bus_arrive(t, 205.0, 210.0, door_t=211.0)
     A = PW[1]; stand_p = Vector((2.85, -3.92, 0.15)); inside = Vector((2.85, -2.45, 0.15))
     if t < 217.3:         # an adult with two children gets on: the children ride free
-        seq = [(A, 0.0), (KIDS[0], 0.55), (KIDS[1], 1.05)]
-        for P, dt in seq:
-            t0 = tfree - 1.2 + dt; frm = stand_p + Vector((-0.6 - dt * 0.9, -0.5, 0))
+        # real people (clip check 10 Dec): 0.9 s between them so each reaches the door when the one before is up the
+        # step, and each walks on to their own spot inside the doorway pocket (cut_bus_doors: x 2.3-3.4, 1.55 m deep;
+        # they all stopped on the same point behind the door)
+        seq = [(A, 0.0, Vector((-0.25, 0.50, 0))), (KIDS[0], 0.9, Vector((0.35, 0.62, 0))), (KIDS[1], 1.8, Vector((0.1, 0.1, 0)))] if hum_en.on() else \
+              [(A, 0.0, None), (KIDS[0], 0.55, None), (KIDS[1], 1.05, None)]
+        for P, dt, spot in seq:
+            t0 = tfree - 1.2 + dt; ws = 212.0 + (dt * 0.3 if spot is not None else dt)
+            frm = stand_p + Vector((-0.6 - dt * (0.5 if spot is not None else 0.9), -0.5, 0))
             pts = [frm + Vector((-2.2, -0.4, 0)), frm, stand_p]; L = sum((b - a).length for a, b in zip(pts, pts[1:]))
-            sp = max(1.1, L / max(0.1, t0 - (212.0 + dt) - 0.3))      # arrive at the door before the boarding step (they jumped there)
-            if t < t0: w = lf.walk(t, 212.0 + dt, [tuple(p_) for p_ in pts], speed=sp, face1=math.pi / 2); lf.pose_walker(P, w)
+            sp = max(1.1, L / max(0.1, t0 - ws - 0.3))      # arrive at the door before the boarding step (they jumped there)
+            if t < t0: w = lf.walk(t, ws, [tuple(p_) for p_ in pts], speed=sp, face1=math.pi / 2); lf.pose_walker(P, w)
+            elif spot is not None and t > t0 + 0.84 and spot.length > 0.01:     # on into the bus, to their own spot
+                up_ = inside + Vector((0, 0, 0.32))      # on the bus floor (board() ends there)
+                w = lf.walk(t, t0 + 0.84, [tuple(up_), tuple(up_ + spot)], speed=0.9, face0=math.pi / 2, face1=math.pi / 2 + (0.5 if spot.x > 0 else -0.5)); lf.pose_walker(P, w)
             else:
-                loc, bob, sq, iu = board(t, t0, stand_p, inside); kit.pose_pawn(P, loc, face=math.pi / 2, bob=bob, squash=sq)
+                loc, bob, sq, iu = board(t, t0, stand_p, inside if spot is None or spot.length > 0.01 else inside + spot)
+                kit.pose_pawn(P, loc, face=math.pi / 2, bob=bob, squash=sq)
         shoot(arc(t, 212.0, 217.3, Vector((6.6, -7.9, 1.3)), Vector((6.1, -7.4, 1.3))), Vector((2.6, -3.6, 0.9)), 32, 4.0, Vector((2.85, -3.9, 0.8)), t, 0.4)
     elif t < 221.55:      # the third child: needs a ticket
         k = KIDS[2]; w = lf.walk(t, 217.0, [(-0.9, -5.4, 0.15), (1.6, -4.55, 0.15)], speed=1.6, face1=math.pi / 2 - 0.3); lf.pose_walker(k, w)
@@ -1269,7 +1304,8 @@ def sh_in_car(t):
     w = lf.walk(t, 221.4, p1, speed=1.25)
     if t < w['t1']: lf.pose_walker(I, w)
     else: w = walker(I, t, w['t1'], [p1[-1], tuple(ls(-0.35, -1.55, 0.06))], speed=0.8, face1=math.pi - 0.3)
-    sc = P2['scan']; fw = Vector((math.cos(w['face']), math.sin(w['face']), 0)); sc.location = w['loc'] + fw * 0.42 + Vector((0.0, -0.18, 1.0)); sc.rotation_euler = (math.radians(-60), 0, w['face'] - math.pi / 2)
+    if not hum_en.is_h(I):      # real people: the scanner is in his hand (human.add_scanner / hold_scanner)
+        sc = P2['scan']; fw = Vector((math.cos(w['face']), math.sin(w['face']), 0)); sc.location = w['loc'] + fw * 0.42 + Vector((0.0, -0.18, 1.0)); sc.rotation_euler = (math.radians(-60), 0, w['face'] - math.pi / 2)
     if t < 226.07:      # the inspector steps in through the open door, with the step up
         shoot(arc(t, 222.58, 226.07, ls(3.6, -1.55, 1.55), ls(3.3, -1.6, 1.5)), ls(0.0, -0.4, 1.15), 24, 3.5, ls(0, -0.6, 1.0), t, 0.35)
     else:               # and walks the carriage, checking tickets
@@ -1282,7 +1318,8 @@ def sh_in_off(t):
     out = list(reversed(board_metro((-1.4, 2.1), 0.0, (0.5, -1.35))))
     w = walker(P, t, 229.0, out, speed=1.2, face1=math.pi * 0.75)
     iw = walker(I, t, tg + 0.2, [tuple(ls(2.6, 3.2)), tuple(ls(-0.6, 2.3))], speed=1.0, face1=face_to(ls(-0.6, 2.3), ls(-1.4, 2.1)))
-    sc = P2['scan']; fw = Vector((math.cos(iw['face']), math.sin(iw['face']), 0)); sc.location = iw['loc'] + fw * 0.42 + Vector((0, 0, 1.0)); sc.rotation_euler = (math.radians(-60), 0, iw['face'] - math.pi / 2)
+    if not hum_en.is_h(I):
+        sc = P2['scan']; fw = Vector((math.cos(iw['face']), math.sin(iw['face']), 0)); sc.location = iw['loc'] + fw * 0.42 + Vector((0, 0, 1.0)); sc.rotation_euler = (math.radians(-60), 0, iw['face'] - math.pi / 2)
     shoot(arc(t, 228.91, 234.01, ls(5.0, 2.6, 1.6), ls(4.4, 2.3, 1.55)), ls(-0.4, 0.9, 1.0), 30, 4.0, ls(-0.5, 1.8, 1.0), t, 0.4)
 
 def sh_in_id(t):
@@ -1353,7 +1390,7 @@ def sh_sp_list(t):
     else:              # the companies have the logs: the machine remembers every print
         station_env(); lf.pose_machine(t, [1] * 5, taken=[1], light_k=0.4)
         n = 5 if t > tlog + 0.6 else sum(1 for i in range(5) if t >= 306.7 + i * 0.25); lf.set_image(lf.MC['scr_mat'], SETS['t2']['log%d' % n])
-        sc = mw((0, 0.31, 1.36)); k = eio(rm(t, 306.6, 310.49)); shoot(mw((0.15 - 0.05 * k, 2.2 - 0.2 * k, 1.45)), mw((-0.22, 0.31, 1.33)), 40, 2.8, sc, t, 0.25)   # log on the left, the list overlay on the right
+        sc = mw(hum_en.remap('scr', (0, 0.31, 1.36))); k = eio(rm(t, 306.6, 310.49)); shoot(mw(hum_en.remap('scr', (0.15 - 0.05 * k, 2.2 - 0.2 * k, 1.45))), mw(hum_en.remap('scr', (-0.22, 0.31, 1.33))), 40, 2.8 / hum_en.mk('scr'), sc, t, 0.25)   # log on the left, the list overlay on the right
 
 def sh_wk_kinds(t):
     tp = Wd(97, 'prove'); tfail = Wd(98, 'failed')
@@ -1364,9 +1401,10 @@ def sh_wk_kinds(t):
         stamp_on(P3['ok2'], t, tp, DO + Vector((0.32, -0.05, 0.014)), 0.15)
         desk_cam(t, 310.49, 316.65, (0.0, -1.35, 1.3), (0.0, -1.15, 1.15), (0.0, 0.05, 0), lens=36, hits=[tp])
     else:              # equipment that failed: the reader says error
-        env('inside'); I = SETS['bin']; show(I['sA'], 'reader.fejl' if t > tfail - 0.15 else 'reader.idle')
-        scr = BO + Vector((-0.775, -0.75, 1.695)); k = eio(rm(t, 316.65, 320.39))
-        shoot(BO + Vector((-0.1 - 0.12 * k, -1.05 + 0.08 * k, 1.78)), scr, 50, 2.4, scr, t, 0.25)
+        env('inside'); I = SETS['bin']; key = 'fejl' if t > tfail - 0.15 else 'idle'
+        if not hum_en.reader_show(I, 'A', key): show(I['sA'], 'reader.' + key)
+        scr = BO + hum_en.remap('rd', (-0.775, -0.75, 1.695)); k = eio(rm(t, 316.65, 320.39))
+        shoot(BO + hum_en.remap('rd', (-0.1 - 0.12 * k, -1.05 + 0.08 * k, 1.78)), scr, 50, 2.4 / hum_en.mk('rd'), scr, t, 0.25)
 
 def sh_wk_card(t):
     tf = Wd(100, 'fine'); t750 = Wd(100, '750'); tcut = Wd(101, 'cut'); t125 = Wd(101, '125')

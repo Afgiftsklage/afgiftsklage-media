@@ -111,12 +111,23 @@ def _open_station(seg, L, oner, cam, a, b, enter, exit_):
     return seg('station', a, b, oner(keys, even=0.5), enter=enter, exit=exit_, name='station open')
 
 
+def _props():
+    """real machines on (props=1, the default; plain python without Blender: on)"""
+    import sys
+    k = sys.modules.get('kit')
+    return k is None or k.K.get('props', 1) >= 1
+
 @scene(9.80)
 def _why_tray(seg, L, oner, cam, a, b, enter, exit_):
     """the train leaves without them -> push along the platform to the machine tray: four tickets still in it.
     A long lens from 2.4 m instead of flying the camera 7 m into the tray (one move)."""
-    T = cam.F(ls(-1.6, 3.2, 1.2), ls(-3.4, 4.75, 0.78), 70, 2.8, ls(-3.4, 4.75, 0.78), 0.25)
-    keys = [(a, L(a)), (10.45, L(10.45)), (11.9, T), (b - 1 / 30, T.moved(loc=ls(-1.75, 3.35, 1.18)))]
+    if _props():     # the real machine's open tray (hum_en.real_machine): 0.42 m wide, so the camera comes 30 % closer
+        T = cam.F(ls(-2.16, 3.73, 0.99), ls(-3.42, 4.81, 0.70), 70, 4.0, ls(-3.42, 4.81, 0.70), 0.25)
+        end = ls(-2.27, 3.83, 0.98)
+    else:
+        T = cam.F(ls(-1.6, 3.2, 1.2), ls(-3.4, 4.75, 0.78), 70, 2.8, ls(-3.4, 4.75, 0.78), 0.25)
+        end = ls(-1.75, 3.35, 1.18)
+    keys = [(a, L(a)), (10.45, L(10.45)), (11.9, T), (b - 1 / 30, T.moved(loc=end))]
     return seg('station', a, b, oner(keys, even=0.2), enter=enter, exit=exit_, name='station why')
 
 @scene(38.23)

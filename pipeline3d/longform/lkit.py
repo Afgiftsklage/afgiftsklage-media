@@ -440,6 +440,7 @@ def pose_metro_car(C, t, moving=True):
     for i, dd in enumerate(C['tdash']): dd.location.x = 20 - ((t * (16 if moving else 0) + i * 5.5) % 44)
 
 # bus interior (Reel 6) with two readers that show images
+CLIP_OWNERS = {}    # mesh name -> figure name, filled by a film's real-people adapter so the clip check sees them
 R_Z = 1.62
 def build_reader(name, parent, x, y, face, z0=0.45, pole=2.3):
     """a card reader on a pole; z0 = floor height (0.45 in the bus interior, 0 on a platform)"""
@@ -725,7 +726,8 @@ def run_long(build, pose, renders, workdir):
                 if o.type == 'MESH':
                     r = top(o)
                     if r is not None: owner[o.name] = r.name
-            GROUND = ('floor', 'road', 'pave', 'kerb', 'plat', 'ground', 'grass', 'cr_', 'in_road', 'tk_', 'step', 'skirt')
+            owner.update(CLIP_OWNERS)      # real people (MakeHuman figures): every mesh of a figure -> its figure
+            GROUND = ('floor', 'road', 'pave', 'kerb', 'plat', 'ground', 'grass', 'cr_', 'in_road', 'tk_', 'step', 'skirt', 'st_tact', 'st_edge')
             HANDS = ('_hand', '_fng', '_thb')
             cam = sc.camera; dg = bpy.context.evaluated_depsgraph_get()
             def wbox(o):
@@ -782,7 +784,7 @@ def run_long(build, pose, renders, workdir):
             out = []
             for (rid, an, sn), fr in sorted(res.items(), key=lambda kv: -len(kv[1])):
                 out.append({'rid': rid, 'a': an, 'b': sn, 'n': len(fr), 't0': round(fr[0] / FPS, 2), 't1': round(fr[-1] / FPS, 2), 'frames': fr[:60]})
-            json.dump(out, open(workdir + '/clip.json', 'w'), indent=0)
+            json.dump(out, open(os.environ.get('CLIP_OUT', workdir + '/clip.json'), 'w'), indent=0)
             LOG['clip'] = len(out)
         if mode == 'framecheck':  # dry run of every frame, compared with the frame before (see framecheck.py)
             bpy.app.handlers.frame_change_pre.clear()

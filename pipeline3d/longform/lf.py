@@ -170,7 +170,8 @@ def walk(t, t0, pts, speed=1.3, face0=None, face1=None, hop_h=0.16):
     if moving:
         u = (k * n) % 1.0; h = math.sin(math.pi * u) ** 2   # smooth at each footfall (4u(1-u) had a cusp: a bounce every step)
     ramp = min(1.0, k * n, (1 - k) * n) if moving else 0.0         # squash and lean fade in over the first step and out over the last (no snap)
-    return dict(loc=Vector((x, y, z)), face=face, bob=h * hop_h, squash=(1 - h) * 0.07 * ramp, tilt=0.12 * eio(clamp(ramp)), k=k, t1=t1, moving=moving)
+    return dict(loc=Vector((x, y, z)), face=face, bob=h * hop_h, squash=(1 - h) * 0.07 * ramp, tilt=0.12 * eio(clamp(ramp)), k=k, t1=t1, moving=moving,
+                dist=d, ramp=ramp)     # dist + ramp: real people's walk (hum_en.py) locks its phase to the distance walked
 
 def metro_in(frm, door_x, inside=None, plat_y=0.0):
     """platform -> in front of the door -> doorway (step up 6 cm) -> inside; the train's platform side is at y = plat_y - 0.25"""
