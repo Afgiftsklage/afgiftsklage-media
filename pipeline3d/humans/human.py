@@ -926,6 +926,7 @@ def tap_card(P, reader, k=1.0, side='r', name='card', lift_from=0.0):
     return (rb - sh).length
 
 SCANNER = (0.08, 0.18, 0.03)         # handheld ticket scanner: width, length, thickness
+SCAN_T = dict(swing=20.0, flat=-45.0, j2=5.0, j3=5.0)   # scanner thumb: along the side of the shell (not over the screen)
 
 def add_scanner(P, side='r', size=SCANNER, screen_mat=None):
     """a handheld scanner held like a remote: long axis along the hand, screen up (away from the palm), scan window
@@ -989,6 +990,7 @@ def hold_scanner(P, raise_=0.0, target=None, side=None):
     C = C0.lerp(C1, u); r3 = _mix_r(r0, r1, u)
     _arm_to(P, side, C - r3 @ co, r3, Vector((-0.25, sgn * 0.55, sh.z - 0.5)))
     grip(P, side, 0.85)
+    _thumb_set(P, side, SCAN_T)                          # thumb along the shell's side, off the screen
 
 def phone_ear(P, k=1.0, side='r'):
     """phone to the ear (a call): k 0 = hold_phone at the chest, 1 = screen on the cheek, phone along the jaw"""
@@ -1198,4 +1200,5 @@ def read_scanner(P, k=1.0, side=None):
     C = C0.lerp(C1, u); r3 = _mix_r(r0, r1, u)
     _arm_to(P, side, C - r3 @ co, r3, Vector((-0.25, sgn * 0.55, sh.z - 0.5)))
     grip(P, side, 0.55)                                  # fingers round the sides, off the screen
+    _thumb_set(P, side, SCAN_T)
     look(P, 0.42 * u, 0.0)
