@@ -123,55 +123,66 @@ def plane(name, w, h, m, parent=None, loc=(0, 0, 0), rot=(0, 0, 0)):
     if parent: o.parent = parent
     o.location = loc; o.rotation_euler = rot
     return o
+# ---------- her card holder (Mads 10 Dec 2026: "a more modern wallet ... the ones that can't fold out", and "hold it
+# correct"; rule: the grip fits the object actually held, never the phone grip). A slim leather card holder, no fold:
+# a centre slot with a thumb notch (the youth card sits there and slides up out of it, a green card behind it) and a
+# front pocket with a cream card. Hand-prop scale ~2.1x real (the cards are 0.18 m): 10 x 6.3 cm -> 0.205 x 0.13 m.
+# Holder frame = the phone frame: x thickness (front -x, towards her eyes), y width (+y = her left), z up.
+WL_W, WL_H = 0.205, 0.13
+YC_X, YC_Z = -0.001, WL_H / 2 - 0.006 - 0.0568        # the youth card in the centre slot, top 6 mm under the rim
+WL_GRIP_Y = -0.062                                     # the pinch line (thumb front, index back), her right corner
 def build_wallet(wl):
-    """a real open bifold (Mads 10 Dec 2026: "a wallet doesn't really look like that"): two leather halves in a
-    shallow V, the card half facing her with three staggered slot pockets, each card's top edge showing above its
-    pocket; the youth card sits in the top slot and slides up out of it. Stitching along the pocket tops and the
-    edges. Hand-prop scale is ~2.1x real (the cards are 0.18 m), so a 9.5 x 11 cm half is 0.2 x 0.23 m.
-    Wallet space: -x faces her eyes, y across, z up. No Rejsekort in it (that one is at home on the desk)."""
-    lo = M['leather']; li = pro('leather_in', srgb('#6b4630'), 0.68, coat=0.08)
-    th = pro('thread', srgb('#c9a87a'), 0.8)
-    W, H, Z0 = 0.212, 0.235, 0.0     # one half: width, height; centre height
-    def stitch(name, y0, y1, z, x, par):
-        n = max(2, int(abs(y1 - y0) / 0.011))
+    lo = M['leather']; li = pro('leather_in', srgb('#6b4630'), 0.68, coat=0.08); th = pro('thread', srgb('#c9a87a'), 0.8)
+    W, H = WL_W, WL_H; zb, zt = -H / 2, H / 2
+    def stitch(name, a, b, c, x, par, vert=False):
+        n = max(2, int(abs(b - a) / 0.0105))
         for i in range(n):
-            y = y0 + (y1 - y0) * (i + 0.5) / n
-            box(name, (0.0012, 0.0055, 0.0016), (x, y, z), th, par)
-    def stitch_v(name, z0, z1, y, x, par):
-        n = max(2, int(abs(z1 - z0) / 0.011))
-        for i in range(n):
-            z = z0 + (z1 - z0) * (i + 0.5) / n
-            box(name, (0.0012, 0.0016, 0.0055), (x, y, z), th, par)
-    # the card half (facing her), centred where the old wallet was so the card and camera keep their marks
-    box('wl_shell', (0.012, W, H), (0.006, 0, Z0), lo, wl, bevel=0.005)
-    box('wl_lining', (0.002, W - 0.012, H - 0.012), (-0.0005, 0, Z0), li, wl)
-    e = W / 2 - 0.009; zt = Z0 + H / 2 - 0.009; zb = Z0 - H / 2 + 0.009
-    stitch('wl_st', -e, e, zt, -0.0018, wl); stitch('wl_st', -e, e, zb, -0.0018, wl)
-    stitch_v('wl_st', zb, zt, e, -0.0018, wl)
-    # three staggered pockets (back to front); cards between them, each top showing ~3.5 cm above its pocket
-    pk = [(0.07, -0.019), (0.035, -0.0235), (0.0, -0.028)]
-    for i, (top, x) in enumerate(pk):
-        bot = Z0 - H / 2 + 0.006; hh = top - bot
-        box('wl_pocket%d' % i, (0.0022, W - 0.014, hh), (x, 0, bot + hh / 2), li, wl, bevel=0.0009)
-        stitch('wl_st', -e + 0.004, e - 0.004, top - 0.008, x - 0.0014, wl)
-    other = [('wl_card_g', '#1f4a3c', -0.0215, 0.035), ('wl_card_c', '#e9e2d0', -0.026, 0.0)]
-    for nm, col, x, top in other:     # plain cards, no logos: a dark green and a cream one
-        ctop = top + 0.035; ch = 0.1136
-        box(nm, (0.0015, 0.18, ch), (x, 0, ctop - ch / 2), pro(nm + '_m', srgb(col), 0.35, coat=0.3), wl, bevel=0.004)
-        box(nm + '_stripe', (0.0003, 0.18, 0.008), (x - 0.0009, 0, ctop - 0.016), pro(nm + '_s', srgb('#d8c48a') if col != '#e9e2d0' else srgb('#b23a2e'), 0.4), wl)
-    # the other half, hinged on the -y edge, swung back 28 degrees: a clear ID window and a note in the bill pocket
-    hz = empty('wl_hinge', (0.006, -W / 2, Z0), wl); hz.rotation_euler = (0, 0, math.radians(28))
-    box('wl_shell2', (0.012, W, H), (0, -W / 2, 0), lo, hz, bevel=0.005)
-    box('wl_lining2', (0.002, W - 0.012, H - 0.012), (-0.0065, -W / 2, 0), li, hz)
-    box('wl_spine', (0.016, 0.014, H), (0.0, 0.0, 0), lo, hz, bevel=0.006)
-    stitch('wl_st', -W + 0.009, -0.009, H / 2 - 0.009, -0.0078, hz); stitch('wl_st', -W + 0.009, -0.009, -H / 2 + 0.009, -0.0078, hz)
-    stitch_v('wl_st', -H / 2 + 0.009, H / 2 - 0.009, -W + 0.009, -0.0078, hz)
-    box('wl_idpk', (0.0022, W - 0.03, 0.13), (-0.009, -W / 2, -0.035), li, hz, bevel=0.0009)
-    # the clear window as a pale receipt behind a thin clear-vinyl rim (real glass read as a black hole here)
-    box('wl_idpaper', (0.0004, W - 0.06, 0.09), (-0.0105, -W / 2, -0.03), pro('wl_paper', srgb('#f1ece0'), 0.35, coat=0.5), hz)
-    for dz in (-0.045, 0.045): box('wl_idrim', (0.0005, W - 0.058, 0.0025), (-0.0109, -W / 2, -0.03 + dz), pro('wl_rim', srgb('#d9d4c8'), 0.15, coat=0.8), hz)
-    for i in range(4): box('wl_idline', (0.0003, (W - 0.1) * (1 - 0.25 * (i % 2)), 0.004), (-0.0109, -W / 2 - 0.01 * (i % 2), -0.005 - 0.016 * i), pro('wl_ink', srgb('#9a958a'), 0.6), hz)
-    box('wl_note', (0.0008, W - 0.03, 0.05), (-0.002, -W / 2, H / 2 - 0.01), pro('wl_note_m', srgb('#c9b98f'), 0.85), hz)
+            u = a + (b - a) * (i + 0.5) / n
+            box(name, (0.0008, 0.0015, 0.005) if vert else (0.0008, 0.005, 0.0015), (x, c, u) if vert else (x, u, c), th, par)
+    # back panel and the front panel with the thumb notch (named ph_body_* so the clip run tests the fingers on them)
+    box('ph_body_wl_back', (0.005, W, H), (0.0045, 0, 0), lo, wl, bevel=0.002)
+    NW, ND = 0.078, 0.042                                # notch width, depth
+    box('ph_body_wl_front', (0.004, W, H - ND), (-0.004, 0, zb + (H - ND) / 2), lo, wl, bevel=0.0016)
+    for s_ in (-1, 1):
+        sw = (W - NW) / 2
+        box('ph_body_wl_front', (0.004, sw, ND + 0.004), (-0.004, s_ * (NW / 2 + sw / 2), zt - ND / 2 - 0.002), lo, wl, bevel=0.0016)
+    for s_ in (-1, 1): box('wl_edge', (0.009, 0.004, H - 0.004), (0.0002, s_ * (W / 2 - 0.002), 0), lo, wl, bevel=0.0015)
+    box('wl_edge', (0.009, W - 0.004, 0.004), (0.0002, 0, zb + 0.002), lo, wl, bevel=0.0015)
+    # the green card behind the youth card in the centre slot
+    box('wl_card_g', (0.0012, 0.18, 0.1136), (0.0011, 0, YC_Z - 0.004), pro('wl_card_g_m', srgb('#1f4a3c'), 0.35, coat=0.3), wl, bevel=0.004)
+    # front pocket (lower), an empty quick-access slot (a card in it would stick out under the holder)
+    ptop = zb + 0.062
+    box('ph_body_wl_pocket', (0.0024, W - 0.012, ptop - zb - 0.004), (-0.0074, 0, zb + 0.002 + (ptop - zb - 0.004) / 2), lo, wl, bevel=0.0009)
+    e = W / 2 - 0.007
+    stitch('wl_st', -e, e, zb + 0.007, -0.0089, wl)
+    stitch('wl_st', -e, e, ptop - 0.006, -0.0089, wl)
+    for s_ in (-1, 1): stitch('wl_st', zb + 0.007, zt - 0.007, s_ * e, -0.0061, wl, vert=True)
+def pinch_hand(name, par, mat):
+    """a card-holder pinch (built like Reel 26's ticket pinch, fitted to a 13 mm holder): the hand under the holder's
+    lower corner on her right, the thumb pad on the front over the corner, the index finger up the back, the other
+    three curled into a loose fist under the bottom edge. Returns the objects and the wrist point (holder frame)."""
+    zb = -WL_H / 2; y0 = WL_GRIP_Y; fx, bx = -0.0035, 0.0047     # front parts further out, back parts further back
+    nm = {'palm': name + '_hand', 'finger': name + '_fng', 'wrist': name + '_fngW', 'thumb': name + '_fngT'}
+    objs = []
+    def chain_(pts, rr, tag):
+        pts = [Vector(p) for p in pts]
+        for p, r in zip(pts, rr): objs.append(sph(nm[tag], r, p, mat, par))
+        for i in range(len(pts) - 1):
+            c = cyl(nm[tag], rr[i], 1.0, (0, 0, 0), mat, par, verts=14, r2=rr[i + 1]); hand.place(c, pts[i], pts[i + 1]); objs.append(c)
+    pc = Vector((0.016 + bx, y0 + 0.036, zb - 0.068)); objs.append(box(nm['palm'], (0.04, 0.094, 0.086), pc, mat, par, bevel=0.017))
+    kz = zb - 0.0205
+    chain_([(0.021 + bx, y0, kz), (0.0185 + bx, y0, zb + 0.008), (0.0168 + bx, y0 + 0.002, zb + 0.036), (0.0165 + bx, y0 + 0.005, zb + 0.056)],
+           [0.0145, 0.0138, 0.013, 0.0118], 'finger')
+    for i, (dy, k) in enumerate([(0.0275, 1.0), (0.053, 0.95), (0.076, 0.82)]):
+        y = y0 + dy; r = 0.0142 * k
+        chain_([(0.022 + bx, y, kz - 0.002 * i), (-0.009 + fx, y, kz - 0.006 - 0.002 * i), (-0.02 + fx, y, kz - 0.033 * k), (-0.008 + fx, y, kz - 0.047 * k)],
+               [r, r * 0.95, r * 0.88, r * 0.8], 'finger')
+    chain_([(0.006, y0 - 0.02, zb - 0.052), (-0.026, y0 - 0.019, zb - 0.026), (-0.0238, y0 - 0.009, zb + 0.014), (-0.0223, y0 + 0.004, zb + 0.044)],   # thumb pad well up on the front
+           [0.0175, 0.0158, 0.0146, 0.0132], 'thumb')
+    wl_ = Vector((0.016 + bx, y0 + 0.034, zb - 0.135))
+    objs.append(sph(nm['wrist'], hand.HAND['wrR'], wl_, mat, par))
+    c = cyl(nm['wrist'], 0.03, 1.0, (0, 0, 0), mat, par, verts=14, r2=0.034); hand.place(c, wl_, pc + Vector((0, 0, -0.02))); objs.append(c)
+    return objs, wl_
 
 def card_obj(name, key, w, h, parent=None, loc=(0, 0, 0), rot=(0, 0, 0), t=0.0016):
     """a plastic card: a thin bevelled slab with the printed face on top (+z)"""
@@ -388,7 +399,13 @@ def build(ids, mblur):
     # her wallet (held in the same hand as the phone; shown instead of the phone in the wallet shot)
     wl = empty('wallet', (0, 0, 0), P['ph']); S['wallet'] = wl
     build_wallet(wl)
-    S['ycard'] = card_obj('ycard', 'card.youth', 0.18, 0.1136, wl, (-0.0165, 0, 0.05), (math.radians(90), 0, math.radians(-90)), t=0.0015)
+    S['ycard'] = card_obj('ycard', 'card.youth', 0.18, 0.1136, wl, (YC_X, 0, YC_Z), (math.radians(90), 0, math.radians(-90)), t=0.0015)
+    # her hand switches to a card-holder pinch while she holds it (the phone hand is put away by scale)
+    pobjs, pwrist = pinch_hand('you_wh', wl, M['skin'] if 'skin' in M else M['red'])
+    wl.location = P['hand_wrist'] - pwrist           # the wrist stays where the phone hand's was: same arm poses
+    S['wl_loc'] = tuple(wl.location); wl.location = (0, 0, -100)
+    S['phand'] = [(o, tuple(o.scale)) for o in P['mesh'] if o.name.startswith(('you_hand', 'you_fng'))]
+    P['mesh'] += pobjs + [o for o in wl.children if o.name.startswith('ph_body_wl')]
     S['ph_body'] = [o for o in P['ph'].children if o.name.startswith('ph_body')][0]
     vis(wl, False)
     # the conductor (uniform, cap) with a handheld scanner
@@ -423,7 +440,8 @@ def build(ids, mblur):
 def park():
     for P in FIGS: P['root'].location = (0, 0, -100)
     for o in S.get('props', []): o.location = (0, 0, -100)
-    P = S['you']; vis(S['wallet'], False); S['ph_body'].hide_render = False; screen_vis(P, True)
+    P = S['you']; vis(S['wallet'], False); S['wallet'].location = (0, 0, -100); S['ph_body'].hide_render = False; S['ph_body'].scale = (1, 1, 1); screen_vis(P, True)
+    for o, sc0 in S.get('phand', []): o.scale = sc0
     for P in FIGS:
         for o in P['mesh']: o.hide_render = False
     pose_arm(S['you'])
@@ -447,7 +465,10 @@ def walker(P, path, t, t0, speed=1.3, face0=None, z=0.0):
     loc, face, bob, tilt, mv = walk(path, t, t0, speed, face0)
     loc = _v3(loc, z); pose_pawn(P, loc, face, bob, tilt); return loc, face, mv
 def show_wallet(on):
-    P = S['you']; vis(S['wallet'], on); S['ph_body'].hide_render = on; screen_vis(P, not on)
+    P = S['you']; vis(S['wallet'], on); screen_vis(P, not on)
+    S['wallet'].location = S['wl_loc'] if on else (0, 0, -100)   # put away far below (a scaled-down pinch inside the phone counted as a clip)
+    S['ph_body'].scale = TINY if on else (1, 1, 1)               # by scale: the clip run then skips the put-away phone
+    for o, sc0 in S['phand']: o.scale = TINY if on else sc0       # the phone grip is put away; the pinch is in wl
     for o in bpy.data.objects:
         if o.name.startswith(P['screen'].name + '|'): o.hide_render = on
 
@@ -477,7 +498,7 @@ def pose_rail(t, sid):
         lift = eio(rm(t, C['walletOpen'] - 0.5, C['walletOpen'] + 0.1)) * 0.6
         pose_arm(you, 0.0, lift)
         out = eio(rm(t, C['cardOut'] - 0.1, C['cardOut'] + 0.35))
-        S['ycard'].location = (-0.0165, 0, 0.05 + 0.105 * out)
+        S['ycard'].location = (YC_X, 0, YC_Z + 0.105 * out)
         for i, P in enumerate(S['queue']): stand(P, qpos(i), math.radians(-90), t, i)
     elif sid in ('queue', 'board'):
         # the queue at the machine; she gives up, walks to the open door and steps in (doors shut behind her)
