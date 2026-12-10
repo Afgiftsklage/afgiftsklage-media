@@ -241,8 +241,26 @@ def bus_arrive(t, t0, t1, door_t=None, leave_t=None):
     return x, door
 
 CAM = {}
+# ---- camera: the shot code proposes a framing (shoot); the camera plan (camplan.py, cam.py presets) decides ----
+# shoot() only records the legacy framing for this frame (LEG). After the shot function has posed the scene, _pose()
+# asks the plan for the camera: plan segments that say legacy() use LEG as it is; the others are cam.py presets
+# (hand-overs, one-move oners, screen/slip/blur transitions) built from framings in camtable.json (the legacy camera
+# of every frame, written by `CAMLOG=camtable.json CHECK_STEP=1 shots.py -- check 25 1 all`, then camplan.py --table).
+LEG = {}
+CAMLOG = [] if os.environ.get('CAMLOG') else None
 def shoot(loc, target, lens, fstop, focus, t, shake=0.6, jolt=None):
-    aim(S['cam'], loc, target, lens, fstop, focus, t, shake=shake, jolt=jolt)
+    LEG.update(loc=Vector(loc), tgt=Vector(target), lens=float(lens), fstop=float(fstop), focus=Vector(focus), shake=float(shake), jolt=jolt, t=t)
+def _aim_from_plan(t):
+    import camplan
+    if CAMLOG is not None:
+        CAMLOG.append([CUR.get('id'), round(t, 4), [round(v, 4) for v in LEG['loc']], [round(v, 4) for v in LEG['tgt']], LEG['lens'],
+                       LEG['fstop'], [round(v, 4) for v in LEG['focus']], LEG['shake'], lkit.ENVNOW[0]])
+    fr = camplan.frame(t, LEG) if os.environ.get('CAMPLAN', '1') != '0' else None
+    if fr is None: loc, tgt, lens, fstop, focus, shake = LEG['loc'], LEG['tgt'], LEG['lens'], LEG['fstop'], LEG['focus'], LEG['shake']
+    else: loc, tgt, lens, fstop, focus, shake = fr
+    aim(S['cam'], Vector(loc), Vector(tgt), lens, fstop, Vector(focus), t, shake=shake, jolt=LEG.get('jolt'))
+if CAMLOG is not None:
+    import atexit; atexit.register(lambda: json.dump(CAMLOG, open(os.environ['CAMLOG'], 'w')))
 
 def arc(t, a, b, p0, p1):
     return Vector(p0).lerp(Vector(p1), eio(rm(t, a, b)))
@@ -254,7 +272,7 @@ def station_env():
 def sh_c_five(t):
     station_env(); lf.pose_train(0.0, 1.0)
     if t < 3.9:          # A: five at the machine, the screen prints
-        five_at_machine(t); tickets_printing(t, 1.0)
+        five_at_machine(t); tickets_printing(t, 1.0, t_take=Wd(2, 'took') + 0.05)
         c = arc(t, 0, 3.9, ls(-4.75, 1.45, 1.5), ls(-4.35, 1.85, 1.42))
         shoot(c, ls(-3.1, 4.8, 1.18), 30, 2.4, ls(-3.0, 4.5, 1.1), t, 0.5)
     elif t < 5.25:       # B: the tray, she takes the first ticket, four stay behind
@@ -262,8 +280,8 @@ def sh_c_five(t):
         tr = mw((0, 0.45, 0.78)); k = eo(rm(t, 3.9, 5.25))
         shoot(tr + Vector((-0.5 + 0.08 * k, -0.68 + 0.1 * k, 0.4)), tr, 45, 2.0, tr, t, 0.3)
     elif t < 7.15:       # C: they get on, one after another, each with the step up
-        tickets_printing(t, 1.0, t_take=4.1)
-        starts = [(-1.2, 2.2), (-2.0, 2.9), (-0.5, 2.7), (-2.6, 3.4), (-1.6, 3.6)]
+        tickets_printing(t, 1.0, t_take=Wd(2, 'took') + 0.05)
+        starts = QUEUE                 # they walk on from where they queued (the camera no longer cuts away here)
         for i, P in enumerate(PW):
             walker(P, t, 4.75 + STAG[i] * 0.75, board_metro(starts[i], 0.0, (0.7 - i * 0.6, -1.4 + (i % 2) * 0.55)), speed=1.4, face1=math.pi / 2)
         c = arc(t, 5.25, 7.15, ls(5.2, 2.9, 1.65), ls(4.6, 2.5, 1.55))
@@ -1409,6 +1427,7 @@ def _pose(scene):
     fn = SHOT_FN.get(sid) or SHOT_FN2.get(sid) or SHOT_FN3.get(sid)
     if fn: fn(t)
     else: shoot(Vector((0, -10, 2)), Vector((0, 0, 1)), 30, 4, Vector((0, 0, 1)), t)
+    _aim_from_plan(t)
     for k in ('you', 'tour'):         # a phone screen lights her face a little, it is not a lamp
         if 'plight' in F[k]: F[k]['plight'].data.energy *= 0.3
 
