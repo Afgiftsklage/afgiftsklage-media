@@ -10,6 +10,7 @@
 import os, sys
 _D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'longform'))
+sys.path.insert(0, _D)                      # camplan.py lives next to this file (Blender's --python doesn't add it)
 from lkit import *
 import lf
 HERE = _D
@@ -186,7 +187,7 @@ def ots_far(md, u=0.0, lens=30, h=1.0):
     loc = Vector(md['wait']); face = md['face']
     f = Vector((math.cos(face), math.sin(face), 0)); r = Vector((math.sin(face), -math.cos(face), 0))
     gap = (Vector(md['edge']) - loc).length
-    cam = loc - f * (1.55 - 0.35 * u) + r * 1.2 + Vector((0, 0, 1.6 * h))
+    cam = loc - f * (1.55 - 0.35 * eio(u)) + r * 1.2 + Vector((0, 0, 1.6 * h))     # one eased push
     tgt = loc.lerp(Vector(md['inside']), 0.5) + Vector((0, 0, 0.95 * h))
     return cam, tgt, lens, 2.8, tgt, 0.5
 def soft20(x):
@@ -247,7 +248,8 @@ def field_cam(t, a, b, hits=(), push=1.0, keys=()):
     wtgt = Vector((CO.x - 0.2, CO.y + 5.0, -1.2)); lens = 26.0
     loc, tgt = wloc, wtgt
     prev = (wloc, wtgt, lens)
-    for tk, ids in keys:
+    for key in keys:
+        tk, ids = key[0], key[1]; dur = key[2] if len(key) > 2 else 1.5     # dur 0 = a switch (camplan bridges it)
         if ids:
             ps = [S['idx'][i].location for i in ids]
             c = sum(ps, Vector()) / len(ps); ext = max([(p - c).length for p in ps] + [0.0])
@@ -255,7 +257,7 @@ def field_cam(t, a, b, hits=(), push=1.0, keys=()):
             cl = c + Vector((0.25, -0.8 * d, 1.15 * d + 0.4)); ct = c + Vector((0, 0.3, 0.5)); cz = 35.0
         else:
             cl, ct, cz = wloc, wtgt, 26.0
-        k = eio5(rm(t, tk, tk + 1.5))
+        k = eio5(rm(t, tk, tk + dur)) if dur > 0 else (1.0 if t >= tk else 0.0)
         loc = prev[0].lerp(cl, k); tgt = prev[1].lerp(ct, k); lens = lerp(prev[2], cz, k)
         prev = (loc, tgt, lens)
     return tuple(loc), tuple(tgt), lens, 4.0, tuple(tgt), 0.6, slam(t, hits, 0.08)
@@ -363,9 +365,28 @@ def story_case(t, a, b, who, t_run, t_on, t_go, t_ok, scr0, scr1, phone_ear=Fals
     cam = bus_inside_ots(t, Pin, loc_l, face, cut, b, scr0, scr1, t_ok, True, drive_dist(t, t_go) * 0.6, h=Pin['h'])
     return cam
 
+def slam(t, hits, amp=0.06):
+    """no camera jolt on the number hits any more (10 Dec: calmer cameras, one move per shot): the hit keeps its
+    light pulse and its sound"""
+    return None
+import camplan                      # the camera rules across cuts (one place = no cut; transitions by the camera)
+T_OVR = [None]; DRY = [False]; ENDCAM = {}
+def cam_only(rid2, t2):
+    """the camera tuple render id rid2 would use at time t2 (its own code, without camplan); poses the scene for it,
+    so call it BEFORE posing the current shot"""
+    save = (CUR['id'], T_OVR[0], DRY[0])
+    CUR['id'], T_OVR[0], DRY[0] = rid2, t2, True
+    try: return pose(bpy.context.scene)
+    finally: CUR['id'], T_OVR[0], DRY[0] = save
 def pose(scene, *args):
-    t = scene.frame_current_final / FPS
+    t = scene.frame_current_final / FPS if T_OVR[0] is None else T_OVR[0]
     rid = CUR['id'] or 'hook'
+    prev_end = None
+    if not DRY[0]:
+        prv = camplan.cont_prev(rid, list(RENDERS))
+        if prv:
+            if prv not in ENDCAM: ENDCAM[prv] = cam_only(prv, shot(RENDERS[prv][0])[1] - 0.5 / FPS)
+            prev_end = ENDCAM[prv]
     sid = RENDERS[rid][0]; a, b = shot(sid); u = rm(t, a, b)
     park_all()
     if 'dk' in S: flash(t, [])
@@ -580,7 +601,7 @@ def pose(scene, *args):
             pose_pawn(P, at, face, idle(t)[0], 0.0)
         elif sid == 'lost4':
             tap = C['start4'] - 0.2; scr = 'reader.starter' if t >= C['start4'] - 0.1 else 'reader.idle'
-            zoom = eio5(rm(t, C['start4'] - 0.6, C['start4'] + 0.7)) - eio5(rm(t, C['logOk4'] - 0.6, C['logOk4'] + 0.7))
+            zoom = eio5(rm(t, C['start4'] - 0.6, C['start4'] + 0.7))     # one move in on the reader; it stays (one move per shot)
             pose_pawn(P, at, face, idle(t)[0], 0.0)
         else:
             t1, t2, t3 = C['tip1'], C['tip2'], C['tip3']; scr = 'reader.fejl'
@@ -763,7 +784,8 @@ def pose(scene, *args):
                 o.color = col; o.location.z = z; o.scale = (s, s, s)
             hits = [C['f5']]
         flash(t, hits, 0.35)
-        keys = {'field3': [(C['f62'] + 0.5, [LATE_CANCELLED]), (C['fMetro'] - 0.9, None)],
+        # field3: one move in on the cancelled one; back to the wide for the metro 12 through a focus blur (camplan)
+        keys = {'field3': [(C['f62'] + 0.5, [LATE_CANCELLED]), (camplan.INCUTS['field3'][0][0], None, 0)],
                 'field6': [(C['f2'] + 0.4, SHOW_REDUCED)],
                 'field10': [(C['f5'] + 0.6, [LATE_CANCELLED] + OTHER_CANCELLED + SHOW_REDUCED)]}.get(sid, [])
         cam = field_cam(t, a, b, hits, keys=keys)
@@ -780,6 +802,9 @@ def pose(scene, *args):
     else:
         env('dark'); cam = desk_cam(t, a, b, wide=True)
     if cam is None: env('dark'); cam = desk_cam(t, a, b, wide=True)
+    if DRY[0]: return cam
+    cam = camplan.apply(rid, t, a, b, cam, list(RENDERS), tuple(DO), prev_end)
+    if os.environ.get('CAMDBG'): print('CAMDBG', rid, round(t, 3), a, b, [round(x, 2) if isinstance(x, float) else x for x in cam[2:4]])
     loc, tgt, lens, fs, foc, shk = cam[:6]
     jolt = cam[6] if len(cam) > 6 else None
     if 'in' in S:
@@ -798,4 +823,40 @@ def pose(scene, *args):
                 else: o.visible_camera = not outside
     aim(S['cam'], loc, tgt, lens, fs, foc, t, shake=shk, jolt=jolt)
 
-run_long(build, pose, RENDERS, HERE)
+# ...... phone screens as display glass (PC checklist 10 Dec, from Reel 19 v5: "The phone screen became too bright, so
+# you can't see ... much else on it"): in Cycles lkit's screen material (image as base colour AND emission) blows out
+# to white and blooms. Every phone.* image becomes a display: black glass, the image only as light, at SCRK; the light
+# the screen throws on hand and face is turned down to match, and it no longer shows as a disc in the glass.
+import lkit as _lk
+SCRK = float(os.environ.get('DA_SCRK', '0.42')); PLK = float(os.environ.get('DA_PLK', '0.35'))
+_tex_mat0 = _lk.tex_mat
+def _screen_mat(key, strength=1.0, rough=0.35):
+    if not key.startswith('phone'): return _tex_mat0(key, strength, rough)
+    name = 'tx_%s_scr%.2f' % (key, SCRK)
+    if name in _lk.IMG: return _lk.IMG[name]
+    m = _tex_mat0(key, strength, rough).copy(); m.name = name
+    nt = m.node_tree; bs = nt.nodes.get('Principled BSDF')
+    for l in list(nt.links):
+        if l.to_node == bs and l.to_socket.name == 'Base Color': nt.links.remove(l)
+    bs.inputs['Base Color'].default_value = (0.004, 0.004, 0.005, 1); bs.inputs['Roughness'].default_value = 0.12
+    bs.inputs['Emission Strength'].default_value = SCRK
+    try: bs.inputs['Coat Weight'].default_value = 0.35
+    except Exception: pass
+    m['afk_pro'] = 1; _lk.IMG[name] = m
+    return m
+_lk.tex_mat = _screen_mat; tex_mat = _screen_mat
+_phone_state0 = phone_state
+def phone_state(P, key, glow=None, t=0.0):
+    _phone_state0(P, key, glow, t)
+    if 'plight' in P: P['plight'].data.energy *= PLK
+def build_da(ids, mblur):
+    r = build(ids, mblur)
+    for o in bpy.data.objects:
+        if str(o.get('tex', '')).startswith('phone') and o.material_slots:
+            o.material_slots[0].material = _screen_mat(o['tex'])
+        if o.type == 'LIGHT' and o.parent is not None and ('_ph' in o.parent.name or o.parent.name.startswith('dk_')):
+            try: o.visible_glossy = False
+            except Exception: pass
+    return r
+
+run_long(build_da, pose, RENDERS, HERE)
