@@ -153,6 +153,27 @@ def glb(name, s=1.0, parent=None):
     g.scale = (s, s, s)
     return g, parts
 
+REALDOG = kit.K.get('realdog', 1 if REAL else 0) >= 1
+
+def dogkit(kind, s=1.0, parent=None, fur_body=True):
+    """the dog / the dog bag: realdog.py (a terrier with real hair, a soft fabric carrier) or the old GLB kit model;
+    same parts interface (head, tail, flap pivots carry 'e0')"""
+    if not REALDOG: return glb(kind, s, parent)
+    import realdog
+    if kind == 'dog': g, parts = realdog.build_dog('rdog', parent, fur_body=fur_body)
+    else: g, parts = realdog.build_carrier('rbag', parent)
+    for o in parts.values():
+        if o.rotation_mode != 'XYZ': o.rotation_mode = 'XYZ'
+        o['e0'] = list(o.rotation_euler)
+    g.scale = (s, s, s)
+    return g, parts
+
+DOG_IN_Y = 0.035 if REALDOG else -0.01     # the real dog's head sits through the hole (its skull is further back)
+
+def _hide_tree(o):
+    o.hide_render = True
+    for c in o.children: _hide_tree(c)
+
 def path_dist(fn, a, t, step=1 / 30):
     """distance walked along fn(u) from a to t (sampled per frame): drives the mocap walk phase"""
     if t <= a: return 0.0
@@ -194,8 +215,8 @@ def build(ids, mblur):
             import look; o.data.materials.clear(); o.data.materials.append(look.display('bus400_' + n, o, os.path.join(HERE, 'tex', 'sign400s'), 6.0))
     # you, seated, with the bag and the dog (all parented to the bus body, GLB coordinates + OFF)
     S['you'] = seated_you('you', M['you'], body)
-    S['bag'], S['bagp'] = glb('dogbag', 1.0, body)
-    S['dog'], S['dogp'] = glb('dog', 1.0, body)
+    S['bag'], S['bagp'] = dogkit('dogbag', 1.0, body)
+    S['dog'], S['dogp'] = dogkit('dog', 1.0, body)
     # the inspector (standing; slim enough for the aisle) with the handheld scanner and its flash
     if REAL:
         P = S['insp'] = human.build('insp', 'insp_b', 'real', parent=body); human.tune_poles(P); human.dress_inspector(P, 'bus')
@@ -217,9 +238,10 @@ def build(ids, mblur):
         Q = S['walker'] = human.build('walker', 'pax_m', 'real', tints={'casualsuit': '#ef6a4e'}); human.tune_poles(Q)
     else:
         Q = S['walker'] = build_pawn('walker', M['you'], scarf=True); slim(Q, 0.75)
-    S['wbag'], S['wbagp'] = glb('dogbag', 1.0, Q['body'])
-    S['wdog'], S['wdogp'] = glb('dog', 0.9, S['wbag'])
-    S['wdog'].location = (0, -0.01, 0.06)
+    S['wbag'], S['wbagp'] = dogkit('dogbag', 1.0, Q['body'])
+    S['wdog'], S['wdogp'] = dogkit('dog', 0.9, S['wbag'], fur_body=False)
+    S['wdog'].location = (0, DOG_IN_Y, 0.06)
+    if REALDOG: _hide_tree(S['wdogp']['tail'])
     for o in S['wdogp'].values():
         if o.name.startswith('tail'): o.hide_render = True
     # the dark desk
@@ -229,7 +251,7 @@ def build(ids, mblur):
     S['photo'] = img_plane('d_photo', 0.56, 0.45, 'photo', None, strength=0.85)
     box('d_photo_card', (0.56, 0.45, 0.003), (0, 0, -0.002), M['paper'], S['photo'])
     S['stamp'] = decal('d_stamp', 0.60, 0.167, 'stamp', None, (0, 0, -100), (0, 0, 0), 1.6)
-    S['dbag'], S['dbagp'] = glb('dogbag', BAG_S)
+    S['dbag'], S['dbagp'] = dogkit('dogbag', BAG_S)
     S['bagglow'] = light('d_bagglow', 'POINT', (0, 0, -100), 0, (1.0, 0.82, 0.55), shadow=False, shadow_soft_size=0.15)
     gm = mat('route', (1, 0.8, 0.2), 0.4, emit=srgb('#f6c419'), es=6.0)
     S['route'] = cyl('d_route', 0.012, 1.0, (0, 0, -100), gm, rot=(math.radians(90), 0, 0), verts=16)
@@ -367,7 +389,7 @@ def inside(t0, sid):
     still = (0.55, 0.05) if FLASH <= t0 < SH['slip'][0] else None      # in the photo it looks at the inspector
     if not out:
         bag.location = B(BAG_LAP) + Vector((0, 0, abs(wrig) * 0.3)); bag.rotation_euler = (0, 0, math.radians(90) + wrig)
-        dog.parent = bag; dog.location = (0, -0.01, 0.06); dog.rotation_euler = (0, 0, 0); dog.scale = (0.9, 0.9, 0.9)
+        dog.parent = bag; dog.location = (0, DOG_IN_Y, 0.06); dog.rotation_euler = (0, 0, 0); dog.scale = (0.9, 0.9, 0.9)
         dog_head(dp, t, alert); dog_tail(dp, t, 0.0)
     else:
         # the bag lifts off your lap, round your side and down onto the window seat, open
