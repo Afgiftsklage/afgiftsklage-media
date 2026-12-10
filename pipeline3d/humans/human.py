@@ -211,7 +211,7 @@ def _place(P, key, p, rot3=None):
     if rot3 is not None: o.rotation_euler = rot3.to_euler()
 
 def pose(P, loc, face=0.0, t=0.0, walk_k=0.0, speed=1.25, bob=None, tilt=0.0, vis=1.0, arms='swing', dist=None, gait='walk',
-         bend=0.0, breath=None, ground=None):
+         bend=0.0, breath=None, ground=None, lean=None):
     """root at loc facing face (radians, 0 = +x). walk_k 0..1 blends from standing to the motion-capture walk at
     <speed> m/s. The gait's phase follows the distance walked (dist, default speed * t), so pass the same distance
     you move loc by and the planted foot stays put.
@@ -221,7 +221,9 @@ def pose(P, loc, face=0.0, t=0.0, walk_k=0.0, speed=1.25, bob=None, tilt=0.0, vi
     bend: torso lean forward (radians, e.g. 0.2 to lean in and read a card). breath: chest rise (radians, default a
     slow idle breath when standing). ground: optional f(x, y) -> world z of the floor (steps, kerbs, a bus floor):
     each foot lands on the height under it, swing feet lift over a riser, the body rises with the feet; loc.z is
-    the base height that f is measured against."""
+    the base height that f is measured against.
+    gait: 'walk' (CMU 07_01), 'walk_b' (08_01), 'run' (CMU 35_17, ~3.3 m/s; pass speed=3.0-3.6). lean: forward lean of
+    the whole body (radians); default per gait (walk 0.05, run 0.16), scaled by walk_k."""
     P['root'].location = loc; P['root'].rotation_euler = (0, 0, face)
     s = max(vis, 1e-4); P['root'].scale = (s, s, s)
     _fk_setup(P)
@@ -239,7 +241,8 @@ def pose(P, loc, face=0.0, t=0.0, walk_k=0.0, speed=1.25, bob=None, tilt=0.0, vi
         else: ak[s_] = walk_k
     _limbs_fk(P, legs=True, arms_l=not ik['l'], arms_r=not ik['r'])
     if ground is not None: _ftable(P, gait, tilt)
-    off, M = walk_fk(P, phase, walk_k, arms=True, tilt=tilt, name=gait, bend=bend, breath=breath, arm_k=ak)
+    if lean is None: lean = mo.get('lean', 0.05)
+    off, M = walk_fk(P, phase, walk_k, arms=True, lean=lean, tilt=tilt, name=gait, bend=bend, breath=breath, arm_k=ak)
     for s_ in ('l', 'r'):
         if not ik[s_]: relax(P, s_)
     if ground is not None:
@@ -424,7 +427,12 @@ def walk_fk(P, phase, k, arms=True, lean=0.05, tilt=0.0, name='walk', _table=Fal
         rest_dir = (P['rest_tail'][key] - P['rest'][key]).normalized()
         q = Quaternion().slerp(mo['mean'][key].rotation_difference(fr[key].normalized()), k)
         d = q @ rest_dir
-        if key == 'spine_01': d = Matrix.Rotation(lean * k + bend, 3, 'Y') @ d       # bend > 0 leans forward
+        # bend > 0 leans the whole upper body forward from the lower spine (every spine bone's direction turns, so
+        # the chest follows; _torso() assumes this pivot). The walk's own small lean stays on spine_01; a gait marked
+        # lean_whole (run) leans the whole torso.
+        whole = bend + (lean * k if mo.get('lean_whole') else 0.0)
+        if key == 'spine_01' and not mo.get('lean_whole'): whole += lean * k
+        if whole: d = Matrix.Rotation(whole, 3, 'Y') @ d
         if key in ('spine_02', 'spine_03') and breath: d = Matrix.Rotation(-0.5 * breath, 3, 'Y') @ d   # chest rises
         tgt[key] = d
     # pelvis: the actor's hip line turn and roll around its average
@@ -538,13 +546,23 @@ def _curl(P, bone, ang, side):
     ax_l = (b.matrix_local.to_3x3().inverted() @ ax.normalized()).normalized()
     pb = P['arm'].pose.bones[bone]; pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = Quaternion(ax_l, ang)
 
+PHONE_T = dict(swing=-80.0, flat=-40.0, j2=8.0, j3=10.0)     # thumb on the near edge (rest)
+PHONE_TAP = dict(swing=-45.0, flat=-46.0, j2=18.0, j3=22.0)  # thumb tip on the screen (tap)
 def grip(P, side='r', k=1.0):
     """the fingers lie along the phone's back, bend round its far edge and rest their tips on the screen's edge"""
     for f, a1, a2, a3 in (('index', 8, 84, 40), ('middle', 10, 88, 40), ('ring', 12, 90, 42), ('pinky', 14, 92, 44)):
         for j, a in ((1, a1), (2, a2), (3, a3)):
             _curl(P, '%s_0%d_%s' % (f, j, side), math.radians(a * k), side)
-    for j, a in ((1, -6), (2, 4), (3, 4)):              # the thumb lies along the near edge, off the screen
-        _curl(P, 'thumb_0%d_%s' % (j, side), math.radians(a * k), side)
+    # the thumb rests on the near long edge, tip up along it, off the screen (Danish long video POV, 10 Dec 2026)
+    _thumb_set(P, side, PHONE_T, k)
+
+def _thumb_set(P, side, prm, k=1.0):
+    sx = 1 if side == 'r' else -1
+    _curl(P, 'thumb_01_' + side, 0.0, side)
+    _turn(P, 'thumb_01_' + side, (0, 0, 1), math.radians(prm['swing'] * k * sx), side)
+    _turn(P, 'thumb_01_' + side, (1, 0, 0), math.radians(prm['flat'] * k), side)
+    _curl(P, 'thumb_02_' + side, math.radians(prm['j2'] * k), side)
+    _curl(P, 'thumb_03_' + side, math.radians(prm['j3'] * k), side)
 
 def relax(P, side, k=1.0):
     """a hanging hand: fingers softly curled, more towards the little finger, thumb resting along the index"""
@@ -787,9 +805,17 @@ def _lap_hand(P, side, k=1.0):
 CARD = (0.0856, 0.054, 0.0008)       # ID-1 card (Rejsekort, pensioner card): 85.6 x 54 mm
 CARD_GRIP = (0.012, 0.034)           # lower edge of a held card: past the hand bone's tail, out of the palm (m)
 
-def add_card(P, side='r', size=CARD, face_mat=None, name='card', color='#f4f2ec'):
-    """a card or paper slip held at its lower edge between thumb and fingers (bone-parented). P[name] is the card,
-    P[name + '_face'] the plane on its print side (UV 0..1: put the card or slip image on it)."""
+# 'show' grip (Mads 10 Dec 2026, how people show a Rejsekort / period card): the card sits deep in the hand at one end,
+# the palm against its back, the four fingers run up behind it side by side with only the tips curling over the top
+# edge, the thumb lies flat up the printed face from the lower corner. Numbers are in the hand bone's frame at its
+# tail (x across the hand towards the index, y along the fingers, z out of the palm), tuned on close-up renders.
+SHOW = dict(x=0.006, y=0.068, z=0.026, rot=-0.3)
+
+def add_card(P, side='r', size=CARD, face_mat=None, name='card', color='#f4f2ec', grip='show'):
+    """a card or paper slip in <side> hand (bone-parented). grip 'show' (default: palm behind the card, fingers up
+    its back, tips over the top edge, thumb flat on the print; the card sticks out past the index finger) or 'pinch'
+    (held at its lower edge between thumb and fingers: a paper slip). P[name] is the card, P[name + '_face'] the
+    plane on its print side (UV 0..1: put the card or slip image on it)."""
     import bmesh
     arm = P['arm']; nm = arm.name + '_' + name; L = _hand_len(P, side)
     me = bpy.data.meshes.new(nm); bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1.0)
@@ -800,6 +826,10 @@ def add_card(P, side='r', size=CARD, face_mat=None, name='card', color='#f4f2ec'
     o.parent = arm; o.parent_type = 'BONE'; o.parent_bone = 'hand_' + side
     # print side = +z (away from the palm); the lower edge overlaps the fingers, the thumb holds it from the front
     o.location = (0.0, CARD_GRIP[0] + size[1] * 0.5, CARD_GRIP[1] + max(size[2], 0.0003) / 2); o.rotation_euler = (0, 0, 0)
+    if grip == 'show':
+        sx = 1 if side == 'r' else -1                     # +x of the right hand's bone points to the index side
+        o.location = (sx * (SHOW['x'] + 0.0), SHOW['y'], SHOW['z'] + max(size[2], 0.0003) / 2)
+        o.rotation_euler = (0, 0, SHOW['rot'] * sx)
     bpy.ops.mesh.primitive_plane_add(size=1); f = bpy.context.object; f.name = nm + '_face'
     for c in list(f.users_collection): c.objects.unlink(f)
     P['col'].objects.link(f); P['mesh'].append(f)
@@ -807,8 +837,35 @@ def add_card(P, side='r', size=CARD, face_mat=None, name='card', color='#f4f2ec'
     f.parent = o; f.location = (0, 0, max(size[2], 0.0003) / 2 + 0.0002)
     f.data.materials.append(face_mat or _mat('afk_card_' + color, color, 0.45))
     P[name] = o; P[name + '_face'] = f; P.setdefault('card_side', {})[name] = side
+    P.setdefault('card_grip', {})[name] = grip
     o['afk_size'] = size
     return o
+
+SHOW_F = {'index': (12, 12, 70), 'middle': (12, 12, 72), 'ring': (14, 14, 72), 'pinky': (16, 16, 70)}
+SHOW_SPREAD = {'index': 8.0, 'middle': 0.0, 'ring': -7.0, 'pinky': -14.0}      # degrees: fingers together, side by side
+SHOW_T = dict(swing=-30.0, flat=-38.0, j2=4.0, j3=6.0)
+def _turn(P, bone, axis_hand, ang, side):
+    """turn a bone about an axis given in the hand bone's frame (after any rotation it already has)"""
+    B = P['arm'].data.bones; b = B[bone]
+    ax = B['hand_' + side].matrix_local.to_3x3() @ Vector(axis_hand)
+    ax_l = (b.matrix_local.to_3x3().inverted() @ ax).normalized()
+    pb = P['arm'].pose.bones[bone]; pb.rotation_mode = 'QUATERNION'
+    pb.rotation_quaternion = Quaternion(ax_l, ang) @ pb.rotation_quaternion
+
+def _show_grip(P, side, k=1.0):
+    sx = 1 if side == 'r' else -1
+    for f, angs in SHOW_F.items():
+        for j, a in zip((1, 2, 3), angs): _curl(P, '%s_0%d_%s' % (f, j, side), math.radians(a * k), side)
+        _turn(P, '%s_01_%s' % (f, side), (0, 0, 1), math.radians(SHOW_SPREAD[f] * k * sx), side)
+    _curl(P, 'thumb_01_' + side, 0.0, side)
+    _turn(P, 'thumb_01_' + side, (0, 0, 1), math.radians(SHOW_T['swing'] * k * sx), side)   # in the palm plane, towards the fingers
+    _turn(P, 'thumb_01_' + side, (1, 0, 0), math.radians(SHOW_T['flat'] * k), side)          # down onto the card's face
+    _curl(P, 'thumb_02_' + side, math.radians(SHOW_T['j2'] * k), side)
+    _curl(P, 'thumb_03_' + side, math.radians(SHOW_T['j3'] * k), side)
+
+def _grip_card(P, side, name='card', k=1.0):
+    if P.get('card_grip', {}).get(name, 'pinch') == 'show': _show_grip(P, side, k)
+    else: _card_grip(P, side, k)
 
 def _card_grip(P, side, k=1.0):
     # pinch: the fingers fold behind the card's lower edge, the thumb presses its print side
@@ -816,8 +873,12 @@ def _card_grip(P, side, k=1.0):
         for j, a in ((1, a1), (2, a2), (3, a3)): _curl(P, '%s_0%d_%s' % (f, j, side), math.radians(a * k), side)
     for j, a in ((1, 18), (2, 22), (3, 14)): _curl(P, 'thumb_0%d_%s' % (j, side), math.radians(a * k), side)
 
+def _hand_r(P, name, r_card):
+    """hand rotation that puts the card at r_card (the card may sit turned in the hand)"""
+    return r_card @ P[name].rotation_euler.to_matrix().transposed()
+
 def _card_off(P, name):
-    o = P[name]; return Vector((0, o.location.y + _hand_len(P, P['card_side'][name]), o.location.z))   # from the wrist
+    o = P[name]; return Vector((o.location.x, o.location.y + _hand_len(P, P['card_side'][name]), o.location.z))   # from the wrist
 
 def hold_card(P, lift=1.0, aim=math.radians(90), side='r', name='card', height=0.0, reach=1.0):
     """show a card: lift 0 = resting (on the lap when seated, at the waist when standing, print up), lift 1 = held
@@ -839,10 +900,10 @@ def hold_card(P, lift=1.0, aim=math.radians(90), side='r', name='card', height=0
     r0 = _frame(Vector((1, -sgn * 0.3, 0)), Vector((0.2, -sgn * 0.15, 1)))
     u = _ss(lift)
     C = C0.lerp(C1, u) + Vector((0, 0, 0.05 * math.sin(math.pi * u)))
-    r3 = _mix_r(r0, r1, u)
+    r3 = _hand_r(P, name, _mix_r(r0, r1, u))            # r0 / r1 are the card's frames
     wrist = C - r3 @ co
     _arm_to(P, side, wrist, r3, Vector((-0.3 + 0.2 * u, sgn * 0.55, sh.z - 0.55)))
-    _card_grip(P, side)
+    _grip_card(P, side, name)
 
 def tap_card(P, reader, k=1.0, side='r', name='card', lift_from=0.0):
     """hold the card flat against a reader: reader = world point on the reader's screen. k 0 = card at rest
@@ -853,7 +914,7 @@ def tap_card(P, reader, k=1.0, side='r', name='card', lift_from=0.0):
     sh = _torso(P, rest['upperarm_' + side])
     co = _card_off(P, name)
     z1 = rb - sh; z1.z *= 0.3; z1.normalize()                         # print side faces the reader
-    r1 = _frame(Vector((0, 0, 1)) - z1 * 0.3, z1)
+    r1 = _hand_r(P, name, _frame(Vector((0, 0, 1)) - z1 * 0.3, z1))
     C1 = rb - z1 * 0.012
     hold_card(P, lift_from, side=side, name=name)                     # the resting pose, then blend from it
     T = P['T']; hd = T['hd_' + side]
@@ -861,7 +922,7 @@ def tap_card(P, reader, k=1.0, side='r', name='card', lift_from=0.0):
     u = _ss(k)
     C = C0.lerp(C1, u); r3 = _mix_r(r0, r1, u)
     _arm_to(P, side, C - r3 @ co, r3, Vector((-0.2, sgn * 0.6, sh.z - 0.5)))
-    _card_grip(P, side)
+    _grip_card(P, side, name)
     return (rb - sh).length
 
 SCANNER = (0.08, 0.18, 0.03)         # handheld ticket scanner: width, length, thickness
@@ -948,9 +1009,16 @@ def phone_ear(P, k=1.0, side='r'):
 
 def thumb(P, tap=0.0, swipe=0.0, side='r'):
     """the phone hand's thumb: tap 0..1 presses the screen centre, swipe -1..1 slides it across (after hold_phone)"""
-    grip(P, side)
-    for j, a0, a1 in ((1, -6, 22), (2, 4, 30), (3, 4, 26)):
-        _curl(P, 'thumb_0%d_%s' % (j, side), math.radians(a0 + (a1 - a0) * _ss(tap)), side)
+    grip(P, side)                                          # thumb resting on the phone's near edge
+    pb = P['arm'].pose.bones
+    if tap > 0:
+        bns = ['thumb_0%d_%s' % (j, side) for j in (1, 2, 3)]
+        qe = [pb[b].rotation_quaternion.copy() for b in bns]
+        _thumb_set(P, side, PHONE_TAP)
+        for b, q0 in zip(bns, qe):
+            q1 = pb[b].rotation_quaternion.copy()
+            if q0.dot(q1) < 0: q1.negate()
+            pb[b].rotation_quaternion = q0.slerp(q1, _ss(tap))
     if swipe:
         B = P['arm'].data.bones; b = B['thumb_01_' + side]
         n = B['hand_' + side].matrix_local.to_3x3().col[2]
@@ -1014,3 +1082,120 @@ def hide_head(P, on=True):
         k_ = _kind(o)
         if k_ in ('hair', 'eyes', 'brow') or '_cap_' in o.name:
             o.hide_render = on; o.hide_viewport = on
+
+# ---------- Reel 25 (train): door, wave, whistle, handheld, run (10 Dec 2026) ----------
+def eye_world(P):
+    """world position of the eyes (put a POV camera here; hide_head(P) first)"""
+    return _body_mw(P) @ eye(P)
+
+def _to_body(P, point=None, vec=None):
+    Mi = _body_mw(P).inverted()
+    if point is not None: return Mi @ Vector(point)
+    return (Mi.to_3x3() @ Vector(vec)).normalized()
+
+def _hang(P, side):
+    """an IK hand target for an arm hanging at the side (start pose for blends)"""
+    sgn = 1 if side == 'l' else -1; rest = P['rest']; sc = P['leg'] / 0.9
+    sh = _torso(P, rest['upperarm_' + side])
+    wrist = sh + Vector((0.04, sgn * 0.05, -0.52 * sc))
+    return wrist, _frame(Vector((0.1, 0, -1)), Vector((0, -sgn, 0)))
+
+PALM = (0.0, 0.06, 0.025)            # palm centre from the wrist in the hand bone's frame (y along the hand, z out of the palm)
+
+def hand_on(P, side, point, normal, along=(0, 0, 1), k=1.0):
+    """put <side> palm flat on a surface: point = world point under the palm, normal = the surface's outward normal
+    (world, towards the hand), along = world direction the fingers point (made flat to the surface). k 0..1 blends
+    from a hanging arm. Use with pose(..., arms='keep_<side>')."""
+    sgn = 1 if side == 'l' else -1
+    pb_ = _to_body(P, point=point); n = _to_body(P, vec=normal); a = _to_body(P, vec=along)
+    r1 = _frame(a, -n)                                   # palm faces the surface
+    w1 = pb_ + n * 0.004 - r1 @ Vector(PALM)
+    w0, r0 = _hang(P, side)
+    u = _ss(k)
+    sh = _torso(P, P['rest']['upperarm_' + side])
+    _arm_to(P, side, w0.lerp(w1, u), _mix_r(r0, r1, u), Vector((-0.35, sgn * 0.6, sh.z - 0.45)))
+    for f in ('index', 'middle', 'ring', 'pinky'):        # fingers nearly flat, a little grip on an edge
+        for j, a_ in ((1, 10), (2, 14), (3, 8)): _curl(P, '%s_0%d_%s' % (f, j, side), math.radians(a_ * u), side)
+    for j, a_ in ((1, 4), (2, 6), (3, 6)): _curl(P, 'thumb_0%d_%s' % (j, side), math.radians(a_ * u), side)
+
+def lean_out(P, loc, face, t, k, frame_pt, frame_normal, side='l', yaw=0.0, lean=0.42, frame_up=(0, 0, 1)):
+    """lean out of an open train door to look along the platform, one hand on the door frame, and pull back in by
+    animating k 1 -> 0. loc/face: where she stands in the doorway, facing out. frame_pt/frame_normal: world point on
+    the door frame's inner face (the post beside her, at about shoulder height) and that face's normal (pointing
+    into the opening, towards her hand). yaw: look along the platform (radians, + = her left)."""
+    u = _ss(k)
+    pose(P, loc, face, t, 0.0, arms='keep_' + side, bend=lean * u)
+    hand_on(P, side, frame_pt, frame_normal, along=frame_up, k=1.0)
+    look(P, -0.25 * lean * u, yaw * u)
+
+def wave_card(P, t, k=1.0, aim=0.0, side='r', name='card', rate=1.8, amp=1.0, height=0.30):
+    """hold a card up high and wave it at someone a few metres away (aim: radians from facing, + = her left).
+    k 0..1 raises it (from hold_card's resting pose); rate = waves per second."""
+    hold_card(P, k, aim=aim, side=side, name=name, height=height * _ss(k), reach=1.05)
+    T = P['T']; hd = T['hd_' + side]
+    w = amp * _ss(k) * math.sin(2 * math.pi * rate * t)
+    lat = Vector((-math.sin(aim), math.cos(aim), 0))
+    hd.location = hd.location + lat * (0.07 * w) + Vector((0, 0, 0.015 * abs(w)))
+    r = Matrix.Rotation(0.30 * w, 3, Vector((math.cos(aim), math.sin(aim), 0))) @ hd.rotation_euler.to_matrix()
+    hd.rotation_euler = r.to_euler()
+
+WHISTLE = (0.052, 0.011)              # whistle length, radius
+
+def add_whistle(P, side='r', mat=None):
+    """a small conductor's whistle in a loose fist, mouthpiece out at the index side (P['whistle'])"""
+    arm = P['arm']; nm = arm.name + '_whistle'
+    bpy.ops.mesh.primitive_cylinder_add(radius=WHISTLE[1], depth=WHISTLE[0], vertices=24); o = bpy.context.object; o.name = nm
+    for c in list(o.users_collection): c.objects.unlink(o)
+    P['col'].objects.link(o); P['mesh'].append(o)
+    o.data.materials.append(mat or _mat('afk_whistle', '#c9c7c0', 0.25, 0.9))
+    for f in o.data.polygons: f.use_smooth = True
+    sx = 1 if side == 'r' else -1
+    o.parent = arm; o.parent_type = 'BONE'; o.parent_bone = 'hand_' + side
+    o.location = (sx * 0.040, 0.045, 0.030); o.rotation_euler = (0, math.radians(90), 0)   # across the fist, 3 cm out
+    P['whistle'] = o; P['whistle_side'] = side
+    return o
+
+def whistle(P, k=1.0, side=None):
+    """blow the whistle: k 0 = fist hanging, 1 = mouthpiece at the lips (hold ~0.6 s, then back)"""
+    side = side or P.get('whistle_side', 'r'); sgn = 1 if side == 'l' else -1; sx = -sgn
+    rest = P['rest']
+    mouth = _torso(P, rest['head'] + Vector((0.11, 0.0, -0.022)))
+    o = P['whistle']; L = _hand_len(P, side)
+    tip = Vector((o.location.x + sx * WHISTLE[0] / 2, o.location.y + L, o.location.z))   # mouthpiece, from the wrist
+    x = Vector((-0.9, 0.0, 0.44)) * sx                  # the whistle's axis (hand +x, right hand) up and back into the mouth
+    z = Vector((0.0, -sgn * 0.6, -1.0))                # palm down and in, towards her midline
+    z = (z - x * z.dot(x)).normalized(); y = z.cross(x)
+    x = x.normalized()
+    r1 = _frame(y, z)
+    w1 = mouth + Vector((0.012, 0, 0)) - r1 @ tip
+    w0, r0 = _hang(P, side)
+    u = _ss(k)
+    sh = _torso(P, rest['upperarm_' + side])
+    _arm_to(P, side, w0.lerp(w1, u), _mix_r(r0, r1, u), Vector((0.15, sgn * 0.6, sh.z - 0.6)))
+    fist(P, side)
+
+def fist(P, side='r', k=1.0):
+    """a loose fist (holding a whistle, a strap, a bag handle)"""
+    for f, a1, a2, a3 in (('index', 62, 88, 40), ('middle', 70, 92, 44), ('ring', 76, 94, 46), ('pinky', 80, 94, 46)):
+        for j, a in ((1, a1), (2, a2), (3, a3)): _curl(P, '%s_0%d_%s' % (f, j, side), math.radians(a * k), side)
+    _thumb_set(P, side, FIST_T, k)                       # thumb over the curled index finger
+FIST_T = dict(swing=-55.0, flat=-30.0, j2=30.0, j3=26.0)
+
+def read_scanner(P, k=1.0, side=None):
+    """hold the handheld up and read it: k 0 = at the waist, 1 = about 35 cm in front of the eyes, a little low,
+    screen square to her eyes; her head tips down to it."""
+    side = side or P.get('scanner_side', 'r'); sgn = 1 if side == 'l' else -1
+    rest = P['rest']; sh = _torso(P, rest['upperarm_' + side])
+    o = P['scanner']; co = Vector((0, o.location.y + _hand_len(P, side), o.location.z))
+    e = eye(P)
+    C1 = e + Vector((0.30, -sgn * 0.05, -0.27)) * (P['leg'] / 0.9)
+    z1 = (e - C1).normalized()                           # screen to the eyes
+    y1 = Vector((1.0, -sgn * 0.1, 0.25))
+    r1 = _frame(y1, z1)
+    C0 = Vector((0.22, sgn * 0.17, 0.5 * (rest['thigh_l'].z + rest['spine_01'].z) + 0.04))
+    r0 = _frame(Vector((1, -sgn * 0.15, -0.55)), Vector((0.3, -sgn * 0.6, 1)))
+    u = _ss(k)
+    C = C0.lerp(C1, u); r3 = _mix_r(r0, r1, u)
+    _arm_to(P, side, C - r3 @ co, r3, Vector((-0.25, sgn * 0.55, sh.z - 0.5)))
+    grip(P, side, 0.55)                                  # fingers round the sides, off the screen
+    look(P, 0.42 * u, 0.0)
