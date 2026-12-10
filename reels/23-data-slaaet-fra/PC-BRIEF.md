@@ -24,9 +24,9 @@ Branch `claude/project-thread-wb3r2s` of `Afgiftsklage/afgiftsklage-media` (GitH
 |---|---|---|---|
 | 1 | hook | 0.00-3.15 (0-93) | dark set, his phone close (POV), red low battery; his thumb turns "Mobildata" off; slow push |
 | 2 | para | 3.15-4.66 (94-139) | no cut from 1: same screen, the green "Checket ind" pill; ends with the one whip (the camera swings up and away into the rewind) |
-| 3 | crew | 4.66-6.97 (140-208) | Havneholmen St., wide from behind: the three walk in single file and stop in a little triangle at the screen doors; at the end one eased push to beside his head |
-| 4 | batt | 6.97-8.19 (209-245) | no cut from 3: the push goes on past his cheek into his POV: battery red |
-| 5 | swipe | 8.19-10.36 (246-310) | no cut: POV swipe, the green pill; the camera eases back (still his view, body hidden) so both colleagues are in frame and lean in on "og de ser det"; eases back in |
+| 3 | crew | 4.66-6.97 (140-208) | Havneholmen St., wide from behind: the three walk in single file and stop in a little triangle at the screen doors; at the end one eased push that comes in behind his head along the phone's axis and through his head (a wipe) into his view |
+| 4 | batt | 6.97-8.19 (209-245) | no cut from 3: his POV, battery red |
+| 5 | swipe | 8.19-10.36 (246-310) | no cut: the swipe close in his POV, the green pill; only then his view eases back (body hidden) so both colleagues frame the phone and lean in on "og de ser det"; it eases back in across the cut to 6, before the first toggle |
 | 6 | off | 10.36-12.43 (311-372) | POV: the two tiles flick off, staggered (data, then GPS) |
 | 7 | popup | 12.43-15.50 (373-464) | POV: the phone's own pop-up "For a better experience ..." (English, as on his screen); slow push; rack focus out |
 | 8 | lost | 15.50-17.55 (465-526) | platform: the train leaves; the route map overlay (app line stops, train dot runs on); rack focus in and out |
@@ -36,11 +36,14 @@ Branch `claude/project-thread-wb3r2s` of `Afgiftsklage/afgiftsklage-media` (GitH
 | 12 | terms | 25.09-28.54 (753-855) | no cut from 11: the camera pans along the desk; the app terms slide in, the yellow marker sweeps two lines |
 | 13 | lose | 28.54-29.53 (856-885) | no cut from 12: the stamp slams on the terms (28.85), red light pulse; rack focus out |
 | 14 | tip | 29.53-32.94 (886-987) | platform POV, train in with doors open: toggles stay on, cyan pulse at 32.37; rack focus in |
-| 15 | send | 32.94-36.57 (988-1096) | no cut from 14: the camera pulls straight back out through his head to the same wide view as shot 3; the three board one after another, the doors close, the train leaves; end card |
+| 15 | send | 32.94-36.57 (988-1096) | no cut from 14: the camera pulls straight back out through his head to the same wide view as shot 3; they board one after another (the yellow colleague, him, the blue colleague), the doors close, the train leaves; end card |
 
 ## 4. Camera rule (Mads 7 + 8 Dec 2026, applies to every Reel)
 "The camera moves a bit too much ... not allowing us to focus on one thing." Keep the eased, motivated style, but: each shot holds ONE subject, at most one camera move (only to reveal or follow), otherwise a barely visible drift. At most one whip in the Reel (here: shot 2 into the rewind). No swings round a figure. A rack focus counts as the shot's move. Target: mean motion (ffmpeg signalstats YDIF mean) inside Reel 3's band, 3.3-4.6.
 **Same place: move, don't cut (8 Dec).** When the next subject is in the same place, hand over with one eased camera move; cut only when the place or time changes. In Reel 23 this joins 1-2 (dark set), 3-4-5-6-7 (platform: wide, past his cheek into his view), 9-10 (carriage: POV, straight back out through his head), 11-12-13 (desk, one camera along it) and 14-15 (platform: POV, back out through his head to the wide). The real place/time changes are camera-made: the whip (2-3, about 4.33-4.66 s), rack focus (7-8 at 15.50, 8-9 at 17.55, 13-14 at 29.53) and the push into the white slip (10-11 at 22.06). The cameras in shots.py already follow this; don't add moves.
+
+## 4b. Phone screens (Mads 10 Dec 2026)
+Whenever a phone screen is shown, it faces the camera with at most a slight natural tilt (slightly tilted looks better than dead square), never tilted down or away, and the screen content is sharp and readable. shots.py does this for every screen moment (the POV cameras sit on the screen's axis with about 3 degrees of tilt; the moves into his view come in along that axis). Check it on the smoke stills and in 6c; in the wide shots the phone in his hand is small and is not a screen moment.
 
 ## 5. Steps and gates
 Use the PC's Blender (the same one the Danish/English jobs and Reel 19 used) as `blender -b --python shots.py -- <mode> ...`, run from `reels\23-data-slaaet-fra\blender`. look=1, city=0 and mega=1 are the defaults in shots.py. Start every long step detached with a hidden window (`Start-Process -WindowStyle Hidden`), so it survives the session.
@@ -75,7 +78,7 @@ While any Reel 23 job runs on the PC, run a small separate hidden PowerShell loo
 Mads, 6 Dec 2026: "you say it's checked frame by frame, but you're not comparing frames". For the raw frames and the final mp4:
 1. Run `python ..\..\..\pipeline3d\longform\framediff.py <mp4 or frame folder>` (Blender's bundled python works). It flags BROKEN, JUMP, FREEZE and BLACK frames, skips cuts, and writes strips (n-2 .. n+2 with changed cells outlined). Also look for objects that vanish and return, doors not reaching their end pose, the train or figures jittering, limbs through seats, poles, screen doors or the phone.
 2. Look at every flagged strip (save them to `Video\reel-23-pro\framecheck\`), fix the cause in the scene, re-render only those frames (rename them out of `out\` and rerun step 5; it renders only what's missing), and repeat until clean.
-3. Planned events are not errors: the whip (about 4.33-4.66 s); the push past his cheek into his view (about 6.1-7.6 s; his body is hidden only once his head is out of frame); the pull-backs straight out through his head at about 19.8-20.3 s and 32.5-32.7 s (the back of his head fills the frame for 2-3 frames, then he reappears: a wipe); the rack focuses at 15.50, 17.55 and 29.53 s; the slip slam at 21.80 s; the push into the white slip and out onto the letter at 22.06 s; the terms sliding in at 25.0 s; the stamp slam at 28.85 s; the train doors (open in tip, close at about 35.2 s).
+3. Planned events are not errors: the whip (about 4.33-4.66 s); the push in behind his head and through it into his view (about 6.07-6.97 s; the back of his head fills the frame for 2-3 frames: a wipe); the pull-backs straight out through his head at about 19.8-20.3 s and 32.5-32.7 s (the back of his head fills the frame for 2-3 frames, then he reappears: a wipe); the rack focuses at 15.50, 17.55 and 29.53 s; the slip slam at 21.80 s; the push into the white slip and out onto the letter at 22.06 s; the terms sliding in at 25.0 s; the stamp slam at 28.85 s; the train doors (open in tip, close at about 35.2 s).
 4. Report frames compared, frames flagged, causes fixed and the final result. Only then is the cut "checked".
 
 ## 6d. Follow ask on the end card + running number (Mads 7 Dec 2026, Reels 18-27)
@@ -87,7 +90,7 @@ Every phone in a hand uses Mads's hand (hand.py v2.1), never a sphere fist. `-- 
 ## 6f. Cloud check results (10 Dec 2026, Blender 5.3 bpy, CPU)
 - `check 10 1 all`: CHECK 0 distinct errors.
 - `clip 10 1 all`: CLIP 0 in all 15 shots (the walk-in is single file, the colleagues stand clear of the screen doors, the carriage poles stand under the hand rail out of the inspector's path, the slip flies above the seated heads, the three board one after another into clear spots).
-- `motion 25 4 all` + motioncheck: the flags left are the planned ones in 6c.3 plus walk-cycle KINKs on walking figures, the first frames of each eased move (about 6.07, 8.1, 9.86, 19.75, 24.9, 28.3, 32.44 s), and big pixel steps on objects far outside the frame while the camera turns (ignore those; they're never on screen).
+- `motion 25 4 all` + motioncheck: the flags left are the planned ones in 6c.3 plus walk-cycle KINKs on walking figures, the first frames of each eased move (about 6.07, 9.06, 10.06, 19.75, 24.9, 28.3, 32.44 s), and big pixel steps on objects far outside the frame while the camera turns (ignore those; they're never on screen).
 
 ## 7. Script (Isabella, one take; facts on screen stay as in cut 1)
 1 "750 kr. for at slå mobildata fra." 2 "Selvom du var checket ind." 3 "Du og to kollegaer skal med metroen." 4 "Batteriet er lavt." 5 "Du swiper check ind, og de ser det." 6 "Så slår du data og GPS fra." 7 "Telefonen skriver bare: 'for en bedre oplevelse'." 8 "Men nu kan appen ikke følge din tur." 9 "Så den checker dig ud. Uden besked." 10 "Ved kontrollen er du ikke checket ind." 11 "Du klager til klagenævnet for bus, tog og metro." 12 "Men appens vilkår kræver GPS slået til hele turen." 13 "Du taber." 14 "Checket ind i appen? Så lad data og GPS være tændt." 15 "Send den til den, der altid kører på 2 procent strøm."
