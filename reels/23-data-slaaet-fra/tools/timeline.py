@@ -60,7 +60,7 @@ cues = {
     'mark': w('terms', 'gps') - 0.05,               # the highlighter sweeps the line
     'stamp': w('lose', 'taber') + 0.08,
     'tipOk': w('tip', 'tændt') + 0.02,              # both toggles glow green
-    'board': S['send'] + 0.15, 'go2': S['send'] + 1.6,
+    'board': S['send'] + 0.1, 'go2': S['send'] + 2.75,   # Blender rebuild: real walking pace to the door, so the doors close later
     'endCard': S['send'] + 1.3,
 }
 cues = {k: round(v, 3) for k, v in cues.items()}

@@ -1,0 +1,7 @@
+out/
+frames/
+motion/
+log*.json
+progress.json
+clip.json
+__pycache__/

@@ -1,0 +1,599 @@
+# reels/23-data-slaaet-fra/blender/shots.py: Reel 23 "Data slået fra" (Metro, 750 kr., decision 25-0350) as Blender
+# plates in the pro look (pipeline3d/blender/LOOK.md: Cycles, real materials, vinyl figures). Mads, 10 Dec 2026: every
+# video still waiting for approval is rebuilt in Blender with the current method. Story, script, voice take and timings
+# stay as in cut 1 (the cloud cut of 3 Dec 2026).
+# The clock is cut 1's voice timeline (../remotion/src/timeline.json: shots, cues, word times). The phone screens,
+# dialog, slip, letter, terms, stamp and station sign are cut 1's own drawings, baked to tex/*.png by
+# ../remotion/bake.mjs. Remotion draws captions, chips, the route map, rewind, tag, end card and grade on top of the
+# plate (composition Reel23Plate).
+# Built on the long-video kit (pipeline3d/longform/lkit.py) like Reel 19: Mads's hand (hand.py v2.1), the walk-in metro
+# station (with glass platform screen doors), the white closed carriage, the walnut desk, and the kit's checks.
+# Camera rules (Mads 7 + 8 Dec 2026): one subject per shot, at most one eased move; same place = no cut, hand over with
+# one eased move (pan, dolly, rack focus); cut only when the place or the time changes; one whip in the Reel (the rewind).
+#   ~/bpyenv/bin/python shots.py -- still 50 32 hook@1.0 out@18.2      (cloud)
+#   blender -b --python shots.py -- seqmb 100 256 all                  (PC final; look=1 is on by default)
+import os, sys, json
+_D = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'longform'))
+from lkit import *
+import lkit, lf, metro, hand
+from mathutils import Quaternion
+HERE = _D
+for k_, v_ in dict(look=1, city=0.0, mega=1).items(): kit.K.setdefault(k_, v_)
+
+# ---------- the clock: cut 1's timeline ----------
+_T = json.load(open(os.path.join(HERE, '..', 'remotion', 'src', 'timeline.json')))
+TL.update(_T)
+TL['shot_list'] = [(s['id'], s['start'], s['end']) for s in _T['shots']]
+TL['layout'] = {s['id']: 'reel' for s in _T['shots']}
+kit.configure(dur=_T['duration'], workdir=HERE, seed=23)
+tex_dir(os.path.join(HERE, 'tex'))
+C = _T['cues']
+lkit.PANE['reel'] = (1080, 1920)
+RENDERS = {sid: (sid, 'reel') for sid, a, b in TL['shot_list']}
+SH = {sid: (a, b) for sid, a, b in TL['shot_list']}
+SET = {'hook': 'void', 'para': 'void', 'crew': 'station', 'batt': 'station', 'swipe': 'station', 'off': 'station',
+       'popup': 'station', 'lost': 'station', 'out': 'car', 'check': 'car', 'klage': 'desk', 'terms': 'desk',
+       'lose': 'desk', 'tip': 'station', 'send': 'station'}
+
+# ---------- places ----------
+# station (lf.build_station at MO): platform floor z = 0, edge along x at y = 0, platform towards +y, train on y < 0,
+# a train door at the train's x = 0. People on the platform face the track (-y). His left hand side is +x.
+FACE_TRACK = math.radians(-90)
+STAND = {'you': MO + Vector((0.55, 1.35, 0)), 'c1': MO + Vector((1.6, 1.0, 0)), 'c2': MO + Vector((-0.55, 1.05, 0))}   # c1 on his left (+x), c2 on his right
+WALK_IN = {k: v + Vector((2.2, 0.4, 0)) for k, v in STAND.items()}
+FACE_STAND = {'you': FACE_TRACK, 'c1': FACE_TRACK - math.radians(25), 'c2': FACE_TRACK + math.radians(25)}
+# carriage (metro.build_carriage at MI): floor top z = 0.45 (local), car along x, seats on the +y wall
+CF = 0.45
+CAR = {'you': Vector((-1.75, 0.22, CF)), 'c1': Vector((-1.05, -0.62, CF)), 'c2': Vector((-2.5, -0.66, CF))}
+INSP_END = -0.7
+# void (hook, para): he stands in the dark at the far side of the desk room, phone in hand
+VOID = DO + Vector((0.0, -6.0, 0.0))
+# desk: the letter on the left, the slip in the middle, the terms on the right (one camera pans along it)
+D_LET = Vector((-0.62, 0.02, 0.004)); D_SLIP = Vector((-0.02, -0.08, 0.006)); D_TERMS = Vector((0.62, 0.0, 0.008))
+
+FIGS = []
+def fig(name, m, **kw):
+    P = figure(name, m, **kw); FIGS.append(P); return P
+
+def alpha_mat(key, strength=1.0):
+    """an image with transparency (dialog, stamp): emission from the image, alpha from its alpha"""
+    name = 'ta_%s_%.2f' % (key, strength)
+    if name in IMG: return IMG[name]
+    img = bpy.data.images.load(os.path.join(HERE, 'tex', key + '.png'), check_existing=True)
+    m = bpy.data.materials.new(name)
+    try: m.use_nodes = True
+    except Exception: pass
+    nt = m.node_tree; bs = nt.nodes.get('Principled BSDF')
+    ti = nt.nodes.new('ShaderNodeTexImage'); ti.image = img; ti.interpolation = 'Cubic'
+    nt.links.new(ti.outputs['Color'], bs.inputs['Base Color']); nt.links.new(ti.outputs['Color'], bs.inputs['Emission Color'])
+    nt.links.new(ti.outputs['Alpha'], bs.inputs['Alpha'])
+    bs.inputs['Emission Strength'].default_value = strength; bs.inputs['Roughness'].default_value = 0.4
+    try: m.surface_render_method = 'BLENDED'
+    except Exception: pass
+    IMG[name] = m
+    return m
+def decal(name, w, h, key, parent=None, loc=(0, 0, 0), rot=(0, 0, 0), strength=1.0):
+    bpy.ops.mesh.primitive_plane_add(size=1); o = bpy.context.object; o.name = name
+    for v in o.data.vertices: v.co.x *= w; v.co.y *= h
+    o.data.materials.append(alpha_mat(key, strength))
+    if parent: o.parent = parent
+    o.location = loc; o.rotation_euler = rot
+    return o
+def glow_plane(name, w, h, col, strength, parent=None, alpha=1.0):
+    m = mat('gp_' + name, col, 0.5, emit=col, es=strength, alpha=alpha)
+    return box(name, (w, h, 0.0015), (0, 0, -100), m, parent)
+TINY = (1e-4, 1e-4, 1e-4)
+def vis(o, on, s=1.0):
+    o.scale = (s, s, s) if on and s > 1e-4 else TINY
+
+# screen point (app pixels, 415 x 876 after the bake's padding) -> phone-local point on the lkit screen plane
+# (0.18 x 0.38 at x = -0.0145, facing -x; screen right = local -y, screen up = local +z)
+def scr(px, py, dx=-0.0165):
+    return Vector((dx, -((px + 3.5) / 415.0 - 0.5) * 0.18, (0.5 - py / 876.0) * 0.38))
+SCR_ROT = (math.radians(90), 0, math.radians(-90))
+TILE_DATA = (113, 253); TILE_GPS = (295, 253)   # the tile centres, where the thumb presses (cut 1's touch points)
+
+def screen_at(t, sid):
+    """which of cut 1's eight screens his phone shows (same logic as cut 1's story.tsx)"""
+    if sid == 'hook': return 'phone.quickData' if t >= C['dataOff0'] else 'phone.quickOn'
+    if sid == 'para': return 'phone.doneOff' if t >= C['appIn'] else 'phone.quickData'
+    if sid == 'crew': return 'phone.idle'
+    if sid == 'batt': return 'phone.lowBatt'
+    if sid == 'swipe': return 'phone.done' if t >= C['swipeDone'] else 'phone.idle'
+    if sid == 'off': return 'phone.quickOff' if t >= C['gpsOff'] else 'phone.quickData' if t >= C['dataOff'] else 'phone.quickOn'
+    if sid == 'popup': return 'phone.quickOff'
+    if sid == 'out': return 'phone.idleOff' if t >= C['flip'] else 'phone.doneOff'
+    if sid == 'check': return 'phone.idleOff'
+    if sid == 'tip': return 'phone.quickOn' if t >= C['tipOk'] else 'phone.done'
+    return 'phone.done'
+
+# ---------- build ----------
+def sets_for(rid):
+    s = SET[RENDERS[rid][0]]
+    return {'desk'} if s == 'void' else {s}
+
+def recolor(m, hexcol):
+    b = m.node_tree.nodes.get('Principled BSDF')
+    b.inputs['Base Color'].default_value = (*srgb(hexcol), 1)
+    try: b.inputs['Emission Color'].default_value = (*srgb(hexcol), 1)
+    except Exception: pass
+
+def build(ids, mblur):
+    need = set()
+    for rid in ids: need |= sets_for(rid)
+    LOG['sets'] = sorted(need)
+    base16(mblur, night=True)
+    lf.extra_materials(); metro.metro_materials()
+    # cut 1's colours: you coral, the two colleagues teal and ochre (material names the pro look turns into vinyl)
+    recolor(M['you'], '#ef6a4e'); recolor(M['pD'], '#5fb0c4'); recolor(M['pE'], '#e2b04a')
+    M['bagm'] = mat('bagm', srgb('#2e3a46'), 0.55)
+    S['props'] = []
+    S['you'] = fig('you', M['you'], phone=True)
+    box('you_pack', (0.2, 0.36, 0.42), (-0.33, 0.0, 0.78), M['bagm'], S['you']['body'], bevel=0.04)   # backpack, as in cut 1
+    S['c1'] = fig('c1', M['pD'])
+    box('c1_bag', (0.12, 0.3, 0.26), (0.0, -0.36, 0.62), M['bagm'], S['c1']['body'], bevel=0.03)
+    cyl('c1_strap', 0.012, 0.6, (0.0, -0.3, 0.98), M['dark'], S['c1']['body'], rot=(math.radians(14), 0, 0), verts=8)
+    S['c2'] = fig('c2', M['pE'])
+    S['insp'] = fig('insp', M['uni']); dress_inspector(S['insp'])
+    sc_ = empty('insp_scan', (0.5, -0.12, 0.98), S['insp']['body']); S['scan'] = sc_
+    box('scan_b', (0.07, 0.14, 0.24), (0, 0, 0), M['dark'], sc_, bevel=0.015)
+    box('scan_w', (0.072, 0.1, 0.06), (0.002, 0, 0.06), mat('scanred', (0.4, 0.02, 0.02), 0.3, emit=(1, 0.15, 0.1), es=6), sc_)
+    ph = S['you']['ph']
+    # on his screen: the finger touch ring, the swipe knob, the system dialog with its marker
+    S['touch'] = cyl('touch', 0.016, 0.001, scr(*TILE_DATA, dx=-0.0172), mat('touchm', (1, 1, 1), 0.3, emit=(1, 1, 1), es=1.2, alpha=0.45), ph, rot=(0, math.radians(90), 0), verts=32)
+    S['knob'] = cyl('knob', 0.017, 0.001, scr(92, 656, dx=-0.0172), mat('knobm', (1, 1, 1), 0.3, emit=(1, 1, 1), es=1.5), ph, rot=(0, math.radians(90), 0), verts=32)
+    S['dialog'] = decal('dialog', 0.167, 0.132, 'dialog', ph, scr(204, 618, dx=-0.0175), SCR_ROT, 0.9)
+    S['dmark'] = glow_plane('dmark', 0.132, 0.042, srgb('#f6c419'), 0.6, ph, alpha=0.42)
+    S['dmark'].rotation_euler = SCR_ROT
+    S['plight2'] = light('you_glow2', 'POINT', scr(204, 438, dx=-0.09), 0, (1, 0.2, 0.15), ph, shadow=False, shadow_soft_size=0.03)
+    if 'station' in need:
+        lf.build_station(o=MO)
+        decal('st_sign', 2.8, 0.44, 'sign.station', lf.ST['root'], (0.3, -4.43, 2.75), (math.radians(90), 0, math.radians(180)), 0.9)
+        S['wait'] = [fig('w%d' % i, M[mm]) for i, mm in enumerate(('gLav', 'gCream', 'gBlue'))]
+    if 'car' in need:
+        S['car'] = metro.build_carriage(MI); close_carriage()
+        for (sx, sy), mm in zip(((1.6, 0.85), (3.6, 0.85), (-3.6, 0.85)), ('gLav', 'gCream', 'gBlue')):
+            e = build_pawn('ex_car', M[mm], h=0.72); e['root'].parent = S['car']['shake']; slim(e); pose_pawn(e, (sx, sy - 0.13, 0.88), math.radians(-90))
+        S['fslip'] = slip('f_slip', 'slip', w=0.6, h=0.84); S['props'].append(S['fslip'])
+    if 'desk' in need:
+        S['dk'] = set_desk()
+        S['slip'] = slip('d_slip', 'slip', w=0.6, h=0.84)
+        S['letter'] = slip('d_letter', 'letter', w=0.62, h=0.877)
+        S['terms'] = slip('d_terms', 'terms', w=0.62, h=0.816)
+        S['marks'] = [glow_plane('d_mark%d' % i, 0.5, 0.034, srgb('#f6c419'), 0.6, S['terms'], alpha=0.42) for i in range(2)]
+        S['stamp'] = decal('d_stamp', 0.6, 0.167, 'stamp', S['terms'], (0, 0, -100), (0, 0, 0), 0.8)
+        S['props'] += [S['slip'], S['letter'], S['terms']]
+
+def close_carriage():
+    """Reel 19 fix (Mads 9 Dec 2026): the kit carriage is cut open on the near side and dark inside; close it and make
+    it white inside like the real metro, with glass windows and tunnel lights rushing past"""
+    Cc = S['car']; shk = Cc['shake']
+    M['ceil'] = mat('car_ceil', srgb('#d9dcd6'), 0.6)
+    box('ca_ceil', (10.0, 2.5, 0.12), (0, 0, 2.84), M['ceil'], shk, bevel=0.03)
+    M['calamp'] = mat('ca_lampm', (1, 1, 1), 0.3, emit=(1.0, 0.9, 0.76), es=3.0)
+    for yy in (-0.55, 0.55): box('ca_lamp', (9.0, 0.12, 0.02), (0, yy, 2.775), M['calamp'], shk)
+    kl = bpy.data.objects.get('ca_key')
+    if kl: kl.location.z = MI.z + 2.6; kl.data.energy *= 0.7
+    M['tun'] = mat('tunnel', srgb('#15181b'), 0.85)
+    for yy in (-3.4, 3.4): box('ca_tunwall', (80, 0.3, 5.0), (0, yy, 1.6), M['tun'], Cc['root'])
+    box('ca_tunroof', (80, 7.1, 0.3), (0, 0, 4.25), M['tun'], Cc['root'])
+    nw = bpy.data.objects.get('ca_wallN')
+    if nw: nw.hide_render = True; nw.hide_viewport = True
+    M['carwhite'] = mat('car_white', srgb('#eceeec'), 0.45)
+    for nm in ('ca_wallF', 'ca_endA', 'ca_endB'):
+        ob = bpy.data.objects.get(nm)
+        if ob: ob.data.materials.clear(); ob.data.materials.append(M['carwhite'])
+    for ex in (5.0, -5.0): box('ca_endtop', (0.1, 2.5, 0.62), (ex, 0, 2.55), M['carwhite'], shk, bevel=0.03)
+    fl = bpy.data.objects.get('ca_floor')
+    if fl: fl.data.materials.clear(); fl.data.materials.append(mat('car_floor', srgb('#5d6266'), 0.55))
+    box('ca_wallN2', (10.0, 0.1, 2.5), (0, -1.27, 1.6), M['carwhite'], shk, bevel=0.03)
+    box('ca_wallFtop', (10.0, 0.1, 0.66), (0, 1.22, 2.55), M['carwhite'], shk, bevel=0.03)
+    box('ca_winN2', (9.2, 0.03, 0.85), (0, -1.21, 1.75), M['twin'], shk)
+    for mx in (-3.75, -2.25, -0.75, 0.75, 2.25, 3.75): box('ca_mulN2', (0.07, 0.04, 0.87), (mx, -1.2, 1.75), M['carwhite'], shk)
+    box('ca_railN2', (9.0, 0.04, 0.04), (0, -0.4, 2.65), M['tpole'], shk)
+    Cc['tdash'] += [box('ca_tlN%d' % i, (0.8, 0.1, 0.06), (0, -2.6, 1.6), M['ltube'], Cc['root']) for i in range(8)]
+
+# ---------- pose helpers ----------
+def stand(P, loc, face, t, seed=0, tilt=0.0):
+    pose_pawn(P, loc, face, 0.012 * math.sin(t * 1.7 + seed), tilt)
+def place(P, loc, face, bob=0.0, squash=0.0, tilt=0.0):
+    pose_pawn(P, loc, face, bob, tilt, 1.0, squash)
+def screen_pose(P):
+    mw = P['ph'].matrix_world; r = mw.to_3x3().normalized()
+    return mw @ Vector((-0.02, 0, 0)), (r @ Vector((-1, 0, 0))).normalized(), (r @ Vector((0, 0, 1))).normalized()
+def pov_cam(P, dist, lens, side=0.0, up=0.0, tgt_dz=0.0, fstop=2.0):
+    """looking straight at his screen from where his eyes are (his own body hidden, the hand and arm stay)"""
+    bpy.context.view_layer.update()
+    c, n, u = screen_pose(P); s = n.cross(u).normalized()
+    loc = c + n * dist + s * side + u * up; tgt = c + u * tgt_dz
+    return (tuple(loc), tuple(tgt), lens, fstop, tuple(c), 0.08)
+def ots_cam(P, back=0.5, upk=0.4, side=0.4, lens=28, fstop=2.8, tgt_up=0.2):
+    """beside his head, looking at his screen (the world beyond it in view)"""
+    bpy.context.view_layer.update()
+    c, n, up = screen_pose(P); sd = n.cross(up).normalized()
+    return (tuple(c + n * back + up * upk + sd * side), tuple(c + up * tgt_up - sd * 0.06), lens, fstop, tuple(c), 0.2)
+def OTS(P):
+    """beside his head on his right, level with his ear: the edge of his head in frame, the screen beyond"""
+    return ots_cam(P, 0.55, 0.28, -0.5, 30, 2.8, 0.12)
+def drift(t, a, amp=0.012):
+    return Vector((amp * math.sin(t * 0.9 + a), amp * 0.7 * math.sin(t * 0.7 + 2 * a), amp * 0.5 * math.sin(t * 0.5 + a)))
+def pulse_(t, t0, w=0.5): return math.sin(math.pi * rm(t, t0, t0 + w)) if t0 <= t <= t0 + w else 0.0
+def blend_cam(A, B, k):
+    L = lambda x, y: tuple(Vector(x).lerp(Vector(y), k))
+    out = (L(A[0], B[0]), L(A[1], B[1]), lerp(A[2], B[2], k), lerp(A[3], B[3], k), L(A[4], B[4]),
+           lerp(A[5] if len(A) > 5 else 0.3, B[5] if len(B) > 5 else 0.3, k))
+    return out + tuple(B[6:])
+def on_screen(o, px, py, dz=-0.0172):
+    o.location = scr(px, py, dx=dz)
+
+def park():
+    for P in FIGS: P['root'].location = (0, 0, -100)
+    for o in S.get('props', []): o.location = (0, 0, -100)
+    for k in ('touch', 'knob', 'dialog', 'dmark'): vis(S[k], False)
+    S['plight2'].data.energy = 0
+    for P in FIGS:
+        if 'screen' in P: hide_self(P, False)
+    pose_arm(S['you'])
+
+# ---------- the dark room: hook + para (one camera, no cut; the rewind is the Reel's one whip) ----------
+def void(t, sid, a, b):
+    env('dark'); you = S['you']
+    place(you, VOID, math.radians(90))
+    pose_arm(you, lift=0.35); hide_self(you, True)
+    phone_state(you, screen_at(t, sid))
+    if sid == 'hook':   # the thumb on Mobildata, off it goes on its word
+        k = rm(t, C['dataOff0'] - 0.35, C['dataOff0'] - 0.1) * (1 - rm(t, C['dataOff0'] + 0.1, C['dataOff0'] + 0.35))
+        if k > 0.02: on_screen(S['touch'], *TILE_DATA); vis(S['touch'], True, 0.5 + 0.5 * k)
+    e = eio(rm(t, 0, SH['para'][1]))
+    cam = pov_cam(you, 0.66 - 0.06 * e, 50, up=0.035, fstop=2.2)
+    if sid == 'para':
+        w = rm(t, C['rewind'], b); w = w * w
+        if w > 0:   # the rewind whip: the camera swings up and away, motion blur does the rest
+            c, n, u = screen_pose(you); sd = n.cross(u).normalized()
+            cam = (tuple(Vector(cam[0]) + n * 0.5 * w + u * 0.3 * w), tuple(Vector(cam[1]) + sd * 2.2 * w + u * 1.4 * w)) + cam[2:]
+    return cam
+
+# ---------- the station ----------
+WIDE = (tuple(MO + Vector((-1.3, 4.9, 1.65))), tuple(MO + Vector((0.6, 1.0, 1.0))), 30, 3.2, tuple(MO + Vector((0.55, 1.5, 1.0))), 0.25)
+def wide(t, seed=0.3):
+    return (tuple(Vector(WIDE[0]) + drift(t, seed, 0.008)),) + WIDE[1:]
+def train_for(t, sid):
+    if sid == 'lost':
+        door = 1 - eio(rm(t, C['doors'], C['doors'] + 0.4)); dt = max(0.0, t - C['go'])
+        return 2.2 * dt * dt + 0.4 * dt, door
+    if sid == 'send':
+        door = 1 - eio(rm(t, C['go2'] - 0.45, C['go2'] - 0.1)); dt = max(0.0, t - C['go2'])
+        return 2.2 * dt * dt + 0.4 * dt, door
+    if sid == 'tip': return 0.0, 1.0      # the next train stands in with its doors open (they board in 'send')
+    return 400.0, 0.0
+def crew_stand(t, lean=0.0):
+    you, c1, c2 = S['you'], S['c1'], S['c2']
+    place(you, STAND['you'], FACE_TRACK)
+    # the colleagues stand half a step behind him; on "ser" they turn to his phone and lean in
+    stand(c1, STAND['c1'], FACE_STAND['c1'] - 0.75 * lean, t, 1, 0.12 * lean)
+    stand(c2, STAND['c2'], FACE_STAND['c2'] + 0.75 * lean, t, 2, 0.12 * lean)
+def station(t, sid, a, b):
+    env('metro')
+    x, door = train_for(t, sid); lf.pose_train(x, door)
+    k = eio(clamp(door)) if abs(x) < 0.05 else 0.0
+    for lv, d, sg in S.get('psd', []): lv.location.x = d + sg * (0.4 + 0.78 * k)
+    for i, w in enumerate(S['wait']): stand(w, MO + Vector((-5.5 - 2.4 * i, 2.4 + 0.8 * (i % 2), 0)), FACE_TRACK + math.radians(20 * i - 15), t, i)
+    you = S['you']
+    if sid == 'crew':
+        # the three come in from the right, one after another, and stop at the edge
+        for i, key in enumerate(('c1', 'you', 'c2')):
+            w = lf.walk(t, C['walk'] - 0.25 + 0.16 * i, [WALK_IN[key] - MO, STAND[key] - MO], speed=1.7, face0=math.radians(180), face1=FACE_STAND[key])
+            lf.pose_walker(S[key], w, offset=MO)
+        pose_arm(you); phone_state(you, screen_at(t, sid))
+        hb = eio5(rm(t, b - 0.55, b + 0.0))      # the hand-over into his screen starts here (same place: no cut)
+        return blend_cam(wide(t), OTS(you), hb) if hb > 0 else wide(t)
+    if sid in ('batt', 'swipe', 'off', 'popup'):
+        lean = eo(rm(t, C['see'], C['see'] + 0.4)) * (1 - eio(rm(t, SH['off'][0] - 0.3, SH['off'][0] + 0.3)))
+        crew_stand(t, lean)
+        lift = 0.35; reach = 0.0
+        if sid == 'swipe':
+            reach = 0.12 * eb(rm(t, a, a + 0.4))
+        pose_arm(you, reach=reach, lift=lift)
+        phone_state(you, screen_at(t, sid), 'ok' if sid == 'swipe' and t >= C['swipeDone'] else None, t)
+        screen_bits(t, sid)
+        POV = pov_cam(you, 0.62, 50, up=0.03, fstop=1.8)
+        SW = ots_cam(you, 0.75, 0.35, -0.85, 22, 3.2, 0.1)   # pulled back on his right: the colleagues lean in on both sides
+        if sid == 'batt':
+            h = eio5(rm(t, a - 0.05, a + 0.6))
+            return blend_cam(OTS(you), POV, h)
+        if sid == 'swipe':
+            h = eio5(rm(t, a - 0.1, a + 0.6)); h2 = eio5(rm(t, b - 0.5, b + 0.05))
+            cam = blend_cam(POV, SW, h)
+            return blend_cam(cam, POV, h2) if h2 > 0 else cam
+        cam = POV
+        if sid == 'popup':
+            e = eio(rm(t, a, b)) * 0.4
+            cam = pov_cam(you, 0.62 - 0.14 * e, 50, up=0.03 - 0.03 * e, tgt_dz=-0.04 * e, fstop=1.8)
+            # the cut to the platform view: rack focus through blur (time changes: they board)
+            cam = defocus(cam, eio5(rm(t, b - 0.4, b)))
+        return cam
+    if sid == 'lost':
+        cam = (tuple(MO + Vector((-3.2, 5.6, 1.6)) + drift(t, 0.9, 0.006)), tuple(MO + Vector((3.5, -1.2, 1.3))), 30, 3.2, tuple(MO + Vector((1.0, -1.0, 1.4))), 0.2)
+        cam = defocus(cam, 1 - eio5(rm(t, a, a + 0.45)))
+        return defocus(cam, eio5(rm(t, b - 0.4, b)))       # rack focus out: into the car
+    if sid == 'tip':
+        crew_stand(t)
+        pose_arm(you, lift=0.35); phone_state(you, screen_at(t, sid))
+        if t >= C['tipOk']: S['plight2'].data.color = (0.55, 0.85, 1.0); S['plight2'].data.energy = 1.4 * pulse_(t, C['tipOk'], 0.7)
+        cam = pov_cam(you, 0.6, 50, up=0.03, fstop=1.8)
+        cam = defocus(cam, 1 - eio5(rm(t, a, a + 0.45)))      # rack focus in from the desk
+        hb = eio5(rm(t, b - 0.5, b + 0.0))                  # same place: pull back to the wide view for 'send'
+        return blend_cam(cam, wide(t, 1.3), hb) if hb > 0 else cam
+    # send: the same wide view as 'crew'; they walk into the open door, the doors close, the train leaves
+    for i, key in enumerate(('c1', 'c2', 'you')):
+        inside = (0.45 - 0.45 * i, -1.5 - 0.2 * (i % 2))
+        path = lf.metro_in((STAND[key].x - MO.x, STAND[key].y - MO.y), -0.2 + 0.2 * i, inside=inside)
+        w = lf.walk(t, C['board'] + 0.15 * i, [Vector(p) for p in path], speed=1.6, face0=FACE_TRACK)
+        lf.pose_walker(S[key], w, offset=MO)
+    pose_arm(you); phone_state(you, screen_at(t, sid))
+    for key in ('c1', 'c2', 'you'):   # inside the train: they ride with it
+        P = S[key]; lr = P['root'].location
+        if lr.y < MO.y - 0.6: P['root'].location.x += x
+    return wide(t, 1.3)
+
+def screen_bits(t, sid):
+    """the touch ring, the swipe knob and the dialog on his screen (cut 1's PhoneRig touch / knob / dialog)"""
+    if sid == 'off':
+        at = C['dataOff'] if t < C['dataOff'] + 0.15 else C['gpsOff']
+        k = rm(t, at - 0.3, at - 0.08) * (1 - rm(t, at + 0.08, at + 0.25))
+        if k > 0.02: on_screen(S['touch'], *(TILE_DATA if at == C['dataOff'] else TILE_GPS)); vis(S['touch'], True, 0.5 + 0.5 * k)
+    if sid == 'swipe' and t < C['swipeDone']:
+        kn = eio(rm(t, C['swipeDone'] - 0.45, C['swipeDone']))
+        on_screen(S['knob'], lerp(92, 316, kn), 656); vis(S['knob'], True)
+    if sid == 'batt':
+        S['plight2'].data.color = (1, 0.2, 0.15); S['plight2'].data.energy = 0.25 + 1.0 * pulse_(t, C['battPulse'], 0.5)
+    if sid == 'popup':
+        d = eo(rm(t, C['popup'], C['popup'] + 0.35))
+        if d > 0:
+            S['dialog'].location = scr(204, 618 + 40 * (1 - d), dx=-0.0175); vis(S['dialog'], True, 0.92 + 0.08 * d)
+        mk = rm(t, C['better'], C['better'] + 0.45)
+        if mk > 0:   # the marker on "For a better experience", drawn from the left
+            W = 0.132; left = -0.035 - W / 2      # dialog-local screen x of the marker's left edge
+            cx = left + W * mk / 2
+            base = scr(204, 618, dx=-0.0179)
+            S['dmark'].location = base + Vector((0, -cx, 0.025)); S['dmark'].scale = (max(mk, 1e-3), 1, 1)
+
+# ---------- the carriage: out -> check, one camera (same place, no cut) ----------
+def cam_out(t, you):
+    return pov_cam(you, 0.6, 50, up=0.03, fstop=1.8)
+def cam_check(t, sh_):
+    loc = sh_ @ (Vector((-3.55, -0.12, 1.85)) + drift(t, 0.4, 0.006))
+    return (tuple(loc), tuple(sh_ @ Vector((-0.4, -0.15, 1.3))), 30, 3.2, tuple(sh_ @ Vector((-1.4, 0.0, 1.35))), 0.2)
+def carriage(t, sid, a, b):
+    env('metro'); Cc = S['car']; pose_metro_car(Cc, t, moving=True)
+    sh_ = Cc['shake'].matrix_world
+    you, c1, c2, insp = S['you'], S['c1'], S['c2'], S['insp']
+    talk = lambda n: math.sin(t * 3.1 + n * 2) * 0.05
+    place(you, sh_ @ CAR['you'], math.radians(0))
+    place(c1, sh_ @ CAR['c1'], math.radians(150) + talk(1), abs(talk(1)) * 0.1)   # the colleagues talk; nobody notices
+    place(c2, sh_ @ CAR['c2'], math.radians(30) + talk(2), abs(talk(2)) * 0.1)
+    k = eio(rm(t, C['inspector'] - 0.1, C['inspector'] + 1.6))
+    ix = lerp(3.6, INSP_END, k); bob = 0.012 * abs(math.sin(t * 6.0)) if 0 < k < 1 else 0.0
+    place(insp, sh_ @ Vector((ix, -0.12, CF)), math.radians(180), bob)
+    sk = eio5(rm(t, C['show'] - 0.2, C['show'] + 0.3))
+    S['scan'].location = tuple(Vector((0.3, 0.2, 0.95)).lerp(Vector((0.45, -0.3, 1.05)), sk))
+    show = eb(rm(t, C['show'] - 0.15, C['show'] + 0.3))
+    pose_arm(you, reach=0.85 * show, lift=0.35 * (1 - show) + 0.1 * show)
+    phone_state(you, screen_at(t, sid))
+    if sid == 'out':   # THE moment: green turns into the empty check-in screen. No banner, no light, no sound
+        dim = 1 - 0.25 * rm(t, C['flip'], C['flip'] + 0.4)
+        you['plight'].data.energy *= dim
+    h = eio5(rm(t, SH['check'][0] - 0.25, SH['check'][0] + 0.85))
+    cam = blend_cam(cam_out(t, you), cam_check(t, sh_), h) if sid == 'check' or h > 0 else cam_out(t, you)
+    if sid == 'out': cam = defocus(cam, 1 - eio5(rm(t, a, a + 0.45)))   # rack focus in from the platform
+    # the slip flies from the inspector and hangs in front of him, facing us
+    kf = rm(t, C['slip'] - 0.3, C['slip'])
+    if kf > 0:
+        sl = S['fslip']
+        p_air = sh_ @ Vector((INSP_END - 0.35, -0.45, 1.75)); p_on = sh_ @ Vector((-2.55, -0.1, 1.8))
+        sl.location = p_air.lerp(p_on, kf * kf) + sh_.to_3x3() @ Vector((0, -0.3 * math.sin(math.pi * kf), 0.15 * math.sin(math.pi * kf)))
+        q_on = (Vector(cam_check(t, sh_)[0]) - p_on).to_track_quat('Z', 'Y')
+        sl.rotation_euler = Quaternion((0, 0, 1), 1.2).slerp(q_on, eo(kf)).to_euler()
+        vis(sl, True, 0.36)
+        # the cut to the desk: the camera goes into the white slip (place changes)
+        hp = eio5(rm(t, b - 0.4, b))
+        if hp > 0: cam = blend_cam(cam, fill_obj(sl, 0.42, 35), hp)
+        return cam + (slam(t, [C['slip']], 0.02),)
+    return cam
+
+# ---------- the desk: klage -> terms -> lose, one camera panning along it ----------
+def cam_letter(t):
+    c = DO + D_LET + Vector((0.2, -0.05, 0)); e = eio(rm(t, SH['klage'][0], SH['klage'][1]))
+    return (tuple(c + Vector(lerp3((0.0, -0.62, 1.95), (0.02, -0.55, 1.78), e))), tuple(c + Vector((0, 0.04, 0))), 38, 5.0, tuple(c), 0.15)
+def cam_terms(t):
+    c = DO + D_TERMS + Vector((0.0, -0.02, 0))
+    return (tuple(c + Vector((0.01, -0.5, 1.5)) + drift(t, 2.2, 0.003)), tuple(c + Vector((0, 0.03, 0))), 38, 5.0, tuple(c), 0.15)
+def cam_lose(t):
+    c = DO + D_TERMS + Vector((0.0, -0.08, 0))
+    return (tuple(c + Vector((0.0, -0.45, 1.3)) + drift(t, 2.9, 0.003)), tuple(c + Vector((0, 0.02, 0))), 38, 5.0, tuple(c), 0.15)
+def desk(t, sid, a, b):
+    env('dark')
+    S['letter'].location = DO + D_LET   # already there: the camera comes to it through the white slip; S['letter'].rotation_euler = (0, 0, 0.05)
+    S['slip'].location = DO + D_SLIP; S['slip'].rotation_euler = (0, 0, -0.12)
+    tk = eo(rm(t, SH['terms'][0] - 0.1, SH['terms'][0] + 0.35))
+    S['terms'].location = DO + D_TERMS + Vector((1.4 * (1 - tk), 0, 0)); S['terms'].rotation_euler = (0, 0, -0.03 + 0.4 * (1 - tk))
+    # the marker sweeps the two lines of the terms, one after the other (cut 1's TERMS_MARK, in a 760 x 1000 drawing)
+    TW, TH = 0.62, 0.816
+    for i, (x0, y0, wpx) in enumerate(((60, 470 + 2 * 52 - 13, 640), (60, 470 + 3 * 52 - 13, 600))):
+        m = rm(t, C['mark'] + 0.3 * i, C['mark'] + 0.3 * i + 0.38)
+        o = S['marks'][i]
+        if m <= 0: o.location = (0, 0, -100); continue
+        wm = wpx / 760 * TW; lx = (x0 / 760 - 0.5) * TW; y = (0.5 - y0 / 1000) * TH
+        o.scale = (wm / 0.5 * max(m, 1e-3), 1, 1); o.location = (lx + wm * m / 2, y, 0.0035)
+    st = rm(t, C['stamp'] - 0.1, C['stamp'])
+    if st > 0:
+        sc_ = lerp(2.0, 1.0, eo(st)); S['stamp'].location = (0.0, -0.2, 0.004 + 0.2 * (1 - st)); S['stamp'].rotation_euler = (0, 0, 0.12); S['stamp'].scale = (sc_, sc_, sc_)
+        S['dk']['red'].data.energy = 160 * pulse_(t, C['stamp'], 0.6)
+    else: S['stamp'].location = (0, 0, -100); S['dk']['red'].data.energy = 0
+    # coming in from the slip (paper -> letter), then one camera along the desk
+    cam = cam_letter(t)
+    h1 = eio5(rm(t, SH['terms'][0] - 0.15, SH['terms'][0] + 0.75)); h2 = eio5(rm(t, SH['lose'][0] - 0.25, SH['lose'][0] + 0.3))
+    if h1 > 0: cam = blend_cam(cam, cam_terms(t), h1)
+    if h2 > 0: cam = blend_cam(cam, cam_lose(t), h2)
+    hin = eio5(rm(t, SH['klage'][0], SH['klage'][0] + 0.55))
+    if sid == 'klage' and hin < 1: cam = blend_cam(fill_obj(S['letter'], 0.45, 35), cam, hin)
+    if sid == 'lose': cam = defocus(cam, eio5(rm(t, b - 0.4, b)))   # rack focus out: to the platform (the tip)
+    return cam + (slam(t, [C['stamp']], 0.025),)
+
+# ---------- camera-made transitions and the head (Reel 19 v5 methods) ----------
+def fill_obj(o, dist=0.5, lens=35, side=Vector((0, 0, 1))):
+    bpy.context.view_layer.update(); mw = o.matrix_world; c = mw.translation; nrm = (mw.to_3x3() @ side).normalized()
+    return (tuple(c + nrm * dist), tuple(c), lens, 3.0, tuple(c), 0.05)
+def defocus(cam, amt):
+    """rack the focus to 12 cm in front of the lens at f/1.2 by amt (0..1)"""
+    if amt <= 0: return cam
+    loc = Vector(cam[0]); d = (Vector(cam[1]) - loc).normalized(); near = loc + d * 0.12
+    out = list(cam); out[3] = lerp(cam[3], 1.2, amt); out[4] = tuple(Vector(cam[4]).lerp(near, amt)); return tuple(out)
+def head_of(P):
+    for o in P['mesh']:
+        if o.name.startswith('pw_head'): return o.matrix_world.translation.copy()
+    return P['root'].matrix_world.translation + Vector((0, 0, 1.35))
+def around_head(cam):
+    """the camera never goes through his head: on the way to his screen it skims round it, and his own figure is
+    hidden only once the lens is past his eyes (where his head is behind the camera anyway)"""
+    P = S['you']
+    if P['root'].location.z < -50: return cam
+    bpy.context.view_layer.update(); c, n, u = screen_pose(P); sd = n.cross(u).normalized(); hd = head_of(P)
+    loc = Vector(cam[0]); d = (c - loc).normalized()
+    past = (hd - loc).dot(d) < 0.12          # his head is level with or behind the lens: POV
+    if past: hide_self(P, True); return cam
+    hide_self(P, False)
+    v = loc - hd; R = 0.36
+    if v.length < R: loc = hd + (v + sd * 0.25).normalized() * R
+    return (tuple(loc),) + tuple(cam[1:])
+
+def pose(scene, *args):
+    t = scene.frame_current_final / FPS
+    sid = kit.shot_at(TL['shot_list'], t)[0]; a, b = SH[sid]
+    park(); s = SET[sid]
+    if s == 'void': cam = void(t, sid, a, b)
+    elif s == 'station': cam = station(t, sid, a, b)
+    elif s == 'car': cam = carriage(t, sid, a, b)
+    else: cam = desk(t, sid, a, b)
+    jolt = cam[6] if len(cam) > 6 else None
+    cam = cam[:6]
+    if s in ('station', 'car'): cam = around_head(cam)
+    loc, tgt, lens, fs, foc = cam[:5]; shk = cam[5] if len(cam) > 5 else 0.3
+    aim(S['cam'], loc, tgt, lens, fs, foc, t, shake=shk, jolt=jolt)
+
+# ---------- phone screens as display glass (Reel 19, Mads 9 Dec 2026: "the phone screen became too bright") ----------
+SCRK = float(os.environ.get('R23_SCRK', '0.42')); PLK = float(os.environ.get('R23_PLK', '0.35'))
+_tex_mat0 = lkit.tex_mat
+def _screen_mat(key, strength=1.0, rough=0.35):
+    if not key.startswith('phone'): return _tex_mat0(key, strength, rough)
+    name = 'tx_%s_scr%.2f' % (key, SCRK)
+    if name in lkit.IMG: return lkit.IMG[name]
+    m = _tex_mat0(key, strength, rough).copy(); m.name = name
+    nt = m.node_tree; bs = nt.nodes.get('Principled BSDF')
+    for l in list(nt.links):
+        if l.to_node == bs and l.to_socket.name == 'Base Color': nt.links.remove(l)
+    bs.inputs['Base Color'].default_value = (0.004, 0.004, 0.005, 1); bs.inputs['Roughness'].default_value = 0.12
+    bs.inputs['Emission Strength'].default_value = SCRK
+    try: bs.inputs['Coat Weight'].default_value = 0.35
+    except Exception: pass
+    m['afk_pro'] = 1; lkit.IMG[name] = m
+    return m
+lkit.tex_mat = _screen_mat
+_phone_state0 = phone_state
+def phone_state(P, key, glow=None, t=0.0):
+    _phone_state0(P, key, glow, t)
+    if 'plight' in P: P['plight'].data.energy *= PLK
+
+# ---------- scene lift (Reel 19 v5): light station with glass platform doors, glass car windows, walnut desk ----------
+def _glass(name, tint=(0.92, 0.97, 0.98), rough=0.02):
+    m = mat(name, tint, rough); b = m.node_tree.nodes.get('Principled BSDF')
+    for k, v in (('Transmission Weight', 1.0), ('IOR', 1.45), ('Coat Weight', 0.4)):
+        try: b.inputs[k].default_value = v
+        except Exception: pass
+    m['afk_pro'] = 1; return m
+def _recolor(key, hexcol, rough=None):
+    m = M.get(key)
+    if m is None: return
+    b = m.node_tree.nodes.get('Principled BSDF'); b.inputs['Base Color'].default_value = (*srgb(hexcol), 1)
+    if rough is not None: b.inputs['Roughness'].default_value = rough
+def lift_station():
+    import look
+    _recolor('stwall', '#c3c7c5', 0.6); _recolor('pillar', '#d3d5d2', 0.45); _recolor('stceil', '#8e9597', 0.8)
+    _recolor('mface', '#9aa0a2', 0.6)
+    try: look.ground(M['stfloor'], 'granite_tile', 1.3, (0.95, 0.97, 1.0), wet=0.28, puddle=0.0, fallback=(0.35, 0.37, 0.39), frough=0.22); M['stfloor']['afk_pro'] = 1
+    except Exception as e: LOG.setdefault('lift_err', []).append('floor: %s' % e)
+    root = lf.ST['root']; gl = _glass('psd_glass'); st = mat('psd_steel', srgb('#8f9699'), 0.3, 0.8); st['afk_pro'] = 1
+    hd = mat('psd_head', srgb('#2b3034'), 0.4, 0.5); hd['afk_pro'] = 1
+    ind = mat('psd_lamp', (1, 1, 1), 0.3, emit=(1.0, 0.82, 0.5), es=6.0)
+    Y = 0.34; H = 2.15; L = 60.0; gaps = [(d - 0.8, d + 0.8) for d in lf.DOORS]
+    edges = [-L / 2] + [g for ab in gaps for g in ab] + [L / 2]
+    for i in range(0, len(edges), 2):
+        a_, b_ = edges[i], edges[i + 1]; n = max(1, int(round((b_ - a_) / 1.8))); w = (b_ - a_) / n
+        for j in range(n):
+            c = a_ + w * (j + 0.5)
+            box('psd_pane', (w - 0.07, 0.02, H - 0.06), (c, Y, H / 2), gl, root)
+            box('psd_post', (0.07, 0.07, H), (a_ + w * j, Y, H / 2), st, root)
+        box('psd_post', (0.07, 0.07, H), (b_, Y, H / 2), st, root)
+    box('psd_header', (L, 0.16, 0.34), (0, Y, H + 0.17), hd, root, bevel=0.02)
+    box('psd_band', (L, 0.01, 0.025), (0, Y + 0.085, H + 0.05), mat('psd_band', (1, 1, 1), 0.3, emit=(0.85, 0.93, 1.0), es=4.0), root)
+    S['psd'] = []
+    for d in lf.DOORS:
+        box('psd_ind', (0.5, 0.012, 0.05), (d, Y + 0.09, H + 0.2), ind, root)
+        for sg in (-1, 1):
+            lv = box('psd_leaf', (0.8, 0.025, H - 0.05), (d + sg * 0.4, Y - 0.04, (H - 0.05) / 2), gl, root)
+            box('psd_lframe', (0.04, 0.03, H - 0.05), (-sg * 0.38, 0, 0), st, lv)
+            S['psd'].append((lv, d, sg))
+    o = bpy.data.objects.get('st_key')
+    if o: o.data.energy *= 1.35
+def lift_carriage():
+    gl = _glass('car_glass', (0.85, 0.9, 0.92), 0.04)
+    for o in bpy.data.objects:
+        if o.name.startswith(('ca_winF', 'ca_winN2')):
+            o.data.materials.clear(); o.data.materials.append(gl)
+def _wood(name):
+    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; b = nt.nodes.get('Principled BSDF')
+    tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (0.35, 4.0, 1.0)
+    nt.links.new(tc.outputs['Object'], mp.inputs['Vector'])
+    nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 2.2; nz.inputs['Detail'].default_value = 6.0
+    nt.links.new(mp.outputs['Vector'], nz.inputs['Vector'])
+    wv = nt.nodes.new('ShaderNodeTexWave'); wv.inputs['Scale'].default_value = 2.0; wv.inputs['Distortion'].default_value = 1.6; wv.wave_profile = 'SAW'
+    wv.inputs['Detail'].default_value = 3.0
+    nt.links.new(mp.outputs['Vector'], wv.inputs['Vector'])
+    mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'FLOAT'; mx.inputs['Factor'].default_value = 0.55
+    nt.links.new(wv.outputs['Fac'], mx.inputs['A']); nt.links.new(nz.outputs['Fac'], mx.inputs['B'])
+    cr = nt.nodes.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].color = (*srgb('#2a1a10'), 1); cr.color_ramp.elements[1].color = (*srgb('#3e2817'), 1)
+    nt.links.new(mx.outputs['Result'], cr.inputs['Fac']); nt.links.new(cr.outputs['Color'], b.inputs['Base Color'])
+    b.inputs['Roughness'].default_value = 0.5
+    try: b.inputs['Coat Weight'].default_value = 0.2; b.inputs['Coat Roughness'].default_value = 0.25
+    except Exception: pass
+    m['afk_pro'] = 1; return m
+def lift_desk():
+    top = bpy.data.objects.get('dk_top')
+    if top: top.data.materials.clear(); top.data.materials.append(_wood('desk_walnut'))
+    D = S['dk']
+    if D.get('key'): D['key'].data.energy *= 1.15
+    light('dk_win', 'AREA', (DO.x - 3.0, DO.y + 3.5, 2.6), 120, (0.62, 0.75, 1.0), size=4, shadow=False)
+    kit.aim(bpy.data.objects['dk_win'], DO)
+    cyl('dk_pen', 0.0055, 0.15, (DO.x + 0.25, DO.y - 0.42, 0.0055), mat('pen', srgb('#16181c'), 0.3, 0.6), rot=(0, math.radians(90), math.radians(28)), verts=16)
+    import random; rnd = random.Random(23)
+    for i in range(26):
+        ang = rnd.uniform(-1.0, 1.0); r = rnd.uniform(5.5, 9.0)
+        col = (1.0, 0.78, 0.5) if rnd.random() < 0.7 else (0.6, 0.75, 1.0)
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=rnd.uniform(0.03, 0.07), location=(DO.x + r * math.sin(ang), DO.y + r * math.cos(ang), rnd.uniform(0.6, 2.4)))
+        ob = bpy.context.object; ob.name = 'dk_bokeh'; ob.data.materials.append(mat('bokeh%d' % (i % 2), (1, 1, 1), 0.5, emit=col, es=rnd.uniform(5, 10)))
+_build0 = build
+def build(ids, mblur):
+    _build0(ids, mblur)
+    for o in bpy.data.objects:
+        if str(o.get('tex', '')).startswith('phone') and o.material_slots:
+            o.material_slots[0].material = _screen_mat(o['tex'])
+    for o in bpy.data.objects:   # lights at the screen showed as discs in the screen glass: light only
+        if o.type == 'LIGHT' and o.parent is not None and ('_ph' in o.parent.name or o.parent.name.startswith('insp_scan')):
+            try: o.visible_glossy = False
+            except Exception: pass
+    if 'station' in LOG['sets']: lift_station()
+    if 'car' in LOG['sets']: lift_carriage()
+    if 'desk' in LOG['sets']: lift_desk()
+
+run_long(build, pose, RENDERS, HERE)
