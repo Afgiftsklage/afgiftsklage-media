@@ -660,16 +660,15 @@
 "rid": "sit",
 "a": "in_you_fore",
 "b": "interior",
-"n": 6,
+"n": 5,
 "t0": 7.53,
-"t1": 7.87,
+"t1": 7.8,
 "frames": [
 226,
 228,
 230,
 232,
-234,
-236
+234
 ]
 },
 {
@@ -681,94 +680,6 @@
 "t1": 5.87,
 "frames": [
 176
-]
-},
-{
-"rid": "sit",
-"a": "in_you_fng.004",
-"b": "interior",
-"n": 1,
-"t0": 7.07,
-"t1": 7.07,
-"frames": [
-212
-]
-},
-{
-"rid": "sit",
-"a": "in_you_fng.008",
-"b": "interior",
-"n": 1,
-"t0": 7.07,
-"t1": 7.07,
-"frames": [
-212
-]
-},
-{
-"rid": "sit",
-"a": "in_you_fng.012",
-"b": "interior",
-"n": 1,
-"t0": 7.07,
-"t1": 7.07,
-"frames": [
-212
-]
-},
-{
-"rid": "sit",
-"a": "in_you_fng.016",
-"b": "interior",
-"n": 1,
-"t0": 7.07,
-"t1": 7.07,
-"frames": [
-212
-]
-},
-{
-"rid": "sit",
-"a": "in_you_fng.019",
-"b": "interior",
-"n": 1,
-"t0": 7.07,
-"t1": 7.07,
-"frames": [
-212
-]
-},
-{
-"rid": "sit",
-"a": "in_you_fng.022",
-"b": "interior",
-"n": 1,
-"t0": 7.07,
-"t1": 7.07,
-"frames": [
-212
-]
-},
-{
-"rid": "sit",
-"a": "in_you_fng.025",
-"b": "interior",
-"n": 1,
-"t0": 7.07,
-"t1": 7.07,
-"frames": [
-212
-]
-},
-{
-"rid": "sit",
-"a": "in_you_hand",
-"b": "interior",
-"n": 1,
-"t0": 7.07,
-"t1": 7.07,
-"frames": [
-212
 ]
 },
 {
@@ -785,6 +696,94 @@
 {
 "rid": "sit",
 "a": "in_you_hold_card",
+"b": "interior",
+"n": 1,
+"t0": 7.07,
+"t1": 7.07,
+"frames": [
+212
+]
+},
+{
+"rid": "sit",
+"a": "in_you_hold_fng.003",
+"b": "interior",
+"n": 1,
+"t0": 7.07,
+"t1": 7.07,
+"frames": [
+212
+]
+},
+{
+"rid": "sit",
+"a": "in_you_hold_fng.004",
+"b": "interior",
+"n": 1,
+"t0": 7.07,
+"t1": 7.07,
+"frames": [
+212
+]
+},
+{
+"rid": "sit",
+"a": "in_you_hold_fng.008",
+"b": "interior",
+"n": 1,
+"t0": 7.07,
+"t1": 7.07,
+"frames": [
+212
+]
+},
+{
+"rid": "sit",
+"a": "in_you_hold_fng.016",
+"b": "interior",
+"n": 1,
+"t0": 7.07,
+"t1": 7.07,
+"frames": [
+212
+]
+},
+{
+"rid": "sit",
+"a": "in_you_hold_fng.018",
+"b": "interior",
+"n": 1,
+"t0": 7.07,
+"t1": 7.07,
+"frames": [
+212
+]
+},
+{
+"rid": "sit",
+"a": "in_you_hold_fng.019",
+"b": "interior",
+"n": 1,
+"t0": 7.07,
+"t1": 7.07,
+"frames": [
+212
+]
+},
+{
+"rid": "sit",
+"a": "in_you_hold_fng.022",
+"b": "interior",
+"n": 1,
+"t0": 7.07,
+"t1": 7.07,
+"frames": [
+212
+]
+},
+{
+"rid": "sit",
+"a": "in_you_hold_hand",
 "b": "interior",
 "n": 1,
 "t0": 7.07,
