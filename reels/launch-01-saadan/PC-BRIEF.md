@@ -60,6 +60,8 @@ Use the PC's Blender (the same one the Reel 19 job uses) as `blender -b --python
    - If any of these show up, stop and report.
    - Report the seconds per still. Copy the stills to `OneDrive\Afgiftsklage\Video\launch-01-saadan\v1\tests\`.
    - Look at the stills. The slip text is sharp and readable at 1.5 s. The phone screen is dim display glass, not a glowing white panel. The hand holds the phone, never goes through it.
+   - The room (added 10 Dec): through the window, a night city with warm lit windows; no mirror image of the room in the glass; a warm wall light right of the window. Add `wide@32.5` to the stills if you want to see all of it.
+   - The room may make frames up to ~15 % slower than before. Report the real s/frame; only stop if the estimate passes Fri 13:00.
 3. **Dry-run checks** (no rendering):
    - `-- check 10 1 all` must print `CHECK 0 distinct errors`.
    - `-- clip 10 1 all`: in the cloud, every beat returned `CLIP <id> 0`. Read `clip.json`; it must be `[]`.

@@ -46,17 +46,24 @@ def drift(t, a, amp=0.0015):
 def _wood(name):
     """dark walnut, procedural grain, a light clear coat (same desk as the showcase)"""
     m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; b = nt.nodes.get('Principled BSDF')
-    tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (4.0, 0.45, 1.0)
+    tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (9.0, 0.8, 1.0)
     nt.links.new(tc.outputs['Object'], mp.inputs['Vector'])
     nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 2.2; nz.inputs['Detail'].default_value = 6.0
     nt.links.new(mp.outputs['Vector'], nz.inputs['Vector'])
-    wv = nt.nodes.new('ShaderNodeTexWave'); wv.inputs['Scale'].default_value = 2.0; wv.inputs['Distortion'].default_value = 1.6; wv.wave_profile = 'SAW'
+    wv = nt.nodes.new('ShaderNodeTexWave'); wv.inputs['Scale'].default_value = 2.0; wv.inputs['Distortion'].default_value = 4.5; wv.wave_profile = 'SAW'
     wv.inputs['Detail'].default_value = 3.0
     nt.links.new(mp.outputs['Vector'], wv.inputs['Vector'])
-    mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'FLOAT'; mx.inputs['Factor'].default_value = 0.55
+    mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'FLOAT'; mx.inputs['Factor'].default_value = 0.68
     nt.links.new(wv.outputs['Fac'], mx.inputs['A']); nt.links.new(nz.outputs['Fac'], mx.inputs['B'])
-    cr = nt.nodes.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].color = (*srgb('#2a1a10'), 1); cr.color_ramp.elements[1].color = (*srgb('#4a3020'), 1)
-    nt.links.new(mx.outputs['Result'], cr.inputs['Fac']); nt.links.new(cr.outputs['Color'], b.inputs['Base Color'])
+    cr = nt.nodes.new('ShaderNodeValToRGB'); cr.color_ramp.elements[0].color = (*srgb('#2e1c11'), 1); cr.color_ramp.elements[1].color = (*srgb('#46301f'), 1)
+    nt.links.new(mx.outputs['Result'], cr.inputs['Fac'])
+    big = nt.nodes.new('ShaderNodeTexNoise'); big.inputs['Scale'].default_value = 0.7; big.inputs['Detail'].default_value = 2.0   # board-to-board tone
+    nt.links.new(tc.outputs['Object'], big.inputs['Vector'])
+    br2 = nt.nodes.new('ShaderNodeValToRGB'); br2.color_ramp.elements[0].color = (0.78, 0.78, 0.78, 1); br2.color_ramp.elements[1].color = (1.12, 1.08, 1.04, 1)
+    nt.links.new(big.outputs['Fac'], br2.inputs['Fac'])
+    mul = nt.nodes.new('ShaderNodeMix'); mul.data_type = 'RGBA'; mul.blend_type = 'MULTIPLY'; mul.inputs['Factor'].default_value = 1.0
+    nt.links.new(cr.outputs['Color'], mul.inputs['A']); nt.links.new(br2.outputs['Color'], mul.inputs['B'])
+    nt.links.new(mul.outputs['Result'], b.inputs['Base Color'])
     b.inputs['Roughness'].default_value = 0.42
     try: b.inputs['Coat Weight'].default_value = 0.25; b.inputs['Coat Roughness'].default_value = 0.2
     except Exception: pass
@@ -110,6 +117,27 @@ def build(ids, mblur):
         col = (1.0, 0.78, 0.5) if rnd.random() < 0.7 else (0.6, 0.75, 1.0)
         bpy.ops.mesh.primitive_uv_sphere_add(radius=rnd.uniform(0.03, 0.06), location=LO + Vector((r * math.cos(ang), r * math.sin(ang), rnd.uniform(0.6, 2.0))))
         ob = bpy.context.object; ob.name = 'bokeh'; ob.data.materials.append(mat('bokeh%d' % (i % 2), (1, 1, 1), 0.5, emit=col, es=rnd.uniform(5, 10)))
+    # life at the frame edges (soft, out of focus): a coffee mug top right, a notebook top left, a pen low left
+    cer = mat('mug_ceramic', srgb('#e8e4dc'), 0.32); cer['afk_pro'] = 1
+    mg = LO + Vector((0.24, -0.205, 0))
+    cyl('mug', 0.042, 0.095, mg + Vector((0, 0, 0.0475)), cer, verts=48)
+    cyl('coffee', 0.037, 0.004, mg + Vector((0, 0, 0.083)), mat('coffee', srgb('#2a170c'), 0.08), verts=48)
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.024, minor_radius=0.0065, major_segments=32, minor_segments=12,
+                                     location=mg + Vector((0, 0.046, 0.05)), rotation=(math.radians(90), 0, 0))
+    hd = bpy.context.object; hd.name = 'mug_handle'; hd.data.materials.append(cer)
+    for p_ in hd.data.polygons: p_.use_smooth = True
+    nb = empty('notebook', LO + Vector((0.30, 0.26, 0))); nb.rotation_euler = (0, 0, math.radians(14))
+    box('nb_pages', (0.208, 0.146, 0.012), (0, 0, 0.0075), mat('nb_pages', srgb('#e9e2d0'), 0.8), nb, bevel=0.002)
+    box('nb_cover', (0.212, 0.150, 0.0025), (0, 0, 0.0145), mat('nb_cover', srgb('#2f4a3c'), 0.7), nb, bevel=0.0015)
+    box('nb_band', (0.214, 0.006, 0.0028), (0, -0.05, 0.0148), mat('nb_band', srgb('#151515'), 0.5), nb)
+    pn = empty('pen', LO + Vector((-0.16, 0.15, 0.0048))); pn.rotation_euler = (0, 0, math.radians(-28))
+    cyl('pen_body', 0.0048, 0.135, (0, 0, 0), mat('pen_black', srgb('#141414'), 0.25, 0.3), pn, rot=(0, math.radians(90), 0), verts=24)
+    cyl('pen_tip', 0.0048, 0.014, (0.0745, 0, 0), brass(), pn, rot=(0, math.radians(90), 0), verts=24, r2=0.0012)
+    box('pen_clip', (0.05, 0.0018, 0.0016), (-0.035, 0, 0.0052), brass(), pn)
+    # a warm lamp pool off frame top right (the room has a lamp on), so the desk falls off into shadow
+    S['pool'] = light('pool', 'SPOT', LO + Vector((0.55, -0.45, 0.9)), 30, (1.0, 0.74, 0.45)); kit.aim(S['pool'], LO + Vector((0.2, -0.15, 0)))
+    try: S['pool'].data.spot_size = math.radians(70); S['pool'].data.spot_blend = 0.9; S['pool'].data.shadow_soft_size = 0.15
+    except Exception: pass
     # product-shot light: a warm soft key from the upper left, a cool rim from behind, a low fill
     S['key'] = light('key', 'AREA', LO + Vector((-0.6, 0.7, 1.1)), 60, (1.0, 0.86, 0.68), size=0.8); kit.aim(S['key'], PH)
     S['rim'] = light('rim', 'AREA', LO + Vector((0.9, -0.5, 0.45)), 40, (0.55, 0.7, 1.0), size=0.6); kit.aim(S['rim'], PH)

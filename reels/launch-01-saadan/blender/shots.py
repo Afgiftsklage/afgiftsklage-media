@@ -188,11 +188,12 @@ def build(ids, mblur):
     cyl('pen', 0.009, 0.26, W((0.90, 0.16, TOP + 0.009)), mat('pen', srgb('#16181c'), 0.3, 0.6), rot=(0, math.radians(90), math.radians(-24)), verts=16)
     # the night window behind the desk: soft city lights far away (blur into bokeh)
     import random; rnd = random.Random(2012)
-    for i in range(34):
+    for i in range(0):
         ang = rnd.uniform(-1.0, 1.0); r = rnd.uniform(4.8, 8.5)
         col = (1.0, 0.78, 0.5) if rnd.random() < 0.7 else (0.6, 0.75, 1.0)
         bpy.ops.mesh.primitive_uv_sphere_add(radius=rnd.uniform(0.03, 0.07), location=W((1.2 + r * math.cos(ang), r * math.sin(ang), rnd.uniform(0.9, 2.8))))
         ob = bpy.context.object; ob.name = 'bokeh'; ob.data.materials.append(mat('bokeh%d' % (i % 2), (1, 1, 1), 0.5, emit=col, es=rnd.uniform(5, 10)))
+    build_room()
     # display glass on every screen image; the lights at the screens never show as discs in the glass
     for o in bpy.data.objects:
         if str(o.get('tex', '')).startswith(('phone', 'form')) and o.material_slots:
@@ -200,6 +201,114 @@ def build(ids, mblur):
         if o.type == 'LIGHT' and o.parent is not None and ('_ph' in o.parent.name or 'hinge' in o.parent.name):
             try: o.visible_glossy = False
             except Exception: pass
+
+
+# ---------- the room (Mads 10 Dec 2026 on the previews: "the environment and everything can be polished") ----------
+WALL_X = 2.6                                   # back wall behind the desk, with a big night window
+RUG = 0.012                                    # the figure stands on a rug
+def _glass(name, tint=(0.9, 0.95, 0.97), rough=0.02):
+    m = mat(name, tint, rough); b = m.node_tree.nodes.get('Principled BSDF')
+    for k, v in (('Transmission Weight', 1.0), ('IOR', 1.45), ('Coat Weight', 0.3)):
+        try: b.inputs[k].default_value = v
+        except Exception: pass
+    m['afk_pro'] = 1; return m
+def _winglass(name):
+    """a night window that shows the city: mostly clear, a faint gloss (no mirror of the room)"""
+    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
+    o = nt.nodes.new('ShaderNodeOutputMaterial'); mx = nt.nodes.new('ShaderNodeMixShader')
+    tr = nt.nodes.new('ShaderNodeBsdfTransparent'); gl = nt.nodes.new('ShaderNodeBsdfGlossy')
+    gl.inputs['Roughness'].default_value = 0.08; mx.inputs['Fac'].default_value = 0.012
+    nt.links.new(tr.outputs[0], mx.inputs[1]); nt.links.new(gl.outputs[0], mx.inputs[2]); nt.links.new(mx.outputs[0], o.inputs['Surface'])
+    m['afk_pro'] = 1; return m
+def _sky(name):
+    """dusk-blue night sky: lighter, warmer band at the horizon, deep navy above"""
+    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; nt.nodes.clear()
+    o = nt.nodes.new('ShaderNodeOutputMaterial'); em = nt.nodes.new('ShaderNodeEmission')
+    tc = nt.nodes.new('ShaderNodeTexCoord'); sx = nt.nodes.new('ShaderNodeSeparateXYZ'); cr = nt.nodes.new('ShaderNodeValToRGB')
+    nt.links.new(tc.outputs['Generated'], sx.inputs[0]); nt.links.new(sx.outputs['Z'], cr.inputs['Fac'])
+    e = cr.color_ramp.elements; e[0].position = 0.0; e[0].color = (*srgb('#3a4a6e'), 1); e[1].position = 0.55; e[1].color = (*srgb('#0b1428'), 1)
+    nt.links.new(cr.outputs['Color'], em.inputs['Color']); em.inputs['Strength'].default_value = 0.9
+    nt.links.new(em.outputs[0], o.inputs['Surface']); m['afk_pro'] = 1; return m
+def _bld(name, k):
+    """a dark tower with a grid of windows, some lit warm (brick texture = window grid)"""
+    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; b = nt.nodes.get('Principled BSDF')
+    b.inputs['Base Color'].default_value = (*srgb('#0a0d13'), 1); b.inputs['Roughness'].default_value = 0.9
+    tc = nt.nodes.new('ShaderNodeTexCoord'); br = nt.nodes.new('ShaderNodeTexBrick')
+    br.inputs['Scale'].default_value = 2.2; br.inputs['Mortar Size'].default_value = 0.07
+    br.inputs['Brick Width'].default_value = 0.5; br.inputs['Row Height'].default_value = 0.28; br.inputs['Bias'].default_value = (0.45, 0.58, 0.7)[k]   # + = fewer lit
+    br.inputs['Color1'].default_value = (1.0, 0.6, 0.3, 1); br.inputs['Color2'].default_value = (0, 0, 0, 1); br.inputs['Mortar'].default_value = (0, 0, 0, 1)
+    br.offset = 0.0
+    sp = nt.nodes.new('ShaderNodeSeparateXYZ'); cb = nt.nodes.new('ShaderNodeCombineXYZ')   # the face looks down -x: grid on y, z
+    nt.links.new(tc.outputs['Object'], sp.inputs[0]); nt.links.new(sp.outputs['Y'], cb.inputs['X']); nt.links.new(sp.outputs['Z'], cb.inputs['Y'])
+    nt.links.new(cb.outputs[0], br.inputs['Vector']); nt.links.new(br.outputs['Color'], b.inputs['Emission Color'])
+    b.inputs['Emission Strength'].default_value = 0.75
+    m['afk_pro'] = 1; return m
+def _planks(name):
+    """oak floor boards, procedural: long boards along x, a slight tone per board, fine grain, satin finish"""
+    m = bpy.data.materials.new(name); m.use_nodes = True; nt = m.node_tree; b = nt.nodes.get('Principled BSDF')
+    tc = nt.nodes.new('ShaderNodeTexCoord'); br = nt.nodes.new('ShaderNodeTexBrick')
+    br.inputs['Scale'].default_value = 1.0; br.inputs['Mortar Size'].default_value = 0.004
+    br.inputs['Brick Width'].default_value = 1.6; br.inputs['Row Height'].default_value = 0.16
+    br.inputs['Color1'].default_value = (*srgb('#5a4130'), 1); br.inputs['Color2'].default_value = (*srgb('#6b4e38'), 1)
+    br.inputs['Mortar'].default_value = (*srgb('#2a1d14'), 1); br.offset = 0.37
+    nt.links.new(tc.outputs['Object'], br.inputs['Vector'])
+    nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 40.0; nz.inputs['Detail'].default_value = 4.0
+    mp = nt.nodes.new('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (0.08, 3.0, 1.0)
+    nt.links.new(tc.outputs['Object'], mp.inputs['Vector']); nt.links.new(mp.outputs['Vector'], nz.inputs['Vector'])
+    mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs['Factor'].default_value = 0.35
+    nt.links.new(br.outputs['Color'], mx.inputs['A']); nt.links.new(nz.outputs['Color'], mx.inputs['B'])
+    nt.links.new(mx.outputs['Result'], b.inputs['Base Color'])
+    b.inputs['Roughness'].default_value = 0.38
+    try: b.inputs['Coat Weight'].default_value = 0.15
+    except Exception: pass
+    m['afk_pro'] = 1; return m
+def build_room():
+    wall = mat('wall', srgb('#55524c'), 0.85); wall['afk_pro'] = 1
+    frame = mat('win_frame', srgb('#15171a'), 0.4, 0.6); frame['afk_pro'] = 1
+    floor = bpy.data.objects.get('dk_top')
+    if floor: floor.data.materials.clear(); floor.data.materials.append(_planks('floor_oak'))
+    box('rug', (2.4, 3.0, RUG), W((0.55, 0.0, RUG / 2)), mat('rug', srgb('#2f3846'), 0.95), bevel=0.004)
+    X = WALL_X; T = 0.14; Y0, Y1, Z0, Z1 = -1.45, 1.45, 0.85, 2.65
+    box('wall_low', (T, 9.0, Z0), W((X, 0, Z0 / 2)), wall)
+    box('wall_high', (T, 9.0, 3.6 - Z1), W((X, 0, (Z1 + 3.6) / 2)), wall)
+    for ya, yb in ((-4.5, Y0), (Y1, 4.5)):
+        box('wall_side', (T, yb - ya, Z1 - Z0), W((X, (ya + yb) / 2, (Z0 + Z1) / 2)), wall)
+    box('skirting', (0.02, 9.0, 0.09), W((X - T / 2 - 0.01, 0, 0.045)), frame)
+    box('sill', (0.24, Y1 - Y0 + 0.12, 0.035), W((X - 0.06, 0, Z0 - 0.0175)), mat('sill', srgb('#d9d6cf'), 0.4))
+    for yy in (Y0, -0.48, 0.48, Y1):
+        box('win_mull', (0.06, 0.05, Z1 - Z0), W((X, yy, (Z0 + Z1) / 2)), frame)
+    for zz in (Z0, 1.95, Z1):
+        box('win_tran', (0.06, Y1 - Y0, 0.05), W((X, 0, zz)), frame)
+    box('win_glass', (0.012, Y1 - Y0, Z1 - Z0), W((X, 0, (Z0 + Z1) / 2)), _winglass('win_glass'))
+    # the city at night far outside: a deep blue sky, a dark skyline band, lights (they blur into bokeh)
+    box('sky', (0.1, 40, 14), W((16, 0, 6)), _sky('sky'))
+    import random; rnd = random.Random(1220)
+    for i in range(26):
+        w_ = rnd.uniform(0.8, 2.4); h_ = rnd.uniform(1.0, 4.5); y_ = rnd.uniform(-9, 9); x_ = rnd.uniform(9, 14)
+        box('bld', (1.2, w_, h_), W((x_, y_, h_ / 2 - 0.6)), _bld('bld%d' % (i % 3), i % 3))
+    for i in range(70):
+        y_ = rnd.uniform(-8, 8); x_ = rnd.uniform(8.6, 13.5); z_ = rnd.uniform(0.2, 3.4)
+        col = (1.0, 0.78, 0.5) if rnd.random() < 0.72 else (0.6, 0.75, 1.0)
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=rnd.uniform(0.03, 0.07), location=W((x_, y_, z_)))
+        ob = bpy.context.object; ob.name = 'citylight'; ob.data.materials.append(mat('cl%d' % (i % 2), (1, 1, 1), 0.5, emit=col, es=rnd.uniform(6, 12)))
+    # a low bookshelf and a plant by the window: life at the edges of the wide shot
+    wd = _wood('shelf_walnut')
+    box('shelf', (0.32, 0.9, 0.62), W((X - 0.25, -2.1, 0.31)), wd, bevel=0.01)
+    for i, (c, h_) in enumerate((('#7a2e2a', 0.24), ('#2c4a6b', 0.27), ('#c9a24a', 0.22), ('#3e5a3a', 0.26), ('#d8d2c4', 0.23))):
+        box('book', (0.18, 0.045, h_), W((X - 0.27, -2.42 + i * 0.055, 0.62 + h_ / 2)), mat('book%d' % i, srgb(c), 0.6))
+    cyl('pot', 0.13, 0.26, W((X - 0.3, 2.05, 0.13)), mat('pot', srgb('#b5643c'), 0.7), verts=32, r2=0.1)
+    leaf = mat('leaf', srgb('#2f5b33'), 0.55)
+    for i in range(9):
+        a_ = i * 0.7; l_ = rnd.uniform(0.45, 0.75)
+        cyl('leaf', 0.035, l_, W((X - 0.3 + 0.12 * math.cos(a_), 2.05 + 0.12 * math.sin(a_), 0.26 + l_ / 2)), leaf,
+            rot=(0.5 * math.sin(a_), 0.5 * math.cos(a_), 0), verts=8, r2=0.008)
+    # the window light: a cool soft area just inside the glass (the old rim light now lives here)
+    lb = bpy.data.materials.get('lamp_black') or mat('lamp_black', srgb('#141518'), 0.4, 0.6)
+    cyl('sconce', 0.07, 0.16, W((X - T / 2 - 0.06, -2.1, 1.55)), lb, verts=24, r2=0.05)
+    cyl('sconce_glow', 0.055, 0.01, W((X - T / 2 - 0.06, -2.1, 1.47)), mat('sconce_glow', (1, 1, 1), 0.5, emit=(1.0, 0.72, 0.42), es=6), verts=24)
+    bpy.ops.object.light_add(type='POINT', location=W((X - T / 2 - 0.12, -2.1, 1.40))); sl = bpy.context.object
+    sl.name = 'sconce_light'; sl.data.energy = 35; sl.data.color = (1.0, 0.70, 0.42); sl.data.shadow_soft_size = 0.12
+    S['dk']['rim'].location = W((X - 0.25, 0.3, 1.9)); kit.aim(S['dk']['rim'], W((0.0, -0.1, 1.2))); S['dk']['rim'].data.energy = 220
 
 # ---------- poses ----------
 def head_pos(P):
@@ -219,7 +328,7 @@ def figure_state(t):
 def pov_fixed():
     """the view at the figure's eyes onto its screen, taken from the phone at full lift facing the desk, so the camera
     never follows the small thumb-press dip or the turn"""
-    P = S['you']; pose_pawn(P, DO, FACE0); pose_arm(P, lift=1.0); bpy.context.view_layer.update()
+    P = S['you']; pose_pawn(P, DO + Vector((0, 0, RUG)), FACE0); pose_arm(P, lift=1.0); bpy.context.view_layer.update()
     c, n, u = screen_pose(P)
     eye = head_pos(P) + Vector((0.10, 0, 0.03)); dv = (c - eye).normalized()
     return (tuple(c - dv * 0.66), tuple(c), 44, 2.4, tuple(c), 0.06)   # on the eye line, behind the (hidden) head
@@ -268,7 +377,7 @@ def pose(scene, *args):
     env('dark'); P = S['you']
     pov = pov_fixed()                                     # (poses the figure at full lift; the real pose follows)
     lift, face = figure_state(t)
-    pose_pawn(P, DO, face, 0.003 + 0.004 * (1 + math.sin(t * 1.6)))   # breathing; never below the floor
+    pose_pawn(P, DO + Vector((0, 0, RUG)), face, 0.003 + 0.004 * (1 + math.sin(t * 1.6)))   # breathing; never below the floor
     pose_arm(P, lift=lift, reach=-0.045 * press_at(t))
     phone_state(P, screen_key(t) if t >= 4.3 else 'phone.000')
     P['plight'].data.energy *= PLK * min(1.0, rm(t, 4.3, 4.6))

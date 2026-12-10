@@ -62,6 +62,7 @@ Run from `reels\launch-02-laast-op\blender` as `blender -b --python shots.py -- 
      - The keyhole glows and sits over the yellow button area.
      - At 2.45 s the shackle stands open.
      - At 2.9 s the streak crosses the glass.
+     - At 8.0 s (added 10 Dec): a soft mug top right, a green notebook top left, a pen low left, all out of focus; the desk falls off into shadow away from a warm pool top right.
      - At 8.0 s "Tjek min sag gratis" is readable.
 3. **Dry-run checks:**
    - `-- check 10 1 all` must print `CHECK 0 distinct errors`.
