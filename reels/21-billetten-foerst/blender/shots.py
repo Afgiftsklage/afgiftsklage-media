@@ -21,6 +21,7 @@ import lkit, metro, hand
 import cam as CP
 import numpy as np
 V = Vector
+from mathutils import Matrix
 HERE = _D
 for k_, v_ in dict(look=1, mega=1).items(): kit.K.setdefault(k_, v_)
 
@@ -542,13 +543,18 @@ def make_cams():
     sc = bpy.context.scene; CAMS.clear(); have = set(LOG['sets']); MAKING[0] = True
     try: _make_cams(sc, have)
     finally: MAKING[0] = False
-def pov_frame(t, have, need, fallback, d=0.6, lens=35, fstop=2.8):
-    # the camera on the screen's normal, d in front of it, aimed at its centre: the screen sits square and sharp
+def pov_frame(t, have, need, fallback, d=0.6, lens=35, fstop=2.8, yaw=10.0, pitch=0.0):
+    # the camera near the screen's normal, d in front of it, aimed at its centre, sharp. Mads 10 Dec 2026: a slight
+    # natural tilt looks better than dead square; never tilted down or away. So the lens sits yaw degrees to the side
+    # of the normal at the screen's own height (pitch 0): the phone turns a little sideways, never tips down or away.
     if need in have:
         bpy.context.scene.frame_set(int(round(t * FPS))); pose_scene(t); bpy.context.view_layer.update()
         c = world_of(S['you']['screen']); n = normal_of(S['you']['screen'])
     else:
         c, n = Vector(fallback), Vector((0, -1, 0.25)).normalized()
+    n = Matrix.Rotation(math.radians(yaw), 3, 'Z') @ n
+    side = n.cross(Vector((0, 0, 1))).normalized()
+    n = (Matrix.Rotation(math.radians(pitch), 3, side) @ n).normalized()
     return F(c + n * d, c, lens, fstop, c)
 def _make_cams(sc, have):
     sh = lambda sid: SH[sid]
@@ -590,8 +596,8 @@ def _make_cams(sc, have):
         at(C['appTap']); phc = world_of(S['you']['screen'])
     else:
         phc = yp + Vector((-0.42, 0.06, 1.14))
-    # her view (POV, her own body hidden; arm + hand stay): the phone square to the lens and sharp (Mads 10 Dec:
-    # a phone screen is always shown square and readable), then one pan up from the phone to the conductor
+    # her view (POV, her own body hidden; arm + hand stay): the phone with a slight natural tilt, sharp (Mads 10 Dec:
+    # a phone screen is always readable; slight tilt fine, never down or away), then one pan up from the phone to the conductor
     # The phone stays sharp the whole time; the conductor walks up behind it, soft but plain (red cap, uniform), and stops
     # beside it: the purchase isn't done when he arrives. One slow push towards the screen.
     A = pov_frame(C['appTap'] - 0.3, have, 'car', phc, d=0.66, fstop=4.0); A = A.moved(tgt=A.tgt + np.array((0.0, 0.07, 0.0)))   # phone a touch left of centre:
@@ -621,7 +627,7 @@ def _make_cams(sc, have):
         at(C['buyOk'] - 1.0); phr = world_of(S['you']['screen'])
     else:
         phr = pr + Vector((0.06, 0.42, 1.14))
-    # 9a her view on the phone (square, sharp): the app, then "Billet modtaget"; into the screen on "Så toget"
+    # 9a her view on the phone (slight natural tilt, sharp): the app, then "Billet modtaget"; into the screen on "Så toget"
     A = pov_frame(C['buyOk'] - 1.0, have, 'rail', phr)
     segs.append(CP.seg('phone (now)', SH['rule'][0], POV_END[0], CP.hold(A, 0.002), enter=CP.blur_out(dur=0.5),
                        exit=CP.through_in(tuple(A.tgt), tuple((A.loc - A.tgt) / max(1e-6, float(((A.loc - A.tgt) ** 2).sum()) ** 0.5)), dur=0.45), subject=tuple(phr), name='phone (rule, ticket)'))

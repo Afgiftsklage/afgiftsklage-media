@@ -27,24 +27,24 @@ Branch `claude/project-thread-q11nak` of `Afgiftsklage/afgiftsklage-media`. Comm
 | 4 | desk2 | 7.97-9.78 | 239-292 | out of the card: the right card lies on the desk at home | enter: through the card; hold; exit: soft focus |
 | 5 | queue | 9.78-11.20 | 293-335 | the queue at the ticket machine; she gives up | enter: soft focus; side view of the queue |
 | 6 | board | 11.20-12.28 | 336-367 | she hurries to the open door and steps in (the doors start to shut once she is in, just after the cut) | same place, no cut: hand-over move to the door; exit: soft focus |
-| 7 | app | 12.28-13.72 | 368-411 | the carriage, her view: the phone square to the lens and sharp ("Køb billet"); her own body hidden, arm and hand stay | enter: soft focus; one slow push towards the screen |
+| 7 | app | 12.28-13.72 | 368-411 | the carriage, her view: the phone with a slight natural tilt (turned ~10° to the side, never down or away), sharp and readable ("Køb billet"); her own body hidden, arm and hand stay | enter: soft focus; one slow push towards the screen |
 | 8 | kontrol | 13.72-15.34 | 412-459 | still her view: the phone stays sharp and up (the ticket isn't bought); the conductor walks up behind it and stops beside it, scanner up | same push continues (no cut) |
 | 9 | fine | 15.34-18.02 | 460-540 | dark desk, 22 Jul 2025: the slip slams down (750 kr.) | plain cut on the slam (change of time, planned); slow push; exit: through the slip |
 | 10 | complaint | 18.02-21.36 | 541-640 | Aug-Oct 2025: her complaint, DSB's two answers ("Fastholdt", 10 dage) | enter: out of the paper |
 | 11 | reminders | 21.36-23.63 | 641-708 | the two RYKKER papers, 100 kr. each | same place, no cut: hand-over move to the reminders |
 | 12 | verdict | 23.63-28.23 | 709-846 | Feb 2026: the papers together; the stamp FASTHOLDT at 27.77 s | enter: soft focus; slow push; exit: soft focus |
-| 13 | rule | 28.23-31.88 | 847-955 | now, her view at the train door: the phone square and sharp (the app) | enter: soft focus; holds |
+| 13 | rule | 28.23-31.88 | 847-955 | now, her view at the train door: the phone with the same slight natural tilt, sharp and readable (the app) | enter: soft focus; holds |
 | 14 | first | 31.88-33.81 | 956-1013 | "Billet modtaget" (green glow) in her view; at 32.92 s into the screen, out of the green line's light onto the platform: she steps in over the green line | through the screen / out of the light (camera transition) |
 | 15 | send | 33.81-37.43 | 1014-1122 | the doors shut, the train leaves with her inside; end card | one pull back as it leaves, ends wide |
 
 Camera rule (Mads 7 and 8 Dec 2026): each shot holds one subject with at most one eased move. When the next subject is in the same place, hand over with one camera move, never a cut. Cut only when the place or time changes, and make that cut a camera transition: light, through a card or paper, or soft focus. No whips in this Reel. `cam.check()` in the cloud: `10 shots, 0 whip(s), OK` (the 15 voice shots are 10 camera segments).
 
-Phone screens (Mads 10 Dec 2026): whenever a phone screen is shown, the phone faces the camera squarely, not tilted, and the content is sharp and readable. Both screen moments (shots 7-8 and 13-14) are her own view, with the camera on the screen's normal (`pov_frame` in shots.py). Her figure is hidden in those frames; only the arm, hand and phone show. The phone never goes soft while it's in frame. The only note is the plain cut on the slam at 15.34 s, a change of time on purpose.
+Phone screens (Mads 10 Dec 2026, corrected the same day): a slight natural tilt is fine and looks better than dead square; the phone never tilts down or away so the screen is awkward to read, and the content is always sharp and readable. `pov_frame` puts the lens 10° to the side of the screen's normal at the screen's own height (`yaw`=10, `pitch`=0), so the phone turns a little sideways and never tips down or away. Both screen moments (shots 7-8 and 13-14) are her own view, with the camera near the screen's normal (`pov_frame` in shots.py). Her figure is hidden in those frames; only the arm, hand and phone show. The phone never goes soft while it's in frame. The only note is the plain cut on the slam at 15.34 s, a change of time on purpose.
 
 ## 4. Steps and gates
 Use the PC's Blender (the same one the other jobs use) as `blender -b --python shots.py -- <mode> ...`, run from `reels\21-billetten-foerst\blender`.
 1. **Checkout.** Make a new worktree next to the existing repo, without touching other worktrees and without switching the branch of `C:\Users\madso\afgiftsklage-media`: `cd C:\Users\madso\afgiftsklage-media`, `git fetch origin claude/project-thread-q11nak`, `git worktree add C:\Users\madso\afgiftsklage-media-r21 FETCH_HEAD`. Close Wallpaper Engine and Medal while rendering (they take 11-25% of the GPU).
-2. **Smoke test** (4 stills at final settings): `blender -b --python shots.py -- still 100 256 hook@2.0 wallet@7.7 kontrol@15.0 first@32.5`. Both phone stills must show the screen square and sharp. Open `log_still.json`. It must show:
+2. **Smoke test** (4 stills at final settings): `blender -b --python shots.py -- still 100 256 hook@2.0 wallet@7.7 kontrol@15.0 first@32.5`. Both phone stills must show the screen facing the lens with only a slight side tilt, sharp and readable. Open `log_still.json`. It must show:
    - `look.device` OPTIX (or CUDA);
    - no `look.missing`;
    - `look.mega` with `pave:megascans...`;
