@@ -123,6 +123,56 @@ def plane(name, w, h, m, parent=None, loc=(0, 0, 0), rot=(0, 0, 0)):
     if parent: o.parent = parent
     o.location = loc; o.rotation_euler = rot
     return o
+def build_wallet(wl):
+    """a real open bifold (Mads 10 Dec 2026: "a wallet doesn't really look like that"): two leather halves in a
+    shallow V, the card half facing her with three staggered slot pockets, each card's top edge showing above its
+    pocket; the youth card sits in the top slot and slides up out of it. Stitching along the pocket tops and the
+    edges. Hand-prop scale is ~2.1x real (the cards are 0.18 m), so a 9.5 x 11 cm half is 0.2 x 0.23 m.
+    Wallet space: -x faces her eyes, y across, z up. No Rejsekort in it (that one is at home on the desk)."""
+    lo = M['leather']; li = pro('leather_in', srgb('#6b4630'), 0.68, coat=0.08)
+    th = pro('thread', srgb('#c9a87a'), 0.8)
+    W, H, Z0 = 0.212, 0.235, 0.0     # one half: width, height; centre height
+    def stitch(name, y0, y1, z, x, par):
+        n = max(2, int(abs(y1 - y0) / 0.011))
+        for i in range(n):
+            y = y0 + (y1 - y0) * (i + 0.5) / n
+            box(name, (0.0012, 0.0055, 0.0016), (x, y, z), th, par)
+    def stitch_v(name, z0, z1, y, x, par):
+        n = max(2, int(abs(z1 - z0) / 0.011))
+        for i in range(n):
+            z = z0 + (z1 - z0) * (i + 0.5) / n
+            box(name, (0.0012, 0.0016, 0.0055), (x, y, z), th, par)
+    # the card half (facing her), centred where the old wallet was so the card and camera keep their marks
+    box('wl_shell', (0.012, W, H), (0.006, 0, Z0), lo, wl, bevel=0.005)
+    box('wl_lining', (0.002, W - 0.012, H - 0.012), (-0.0005, 0, Z0), li, wl)
+    e = W / 2 - 0.009; zt = Z0 + H / 2 - 0.009; zb = Z0 - H / 2 + 0.009
+    stitch('wl_st', -e, e, zt, -0.0018, wl); stitch('wl_st', -e, e, zb, -0.0018, wl)
+    stitch_v('wl_st', zb, zt, e, -0.0018, wl)
+    # three staggered pockets (back to front); cards between them, each top showing ~3.5 cm above its pocket
+    pk = [(0.07, -0.019), (0.035, -0.0235), (0.0, -0.028)]
+    for i, (top, x) in enumerate(pk):
+        bot = Z0 - H / 2 + 0.006; hh = top - bot
+        box('wl_pocket%d' % i, (0.0022, W - 0.014, hh), (x, 0, bot + hh / 2), li, wl, bevel=0.0009)
+        stitch('wl_st', -e + 0.004, e - 0.004, top - 0.008, x - 0.0014, wl)
+    other = [('wl_card_g', '#1f4a3c', -0.0215, 0.035), ('wl_card_c', '#e9e2d0', -0.026, 0.0)]
+    for nm, col, x, top in other:     # plain cards, no logos: a dark green and a cream one
+        ctop = top + 0.035; ch = 0.1136
+        box(nm, (0.0015, 0.18, ch), (x, 0, ctop - ch / 2), pro(nm + '_m', srgb(col), 0.35, coat=0.3), wl, bevel=0.004)
+        box(nm + '_stripe', (0.0003, 0.18, 0.008), (x - 0.0009, 0, ctop - 0.016), pro(nm + '_s', srgb('#d8c48a') if col != '#e9e2d0' else srgb('#b23a2e'), 0.4), wl)
+    # the other half, hinged on the -y edge, swung back 28 degrees: a clear ID window and a note in the bill pocket
+    hz = empty('wl_hinge', (0.006, -W / 2, Z0), wl); hz.rotation_euler = (0, 0, math.radians(28))
+    box('wl_shell2', (0.012, W, H), (0, -W / 2, 0), lo, hz, bevel=0.005)
+    box('wl_lining2', (0.002, W - 0.012, H - 0.012), (-0.0065, -W / 2, 0), li, hz)
+    box('wl_spine', (0.016, 0.014, H), (0.0, 0.0, 0), lo, hz, bevel=0.006)
+    stitch('wl_st', -W + 0.009, -0.009, H / 2 - 0.009, -0.0078, hz); stitch('wl_st', -W + 0.009, -0.009, -H / 2 + 0.009, -0.0078, hz)
+    stitch_v('wl_st', -H / 2 + 0.009, H / 2 - 0.009, -W + 0.009, -0.0078, hz)
+    box('wl_idpk', (0.0022, W - 0.03, 0.13), (-0.009, -W / 2, -0.035), li, hz, bevel=0.0009)
+    # the clear window as a pale receipt behind a thin clear-vinyl rim (real glass read as a black hole here)
+    box('wl_idpaper', (0.0004, W - 0.06, 0.09), (-0.0105, -W / 2, -0.03), pro('wl_paper', srgb('#f1ece0'), 0.35, coat=0.5), hz)
+    for dz in (-0.045, 0.045): box('wl_idrim', (0.0005, W - 0.058, 0.0025), (-0.0109, -W / 2, -0.03 + dz), pro('wl_rim', srgb('#d9d4c8'), 0.15, coat=0.8), hz)
+    for i in range(4): box('wl_idline', (0.0003, (W - 0.1) * (1 - 0.25 * (i % 2)), 0.004), (-0.0109, -W / 2 - 0.01 * (i % 2), -0.005 - 0.016 * i), pro('wl_ink', srgb('#9a958a'), 0.6), hz)
+    box('wl_note', (0.0008, W - 0.03, 0.05), (-0.002, -W / 2, H / 2 - 0.01), pro('wl_note_m', srgb('#c9b98f'), 0.85), hz)
+
 def card_obj(name, key, w, h, parent=None, loc=(0, 0, 0), rot=(0, 0, 0), t=0.0016):
     """a plastic card: a thin bevelled slab with the printed face on top (+z)"""
     root = empty(name, loc, parent); root.rotation_euler = rot
@@ -337,9 +387,7 @@ def build(ids, mblur):
     for sy in (-0.16, 0.16): box('you_strap', (0.05, 0.035, 0.5), (-0.24, sy, 0.98), M['pack'], P['body'], rot=(0, math.radians(-12), 0))
     # her wallet (held in the same hand as the phone; shown instead of the phone in the wallet shot)
     wl = empty('wallet', (0, 0, 0), P['ph']); S['wallet'] = wl
-    box('wl_back', (0.026, 0.205, 0.27), (0.004, 0, 0), M['leather'], wl, bevel=0.01)
-    box('wl_flap', (0.008, 0.205, 0.27), (-0.012, 0, 0), M['leather'], wl, bevel=0.004)
-    box('wl_window', (0.002, 0.185, 0.122), (-0.0175, 0, 0.055), glass('wl_win', (0.95, 0.96, 0.95), 0.08), wl)
+    build_wallet(wl)
     S['ycard'] = card_obj('ycard', 'card.youth', 0.18, 0.1136, wl, (-0.0165, 0, 0.05), (math.radians(90), 0, math.radians(-90)), t=0.0015)
     S['ph_body'] = [o for o in P['ph'].children if o.name.startswith('ph_body')][0]
     vis(wl, False)
