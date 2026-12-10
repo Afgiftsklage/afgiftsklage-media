@@ -37,7 +37,7 @@ LO = Vector((0, -600, 0))    # this set, far from the others
 TOP = 0.0                    # the desk top is the floor plane here (a product shot: only the desk is in frame)
 PH = LO + Vector((0, 0, 0.014))                       # phone centre (lying screen up, its top towards +x)
 BTN = PH + Vector((0.0128, 0.0, 0.0145))              # the yellow button on the screen (px 414, 815 of 828 x 1748)
-LOCK0 = BTN + Vector((-0.016, 0.0, 0.0225 + 0.001))   # keyhole over the button as the camera sees it (parallax of its 2 cm height)
+LOCK0 = BTN + Vector((-0.006, 0.0, 0.0225 + 0.001))   # keyhole (local x +0.006) right over the button: the camera looks straight down
 TINY = (1e-4, 1e-4, 1e-4)
 
 def drift(t, a, amp=0.0015):
@@ -187,22 +187,29 @@ def lock_pose(t):
     return loc, (rx, ry, rz), k < 0.995
 
 def shackle(t):
-    """the shackle springs out 2 cm along its legs and swings 95 degrees about its left leg, with an overshoot"""
+    """the shackle springs out 2 cm along its legs and swings 160 degrees about its left leg, with a small overshoot
+    (seen from straight above, the bow flips over to the other side: it reads as open)"""
     u = rm(t, T_CLICK - 0.02, T_CLICK + 0.10); s = eo(u)
-    v = rm(t, T_CLICK + 0.04, T_CLICK + 0.34); sw = 1 + 0.22 * math.sin(math.pi * v) * (1 - v) if v < 1 else 1.0
-    return 0.02 * s, math.radians(95) * eo(v) * sw
+    v = rm(t, T_CLICK + 0.02, T_CLICK + 0.20); sw = 1 + 0.10 * math.sin(math.pi * v) * (1 - v) if v < 1 else 1.0
+    return 0.02 * s, math.radians(160) * eo(v) * sw
 
 def cam_lock(t):
-    """beat 1: close over the lock, the keyhole in the upper middle; a slow push"""
-    e = eio5(rm(t, 0.0, 2.75)); c = LOCK0
-    loc = c + Vector((-0.24, -0.02, 0.36)).lerp(Vector((-0.20, -0.015, 0.30)), e)
-    return (tuple(loc + drift(t, 0.4)), tuple(c + Vector((0.004, 0, 0))), 45, 2.8, tuple(c + Vector((0, 0, 0.022))), 0.04)
+    """beat 1: straight down onto the lock (Mads 10 Dec: the phone never tilted), the keyhole in the upper middle; a slow push"""
+    e = eio5(rm(t, 0.0, 2.75)); c = LOCK0 + Vector((0.022, 0, 0))   # body and the open shackle both in frame
+    loc = c + Vector((0, 0, 0.40)).lerp(Vector((0, 0, 0.34)), e)
+    return (tuple(loc + drift(t, 0.4)), tuple(c), 45, 2.8, tuple(LOCK0 + Vector((0, 0, 0.022))), 0.04)
 def cam_phone(t):
-    """beat 2-3: the whole phone, the yellow button where the keyhole was (in the upper middle)"""
-    c = PH + Vector((0.0, 0, 0.014))
+    """beat 2-3: straight down onto the whole phone, square in frame, a little low so the top third stays free for the end card"""
+    c = PH + Vector((0.08, 0, 0.014))
     e = eio5(rm(t, 5.4, DUR))                              # beat 3: a barely visible push while the end card comes
-    loc = c + Vector((-0.50, -0.03, 0.66)).lerp(Vector((-0.46, -0.028, 0.61)), e)
-    return (tuple(loc + drift(t, 1.2)), tuple(c + Vector((0.012, 0, 0))), 45, 4.0, tuple(c), 0.04)
+    loc = c + Vector((0, 0, 0.85)).lerp(Vector((0, 0, 0.80)), e)
+    return (tuple(loc + drift(t, 1.2)), tuple(c), 45, 4.0, tuple(PH + Vector((0, 0, 0.014))), 0.04)
+def top_down(cam):
+    """look straight down with the phone's top (+x) at the top of the frame, whatever the shake did to the aim"""
+    from mathutils import Matrix
+    m = cam.rotation_euler.to_matrix(); f = -(m @ Vector((0, 0, 1))).normalized()
+    x = f.cross(Vector((1, 0, 0))).normalized(); y = x.cross(f).normalized()
+    cam.rotation_euler = Matrix((x, y, -f)).transposed().to_euler()
 def blend_cam(A, B, k):
     L = lambda x, y: tuple(Vector(x).lerp(Vector(y), k))
     return (L(A[0], B[0]), L(A[1], B[1]), lerp(A[2], B[2], k), lerp(A[3], B[3], k), L(A[4], B[4]), lerp(A[5], B[5], k))
@@ -227,5 +234,6 @@ def pose(scene, *args):
     h = eio5(rm(t, 2.60, 4.60))
     cam = blend_cam(cam_lock(min(t, 2.75)), cam_phone(t), h) if t >= 2.60 else cam_lock(t)
     aim(S['cam'], cam[0], cam[1], cam[2], cam[3], cam[4], t, shake=cam[5], jolt=slam(t, [T_CLICK], 0.004))
+    top_down(S['cam'])
 
 run_long(build, pose, RENDERS, HERE)

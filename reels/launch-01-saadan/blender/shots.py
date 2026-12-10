@@ -330,8 +330,23 @@ def pov_fixed():
     never follows the small thumb-press dip or the turn"""
     P = S['you']; pose_pawn(P, DO + Vector((0, 0, RUG)), FACE0); pose_arm(P, lift=1.0); bpy.context.view_layer.update()
     c, n, u = screen_pose(P)
-    eye = head_pos(P) + Vector((0.10, 0, 0.03)); dv = (c - eye).normalized()
-    return (tuple(c - dv * 0.66), tuple(c), 44, 2.4, tuple(c), 0.06)   # on the eye line, behind the (hidden) head
+    POVU[0] = u.copy()
+    # square to the screen (Mads 10 Dec: the phone must not look tilted): the lens sits on the screen's normal and
+    # the frame's up is the screen's up (see square_roll); the (hidden) head is around this point anyway
+    return (tuple(c + n * 0.66), tuple(c), 44, 2.4, tuple(c), 0.06)
+POVU = [Vector((0, 0, 1))]
+def pov_weight(t):
+    if 7.16 <= t < 22.55: return eio5(rm(t, 7.16, 8.30))
+    if 22.55 <= t < 26.25: return 1 - eio5(rm(t, 22.55, 24.05))
+    return 0.0
+def square_roll(cam, w):
+    """turn the camera about its own view axis so its up leans to the screen's up by w (0 = world up)"""
+    if w <= 0: return
+    m = cam.rotation_euler.to_matrix(); f = -(m @ Vector((0, 0, 1))).normalized()   # (matrix_world is stale here)
+    up = Vector((0, 0, 1)).lerp(POVU[0], w)
+    x = f.cross(up).normalized(); y = x.cross(f).normalized()
+    from mathutils import Matrix
+    cam.rotation_euler = Matrix((x, y, -f)).transposed().to_euler()
 def slip_cam(t):
     """beat 1: high over the figure's right shoulder, down onto the slip; one slow push"""
     e = eio5(rm(t, 0.0, 4.04))
@@ -403,6 +418,7 @@ def pose(scene, *args):
     hide_self(P, inside)
     jolt = slam(t, [0.26], 0.012)
     aim(S['cam'], cam[0], cam[1], cam[2], cam[3], cam[4], t, shake=cam[5], jolt=jolt)
+    square_roll(S['cam'], pov_weight(t))
 
 def points():
     return {}

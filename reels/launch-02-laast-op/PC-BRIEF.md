@@ -30,7 +30,7 @@ Branch `claude/project-thread-2q9izt` of `Afgiftsklage/afgiftsklage-media`, at t
 ## 3. Beats (30 fps, 1080x1920, 420 frames; one place, so NO cuts)
 | # | id | time | picture |
 |---|---|---|---|
-| 1 | lock | 0.00-2.75 | Close over the padlock on the dimmed page, with a slow push. The keyhole glow breathes. From 1.55 s the lock trembles (anticipation) and the glow swells. At 2.30 s the shackle springs out and swings open with an overshoot (small camera jolt). |
+| 1 | lock | 0.00-2.75 | Straight down over the padlock on the dimmed page (Mads 10 Dec: the phone is never seen tilted), with a slow push. The keyhole glow breathes. From 1.55 s the lock trembles (anticipation) and the glow swells. At 2.30 s the shackle springs out and flips over to the side (160 degrees, small overshoot; small camera jolt). |
 | 2 | open | 2.75-5.40 | The lock lifts and tumbles away out of frame (2.44-3.20 s). The page swaps to the launch front page at 2.56 s while a light streak sweeps over the glass. One eased move back to the whole phone (2.60-4.60 s). |
 | 3 | live | 5.40-14.00 | The whole phone, held with a barely visible push. The cloud end card sits on top. |
 
@@ -38,7 +38,7 @@ Branch `claude/project-thread-2q9izt` of `Afgiftsklage/afgiftsklage-media`, at t
 - One subject per beat, at most one eased move, otherwise a barely visible drift.
 - Same place = no cut, so the camera runs continuously. No whip.
 - shots.py already follows this; don't add moves.
-- The cloud motioncheck flags two planned events: the click jolt at 2.33 s, and the lock starting to lift at 2.43 s.
+- The cloud motioncheck flags the click jolt at 2.27-2.33 s (planned). It also prints many CAMKINK/CAMPOP/CAMJITTER flags on the camera. These are rounding noise in the dump: the camera looks straight down, so aim steps of 0.00-0.04 degrees (under 1 px) count as kinks. Position steps are smooth. Ignore them unless an aim step goes above 0.1 degrees.
 
 ## 5. Steps and gates
 Run from `reels\launch-02-laast-op\blender` as `blender -b --python shots.py -- <mode> ...`. look=1 is the default.
@@ -60,14 +60,14 @@ Run from `reels\launch-02-laast-op\blender` as `blender -b --python shots.py -- 
    - Look at the stills:
      - The brass reads as metal, not yellow plastic.
      - The keyhole glows and sits over the yellow button area.
-     - At 2.45 s the shackle stands open.
+     - At 2.45 s the shackle has popped out and flipped over to the right side. The camera looks straight down, so the phone is a clean rectangle with no keystone.
      - At 2.9 s the streak crosses the glass.
      - At 8.0 s (added 10 Dec): a soft mug top right, a green notebook top left, a pen low left, all out of focus; the desk falls off into shadow away from a warm pool top right.
      - At 8.0 s "Tjek min sag gratis" is readable.
 3. **Dry-run checks:**
    - `-- check 10 1 all` must print `CHECK 0 distinct errors`.
    - `-- clip 10 1 all`: the cloud got 0 on all beats.
-   - `-- motion 25 4 all`, then `python ..\..\..\pipeline3d\longform\motioncheck.py motion`. Only the two planned KINKs from section 4 should show.
+   - `-- motion 25 4 all`, then `python ..\..\..\pipeline3d\longform\motioncheck.py motion`. Only the flags described in section 4 should show (the click jolt, plus the camera rounding noise).
    - Anything new: stop and report.
 4. **Estimate:** 420 frames x the s/still. Expect about 50-60 s per frame, so ~6-7 h. Report it in the first status line. It has to finish before Fri 20:00.
 5. **Final render**, detached with a hidden window:
