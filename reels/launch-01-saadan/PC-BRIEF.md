@@ -26,7 +26,7 @@ Branch `claude/project-thread-2q9izt` of `Afgiftsklage/afgiftsklage-media`, at t
 |---|---|---|---|
 | 1 | slip | 0.00-4.04 | High over the figure's right shoulder: the slip lands on the desk in the first frames, then a slow push towards "750,00 kr." |
 | 2 | lift | 4.04-7.14 | One eased hand-over to behind its right shoulder as it lifts the phone. The front page shows, and the thumb taps "Tjek min sag gratis". |
-| 3 | quiz | 7.14-10.50 | One push into its view of the phone, curving round its head. Its head and body are hidden once the lens is at its eyes; arm, hand and phone stay. Taps: DSB eller S-tog, then "Appen frøs ...". In its view the lens sits square in front of the screen, with no tilt (Mads 10 Dec). |
+| 3 | quiz | 7.14-10.50 | One push into its view of the phone, curving round its head. Its head and body are hidden once the lens is at its eyes; arm, hand and phone stay. Taps: DSB eller S-tog, then "Appen frøs ...". In its view the lens is 20 degrees off square to the screen. That's a small, natural tilt (Mads 10 Dec); the first build's 44 degrees looked awkward. |
 | 4 | answer | 10.50-14.26 | Its view, held (drift): "Din vurdering / Lille chance". The slip is soft behind the phone. |
 | 5 | preview | 14.26-16.98 | Held: tap "Jeg tager chancen (49 kr.)", "Det her kommer brevet til at sige", tick "Det passer". |
 | 6 | letter | 16.98-21.78 | Held: "Dit klagebrev", then the letter scrolls smoothly to the copy button. |
@@ -60,7 +60,7 @@ Use the PC's Blender (the same one the Reel 19 job uses) as `blender -b --python
    - If any of these show up, stop and report.
    - Report the seconds per still. Copy the stills to `OneDrive\Afgiftsklage\Video\launch-01-saadan\v1\tests\`.
    - Look at the stills. The slip text is sharp and readable at 1.5 s. The phone screen is dim display glass, not a glowing white panel. The hand holds the phone, never goes through it.
-   - Phone shots (10 Dec): the screen faces the lens square, with no tilt and no keystone. The laptop form has a plain red bar at the top (no name, no logo), and the letter starts "Kære DSB".
+   - Phone shots (10 Dec): the screen faces the lens with only a slight, natural tilt, and the text stays easy to read. The laptop form has a plain red bar at the top (no name, no logo), and the letter starts "Kære DSB".
    - The room (added 10 Dec): through the window, a night city with warm lit windows; no mirror image of the room in the glass; a warm wall light right of the window. Add `wide@32.5` to the stills if you want to see all of it.
    - The room may make frames up to ~15 % slower than before. Report the real s/frame; only stop if the estimate passes Fri 13:00.
 3. **Dry-run checks** (no rendering):
@@ -68,7 +68,8 @@ Use the PC's Blender (the same one the Reel 19 job uses) as `blender -b --python
    - `-- clip 10 1 all`: in the cloud, every beat returned `CLIP <id> 0`. Read `clip.json`; it must be `[]`.
    - `-- motion 25 4 all`, then `python ..\..\..\pipeline3d\longform\motioncheck.py motion`. The cloud result was:
      - `slip` 0.03 and 0.23 s KINK on the slip (planned: the slip landing).
-     - `quiz` 8.20 s KINK/POP on far objects (planned: the end of the push into its view).
+     - `quiz` 8.20 s KINK/POP on far objects (planned: the end of the push into its view), and 7.30 s POP on one far city light.
+     - `laptop` 23.23 s BLINK on a far building: the body comes back into frame and covers it (harmless).
      - `preview` 16.27 s BLINK on the lamp head at the frame edge (harmless).
    - Anything new: stop and report.
 4. **Estimate:** 1,005 frames x the s/still from step 2. Expect about 50-60 s per frame, so ~14-17 h. Report it in the first status line. It has to finish before Fri 20:00. If it can't, plan a pause at a beat boundary (`-- spans` prints them).
@@ -98,7 +99,7 @@ Use the PC's Blender (the same one the Reel 19 job uses) as `blender -b --python
    - Planned events, not errors:
      - the slip landing (0.0-0.3 s)
      - screen changes at the taps (6.6, 7.2, 8.7, 9.8, 10.4, 14.0, 14.9, 16.3, 16.6, 22.0 s)
-     - the moment its body is hidden as the lens reaches its eyes (7.87 s), and shown again on the way out (23.23 s)
+     - the moment its body is hidden as the lens reaches its eyes (7.87 s), and shown again on the way out (23.20 s)
      - the laptop form changes (24.2, 25.1, 25.5 s)
    - Fix the cause and re-render only those frames: rename them out of the way, never delete, then rerun step 5. Repeat until clean.
    - Also measure YDIF mean per beat (ffmpeg signalstats). Report it and flag any beat above 8.

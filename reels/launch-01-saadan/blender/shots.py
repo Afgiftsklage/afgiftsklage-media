@@ -333,8 +333,15 @@ def pov_fixed():
     POVU[0] = u.copy()
     # square to the screen (Mads 10 Dec: the phone must not look tilted): the lens sits on the screen's normal and
     # the frame's up is the screen's up (see square_roll); the (hidden) head is around this point anyway
-    return (tuple(c + n * 0.66), tuple(c), 44, 2.4, tuple(c), 0.06)
+    # Mads 10 Dec, second note: a little tilt looks natural (the old eye-line view leaned too far); so the lens leans
+    # POV_TILT degrees from the screen normal towards the eyes
+    eye = head_pos(P) + Vector((0.10, 0, 0.03)); toe = (eye - c).normalized()
+    full = n.angle(toe); k = min(1.0, math.radians(POV_TILT) / full) if full > 1e-4 else 0.0
+    d = n.slerp(toe, k) if hasattr(n, 'slerp') else n.lerp(toe, k).normalized()
+    return (tuple(c + d.normalized() * 0.66), tuple(c), 44, 2.4, tuple(c), 0.06)
 POVU = [Vector((0, 0, 1))]
+POV_TILT = 20.0                 # degrees off square (the old eye-line view was 44: too steep)
+POV_ROLL = 0.75                 # how much of the screen's own roll the frame takes away (1 = none left)
 def pov_weight(t):
     if 7.16 <= t < 22.55: return eio5(rm(t, 7.16, 8.30))
     if 22.55 <= t < 26.25: return 1 - eio5(rm(t, 22.55, 24.05))
@@ -418,7 +425,7 @@ def pose(scene, *args):
     hide_self(P, inside)
     jolt = slam(t, [0.26], 0.012)
     aim(S['cam'], cam[0], cam[1], cam[2], cam[3], cam[4], t, shake=cam[5], jolt=jolt)
-    square_roll(S['cam'], pov_weight(t))
+    square_roll(S['cam'], POV_ROLL * pov_weight(t))
 
 def points():
     return {}

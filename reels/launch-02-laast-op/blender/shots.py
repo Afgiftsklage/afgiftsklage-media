@@ -193,19 +193,20 @@ def shackle(t):
     v = rm(t, T_CLICK + 0.02, T_CLICK + 0.20); sw = 1 + 0.10 * math.sin(math.pi * v) * (1 - v) if v < 1 else 1.0
     return 0.02 * s, math.radians(160) * eo(v) * sw
 
+TILT = math.tan(math.radians(18))   # Mads 10 Dec: a little tilt looks natural (straight down was too flat, the old 53 degrees too steep)
 def cam_lock(t):
     """beat 1: straight down onto the lock (Mads 10 Dec: the phone never tilted), the keyhole in the upper middle; a slow push"""
     e = eio5(rm(t, 0.0, 2.75)); c = LOCK0 + Vector((0.022, 0, 0))   # body and the open shackle both in frame
-    loc = c + Vector((0, 0, 0.40)).lerp(Vector((0, 0, 0.34)), e)
+    loc = c + Vector((-0.40 * TILT, 0, 0.40)).lerp(Vector((-0.34 * TILT, 0, 0.34)), e)
     return (tuple(loc + drift(t, 0.4)), tuple(c), 45, 2.8, tuple(LOCK0 + Vector((0, 0, 0.022))), 0.04)
 def cam_phone(t):
     """beat 2-3: straight down onto the whole phone, square in frame, a little low so the top third stays free for the end card"""
     c = PH + Vector((0.08, 0, 0.014))
     e = eio5(rm(t, 5.4, DUR))                              # beat 3: a barely visible push while the end card comes
-    loc = c + Vector((0, 0, 0.85)).lerp(Vector((0, 0, 0.80)), e)
+    loc = c + Vector((-0.85 * TILT, 0, 0.85)).lerp(Vector((-0.80 * TILT, 0, 0.80)), e)
     return (tuple(loc + drift(t, 1.2)), tuple(c), 45, 4.0, tuple(PH + Vector((0, 0, 0.014))), 0.04)
 def top_down(cam):
-    """look straight down with the phone's top (+x) at the top of the frame, whatever the shake did to the aim"""
+    """keep the phone's top (+x) at the top of the frame with no roll, whatever the shake did to the aim"""
     from mathutils import Matrix
     m = cam.rotation_euler.to_matrix(); f = -(m @ Vector((0, 0, 1))).normalized()
     x = f.cross(Vector((1, 0, 0))).normalized(); y = x.cross(f).normalized()
