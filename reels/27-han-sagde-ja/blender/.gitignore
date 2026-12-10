@@ -1,0 +1,5 @@
+frames/
+out/
+out_*/
+log_*.json
+__pycache__/
