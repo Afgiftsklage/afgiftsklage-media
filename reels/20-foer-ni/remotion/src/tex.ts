@@ -48,23 +48,34 @@ export const makeTextures = () => {
     text(c, CASE.fine, 40, 664, 132, 900, C.ink, 'left', -5);
     greek(c, 44, 730, [420, 300], 14, 34);
   });
-  /* THE CARD: a generic paper pensioner card, nobody's design. Facts on it: the period (25.06.2025 - 24.09.2025) and
-     the line printed at the bottom of her real card, "Ikke gyldig hverdage kl. 7-9" (photo in the decision).
-     The small print sits in the band y 404..476 (of 520): the camera pushes down to it, a marker sweeps over it. */
+  /* THE CARD (Mads 10 Dec 2026: "more like an actual card", simplified so it is easy to read). Modelled on the photo of
+     her real card in the decision: a paper period-card insert in a dark plastic holder, white paper with a fine wavy
+     security print, a coloured strip along the top edge, a large black P (pensioner), the period in two boxes with a
+     calendar mark, thin rules, and the small print "Ikke gyldig hverdage kl. 7-9" at the bottom. Generic: no company
+     name, logo, card number or zone codes. The small print sits in the band y 404..476 (of 520), its line centred near
+     x 320: the camera pushes down to it and a marker sweeps over it (PRINT in shots.py). */
   const card = make(832, 520, (c) => {
-    paper(c, 832, 520, '#f3efe4');
-    c.fillStyle = '#2d6a8a'; c.fillRect(0, 0, 832, 92);
-    text(c, 'PENSIONISTKORT', 40, 64, 50, 900, '#ffffff', 'left', 3);
-    text(c, 'Periodekort · bus, tog, metro', 40, 146, 30, 600, '#55606d');
-    text(c, 'Gyldig fra', 40, 210, 28, 600, '#55606d');
-    text(c, 'Gyldig til', 330, 210, 28, 600, '#55606d');
-    c.strokeStyle = '#3b4a58'; c.lineWidth = 3; rr(c, 40, 224, 260, 70, 10); c.stroke(); rr(c, 330, 224, 260, 70, 10); c.stroke();
-    text(c, CASE.period[0], 60, 274, 40, 800, C.ink);
-    text(c, CASE.period[1], 350, 274, 40, 800, C.ink);
-    c.fillStyle = '#2d6a8a'; rr(c, 640, 132, 152, 162, 18); c.fill();
-    text(c, 'P', 716, 260, 140, 900, '#ffffff', 'center');
-    greek(c, 40, 330, [520, 380], 12, 28);
-    c.fillStyle = 'rgba(20,32,48,.12)'; c.fillRect(0, 398, 832, 2);
+    c.fillStyle = '#e9e6dc'; c.fillRect(0, 0, 832, 520);
+    c.strokeStyle = 'rgba(70,95,120,.10)'; c.lineWidth = 1.6;          /* the wavy security print */
+    for (let k = -6; k < 64; k++) {
+      c.beginPath();
+      for (let x = 0; x <= 832; x += 8) { const y = k * 9 + 7 * Math.sin(x / 38 + k * 0.45) + 4 * Math.sin(x / 97); x ? c.lineTo(x, y) : c.moveTo(x, y); }
+      c.stroke();
+    }
+    c.fillStyle = '#d2441c'; c.fillRect(0, 0, 832, 40);                 /* the strip along the top edge */
+    c.fillStyle = 'rgba(255,255,255,.55)'; for (let x = 14; x < 832; x += 22) c.fillRect(x, 18, 10, 4);
+    text(c, 'Pensionistkort', 40, 104, 50, 850, C.ink, 'left', 0.5);
+    text(c, 'Periodekort · alle zoner', 40, 146, 28, 700, '#3c4651');
+    c.fillStyle = C.ink; c.fillRect(40, 166, 560, 2.5);
+    c.strokeStyle = C.ink; c.lineWidth = 2.5; c.strokeRect(40, 184, 26, 24);   /* calendar mark */
+    c.fillStyle = C.ink; c.fillRect(40, 184, 26, 7); for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) c.fillRect(45 + i * 7, 195 + j * 6, 4, 3);
+    text(c, 'Gyldig i perioden', 78, 206, 26, 700, '#3c4651');
+    c.lineWidth = 4; c.strokeRect(40, 226, 262, 70); c.strokeRect(326, 226, 262, 70);
+    text(c, CASE.period[0], 171, 275, 40, 800, C.ink, 'center');
+    text(c, CASE.period[1], 457, 275, 40, 800, C.ink, 'center');
+    text(c, 'P', 712, 300, 250, 900, '#111418', 'center');                /* the large black P */
+    greek(c, 40, 330, [480, 340], 11, 26, 'rgba(60,70,80,.20)');
+    c.fillStyle = C.ink; c.fillRect(40, 392, 752, 2.5);
     text(c, CASE.rule, 40, 454, 40, 800, C.ink);
   });
   /* her complaint: a letter. The two highlighted lines are HER points (shown with the chip "Klagerens forklaring") */

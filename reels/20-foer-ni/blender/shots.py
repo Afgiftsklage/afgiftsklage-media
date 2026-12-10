@@ -142,12 +142,23 @@ def set_dial(D, minutes, wedge_k):
     for i, o in enumerate(D['wedge']):
         k = eb(clamp(wedge_k * 12 - i)); o.scale = (k, k, 1) if k > 1e-3 else TINY
 
+def matte_card(o):
+    """paper, not glass: the image materials are glossy (rough 0.35), which veiled the card's black print with the bright
+    cabin ceiling; a matte paper finish keeps the print dark and the strip coloured"""
+    b = o.active_material.node_tree.nodes.get('Principled BSDF')
+    b.inputs['Roughness'].default_value = 0.75
+    try: b.inputs['Specular IOR Level'].default_value = 0.0
+    except Exception: pass
 def add_holder(P, name):
-    """a dark card holder the size of the phone, held in the same grip; her pensioner card shows in its upper half"""
-    ph = P['ph']; hm = mat('holder', srgb('#5a3b28'), 0.6)
+    """a dark blue plastic card holder the size of the phone (as the holder in the decision's photo), held in the same
+    grip; her pensioner card shows in its upper half"""
+    ph = P['ph']; hm = mat('holder', srgb('#0e1630'), 0.5)
     hb = box(name + '_hold_b', hand.PHONE, (0, 0, 0), hm, ph, bevel=0.01)
-    hc = img_plane(name + '_hold_card', CW, CH, 'card', ph, (-0.0145, 0, CZ), FACE_X, strength=0.32)
-    P['hold'] = [hb, hc]; P['card'] = hc
+    hbs = hm.node_tree.nodes.get('Principled BSDF')
+    try: hbs.inputs['Specular IOR Level'].default_value = 0.25    # dark plastic, not a mirror of the bright cabin
+    except Exception: pass
+    hc = img_plane(name + '_hold_card', CW, CH, 'card', ph, (-0.0145, 0, CZ), FACE_X, strength=0.07)
+    P['hold'] = [hb, hc]; P['card'] = hc; matte_card(hc)
     for o in P['hold']: o.scale = TINY
 def card_mode(P, on):
     """swap the phone for the card holder (by scale only: nothing but transforms change while rendering)"""
@@ -204,7 +215,7 @@ def build(ids, mblur):
     for (sx, sy), mm in zip(((-0.35, 0.98), (-1.15, 0.52), (-1.95, -0.52)), ('pC', 'pB', 'pD')):   # GLB seats behind her
         e = build_pawn('ex_in', M[mm], h=0.72); e['root'].parent = body; slim(e); S['extras'].append((e, Bv(sx + 0.08, sy - math.copysign(0.12 if abs(sy) > 0.9 else 0.04, sy), 0.90)))   # window seat: off the wall
     # a soft key over her seat (the cabin light is broad; this models her and the card)
-    kl = light('you_key', 'AREA', tuple(SEAT + Vector((0.9, -0.35, 1.75))), 60, (1.0, 0.92, 0.8), body, size=0.8, shadow=True)
+    kl = light('you_key', 'AREA', tuple(SEAT + Vector((0.9, -0.35, 1.75))), 22, (1.0, 0.92, 0.8), body, size=0.8, shadow=True)
     kl.rotation_euler = (math.radians(35), math.radians(-30), math.radians(-60))
     # the dial that rises off the card in her hand, and the slip that lands on it (both ride on her phone hand)
     ph = S['in_you']['ph']
@@ -215,7 +226,7 @@ def build(ids, mblur):
     # the desk: her letter, the two arguments, the card, the dial, the slip, the TABT stamp
     S['dk'] = set_desk()
     S['letter'] = slip('d_letter', 'letter', w=0.45, h=0.6)
-    S['dcard'] = img_plane('d_card', 0.416, 0.26, 'card', None, (0, 0, -100), strength=0.45)
+    S['dcard'] = img_plane('d_card', 0.416, 0.26, 'card', None, (0, 0, -100), strength=0.45); matte_card(S['dcard'])
     box('d_card_b', (0.416, 0.26, 0.006), (0, 0, -0.0035), M['paper'], S['dcard'], bevel=0.002)
     S['dslip'] = slip('d_slip', 'slip', w=0.3, h=0.42)
     S['ddial'] = build_dial('d20d', 0.12)
