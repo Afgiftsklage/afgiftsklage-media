@@ -17,8 +17,26 @@ _D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'longform'))
 from lkit import *
 import lkit, lf, metro, hand
-from mathutils import Quaternion
+from mathutils import Quaternion, Matrix
 HERE = _D
+# ---------- real people (Mads 10 Dec 2026 picked option A: real human figures; pipeline3d/humans/HUMANS.md) ----------
+# R23_FIGS=pawn brings back the vinyl pawns (the look of the approved preview stills) for comparison.
+HUM = os.environ.get('R23_FIGS', 'real') != 'pawn'
+if HUM:
+    sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'humans'))
+    import human
+# the lkit phone rig (screen 0.18 x 0.38, drawings, touch ring, knob, dialog) shrunk to a real phone screen
+# (6.8 x 14.3 cm) in a real hand; every POV camera distance is measured in that rig's units and shrinks with it
+PK = 0.143 / 0.38 if HUM else 1.0
+# who plays whom (MakeHuman CC0 cast): him = pax_m, his colleagues = pax_f (ochre sweater, cut 1's yellow) and the
+# suited man (slate suit, no cap: an office colleague), the metro inspector = insp_b + the bus/metro props
+# the colleagues keep cut 1's colours: ochre sweater (her) and a teal tee (him); nobody in a dark suit or black
+# jacket stands near the inspector, so the uniform reads at once
+CAST = {'you': ('pax_m', {}), 'c1': ('pax_m2', {'tee': '#4f9fb3', 'shirt': '#4f9fb3', 'top': '#4f9fb3'}),
+        'c2': ('pax_f', {'sweater': '#e2b04a', 'pants': '#283040'}), 'insp': ('insp_b', {}),
+        'w0': ('com_m', {}), 'w1': ('old_f', {}),
+        'x0': ('old_f', {}), 'x1': ('pax_f2', {'tee': '#8e86b8', 'shirt': '#8e86b8', 'top': '#8e86b8'}), 'x2': ('com_f', {'suit': '#a8814f'})}
+RETINT = {}
 for k_, v_ in dict(look=1, city=0.0, mega=1).items(): kit.K.setdefault(k_, v_)
 
 # ---------- the clock: cut 1's timeline ----------
@@ -54,7 +72,33 @@ D_LET = Vector((-0.62, 0.02, 0.004)); D_SLIP = Vector((-0.02, -0.08, 0.006)); D_
 
 FIGS = []
 def fig(name, m, **kw):
-    P = figure(name, m, **kw); FIGS.append(P); return P
+    P = hfig(name, phone=kw.get('phone', False)) if HUM else figure(name, m, **kw)
+    FIGS.append(P); return P
+def hfig(name, phone=False):
+    char, tints = CAST[name]
+    P = human.build(name, char, 'real', tints); human.tune_poles(P)
+    if name in RETINT:
+        part, col, keep = RETINT[name]
+        for o in P['mesh']:
+            if part in o.name.lower():
+                for sl in o.material_slots:
+                    if sl.material: human._flat_tint(sl.material, human._srgb(col), 0.8, keep_tex=keep)
+    if phone: _hum_phone(P, name)
+    return P
+def _hum_phone(P, name):
+    """the lkit phone rig on the real phone in his right hand: rig -x (screen normal) = phone +z, rig +z (screen
+    up) = phone +y, rig -y (screen right) = phone +x"""
+    hp = human.add_phone(P)
+    # seen from his own eyes the thumb rests across the lower, empty part of the screen (as people hold a phone to
+    # read), so the phone sits a little higher in the hand than the kit's grip: the drawings stay clear
+    hp.location.x += float(os.environ.get('R23_PHX', '0.06'))
+    P['screen'].hide_render = True; P['screen'].hide_viewport = True     # the kit's own screen plane: ours goes on top
+    ph = empty(name + '_ph', (0, 0, 0), hp); ph.rotation_mode = 'QUATERNION'
+    ph.rotation_quaternion = Matrix(((0, -1, 0), (0, 0, 1), (-1, 0, 0))).to_quaternion(); ph.scale = (PK, PK, PK)
+    P['ph'] = ph
+    P['screen'] = img_plane(name + '_scr', 0.18, 0.38, 'phone.idleBus', ph, (-0.0145, 0, 0), (math.radians(90), 0, math.radians(-90)), strength=1.4)
+    P['plight'] = light(name + '_pl', 'POINT', (-0.18, 0, 0.05), 6, (0.75, 0.85, 1.0), ph, shadow=False, shadow_soft_size=0.1)
+    P['mesh'].append(P['screen'])
 
 def alpha_mat(key, strength=1.0):
     """an image with transparency (dialog, stamp): emission from the image, alpha from its alpha"""
@@ -130,15 +174,21 @@ def build(ids, mblur):
     M['bagm'] = mat('bagm', srgb('#2e3a46'), 0.55)
     S['props'] = []
     S['you'] = fig('you', M['you'], phone=True)
-    box('you_pack', (0.2, 0.36, 0.42), (-0.33, 0.0, 0.78), M['bagm'], S['you']['body'], bevel=0.04)   # backpack, as in cut 1
+    if not HUM: box('you_pack', (0.2, 0.36, 0.42), (-0.33, 0.0, 0.78), M['bagm'], S['you']['body'], bevel=0.04)   # backpack, as in cut 1
     S['c1'] = fig('c1', M['pD'])
-    box('c1_bag', (0.12, 0.3, 0.26), (0.0, -0.36, 0.62), M['bagm'], S['c1']['body'], bevel=0.03)
-    cyl('c1_strap', 0.012, 0.6, (0.0, -0.3, 0.98), M['dark'], S['c1']['body'], rot=(math.radians(14), 0, 0), verts=8)
+    if not HUM:
+        box('c1_bag', (0.12, 0.3, 0.26), (0.0, -0.36, 0.62), M['bagm'], S['c1']['body'], bevel=0.03)
+        cyl('c1_strap', 0.012, 0.6, (0.0, -0.3, 0.98), M['dark'], S['c1']['body'], rot=(math.radians(14), 0, 0), verts=8)
     S['c2'] = fig('c2', M['pE'])
-    S['insp'] = fig('insp', M['uni']); dress_inspector(S['insp'])
-    sc_ = empty('insp_scan', (0.5, -0.12, 0.98), S['insp']['body']); S['scan'] = sc_
-    box('scan_b', (0.07, 0.14, 0.24), (0, 0, 0), M['dark'], sc_, bevel=0.015)
-    box('scan_w', (0.072, 0.1, 0.06), (0.002, 0, 0.06), mat('scanred', (0.4, 0.02, 0.02), 0.3, emit=(1, 0.15, 0.1), es=6), sc_)
+    S['insp'] = fig('insp', M['uni'])
+    scred = mat('scanred', (0.4, 0.02, 0.02), 0.3, emit=(1, 0.15, 0.1), es=6)
+    if HUM:
+        human.dress_inspector(S['insp'], 'bus'); human.add_scanner(S['insp']); S['scan'] = S['insp']['scanner']
+    else:
+        dress_inspector(S['insp'])
+        sc_ = empty('insp_scan', (0.5, -0.12, 0.98), S['insp']['body']); S['scan'] = sc_
+        box('scan_b', (0.07, 0.14, 0.24), (0, 0, 0), M['dark'], sc_, bevel=0.015)
+        box('scan_w', (0.072, 0.1, 0.06), (0.002, 0, 0.06), scred, sc_)
     ph = S['you']['ph']
     # on his screen: the finger touch ring, the swipe knob, the system dialog with its marker
     S['touch'] = cyl('touch', 0.016, 0.001, scr(*TILE_DATA, dx=-0.0172), mat('touchm', (1, 1, 1), 0.3, emit=(1, 1, 1), es=1.2, alpha=0.45), ph, rot=(0, math.radians(90), 0), verts=32)
@@ -150,12 +200,19 @@ def build(ids, mblur):
     if 'station' in need:
         lf.build_station(o=MO)
         decal('st_sign', 2.8, 0.44, 'sign.station', lf.ST['root'], (0.3, -4.43, 2.75), (math.radians(90), 0, math.radians(180)), 0.9)
-        S['wait'] = [fig('w%d' % i, M[mm]) for i, mm in enumerate(('gLav', 'gCream', 'gBlue'))]
+        S['wait'] = [fig('w%d' % i, M[mm]) for i, mm in enumerate(('gLav', 'gCream', 'gBlue')[:2 if HUM else 3])]
     if 'car' in need:
         S['car'] = metro.build_carriage(MI); close_carriage()
         for o in bpy.data.objects:      # the poles stand under the hand rail (y 0.4), out of the inspector's way down the aisle
             if o.name.startswith('ca_pole'): o.location.y = 0.4
-        for (sx, sy), mm in zip(((1.6, 0.85), (3.6, 0.85), (-3.6, 0.85)), ('gLav', 'gCream', 'gBlue')):
+        for i, ((sx, sy), mm) in enumerate(zip(((1.6, 0.85), (3.6, 0.85), (-3.6, 0.85)), ('gLav', 'gCream', 'gBlue'))):
+            if HUM:   # seated riders on the bench, facing the aisle, looking at their laps or out of the window
+                # hips over the cushion (top z 0.87, front edge y 0.6, back rest face y 1.02); the far rider sits clear
+                # of where the inspector starts
+                e = hfig('x%d' % i); e['root'].parent = S['car']['shake']
+                seat = Vector((sx + (0.5 if i == 1 else 0.0), 0.8, 0.95 if i == 0 else 0.91)); S.setdefault('riders', []).append((e, seat, i))
+                human.sit(e, seat, math.radians(-90), 0.0, CF, hands='lap')
+                continue
             e = build_pawn('ex_car', M[mm], h=0.72); e['root'].parent = S['car']['shake']; slim(e); pose_pawn(e, (sx, sy - 0.13, 0.88), math.radians(-90))
         S['fslip'] = slip('f_slip', 'slip', w=0.6, h=0.84); S['props'].append(S['fslip'])
     if 'desk' in need:
@@ -198,9 +255,50 @@ def close_carriage():
 
 # ---------- pose helpers ----------
 def stand(P, loc, face, t, seed=0, tilt=0.0):
+    if P.get('human'):   # standing, never frozen: a slow breath in the lean and the head
+        human.pose(P, loc, face, t, 0.0, tilt=tilt * 1.4 + 0.008 * math.sin(t * 1.3 + seed), arms='still')
+        human.look(P, tilt * 3.2 + 0.03 * math.sin(t * 0.7 + seed), 0.05 * math.sin(t * 0.45 + 2 * seed)); return
     pose_pawn(P, loc, face, 0.012 * math.sin(t * 1.7 + seed), tilt)
-def place(P, loc, face, bob=0.0, squash=0.0, tilt=0.0):
+def place(P, loc, face, bob=0.0, squash=0.0, tilt=0.0, t=None):
+    if P.get('human'):
+        tt = bpy.context.scene.frame_current_final / FPS if t is None else t
+        human.pose(P, loc, face, tt, 0.0, tilt=tilt + 0.006 * math.sin(tt * 1.3), arms='still')
+        human.look(P, 0.02 * math.sin(tt * 0.7), 0.0); return
     pose_pawn(P, loc, face, bob, tilt, 1.0, squash)
+def pose_walker(P, w, offset=(0, 0, 0)):
+    """lf.walk result -> pawn hop, or the mocap walk with its phase on the distance walked (planted feet)"""
+    if not P.get('human'): lf.pose_walker(P, w, offset=offset); return
+    k = w['k']; tot = w.get('total', 0.0); dur = max(1e-3, w['t1'] - 0.25 - w['t0'])
+    d = eio(k) * tot; v = tot * 6 * k * (1 - k) / dur if 0 < k < 1 else 0.0      # eio' = 6k(1-k)
+    human.pose(P, w['loc'] + Vector(offset), w['face'], 0.0, walk_k=clamp(v / 0.9), dist=d, arms='swing')
+_walk0 = lf.walk
+def walk(t, t0, pts, **kw):
+    w = _walk0(t, t0, pts, **kw)
+    Q = [(p[0], p[1]) for p in pts]
+    w['total'] = sum(math.hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1]) for i in range(1, len(Q))); w['t0'] = t0
+    return w
+_pose_arm0 = pose_arm
+def pose_arm(P, reach=0.0, lift=0.0, **kw):
+    if P.get('human'):
+        if 'ph' in P: human.hold_phone(P, lift=lift, reach=max(reach, -0.3)); pov_grip(P)
+        return
+    _pose_arm0(P, reach=reach, lift=lift, **kw)
+GRIP = [float(v) for v in os.environ.get('R23_GRIP', '8,60,10,10,25,20').split(',')]
+def pov_grip(P, side='r', tap=None, swipe=0.0):
+    """the kit's grip wraps the fingers onto the screen (fine from outside); seen from his own eyes the fingertips
+    should only peek round the far edge and the thumb rest on the near edge, off the drawings"""
+    a1, a2, a3, t1, t2, t3 = GRIP
+    if tap is not None: human.thumb(P, tap=tap, swipe=swipe, side=side)   # the kit's thumb press / slide
+    for i, f in enumerate(('index', 'middle', 'ring', 'pinky')):
+        for j, a in ((1, a1 + 2 * i), (2, a2 + 2 * i), (3, a3)): human._curl(P, '%s_0%d_%s' % (f, j, side), math.radians(a), side)
+    if tap is None:
+        for j, a in ((1, t1), (2, t2), (3, t3)): human._curl(P, 'thumb_0%d_%s' % (j, side), math.radians(a), side)
+_hide_self0 = hide_self
+def hide_self(P, on):
+    if P.get('human'):
+        if P.get('hh') != on: human.hide_head(P, on); P['hh'] = on
+        return
+    _hide_self0(P, on)
 def screen_pose(P):
     mw = P['ph'].matrix_world; r = mw.to_3x3().normalized()
     return mw @ Vector((-0.02, 0, 0)), (r @ Vector((-1, 0, 0))).normalized(), (r @ Vector((0, 0, 1))).normalized()
@@ -213,8 +311,15 @@ def pov_cam(P, dist, lens, side=0.0, up=0.0, tgt_dz=0.0, fstop=2.0):
     # the screen faces the camera with only a slight natural tilt (Mads 10 Dec 2026: slightly tilted looks better than
     # dead square; never tilted down or away): the camera sits a little below the aim line, about 3 degrees
     up = tgt_dz - 0.045
-    loc = c + n * dist + s * side + u * up; tgt = c + u * tgt_dz + s * side
+    loc = c + (n * dist + s * side + u * up) * PK; tgt = c + (u * tgt_dz + s * side) * PK
     return (tuple(loc), tuple(tgt), lens, fstop, tuple(c), 0.08)
+def look_up_cam(P, others, k=float(os.environ.get('R23_LUK', '0.3')), lens=float(os.environ.get('R23_LUL', '18'))):
+    """from his eyes (just in front of them), the gaze lifted from his phone towards the faces of <others>"""
+    bpy.context.view_layer.update(); c, n, u = screen_pose(P); hc, hr = head_ball(P)
+    eyep = hc + (c - hc).normalized() * 0.09
+    faces = sum((head_of(o) + Vector((0, 0, 0.08)) for o in others), Vector((0, 0, 0))) / len(others)
+    tgt = c.lerp(faces, k)
+    return (tuple(eyep), tuple(tgt), lens, 3.2, tuple(c.lerp(faces, 0.5)), 0.08)
 def ots_cam(P, back=0.5, upk=0.4, side=0.4, lens=28, fstop=2.8, tgt_up=0.2):
     """beside his head, looking at his screen (the world beyond it in view)"""
     bpy.context.view_layer.update()
@@ -279,6 +384,18 @@ def train_for(t, sid):
 def crew_stand(t, lean=0.0):
     you, c1, c2 = S['you'], S['c1'], S['c2']
     place(you, STAND['you'], FACE_TRACK)
+    if HUM:   # on "ser" each takes one small step in beside the phone and leans over it, looking down at the screen
+        pose_arm(you, lift=0.35); bpy.context.view_layer.update(); c, n, u = screen_pose(you)
+        for P, key, side, seed in ((c1, 'c1', 1, 1), (c2, 'c2', -1, 2)):
+            see = STAND['you'] + Vector((float(os.environ.get('R23_SEEX', '0.5')) * side, -float(os.environ.get('R23_SEEY', '0.62')), 0))
+            loc = STAND[key].lerp(see, lean)
+            f_see = math.atan2(c.y - see.y, c.x - see.x)
+            face = lf.ang_lerp(FACE_STAND[key], f_see, lean)
+            stp = 4 * lean * (1 - lean)
+            human.pose(P, loc, face, t, walk_k=min(1.0, 1.6 * stp), dist=(STAND[key] - see).length * lean, arms='still',
+                       tilt=float(os.environ.get('R23_SEET', '0.16')) * lean + 0.008 * math.sin(t * 1.3 + seed))
+            human.look(P, 0.55 * lean + 0.03 * math.sin(t * 0.7 + seed), 0.05 * math.sin(t * 0.45 + 2 * seed) * (1 - lean))
+        return
     # the colleagues stand facing him; on "ser" they turn to his phone, lean in and take a small step closer
     stand(c1, STAND['c1'] + Vector((0.05, 0.02, 0)) * lean, FACE_STAND['c1'] + math.radians(22) * lean, t, 1, 0.12 * lean)
     stand(c2, STAND['c2'] + Vector((-0.05, 0.02, 0)) * lean, FACE_STAND['c2'] - math.radians(22) * lean, t, 2, 0.12 * lean)
@@ -292,8 +409,8 @@ def station(t, sid, a, b):
     if sid == 'crew':
         # the three come in from the right, one after another, and stop at the edge
         for i, key in enumerate(('c2', 'you', 'c1')):
-            w = lf.walk(t, C['walk'] - 0.3 + 0.06 * i, [WALK_IN[key] - MO, STAND[key] - MO], speed=1.75 - 0.05 * i, face0=math.radians(180), face1=FACE_STAND[key])
-            lf.pose_walker(S[key], w, offset=MO)
+            w = walk(t, C['walk'] - 0.3 + 0.06 * i, [WALK_IN[key] - MO, STAND[key] - MO], speed=1.75 - 0.05 * i, face0=math.radians(180), face1=FACE_STAND[key])
+            pose_walker(S[key], w, offset=MO)
         pose_arm(you); phone_state(you, screen_at(t, sid))
         hb = eio5(rm(t, b - 0.9, b + 0.0))       # the hand-over into his screen starts as they arrive (same place: no cut)
         # straight in through the back of his head (a wipe, as in tip -> send) to his view, so the screen is never
@@ -307,10 +424,14 @@ def station(t, sid, a, b):
         if sid == 'swipe':
             reach = 0.12 * eb(rm(t, a, a + 0.4))
         pose_arm(you, reach=reach, lift=lift)
+        if HUM and sid == 'swipe':   # his thumb slides the knob across (it lands as the screen turns green)
+            kn = eio(rm(t, C['swipeDone'] - 0.45, C['swipeDone'])); dn = eio(rm(t, C['swipeDone'] - 0.75, C['swipeDone'] - 0.45)) * (1 - eio(rm(t, C['swipeDone'], C['swipeDone'] + 0.3)))
+            if dn > 0: pov_grip(you, tap=float(os.environ.get('R23_TAP', '0.7')) * dn, swipe=lerp(-1.0, 1.0, kn))
         phone_state(you, screen_at(t, sid), 'ok' if sid == 'swipe' and t >= C['swipeDone'] else None, t)
         screen_bits(t, sid)
         POV = pov_cam(you, 0.62, 50, up=0.03, fstop=1.8)
         _sw = [float(x) for x in os.environ.get('R23_SW', '0.95,16,0.2,-0.15').split(',')]; SW = pov_cam(you, _sw[0], _sw[1], side=_sw[3], tgt_dz=_sw[2], fstop=3.2)   # his POV pulled back and shifted up (square to the screen): the colleagues lean in over the phone
+        if HUM: SW = look_up_cam(you, (S['c1'], S['c2']))   # real eyes can't pull back: he lifts his gaze from the phone to the two leaning in
         if sid == 'batt': return POV
         # the swipe itself is seen square and close (POV); only once it's done does his view ease back so the two
         # colleagues lean in ("og de ser det"); it eases back in across the cut to 'off', before the first toggle
@@ -346,8 +467,8 @@ def station(t, sid, a, b):
         path = lf.metro_in((STAND[key].x - MO.x, STAND[key].y - MO.y), dx, inside=inside)
         if STAND[key].y - MO.y < 1.0:    # the colleagues already stand by the doors: along the doors to the gap (clear of the posts), no step back towards him
             path = [path[0], (dx + 0.1 * (1 if STAND[key].x - MO.x > dx else -1), 0.75, 0)] + path[2:]
-        w = lf.walk(t, C['board'] + dt, [Vector(p) for p in path], speed=1.7, face0=FACE_TRACK, face1=math.radians(90))   # inside they turn to face the doors
-        lf.pose_walker(S[key], w, offset=MO)
+        w = walk(t, C['board'] + dt, [Vector(p) for p in path], speed=1.7, face0=FACE_TRACK, face1=math.radians(90))   # inside they turn to face the doors
+        pose_walker(S[key], w, offset=MO)
     pose_arm(you, reach=-0.3); phone_state(you, screen_at(t, sid))   # phone held in close while boarding
     for key in ('c1', 'c2', 'you'):   # inside the train: they ride with it
         P = S[key]; lr = P['root'].location
@@ -392,9 +513,17 @@ def carriage(t, sid, a, b):
     place(c2, sh_ @ CAR['c2'], math.radians(30) + talk(2), abs(talk(2)) * 0.1)
     k = eio(rm(t, C['inspector'] - 0.1, C['inspector'] + 1.6))
     ix = lerp(3.6, INSP_END, k); bob = 0.012 * abs(math.sin(t * 6.0)) if 0 < k < 1 else 0.0
-    place(insp, sh_ @ Vector((ix, -0.12, CF)), math.radians(180), bob)
+    for e, seat, i in S.get('riders', []):
+        human.sit(e, seat, math.radians(-90), t, CF, hands='lap'); human.look(e, 0.35 - 0.1 * i, 0.15 * (i - 1))
     sk = eio5(rm(t, C['show'] - 0.2, C['show'] + 0.3))
-    S['scan'].location = tuple(Vector((0.3, 0.2, 0.95)).lerp(Vector((0.45, -0.3, 1.05)), sk))
+    if insp.get('human'):   # he walks down the aisle (mocap walk on the distance), scanner up as he reaches them
+        v = abs(3.6 - INSP_END) * 6 * k * (1 - k) / 1.7 if 0 < k < 1 else 0.0
+        human.pose(insp, sh_ @ Vector((ix, -0.12, CF)), math.radians(180), t, walk_k=clamp(v / 0.9), dist=3.6 - ix, arms='keep_r', bend=0.12 * sk)
+        bpy.context.view_layer.update()
+        human.hold_scanner(insp, sk, target=screen_pose(you)[0] if sk > 0.01 else None)
+    else:
+        place(insp, sh_ @ Vector((ix, -0.12, CF)), math.radians(180), bob)
+        S['scan'].location = tuple(Vector((0.3, 0.2, 0.95)).lerp(Vector((0.45, -0.3, 1.05)), sk))
     show = eb(rm(t, C['show'] - 0.15, C['show'] + 0.3))
     pose_arm(you, reach=0.85 * show, lift=0.35 * (1 - show) + 0.1 * show)
     phone_state(you, screen_at(t, sid))
@@ -468,11 +597,16 @@ def defocus(cam, amt):
     loc = Vector(cam[0]); d = (Vector(cam[1]) - loc).normalized(); near = loc + d * 0.12
     out = list(cam); out[3] = lerp(cam[3], 1.2, amt); out[4] = tuple(Vector(cam[4]).lerp(near, amt)); return tuple(out)
 def head_of(P):
+    if P.get('human'):
+        pb = P['arm'].pose.bones['head']; return P['arm'].matrix_world @ pb.head
     for o in P['mesh']:
         if o.name.startswith('pw_head'): return o.matrix_world.translation.copy()
     return P['root'].matrix_world.translation + Vector((0, 0, 1.35))
 def head_ball(P):
     """centre and radius of his head (from the head mesh's bounding box, not its origin, which sits at the neck)"""
+    if P.get('human'):
+        pb = P['arm'].pose.bones['head']; mw = P['arm'].matrix_world
+        return mw @ (pb.head + (pb.tail - pb.head) * 0.45), 0.13
     for o in P['mesh']:
         if o.name.startswith('pw_head'):
             pts = [o.matrix_world @ Vector(c) for c in o.bound_box]
@@ -528,9 +662,14 @@ def pose(scene, *args):
     else: cam = desk(t, sid, a, b)
     jolt = cam[6] if len(cam) > 6 else None
     cam = cam[:6]
+    if os.environ.get('R23_SIDE'):   # debug: look at his phone hand from the side (sx,sy,sz in screen right/normal/up units)
+        bpy.context.view_layer.update(); c_, n_, u_ = screen_pose(S['you']); r_ = n_.cross(u_).normalized()
+        sx, sy, sz = [float(v) for v in os.environ['R23_SIDE'].split(',')]
+        cam = (tuple(c_ + r_ * sx + n_ * sy + u_ * sz), tuple(c_), 50, 8.0, tuple(c_), 0.0)
     if s in ('station', 'car'): cam = around_head(cam)
     if os.environ.get('R23_DBG') and S['you']['root'].location.z > -50:
         hd, _hr = head_ball(S['you']); print('DBG hr=%.2f t=%.2f %s cam=%s head=%s dist=%.2f hidden=%s' % (_hr, t, sid, tuple(round(x, 2) for x in cam[0]), tuple(round(x, 2) for x in hd), (Vector(cam[0]) - hd).length, S['you']['mesh'][0].hide_render))
+    if HUM: S['plight2'].data.energy *= PK * PK
     loc, tgt, lens, fs, foc = cam[:5]; shk = cam[5] if len(cam) > 5 else 0.3
     aim(S['cam'], loc, tgt, lens, fs, foc, t, shake=shk, jolt=jolt)
 
@@ -547,15 +686,19 @@ def _screen_mat(key, strength=1.0, rough=0.35):
         if l.to_node == bs and l.to_socket.name == 'Base Color': nt.links.remove(l)
     bs.inputs['Base Color'].default_value = (0.004, 0.004, 0.005, 1); bs.inputs['Roughness'].default_value = 0.12
     bs.inputs['Emission Strength'].default_value = SCRK
-    try: bs.inputs['Coat Weight'].default_value = 0.35
+    try: bs.inputs['Coat Weight'].default_value = 0.35 if not HUM else 0.12
     except Exception: pass
+    if HUM:   # held up to his eyes the glass mirrors the bright metro ceiling: less mirror, a touch more light
+        try: bs.inputs['Specular IOR Level'].default_value = 0.18
+        except Exception: pass
+        bs.inputs['Emission Strength'].default_value = SCRK * 1.25
     m['afk_pro'] = 1; lkit.IMG[name] = m
     return m
 lkit.tex_mat = _screen_mat
 _phone_state0 = phone_state
 def phone_state(P, key, glow=None, t=0.0):
     _phone_state0(P, key, glow, t)
-    if 'plight' in P: P['plight'].data.energy *= PLK
+    if 'plight' in P: P['plight'].data.energy *= PLK * PK * PK   # the light sits PK times closer to the hand
 
 # ---------- scene lift (Reel 19 v5): light station with glass platform doors, glass car windows, walnut desk ----------
 def _glass(name, tint=(0.92, 0.97, 0.98), rough=0.02):
