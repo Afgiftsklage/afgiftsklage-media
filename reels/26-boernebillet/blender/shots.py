@@ -54,6 +54,8 @@ STOP_W = Vector((2.85, -4.45, 0.15)); KERB = Vector((2.85, -3.45, 0.15)); INBUS 
 FL = 0.45
 def IB(x, y, z): return BO + Vector((x, y, z))
 CASH = Vector((3.45, -0.5, FL))            # you at the driver (bus 1 and the tip)
+DRV_SEAT = Vector((3.24, 0.65, FL + 0.43))     # the driver's cushion (bus-local), the wheel in front of him
+DRV_WHEEL = Vector((3.6, 0.67, 1.3))
 MACH = Vector((3.42, 0.2, 1.52 if HUM else 1.0))   # the driver's ticket machine on its post, screen and slot towards you (-y); 1.07 m above the floor for real people
 AISLE2 = Vector((0.15, -0.22, FL))         # you in bus 2, in the aisle by the middle door
 INSP2 = Vector((1.32, -0.16, FL))          # where the inspector stops, facing you
@@ -142,7 +144,7 @@ def fig(name, m, h=1.0):
 # printed front, index finger behind, the other three curled. The finger pose is fixed (PINCH); the ticket's place in
 # the hand is measured from the posed finger pads when he is built, so any cast member's hand fits. In a real hand
 # the ticket is a long receipt, 70 % of the vinyl-world size (9.1 x 16.5 cm).
-BOY = os.environ.get('R26_BOY', 'pax_m')     # the 16-year-old: pax_m stands in until the figures thread adds a teen
+BOY = os.environ.get('R26_BOY', 'teen_m')    # the 16-year-old (figures thread cast, 637ebf6)
 PINCH = dict(index=(25, 44, 30), middle=(70, 90, 60), ring=(80, 95, 60), pinky=(85, 95, 60), thumb=(0, 0, 0))
 TK_S = 0.7
 def pinch_fingers(P):
@@ -176,6 +178,13 @@ def fig_ticket_h(name, char, tints=None):
     P['coins'] = [cyl(name + '_coin%d' % i, 0.024, 0.006, tuple(PH_COIN_H + Vector((-0.0025 + 0.0025 * i, -0.01 * i, 0.012 * i))), M['coin'], ph, rot=(0, math.radians(90), 0), verts=24) for i in range(3)]
     FIGS.append(P)
     return P
+def ground_street(x, y):
+    """world floor height at the stop: pavement 0.15, the bus's door step, the bus floor"""
+    return 0.47 if y > -3.2 else (0.35 if y > -3.46 else 0.15)
+def ground_bus2(x, y):
+    """bus 2's middle door (bus-local y): outside 0.25, the step, the floor"""
+    yl = y - BO.y
+    return FL if yl > -1.2 else (FL - 0.1 if yl > -1.45 else FL - 0.2)
 def fig_h(name, char, tints=None):
     P = human.build(name, char, 'real', tints or {}); human.tune_poles(P); P['h'] = 1.0; FIGS.append(P); return P
 def hum_hold(P, reach=0.0, lift=0.0, at=None):
@@ -204,10 +213,11 @@ def pose_arm(P, reach=0.0, lift=0.0, side=-1, ear=False, at=None):
     if P.get('human'): return hum_hold(P, reach, lift, at)
     return _pose_arm_k(P, reach, lift, side, ear)
 _pose_pawn_k = pose_pawn
-def pose_pawn(P, loc, face=0.0, bob=0.0, tilt=0.0, vis=1.0, squash=0.0, walk_k=0.0, dist=None, arms='still'):
-    """a pawn as before; a person stands (walk_k 0) or walks (walk_k > 0, dist = metres walked so far)"""
+def pose_pawn(P, loc, face=0.0, bob=0.0, tilt=0.0, vis=1.0, squash=0.0, walk_k=0.0, dist=None, arms='still', ground=None):
+    """a pawn as before; a person stands (walk_k 0) or walks (walk_k > 0, dist = metres walked so far; ground =
+    f(x, y) -> floor z under the feet, for the bus door steps)"""
     if not P.get('human'): return _pose_pawn_k(P, loc, face, bob, tilt, vis, squash)
-    human.pose(P, Vector(loc), face, TNOW[0], walk_k, dist=dist, arms=arms, vis=vis, bob=(bob if walk_k <= 0 else None))
+    human.pose(P, Vector(loc), face, TNOW[0], walk_k, dist=dist, arms=arms, vis=vis, ground=ground)
 def hwalk(P, path, t, t0, speed=1.25, face0=None, bob_k=1.0):
     """walk a figure along path (lkit.walk); a person gets the motion-capture gait locked to the distance walked"""
     loc, face, bob, tilt, mv = walk(path, t, t0, speed, face0=face0)
@@ -288,9 +298,26 @@ def build(ids, mblur):
         else: S['insp'] = fig('insp', M['uni']); dress_inspector(S['insp'])
         S['bslip'] = paper('b_slip', 'slip', 0.2, 0.28, 0.6); S['props'].append(S['bslip'])
         S['redl'] = light('red_glow', 'POINT', (0, 0, -100), 0, (1.0, 0.22, 0.15), None, shadow=False, shadow_soft_size=0.15)
-        for (sx, sy), mm in zip(((0.6, 0.82), (2.4, 0.82), (-2.3, -0.78), (-3.2, 0.82)), ('pC', 'pB', 'pD', 'pE')):
-            e = build_pawn('ex_in', M[mm], h=0.72); e['root'].parent = I['shake']; slim(e)
-            pose_pawn(e, (sx + 0.08, sy - math.copysign(0.04, sy), 0.88))
+        if HUM:
+            # the driver: a real person at a real wheel (the kit's pawn driver is hidden), on a seat behind the cab panel
+            for o in dr['mesh']: o.hide_render = True
+            S['drv'] = fig_h('drv', 'driver', {'shirt': '#1f2b3d'})
+            box('drv_back', (0.08, 0.44, 0.62), DRV_SEAT + Vector((-0.22, 0, 0.33)), M['dark'], I['shake'], bevel=0.03)   # on the kit's cab_seat
+            for o in I['shake'].children:       # room for real legs: the dash ends above the knees, the front panel 12 cm further on
+                if o.name == 'in_dash': o.scale.z = 0.3; o.location.z += 0.175
+                elif o.name == 'in_front': o.location.x += 0.12
+            bpy.ops.mesh.primitive_torus_add(major_radius=0.15, minor_radius=0.014, major_segments=40, minor_segments=10)
+            wh = bpy.context.object; wh.name = 'drv_wheel'; smooth(wh); wh.data.materials.append(M['dark']); wh.parent = I['shake']
+            wh.location = DRV_WHEEL; wh.rotation_euler = (0, math.radians(-58), 0)
+            cyl('drv_column', 0.03, 0.4, DRV_WHEEL + Vector((0.16, 0, -0.2)), M['dark'], I['shake'], rot=(0, math.radians(32), 0))
+            # passengers on the benches (they only breathe): ages and looks mixed, nobody in the yellow accent
+            S['seated'] = []
+            for (sx, sy), ch, hz in zip(((0.6, 0.82), (-2.3, -0.78), (-3.2, 0.82)), ('pax_f2', 'old_f', 'pax_m2'), (0.465, 0.44, 0.44)):   # the seat behind the cab has no leg room
+                S['seated'].append((fig_h('sit_' + ch, ch), Vector((sx - 0.05, sy - math.copysign(0.02, sy), FL + hz))))
+        else:
+            for (sx, sy), mm in zip(((0.6, 0.82), (2.4, 0.82), (-2.3, -0.78), (-3.2, 0.82)), ('pC', 'pB', 'pD', 'pE')):
+                e = build_pawn('ex_in', M[mm], h=0.72); e['root'].parent = I['shake']; slim(e)
+                pose_pawn(e, (sx + 0.08, sy - math.copysign(0.04, sy), 0.88))
     if 'desk' in need:
         S['dk'] = set_desk(); lift_desk()
         S['dslip'] = paper('d_slip', 'slip', 0.42, 0.588, 0.55); S['dtick'] = paper('d_tick', 'ticket.barn', 0.2, 0.362, 0.5)
@@ -392,12 +419,9 @@ def pose_street(t, sid):
         pose_bus(S['bus'], 0.0, 0.0, door=1.0)
         t0 = C['hopOn'] - 0.8
         if t < t0: stand(P, STOP_W, math.radians(90), t)
-        elif P.get('human'):
-            if t < t0 + 0.8:
-                loc, face, k, d, mv = hwalk(P, [STOP_W, KERB], t, t0, speed=1.3); pose_pawn(P, loc, math.radians(90), walk_k=k, dist=d)
-            else:   # up the steps (until the figures thread has a step-up: walking up the step line)
-                loc, bob, sq, u = board(t, t0 + 0.8, KERB, INBUS, 0.2, 0.32)
-                pose_pawn(P, loc, math.radians(90), walk_k=0.8 * math.sin(math.pi * min(u, 1.0)) ** 0.5, dist=(STOP_W - KERB).length + (loc - KERB).length)
+        elif P.get('human'):   # walks to the door and steps up onto the step and into the bus (feet on each height)
+            loc, face, k, d, mv = hwalk(P, [STOP_W, KERB, INBUS], t, t0, speed=1.1)
+            loc.z = 0.15; pose_pawn(P, loc, math.radians(90), walk_k=k, dist=d, ground=ground_street)
         else:
             loc, face, bob, tilt, sq = go_board(t, t0); pose_pawn(P, loc, face, bob, tilt, 1.0, sq)
         ticket_vis(P, False, coins=True); pose_arm(P, lift=0.1)
@@ -406,11 +430,21 @@ def pose_street(t, sid):
     go = C['go2']; x = bus_go_x(t, go)
     pose_bus(S['bus'], x, x, pitch=-0.014 * math.sin(rm(t, go, go + 1.0) * math.pi), door=0.0)
 
+def bus_people(t, sh_, look_yaw=0.0):
+    """the driver at the wheel and the seated passengers (real people), every bus frame"""
+    if not HUM: return
+    D = S['drv']
+    human.sit(D, sh_ @ DRV_SEAT, 0.0, t, (sh_ @ Vector((0, 0, FL))).z, hands='keep')
+    human.hands_on(D, sh_ @ (DRV_WHEEL + Vector((-0.03, 0, 0.02))), width=0.48)   # palms on the outside of the rim
+    human.look(D, math.radians(6), look_yaw)
+    for P_, seat in S['seated']:
+        human.sit(P_, sh_ @ seat, 0.0, t, (sh_ @ Vector((0, 0, FL))).z)
 def pose_bus1(t, sid):
     """the first bus at the driver (driver, ticket) and the same place at the tip"""
     env('inside'); I = S['in']; pose_bus_inside(I, t, 0, False)
     sh_ = I['shake'].matrix_world; P = S['you']; dr = I['driver']
     pose_pawn(dr['root'] if False else dr, (3.35, 0.65, 0.89), math.radians(-28) + 0.04 * math.sin(t * 0.8))
+    bus_people(t, sh_, math.radians(-55) + 0.06 * math.sin(t * 0.8))   # he glances at you, never at your age
     pose_pawn(P, sh_ @ CASH, math.radians(90), 0.006 * math.sin(t * 1.7))
     mt = S['mtick']; mw = S['mach'].matrix_world
     if sid == 'tip':
@@ -454,6 +488,7 @@ def pose_bus2(t, sid):
     pose_bus_inside(I, t, dist, True)
     sh_ = I['shake'].matrix_world; P = S['you']; Q = S['insp']
     pose_pawn(I['driver'], (3.35, 0.65, 0.89), 0.0)
+    bus_people(t, sh_)
     # the middle door opens, you step up and in, it closes behind you
     don = eio(rm(t, SH['change'][0] - 0.2, SH['change'][0] + 0.2)) * (1 - eio(rm(t, C['on2'] + 0.15, C['on2'] + 0.5)))
     for o in I['near']:
@@ -462,16 +497,22 @@ def pose_bus2(t, sid):
             if base is None: o['x0'] = o.location.x; base = o.location.x
             o.location.x = base + (-0.36 if base < -0.26 else 0.36) * don
     t_in = C['off1']
-    if t < t_in + 0.84:
+    if P.get('human'):
+        # one walk from the kerb, up the step and down the aisle (no switch between two walks)
+        lo = Vector((0, 0, -0.2))
+        path = [DOOR2 + Vector((0, -0.75, 0)) + lo, DOOR2 + Vector((0, 0.25, 0)) + lo, AISLE2 + lo]
+        loc, face, k, d, mv = hwalk(P, path, t, t_in, 1.1, face0=math.radians(90))
+        face = smooth_angle(face, 0.0, eio(rm(t, C['insp'] - 0.6, C['insp'] + 0.1)))      # turns to the front as the inspector comes
+        w_ = sh_ @ loc; w_.z = FL - 0.2
+        pose_pawn(P, w_, face, walk_k=k, dist=d, ground=ground_bus2)
+    elif t < t_in + 0.84:
         loc, bob, sq, u = board(t, t_in, DOOR2 + Vector((0, -0.75, -0.2)), DOOR2 + Vector((0, 0.25, 0)), 0.12, 0.2)
-        if P.get('human'): pose_pawn(P, sh_ @ loc, math.radians(90), walk_k=0.8 * math.sin(math.pi * min(u, 1.0)) ** 0.5, dist=(loc - (DOOR2 + Vector((0, -0.75, -0.2)))).length)
-        else: pose_pawn(P, sh_ @ loc, math.radians(90), bob, 0.0, 1.0, sq)
+        pose_pawn(P, sh_ @ loc, math.radians(90), bob, 0.0, 1.0, sq)
     else:
         path = [DOOR2 + Vector((0, 0.25, 0)), AISLE2]
         loc, face, bob, tilt, mv = hwalk(P, path, t, t_in + 0.84, 1.0, face0=math.radians(90))
         face = smooth_angle(face, 0.0, eio(rm(t, C['insp'] - 0.6, C['insp'] + 0.1)))      # turns to the front as the inspector comes
-        if P.get('human'): pose_pawn(P, sh_ @ loc, face, walk_k=bob, dist=1.05 + tilt)
-        else: pose_pawn(P, sh_ @ loc, face, bob, tilt)
+        pose_pawn(P, sh_ @ loc, face, bob, tilt)
     # the inspector walks down the aisle from the front and stops in front of you
     ip, fi, bi, ti, mv = hwalk(Q, [Vector((3.2, -0.3, FL)), Vector((2.4, -0.12, FL)), INSP2], t, C['insp'] - 0.75, 1.25, face0=math.pi)
     if Q.get('human'):
@@ -561,17 +602,18 @@ A_BOARD1 = CK.F(CO + V3(0.05, -0.95, 1.35), CO + B_TICK + V3(0, 0.02, 0), 40, 3.
 A_TIP0 = CK.F(IB(3.9, -0.6, 1.72), IB(3.47, -0.08, 1.57), 36, 2.4, IB(3.51, -0.08, 1.58), 0.12)   # over your right shoulder onto the ticket you read
 A_TIP1 = CK.F(IB(3.88, -0.56, 1.71), IB(3.48, -0.08, 1.58), 46, 2.4, IB(3.51, -0.08, 1.58), 0.1)
 A_SEND = CK.F(V3(9.0, -10.8, 2.1), V3(2.0, -2.0, 1.5), 30, 4.0, V3(1.0, -1.75, 1.4), 0.25)
-if HUM:   # real people stand 1.8 m (the pawns' heads were at 1.3 m) and the machine sits at 1.07 m: the same shots, raised
-    A_STOP0 = CK.F(V3(5.3, -7.4, 2.0), V3(2.6, -3.2, 1.55), 30, 2.8, STOP_W + V3(0, 0, 1.4), 0.3)
-    A_STOP1 = CK.F(V3(3.35, -5.2, 2.0), V3(2.85, -2.6, 1.7), 34, 2.4, INBUS + V3(0, 0, 1.55), 0.25)
-    BACK_STOP = INBUS + V3(0, -0.2, 1.62)
-    BACK_BUS1 = IB(CASH.x, CASH.y - 0.2, CASH.z + 1.3)
-    A_BUS1a = CK.F(IB(1.65, -0.3, 2.05), IB(3.38, 0.05, 1.72), 28, 3.2, IB(3.4, 0.0, 1.7), 0.2)
+if HUM:   # real people (the pawns' heads were at 1.3 m) and the machine at 1.07 m: the same shots, raised to the boy's height
+    dz = {'pax_m': 0.0, 'teen_m': -0.30}.get(BOY, 0.0)       # his eye height against the 1.8 m stand-in the shots were set on
+    A_STOP0 = CK.F(V3(5.3, -7.4, 2.0 + dz * 0.5), V3(2.6, -3.2, 1.55 + dz * 0.5), 30, 2.8, STOP_W + V3(0, 0, 1.4 + dz), 0.3)
+    A_STOP1 = CK.F(V3(3.35, -5.2, 2.0 + dz * 0.5), V3(2.85, -2.6, 1.7 + dz), 34, 2.4, INBUS + V3(0, 0, 1.55 + dz), 0.25)
+    BACK_STOP = INBUS + V3(0, -0.2, 1.62 + dz)
+    BACK_BUS1 = IB(CASH.x, CASH.y - 0.2, CASH.z + 1.3 + dz)
+    A_BUS1a = CK.F(IB(1.65, -0.3, 2.05 + dz * 0.5), IB(3.38, 0.05, 1.72 + dz * 0.5), 28, 3.2, IB(3.4, 0.0, 1.7 + dz * 0.5), 0.2)
     A_BUS1b = CK.F(IB(3.08, -0.36, 1.62), IB(3.42, 0.08, 1.5), 40, 2.8, IB(3.42, 0.08, 1.48), 0.12)
-    A_BUS2a = CK.F(IB(-1.9, -0.62, 1.95), IB(0.6, -0.1, 1.55), 24, 3.2, IB(0.2, -0.25, 1.55), 0.2)   # down the aisle on the door side: he comes in from the right
-    A_BUS2b = CK.F(IB(0.02, -0.6, 2.1), IB(0.95, -0.15, 1.84), 34, 2.6, IB(0.6, -0.27, 1.82), 0.15)   # over his right shoulder: the ticket, the inspector behind it
-    A_TIP0 = CK.F(IB(3.86, -0.86, 2.2), IB(3.53, -0.2, 1.96), 36, 2.4, IB(3.53, -0.2, 1.96), 0.12)
-    A_TIP1 = CK.F(IB(3.82, -0.8, 2.17), IB(3.53, -0.2, 1.96), 46, 2.4, IB(3.53, -0.2, 1.96), 0.1)
+    A_BUS2a = CK.F(IB(-1.9, -0.5, 1.95 + dz * 0.5), IB(0.6, -0.1, 1.55 + dz * 0.5), 24, 3.2, IB(0.2, -0.25, 1.55 + dz * 0.5), 0.2)   # down the aisle on the door side: he comes in from the right
+    A_BUS2b = CK.F(IB(0.02, -0.6, 2.1 + dz), IB(0.95, -0.15, 1.84 + dz * 0.6), 34, 2.6, IB(0.6, -0.27, 1.82 + dz), 0.15)   # over his right shoulder: the ticket, the inspector behind it
+    A_TIP0 = CK.F(IB(3.86, -0.86, 2.2 + dz), IB(3.53, -0.2, 1.96 + dz), 36, 2.4, IB(3.53, -0.2, 1.96 + dz), 0.12)
+    A_TIP1 = CK.F(IB(3.82, -0.8, 2.17 + dz), IB(3.53, -0.2, 1.96 + dz), 46, 2.4, IB(3.53, -0.2, 1.96 + dz), 0.1)
 s_ = lambda k: SH[k][0]
 CAMS = [
     CK.seg('desk', 0.0, s_('board'), CK.push(A_HOOK0, A_HOOK1, t0=0.15, t1=-0.3), exit=CK.blur_in(dur=0.5), name='hook'),
