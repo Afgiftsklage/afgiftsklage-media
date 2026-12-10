@@ -73,3 +73,14 @@ dead square; the phone must never tilt down or away so the screen is awkward to 
 (the reminder with 850 kr.), segment 6 (the phone beside her letter), the handheld (NOTAT kl. 16:44, IKKE CHECKET IND
 kl. 16:37) and every `through_in` / `through_out` on a screen. Segment 1 pushes in on a phone turned towards the camera
 with a small natural tilt, focus on the screen.
+
+## Stills round 2 (Mads 10 Dec 2026: "the sky and environment can still be more detailed"; "the split brought back sounds like a good idea")
+- Sky: a CC0 cloudy pure-sky photo (Poly Haven `kloofendal_48d_partly_cloudy_puresky`, no ground, no city). Ground, grass,
+  track gravel, brick and roof tiles from Poly Haven scans; Haslev gets a brick station house, a street of brick houses
+  behind the hedge, farms across the fields, a tactile strip, a bin, a timetable board and leafier trees (`build_town`).
+  On the PC this needs a one-time download of about 45 MB: `python tools/fetch_assets_r25.py C:\Users\madso\afk-assets 4k`
+  (ask Mads first, as with the first asset step).
+- The split is the decided "picture brought back": the scale's pans hold framed pictures of the two halves
+  (`tex/pan.her.png`, `tex/pan.note.png` = frames of the split plates; re-make them from the final split plates).
+- The note's half of the split gets the handheld with NOTAT kl. 16:44 in its corner (Remotion overlay, beside the label
+  "Kontrollørens notat kl. 16.44"), so it reads as the note's version on sight.

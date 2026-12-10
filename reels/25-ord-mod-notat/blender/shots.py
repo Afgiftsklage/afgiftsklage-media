@@ -41,6 +41,7 @@ READER = (HER_DOOR + 2.1, -2.75)            # the platform reader, screen toward
 TAP = Vector((READER[0], READER[1] - 0.98, 0))
 DESK_PHONE = Vector((0.0, 0.0, 0.016))
 TINY = (1e-4, 1e-4, 1e-4)
+R25_SKY = 'kloofendal_48d_partly_cloudy_puresky.hdr'
 
 FIGS = []
 def fig(name, m, **kw):
@@ -138,12 +139,16 @@ def build(ids, mblur):
         for dx in (-1.3, 1.3): cyl('r_bpost', 0.05, 2.9, (dx, 0, 1.45), M['fence'], brd)
         img_plane('r_bsign', 2.9, 0.55, 'sign.haslev', brd, (0, 0.03, 2.6), (math.radians(90), 0, math.radians(180)), strength=0.6)
         S['wait'] = [fig('w%d' % i, M[mm]) for i, mm in enumerate(('pB', 'pE'))]
+        build_town()
 
 def sky_world():
     """no city photo in this Reel: the country halt gets a plain summer sky (horizon to zenith), the desk and the stage
     a black void. The look's day photo (a city square) would put tower blocks behind Haslev."""
     import look
-    for k in ('day', 'dark'): look.HDRI.pop(k, None)
+    look.HDRI.pop('dark', None)
+    # the country halt: a CC0 cloudy pure sky (Poly Haven, tools/fetch_assets_r25.py); the gradient below is the fallback
+    if look.asset(R25_SKY): look.HDRI['day'] = R25_SKY
+    else: look.HDRI.pop('day', None); LOG.setdefault('r25_missing', []).append(R25_SKY)
     nt = bpy.context.scene.world.node_tree; bg = nt.nodes.get('Background')
     tc = nt.nodes.new('ShaderNodeTexCoord'); sz = nt.nodes.new('ShaderNodeSeparateXYZ'); nt.links.new(tc.outputs['Generated'], sz.inputs[0])
     mr = nt.nodes.new('ShaderNodeMapRange'); mr.inputs['From Min'].default_value = -0.02; mr.inputs['From Max'].default_value = 0.45
@@ -161,6 +166,81 @@ def void_walls(o, r=14.0):
     for a in range(0, 360, 30):
         x, y = o.x + r * math.cos(math.radians(a)), o.y + r * math.sin(math.radians(a))
         box('void_w', (7.6, 0.2, 14), (x, y, 6.5), m, rot=(0, 0, math.radians(a + 90)))
+
+def prism(name, L, W, H, loc, m, parent=None, rz=0.0):
+    """a gable roof: L along x, W across, ridge H above the eaves"""
+    import bmesh
+    me = bpy.data.meshes.new(name); bm = bmesh.new()
+    v = [bm.verts.new(c) for c in ((-L / 2, -W / 2, 0), (-L / 2, W / 2, 0), (-L / 2, 0, H), (L / 2, -W / 2, 0), (L / 2, W / 2, 0), (L / 2, 0, H))]
+    for f in ((0, 1, 2), (3, 5, 4), (0, 3, 4, 1), (0, 2, 5, 3), (1, 4, 5, 2)): bm.faces.new([v[i] for i in f])
+    bm.normal_update(); bm.to_mesh(me); bm.free()
+    o = link(bpy.data.objects.new(name, me)); o.data.materials.append(m)
+    if parent: o.parent = parent
+    o.location = loc; o.rotation_euler = (0, 0, rz)
+    return o
+
+def build_town():
+    """Haslev around the halt (Mads 10 Dec: sky and surroundings more detailed): scanned grass, gravel, concrete,
+    a brick station house, a row of brick houses with tiled roofs behind the hedge and across the fields, a tactile
+    strip, a bin and a timetable board. All generic: no operator look, no real buildings."""
+    import look
+    def pro(m): m['afk_pro'] = 1; return m
+    pro(look.ground(M['grass'], 'grass_ground', 2.2, (0.82, 0.9, 0.7), fallback=(0.25, 0.4, 0.15), frough=0.9))
+    pro(look.ground(M['field'], 'grass_ground', 3.5, (1.0, 0.86, 0.5), fallback=(0.5, 0.45, 0.25), frough=0.95))
+    pro(look.ground(M['ballast'], 'gravel', 0.9, (0.75, 0.72, 0.68), fallback=(0.16, 0.15, 0.14), frough=0.95))
+    pro(look.ground(M['rplat'], 'concrete_pavement', 1.4, (0.86, 0.86, 0.85), fallback=(0.42, 0.42, 0.41), frough=0.8))
+    M['brick'] = pro(look.ground(mat('r25brick', (0.5, 0.25, 0.18), 0.9), 'brick_wall_02', 2.0, (1.0, 0.92, 0.88), box=True, fallback=(0.45, 0.22, 0.16), frough=0.9))
+    M['tiles'] = pro(look.ground(mat('r25tiles', (0.4, 0.15, 0.1), 0.8), 'clay_roof_tiles', 1.6, (0.95, 0.8, 0.75), box=True, fallback=(0.35, 0.14, 0.1), frough=0.7))
+    M['tact'] = pro(look.ground(mat('r25tact', (0.7, 0.7, 0.68), 0.7), 'granite_tile', 0.35, (1.1, 1.1, 1.05), fallback=(0.7, 0.7, 0.68), frough=0.6))
+    M['wframe'] = mat('r25wframe', (0.92, 0.92, 0.9), 0.5)
+    M['wglass'] = mat('r25wglass', (0.03, 0.04, 0.05), 0.08, 0.2)
+    M['bin'] = mat('r25bin', srgb('#2f4a3a'), 0.5, 0.3)
+    M['board'] = mat('r25board', (0.9, 0.9, 0.88), 0.5)
+    T = empty('Town', RO)
+    box('t_tact', (60, 0.5, 0.012), (0, metro.PLAT_Y - 0.85, 0.006), M['tact'], T)
+    def house(x, y, w, d, h, rz=0.0, door=True):
+        e = empty('t_house', (x, y, -1.1), T); e.rotation_euler = (0, 0, rz)
+        box('t_hwall', (w, d, h), (0, 0, h / 2), M['brick'], e)
+        prism('t_hroof', w + 0.5, d + 0.6, 0.55 * d, (0, 0, h), M['tiles'], e)
+        for sy in (-1, 1):
+            for wx in [(-w / 2 + 1.2) + i * 1.8 for i in range(int((w - 1.4) / 1.8))]:
+                box('t_win', (1.0, 0.06, 1.15), (wx, sy * (d / 2 + 0.02), h * 0.55), M['wframe'], e)
+                box('t_wgl', (0.84, 0.07, 0.99), (wx, sy * (d / 2 + 0.025), h * 0.55), M['wglass'], e)
+        if door: box('t_door', (0.95, 0.07, 2.0), (w / 2 - 1.0, -(d / 2 + 0.02), 1.0), M['wframe'], e)
+        cyl('t_chim', 0.22, 1.2, (w / 4, 0, h + 0.55 * d * 0.7), M['brick'], e, verts=4)
+        return e
+    # the station house at the back of the platform, behind the shelter
+    sh = house(-17.0, metro.PLAT_Y - 8.0, 11.0, 7.0, 4.2)
+    rnd = random.Random(2525)
+    for i in range(9):    # a street of houses behind the hedge
+        x = -50 + i * 11.5 + rnd.uniform(-1.5, 1.5)
+        if abs(x + 17) < 8: continue
+        house(x, metro.PLAT_Y - 15.0 - rnd.uniform(0, 4), rnd.uniform(8, 11), rnd.uniform(6.5, 8), rnd.uniform(3.2, 4.4), rnd.uniform(-0.06, 0.06))
+    for i in range(7):    # farms and houses across the fields
+        house(-70 + i * 22 + rnd.uniform(-4, 4), 34 + rnd.uniform(0, 18), rnd.uniform(9, 14), rnd.uniform(7, 9), rnd.uniform(3.5, 5.0), rnd.uniform(-0.3, 0.3), door=False)
+    cyl('t_bin', 0.24, 0.85, (HER_DOOR - 6.0, metro.PLAT_Y - 4.3, 0.425), M['bin'], T, verts=20)
+    tb = empty('t_tt', (HER_DOOR - 2.5, metro.PLAT_Y - 4.3, 0), T)
+    for dx in (-0.45, 0.45): cyl('t_ttp', 0.035, 1.9, (dx, 0, 0.95), M['fence'], tb)
+    box('t_ttb', (1.0, 0.06, 0.8), (0, 0, 1.45), M['dark'], tb, bevel=0.01)
+    box('t_ttp2', (0.9, 0.07, 0.7), (0, 0.0, 1.45), M['board'], tb)
+    # leafy crowns: a noise bump and colour variation on the kit trees (they were smooth balls)
+    for k in ('leaf', 'leaf2'):
+        m = M[k]; nt = m.node_tree; b = nt.nodes.get('Principled BSDF')
+        nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 9.0; nz.inputs['Detail'].default_value = 8.0
+        bm_ = nt.nodes.new('ShaderNodeBump'); bm_.inputs['Strength'].default_value = 0.9; nt.links.new(nz.outputs['Fac'], bm_.inputs['Height']); nt.links.new(bm_.outputs[0], b.inputs['Normal'])
+        cr = nt.nodes.new('ShaderNodeValToRGB'); col = tuple(b.inputs['Base Color'].default_value)
+        cr.color_ramp.elements[0].color = (col[0] * 0.55, col[1] * 0.6, col[2] * 0.5, 1); cr.color_ramp.elements[1].color = (col[0] * 1.25, col[1] * 1.2, col[2] * 0.9, 1)
+        nt.links.new(nz.outputs['Fac'], cr.inputs[0]); nt.links.new(cr.outputs[0], b.inputs['Base Color'])
+        b.inputs['Roughness'].default_value = 0.8
+        try: b.inputs['Subsurface Weight'].default_value = 0.15
+        except Exception: pass
+        m['afk_pro'] = 1
+    for i in range(18):   # more trees along the street and the fields
+        rail_tree('t_tree', (rnd.uniform(-90, 90), rnd.choice((-1, 1)) * rnd.uniform(20, 45), -1.1), T, rnd)
+
+def rail_tree(name, loc, parent, rnd):
+    import rail
+    return rail.tree(name, loc, parent, h=rnd.uniform(6, 11))
 
 def build_scale():
     """the scale on the stage: pillar, beam, two pans (cut 1's Scale, real brass in Cycles)"""
@@ -180,9 +260,15 @@ def build_scale():
             st = cyl('sc_str', 0.005, 1.0, (0, 0, 0), M['chrome'], p, verts=6)
             seg(st, (0.3 * math.cos(a), 0.3 * math.sin(a), 0.02), (0, 0, B['hang']), 0.005)
         B['pans'].append(p)
-    B['word'] = decal('sc_word', 0.5, 0.39, 'bubble', B['pans'][0], (0, 0, 0.3), (math.radians(90), 0, 0), 1.0)
-    B['note'], B['nscr'] = handheld('sc_note', 'hand.note', B['pans'][1], (0, 0, 0.19))
-    B['note'].rotation_euler = (0, 0, math.radians(90)); B['note'].scale = (2.0, 2.0, 2.0); B['note'].location.z = 0.29
+    # the split comes back (Mads 10 Dec): each pan holds a framed picture of its half of the split, her version on
+    # the left, the note's version on the right. tex/pan.her.png + pan.note.png are frames of the split plates.
+    for p, key in zip(B['pans'], ('pan.her', 'pan.note')):
+        fr = empty('sc_frame', (0, 0.02, 0.03), p); fr.rotation_euler = (math.radians(-10), 0, 0)
+        box('sc_fr_back', (0.6, 0.035, 0.54), (0, 0.02, 0.27), M['dark'], fr, bevel=0.01)
+        for (sx, sz, w, h) in ((0, 0.0, 0.6, 0.04), (0, 0.54, 0.6, 0.04), (-0.3, 0.27, 0.04, 0.58), (0.3, 0.27, 0.04, 0.58)):
+            box('sc_fr_edge', (w, 0.05, h), (sx, 0.0, sz), M['brass'], fr, bevel=0.008)
+        img_plane('sc_pic_' + key, 0.54, 0.48, key, fr, (0, -0.002, 0.27), (math.radians(90), 0, 0), strength=0.7)
+        box('sc_fr_leg', (0.04, 0.3, 0.04), (0, 0.16, 0.12), M['dark'], fr)
     B['glow'] = light('sc_glow', 'POINT', (0, 0, 0), 0, (1.0, 0.7, 0.3), root, shadow=False, shadow_soft_size=0.3)
     S['scale'] = B
 
