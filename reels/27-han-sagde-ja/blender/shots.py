@@ -15,7 +15,7 @@ _D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'longform'))
 from lkit import *
 import lkit, lf, metro, hand
-from mathutils import Quaternion
+from mathutils import Quaternion, Matrix
 HERE = _D
 for k_, v_ in dict(look=1, city=0.0).items(): kit.K.setdefault(k_, v_)
 
@@ -279,6 +279,8 @@ def build(ids, mblur):
         base = token_mesh(); S['tok'] = []
         for i in range(5):
             o = dup(base, (0, 0, -100)); o.scale = (0.2, 0.2, 0.2); o.color = DIM; S['tok'].append(o)
+            m = mat('tok_red', srgb('#c9281c'), 0.4) if i in (0, 2, 4) else mat('tok_white', srgb('#f1efe8'), 0.45)
+            m['afk_pro'] = 1; o.material_slots[0].link = 'OBJECT'; o.material_slots[0].material = m
         S['props'] += [S['slip'], S['letter'], S['stamp'], dp]
     if 'hall' in need: build_hall()
 
@@ -335,11 +337,23 @@ def show_screen_out(P, key, reach=0.75, lift=0.15, tilt=8.0):
     if ax.length > 1e-6:
         ang = math.radians(tilt) - math.asin(max(-1.0, min(1.0, nn.z)))
         ph.rotation_euler = (Quaternion(ax.normalized(), ang).to_matrix() @ R).to_euler()
+    arm_to_ph(P)
+    phone_state(P, key)
+def arm_to_ph(P):
+    """two-bone IK from the shoulder to the wrist under the palm, for wherever P['ph'] now is"""
     H = hand.HAND; h = P['h']
-    sh = Vector((0.02, -abs(H['shY']), H['shZ'] * h)); wrist = ph.matrix_basis @ P['hand_wrist']
+    sh = Vector((0.02, -abs(H['shY']), H['shZ'] * h)); wrist = P['ph'].matrix_basis @ P['hand_wrist']
     el = hand.elbow(sh, wrist, H, -1)
     P['shd'].location = sh; P['elb'].location = el; hand.place(P['arm'], sh, el); hand.place(P['fore'], el, wrist)
-    phone_state(P, key)
+def hold_at(P, loc, x_axis, z_axis):
+    """hold the phone empty (and whatever rides on it, e.g. the scanner) at world loc with its local x along
+    x_axis and z along z_axis; the arm follows"""
+    pose_arm(P)
+    bpy.context.view_layer.update()
+    z = z_axis.normalized(); x = (x_axis - z * x_axis.dot(z)).normalized(); y = z.cross(x)
+    Mw = Matrix((x, y, z)).transposed().to_4x4(); Mw.translation = loc
+    P['ph'].matrix_basis = P['body'].matrix_world.inverted() @ Mw
+    arm_to_ph(P)
 def screen_world(P):
     bpy.context.view_layer.update(); mw = P['ph'].matrix_world; r = mw.to_3x3().normalized()
     return mw @ Vector((-0.02, 0, 0)), (r @ Vector((-1, 0, 0))).normalized(), (r @ Vector((0, 0, 1))).normalized()
@@ -364,19 +378,34 @@ def station(t, sid, a, b, u):
     you, st = S['you'], S['st']
     face_st = math.atan2(P_YOU.y - P_ST.y, P_YOU.x - P_ST.x); face_you = face_st + math.pi
     stand(st, P_ST, face_st, t, 3); stand(you, P_YOU, face_you, t, 1)
-    pose_arm(st, reach=0.0); case_by('you', you, side=-0.42, back=-0.12)
+    # the steward carries the scanner low at his side, not pointed at anyone (Mads 10 Dec: no scanning the air)
+    bpy.context.view_layer.update(); B = st['body'].matrix_world; R3 = B.to_3x3().normalized()
+    hold_at(st, B @ Vector((0.06, -0.44, 0.52)), R3 @ Vector((0, -1, 0)), R3 @ Vector((0.15, 0, 1)))
+    case_by('you', you, side=-0.42, back=-0.12)
     if sid in ('hook', 'hookB'):
         # the question: you hold the phone, the screen towards yourself (he never sees the ticket)
         pose_arm(you, lift=0.2); phone_state(you, 'phone.000')
         cam = MO + Vector((0.1, 5.6, 1.55)); tgt = MO + Vector((0.05, 1.05, 1.1))
         return tuple(cam), tuple(tgt), 31, 3.2, tuple(MO + Vector((0.05, 1.2, 1.1))), 0.2
     for k, p in P_GRP.items():
-        stand(S[k], p, face_you + math.radians(10), t, hash(k) % 5); case_by(k, S[k], side=-0.42, back=-0.1)
+        stand(S[k], p, math.atan2(P_ST.y - p.y, P_ST.x - p.x) + math.radians(6), t, hash(k) % 5); case_by(k, S[k], side=-0.42, back=-0.1)
     if sid in ('ask', 'yes'):
         pose_arm(you, lift=0.2); phone_state(you, 'phone.000')
-        # from the group's side: the four of them in front, the steward facing them, the open door beyond
-        cam = MO + Vector((-0.9, 5.6, 1.75)); tgt = MO + Vector((-0.8, 1.2, 1.0))
-        return tuple(cam), tuple(tgt), 24, 3.4, tuple(P_YOU + Vector((0, 0, 1.0))), 0.2
+        # the meeting, at eye height from just behind the group: the four gathered round him, he faces them and
+        # answers; the open train door right behind him (the yes that sends them on board)
+        # the meeting: the four side by side in front of him (you a step nearer, asking), seen past his shoulder
+        G = MO + Vector((-0.35, 2.05, 0)); d = (P_ST - G); d.z = 0; d.normalize(); pp = Vector((-d.y, d.x, 0))
+        MEET = {'you': G + pp * 0.1 + d * 0.35, 'p2': G - pp * 0.9 - d * 0.3, 'p4': G + pp * 0.8, 'p3': G + pp * 0.05 - d * 0.6}
+        for k, p in MEET.items():
+            stand(S[k], p, math.atan2(P_ST.y - p.y, P_ST.x - p.x) + (0 if k == 'you' else math.radians(4)), t, hash(k) % 5)
+            case_by(k, S[k], side=-0.42, back=-0.1)
+        pose_arm(you, lift=0.2); phone_state(you, 'phone.000')
+        stand(st, P_ST, math.atan2(-d.y, -d.x), t, 3)
+        bpy.context.view_layer.update(); B = st['body'].matrix_world; R3 = B.to_3x3().normalized()
+        hold_at(st, B @ Vector((0.06, -0.44, 0.52)), R3 @ Vector((0, -1, 0)), R3 @ Vector((0.15, 0, 1)))
+        _yc = [float(v) for v in os.environ.get('R27_YESCAM', '2.8,0.45,1.8,27').split(',')]
+        cam = MO + Vector(_yc[:3]); tgt = G + d * 0.2 + Vector((0, 0, 1.0))
+        return tuple(cam), tuple(tgt), _yc[3], 2.8, tuple(G + d * 0.35 + Vector((0, 0, 1.1))), 0.2
     if sid == 'tip':
         # the habit: show the ticket when you ask. The steward's view: your screen faces him (and us), you behind it
         show_screen_out(you, 'phone.000', reach=0.8, lift=0.25)
@@ -420,8 +449,12 @@ def carriage(t, sid, a, b, u):
     stand(st, sh_ @ CAR_ST, math.radians(180), t, 3)
     # you hold the phone out to the scanner: the screen faces the steward; he holds the scanner to it
     show_screen_out(you, 'phone.000', reach=0.85, lift=0.25, tilt=10)
+    c0, n0, up0 = screen_world(you)
+    a_ = math.radians(38)
+    zs = (up0 * math.cos(a_) - n0 * math.sin(a_))                      # top of the scanner leans in towards the code
+    sloc = c0 - up0 * 0.2 + n0 * 0.2
+    hold_at(st, sloc, -n0, zs)                                          # back to the phone, screen to the steward
     bad = t >= C['red'] - 0.03
-    pose_arm(st, reach=0.3, lift=0.12)
     show(S['scanscr'], 'scan.bad' if bad else 'scan.idle'); S['scanlight'].data.energy = 3.0 if bad else 0.0
     # the steward's own view: your ticket held out to him, his scanner coming in from below with the red UGYLDIG
     S['tiphide'] = [o for o in st['root'].children_recursive if o.type == 'MESH' and not o.hide_render
@@ -457,7 +490,6 @@ def desk(t, sid, a, b, u):
         if t < ta - 0.4: continue
         kt = rm(t, ta - 0.4, ta); x = -0.4 + i * 0.2
         o.location = DO + VER + Vector((x, -0.25 if i % 2 else -0.33, 1.7 * (1 - kt * kt))); o.rotation_euler = (0, 0, 0.3 * math.sin(i * 2.1))
-        o.color = (0.95, 0.27, 0.2, 0.9) if i in (0, 2, 4) else (0.92, 0.92, 0.9, 0.5)
     st = rm(t, C['stand'] - 0.1, C['stand'])
     if st > 0:
         sc_ = lerp(1.6, 1.0, eo(st)); S['stamp'].location = DO + VER + Vector((0.0, 0.3, 0.012 + 0.2 * (1 - st))); S['stamp'].rotation_euler = (0, 0, math.radians(10)); S['stamp'].scale = (sc_, sc_, sc_)
