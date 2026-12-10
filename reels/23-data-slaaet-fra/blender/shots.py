@@ -24,7 +24,8 @@ HERE = _D
 HUM = os.environ.get('R23_FIGS', 'real') != 'pawn'
 if HUM:
     sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'humans'))
-    import human
+    sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'props'))
+    import human, props   # props: the shared real-looking machines (Mads approved 10 Dec 2026); here only the scanner
 # the lkit phone rig (screen 0.18 x 0.38, drawings, touch ring, knob, dialog) shrunk to a real phone screen
 # (6.8 x 14.3 cm) in a real hand; every POV camera distance is measured in that rig's units and shrinks with it
 PK = 0.143 / 0.38 if HUM else 1.0
@@ -183,7 +184,7 @@ def build(ids, mblur):
     S['insp'] = fig('insp', M['uni'])
     scred = mat('scanred', (0.4, 0.02, 0.02), 0.3, emit=(1, 0.15, 0.1), es=6)
     if HUM:
-        human.dress_inspector(S['insp'], 'bus'); human.add_scanner(S['insp']); S['scan'] = S['insp']['scanner']
+        human.dress_inspector(S['insp'], 'bus'); human.add_scanner(S['insp']); props.upgrade_scanner(S['insp']); S['scan'] = S['insp']['scanner']
     else:
         dress_inspector(S['insp'])
         sc_ = empty('insp_scan', (0.5, -0.12, 0.98), S['insp']['body']); S['scan'] = sc_
@@ -270,12 +271,20 @@ def pose_walker(P, w, offset=(0, 0, 0)):
     if not P.get('human'): lf.pose_walker(P, w, offset=offset); return
     k = w['k']; tot = w.get('total', 0.0); dur = max(1e-3, w['t1'] - 0.25 - w['t0'])
     d = eio(k) * tot; v = tot * 6 * k * (1 - k) / dur if 0 < k < 1 else 0.0      # eio' = 6k(1-k)
-    human.pose(P, w['loc'] + Vector(offset), w['face'], 0.0, walk_k=clamp(v / 0.9), dist=d, arms='swing')
+    human.pose(P, w['loc'] + Vector(offset), w['face'], 0.0, walk_k=eio(clamp(v / 1.2)), dist=d, arms='swing')   # eased: the mocap legs and floor drop blend in over ~0.3 s, no hop
+    if os.environ.get('R23_WDBG'): print('WDBG', P['arm'].name, round(bpy.context.scene.frame_current_final), round(k, 4), round(clamp(v / 0.9), 4), round(d, 4), round(w['face'], 3), tuple(round(x, 3) for x in w['loc']), tuple(round(x, 4) for x in P['body'].location))
 _walk0 = lf.walk
 def walk(t, t0, pts, **kw):
     w = _walk0(t, t0, pts, **kw)
     Q = [(p[0], p[1]) for p in pts]
-    w['total'] = sum(math.hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1]) for i in range(1, len(Q))); w['t0'] = t0
+    segs = [math.hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1]) for i in range(1, len(Q))]
+    w['total'] = sum(segs); w['t0'] = t0
+    if w['k'] <= 0 and len(Q) > 2:   # turn towards where the walk actually heads (the first 0.18 m), as the moving face does
+        d, i = 0.18, 0
+        while i < len(segs) - 1 and d > segs[i]: d -= segs[i]; i += 1
+        f = d / segs[i] if segs[i] else 0; px = Q[i][0] + (Q[i + 1][0] - Q[i][0]) * f; py = Q[i][1] + (Q[i + 1][1] - Q[i][1]) * f
+        d0 = math.atan2(py - Q[0][1], px - Q[0][0]); f0 = kw.get('face0')
+        w['face'] = lf.ang_lerp(f0 if f0 is not None else d0, d0, eio(rm(t, t0 - 0.35, t0)))
     return w
 _pose_arm0 = pose_arm
 def pose_arm(P, reach=0.0, lift=0.0, **kw):
@@ -284,15 +293,18 @@ def pose_arm(P, reach=0.0, lift=0.0, **kw):
         return
     _pose_arm0(P, reach=reach, lift=lift, **kw)
 GRIP = [float(v) for v in os.environ.get('R23_GRIP', '8,60,10,10,25,20').split(',')]
-def pov_grip(P, side='r', tap=None, swipe=0.0):
+KIT_GRIP = ((8, 84, 40), (10, 88, 40), (12, 90, 42), (14, 92, 44)); KIT_THUMB = (-6, 4, 4)   # human.grip's angles
+def pov_grip(P, side='r', tap=None, swipe=0.0, kit=0.0):
     """the kit's grip wraps the fingers onto the screen (fine from outside); seen from his own eyes the fingertips
     should only peek round the far edge and the thumb rest on the near edge, off the drawings"""
     a1, a2, a3, t1, t2, t3 = GRIP
+    # kit 0..1 blends to the kit's own wrap (fingers round the edge, thumb on the near edge): right for the look-up
+    # view, where the hand is seen from further away and below
     if tap is not None: human.thumb(P, tap=tap, swipe=swipe, side=side)   # the kit's thumb press / slide
     for i, f in enumerate(('index', 'middle', 'ring', 'pinky')):
-        for j, a in ((1, a1 + 2 * i), (2, a2 + 2 * i), (3, a3)): human._curl(P, '%s_0%d_%s' % (f, j, side), math.radians(a), side)
+        for j, a in ((1, a1 + 2 * i), (2, a2 + 2 * i), (3, a3)): human._curl(P, '%s_0%d_%s' % (f, j, side), math.radians(lerp(a, KIT_GRIP[i][j - 1], kit)), side)
     if tap is None:
-        for j, a in ((1, t1), (2, t2), (3, t3)): human._curl(P, 'thumb_0%d_%s' % (j, side), math.radians(a), side)
+        for j, a in ((1, t1), (2, t2), (3, t3)): human._curl(P, 'thumb_0%d_%s' % (j, side), math.radians(lerp(a, KIT_THUMB[j - 1], kit)), side)
 _hide_self0 = hide_self
 def hide_self(P, on):
     if P.get('human'):
@@ -313,11 +325,12 @@ def pov_cam(P, dist, lens, side=0.0, up=0.0, tgt_dz=0.0, fstop=2.0):
     up = tgt_dz - 0.045
     loc = c + (n * dist + s * side + u * up) * PK; tgt = c + (u * tgt_dz + s * side) * PK
     return (tuple(loc), tuple(tgt), lens, fstop, tuple(c), 0.08)
-def look_up_cam(P, others, k=float(os.environ.get('R23_LUK', '0.3')), lens=float(os.environ.get('R23_LUL', '18'))):
+def look_up_cam(P, others, k=float(os.environ.get('R23_LUK', '0.45')), lens=float(os.environ.get('R23_LUL', '18'))):
     """from his eyes (just in front of them), the gaze lifted from his phone towards the faces of <others>"""
     bpy.context.view_layer.update(); c, n, u = screen_pose(P); hc, hr = head_ball(P)
     eyep = hc + (c - hc).normalized() * 0.09
-    faces = sum((head_of(o) + Vector((0, 0, 0.08)) for o in others), Vector((0, 0, 0))) / len(others)
+    # aim at where their faces end up (fixed), not at the moving heads: the camera never twitches with their step
+    faces = STAND['you'] + Vector((0, -float(os.environ.get('R23_SEEY', '0.62')), 1.48))
     tgt = c.lerp(faces, k)
     return (tuple(eyep), tuple(tgt), lens, 3.2, tuple(c.lerp(faces, 0.5)), 0.08)
 def ots_cam(P, back=0.5, upk=0.4, side=0.4, lens=28, fstop=2.8, tgt_up=0.2):
@@ -438,9 +451,12 @@ def station(t, sid, a, b):
         h2 = eio5(rm(t, SH['off'][0] - 0.3, SH['off'][0] + 0.35))
         if sid == 'swipe':
             h = eio5(rm(t, C['swipeDone'] + 0.02, C['swipeDone'] + 0.6))
+            if HUM and h > 0: pov_grip(you, kit=h * (1 - h2))
             cam = blend_cam(POV, SW, h)
             return blend_cam(cam, POV, h2) if h2 > 0 else cam
-        if sid == 'off' and h2 < 1: return blend_cam(SW, POV, h2)
+        if sid == 'off' and h2 < 1:
+            if HUM: pov_grip(you, kit=1 - h2)
+            return blend_cam(SW, POV, h2)
         cam = POV
         if sid == 'popup':
             e = eio(rm(t, a, b)) * 0.4
@@ -518,9 +534,11 @@ def carriage(t, sid, a, b):
     sk = eio5(rm(t, C['show'] - 0.2, C['show'] + 0.3))
     if insp.get('human'):   # he walks down the aisle (mocap walk on the distance), scanner up as he reaches them
         v = abs(3.6 - INSP_END) * 6 * k * (1 - k) / 1.7 if 0 < k < 1 else 0.0
-        human.pose(insp, sh_ @ Vector((ix, -0.12, CF)), math.radians(180), t, walk_k=clamp(v / 0.9), dist=3.6 - ix, arms='keep_r', bend=0.12 * sk)
+        human.pose(insp, sh_ @ Vector((ix, -0.12, CF)), math.radians(180), t, walk_k=eio(clamp(v / 1.2)), dist=3.6 - ix, arms='keep_r', bend=0.12 * sk)
         bpy.context.view_layer.update()
         human.hold_scanner(insp, sk, target=screen_pose(you)[0] if sk > 0.01 else None)
+        # his scanner reads the phone: no valid check-in (the case: the app had checked him out)
+        props.screen(insp['props_scanner'], 'bad' if t >= C['show'] + 0.35 else 'idle')
     else:
         place(insp, sh_ @ Vector((ix, -0.12, CF)), math.radians(180), bob)
         S['scan'].location = tuple(Vector((0.3, 0.2, 0.95)).lerp(Vector((0.45, -0.3, 1.05)), sk))
