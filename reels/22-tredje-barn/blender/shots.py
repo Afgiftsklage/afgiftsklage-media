@@ -470,9 +470,11 @@ def stop_scene(t, sid):
     else:      # checked in: she steps round behind the reader (free floor between it and the front wheel arch) and turns
         # to watch the children, who pass on the reader's aisle side and never through her
         path = [YOU_RD, bl(2.30, -0.22, FLOOR), bl(2.00, -0.38, FLOOR)]
+        ease_ = 1 - eio(rm(t, t0_, t0_ + 0.5))    # her reader stance (bend, look at the screen) eases out, no head pop
         hwalk(you, path, t, t0_, 1.0, FACE_RD, ground=GR, arms='keep_r', dx=x, d0=board_len(KERB_STAND, IN_PATH_YOU),
-              face=smooth_angle(FACE_RD, math.radians(20), eio(rm(t, t0_ + 0.5, t0_ + 1.4))))
+              face=smooth_angle(FACE_RD, math.radians(20), eio(rm(t, t0_ + 0.5, t0_ + 1.4))), bend=0.06 * ease_)
         human.hold_card(you, 0.0)
+        human.look(you, 0.15 * ease_, 0.0)
     for k, P in enumerate(kids):    # a real queue behind her (0.5 m apart, 0.7 s apart): the first one in goes furthest
         board_one(P, t, C['hopOn2'] - 0.15 + 0.7 * k, QUEUE3[k], [bl(2.75, -0.15, FLOOR), bl(2.2, 0.0, FLOOR), bl(1.6, -0.02, FLOOR), bl(-0.15 + 0.5 * k, -0.02, FLOOR)], x_bus=x)
     yaw = -0.9 * eio(rm(t, C['ask'] - 0.2, C['ask'] + 0.3)) * (1 - eio(rm(t, C['okScreen'] - 0.4, C['okScreen'])))   # he turns to her when she asks
