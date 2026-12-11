@@ -345,7 +345,7 @@ def seated_h(P, t, k=1.0, lift=1.0):
     hold_out(P, lift * k, AIM, **HOLD)
     human.look(P, 0.12, -0.25)
     eyes_on(P, t, S.get('in_insp'))                       # living eyes (PR 42): she watches the inspector she shows the card to
-HER_IDLE = float(os.environ.get('R20_HER_IDLE', '0.5'))   # her standing weight shift (PR 42); at 1.0 her hip twists 47-51 deg (limit 45) at the stop and in the aisle
+HER_IDLE = float(os.environ.get('R20_HER_IDLE', '1.0'))   # her standing weight shift (PR 42); full since main e1c8d27 fixed old_f's thigh twist
 def eyes_on(P, t, who=None, pt=None, reading=False):
     """face.life with a real target: another figure's head (if that figure is in the scene) or a world point"""
     tgt = pt
