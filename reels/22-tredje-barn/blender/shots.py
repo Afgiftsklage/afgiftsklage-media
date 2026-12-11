@@ -28,6 +28,7 @@ import lkit, hand, cam
 import human                                            # real people (Mads picked option A, 10 Dec 2026): pipeline3d/humans/HUMANS.md
 import props                                            # real machines (Mads yes 10 Dec 2026): pipeline3d/props/PROPS.md
 import limits                                           # joint ranges (PR 27, Mads 11 Dec 2026): pipeline3d/humans/HUMANS.md
+if os.environ.get('AFK_ALIVE'): human.ALIVE = float(os.environ['AFK_ALIVE'])   # cloud dry runs only (0 = cached finger fit, fast); renders keep the default living fingers
 HERE = _D
 for k_, v_ in dict(look=1, glbbus=1, glbstop=1, mega=1).items(): kit.K.setdefault(k_, v_)
 
