@@ -164,6 +164,100 @@ whistle / wave, walk + run cycles, sit, look) reports 0, and hand_check is uncha
 that set bones directly (not via `_arm_to`) are not fixed automatically: run `limits.check(P)` on them.
 Before/after: /mnt/project-files/humans/2026-12-11-joint-limits/.
 
+## Living fingers (11 Dec 2026)
+Mads (11 Dec, Reel 24): the fingers should move in the actual videos, not stay frozen. Every hand-set finger angle
+(`_curl`: relax, phone / card / scanner grips, fist, thumb joints) now gets a small, slow, never-repeating motion at
+the frame's time (`P['t']`, set by `pose()` and `sit()`, so call those first each frame, as before):
+- a shared hand wave plus a smaller per-finger wave (0.13 / 0.31 / 0.57 Hz, phases fixed per figure + finger, so a
+  re-render gives the same motion); ring and little finger move together, as in a real hand. Amplitude 5 / 6 / 4
+  deg per joint (thumb 70 %).
+- a small re-grip every 5-9 s: the fingers open ~8 deg and settle back over 0.7 s.
+- holds still get the grip fit after it: fingers that touch the prop close back onto it, the others keep moving.
+```python
+human.ALIVE = 1.0      # default; 0 = frozen hand-set shapes (old behaviour), 0.5 = calmer
+```
+Cost: the grip fit can no longer reuse last frame's result for a moving hand: ~1.5-2 s per frame per holding hand on
+the cloud CPU (renders on the PC take far longer per frame anyway). Test (insp_b scanner + pax_f free hand, 6 s):
+hand_check 0 and limits.check 0 on every frame. kid_7 + whistle crosses a little more (21 -> 45): keep it out of
+close-ups as before.
+
+## Tighter grip on the phone and the scanner (11 Dec 2026)
+Mads (11 Dec): "the grip is loose, not only on the scanner".
+- **Scanner**: now held like a rugged handheld terminal, the way inspectors hold one. `human.SCANNER_HOLD = 'phone'`
+  is the default. The scanner sits across the palm like a big phone, its far long edge at the last finger joint, and
+  the fingers wrap round that edge. The thumb lies along the near side, off the screen. The grip style is the new
+  'terminal'. Before this the fingers lay flat under the scanner, or curled in the air beside it.
+  `SCANNER_HOLD = 'remote'` gives back the old hold. `hold_scanner` and `read_scanner` still aim the scan window and
+  the screen as before.
+- **Phone**: the thumb now lies along the near long edge (PHONE_T swing -20, flat -20; before it was -80 / -40,
+  hovering over the screen). It closes from rest until it touches, with a retry from an open thumb.
+  On big men's hands it can still end on the screen's near margin.
+- **Wrapped props** (style 'wrap') are lowered onto the palm before the fingers close (snug), and every fit ends
+  by closing fingers that still float, until they touch (tighten). If a closed finger would cross the prop, the
+  fit falls back to the previous pose.
+
+Checks on 5 people x phone, shown card, slip, scanner and whistle: hand_check 0 and limits.check 0 everywhere,
+except kid_7 + whistle as before. Stills: /mnt/project-files/humans/2026-12-11-tighter-grip/.
+
+## The thumb wraps round the phone and the scanner (11 Dec 2026)
+Mads (11 Dec): "the thumb has to wrap around the device tho, otherwise nothing is really held".
+- `hold_phone`, `phone_ear`, `hold_scanner` and `read_scanner` now end with `_wrap_thumb`. The thumb turns over
+  the near long edge, and its last segment touches the front face 3-14 mm in from the edge, lying flat on it. The
+  phone and the scanner are clamped between the fingers on the far edge and the thumb on the near one.
+- On the scanner, the thumb presses the rounded top edge and the strip just inside it (9-20 mm in, or up to 12 mm
+  down the side). The solver knows the scanner narrows towards its bottom and that every one of its edges is
+  rounded.
+- On women's hands the thumb runs up along the edge. On big men's hands it lies across the screen's near part,
+  the way a man rests his thumb on a phone. That is wanted: it touches and holds, and it no longer stands up.
+- Solver: `grasp.thumb_at(..., wrap=dict(...))` (5 thumb turns, exact skin model, rounded-box test). Thumb turns stay
+  under limits.py's range (95 / 72 / 86 deg). The real-mesh check must give 0 crossings, otherwise the fitted thumb
+  is kept. Kid hands can't reach over the 3 cm scanner and keep the fitted thumb.
+- Speed: about 3-9 s once per hold, then cached per shot. The start is the hand-set thumb without living motion, so
+  every frame of a shot reuses the answer, and s/frame is unchanged after the first frame.
+- Switches: `human.THUMB_WRAP = False` gives the old thumb. `human.WRAP` holds the touch strip and the turn limits.
+- `thumb_at` taps and swipes still start from the resting thumb, which is now the wrapped one.
+- Also fixed in limits.fix_wrist: the IK alone could twist the upper arm 1-2 deg past its cone (insp_b with a
+  raised scanner). The arm search now runs when the shoulder is out of range too, and ends with a fine local nudge,
+  so the arm doesn't jump between frames.
+
+Checks on 5 people x phone, shown card, slip, scanner and whistle: hand_check 0 and limits.check 0 everywhere,
+except kid_7 + whistle as before. Thumb gap is 0.9-1.2 mm on the phone and 1.9-2.7 mm on the scanner (it was 3.5-6 mm).
+jl_meas poses on 5 people: 0 over. A 24-frame run with living fingers (phone + scanner): 0 crossings, 0 joint flags.
+Stills: /mnt/project-files/humans/2026-12-11-thumb-wrap/.
+
+## Ankles on steps, thumbs on placed slips (11 Dec 2026, from Reel 22's dry run)
+- **Ankle on a kerb or bus step**: `pose(..., ground=)` plants the foot flat while the IK knee bends, so the ankle
+  could bend past CONE['foot'] (pax_f 53/50 kerb to bus; kids too). `limits.clamp_ankle` now runs after every
+  stepping pose (up to 3 passes). At the ankle's limit the foot rolls about its ball, like a heel lifting, so the
+  toes never dig into the step. Test walk kerb 15 cm + bus floor 42 cm: pax_f / insp_b / kid_5 went from 12-18
+  flagged frames to 0 ankle flags. A kid's thigh twist on the kerb (2 frames, kid_5) was there before and is left.
+- **Thumb on a placed thin prop** (styles with retry: pinch, show, phone): the living fingers could turn the thumb's
+  base into a slip on a later frame, and a placed prop gets no retry. pax_f had 9 hits on frames 15 and 22. The fit
+  now ends with `_thumb_backoff`: if the real skin still crosses, the thumb takes the smallest step (2-16 deg) that
+  clears it: its base turned out of the palm plane or to the side, or its two outer joints uncurled. It costs
+  nothing when there is no crossing. This also covers a card whose spot in the hand came from an earlier frame
+  (Reel 22: a resting card crossed thumb_02 only when frames were posed in one order).
+
+## Lap hands start in range (11 Dec 2026, from Reel 26)
+`sit(hands='lap')` used to put the palm down with no forearm roll. That started 84-107 deg past the wrist range
+(twist 110-130), so fix_wrist searched about 1-5 s per hand on every seated frame. Now `_lap_hand` starts the
+forearm pronated 55 deg (`_arm_to(..., roll=)`, which fix_wrist builds on) and tilts the palm to follow the thigh
+(LAP_ROLL / LAP_Y / LAP_Z). On old_f, pax_f, pax_m2, kid_5, kid_10, insp_b, com_f and teen_m it starts at 0 over, so
+there is no search: about 0.03 s per seated figure instead of 1-1.5 s. It looks the same in a side-by-side still.
+A steering-wheel grip is not a kit call: `hands_on` is for a bag or a small dog. Reel 26 has its own driver grip
+(fingers along the forearm line, palm to the hub, lowerarm roll 30 deg, elbow pole low and out).
+
+## A held prop sits in the same spot whatever the frame order (11 Dec 2026, from Reel 22)
+A prop settles into the hand once (`grasp.place`, up to 12 mm), on the first frame it is held. With living fingers
+that first frame's finger motion decided where it sat, so a resting card in Reel 22 crossed thumb_02 on one frame
+(stop3 37.33 s) only when posing started at frame 965, not at 967 or near 36.8 s. Two changes:
+- `_curl` / `_turn` also keep a still twin of every hand-set bone (the grip without living motion, `P['still']`).
+  On the frame a prop is first held, `_fit` settles it on that still grip, then fits the living fingers. Test
+  (pax_f, card resting then tap then walk, every 5th frame from 965 / 967 / 1104): the card now sits at the same
+  spot to 0.01 mm in all three orders (it was up to 4 mm apart before), 0 hits in all three (8 before, from 965).
+- For thin props (show, pinch, phone, terminal) the fit ends every frame with a real-skin check: if anything still
+  crosses after the cache, the finger clamp and `_thumb_backoff`, every digit settles on it there and then.
+
 ## Inspectors (generic Danish look, no logos)
 Researched from photos of DSB, Metro and Movia staff (Dec 2026): Movia bus controllers wear black padded or softshell
 jackets, black trousers, a light-blue shirt, a yellow ID card on the chest and a body camera with a yellow tag, carry a
