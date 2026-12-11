@@ -117,9 +117,13 @@ rep = human.hand_check(P)          # per frame: rep['hits'] = hand skin triangle
 grasp.grasp(P, 'l', bag_handle, 'hook')   # anything else in a hand (styles: phone show pinch wrap cup hook fist flat)
 ```
 Measured 11 Dec (pax_f, com_m, kid_7, insp_b, insp_f x phone, shown card, paper ticket, scanner, whistle): 30-270
-crossing triangles before, 0 after on 22 of 25 pairs; kid_7 still has 8 (card), 10 (ticket) and 21 (whistle), so keep
-child hands with cards out of close-ups or check them by eye. Hidden props are skipped (stale matrices): unhide the
-prop before the hold call. Shown card spot moved (SHOW x -0.006, y 0.080) so the thumb root clears the card; the
+crossing triangles before, 0 after on 24 of 25 pairs; kid_7 + whistle still has 21 (no child blows one). Cards and
+tickets ('show', 'pinch') retry once if anything still crosses: the thumb opens while the card is placed and then
+closes onto the print from rest (fixes the thumb base on wide slips, left or right hand, and on a card held low;
+Reel 22). 4 people x 2 hands x 3 card/slip sizes x both grips: 47 of 48 clean (insp_f, left, 75 mm slip, pinch: 9).
+Hidden meshes (hide_render or hide_viewport) are left out of the fit and of hand_check; a prop with nothing visible is
+skipped (stale matrices), so unhide it before the hold call. props.upgrade_scanner hides the plain box for the render
+only, so the pro scanner gets the fit. Shown card spot moved (SHOW x -0.006, y 0.080) so the thumb root clears the card; the
 'pinch' grip is now held like 'show', 12 mm lower; finger spread SHOW_SPREAD 4/-6/-15/-24 (Mads via Reel 20).
 Card and phone corners: bevel profile 0.5 (the default concave profile made notched, stacked-looking edges). Grip styles follow the GRASP taxonomy (Feix et al. 2016): medium wrap = scanner, palmar hold = shown card or
 ticket, hook = bag handle, small wrap = whistle.

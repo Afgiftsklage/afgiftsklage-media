@@ -278,8 +278,6 @@ def her_h(name, parent=None, phone=False):
 def insp_h(name, parent=None):
     P = hum(name, 'insp_b', parent=parent); human.dress_inspector(P, 'bus'); human.add_scanner(P)
     props.upgrade_scanner(P)      # the shared rugged handheld (pipeline3d/props, Mads yes 10 Dec 2026); one screen image all shot
-    for o in [P['scanner']] + list(P['scanner'].children_recursive):   # stay evaluated (hidden in renders only), so the
-        o.hide_viewport = False                                         # grip fit and hand_check see the shell in the hand
     return P
 def show_obj(o, on):
     o.scale = o.get('s1', (1, 1, 1)) if on else TINY
@@ -316,6 +314,13 @@ def seated_h(P, t, k=1.0, lift=1.0):
 DRV_DX, DRV_Z = -0.08, 0.89     # driver: seat a little behind the dummy's middle, cushion height as the passenger seats (tuned on stills)
 EXTRA_SEATS = [(Bv(-0.42, 0.86, 0.89), 'pax_m', {'shirt': '#5a6e7a'}), (Bv(-1.22, 0.47, 0.89), 'com_f', {'suit': '#a8814f'}),
                (Bv(-2.02, -0.47, 0.89), 'pax_f2', {'shirt': '#3e8e63', 'tee': '#3e8e63'})]
+def glass_tint():
+    """look=1's shared 'bus_glass' (tint 0.02/0.025/0.03, transmission 1) turns the windows into near-black mirrors: a light
+    grey-green tint lets the street show through and the cabin read from outside (method note from Reel 22, 11 Dec 2026)"""
+    m = bpy.data.materials.get('bus_glass')
+    if m is None or not m.use_nodes: return
+    b = m.node_tree.nodes.get('Principled BSDF')
+    if b: b.inputs['Base Color'].default_value = (0.55, 0.6, 0.6, 1.0)
 # ---------- build ----------
 def build(ids, mblur):
     LOG['sets'] = ['street', 'busin', 'desk']
@@ -327,6 +332,7 @@ def build(ids, mblur):
     S['props'] = []
     # street: bus 4A with walk-in doorways, its line number front and side, the stop's real-time display
     B = build_bus('Bus'); S['bus'] = B
+    glass_tint()
     import look
     for n, o in B.get('parts', {}).items():      # the GLB bus's line signs show 4A
         if n.startswith('sign_'): o.data.materials.clear(); o.data.materials.append(look.display('bus4a_' + n, o, os.path.join(HERE, 'tex', 'sign4a'), 6.0))
