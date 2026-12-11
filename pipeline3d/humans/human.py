@@ -807,6 +807,35 @@ def _bone_roll(P, M, b, ang):
     ax = M[b].to_3x3().inverted() @ Vector((1.0, 0.0, 0.0))
     pb.matrix_basis = pb.matrix_basis @ Matrix.Rotation(ang, 4, ax.normalized())
 
+def _leg_to(P, M, s, ankle, kdir):
+    """two-bone leg solve in body space that adds no twist: the thigh, then the calf, swing the shortest way so the
+    ankle lands on `ankle` and the knee bends towards kdir. Writes the pose bones and updates M. (11 Dec 2026: Blender
+    IK on the legs twisted old_f's thighs 47-51 degrees past their range, because her MPFB calf roll differs and the
+    solver bent her calf about the wrong axis; Reel 20 + Danish long video.)"""
+    pb = P['arm'].pose.bones; M0, par = P['M0'], P['par']
+    th, ca, fo = 'thigh_' + s, 'calf_' + s, 'foot_' + s
+    hip = M[th].translation; kn0 = M[ca].translation; an0 = M[fo].translation
+    a = (kn0 - hip).length; b = (an0 - kn0).length
+    v = ankle - hip
+    if v.length < 1e-6: return
+    u = v.normalized(); d = min(v.length, a + b - 1e-6)
+    n = kdir - u * kdir.dot(u)
+    if n.length < 1e-6: return
+    n.normalize()
+    ca_ = max(-1.0, min(1.0, (a * a + d * d - b * b) / (2.0 * a * d)))
+    knee = hip + (u * ca_ + n * math.sqrt(1.0 - ca_ * ca_)) * a
+    r1 = (kn0 - hip).normalized().rotation_difference((knee - hip).normalized()).to_matrix()
+    Mt = Matrix.Translation(hip) @ (r1 @ M[th].to_3x3()).to_4x4()
+    Mc0 = Mt @ M[th].inverted() @ M[ca]
+    ac = (Mt @ M[th].inverted() @ M[fo]).translation
+    r2 = (ac - knee).normalized().rotation_difference((hip + u * d - knee).normalized()).to_matrix()
+    Mc = Matrix.Translation(knee) @ (r2 @ Mc0.to_3x3()).to_4x4()
+    Mf = Mc @ M[ca].inverted() @ M[fo]
+    p = par[th]
+    pb[th].matrix_basis = (M0[p].inverted() @ M0[th]).inverted() @ M[p].inverted() @ Mt
+    pb[ca].matrix_basis = (M0[th].inverted() @ M0[ca]).inverted() @ Mt.inverted() @ Mc
+    M[th], M[ca], M[fo] = Mt, Mc, Mf
+
 def _stand_life(P, t, M, off, k):
     """weight shift + contrapposto on a standing figure (legs on IK to the planted feet); returns (offset, roll)"""
     pb = P['arm'].pose.bones; T = P['T']
@@ -825,7 +854,7 @@ def _stand_life(P, t, M, off, k):
         T['ft_' + s].location = loc
         T['ft_' + s].rotation_euler = (Matrix.Rotation(turn, 3, 'Z') @ fm.to_3x3()).to_euler()
         T['kn_' + s].location = M['calf_' + s].translation + Vector((0.5, (0.12 if s == 'l' else -0.12) * k, 0))
-        pb['calf_' + s].constraints['IK'].influence = 1.0
+        pb['calf_' + s].constraints['IK'].influence = 0.0          # solved below without thigh twist (_leg_to)
         pb['foot_' + s].constraints['Copy Rotation'].influence = 1.0
     # pelvis over the support foot, rolled about its own centre
     hip = M['pelvis'].translation
@@ -837,10 +866,15 @@ def _stand_life(P, t, M, off, k):
     dz = 0.0
     for s in ('l', 'r'):
         h = new + Rb @ M['thigh_' + s].translation
-        d = h - feet[s]; lim = STAND['knee'] * L[s]
+        d = h - feet[s]; lim = (1.0 - (1.0 - STAND['knee']) * k) * L[s]   # eases in with k: no drop the frame she stops (Reel 26)
         if d.length > lim:
             dz = max(dz, d.z - math.sqrt(max(lim * lim - d.x * d.x - d.y * d.y, 0.0)))
     new = new - Vector((0, 0, dz))
+    # legs: each ankle to its planted foot, knee over the turned-out foot (body space: the body sits at new, rolled Rb)
+    Ri = Rb.inverted()
+    for s in ('l', 'r'):
+        turn = R(tl if s == 'l' else -tr) * k
+        _leg_to(P, M, s, Ri @ (feet[s] - new), Ri @ (Matrix.Rotation(turn, 3, 'Z') @ Vector((1.0, 0.0, 0.0))))
     # chest counter-rolls (world roll about -chest * th), spread over the spine; the head comes back near level
     rel = -(1.0 + STAND['chest']) * th
     for b, f in (('spine_01', 0.25), ('spine_02', 0.4), ('spine_03', 0.35)): _bone_roll(P, M, b, rel * f)
