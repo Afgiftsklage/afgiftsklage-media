@@ -181,6 +181,24 @@ the cloud CPU (renders on the PC take far longer per frame anyway). Test (insp_b
 hand_check 0 and limits.check 0 on every frame. kid_7 + whistle crosses a little more (21 -> 45): keep it out of
 close-ups as before.
 
+## Tighter grip on the phone and the scanner (11 Dec 2026)
+Mads (11 Dec): "the grip is loose, not only on the scanner".
+- **Scanner**: now held like a rugged handheld terminal, the way inspectors hold one. `human.SCANNER_HOLD = 'phone'`
+  is the default. The scanner sits across the palm like a big phone, its far long edge at the last finger joint, and
+  the fingers wrap round that edge. The thumb lies along the near side, off the screen. The grip style is the new
+  'terminal'. Before this the fingers lay flat under the scanner, or curled in the air beside it.
+  `SCANNER_HOLD = 'remote'` gives back the old hold. `hold_scanner` and `read_scanner` still aim the scan window and
+  the screen as before.
+- **Phone**: the thumb now lies along the near long edge (PHONE_T swing -20, flat -20; before it was -80 / -40,
+  hovering over the screen). It closes from rest until it touches, with a retry from an open thumb.
+  On big men's hands it can still end on the screen's near margin.
+- **Wrapped props** (style 'wrap') are lowered onto the palm before the fingers close (snug), and every fit ends
+  by closing fingers that still float, until they touch (tighten). If a closed finger would cross the prop, the
+  fit falls back to the previous pose.
+
+Checks on 5 people x phone, shown card, slip, scanner and whistle: hand_check 0 and limits.check 0 everywhere,
+except kid_7 + whistle as before. Stills: /mnt/project-files/humans/2026-12-11-tighter-grip/.
+
 ## Inspectors (generic Danish look, no logos)
 Researched from photos of DSB, Metro and Movia staff (Dec 2026): Movia bus controllers wear black padded or softshell
 jackets, black trousers, a light-blue shirt, a yellow ID card on the chest and a body camera with a yellow tag, carry a

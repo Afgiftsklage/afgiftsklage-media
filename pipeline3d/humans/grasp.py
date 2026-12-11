@@ -36,13 +36,16 @@ STEPS = 40
 # contact), 'reach' (like sweep, then up to 30 % further until the pad touches), None (left as set).
 GRIPS = {
     # phone read in one hand: back on the palm and fingers, fingers round the far long edge, thumb on the near edge
-    'phone': dict(touch=FINGERS, over=(4, 10, 12), thumb='reach', mode='sweep'),
+    'phone': dict(touch=FINGERS, over=(4, 10, 12), thumb='sweep', mode='sweep', thumb_from_rest=True, retry=True),
     # a card shown to someone (Mads's reference): palm on its back, fingers up behind it, tips over the top edge,
     # thumb flat on the print
     'show':  dict(touch=FINGERS, over=(4, 6, 14), thumb='reach', place=0.012, mode='sweep', retry=True),
     # a paper ticket / slip (lateral pinch, the most common precision hold): slip against the side of the curled
     # index finger, the thumb pad pressing it from the other side; the other fingers curled out of the way
     'pinch': dict(touch=FINGERS, over=(4, 8, 8), thumb='reach', place=0.012, mode='sweep', retry=True),
+    # a rugged handheld terminal (ticket scanner) held like a big phone: as 'phone', but it is 3 cm thick, so it may
+    # move further when placed; the thumb lies along its near side (off the screen)
+    'terminal': dict(touch=FINGERS, over=(4, 10, 12), thumb='sweep', mode='sweep', place=0.02, retry=True),
     # a handheld scanner / remote (medium wrap): fingers round the body, thumb along the side
     'wrap':  dict(touch=FINGERS, over=(8, 12, 12), thumb='sweep', mode='sweep', snug=True),
     # a cup or a pole (medium / large wrap): the whole hand round it
