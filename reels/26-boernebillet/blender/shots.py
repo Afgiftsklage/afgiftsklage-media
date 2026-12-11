@@ -149,8 +149,11 @@ BOY = os.environ.get('R26_BOY', 'teen_m')    # the 16-year-old (figures thread c
 PINCH = dict(index=(25, 44, 30), middle=(70, 90, 60), ring=(80, 95, 60), pinky=(85, 95, 60), thumb=(0, 0, 0))
 TK_S = 0.7
 def pinch_fingers(P):
-    for f, angs in PINCH.items():
-        for j, a in enumerate(angs): human._curl(P, '%s_0%d_r' % (f, j + 1), math.radians(a), 'r')
+    al = getattr(human, 'ALIVE', 0.0); human.ALIVE = 0.0      # the pinch on the paper holds still (living fingers elsewhere)
+    try:
+        for f, angs in PINCH.items():
+            for j, a in enumerate(angs): human._curl(P, '%s_0%d_r' % (f, j + 1), math.radians(a), 'r')
+    finally: human.ALIVE = al
 def pinch_frame(P):
     """the ticket's centre frame in the right hand bone's frame (armature space, at the bone head)"""
     pb = P['arm'].pose.bones
@@ -188,6 +191,42 @@ def ground_bus2(x, y):
     return FL if yl > -1.2 else (FL - 0.1 if yl > -1.45 else FL - 0.2)
 def fig_h(name, char, tints=None):
     P = human.build(name, char, 'real', tints or {}); human.tune_poles(P); P['h'] = 1.0; FIGS.append(P); return P
+HOLD = dict(roll=0.0, tilt=0.0, ex=-0.25, ey=-0.55, ez=-0.5)
+# The wrist fix (limits.fix_wrist, PR 27) searches ~200 arm poses whenever a wrist is past its range: ~5 s per hand per
+# frame. Within one shot a person's hold barely changes, so the first frame's answer (elbow turn, forearm roll, pull,
+# spin) is kept for the rest of that shot and only the cheap final clamp runs per frame. Same result every run (the
+# first frame of a shot is solved the same way), and no frame-to-frame jumps between search answers.
+import limits as _lim
+_fix0 = _lim.fix_wrist
+_FIXC = {}
+_FIXF = os.path.join(HERE, 'wristfix.json')        # made in the cloud (`-- wristfix`), so the PC never searches and every
+if os.path.exists(_FIXF) and not os.environ.get('R26_FIXNEW'):      # run gives the same arms whatever frame it starts on
+    _FIXC = {tuple(k.split('|')): tuple(v) for k, v in json.load(open(_FIXF)).items()}
+def _fix_cached(P, side, free=None, report=False):
+    if not _lim.AUTO: return None
+    T = P['T']; pb = P['arm'].pose.bones
+    if pb['lowerarm_' + side].constraints['IK'].influence < 0.5 or pb['hand_' + side].constraints['Copy Rotation'].influence < 0.5:
+        return None
+    key = (P['arm'].name, side, str(kit.shot_at(TL['shot_list'], TNOW[0])[0]))
+    if key not in _FIXC:
+        P.setdefault('wrist_fix', {}).pop(side, None)
+        r = _fix0(P, side, free, report)
+        _FIXC[key] = P['wrist_fix'].get(side, (0.0, 0.0, 0.0, 0.0, 0.0))[:4]      # nothing stored = it was already in range
+        return r
+    pb['lowerarm_' + side].rotation_mode = 'QUATERNION'; bpy.context.view_layer.update()
+    if _lim.wrist_over(P, side) <= 0.5: return None
+    hd = T['hd_' + side]; el = T['el_' + side]
+    sh = P['rest']['upperarm_' + side].copy(); wr = hd.location.copy()
+    axis = wr - sh; axis = axis.normalized() if axis.length > 1e-6 else None
+    P['_jl'] = dict(sh=sh, e0=el.location.copy(), axis=axis, w0=wr, r0=hd.rotation_euler.to_matrix(),
+                    free=(Vector(free[0]).normalized(), Vector(free[1]), free[2]) if free else None)
+    _lim._apply(P, side, tuple(float(v) for v in _FIXC[key]))
+    for _ in range(2):
+        q = _lim._clamped_dev(P, side)
+        if q is None: break
+        _lim._set_hand_world(P, side, q); bpy.context.view_layer.update()
+    return None
+_lim.fix_wrist = _fix_cached
 def hum_hold(P, reach=0.0, lift=0.0, at=None):
     """the right hand holds the ticket up in front of him, its printed front towards his eyes (lift raises it to read,
     reach pushes it out to show it; at = a world point the pinch goes to as reach grows: the machine's tray or slot);
@@ -196,18 +235,17 @@ def hum_hold(P, reach=0.0, lift=0.0, at=None):
     C = Vector((0.30 + 0.17 * reach, -0.08 + 0.03 * reach, e.z - 0.40 + 0.2 * lift - 0.04 * reach))
     x = (C - e).normalized()
     z = Vector((0, 0, 1)); z = (z - x * z.dot(x)).normalized(); y = z.cross(x)
+    Rm = Matrix((x, y, z)).transposed() @ Matrix.Rotation(math.radians(HOLD['roll']), 3, 'X') @ Matrix.Rotation(math.radians(HOLD['tilt']), 3, 'Y')
+    x, y, z = Rm.col[0].copy(), Rm.col[1].copy(), Rm.col[2].copy()     # spun in its own plane / tipped back: a natural wrist
     if at is not None:
         af = P['root'].matrix_world.inverted() @ Vector(at)                 # the world point in his own frame
         pin = PH_COIN_H * TK_S                                              # the pinch, from the ticket's centre
         C = C.lerp(af - (y * pin.y + z * pin.z), reach)
     Tc = Matrix((x, y, z)).transposed().to_4x4(); Tc.translation = C
     Hf = Tc @ P['G'].inverted()
-    hd = T['hd_r']; hd.location = Hf.translation; hd.rotation_euler = Hf.to_euler()
-    pb = P['arm'].pose.bones
-    for b in ('upperarm_r', 'lowerarm_r', 'hand_r'): pb[b].matrix_basis = Matrix.Identity(4)
-    pb['lowerarm_r'].constraints['IK'].influence = 1.0
-    pb['hand_r'].constraints['Copy Rotation'].influence = 1.0
-    T['el_r'].location = Vector((-0.25, -0.55, sh.z - 0.5))
+    # the wrist stays human (limits.fix_wrist, PR 27): it may drop the elbow, roll the forearm, bring the hand in, and
+    # spin the ticket in its own plane (still readable) to get there
+    human._arm_to(P, 'r', Hf.translation, Hf.to_3x3(), Vector((HOLD['ex'], HOLD['ey'], sh.z + HOLD['ez'])), free=(x, C, 30.0))
     pinch_fingers(P)
 _pose_arm_k = pose_arm
 def pose_arm(P, reach=0.0, lift=0.0, side=-1, ear=False, at=None):
@@ -662,6 +700,12 @@ def pose(scene, *args):
 
 if kit.argv and kit.argv[0] == 'camcheck':
     rep = CK.check(CAMS); print(rep); open(os.path.join(HERE, 'camcheck.txt'), 'w').write(rep + '\n')
+elif kit.argv and kit.argv[0] == 'wristfix':   # cloud: solve each person's wrist once per shot (first frame) -> wristfix.json
+    _FIXC.clear(); build(sorted(RENDERS), False); sc = bpy.context.scene
+    for sid, a, b in TL['shot_list']:
+        sc.frame_set(int(round(a * FPS))); pose(sc); bpy.context.view_layer.update()
+    json.dump({'|'.join(k): [round(float(x), 1) for x in v] for k, v in sorted(_FIXC.items())}, open(_FIXF, 'w'), indent=0)
+    print('WRISTFIX', len(_FIXC), 'entries ->', _FIXF)
 elif kit.argv and kit.argv[0] == 'probe':      # cloud helper: world bbox centres of named objects at times t (no render)
     build(sorted(RENDERS), False); sc = bpy.context.scene
     pats = [a for a in kit.argv[1:] if not a[0].isdigit()]; ts = [float(a) for a in kit.argv[1:] if a[0].isdigit()]
