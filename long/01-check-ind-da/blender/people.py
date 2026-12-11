@@ -25,6 +25,8 @@ ON = os.environ.get('DA_HUMANS', '1') != '0'
 human = None
 if ON:
     import human
+    if os.environ.get('DA_THUMBWRAP') == '0': human.THUMB_WRAP = False      # A/B only: the old thumb (main e0fd433 wraps it)
+    if os.environ.get('DA_ALIVE') is not None: human.ALIVE = float(os.environ['DA_ALIVE'])   # 0 only for cloud dry runs; PC keeps 1
 
 # pawn material key -> (cast member, garment tints). One look per role across the whole video; no two people that
 # stand together share a cast member.
@@ -150,7 +152,12 @@ def board(t, t0, stand, inside, step_h=0.2, floor_h=0.32):
     return loc, 0.0, 0.0, rm(t, t0, t0 + 0.84)
 
 _pose_pawn0 = kit.pose_pawn
+def _now():           # the frame's time (s): living fingers + breath need a moving clock when a caller passes none
+    sc = bpy.context.scene
+    return (sc.frame_current + sc.frame_subframe) * sc.render.fps_base / sc.render.fps
+
 def pose_pawn(P, loc, face=0.0, bob=0.0, tilt=0.0, vis=1.0, squash=0.0, t=0.0):
+    if P.get('human') and not t: t = _now()
     if not P.get('human'):
         WALK[0] = None; return _pose_pawn0(P, loc, face, bob, tilt, vis, squash)
     w = WALK[0]; WALK[0] = None
@@ -261,7 +268,7 @@ def card_in_hand(P, on):
     P['_card'] = bool(on)
     P['card'].scale = (1, 1, 1) if on else tiny
     P['ph'].scale = tiny if on else (1, 1, 1)
-    _apply_hold(P)
+    if P['root'].location.z > -50: _apply_hold(P)      # parked (shots.park_all every frame): the next pose_pawn holds it
 
 # ---------- inspectors, seated extras ----------
 _dress0 = kit.dress_inspector
@@ -269,6 +276,7 @@ def dress_inspector(P, kind='bus'):
     if not P.get('human'): return _dress0(P)
     human.dress_inspector(P, kind)
 
+EXTRA = []        # people not in shots.FIGS (seated extras, the driver): the check run looks at them too
 def build_pawn(name, m, scarf=False, phone=False, h=1.0):
     """the seated extras (a short pawn on a seat): real people sitting, each a different person"""
     if not ON: return kit.build_pawn(name, m, scarf, phone, h)
@@ -276,6 +284,7 @@ def build_pawn(name, m, scarf=False, phone=False, h=1.0):
     ch = L[i % len(L)]
     P = person(name, m, char=ch, tints=SEAT_TINT.get(ch, {}))
     P['seated'] = True
+    EXTRA.append(P)
     return P
 
 def driver(I, shake):
@@ -296,7 +305,7 @@ def driver(I, shake):
     wheel = shake.matrix_world @ Vector((3.58, 0.65, 1.27))        # just behind and above the dash's back edge
     bpy.context.view_layer.update()
     human.hands_on(P, wheel, 0.34)
-    I['driver_h'] = P
+    I['driver_h'] = P; EXTRA.append(P)
     return P
 
 def _driver_over(P, shake):

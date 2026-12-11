@@ -1089,10 +1089,16 @@ def screens_mode():
 if kit.argv and kit.argv[0] == 'screens': screens_mode()
 else:
     if HUMANS and os.environ.get('HANDCHECK') == '1':
-        # check runs only: a hand that goes through what it holds (phone, card) is an error (BRIEF-CHECKLIST, 11 Dec)
+        # check runs only: a hand through what it holds (phone, card) or a joint past its human range is an error (BRIEF-CHECKLIST, 11 Dec)
         _pose_plain = pose
         def pose(scene, *args):
             _pose_plain(scene, *args)
+            import limits
+            bpy.context.view_layer.update()
+            for P_ in FIGS + people.EXTRA:   # joints in human range (limits.py, PR 27): every visible person, every frame
+                if not P_.get('human') or P_['root'].location.z < -50: continue
+                lr_ = limits.check(P_)
+                if lr_['over']: raise RuntimeError('JOINT %s %s' % (P_['root'].name, sorted(lr_['joints'])))
             for P_ in FIGS:
                 if not P_.get('human') or not P_.get('held') or P_['root'].location.z < -50: continue
                 if P_.get('_hold', (0, 0, False))[2] and not P_.get('_card'): continue   # phone at the ear: the cheek touches it (counted as skin)
