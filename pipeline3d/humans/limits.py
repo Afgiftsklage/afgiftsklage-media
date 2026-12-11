@@ -296,7 +296,8 @@ def _cost(P, side, x, wu=2.0):
     sgn = 1 if side == 'l' else -1
     c += 300.0 * max(0.0, -sgn * (e_.y - s_.y) - 0.06)               # elbow pulled in across the chest: no
     if SMOOTH:   # quadratic: one clear nearest pose (flat L1 faces gave many equal answers that hopped frame to frame)
-        return c + 0.001 * pole * pole + 0.0005 * roll * roll + PULL_COST * pull + 0.002 * spin * spin
+        over_s = max(0.0, abs(spin) - P['_jl'].get('soft', 180.0))     # free = (.., max, pull, soft): past soft, dearer
+        return c + 0.001 * pole * pole + 0.0005 * roll * roll + PULL_COST * pull + 0.002 * spin * spin + SPIN_SOFT_COST * over_s * over_s
     return c + 0.04 * abs(pole) + 0.02 * abs(roll) + PULL_COST * pull + SPIN_COST * abs(spin)
 
 def _upper_over(P, side):
@@ -310,7 +311,7 @@ def fix_wrist(P, side, free=None, report=False):
     result) for the nearest pose a person would use: the elbow dropped or lifted round the shoulder-wrist line, the
     forearm rolled (up to ELBOW_ROLL), the hand brought in (up to PULL_MAX cm) and, when the hold says which turn
     doesn't matter (free = (axis, centre, max deg[, max pull cm]) in body space, e.g. a shown card spins in its own plane), the hand
-    and prop turned about that axis. Then clamp whatever is still past the limit (the hand, and what it holds, turns
+    and prop turned about that axis (free[4], when given: turns past it cost more). Then clamp whatever is still past the limit (the hand, and what it holds, turns
     back that much)."""
     if not AUTO: return None
     pb = P['arm'].pose.bones
@@ -351,7 +352,8 @@ def _fix(P, side, free, report):
     q_l = pb['lowerarm_' + side].rotation_quaternion                 # a roll the caller started from (_arm_to roll=)
     roll0 = D(2.0 * math.atan2(q_l.y, q_l.w)) if abs(q_l.y) > 1e-6 else 0.0
     P['_jl'] = dict(probe=pr, sh=sh, e0=el.location.copy(), axis=axis, w0=wr, r0=hd.rotation_euler.to_matrix(), roll0=roll0,
-                    free=(Vector(free[0]).normalized(), Vector(free[1]), free[2]) if free else None)
+                    free=(Vector(free[0]).normalized(), Vector(free[1]), free[2]) if free else None,
+                    soft=(free[4] if len(free) > 4 else free[2]) if free else 0.0)
     best = _search(P, side, free, first)
     _apply(P, side, best[1])
     if DEBUG: print('  fix_wrist', side, 'first %.1f' % first, 'pole %d roll %d pull %.1f spin %d' % best[1], 'left %.1f' % wrist_over(P, side))
@@ -365,6 +367,8 @@ def _fix(P, side, free, report):
         return first, wrist_over(P, side)
     return None
 
+SPIN_SOFT_COST = 0.004   # per deg^2 of free spin past the hold's soft limit (free[4]): 40 deg past = 6.4, i.e. it is
+                         # used before the clamp has to turn the hand off the asked plane by ~6 deg
 SMOOTH = True   # 11 Dec 2026 (Reel 22 motion check): the wrist answer moves smoothly from frame to frame, never jumps
 WRAP = 30.0     # deg of wrist twist before 180 over which the two roll directions are blended (see _search)
 WU = 10.0       # weight of the shoulder past its cone while searching (no separate shoulder pass needed)
