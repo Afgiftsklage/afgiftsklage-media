@@ -227,6 +227,17 @@ def _fix_cached(P, side, free=None, report=False):
         _lim._set_hand_world(P, side, q); bpy.context.view_layer.update()
     return None
 _lim.fix_wrist = _fix_cached
+def gaze(P, t, at=None, reading=False, blinks=()):
+    """living eyes (figures PR 42, face.life): after the holds, the eyes aim at a REAL point (the tray, the driver's
+    face, the ticket, the inspector) and hold it while the head moves; blinks and small darts stay alive"""
+    if not P.get('human') or not getattr(human, 'FACE', False): return
+    import face as _face
+    if at is not None: at = Vector(at)
+    _face.life(P, t, look_at=at, reading=reading, blinks=blinks)
+def eyes_at(P):
+    bpy.context.view_layer.update(); return human.eye_world(P)
+def ticket_at(P):
+    bpy.context.view_layer.update(); return P['card'].matrix_world.translation.copy()
 def hum_hold(P, reach=0.0, lift=0.0, at=None):
     """the right hand holds the ticket up in front of him, its printed front towards his eyes (lift raises it to read,
     reach pushes it out to show it; at = a world point the pinch goes to as reach grows: the machine's tray or slot);
@@ -252,11 +263,11 @@ def pose_arm(P, reach=0.0, lift=0.0, side=-1, ear=False, at=None):
     if P.get('human'): return hum_hold(P, reach, lift, at)
     return _pose_arm_k(P, reach, lift, side, ear)
 _pose_pawn_k = pose_pawn
-def pose_pawn(P, loc, face=0.0, bob=0.0, tilt=0.0, vis=1.0, squash=0.0, walk_k=0.0, dist=None, arms='still', ground=None):
+def pose_pawn(P, loc, face=0.0, bob=0.0, tilt=0.0, vis=1.0, squash=0.0, walk_k=0.0, dist=None, arms='still', ground=None, idle=None):
     """a pawn as before; a person stands (walk_k 0) or walks (walk_k > 0, dist = metres walked so far; ground =
-    f(x, y) -> floor z under the feet, for the bus door steps)"""
+    f(x, y) -> floor z under the feet, for the bus door steps; idle = the standing weight shift, PR 42, 0..1)"""
     if not P.get('human'): return _pose_pawn_k(P, loc, face, bob, tilt, vis, squash)
-    human.pose(P, Vector(loc), face, TNOW[0], walk_k, dist=dist, arms=arms, vis=vis, ground=ground)
+    human.pose(P, Vector(loc), face, TNOW[0], walk_k, dist=dist, arms=arms, vis=vis, ground=ground, idle=idle)
 def hwalk(P, path, t, t0, speed=1.25, face0=None, bob_k=1.0):
     """walk a figure along path (lkit.walk); a person gets the motion-capture gait locked to the distance walked"""
     loc, face, bob, tilt, mv = walk(path, t, t0, speed, face0=face0)
@@ -521,6 +532,9 @@ def pose_bus1(t, sid):
         pose_arm(P, lift=lift)
         ticket_vis(P, True, 'ticket.voksen' if t >= C['swap'] else 'ticket.barn')
         show(S['till'], 'till.voksen' if t >= C['swap'] else 'till.barn')
+        if HUM:
+            gaze(P, t, ticket_at(P), reading=True, blinks=(C['read'] - 0.35,))     # he reads it: "1 BARN"
+            gaze(S['drv'], t, eyes_at(P))
         return
     show(S['till'], 'till.barn')
     # coins: from your hand onto the machine's tray (you reach, they drop, you pull back)
@@ -547,6 +561,12 @@ def pose_bus1(t, sid):
         mt.location = mw @ Vector((0, -0.125, -0.072 - out / 2 + 0.006)); mt.rotation_euler = (S['mach'].matrix_world.to_euler())
         mt.rotation_euler = (math.radians(90) + 0.05 * math.sin(t * 3), 0, 0)
         mt.scale = (ks, max(st, 1e-3) * ks, 1)
+    if HUM:
+        # eyes: his on the tray while the coins go down, else on the driver (he takes the ticket without a look);
+        # the driver's on the coins, then on his face (never a question about his age)
+        D = S['drv']
+        gaze(P, t, tray if rc > 0.15 else eyes_at(D))
+        gaze(D, t, tray if C['coins'] - 0.3 <= t < C['coins'] + 0.6 else eyes_at(P))
 
 def pose_bus2(t, sid):
     """the second bus: you step in at the middle door, 27 minutes go by, the inspector comes, the ticket turns red"""
@@ -582,9 +602,15 @@ def pose_bus2(t, sid):
         face = smooth_angle(face, 0.0, eio(rm(t, C['insp'] - 0.6, C['insp'] + 0.1)))      # turns to the front as the inspector comes
         pose_pawn(P, sh_ @ loc, face, bob, tilt)
     # the inspector walks down the aisle from the front and stops in front of you
-    ip, fi, bi, ti, mv = hwalk(Q, [Vector((3.2, -0.3, FL)), Vector((2.4, -0.12, FL)), INSP2], t, C['insp'] - 0.75, 1.25, face0=math.pi)
+    qpath = [Vector((3.2, -0.3, FL)), Vector((2.4, -0.12, FL)), INSP2]
+    ip, fi, bi, ti, mv = hwalk(Q, qpath, t, C['insp'] - 0.75, 1.25, face0=math.pi)
     if Q.get('human'):
-        pose_pawn(Q, sh_ @ ip, fi, walk_k=bi, dist=ti, arms='swing' if bi > 0.02 else 'still')
+        # her standing weight shift (PR 42) is OFF (QIDLE 0): human._stand_life lowers the body to soft knees in full
+        # at any idle > 0 (dz not scaled by k), so switching it on dropped her 1.2-1.3 cm in one frame (motion check,
+        # 13.07 s, and again at the ramp's first frame). Told the figures thread; once the kit scales it, QIDLE = 1
+        # eases it in over a second after she stops.
+        t_arr = C['insp'] - 0.75 + sum((qpath[i + 1] - qpath[i]).length for i in range(2)) / 1.25
+        pose_pawn(Q, sh_ @ ip, fi, walk_k=bi, dist=ti, arms='swing' if bi > 0.02 else 'still', idle=QIDLE * eio(rm(t, t_arr + 0.1, t_arr + 1.1)))
     else:
         k_ = clamp((ip - INSP2).length / 0.35); bi *= k_; ti *= k_                # her step bob fades out as she arrives (no last-frame jump)
         pose_pawn(Q, sh_ @ ip, fi, bi, ti, 1.0)                                   # she stands at the front from the start (never pops in)
@@ -603,6 +629,16 @@ def pose_bus2(t, sid):
         a = sh_ @ (INSP2 + Vector((-0.3, -0.28, 1.0))); b = sh_ @ SLIP_HELD_L
         sl = S['bslip']; sl.location = a.lerp(b, k)
         sl.rotation_euler = (math.radians(90), 0, math.radians(-90) + 0.5 * (1 - k))
+    if HUM:
+        # eyes: he looks up at her as she comes (a blink on the turn), down at the ticket when it turns red; she reads
+        # the ticket while he shows it, then looks at him; one seated man looks up at her, the others don't
+        if t >= C['red']: gaze(P, t, ticket_at(P))
+        elif t >= C['insp'] - 0.6: gaze(P, t, eyes_at(Q), blinks=(C['insp'] - 0.6,))
+        if C['show'] - 0.2 <= t < C['slip'] - 0.1: gaze(Q, t, ticket_at(P), reading=True)
+        elif t >= C['insp'] - 0.3: gaze(Q, t, eyes_at(P), blinks=(C['slip'] - 0.1,))
+        for P_, seat in S['seated']:
+            if P_.get('char') == 'pax_m2' and t >= C['insp'] + 0.4: gaze(P_, t, eyes_at(Q))
+QIDLE = float(os.environ.get('R26_QIDLE', '0'))
 SLIP_HELD_L = Vector((0.9, -0.42, 1.62))      # bus-local: where the slip hangs at the end of bus 2 (faces -x, you)
 
 def pose_desk(t, sid):
