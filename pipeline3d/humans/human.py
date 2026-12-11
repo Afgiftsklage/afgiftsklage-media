@@ -559,6 +559,19 @@ def _fit(P, side, obj, style):
     if not AUTO_GRASP: return
     import grasp
     if not grasp._meshes([obj]): return    # nothing of it shows (hidden props aren't evaluated, stale positions): skip
+    if ALIVE and P.get('t') is not None and obj.name not in P.get('grasp_placed', ()):
+        # the prop settles into the hand once, on the first frame it is held. Do that on the STILL hand-set shape
+        # (the grip without living motion), so where it sits never depends on which frame happened to be posed
+        # first (Reel 22, 11 Dec 2026: a resting card crossed on one frame in one frame order only)
+        pb = P['arm'].pose.bones; names = grasp._bones(side)[1:]; st = P.get('still', {}); t = P['t']
+        live = [grasp._q(pb[n]) for n in names]
+        for n in names:
+            e = st.get(n)
+            if e and e[0] == t: pb[n].rotation_mode = 'QUATERNION'; pb[n].rotation_quaternion = e[1]
+        bpy.context.view_layer.update()
+        grasp.grasp(P, side, obj, style)
+        for n, q in zip(names, live): pb[n].rotation_quaternion = q
+        bpy.context.view_layer.update()
     grasp.grasp(P, side, obj, style)
     bpy.context.view_layer.update()         # the fitted fingers in the evaluated scene now (renders read it; Reel 23)
 
@@ -676,8 +689,10 @@ def _curl(P, bone, ang, side):
     if ax.length < 1e-6: return
     ax_l = (b.matrix_local.to_3x3().inverted() @ ax.normalized()).normalized()
     import limits
+    a0 = ang
     ang = limits.clamp_curl(bone[:-2], ang + _alive(P, bone, side))   # living fingers, inside the joint's range
     pb = P['arm'].pose.bones[bone]; pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = Quaternion(ax_l, ang)
+    P.setdefault('still', {})[bone] = (P.get('t'), Quaternion(ax_l, limits.clamp_curl(bone[:-2], a0)))   # see _fit
 
 PHONE_T = dict(swing=-20.0, flat=-20.0, j2=8.0, j3=10.0)     # thumb along the near long edge, on its side (11 Dec: was -80/-40, hovered over the screen)
 PHONE_TAP = dict(swing=-45.0, flat=-46.0, j2=18.0, j3=22.0)  # thumb tip on the screen (tap)
@@ -1056,6 +1071,9 @@ def _turn(P, bone, axis_hand, ang, side):
     ax = B['hand_' + side].matrix_local.to_3x3() @ Vector(axis_hand)
     ax_l = (b.matrix_local.to_3x3().inverted() @ ax).normalized()
     pb = P['arm'].pose.bones[bone]; pb.rotation_mode = 'QUATERNION'
+    st = P.setdefault('still', {}); e = st.get(bone)
+    q0 = e[1] if e and e[0] == P.get('t') else pb.rotation_quaternion
+    st[bone] = (P.get('t'), Quaternion(ax_l, ang) @ q0)                  # the still (no living motion) twin, see _fit
     pb.rotation_quaternion = Quaternion(ax_l, ang) @ pb.rotation_quaternion
 
 def _show_grip(P, side, k=1.0):

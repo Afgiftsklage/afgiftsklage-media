@@ -247,6 +247,17 @@ there is no search: about 0.03 s per seated figure instead of 1-1.5 s. It looks 
 A steering-wheel grip is not a kit call: `hands_on` is for a bag or a small dog. Reel 26 has its own driver grip
 (fingers along the forearm line, palm to the hub, lowerarm roll 30 deg, elbow pole low and out).
 
+## A held prop sits in the same spot whatever the frame order (11 Dec 2026, from Reel 22)
+A prop settles into the hand once (`grasp.place`, up to 12 mm), on the first frame it is held. With living fingers
+that first frame's finger motion decided where it sat, so a resting card in Reel 22 crossed thumb_02 on one frame
+(stop3 37.33 s) only when posing started at frame 965, not at 967 or near 36.8 s. Two changes:
+- `_curl` / `_turn` also keep a still twin of every hand-set bone (the grip without living motion, `P['still']`).
+  On the frame a prop is first held, `_fit` settles it on that still grip, then fits the living fingers. Test
+  (pax_f, card resting then tap then walk, every 5th frame from 965 / 967 / 1104): the card now sits at the same
+  spot to 0.01 mm in all three orders (it was up to 4 mm apart before), 0 hits in all three (8 before, from 965).
+- For thin props (show, pinch, phone, terminal) the fit ends every frame with a real-skin check: if anything still
+  crosses after the cache, the finger clamp and `_thumb_backoff`, every digit settles on it there and then.
+
 ## Inspectors (generic Danish look, no logos)
 Researched from photos of DSB, Metro and Movia staff (Dec 2026): Movia bus controllers wear black padded or softshell
 jackets, black trousers, a light-blue shirt, a yellow ID card on the chest and a body camera with a yellow tag, carry a
