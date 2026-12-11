@@ -194,7 +194,7 @@ def build(ids, mblur):
     lp = empty('laptop', W(LAP)); S['lap'] = lp
     S['lap_base'] = box('lap_base', (LAP_D, LAP_W, 0.015), (0, 0, 0.0075), alu, lp, bevel=0.004)
     box('lap_keys', (0.095, 0.27, 0.001), (0.045, 0, 0.0153), keys, lp)
-    S['lap_pad'] = box('lap_pad', (0.075, 0.12, 0.0008), (PAD_C.x, PAD_C.y, 0.0152), mat('pad', srgb('#a9adb2'), 0.25, 0.9), lp)
+    S['lap_pad'] = box('lap_pad', (0.075, 0.12, 0.0008), (PAD_C.x, PAD_C.y, 0.0152), mat('pad', srgb('#a9adb2'), 0.55, 0.0), lp)
     hinge = empty('lap_hinge', (LAP_D / 2, 0, 0.015), lp); hinge.rotation_euler = (0, math.radians(LID_TILT), 0); S['hinge'] = hinge
     box('lap_lid', (0.006, LAP_W, 0.205), (0.003, 0, 0.1025), alu, hinge, bevel=0.003)
     box('lap_bezel', (0.001, LAP_W - 0.006, 0.199), (-0.0005, 0, 0.1025), keys, hinge)
@@ -609,11 +609,17 @@ def head_hidden(P, cam):
     return d < 0.28 or (blocks and d < 0.65)
 
 # ---------- every frame ----------
+_HER = {}
 def pose(scene, *args):
     t = scene.frame_current_final / FPS
     env('dark'); P = S['you']
     cam = camera(t)                                         # (pov_ref poses her once at the start; the real pose follows)
-    pose_her(t)
+    # seqmb renders each frame 5-24 times across a 0.35-frame shutter (12 ms): her pose is worked out once per frame,
+    # at the frame, and held through the shutter (posing her costs ~7-11 s of CPU; at 12 ms she moves < 1 mm). The camera,
+    # screens, slip and cursor still follow every sub-render. SC_POSE_EVERY=1 poses her on every sub-render as before.
+    fk = scene.frame_current if (kit.argv and kit.argv[0] == 'seqmb' and os.environ.get('SC_POSE_EVERY') != '1') else None
+    if fk is None or _HER.get('f') != fk:
+        pose_her(fk / FPS if fk is not None else t); _HER['f'] = fk
     show(S['scr'], flow.screen_key(t) if t >= 4.3 else 'phone.000')
     S['plight'].data.energy = 0.22 * min(1.0, rm(t, 4.3, 4.6))
     show(S['form'], form_key(t))
@@ -682,4 +688,19 @@ def _summary():
     if os.environ.get('SC_CLIP'): print('BODYCLIP', len(LOG.get('clip', [])), 'overlaps')
 
 run_long(build, pose, RENDERS, HERE)
+if os.environ.get('SC_SUBTEST'):   # cloud test of the once-per-frame pose: does a frame_set alone keep her pose? how far off is it?
+    import numpy as np, time as _tm
+    sc = bpy.context.scene; body = [o for o in S['you']['mesh'] if o.name.endswith('body')][0]
+    def verts():
+        dg = bpy.context.evaluated_depsgraph_get(); ev = body.evaluated_get(dg); me = ev.to_mesh()
+        a = np.array([tuple(body.matrix_world @ v.co) for v in me.vertices]); ev.to_mesh_clear(); return a
+    print('ACTION', S['you']['arm'].animation_data.action if S['you']['arm'].animation_data else None)
+    for f in [int(x) for x in os.environ['SC_SUBTEST'].split(',')]:
+        bpy.app.handlers.frame_change_pre.clear(); bpy.app.handlers.frame_change_pre.append(pose)
+        kit.argv[0] = 'seqmb'; _HER.clear()
+        t0 = _tm.time(); sc.frame_set(f, subframe=0.0); tp = _tm.time() - t0; a0 = verts()
+        t0 = _tm.time(); sc.frame_set(f, subframe=0.35); th = _tm.time() - t0; a1 = verts()
+        os.environ['SC_POSE_EVERY'] = '1'; sc.frame_set(f, subframe=0.35); a2 = verts(); os.environ.pop('SC_POSE_EVERY')
+        bpy.app.handlers.frame_change_pre.clear()
+        print('SUBTEST f %d pose %.1fs held %.2fs | held vs frame max %.2f mm | held vs full sub max %.2f mm' % (f, tp, th, 1000 * np.abs(a1 - a0).max(), 1000 * np.linalg.norm(a1 - a2, axis=1).max()))
 if kit.argv and kit.argv[0] == 'check': _summary()
