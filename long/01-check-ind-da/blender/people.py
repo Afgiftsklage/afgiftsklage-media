@@ -78,6 +78,14 @@ def person(name, m, scarf=False, phone=False, h=1.0, arm_m=None, char=None, tint
     if phone:
         ph = empty(name + '_ph', (0.3, -0.07, 1.2), P['body']); P['ph'] = ph
         P['ph_body'] = box('ph_body', PH, (0, 0, 0), M['phone'], ph, bevel=0.006)
+        # human.py's own hand-parented phone, our size, never rendered: the hand holds it (grip fit, PR 23) and our
+        # phone (with the story screens) copies its place every frame
+        human.PHONE = (PH[1], PH[2], PH[0])
+        scr0 = P.get('screen'); hph = human.add_phone(P)
+        P['hph'] = hph; P['ph'] = ph
+        if scr0 is None: P.pop('screen', None)
+        for o in (hph, hph.children[0] if hph.children else None):
+            if o is not None: o.hide_render = True; o.visible_camera = False; o.visible_shadow = False
         P['screen'] = img_plane(name + '_scr', SCR[0], SCR[1], 'phone.idleBus', ph, (-PH[0] / 2 - 0.0005, 0, 0),
                                 (math.radians(90), 0, math.radians(-90)), strength=1.4)
         P['plight'] = light(name + '_pl', 'POINT', (-0.12, 0, 0.03), 1.2, (0.75, 0.85, 1.0), ph, shadow=False, shadow_soft_size=0.05)
@@ -165,13 +173,19 @@ def stand(P, loc, face, t, seed=0.0, vis=1.0):
 
 # ---------- the phone (or Basiskort) in her right hand ----------
 def sync_phone(P):
-    """our phone empty where human.py's hand target holds a phone (body space)"""
-    T = P['T']; hd = T['hd_r']
-    r3 = hd.rotation_euler.to_matrix(); w = Vector(hd.location)
-    C = w + r3 @ Vector((0.0, human.GRIP_Y, human.GRIP_Z))
-    x, y, z = r3.col[0], r3.col[1], r3.col[2]            # x = phone top, y = across the hand, z = out of the screen
-    P['ph'].location = C
-    P['ph'].rotation_euler = Matrix((-z, y, x)).transposed().to_euler()
+    """our phone empty onto human.py's held phone (body space). Theirs: x width, y top, z out of the screen;
+    ours: screen towards -x, width along y, top +z"""
+    hph = P.get('hph')
+    if hph is None:
+        T = P['T']; hd = T['hd_r']
+        r3 = hd.rotation_euler.to_matrix(); w = Vector(hd.location)
+        C = w + r3 @ Vector((0.0, human.GRIP_Y, human.GRIP_Z)); x, y, z = r3.col[0], r3.col[1], r3.col[2]
+        P['ph'].location = C; P['ph'].rotation_euler = Matrix((-z, y, x)).transposed().to_euler(); return
+    bpy.context.view_layer.update()
+    m = P['body'].matrix_world.inverted() @ hph.matrix_world
+    r = m.to_3x3().normalized(); X, Y, Z = r.col[0], r.col[1], r.col[2]
+    P['ph'].location = m.translation
+    P['ph'].rotation_euler = Matrix((-Z, -X, Y)).transposed().to_euler()
 
 def _low(P, k):
     """the phone hangs at her right hip in a relaxed hand, screen towards her leg (k 0..1 from the chest hold)"""
@@ -200,6 +214,7 @@ def _apply_hold(P):
         else: human.hold_card(P, clamp(lift / 0.35))     # resting at the waist, or shown (lift) to someone
         return
     ph = P.pop('ph')       # human.py's phone helpers read P['ph'] as their own hand-parented phone; ours is an empty
+    if P.get('hph') is not None: P['ph'] = P['hph']
     try:
         if ear:
             human.phone_ear(P, 1.0)
@@ -209,7 +224,6 @@ def _apply_hold(P):
     finally:
         P['ph'] = ph
     sync_phone(P)
-    _fit_phone(P)
 
 def tap_flat(P, reader, normal, k=1.0, side='r', name='card'):
     """human.tap_card, but the card lies flat on the reader's face (normal = world direction out of the reader)
@@ -232,16 +246,6 @@ def tap_flat(P, reader, normal, k=1.0, side='r', name='card'):
     H._grip_card(P, side, name)
     H._fit(P, side, P[name], 'show')
     return (rb - sh).length
-
-def _fit_phone(P):
-    """fingers close onto our phone and stop on contact (grasp.py, PR 23): nothing goes through it"""
-    pb = P.get('ph_body')
-    if pb is None or P['ph'].scale.x < 0.01: return
-    P.setdefault('held', {})['r'] = ([pb], 'phone')        # human.hand_check() checks it
-    if not human.AUTO_GRASP: return
-    import grasp
-    bpy.context.view_layer.update()
-    grasp.grasp(P, 'r', pb, 'phone')
 
 _phone_state0 = lkit.phone_state
 GLOW_K = 0.05          # the pawn phone's glow light was sized for a 0.4 m phone at arm's length; a real phone is
