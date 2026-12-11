@@ -11,6 +11,11 @@
 # (PLACES below); the sound follows those cuts. MUSIC (Mads 10 Dec 2026: every video has a calm music bed, "no music is
 # worse"): a quiet code-made score from pipeline3d/cutroom/music.py on a tempo map through every cut, ducked to 32 %
 # under the voice (house rule), with a beat of nothing before the stamp. check-mix.py must still pass.
+# VIDEO CRAFT pass (11 Dec 2026, Mads's skill video-craft): no booms or bass drops (the hook, the count, the stamp);
+# the stake ("Ikke tre", cKid3) is a DIP: bed, room tone and music fall away for a moment instead of a hit; the slip
+# has ONE soft signature sound (paper + a near-sine tone, slightly varied each time) wherever it comes back; room tone
+# crosses each place change 0.6 s early (J); one 6-note motif, plain at the hook, broken at the check, warm and a whole
+# step up under the end line.
 # Usage: python3 tools/make_sound.py    (needs numpy + scipy; run from the Reel folder)
 import json, subprocess, sys
 import numpy as np
@@ -120,7 +125,11 @@ CHIME = smp('chime', peak=0.5, standin=lambda: bell(((1318.5, 0.5), (1760, 0.45)
 DOORS = smp('doors_close', 0.6, peak=0.6, standin=lambda: np.concatenate([hiss(0.6), thunk()]))                 # hiss, then the thud 0.65 s in
 LEAVE = smp('bus_leave', 0.1, peak=0.6, standin=lambda: train_leave(3.3))
 STREET = smp('street', peak=0.5, standin=lambda: air(10)); INSIDE = smp('bus_inside', peak=0.5, standin=lambda: ride(10))
-def stamp(t, g=1.0, low=52): put(hits, STAMP, t - 0.2, g); put(hits, boom(low, 0.6, 0.16), t, 0.55 * g)
+def slipsig(t, k=0, g=0.5):                   # the slip's one signature sound (video-craft 4.8): soft paper + near-sine
+    var = [1.0, 1.03, 0.97, 1.02][k % 4]; d = 0.42; x = bp(noise(d), 1200, 5200) * dec(d, 0.05) * 0.5
+    x += np.sin(2 * np.pi * 784 * var * tt(d)) * dec(d, 0.16) * 0.22 + np.sin(2 * np.pi * 1176 * var * tt(d)) * dec(d, 0.09) * 0.06
+    put(hits, fade(x, 0.004, 0.08), t, g * [1.0, 0.9, 1.05, 0.85][k % 4])
+def stamp(t, g=1.0, low=52): put(hits, STAMP, t - 0.2, g)    # no boom under it (video-craft: no bass drops)
 def ratchet(a, b, n, f0=1500, f1=2300, g=0.3):    # the dial running: one tick per number
     for i in range(n): put(hits, tick(f0 + (f1 - f0) * i / max(1, n - 1)), a + (b - a) * i / max(1, n - 1), g)
 def steps(a, b, n, g=0.3):
@@ -138,17 +147,17 @@ def kidsteps(a, b, n, g=0.25):             # lighter, quicker steps
     for i in range(n): put(hits, step() * 0.8, a + (b - a) * (i + 0.5) / n, g); put(hits, tick(2200), a + (b - a) * (i + 0.5) / n, g * 0.3)
 # hook, inside the bus: the slip lands in your hand on "500"
 inside(0.0, CUTS[0] - 0.02, 1.1)
-put(hits, swish(0.26, 900, 3400), CUE['slipLand'] - 0.22, 0.35); put(hits, slap(1.1, 0.9), CUE['slipLand'], 0.75); put(hits, boom(48, 0.9, 0.28), CUE['slipLand'], 0.6)
+slipsig(CUE['slipLand'], 0, 0.6)     # the slip in her hand from frame one: its signature, no boom
 put(hits, bell(((659.3, 0.4), (987.8, 0.2)), 0.5, 0.16), CUE['barn'], 0.22)            # the camera finds the third child
 put(hits, rewind(0.38), CUE['rewind'], 0.8)
 # the stop: the bus rolls in, brakes, the doors open, the four of you step on
-street(CUTS[0] - 0.1, CUTS[1])
+street(CUTS[0] - 0.1, CUTS[1] + 0.1)
 x = LEAVE[::-1].copy(); x = fade(x[-int(2.6 * SR):], 0.4, 0.05); put(hits, x, CUE['busStop'] - 2.6, 0.55)   # the pull-away, backwards: arriving
 put(hits, hiss(0.5), CUE['busStop'] - 0.05, 0.35)
 put(hits, OPEN, CUE['doors1'] - 0.05, 0.6)
 steps(CUE['hopOn'] - 0.2, CUE['hopOn'] + 0.55, 3, 0.4); kidsteps(CUE['hopOn'] + 0.25, CUE['hopOn'] + 0.9, 4, 0.22)   # she steps on, the children shuffle up to the door
 # the card on the reader: one beep, one adult
-inside(CUTS[1], CUTS[2], 1.2)
+inside(CUTS[1] - 0.6, CUTS[2], 1.2)     # J: the cabin is heard 0.6 s before we see it
 put(hits, CHIME, CUE['cardTap'], 0.6); put(hits, tick(1800), CUE['cardTap'] - 0.02, 0.4)
 kidsteps(CUE['oneAdult'] + 0.3, CUTS[2], 5, 0.24)   # the children step on after her check-in
 # you sit down; three soft "gratis" pops (what you think)
@@ -156,26 +165,26 @@ inside(CUTS[2], CUTS[3], 1.0)
 for i in range(4): put(hits, thunk() * 0.6, CUTS[2] + 0.15 + 0.12 * i, 0.35)   # they land on the seats (shots.py seated(settle_t))
 for i in range(3): put(hits, bell(((1046.5 * 2 ** (i * 2 / 12), 0.4), (2093 * 2 ** (i * 2 / 12), 0.1)), 0.3, 0.08), CUE['gratis1'] + i * 0.12, 0.3)
 # the same stop: the inspector steps on, the doors close. A beat of quiet first.
-street(CUTS[3], CUTS[4], 0.7)
+street(CUTS[3] - 0.6, CUTS[4], 0.7)
 steps(CUE['ctrlIn'] - 1.4, CUE['ctrlIn'] + 0.5, 6, 0.42)
 put(hits, DOORS, CUE['doors2'] - 0.6, 0.7)
 # THE moment: the count. Three bright notes, then the buzzer on the third child
-inside(CUTS[4], CUTS[5], 1.0)
+inside(CUTS[4] - 0.6, CUTS[5], 1.0)
 bedput(drone(E('pay') - S('rule') + 0.2, (55.0, 82.41)), S('rule'), E('pay'), 0.55, 0.4, 0.3)
 put(hits, bell(((880, 0.5), (1760, 0.2)), 0.35, 0.1), CUE['cAdult'], 0.45)
 put(hits, bell(((1174.7, 0.5), (2349, 0.2)), 0.35, 0.1), CUE['cKid1'], 0.45)
 put(hits, bell(((1318.5, 0.5), (2637, 0.2)), 0.35, 0.1), CUE['cKid2'], 0.45)
-put(hits, buzz(), CUE['cKid3'], 0.6); put(hits, boom(44, 0.9, 0.3), CUE['cKid3'], 0.7)
+# the third child, the red tag: no buzzer, no boom; the weight is the DIP below (everything falls away under "Ikke tre")
 # the slip: printed, and handed to you
-put(hits, printer(0.42), CUE['print'], 0.55); put(hits, swish(0.3, 800, 3000), CUE['slipToYou'] - 0.05, 0.4); put(hits, slap(1.2, 0.6), CUE['slipToYou'] + 0.45, 0.6)
+put(hits, printer(0.42), CUE['print'], 0.5); slipsig(CUE['print'] + 0.45, 1, 0.45); slipsig(CUE['slipToYou'] + 0.1, 2, 0.5)
 # you hold up the card: too late
-put(hits, swish(0.22, 1200, 3600), CUE['cardUp'], 0.3); put(hits, buzz(0.22), CUE['no'] + 0.05, 0.4)
+put(hits, swish(0.22, 1200, 3600), CUE['cardUp'], 0.3); put(hits, buzz(0.22), CUE['no'] + 0.05, 0.22)
 # that evening, the empty bench: your complaint, then the stamp on the red tag
 bedput(drone(E('lose') - S('klage') + 0.2, (49.0, 73.42)), S('klage'), E('lose'), 0.7, 0.2, 0.3)
-put(hits, swish(0.35, 700, 2600), CUE['letter'], 0.45); put(hits, slap(1.0, 0.7), CUE['letter'] + 0.42, 0.55)
+slipsig(CUTS[5] + 0.25, 3, 0.35); put(hits, swish(0.35, 700, 2600), CUE['letter'], 0.45); put(hits, slap(1.0, 0.7), CUE['letter'] + 0.42, 0.55)
 stamp(CUE['stamp'], 0.55, 42)   # lands on "taber", under the voice: at 1.1 it came within 9 dB of her (check-mix)
 # the fix: the same stop. You ask at the front door, one beep, all four on board, the bus leaves
-street(CUTS[6], DUR, 0.9); bedput(pad(DUR - CUTS[6] + 0.1), CUTS[6], DUR, 0.6, 0.5, 0.5)
+street(CUTS[6] - 0.6, DUR, 0.9); bedput(pad(DUR - CUTS[6] + 0.1), CUTS[6], DUR, 0.6, 0.5, 0.5)
 put(hits, CHIME, CUE['okScreen'], 0.6); put(hits, bell(((698.5, 0.5), (1046.5, 0.35), (1396.9, 0.2)), 1.0, 0.35), CUE['okScreen'] + 0.05, 0.3)
 steps(CUE['hopOn2'] - 0.1, CUE['hopOn2'] + 0.6, 3, 0.4); kidsteps(CUE['hopOn2'] + 0.15, CUE['hopOn2'] + 1.0, 7, 0.3)
 put(hits, DOORS, CUE['doors3'] - 0.6, 0.6)
@@ -198,6 +207,25 @@ SECS = [dict(**{'from': 0.0, 'to': CUTS[0], 'kind': 'break', 'chords': ['Dm'], '
 sc = MU.score(beats, SECS, DUR); mus = (sc[0] + sc[1])[:N] * 0.5
 mus = np.pad(mus, (0, max(0, N - len(mus))))[:N]
 mus *= db(-16) / max(1e-9, np.sqrt(np.mean(mus ** 2)) / 0.1)       # level by RMS, like cutroom (gain_db)
+
+# ---- one motif (video-craft 5.1-5.4): 6 notes, plain at the hook, broken at the check, warm + a step up at the end
+def mnote(f, d=0.9, v=0.5):
+    t = tt(d); x = (np.sin(2 * np.pi * f * t) + 0.25 * np.sin(2 * np.pi * 2 * f * t)) * np.exp(-t / 0.45)
+    return fade(lp(x, 2400) * v, 0.01, 0.15)
+MOTIF = [0, 3, 7, 5, 3, 2]                      # D F A G F E (minor contour); semitones from the root
+def motif(t0, root, step=0.36, notes=range(6), major=False, v=0.5):
+    for i in notes:
+        n = MOTIF[i] + (1 if major and MOTIF[i] == 3 else 0)       # minor 3rd -> major 3rd when it resolves
+        put(motf, mnote(root * 2 ** (n / 12), v=v), t0 + i * step)
+motf = np.zeros(N)
+motif(0.15, 293.66)                                              # the hook: plain, with the slip
+motif(CUE['print'] + 0.3, 293.66, 0.5, notes=(0, 1, 2), v=0.4)   # the slip printed: broken off after three notes
+motif(CUTS[6] + 3.2, 329.63, 0.4, major=True, v=0.45)            # the end line: a whole step up, major, resolved
+mus = mus + lp(motf, 3000) * db(-12) * (np.sqrt(np.mean(mus ** 2)) / max(1e-9, np.sqrt(np.mean(motf[motf != 0] ** 2))) if np.any(motf) else 0)
+# ---- the stake: a dip, not a riser (video-craft 4.7) ----------------------------------------------------------
+t_ = np.arange(N) / SR; DIP = np.ones(N); a0 = 18.85            # "Ikke tre" (18.90-19.38) and the tag turning red (cKid3)
+DIP -= 0.9 * np.clip(np.minimum((t_ - a0) / 0.08, (a0 + 1.05 - t_) / 0.4), 0, 1)
+beds *= DIP; mus *= DIP; hits *= np.maximum(DIP, 0.35)
 
 # ---- house mix: the voice in front ------------------------------------------------------------------------
 voice_raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', 'vo/vo.wav', '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout

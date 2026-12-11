@@ -27,6 +27,7 @@ from lkit import *
 import lkit, hand, cam
 import human                                            # real people (Mads picked option A, 10 Dec 2026): pipeline3d/humans/HUMANS.md
 import props                                            # real machines (Mads yes 10 Dec 2026): pipeline3d/props/PROPS.md
+import limits                                           # joint ranges (PR 27, Mads 11 Dec 2026): pipeline3d/humans/HUMANS.md
 HERE = _D
 for k_, v_ in dict(look=1, glbbus=1, glbstop=1, mega=1).items(): kit.K.setdefault(k_, v_)
 
@@ -665,6 +666,10 @@ def pose(scene, *args):
             held = P['held']; P['held'] = {k: v for k, v in held.items() if not all(o.hide_viewport for o in v[0])}
             r = human.hand_check(P); P['held'] = held
             if r['hits']: raise RuntimeError('HAND %s holds through %s' % (P['root'].name, ', '.join(sorted(k for k, v in r['per'].items() if v))))
+        for P in FIGS:                 # joints in human range (limits.py, PR 27, Mads 11 Dec): 0 over on every frame
+            if P['root'].location.z < -50: continue
+            r = limits.check(P)
+            if r['over']: raise RuntimeError('JOINT %s past range: %s' % (P['root'].name, ', '.join(sorted(r['joints']))))
 
 if 'camcheck' in kit.argv:
     print(cam.check(CAMS))
