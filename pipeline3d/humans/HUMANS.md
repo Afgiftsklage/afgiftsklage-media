@@ -199,6 +199,32 @@ Mads (11 Dec): "the grip is loose, not only on the scanner".
 Checks on 5 people x phone, shown card, slip, scanner and whistle: hand_check 0 and limits.check 0 everywhere,
 except kid_7 + whistle as before. Stills: /mnt/project-files/humans/2026-12-11-tighter-grip/.
 
+## The thumb wraps round the phone and the scanner (11 Dec 2026)
+Mads (11 Dec): "the thumb has to wrap around the device tho, otherwise nothing is really held".
+- `hold_phone`, `phone_ear`, `hold_scanner` and `read_scanner` now end with `_wrap_thumb`. The thumb turns over
+  the near long edge, and its last segment touches the front face 3-14 mm in from the edge, lying flat on it. The
+  phone and the scanner are clamped between the fingers on the far edge and the thumb on the near one.
+- On the scanner, the thumb presses the rounded top edge and the strip just inside it (9-20 mm in, or up to 12 mm
+  down the side). The solver knows the scanner narrows towards its bottom and that every one of its edges is
+  rounded.
+- On women's hands the thumb runs up along the edge. On big men's hands it lies across the screen's near part,
+  the way a man rests his thumb on a phone. That is wanted: it touches and holds, and it no longer stands up.
+- Solver: `grasp.thumb_at(..., wrap=dict(...))` (5 thumb turns, exact skin model, rounded-box test). Thumb turns stay
+  under limits.py's range (95 / 72 / 86 deg). The real-mesh check must give 0 crossings, otherwise the fitted thumb
+  is kept. Kid hands can't reach over the 3 cm scanner and keep the fitted thumb.
+- Speed: about 3-9 s once per hold, then cached per shot. The start is the hand-set thumb without living motion, so
+  every frame of a shot reuses the answer, and s/frame is unchanged after the first frame.
+- Switches: `human.THUMB_WRAP = False` gives the old thumb. `human.WRAP` holds the touch strip and the turn limits.
+- `thumb_at` taps and swipes still start from the resting thumb, which is now the wrapped one.
+- Also fixed in limits.fix_wrist: the IK alone could twist the upper arm 1-2 deg past its cone (insp_b with a
+  raised scanner). The arm search now runs when the shoulder is out of range too, and ends with a fine local nudge,
+  so the arm doesn't jump between frames.
+
+Checks on 5 people x phone, shown card, slip, scanner and whistle: hand_check 0 and limits.check 0 everywhere,
+except kid_7 + whistle as before. Thumb gap is 0.9-1.2 mm on the phone and 1.9-2.7 mm on the scanner (it was 3.5-6 mm).
+jl_meas poses on 5 people: 0 over. A 24-frame run with living fingers (phone + scanner): 0 crossings, 0 joint flags.
+Stills: /mnt/project-files/humans/2026-12-11-thumb-wrap/.
+
 ## Inspectors (generic Danish look, no logos)
 Researched from photos of DSB, Metro and Movia staff (Dec 2026): Movia bus controllers wear black padded or softshell
 jackets, black trousers, a light-blue shirt, a yellow ID card on the chest and a body camera with a yellow tag, carry a
