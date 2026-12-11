@@ -283,6 +283,15 @@ reader jumped 215 mm. Now (`limits.SMOOTH`, default on):
 Results: seated lifts (aim 90 / 45) smooth; joint table, holds on 5 people, frame order, lap hands unchanged (0).
 A fix takes 0.07-0.25 s on the probe (0.02-0.11 s before). `limits.SMOOTH = False` gives the old search.
 
+## A hand at a contact never reaches in (11 Dec 2026, from the launch showcase)
+fix_wrist may bring the hand in towards the shoulder (up to PULL_MAX 14 cm) to spare the wrist. For a hand that is
+placed on something that is wrong, and it gave a second, nearly-as-good answer: seated pax_f with her palm on a
+desk (`hand_on`) hopped every frame between (pole -77, pull 2 cm) and (pole -51, pull 9.7 cm) as she breathed,
+and the pull pushed the arm into the desk. Now `hand_on` passes `free=(normal, palm point, 20 deg x k, no pull
+once placed)`: the palm may turn up to HAND_ON_SPIN = 20 deg about the surface normal, round the palm point, but
+never comes in. `tap_card` does the same on the reader (no pull at the touch). Test (her desk, recline -0.07 to
+0.05): one answer, moving smoothly (pole -0.2 to -4.6), 0 over. Holds, joint table, frame order unchanged.
+
 ## Inspectors (generic Danish look, no logos)
 Researched from photos of DSB, Metro and Movia staff (Dec 2026): Movia bus controllers wear black padded or softshell
 jackets, black trousers, a light-blue shirt, a yellow ID card on the chest and a body camera with a yellow tag, carry a

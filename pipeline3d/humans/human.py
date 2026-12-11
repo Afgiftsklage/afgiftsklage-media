@@ -1146,7 +1146,8 @@ def tap_card(P, reader, k=1.0, side='r', name='card', lift_from=0.0):
     r0 = hd.rotation_euler.to_matrix(); w0 = hd.location.copy(); C0 = w0 + r0 @ co
     u = _ss(k)
     C = C0.lerp(C1, u); r3 = _mix_r(r0, r1, u)
-    _arm_to(P, side, C - r3 @ co, r3, Vector((-0.2, sgn * 0.6, sh.z - 0.5)))
+    _arm_to(P, side, C - r3 @ co, r3, Vector((-0.2, sgn * 0.6, sh.z - 0.5)),
+            free=(z1, C, 0.0, limits_pull(1.0 - u)))     # on the reader the card can't come back in towards her
     _grip_card(P, side, name)
     _fit(P, side, P[name], 'show')
     return (rb - sh).length
@@ -1404,6 +1405,12 @@ def _hang(P, side):
 
 PALM = (0.0, 0.06, 0.025)            # palm centre from the wrist in the hand bone's frame (y along the hand, z out of the palm)
 
+HAND_ON_SPIN = 20.0   # deg a palm on a surface may turn about the surface normal to spare the wrist
+
+def limits_pull(share):
+    import limits
+    return limits.PULL_MAX * share
+
 def hand_on(P, side, point, normal, along=(0, 0, 1), k=1.0):
     """put <side> palm flat on a surface: point = world point under the palm, normal = the surface's outward normal
     (world, towards the hand), along = world direction the fingers point (made flat to the surface). k 0..1 blends
@@ -1415,7 +1422,10 @@ def hand_on(P, side, point, normal, along=(0, 0, 1), k=1.0):
     w0, r0 = _hang(P, side)
     u = _ss(k)
     sh = _torso(P, P['rest']['upperarm_' + side])
-    _arm_to(P, side, w0.lerp(w1, u), _mix_r(r0, r1, u), Vector((-0.35, sgn * 0.6, sh.z - 0.45)))
+    # a palm placed on a surface may turn a little about the surface normal (round the palm point) but never come in
+    # towards the shoulder: that would lift it off or push it into the surface (11 Dec 2026, launch showcase desk)
+    _arm_to(P, side, w0.lerp(w1, u), _mix_r(r0, r1, u), Vector((-0.35, sgn * 0.6, sh.z - 0.45)),
+            free=(n, pb_ + n * 0.004, HAND_ON_SPIN * u, limits_pull(1.0 - u)))
     for f in ('index', 'middle', 'ring', 'pinky'):        # fingers nearly flat, a little grip on an edge
         for j, a_ in ((1, 10), (2, 14), (3, 8)): _curl(P, '%s_0%d_%s' % (f, j, side), math.radians(a_ * u), side)
     for j, a_ in ((1, 4), (2, 6), (3, 6)): _curl(P, 'thumb_0%d_%s' % (j, side), math.radians(a_ * u), side)
