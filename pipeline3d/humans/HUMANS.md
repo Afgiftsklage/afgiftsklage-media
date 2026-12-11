@@ -307,6 +307,12 @@ never comes in. `tap_card` does the same on the reader (no pull at the touch). T
   under the desk (was up to ~600), joints over 0; kid_10 at the far-in, inward spot 58 verts at 4 mm. lean_out's
   door-frame hand: 1 cm into the frame at most (was 4.4 cm). Moving palm: elbow <= 11 mm per frame.
 
+## Both hands on an object turn on its sides instead of sinking in (11 Dec 2026, from Reel 24)
+- hands_on (bag on the lap, the dog being lifted) passes the same free turn as hand_on: each palm may turn in the
+  object's side plane round its contact (soft 20, max 80 deg) and never comes in towards the shoulder. With PR 36's
+  search the forearms hit their 60 deg roll stop as the dog landed on his lap and the wrist clamp turned both hands
+  2 cm into it (461 hand-check hits); now 0, joints over 0 (Reel 24's own check, 13.9-14.4 s).
+
 ## Inspectors (generic Danish look, no logos)
 Researched from photos of DSB, Metro and Movia staff (Dec 2026): Movia bus controllers wear black padded or softshell
 jackets, black trousers, a light-blue shirt, a yellow ID card on the chest and a body camera with a yellow tag, carry a
