@@ -251,7 +251,8 @@ def tap_flat(P, reader, normal, k=1.0, side='r', name='card'):
     r0 = hd.rotation_euler.to_matrix(); w0 = hd.location.copy(); C0 = w0 + r0 @ co
     u = H._ss(k)
     C = C0.lerp(C1, u); r3 = H._mix_r(r0, r1, u)
-    H._arm_to(P, side, C - r3 @ co, r3, Vector((-0.2, sgn * 0.6, sh.z - 0.5)))
+    H._arm_to(P, side, C - r3 @ co, r3, Vector((-0.2, sgn * 0.6, sh.z - 0.5)),
+              free=(r3 @ Vector((0, 0, 1)), C, 45.0 * u, 0.0))    # flat on the reader it may turn in its own plane, not leave it
     H._grip_card(P, side, name)
     H._fit(P, side, P[name], 'show')
     return (rb - sh).length
