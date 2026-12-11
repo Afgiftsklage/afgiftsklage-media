@@ -16,7 +16,7 @@ Branch `claude/project-thread-xudo17` of `afgiftsklage/afgiftsklage-media`. Comm
 - `reels/26-boernebillet/blender/shots.py`: the 13 render ids (8 camera shots). `tex/` holds the slip, the three ticket faces (barn, red, voksen), the two till screens, the stamp, the stop sign and the bus reader screen as PNGs (made in the cloud by `tools/make_tex.py`; the PC never runs it).
 - `reels/26-boernebillet/blender/make_plate.py`: joins the rendered frames into `remotion/public/plate.mp4` from one numbered, hard-linked image sequence read at `-framerate 30`.
 - `reels/26-boernebillet/remotion/`: composition `Reel26Plate` = the plate + captions (never more than 2 lines), chips, rewind, the tag "Ægte sag fra Ankenævnet", "Afgiftsklage · historie 26" from 3.0 s, the end card, the grade. (`Reel26Test` is a cloud check on a slideshow of test stills; ignore it.)
-- `reels/26-boernebillet/sound/mix.flac`: the finished mix (Isabella in front, ElevenLabs effects, a calm code-made music bed ducked to 32 % under the voice). Timings match the picture, so it is used as is. Voice-in-front check passed in the cloud (median 17.4 dB, lowest 11.7 dB).
+- `reels/26-boernebillet/sound/mix.flac`: the finished mix (Isabella in front, ElevenLabs effects, a calm code-made music bed ducked to 32 % under the voice). Timings match the picture, so it is used as is. Voice-in-front check passed in the cloud (11 Dec rebuild: median 17.4 dB, lowest 10.9 dB; see 6i).
 - Assets: already on the PC in `C:\Users\madso\afk-assets` (never fetch them again). look.py finds them as `<repo>\..\afk-assets`, so the worktree must sit directly in `C:\Users\madso\` (or set `AFK_ASSETS=C:\Users\madso\afk-assets`). The Megascans pavement scan (`afk-assets\megascans\pave\`) is only on the PC.
 
 ## 3. Shot list (30 fps, 1080x1920, 1,075 frames; frame ranges from `-- spans`)
@@ -105,6 +105,28 @@ Everyone is now a MakeHuman CC0 person (shots.py `hum=1`, the default; `hum=0` b
 - pipeline3d/humans is media main as of PR 23 (36c66ea). That includes this Reel's kerb fix: a planted foot keeps the floor it landed on, so the body no longer pops up onto the step. It also includes the grip fit (grasp). `human.hand_check`-style crossings of the boy's hand against his ticket (grasp.check on ph_body, every 2nd frame of the whole Reel) = 0.
 PC needs (one time, before this job): `humans.blend` (~230 MB, 16 people) at `C:\Users\madso\afk-assets\humans\humans.blend` (the queue thread's asset step; source /mnt/project-files/humans/humans.blend) and the figures thread's PC smoke test (s/frame, VRAM). The props need nothing: they are procedural, and their PNGs are in the repo (no Pillow at render time). Nothing gets installed.
 Cloud re-checks on this commit: `-- clip` 0 hits on every bus and street id (the hand against its own ticket, the bodies against everything), `-- check` 0 errors on all 13 ids, and motioncheck shows no POP on any person. The remaining flags are planned or desk/board events from before: tile and stamp drops, coins landing, the ticket printing, camera bridges.
+
+## 6i. Video craft (Mads's account skill video-craft, 11 Dec 2026) and joint limits (PR 27)
+- Every camera move has one meaning; every other shot holds still:
+  - hook: the push onto the ticket says this matters;
+  - board: the push follows him in, so we're with him;
+  - ticket: the hand-over to the slot means the ticket is born;
+  - check: the hand-over to over his shoulder means we stand with him as she arrives;
+  - adult: the push into the slip says this matters, it's the fine;
+  - gone: the push into the ticket means it's the same paper, now the evidence;
+  - naevn: the move out of the ticket onto the board is a reveal (who decides?);
+  - vote: the hand-over down to the ticket means the verdict lands on the object.
+  - driver, change, late, tip and send are composed holds.
+  - Cuts fall only on a new place or time (desk, stop, bus 1, bus 2, desk, board, bus 1, stop). Don't add moves.
+- Sound: `sound/mix.flac` was rebuilt in the cloud on 11 Dec with `tools/make_sound.py`.
+  - The ticket has one soft signature sound, a short paper rustle, slightly varied each time. It plays when the ticket comes up in the hook, is taken from the slot, is shown to the inspector, and is read again at the end.
+  - One six-note motif plays twice: plain in D minor when the ticket comes up (the question), and the same shape in F major on BARN -> VOKSEN (the answer).
+  - At the stake, the ticket turning red, the music, room tone and effects dip for a breath (0.4 s) instead of a riser. The stamp has the same dip.
+  - Each place's room tone starts 0.4 s before its picture (J cut).
+  - Mute test with the music off: voice + effects leave no silent quarter second, except one 0.25 s word gap inside a line at 12.25 s.
+  - check-mix: voice over everything else, median 17.4 dB, lowest 10.9 dB (OK).
+  - The PC uses mix.flac as is.
+- Joints: `limits.check(P)` reports over = 0 on every frame, for every person (see 6h for the hand check).
 
 ## 7. Rules (always)
 - Animated only, never AI-generated video or images. No AI label.

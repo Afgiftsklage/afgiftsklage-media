@@ -125,23 +125,38 @@ def inside(a, b, g=1.3): bedput(loop(INSIDE, b - a + 0.1), a, b, g, 0.15, 0.2)
 
 # ---- the cues ---------------------------------------------------------------------------------------------
 S = lambda k: SH[k]['start']; E = lambda k: SH[k]['end']
+def sig(k=1.0, d=0.34):                   # the ticket's own soft sound (video-craft 4.8): a short dry paper rustle,
+    t = tt(d); x = bp(noise(d), 1700 * k, 6200 * k, 2)        # two small bursts like thin paper bending; k shifts it a little each time
+    env = np.exp(-((t - 0.05) / 0.035) ** 2) + 0.6 * np.exp(-((t - 0.17) / 0.05) ** 2)
+    return fade(x * env * 0.6, 0.004, 0.06)
+def note(f, d, tau=0.55):                  # a soft felt-piano-like tone for the motif
+    t = tt(d); x = np.sin(2 * np.pi * f * t) + 0.22 * np.sin(4 * np.pi * f * t) + 0.06 * np.sin(6 * np.pi * f * t)
+    return fade(lp(x * np.exp(-t / tau) * np.minimum(1, t / 0.008), 3200), 0.002, 0.08)
+def motif(freqs, step=0.3, last=1.4):      # the one motif (video-craft 5.1-5.4): six notes, re-coloured, never a new cue
+    out = np.zeros(int((step * (len(freqs) - 1) + last) * SR))
+    for i, f in enumerate(freqs):
+        x = note(f, last if i == len(freqs) - 1 else step * 1.8, 0.9 if i == len(freqs) - 1 else 0.45)
+        a = int(i * step * SR); out[a:a + len(x)] += x[:len(out) - a]
+    return out * 0.16
+M_PLAIN = (440.0, 587.33, 523.25, 440.0, 349.23, 392.0)      # D minor, open on G: the question (hook, the ticket comes up)
+M_WARM = (523.25, 698.46, 659.26, 523.25, 440.0, 349.23)     # the same shape in F major, home on F: the answer (BARN -> VOKSEN)
 def coin(): d = 0.25; t = tt(d); return fade(sum(np.sin(2 * np.pi * f * t) * a for f, a in ((3150, 0.5), (4720, 0.3), (6200, 0.2))) * np.exp(-t / 0.05) + bp(noise(d), 4000, 9000) * dec(d, 0.01) * 0.4)
 # hook, in the dark: slip and ticket are on the desk; the amount lands; the camera leans in over the ticket; rewind
 bedput(drone(E('hook') + 0.2, (55.0, 82.41)), 0.0, E('hook'), 0.8, 0.03, 0.3)
 put(hits, slap(0.9, 1.5), CUE['slam'], 0.9); put(hits, boom(46, 1.0, 0.3), CUE['hit'], 0.75)
-put(hits, swish(0.35, 800, 2600), CUE['ticketUp'] - 0.1, 0.3)
+put(hits, sig(1.0), CUE['ticketUp'] - 0.05, 0.4)
 put(hits, rewind(0.38), CUE['rewind'], 0.8)
 # the stop: you board the first bus
-street(S('board'), E('board'))
+street(S('board') - 0.4, E('board'))          # J: the street is heard just before we see it
 steps(CUE['hopOn'] - 0.3, CUE['hopOn'] + 0.45, 3, 0.4)
 # the cab: coins on the tray, the printer, the ticket taken
-inside(S('driver'), E('ticket'), 1.0)
+inside(S('driver') - 0.4, E('ticket'), 1.0)
 for i in range(3): put(hits, coin(), CUE['coins'] + i * 0.12, 0.45)
 put(hits, printer(0.7), CUE['print'], 0.6)
-put(hits, swish(0.22, 1200, 4200), CUE['pocket'], 0.35)
+put(hits, sig(1.06), CUE['pocket'], 0.38)
 # the second bus (Blender cut: we see it from inside): its middle door opens, you step up and in, it closes;
 # the first bus leaves outside, far off
-inside(S('change'), E('adult'), 1.2)
+inside(S('change') - 0.4, E('adult'), 1.2)
 put(hits, smp('doors_open', peak=0.5, standin=lambda: hiss(0.5)), S('change') - 0.15, 0.5)
 steps(CUE['off1'], CUE['off1'] + 0.84, 2, 0.4)
 put(hits, DOORS, CUE['on2'] + 0.15 - 0.65, 0.45)
@@ -150,6 +165,7 @@ put(hits, LEAVE[:int(2.2 * SR)], CUE['go1'] - 0.05, 0.3)
 ratchet(CUE['clock'], CUE['clockDone'], 27, 1300, 2000, 0.2)
 steps(CUE['insp'] - 0.75, CUE['insp'] + 0.75, 5, 0.4)
 # the ticket held up: "1 BARN" turns red; the slip
+put(hits, sig(1.03), CUE['show'] - 0.3, 0.36)
 put(hits, boom(50, 0.7, 0.2), CUE['red'], 0.6); put(hits, blip(620, 0.12), CUE['red'], 0.25)
 put(hits, printer(0.4), CUE['slip'] - 0.4, 0.45); put(hits, slap(1.1, 0.8), CUE['slip'] + 0.25, 0.5)
 # 25 days: one tick a tile, lower once past the 14-day line
@@ -167,9 +183,9 @@ for i in range(2): put(hits, bell(((784, 0.5), (1175, 0.25)), 0.5, 0.15), CUE['t
 for i in range(3): put(hits, boom(58, 0.45, 0.12), CUE['three'] + i * 0.12, 0.45); put(hits, thunk(), CUE['three'] + i * 0.12, 0.35)
 stamp(CUE['stamp'], 1.1, 42)
 # the fix: at the cab again; the ticket comes up to your eye; BARN -> VOKSEN; then the bus leaves
-inside(S('tip'), E('tip'), 1.0); street(S('send'), DUR, 0.9)
+inside(S('tip') - 0.4, E('tip'), 1.0); street(S('send') - 0.4, DUR, 0.9)
 bedput(pad(DUR - S('tip') + 0.1), S('tip'), DUR, 0.9, 0.5, 0.5)
-put(hits, swish(0.25, 900, 3200), CUE['read'] - 0.1, 0.3)
+put(hits, sig(0.95), CUE['read'] - 0.05, 0.4)
 put(hits, CHIME, CUE['swap'], 0.55)
 put(hits, DOORS, S('send') + 0.26 - 0.65, 0.55)
 put(hits, LEAVE, CUE['go2'] - 0.05, 0.75)
@@ -182,13 +198,17 @@ hits = hits + signal.fftconvolve(hits, ir)[:N] * 0.16
 voice_raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', 'vo/vo.wav', '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
 v = np.frombuffer(voice_raw, np.float32).astype(np.float64); voice = np.zeros(N); voice[:min(N, len(v))] = v[:N]
 voice *= db(-3.0) / np.max(np.abs(voice))
-BED_UNDER, HIT_UNDER, RAMP = 0.07, 0.15, 0.2
+BED_UNDER, HIT_UNDER, RAMP = 0.1, 0.15, 0.2      # room tone floor 10 % so a pause inside a line is never a hole
 t = np.arange(N) / SR; gb = np.ones(N); gh = np.ones(N)
 for l in T['lines']:
     a, b = l['start'], l['end']
     k = np.clip(np.minimum((t - (a - RAMP)) / RAMP, ((b + RAMP) - t) / RAMP), 0, 1)   # 0 outside, 1 while speaking
     gb = np.minimum(gb, 1 - k * (1 - BED_UNDER)); gh = np.minimum(gh, 1 - k * (1 - HIT_UNDER))
-bg = beds * db(-21) * gb + hits * db(-6.5) * gh
+def dip(at, pre=0.4, depth=0.08, rel=0.25):   # video-craft 4.7: subtract for the hit, no riser
+    return 1 - (1 - depth) * np.clip(np.minimum((t - (at - pre)) / 0.12, (at + rel - t) / rel), 0, 1) * (t < at + rel)
+gd = dip(CUE['red']) * dip(CUE['stamp'], 0.35)
+gdh = np.where((t > CUE['red'] - 0.4) & (t < CUE['red'] - 0.02), 0.2, 1.0)          # hits too, except the hit itself
+bg = beds * db(-21) * gb * gd + hits * db(-6.5) * gh * np.minimum(1, gdh + (gd > 0.99))
 
 # ---- a calm music bed (Mads 10 Dec 2026: every video has calm music; no music is worse) -------------------------------
 # The code-made score from Cutroom (pipeline3d/cutroom/music.py): soft pads and a little bass on a tempo map that passes
@@ -209,6 +229,8 @@ mus = _music.score(beats, SEC, DUR)[:, :N]
 if mus.shape[1] < N: mus = np.pad(mus, ((0, 0), (0, N - mus.shape[1])))
 mus *= db(-10) / max(1e-9, np.sqrt(np.mean(mus ** 2)) / 0.1)           # level by RMS, calm
 i0, i1 = int((CUE['stamp'] - 0.35) * SR), int(CUE['stamp'] * SR); mus[:, i0:i1] = 0  # a breath of nothing before the stamp
+mot = np.zeros(N); put(mot, motif(M_PLAIN), CUE['ticketUp'], 1.0); put(mot, motif(M_WARM, 0.32, 1.8), CUE['swap'], 1.0)
+mus = mus * dip(CUE['red'])[None, :] + mot[None, :] * (np.sqrt(np.mean(mus ** 2)) / 0.03) * 0.35   # the motif rides with the bed
 gm = np.ones(N)
 for l in T['lines']:
     a_, b_ = l['start'], l['end']
@@ -217,6 +239,9 @@ bgL, bgR = bg + mus[0] * gm, bg + mus[1] * gm
 end = np.clip((DUR - t) / 0.6, 0, 1); bgL *= end; bgR *= end
 bgL, bgR = np.tanh(bgL * 1.2) / 1.2, np.tanh(bgR * 1.2) / 1.2          # soft ceiling so a stack of hits can't clip
 os.makedirs('out', exist_ok=True)
+# mute test (video-craft 4.9): with the music off, the effects + room tone must leave no silent holes
+w = int(0.25 * SR); holes = [round(i * 0.25, 2) for i in range(int(DUR / 0.25)) if np.sqrt(np.mean((bg + voice)[i * w:(i + 1) * w] ** 2)) < 10 ** (-50 / 20)]   # voice + effects, music muted
+print('MUTE TEST holes (s):', holes)
 def save(name, L, R=None):
     R = L if R is None else R; n = int(DUR * SR); x = np.stack([L[:n], R[:n]], axis=1).astype(np.float64)
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f64le', '-ar', str(SR), '-ac', '2', '-i', '-', '-c:a', 'pcm_s24le', name], input=x.tobytes(), check=True)
