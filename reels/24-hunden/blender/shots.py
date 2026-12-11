@@ -36,6 +36,10 @@ if REAL:
 # through. -- check also runs human.hand_check() on every posed figure each frame and fails the frame on any hit.
 CHECKMODE = '--' in sys.argv and sys.argv[sys.argv.index('--') + 1:][:1] == ['check']
 HC = {'frames': 0, 'hits': 0, 'per': {}}
+# GRIPFIT=0 skips the finger fit (only for the motion dry run: it tracks roots, heads and hand positions, which the
+# fit doesn't move, and the fit costs ~20 s a frame on a cloud CPU). Never for renders, -- check or -- clip.
+GRIPFIT = os.environ.get('GRIPFIT', '1') != '0'
+human.AUTO_GRASP = GRIPFIT
 if CHECKMODE:
     import atexit
     atexit.register(lambda: print('HAND_CHECK frames', HC['frames'], 'hits', HC['hits'], HC['per']))
@@ -69,7 +73,8 @@ DOG_LAP = (-1.39, -0.52, LAP_Z + 0.012)         # the dog sitting on your lap
 if REAL:    # the seated man's thighs (human.sit, measured: thigh tops x -1.59, z 1.075, knees x -1.39): mid-thigh, clear of the belly
     LAP_Z = 1.072
     BAG_LAP = (-1.50, -0.52, LAP_Z + 0.02)
-    DOG_LAP = (-1.48, -0.52, LAP_Z + 0.01)
+    DOG_LAP = (-1.48, -0.38, LAP_Z + 0.01)     # on his left thigh, aisle side: the dog comes out one way while the bag goes the other (to the window seat), so no hand goes through the bag
+LIFT_Z, LIFT_HUMP, BAG_T0 = 0.38, 0.26, 0.12   # real people's lift: dog up 38 cm, hands 26 cm over the bag's rim, the bag slides from 0.12 s after the lift starts (fingertips 4-13 cm clear of it; tuned 11 Dec against the hand check)
 INSP_AT = (-0.40, -0.60, 0.404)          # clear of the door poles (GLB x -0.72 / 0.92, y -0.95)          # the inspector, in front of you by the middle door
 MID_DOOR_X = 0.10                       # middle door centre (GLB x)
 X_STOP = 0.0                            # bus x when it stands at the stop
@@ -515,16 +520,22 @@ def inside(t0, sid):
         dog_head(dp, t, alert); dog_tail(dp, t, 0.0); dog_life(dp, t)
     else:
         # the bag lifts off your lap, round your side and down onto the window seat, open
-        k = eio(rm(t, C['lift'] + 0.05, C['land'] - 0.02))
-        p0, p1, p2 = Vector(BAG_LAP), Vector((-1.36, -0.92, LAP_Z + 0.34)), Vector(WIN_SEAT)
-        p = (p0.lerp(p1, k / 0.5) if k < 0.5 else p1.lerp(p2, (k - 0.5) / 0.5))
+        if REAL:    # starts once his hands have the dog up; slides off his lap towards the window, low (his hands are above it), then onto the seat
+            k = 1 - (1 - rm(t, C['lift'] + BAG_T0, C['lift'] + BAG_T0 + 0.6)) ** 2     # 0.6 s push that eases out: it clears his right hand before the hand comes down with the dog (0.17 s popped; an eased-in start left it under the hand)
+            p0, p1, p2 = Vector(BAG_LAP), Vector((BAG_LAP[0], -0.92, LAP_Z + 0.05)), Vector(WIN_SEAT)
+        else:
+            k = eio(rm(t, C['lift'] + 0.05, C['land'] - 0.02))
+            p0, p1, p2 = Vector(BAG_LAP), Vector((-1.36, -0.92, LAP_Z + 0.34)), Vector(WIN_SEAT)
+        sp_ = 0.45 if REAL else 0.5
+        p = (p0.lerp(p1, k / sp_) if k < sp_ else p1.lerp(p2, (k - sp_) / (1 - sp_)))
         bag.location = B(p); bag.rotation_euler = (0, 0, lerp(math.radians(90), math.radians(180), eio(rm(k, 0.4, 1.0))))
         # the dog: up out of the bag, an arc, down onto your lap, a little squash as it lands
         lk = rm(t, C['lift'], C['land']); le = eio(lk)
         a = B(BAG_LAP) + Vector((0, 0, 0.06)); bpos = B(DOG_LAP)
         dog.parent = S['bus']['body']; dog.scale = (1, 1, 1)
         if REALDOG: dp['tail'].scale = (1, 1, 1)
-        dog.location = a.lerp(bpos, le) + Vector((0.12 * math.sin(lk * math.pi), 0, math.sin(lk * math.pi) * 0.28))   # the arc swings out, away from your face
+        ax_, az_ = (0.0, LIFT_Z) if REAL else (0.12, 0.28)     # real people: straight up between his hands (a sideways swing left his hands behind it)
+        dog.location = a.lerp(bpos, le) + Vector((ax_ * math.sin(lk * math.pi), 0, math.sin(lk * math.pi) * az_))   # the arc swings out, away from your face
         sq = ring_(t, C['land'], 0.10, 5, 9)
         dog.scale = (1 + sq * 0.5, 1 + sq * 0.5, 1 - sq)
         dog.rotation_euler = (0, 0, math.radians(90) + math.sin(lk * math.pi) * 0.3 + (0.35 if still else 0.0))
@@ -537,12 +548,13 @@ def inside(t0, sid):
         else:
             dogc = dog.matrix_world @ Vector((0, 0.02, 0.12))
             u = eio(rm(t, C['lift'] - 0.02, C['lift'] + 0.2))     # the hands take the dog as it comes out and carry it up and over (it no longer flies through a hand)
-            human.hands_on(you, bagc.lerp(dogc, u), width=lerp(0.60, 0.27, u))
+            hump = Vector((0, 0, LIFT_HUMP * math.sin(math.pi * u))) if REAL else Vector()     # over the bag's rim, not through its walls
+            human.hands_on(you, bagc.lerp(dogc, u) + hump, width=lerp(0.60, 0.27, u))
         for sd in ('l', 'r'): human.relax(you, sd, 0.25)     # flat palms on the fabric / the coat (a 0.9 curl dug the fingers in)
         # fit both hands to what they rest on: fingers stop at the fabric / the fur instead of sinking in
         bpy.context.view_layer.update()
         rest = [bp['shell'], dp['body'], dp['head']]
-        for sd in ('l', 'r'):
+        for sd in (('l', 'r') if GRIPFIT else ()):
             grasp.grasp(you, sd, rest, 'flat', place_limit=0.0)
             you.setdefault('held', {})[sd] = (rest, 'flat')
             thumb_free(you, sd, grasp._meshes(rest))
@@ -656,7 +668,7 @@ def street(t, sid):
         bg.location = Vector((0, 0, -(0.29 + 0.125 + 0.012))) + Vector((-math.sin(face), math.cos(face), 0)) * 0.19   # the handles' top in the fist, clear of the leg
         bg.rotation_euler = (0, 0, face)
         bpy.context.view_layer.update()
-        grasp.grasp(W_, 'l', bagp['handles'], 'hook', place_limit=0.0)     # fingers round the two handles
+        if GRIPFIT: grasp.grasp(W_, 'l', bagp['handles'], 'hook', place_limit=0.0)     # fingers round the two handles
         W_.setdefault('held', {})['l'] = (bagp['handles'], 'hook')
     else:
         bg.location = (0.0, side, 0.42 + abs(swing) * 0.01); bg.rotation_euler = (swing * 0.08, 0, swing * 0.05)
