@@ -555,6 +555,54 @@ def _fit(P, side, obj, style):
     grasp.grasp(P, side, obj, style)
     bpy.context.view_layer.update()         # the fitted fingers in the evaluated scene now (renders read it; Reel 23)
 
+THUMB_WRAP = True     # 11 Dec 2026 (Mads: "the thumb has to wrap around the device, otherwise nothing is really held"):
+                      # phone and scanner holds end with the thumb over the near long edge, its pad on the front face
+WRAP = dict(inset=0.003, deep=0.014, lim=(95.0, 72.0, 86.0))   # touch 3-14 mm in from the edge; thumb joint turns (deg) kept
+                                                               # under limits.py's (100 / 75 / 90)
+
+def _wrap_thumb(P, side, obj, size, prm, taper=1.0, **band):
+    """turn the thumb over the near long edge of a held phone-like box (size = its width, length, thickness): the
+    thumb's last segment touches the front face 3-14 mm in from the edge and lies flat on it (grasp.thumb_at, wrap
+    mode). Starts from the hand-set thumb <prm> (no living motion, so the answer is cached per shot: ~3 s once, then
+    free). taper: the width at the -y end as a share of the +y end (the scanner narrows to 0.85 towards its bottom).
+    If the thumb can't get there without going into the object it keeps the fitted thumb."""
+    if not (THUMB_WRAP and AUTO_GRASP) or obj is None: return None
+    import grasp
+    if not grasp._meshes([obj]): return None
+    pb = P['arm'].pose.bones; names = ['thumb_0%d_%s' % (j, side) for j in (1, 2, 3)]
+    fitted = [grasp._q(pb[n]) for n in names]
+    global ALIVE
+    a_ = ALIVE; ALIVE = 0.0
+    try: _thumb_set(P, side, prm)
+    finally: ALIVE = a_
+    base = [grasp._q(pb[n]) for n in names]
+    bpy.context.view_layer.update()
+    Fh = P['arm'].matrix_world @ pb['hand_' + side].matrix
+    Mo = Fh.inverted() @ obj.matrix_world
+    key = ('wrap', side, obj.name, tuple(round(c, 4) for row in Mo for c in row), tuple(round(c, 3) for q in base for c in q))
+    cache = P.setdefault('grasp_cache', {})
+    if key in cache:
+        for n, q in zip(names, cache[key][0]): pb[n].rotation_mode = 'QUATERNION'; pb[n].rotation_quaternion = q
+        bpy.context.view_layer.update()
+        return cache[key][1]
+    Mi = obj.matrix_world.inverted()
+    t2 = Mi @ (P['arm'].matrix_world @ pb[names[1]].tail)          # where the thumb is: which long edge, how far along
+    w = dict(WRAP, **band); w.update(sx=1.0 if t2.x > 0 else -1.0, y=max(-(size[1] / 2 - 0.03), min(size[1] / 2 - 0.03, t2.y)))
+    if taper != 1.0:                                                # a tapered body: its width where the thumb is
+        k_ = 1.0 - (1.0 - taper) * (0.5 - w['y'] / size[1])
+        size = (size[0] * k_, size[1], size[2])
+    r = None
+    for margin in (0.0012, 0.0025):
+        for n, q in zip(names, base): pb[n].rotation_quaternion = q
+        r = grasp.thumb_at(P, side, obj, size, (0.5, 0.5), base=base, margin=margin, wrap=w)
+        if r['hits'] == 0: break
+    r['wrapped'] = r['hits'] == 0 and r['err'] < 0.006
+    if not r['wrapped']:
+        for n, q in zip(names, fitted): pb[n].rotation_quaternion = q
+    bpy.context.view_layer.update()
+    cache[key] = ([grasp._q(pb[n]) for n in names], r)
+    return r
+
 def hand_check(P):
     """per-frame check: skin triangles of the hands that cross what they hold (0 = clean). Call after posing the
     frame; returns {'hits': n, 'per': {object: n}}. Shot checks: fail the frame if hits > 0."""
@@ -624,7 +672,7 @@ def _curl(P, bone, ang, side):
     ang = limits.clamp_curl(bone[:-2], ang + _alive(P, bone, side))   # living fingers, inside the joint's range
     pb = P['arm'].pose.bones[bone]; pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = Quaternion(ax_l, ang)
 
-PHONE_T = dict(swing=-80.0, flat=-40.0, j2=8.0, j3=10.0)     # thumb on the near edge (rest)
+PHONE_T = dict(swing=-20.0, flat=-20.0, j2=8.0, j3=10.0)     # thumb along the near long edge, on its side (11 Dec: was -80/-40, hovered over the screen)
 PHONE_TAP = dict(swing=-45.0, flat=-46.0, j2=18.0, j3=22.0)  # thumb tip on the screen (tap)
 def grip(P, side='r', k=1.0):
     """the fingers lie along the phone's back, bend round its far edge and rest their tips on the screen's edge"""
@@ -704,7 +752,8 @@ def hold_phone(P, lift=0.0, reach=0.0, side='r', look=True):
     _limit_wrist(P, side)
     grip(P, side)
     _fit(P, side, P.get('ph'), 'phone')
-    pb = P['arm'].pose.bones                           # the fitted resting thumb: thumb_at starts from it
+    _wrap_thumb(P, side, P.get('ph'), PHONE, PHONE_T)  # thumb over the near edge, pad on the glass
+    pb = P['arm'].pose.bones                           # the resting thumb: thumb_at starts from it
     P.setdefault('thumb_rest', {})[side] = [pb['thumb_0%d_%s' % (j, side)].rotation_quaternion.copy() for j in (1, 2, 3)]
 
 # ---------- inspectors (generic Danish look, no logos) ----------
@@ -1069,9 +1118,26 @@ def tap_card(P, reader, k=1.0, side='r', name='card', lift_from=0.0):
 
 SCANNER = (0.08, 0.18, 0.03)         # handheld ticket scanner: width, length, thickness
 SCAN_T = dict(swing=20.0, flat=-45.0, j2=5.0, j3=5.0)   # scanner thumb: along the side of the shell (not over the screen)
+SCANNER_HOLD = 'phone'   # 11 Dec 2026 (Mads: "the grip is loose, not only on the scanner"): held like a big phone, fingers
+                         # round its far long edge, thumb on the near edge (as inspectors hold rugged handhelds).
+                         # 'remote' = the old hold (long axis along the hand; the fingers could only lie under it)
+
+def _scanner_hand(P, side, Ms):
+    """hand rotation and scanner centre (from the wrist, hand frame) for a scanner frame Ms (y towards the scan
+    window, z out of the screen), whatever way it sits in the hand"""
+    o = P['scanner']
+    co = Vector((o.location.x, o.location.y + _hand_len(P, side), o.location.z))
+    return Ms @ o.rotation_euler.to_matrix().inverted(), co
+
+def _scanner_fingers(P, side, k):
+    if SCANNER_HOLD == 'phone':
+        grip(P, side); _thumb_set(P, side, SCAN_T)       # fingers round the far edge, thumb along the near side
+        return 'terminal'
+    grip(P, side, k); _thumb_set(P, side, SCAN_T)        # thumb along the shell's side, off the screen
+    return 'wrap'
 
 def add_scanner(P, side='r', size=SCANNER, screen_mat=None):
-    """a handheld scanner held like a remote: long axis along the hand, screen up (away from the palm), scan window
+    """a handheld scanner (rugged terminal), held like a big phone (SCANNER_HOLD), screen up (away from the palm), scan window
     at the far end. P['scanner'], P['scanner_screen'], P['scanner_slot'] (empty where a printed slip comes out)."""
     import bmesh
     arm = P['arm']; nm = arm.name + '_scanner'; L = _hand_len(P, side)
@@ -1083,8 +1149,14 @@ def add_scanner(P, side='r', size=SCANNER, screen_mat=None):
     for f in me.polygons: f.use_smooth = True
     o = bpy.data.objects.new(nm, me); P['col'].objects.link(o); P['mesh'].append(o)
     o.parent = arm; o.parent_type = 'BONE'; o.parent_bone = 'hand_' + side
-    o.location = _in_hand(P, side, 0.0, -0.06, 0.026); o.location.y += size[1] * 0.5; o.location.z += size[2] / 2   # back on the palm skin
-    o.rotation_euler = (0, 0, 0)
+    if SCANNER_HOLD == 'phone':                          # held like a big phone (rugged handheld terminal)
+        B = arm.data.bones; Mi = B['hand_' + side].matrix_local.inverted()
+        gy = (Mi @ B['middle_03_' + side].head_local).y + 0.004 - size[0] / 2 if 'middle_03_' + side in B else GRIP_Y
+        o.location = (0.0, gy - L, (GRIP_Z - PHONE[2] / 2) * _hand_k(P, side) + size[2] / 2)   # far long edge at the last finger joint
+        o.rotation_euler = (0, 0, math.radians(-90))     # its top (scan window) towards the thumb, like the phone
+    else:                                                # 'remote': long axis along the hand (before 11 Dec 2026)
+        o.location = _in_hand(P, side, 0.0, -0.06, 0.026); o.location.y += size[1] * 0.5; o.location.z += size[2] / 2   # back on the palm skin
+        o.rotation_euler = (0, 0, 0)
     bpy.ops.mesh.primitive_plane_add(size=1); sc = bpy.context.object; sc.name = nm + '_screen'
     for c in list(sc.users_collection): c.objects.unlink(sc)
     P['col'].objects.link(sc); P['mesh'].append(sc)
@@ -1095,7 +1167,7 @@ def add_scanner(P, side='r', size=SCANNER, screen_mat=None):
     win.parent = o; win.location = (0, size[1] / 2 + 0.001, 0)
     slot = bpy.data.objects.new(nm + '_slot', None); P['col'].objects.link(slot)
     slot.parent = o; slot.location = (0, -size[1] / 2 + 0.03, size[2] / 2)
-    P['scanner'] = o; P['scanner_screen'] = sc; P['scanner_slot'] = slot; P['scanner_side'] = side
+    P['scanner'] = o; P['scanner_screen'] = sc; P['scanner_slot'] = slot; P['scanner_side'] = side; P['scanner_size'] = tuple(size)
     return o
 
 def scanner_slip(P, out=0.0, length=0.14, mat=None):
@@ -1117,7 +1189,6 @@ def hold_scanner(P, raise_=0.0, target=None, side=None):
     Animate 0 -> 1 over ~0.6 s. Lean in with pose(..., bend=0.15) to read."""
     side = side or P.get('scanner_side', 'r'); sgn = 1 if side == 'l' else -1
     rest = P['rest']; sh = _torso(P, rest['upperarm_' + side])
-    o = P['scanner']; co = Vector((0, o.location.y + _hand_len(P, side), o.location.z))
     e = eye(P)
     C0 = Vector((0.22, sgn * 0.17, 0.5 * (rest['thigh_l'].z + rest['spine_01'].z) + 0.04))
     r0 = _frame(Vector((1, -sgn * 0.15, -0.55)), Vector((0.3, -sgn * 0.6, 1)))
@@ -1130,11 +1201,12 @@ def hold_scanner(P, raise_=0.0, target=None, side=None):
     z1 = (e - C1).normalized()
     r1 = _frame(y1, z1)
     u = _ss(raise_)
-    C = C0.lerp(C1, u); r3 = _mix_r(r0, r1, u)
-    _arm_to(P, side, C - r3 @ co, r3, Vector((-0.25, sgn * 0.55, sh.z - 0.5)))
-    grip(P, side, 0.85)
-    _thumb_set(P, side, SCAN_T)                          # thumb along the shell's side, off the screen
-    _fit(P, side, P['scanner'], 'wrap')
+    C = C0.lerp(C1, u); r3, co = _scanner_hand(P, side, _mix_r(r0, r1, u))
+    _arm_to(P, side, C - r3 @ co, r3, Vector((-0.25, sgn * 0.55, sh.z - 0.5)),
+            free=(r3 @ (P['scanner'].rotation_euler.to_matrix() @ Vector((0, 1, 0))), C, 25.0))  # may roll a little
+    style = _scanner_fingers(P, side, 0.85)
+    _fit(P, side, P['scanner'], style)
+    if style == 'terminal': _wrap_thumb(P, side, P['scanner'], P.get('scanner_size', SCANNER), SCAN_T, taper=0.85, inset=0.009, deep=0.02, drop=0.012, round_all=True)
 
 def _phone_ear_turn(P, side, u):
     """turn the phone in the hand for a call: u 0 = reading hold (its top towards the thumb), 1 = its top towards
@@ -1171,6 +1243,7 @@ def phone_ear(P, k=1.0, side='r'):
             free=(z, C1, 110.0 * u, 0.0))                  # the phone may turn on the cheek, not leave it
     grip(P, side)
     _fit(P, side, P.get('ph'), 'phone')
+    _wrap_thumb(P, side, P.get('ph'), PHONE, PHONE_T)
 
 def thumb(P, tap=0.0, swipe=0.0, side='r'):
     """the phone hand's thumb: tap 0..1 presses the screen centre, swipe -1..1 slides it across (after hold_phone)"""
@@ -1381,7 +1454,6 @@ def read_scanner(P, k=1.0, side=None):
     screen square to her eyes; her head tips down to it."""
     side = side or P.get('scanner_side', 'r'); sgn = 1 if side == 'l' else -1
     rest = P['rest']; sh = _torso(P, rest['upperarm_' + side])
-    o = P['scanner']; co = Vector((0, o.location.y + _hand_len(P, side), o.location.z))
     e = eye(P)
     C1 = e + Vector((0.30, -sgn * 0.05, -0.27)) * (P['leg'] / 0.9)
     z1 = (e - C1).normalized()                           # screen to the eyes
@@ -1390,9 +1462,10 @@ def read_scanner(P, k=1.0, side=None):
     C0 = Vector((0.22, sgn * 0.17, 0.5 * (rest['thigh_l'].z + rest['spine_01'].z) + 0.04))
     r0 = _frame(Vector((1, -sgn * 0.15, -0.55)), Vector((0.3, -sgn * 0.6, 1)))
     u = _ss(k)
-    C = C0.lerp(C1, u); r3 = _mix_r(r0, r1, u)
-    _arm_to(P, side, C - r3 @ co, r3, Vector((-0.25, sgn * 0.55, sh.z - 0.5)))
-    grip(P, side, 0.55)                                  # fingers round the sides, off the screen
-    _thumb_set(P, side, SCAN_T)
-    _fit(P, side, P['scanner'], 'wrap')
+    C = C0.lerp(C1, u); r3, co = _scanner_hand(P, side, _mix_r(r0, r1, u))
+    _arm_to(P, side, C - r3 @ co, r3, Vector((-0.25, sgn * 0.55, sh.z - 0.5)),
+            free=(r3 @ (P['scanner'].rotation_euler.to_matrix() @ Vector((0, 0, 1))), C, 30.0))  # turns on the screen axis
+    style = _scanner_fingers(P, side, 0.55)
+    _fit(P, side, P['scanner'], style)
+    if style == 'terminal': _wrap_thumb(P, side, P['scanner'], P.get('scanner_size', SCANNER), SCAN_T, taper=0.85, inset=0.009, deep=0.02, drop=0.012, round_all=True)
     look(P, 0.42 * u, 0.0)
