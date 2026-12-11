@@ -23,6 +23,7 @@ import lkit, lf, hand
 import cam as CAM
 sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'humans'))
 import human, limits
+human.ALIVE = float(os.environ.get('R20_ALIVE', human.ALIVE))   # living fingers (PR 28); R20_ALIVE=0 only for cloud dry runs, never on the PC
 sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'props')); import props
 # the card grip (fingers spaced a little, Mads 10 Dec 2026; card x -0.006) is the people kit's default since PR 23
 from mathutils import Vector, Matrix, Euler

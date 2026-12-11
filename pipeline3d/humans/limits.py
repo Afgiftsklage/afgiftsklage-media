@@ -165,6 +165,37 @@ def _set_hand_world(P, side, q_dev):
     # keep the hand target's position where the wrist is (the IK target): only its rotation changes
     hd.rotation_euler = (par.inverted() @ W).to_euler()
 
+def clamp_ankle(P, side, margin=1.0):
+    """turn the foot target so the ankle stays inside CONE['foot'] (swing / twist from the bind pose, relative to the
+    calf). The step code (pose(..., ground=)) plants the foot flat on a kerb or a bus floor while the IK knee bends,
+    which can bend the ankle past what an ankle does (Reel 22: 53 / 50 on the kerb-to-bus step). Returns the degrees
+    it was over (0 = untouched). Call after a view_layer.update()."""
+    arm = P['arm']; pb = arm.pose.bones; n = 'foot_' + side
+    q = deviation(arm, n)
+    sw, tw = swing_twist(q)
+    a = D(sw.angle); a = 360 - a if a > 180 else a
+    lim_s, lim_t = CONE['foot'][0] - margin, CONE['foot'][1] - margin
+    t = D(tw)
+    over = max(0.0, a - CONE['foot'][0]) + max(0.0, abs(t) - CONE['foot'][1])
+    if over <= 0.0: return 0.0
+    if sw.w < 0: sw.negate()
+    if a > lim_s: sw = Quaternion().slerp(sw, lim_s / a)
+    t = max(-lim_t, min(lim_t, t))
+    qn = sw @ Quaternion((0, 1, 0), R(t))
+    Fp = pb['calf_' + side].matrix.to_3x3().normalized()
+    Hn = Fp @ _rel(arm, n, False) @ qn.to_matrix()                     # new foot rotation, armature space
+    W = arm.matrix_world.to_3x3().normalized() @ Hn
+    ft = P['T']['ft_' + side]
+    par = ft.parent.matrix_world if ft.parent else Matrix.Identity(4)
+    ft.rotation_euler = (par.to_3x3().normalized().inverted() @ W).to_euler()
+    # the foot rolls about its ball, as a person's heel lifts when the ankle runs out of bend: the ball (the foot
+    # bone's tail) stays where it was, so the toes don't dig into the step; the ankle moves instead
+    mw = arm.matrix_world
+    head, tail = mw @ pb[n].head, mw @ pb[n].tail
+    head_new = tail - mw.to_3x3() @ (Hn @ Vector((0.0, pb[n].length, 0.0)))
+    ft.location = ft.location + par.to_3x3().inverted() @ (head_new - head)
+    return over
+
 def _fig(P, v):
     """armature space -> figure space (x forward, y left, z up)"""
     return Vector((-v.y, v.x, v.z))
