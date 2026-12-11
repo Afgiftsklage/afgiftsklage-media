@@ -111,6 +111,9 @@ with a small natural tilt, focus on the screen.
 - Living fingers (Mads approved PR 28, main 1a3a7a5): pull main; call pose()/sit() first each frame (they set P['t']);
   human.ALIVE = 0 off / 0.5 calmer (consider 0.5 in the two POV halves, where the hands fill the frame). +1.5-2 s/frame
   grip fitting on cloud CPU. See "Living fingers" in HUMANS.md.
+- Holds (PR 29 + 30, main e0fd433): scanners held across the palm (human.SCANNER_HOLD='phone' default), the thumb wraps
+  over the near edge (human.THUMB_WRAP). Check in the conductor's POV that the thumb doesn't cover "NOTAT kl. 16:44"
+  or "IKKE CHECKET IND kl. 16:37"; first frame of each shot is 3-9 s slower.
 - Machine props (Mads approved 10 Dec 22:06): media repo pipeline3d/props (PROPS.md; branch claude/project-thread-cu7c1u
   until PR 22 merges). Swap our build_reader box for the classic `stander` (check-in pole) on the Haslev platform and use
   props.tap(R) as the card point for human.tap_card; props.upgrade_scanner(P) after human.add_scanner for the conductor's
