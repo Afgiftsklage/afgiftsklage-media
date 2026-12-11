@@ -220,7 +220,9 @@ def _apply_hold(P):
             human.phone_ear(P, 1.0)
         else:
             human.hold_phone(P, lift, max(0.0, reach))
-            if reach < 0: _low(P, -reach / 0.4)
+            if reach < 0:
+                _low(P, -reach / 0.4)                       # its grip() resets the fingers: fit them again
+                human._fit(P, 'r', P.get('ph'), 'phone')
     finally:
         P['ph'] = ph
     sync_phone(P)

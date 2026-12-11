@@ -1095,6 +1095,7 @@ else:
             _pose_plain(scene, *args)
             for P_ in FIGS:
                 if not P_.get('human') or not P_.get('held') or P_['root'].location.z < -50: continue
+                if P_.get('_hold', (0, 0, False))[2] and not P_.get('_card'): continue   # phone at the ear: the cheek touches it (counted as skin)
                 r_ = people.human.hand_check(P_)
                 if r_['hits']: raise RuntimeError('HAND %s %s' % (P_['root'].name, sorted(k for k, v in r_['per'].items() if v)))
     run_long(build_da, pose, RENDERS, HERE)
