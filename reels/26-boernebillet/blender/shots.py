@@ -184,7 +184,7 @@ def fig_ticket_h(name, char, tints=None):
     return P
 def ground_street(x, y):
     """world floor height at the stop: pavement 0.15, the bus's door step, the bus floor"""
-    return 0.47 if y > -3.2 else (0.35 if y > -3.46 else 0.15)
+    return 0.47 if y > -3.2 else (0.35 if y > -3.52 else 0.15)       # step edge 6 cm out: his left foot lands on it flat (ankle in range)
 def ground_bus2(x, y):
     """bus 2's middle door (bus-local y): outside 0.25, the step, the floor"""
     yl = y - BO.y
@@ -245,7 +245,7 @@ def hum_hold(P, reach=0.0, lift=0.0, at=None):
     Hf = Tc @ P['G'].inverted()
     # the wrist stays human (limits.fix_wrist, PR 27): it may drop the elbow, roll the forearm, bring the hand in, and
     # spin the ticket in its own plane (still readable) to get there
-    human._arm_to(P, 'r', Hf.translation, Hf.to_3x3(), Vector((HOLD['ex'], HOLD['ey'], sh.z + HOLD['ez'])), free=(x, C, 30.0))
+    human._arm_to(P, 'r', Hf.translation, Hf.to_3x3(), Vector((HOLD['ex'], HOLD['ey'], sh.z + HOLD['ez'])), free=None if (at is not None and reach > 0.3) else (x, C, 30.0))   # at the tray / slot the ticket keeps its turn
     pinch_fingers(P)
 _pose_arm_k = pose_arm
 def pose_arm(P, reach=0.0, lift=0.0, side=-1, ear=False, at=None):
@@ -481,12 +481,29 @@ def pose_street(t, sid):
     go = C['go2']; x = bus_go_x(t, go)
     pose_bus(S['bus'], x, x, pitch=-0.014 * math.sin(rm(t, go, go + 1.0) * math.pi), door=0.0)
 
+def wheel_hands(D, center, width=0.48):
+    """the driver's hands at a quarter to three on the rim: fingers on along the forearm's line, palms in towards the
+    hub, forearms rolled a little; inside the wrist range with no search (picked by a cloud sweep, 11 Dec 2026)"""
+    from mathutils import Quaternion
+    cb = human._body_mw(D).inverted() @ Vector(center); pb = D['arm'].pose.bones; T = D['T']
+    for side in ('l', 'r'):
+        sgn = 1 if side == 'l' else -1
+        contact = cb + Vector((0, sgn * width / 2, 0)); shp = D['rest']['upperarm_' + side]
+        r3 = human._frame((contact - shp).normalized() + Vector((1, 0, 0)), Vector((0, -sgn, 0)))
+        T['hd_' + side].location = contact - r3.col[1] * (human._hand_len(D, side) * 0.55) - r3.col[2] * 0.03
+        T['hd_' + side].rotation_euler = r3.to_euler()
+        for b_ in ('upperarm_', 'lowerarm_', 'hand_'): pb[b_ + side].matrix_basis = Matrix.Identity(4)
+        pb['lowerarm_' + side].constraints['IK'].influence = 1.0; pb['hand_' + side].constraints['Copy Rotation'].influence = 1.0
+        T['el_' + side].location = Vector((-0.4, sgn * 0.6, shp.z - 0.45))
+        pb['lowerarm_' + side].rotation_mode = 'QUATERNION'; pb['lowerarm_' + side].rotation_quaternion = Quaternion((0, 1, 0), math.radians(-30 * sgn))
+        _lim.fix_wrist(D, side)            # already in range: returns at once (kept as a guard)
+        human.grip(D, side, 0.8)
 def bus_people(t, sh_, look_yaw=0.0):
     """the driver at the wheel and the seated passengers (real people), every bus frame"""
     if not HUM: return
     D = S['drv']
     human.sit(D, sh_ @ DRV_SEAT, 0.0, t, (sh_ @ Vector((0, 0, FL))).z, hands='keep')
-    human.hands_on(D, sh_ @ (DRV_WHEEL + Vector((-0.03, 0, 0.02))), width=0.48)   # palms on the outside of the rim
+    wheel_hands(D, sh_ @ (DRV_WHEEL + Vector((-0.03, 0, 0.02))))
     human.look(D, math.radians(6), look_yaw)
     for P_, seat in S['seated']:
         human.sit(P_, sh_ @ seat, 0.0, t, (sh_ @ Vector((0, 0, FL))).z)
@@ -511,7 +528,7 @@ def pose_bus1(t, sid):
     # the ticket: you reach for it as it comes out, take it, and keep it, without a look
     rt = eio(rm(t, C['pocket'] - 0.4, C['pocket']))
     bpy.context.view_layer.update()
-    tray, slot = mw @ Vector((0, -0.07, 0.17)), mw @ Vector((0, -0.16, -0.09))
+    tray, slot = mw @ Vector((0, -0.07, 0.17)), mw @ Vector((0, -0.23, -0.09))      # the pinch takes the hanging ticket's end, clear of the case
     pose_arm(P, reach=max(rc, rt), lift=0.15 * max(rc, rt), at=(tray if rc >= rt else slot) if P.get('human') else None)
     ticket_vis(P, t >= C['pocket'], 'ticket.barn', coins=t < C['coins'])
     for i, co in enumerate(S['mcoins']):
