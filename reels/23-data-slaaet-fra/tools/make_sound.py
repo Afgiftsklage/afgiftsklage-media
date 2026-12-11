@@ -115,6 +115,12 @@ CHIME = smp('chime', peak=0.5, standin=lambda: bell(((1318.5, 0.5), (1760, 0.45)
 DOORS = smp('metro_doors', peak=0.6, standin=lambda: np.concatenate([hiss(0.6), thunk()]))
 LEAVE = smp('metro_leave', peak=0.6, standin=lambda: train_leave(3.3))
 STATION = smp('metro_station', peak=0.5, standin=lambda: air(10, 600)); INSIDE = smp('metro_inside', peak=0.5, standin=lambda: ride(10))
+def pitched(x, k):                                # the same sound a hair higher (k > 1) or lower: no two uses identical
+    return np.interp(np.arange(0, len(x) - 1, k), np.arange(len(x)), x)
+# THE PHONE'S SIGNATURE (video-craft skill, Mads 11 Dec 2026): the case object is his phone, and its one soft sound is
+# the check-in chime. It comes back each time the check-in is there (app in, swipe, the fix on the platform), a little
+# different in pitch and level each time, and its absence is THE moment ('out': no ping).
+def sig(t, k=1.0, g=0.45): put(hits, pitched(CHIME, k), t, g)
 def stamp(t, g=1.0, low=52): put(hits, STAMP, t - 0.2, g); put(hits, boom(low, 0.6, 0.16), t, 0.55 * g)
 def steps(a, b, n, g=0.3):
     for i in range(n): put(hits, step(), a + (b - a) * (i + 1) / n, g)
@@ -131,13 +137,13 @@ bedput(drone(E('para') + 0.2, (55.0, 82.41)), 0.0, E('para'), 0.8, 0.03, 0.3)
 put(hits, boom(46, 1.0, 0.3), 0.0, 0.8)
 tap(CUE['dataOff0']); off_blip(CUE['dataOff0'] + 0.03, 0.35)
 # para: the green check-in, then the rewind
-put(hits, CHIME, CUE['appIn'], 0.45)
+sig(CUE['appIn'], 1.0, 0.45)
 put(hits, rewind(0.38), CUE['rewind'], 0.8)
 # the platform: station air, they walk up
 station(S('crew'), E('popup'))
 steps(CUE['walk'], CUE['walk'] + 1.3, 6, 0.35)
 put(hits, bell(((659, 0.5), (523, 0.4)), 0.35, 0.1), CUE['battPulse'], 0.3); put(hits, bell(((523, 0.5), (392, 0.4)), 0.4, 0.12), CUE['battPulse'] + 0.18, 0.3)
-put(hits, swish(0.22, 900, 2800), CUE['swipeDone'] - 0.4, 0.2); put(hits, CHIME, CUE['swipeDone'], 0.55)
+put(hits, swish(0.22, 900, 2800), CUE['swipeDone'] - 0.4, 0.2); sig(CUE['swipeDone'], 0.985, 0.55)
 tap(CUE['dataOff']); off_blip(CUE['dataOff'] + 0.03); tap(CUE['gpsOff']); off_blip(CUE['gpsOff'] + 0.03)
 put(hits, swish(0.2, 1200, 3400), CUE['popup'], 0.25); put(hits, blip(1300, 0.04), CUE['popup'] + 0.1, 0.12)
 put(hits, squeak(0.3), CUE['better'], 0.15)
@@ -163,7 +169,7 @@ put(hits, squeak(0.35), CUE['mark'], 0.3); put(hits, squeak(0.35), CUE['mark'] +
 stamp(CUE['stamp'], 1.1, 42)
 # the fix: on the platform, both stay on; they board, the train leaves
 station(S('tip'), DUR, 0.85); bedput(pad(DUR - S('tip') + 0.1), S('tip'), DUR, 0.9, 0.5, 0.5)
-on_blip(CUE['tipOk'], 0.35)
+sig(CUE['tipOk'], 1.015, 0.4)   # the fix: the check-in holds, and its chime is back
 steps(CUE['board'], CUE['board'] + 1.1, 6, 0.35)
 put(hits, DOORS, CUE['go2'] - 0.55, 0.6)
 put(hits, LEAVE, CUE['go2'] - 0.05, 0.75)

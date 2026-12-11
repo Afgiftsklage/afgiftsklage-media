@@ -352,6 +352,9 @@ def thumb_to(P, side, px, py, k):
     for n, q_0, q_1 in zip(nm, q0, cache[key][1]):
         if q_0.dot(q_1) < 0: q_1 = -q_1
         pb[n].rotation_quaternion = q_0.slerp(q_1, k)
+    if 0 < k < 1:   # part way between rest and knob the thumb can cross the phone's edge: the kit's settle lifts it clear
+        bpy.context.view_layer.update()
+        if human.hand_check(P)['hits']: grasp.settle(P, side, grasp._meshes(P['held'][side][0]), None, max_iter=40)
 _hide_self0 = hide_self
 def hide_self(P, on):
     if P.get('human'):
@@ -737,6 +740,12 @@ def pose(scene, *args):
         hd, _hr = head_ball(S['you']); print('DBG hr=%.2f t=%.2f %s cam=%s head=%s dist=%.2f hidden=%s' % (_hr, t, sid, tuple(round(x, 2) for x in cam[0]), tuple(round(x, 2) for x in hd), (Vector(cam[0]) - hd).length, S['you']['mesh'][0].hide_render))
     if HUM: S['plight2'].data.energy *= PK * PK
     if HUM: bpy.context.view_layer.update()   # the grip fit updates the scene mid-pose; without a last update the render showed his thumb from a stale evaluation
+    if HUM and (os.environ.get('R23_JOINTCHECK') or kit.argv[0] == 'check'):   # joints in human range (HUMANS.md, main c3d0be6): 'over' must be 0
+        import limits
+        for key_, P_ in list(S.items()):
+            if not isinstance(P_, dict) or not P_.get('human') or P_['root'].location.z < -50: continue
+            r_ = limits.check(P_); LOG['joint_n'] = LOG.get('joint_n', 0) + 1
+            if r_['over']: LOG.setdefault('joint', []).append([round(t, 3), key_, r_['over'], r_.get('joints')]); print('JOINT', round(t, 3), key_, r_['over'], r_.get('joints'))
     if HUM and (os.environ.get('R23_HANDCHECK') or kit.argv[0] == 'check'):   # BRIEF-CHECKLIST 11 Dec 2026: hands vs what they hold, must be 0 (always on in -- check)
         for key in ('you', 'insp'):
             P_ = S[key]
@@ -872,3 +881,6 @@ if HUM and kit.argv and kit.argv[0] == 'check':   # hand_check total next to CHE
     _hh = LOG.get('hand', [])
     print('HANDCHECK', sum(h[2] for h in _hh), 'hits in', len(_hh), 'of', LOG.get('hand_n', 0), 'hand checks')
     for h in _hh[:10]: print('  HANDHIT', h)
+    _jj = LOG.get('joint', [])
+    print('JOINTCHECK', sum(j[2] for j in _jj), 'over in', len(_jj), 'of', LOG.get('joint_n', 0), 'figure checks')
+    for j in _jj[:10]: print('  JOINTHIT', j[:3], str(j[3])[:200])

@@ -46,7 +46,7 @@
  "places": [],
  "sfx": [],
  "music": {
-  "source": "placeholder score (code-made, calm), on a tempo map through every cut; swap for 'file' if Mads picks a track",
+  "source": "placeholder score (code-made, calm), on a tempo map through every cut; one motif re-coloured per beat (video-craft skill, Mads 11 Dec 2026): plain at the hook, broken off when the fine looks unfair, warm in F major under the fix, a whole step up into the end card. No drums, no riser.",
   "beat": 0.5,
   "gain_db": -11,
   "hits": [
@@ -61,29 +61,31 @@
     "chords": [
      "Dm"
     ],
-    "v": 0.7
+    "v": 0.7,
+    "motif": "plain"
    },
    {
     "from": "F:140",
     "to": "F:527",
-    "kind": "groove",
+    "kind": "break",
     "chords": [
      "Dm",
      "Bb",
      "F",
      "C"
     ],
-    "v": 0.6
+    "v": 0.6,
+    "motif": "plain"
    },
    {
     "from": "@noMsg+0.6",
     "to": "@slip",
-    "kind": "tension",
+    "kind": "break",
     "chords": [
      "Dm"
     ],
-    "rise_into": true,
-    "v": 0.7
+    "v": 0.55,
+    "motif": "frag"
    },
    {
     "from": "@slip",
@@ -95,19 +97,34 @@
      "Gm",
      "Dm"
     ],
-    "v": 0.65
+    "v": 0.6,
+    "motif": "frag"
    },
    {
     "from": "F:886",
-    "to": "E:send",
-    "kind": "resolve",
+    "to": "S:send",
+    "kind": "break",
     "chords": [
      "F",
      "C",
      "Bb",
      "F"
     ],
-    "v": 0.7
+    "v": 0.7,
+    "motif": "warm"
+   },
+   {
+    "from": "S:send",
+    "to": "E:send",
+    "kind": "break",
+    "chords": [
+     "G",
+     "D",
+     "C",
+     "G"
+    ],
+    "v": 0.65,
+    "motif": "lift"
    }
   ],
   "stops": [
@@ -119,7 +136,26 @@
     "@stamp-0.35",
     "@stamp"
    ]
-  ]
+  ],
+  "motif": {
+   "steps": [
+    0,
+    2,
+    4,
+    3,
+    1,
+    0
+   ],
+   "beats": [
+    1,
+    1,
+    2,
+    1,
+    1,
+    2
+   ],
+   "note": "6 notes in D minor: up a third and a fifth, step back down to the root"
+  }
  },
  "mix": {
   "bed_under": 0.07,
