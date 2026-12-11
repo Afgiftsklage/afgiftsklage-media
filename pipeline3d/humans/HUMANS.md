@@ -238,6 +238,15 @@ Stills: /mnt/project-files/humans/2026-12-11-thumb-wrap/.
   nothing when there is no crossing. This also covers a card whose spot in the hand came from an earlier frame
   (Reel 22: a resting card crossed thumb_02 only when frames were posed in one order).
 
+## Lap hands start in range (11 Dec 2026, from Reel 26)
+`sit(hands='lap')` used to put the palm down with no forearm roll. That started 84-107 deg past the wrist range
+(twist 110-130), so fix_wrist searched about 1-5 s per hand on every seated frame. Now `_lap_hand` starts the
+forearm pronated 55 deg (`_arm_to(..., roll=)`, which fix_wrist builds on) and tilts the palm to follow the thigh
+(LAP_ROLL / LAP_Y / LAP_Z). On old_f, pax_f, pax_m2, kid_5, kid_10, insp_b, com_f and teen_m it starts at 0 over, so
+there is no search: about 0.03 s per seated figure instead of 1-1.5 s. It looks the same in a side-by-side still.
+A steering-wheel grip is not a kit call: `hands_on` is for a bag or a small dog. Reel 26 has its own driver grip
+(fingers along the forearm line, palm to the hub, lowerarm roll 30 deg, elbow pole low and out).
+
 ## Inspectors (generic Danish look, no logos)
 Researched from photos of DSB, Metro and Movia staff (Dec 2026): Movia bus controllers wear black padded or softshell
 jackets, black trousers, a light-blue shirt, a yellow ID card on the chest and a body camera with a yellow tag, carry a
