@@ -36,7 +36,7 @@ STEPS = 40
 # contact), 'reach' (like sweep, then up to 30 % further until the pad touches), None (left as set).
 GRIPS = {
     # phone read in one hand: back on the palm and fingers, fingers round the far long edge, thumb on the near edge
-    'phone': dict(touch=FINGERS, over=(4, 10, 12), thumb='sweep', mode='sweep'),
+    'phone': dict(touch=FINGERS, over=(4, 10, 12), thumb='reach', mode='sweep'),
     # a card shown to someone (Mads's reference): palm on its back, fingers up behind it, tips over the top edge,
     # thumb flat on the print
     'show':  dict(touch=FINGERS, over=(4, 6, 14), thumb='reach', place=0.012, mode='sweep', retry=True),
@@ -44,7 +44,7 @@ GRIPS = {
     # index finger, the thumb pad pressing it from the other side; the other fingers curled out of the way
     'pinch': dict(touch=FINGERS, over=(4, 8, 8), thumb='reach', place=0.012, mode='sweep', retry=True),
     # a handheld scanner / remote (medium wrap): fingers round the body, thumb along the side
-    'wrap':  dict(touch=FINGERS, over=(8, 12, 12), thumb='sweep', mode='sweep'),
+    'wrap':  dict(touch=FINGERS, over=(8, 12, 12), thumb='sweep', mode='sweep', snug=True),
     # a cup or a pole (medium / large wrap): the whole hand round it
     'cup':   dict(touch=FINGERS, over=(10, 14, 14), thumb='reach'),
     # a bag handle or strap (hook grip): fingers 2-5 bent round it, thumb relaxed alongside
@@ -406,6 +406,65 @@ def place(P, side, objs, limit=0.012):
     bpy.context.view_layer.update()
     return best
 
+def _palm_tree(P, side, Fi, radius=0.17):
+    """the palm, the back of the hand and the ball of the thumb (skin nearest the hand bone or thumb_01, not the
+    fingers or the outer thumb), hand frame BVH"""
+    from mathutils.geometry import intersect_point_line
+    dg = bpy.context.evaluated_depsgraph_get()
+    sk = P['skin']; ev = sk.evaluated_get(dg); me = ev.to_mesh()
+    arm = P['arm']; pb = arm.pose.bones; M = Fi @ sk.matrix_world; Ma = Fi @ arm.matrix_world
+    c = Ma @ pb['hand_' + side].tail
+    verts = [M @ v.co for v in me.vertices]
+    segs = [(n, Ma @ pb[n].head, Ma @ pb[n].tail) for n in _bones(side) + ['lowerarm_' + side]]
+    def owner(p):
+        best = None
+        for n, h, t in segs:
+            q, f = intersect_point_line(p, h, t); f = min(max(f, 0.0), 1.0)
+            d = (p - (h + (t - h) * f)).length
+            if best is None or d < best[0]: best = (d, n)
+        return best[1]
+    polys = []
+    for p_ in me.polygons:
+        ctr = sum((verts[i] for i in p_.vertices), Vector()) / len(p_.vertices)
+        if (ctr - c).length < radius * 0.6 and owner(ctr) in ('hand_' + side, 'thumb_01_' + side): polys.append(tuple(p_.vertices))
+    ev.to_mesh_clear()
+    return BVHTree.FromPolygons(verts, polys) if polys else None
+
+def snug(P, side, objs, limit=0.025):
+    """move the held object(s) towards the palm (hand -z) until they rest on the skin (palm or the opened fingers),
+    up to <limit> m: the prop sits in the hand, not floating over it (Mads, 11 Dec 2026: "the grip is loose")"""
+    arm = P['arm']; pb = arm.pose.bones
+    movable = [o for o in objs if o.parent is arm and o.parent_bone == 'hand_' + side]
+    if not movable: return 0.0
+    bpy.context.view_layer.update()
+    Fi = (arm.matrix_world @ pb['hand_' + side].matrix).inverted()
+    htree = _palm_tree(P, side, Fi)
+    if htree is None: return 0.0
+    geom = _obj_geom(movable, Fi)
+    def hit_polys(d):
+        out = set()
+        for vs, ps in geom:
+            if ps: out |= {a for a, _ in htree.overlap(BVHTree.FromPolygons([v + d for v in vs], ps))}
+        return out
+    s0 = hit_polys(Vector())                                 # skin already touching it (fingers, thumb): ignore
+    if _DEBUG: print('  snug start overlap', len(s0), [o.name for o in movable])
+    def touch(d): return bool(hit_polys(d) - s0)
+    dz = Vector((0, 0, -1)); lo, hi = 0.0, None
+    for s_ in range(1, 26):
+        t = limit * s_ / 25
+        if touch(dz * t): hi = t; break
+        lo = t
+    if hi is None: return 0.0                                # nothing under it within reach: leave it
+    for _ in range(5):
+        m = (lo + hi) / 2
+        if touch(dz * m): hi = m
+        else: lo = m
+    lo = max(0.0, lo - 0.0005)
+    if _DEBUG: print('  snug moved mm', round(lo * 1000, 1), 'hit at', hi)
+    for o in movable: o.location = o.location + dz * lo
+    bpy.context.view_layer.update()
+    return lo
+
 # ---------- 2. close resting fingers until they touch ----------
 def _close_touch(P, side, f, tg, S, over):
     pb = P['arm'].pose.bones
@@ -482,6 +541,8 @@ def grasp(P, side, obj, style='wrap', report=False, place_limit=None, mode=None)
             P['grasp_cache'][_key(P, side, objs, style + mode, arm.matrix_world @ pb['hand_' + side].matrix)] = (
                 [_q(pb[n]) for n in names], rep)
     for o in todo: placed.add(o.name)
+    import limits                                          # no finger bent past a human finger (11 Dec 2026)
+    if limits.clamp_fingers(P, side): bpy.context.view_layer.update()
     return rep if report else {}
 
 def _attempt(P, side, objs, g, style, mode, todo, place_limit, var):
@@ -498,6 +559,7 @@ def _attempt(P, side, objs, g, style, mode, todo, place_limit, var):
                     pb[n].rotation_mode = 'QUATERNION'; pb[n].rotation_quaternion = Quaternion()
             bpy.context.view_layer.update()
             place(P, side, [o], lim)
+            if g.get('snug'): snug(P, side, [o])
             for n, q in saved.items(): pb[n].rotation_quaternion = q
         else:
             place(P, side, [o], lim)
@@ -520,6 +582,15 @@ def _attempt(P, side, objs, g, style, mode, todo, place_limit, var):
                for f in FINGERS}
         rep['thumb'] = _thumb_touch(P, side, tg, S, g['thumb'] == 'reach')
     rep['settle'] = settle(P, side, _meshes(objs), rep)
+    if g.get('tight', True):
+        pre = [_q(pb[n]) for n in names]; bpy.context.view_layer.update()
+        h0 = check(P, _meshes(objs), side)['hits']
+        rep['tight'] = tighten(P, side, objs)
+        if rep['tight']:
+            rep['settle2'] = settle(P, side, _meshes(objs), rep)
+            if check(P, _meshes(objs), side)['hits'] > h0:  # tightening made it cross: keep the looser fit
+                for n, q in zip(names, pre): pb[n].rotation_quaternion = q
+                rep['tight'] = {}
     cache[key] = ([_q(pb[n]) for n in names], rep)
     if len(cache) > 4000: cache.clear()
     return rep
@@ -815,3 +886,117 @@ def thumb_at(P, side, phone, size, screen_uv, lift=0.0, press=0.0, base=None, ma
     return {'err': err, 'hits': rep['hits'], 'bones': rep.get('bones'), 'x': acc,
             'pad_w': Mw @ Vector(tuple(padp)), 'tgt_w': Mw @ Vector(tuple(tgt))}
 _DEBUG = False
+
+def gaps(P, side, objs, radius=0.17):
+    """per digit: how far its last two segments' real (deformed) skin is from the held object(s), in m (0 = touching).
+    The skin is split by the nearest bone segment, as check(where=True) does."""
+    from mathutils.geometry import intersect_point_line
+    dg = bpy.context.evaluated_depsgraph_get()
+    sk = P['skin']; ev = sk.evaluated_get(dg); me = ev.to_mesh(); mw = sk.matrix_world
+    arm = P['arm']; pb = arm.pose.bones
+    c = arm.matrix_world @ pb['hand_' + side].tail
+    verts = [mw @ v.co for v in me.vertices if (mw @ v.co - c).length < radius]
+    ev.to_mesh_clear()
+    segs = [(n, arm.matrix_world @ pb[n].head, arm.matrix_world @ pb[n].tail) for n in _bones(side) + ['lowerarm_' + side]]
+    tg = Target(_meshes(objs))
+    out = {}
+    for v in verts:
+        best = None
+        for n, h, t in segs:
+            q, f = intersect_point_line(v, h, t); f = min(max(f, 0.0), 1.0)
+            d = (v - (h + (t - h) * f)).length
+            if best is None or d < best[0]: best = (d, n)
+        n = best[1]
+        if not (n.endswith('_02_' + side) or n.endswith('_03_' + side)): continue
+        dig = n.split('_')[0]
+        d = min((t.find_nearest(v)[3] for t in tg.trees), default=1.0)
+        if d < out.get(dig, 1.0): out[dig] = d
+    return out
+
+# ---------- 5. close the grip until the skin touches (Mads 11 Dec 2026: "the grip is loose") ----------
+TIGHT = dict(fingers=math.radians(45), thumb=math.radians(25), sink=0.0008, w=(1.0, 1.0, 1.0))
+def tighten(P, side, objs, digits=FINGERS + ('thumb',)):
+    """after the fit: each digit curls further (mostly at its two outer joints) until its skin touches the object,
+    if it touches within TIGHT's limit; digits with nothing in reach stay as they are. Uses the exact skin blend
+    (rest positions + weights); the skin may sink TIGHT['sink'] into the object at the control cage, where the
+    smoothed surface still sits just on it. Returns {digit: extra curl in degrees}."""
+    import numpy as np
+    arm = P['arm']; pb = arm.pose.bones; B = arm.data.bones
+    chains = {d: ['%s_0%d_%s' % (d, j, side) for j in (1, 2, 3)] for d in digits}
+    allb = [n for c in chains.values() for n in c]
+    A = _rest_samples(P, side, allb)
+    bpy.context.view_layer.update()
+    Fh = arm.matrix_world @ pb['hand_' + side].matrix; Hi = pb['hand_' + side].matrix.inverted()
+    trees = []                                             # (tree, closed): open sheets (screens) are unsigned
+    dg = bpy.context.evaluated_depsgraph_get()
+    for o in _meshes(objs):
+        ev = o.evaluated_get(dg); me = ev.to_mesh(); mw = Fh.inverted() @ o.matrix_world
+        vs = [mw @ v.co for v in me.vertices]; ps = [tuple(p.vertices) for p in me.polygons]
+        cnt = {}
+        for p_ in me.polygons:
+            for e in p_.edge_keys: cnt[e] = cnt.get(e, 0) + 1
+        closed = bool(cnt) and all(c == 2 for c in cnt.values())
+        ev.to_mesh_clear()
+        if ps: trees.append((BVHTree.FromPolygons(vs, ps), closed))
+    if not trees: return {}
+    thin = min((min(o.dimensions) for o in _meshes(objs) if min(o.dimensions) > 0), default=1.0)
+    sink_obj = min(TIGHT['sink'], 0.25 * thin)              # a 0.3 mm slip allows almost no sinking
+    def sdmin(pts):
+        best = 1.0
+        for p in pts:
+            v = Vector(p)
+            for t, closed in trees:
+                loc, n, i, d = t.find_nearest(v, 0.05)
+                if loc is None: continue
+                s = -d if closed and (v - loc).dot(n) < 0 else d
+                if s < best: best = s
+        return best
+    Fcur = {b: Hi @ pb[b].matrix for b in A[0]}
+    out = {}
+    for d, names in chains.items():
+        links = []
+        for n in names:                                    # each segment's own skin (sampled)
+            if n not in A[0]: links.append(None); continue
+            rows = np.nonzero(A[1][:, A[0].index(n)] > 0.5)[0]
+            rows = rows[::max(1, len(rows) // 90)]
+            links.append((A[0], A[1][rows], A[2][:, rows]) if len(rows) else None)
+        if all(l is None for l in links): continue
+        axes = [_curl_axis(P, n, side) for n in names]
+        q0 = [_q(pb[n]) for n in names]
+        w = TIGHT['w']; sink = sink_obj; tmax = TIGHT['thumb' if d == 'thumb' else 'fingers']
+        def link_sd(t):
+            F = dict(Fcur)
+            for j, n in enumerate(names):
+                pn = B[n].parent.name
+                base_ = F[pn] if pn in F else Hi @ pb[pn].matrix
+                F[n] = base_ @ _rel(P, n) @ (q0[j] @ Quaternion(axes[j], w[j] * t[j])).to_matrix().to_4x4()
+            return [sdmin(_np_blend(*l, F, Matrix.Identity(4))) if l is not None else 1.0 for l in links]
+        # GraspIt-style AutoGrasp on the exact skin: all joints close together; a segment that touches stops its
+        # joint and the ones before it; the rest keep closing (the finger wraps round the edge)
+        t = [0.0, 0.0, 0.0]; frozen = [False] * 3
+        sd0 = link_sd(t)
+        if min(sd0) < -sink: continue                       # already in: settle's business
+        for k in range(3):
+            if sd0[k] < 0.0005:
+                for jj in range(k + 1): frozen[jj] = True
+        step = tmax / 30; touched = False
+        for _ in range(30):
+            if all(frozen): break
+            nt = [t[jj] if frozen[jj] else min(t[jj] + step, tmax) for jj in range(3)]
+            if nt == t: break
+            sd = link_sd(nt)
+            hit = [k for k in range(3) if sd[k] < 0.0003]
+            bad = [k for k in range(3) if sd[k] < -sink]
+            if bad:                                         # went in: stop these joints at the last clear pose
+                for jj in range(max(bad) + 1): frozen[jj] = True
+                touched = True; continue
+            t = nt
+            if hit:
+                for jj in range(max(hit) + 1): frozen[jj] = True
+                touched = True
+        if not touched: continue                            # nothing within reach: leave the finger as it was
+        for j, n in enumerate(names):
+            pb[n].rotation_mode = 'QUATERNION'; pb[n].rotation_quaternion = q0[j] @ Quaternion(axes[j], w[j] * t[j])
+        out[d] = [round(math.degrees(x), 1) for x in t]
+    bpy.context.view_layer.update()
+    return out
