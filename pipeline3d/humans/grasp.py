@@ -36,13 +36,16 @@ STEPS = 40
 # contact), 'reach' (like sweep, then up to 30 % further until the pad touches), None (left as set).
 GRIPS = {
     # phone read in one hand: back on the palm and fingers, fingers round the far long edge, thumb on the near edge
-    'phone': dict(touch=FINGERS, over=(4, 10, 12), thumb='reach', mode='sweep'),
+    'phone': dict(touch=FINGERS, over=(4, 10, 12), thumb='sweep', mode='sweep', thumb_from_rest=True, retry=True),
     # a card shown to someone (Mads's reference): palm on its back, fingers up behind it, tips over the top edge,
     # thumb flat on the print
     'show':  dict(touch=FINGERS, over=(4, 6, 14), thumb='reach', place=0.012, mode='sweep', retry=True),
     # a paper ticket / slip (lateral pinch, the most common precision hold): slip against the side of the curled
     # index finger, the thumb pad pressing it from the other side; the other fingers curled out of the way
     'pinch': dict(touch=FINGERS, over=(4, 8, 8), thumb='reach', place=0.012, mode='sweep', retry=True),
+    # a rugged handheld terminal (ticket scanner) held like a big phone: as 'phone', but it is 3 cm thick, so it may
+    # move further when placed; the thumb lies along its near side (off the screen)
+    'terminal': dict(touch=FINGERS, over=(4, 10, 12), thumb='sweep', mode='sweep', place=0.02, retry=True),
     # a handheld scanner / remote (medium wrap): fingers round the body, thumb along the side
     'wrap':  dict(touch=FINGERS, over=(8, 12, 12), thumb='sweep', mode='sweep', snug=True),
     # a cup or a pole (medium / large wrap): the whole hand round it
@@ -543,7 +546,37 @@ def grasp(P, side, obj, style='wrap', report=False, place_limit=None, mode=None)
     for o in todo: placed.add(o.name)
     import limits                                          # no finger bent past a human finger (11 Dec 2026)
     if limits.clamp_fingers(P, side): bpy.context.view_layer.update()
+    if g.get('retry') and not todo:
+        rep['backoff'] = _thumb_backoff(P, side, objs)
     return rep if report else {}
+
+def _thumb_backoff(P, side, objs):
+    """thin props once placed (a pinched slip, a shown card, the phone): the living fingers can turn the thumb into
+    the paper on a later frame (Reel 22, 11 Dec 2026), and a placed prop gets no retry; where the prop sits in the
+    hand also depends on the frame it was first held on. If the real skin still crosses, move the thumb the smallest
+    step that clears it: its base turned out of the palm plane or to the side, or its two outer joints uncurled
+    (2-16 deg). Returns (what, degrees) (0.0 = untouched, None = didn't clear)."""
+    ms = _meshes(objs)
+    if not ms or check(P, ms, side)['hits'] == 0: return 0.0
+    pb = P['arm'].pose.bones; B = P['arm'].data.bones
+    names = ['thumb_0%d_%s' % (j, side) for j in (1, 2, 3)]
+    q0 = [_q(pb[n]) for n in names]
+    Mh = B['hand_' + side].matrix_local.to_3x3(); M1i = B[names[0]].matrix_local.to_3x3().inverted()
+    axs = [(M1i @ (Mh @ Vector(a))).normalized() for a in ((1, 0, 0), (0, 0, 1))]
+    curl = [_curl_axis(P, n, side) for n in names[1:]]
+    def tries(deg):
+        r = math.radians(deg)
+        for ax in axs:
+            for sg in (1, -1): yield ('base', [Quaternion(ax, sg * r) @ q0[0], q0[1], q0[2]])
+        yield ('uncurl', [q0[0]] + [q @ Quaternion(a, -r) for q, a in zip(q0[1:], curl)])
+    for deg in (2, 4, 6, 9, 12, 16):
+        for what, qs in tries(deg):
+            for n, q in zip(names, qs): pb[n].rotation_quaternion = q
+            bpy.context.view_layer.update()
+            if check(P, ms, side)['hits'] == 0: return (what, float(deg))
+    for n, q in zip(names, q0): pb[n].rotation_quaternion = q
+    bpy.context.view_layer.update()
+    return None
 
 def _attempt(P, side, objs, g, style, mode, todo, place_limit, var):
     """one fit: place the objects not yet placed, then close and settle. var 1 = thumb opened for the placement and
@@ -758,6 +791,12 @@ def _np_sd_phone(p, half, r):
     wz = q[:, 2] - half[2]
     return np.minimum(np.maximum(d2, wz), 0) + np.hypot(np.maximum(d2, 0), np.maximum(wz, 0))
 
+def _np_sd_rbox(p, half, r):
+    """signed distance to a box with every edge rounded (radius r): the scanner's shape (bevel on all edges)"""
+    import numpy as np
+    q = np.abs(p) - (np.array(half) - r)
+    return np.linalg.norm(np.maximum(q, 0), axis=1) + np.minimum(q.max(axis=1), 0) - r
+
 def _rest_samples(P, side, bones, near=None):
     """exact linear-blend skin samples for vertices driven mostly by <bones>: rest positions (shape keys applied, no
     armature) and every deform weight, so positions follow any pose exactly: p = sum_b w_b Pose_b Rest_b^-1 p_rest.
@@ -790,11 +829,14 @@ def _rest_samples(P, side, bones, near=None):
     return bl, W, Lc, [vi for vi, _ in rows]
 
 LIM1 = 75
-def thumb_at(P, side, phone, size, screen_uv, lift=0.0, press=0.0, base=None, margin=0.0012, passes=2, contact=False):
+def thumb_at(P, side, phone, size, screen_uv, lift=0.0, press=0.0, base=None, margin=0.0012, passes=2, contact=False, wrap=None):
     """turn the thumb (3 joints) so its pad rests on the phone screen at screen_uv (u from the left edge as the holder
     sees the screen, v from the top, 0..1 of the screen area); lift 0..1 raises it off the glass (~2 cm at 1), press
     (m) sinks the pad that far (0 = touching). No thumb skin goes into the phone (rounded-box test on the blended
     skin, then the real mesh check). base: the thumb quaternions to start from (default: the current ones).
+    wrap: dict(sx=+-1 (which long edge), y, inset, deep, lim=(3 max turns, deg)[, drop, along, round_all]) turns the
+    thumb over that long edge instead (human._wrap_thumb): its last segment touches the front face inset..deep in
+    from the edge (or up to drop down the side), lying flat; round_all = every edge of the box is rounded.
     Returns {'err': pad distance from the point (m), 'hits': real-mesh crossings, 'x': the turns}."""
     import numpy as np
     arm = P['arm']; pb = arm.pose.bones; B = arm.data.bones
@@ -803,9 +845,12 @@ def thumb_at(P, side, phone, size, screen_uv, lift=0.0, press=0.0, base=None, ma
     Fh = arm.matrix_world @ pb['hand_' + side].matrix
     Mp = Fh.inverted() @ phone.matrix_world; Mpi = Mp.inverted()           # phone frame <-> hand frame
     half = (size[0] / 2, size[1] / 2, size[2] / 2); r = min(0.008, half[0] * 0.9)
+    sdf = _np_sd_rbox if (wrap or {}).get('round_all') else _np_sd_phone     # every edge rounded, or only the four along z
     sw, sh = size[0] - 0.008, size[1] - 0.012                              # the screen plane of add_phone
     u, v = screen_uv
     tgt = np.array(((u - 0.5) * sw, (0.5 - v) * sh, half[2] + margin + 0.02 * lift - press))
+    if wrap:                                                # wrap: the pad on the front, <inset> in from the thumb's long edge
+        tgt = np.array((wrap['sx'] * (half[0] - wrap['inset']), wrap['y'], half[2] + margin - press))
     q_start = base or [_q(pb[n]) for n in names]
     for n, q in zip(names, q_start): pb[n].rotation_mode = 'QUATERNION'; pb[n].rotation_quaternion = q
     A = _rest_samples(P, side, names)
@@ -843,11 +888,23 @@ def thumb_at(P, side, phone, size, screen_uv, lift=0.0, press=0.0, base=None, ma
         def cost(x, frames=frames, acc=list(acc)):
             qs, F = frames(x)
             padp = _np_blend(*Ap, F, Mpi)[0]
-            d = _np_sd_phone(_np_blend(*A[:3], F, Mpi), half, r)
+            d = sdf(_np_blend(*A[:3], F, Mpi), half, r)
             # the pad over the point (in the screen plane), and the thumb tip's closest skin at the wanted height
             P3 = _np_blend(A[0], A[1][m3], A[2][:, m3], F, Mpi); d3 = d[m3]; kc = int(d3.argmin())
             cp = P3[kc] if contact else padp                # the touching skin point (or the fixed pad point)
-            c = (float(((cp[:2] - tgt[:2]) ** 2).sum()) + (float(d3[kc]) - gap) ** 2 * 4) * 1e4
+            if wrap:
+                # pad over the edge strip (y is only a wish), lying flat on the face, the last segment along the edge
+                cp = P3[kc]; ylim = half[1] - 0.015          # the last segment's touching skin
+                inn = wrap['sx'] * (half[0] - float(cp[0]))       # how far in from the long edge the thumb touches
+                top = float(cp[2]) > half[2] - 0.001               # on the face (else on the side's upper strip)
+                band = (max(wrap['inset'] - inn, 0.0) if top else 0.0) + max(inn - wrap.get('deep', 0.014), 0.0)
+                c = (band ** 2 * 4 + (float(d3[kc]) - gap) ** 2 * 4 + min(float(cp[2]) - (half[2] - wrap.get('drop', 0.0)), 0.0) ** 2 * 40
+                     + max(abs(float(cp[1])) - ylim, 0.0) ** 2 * 40 + (float(cp[1]) - tgt[1]) ** 2 * 0.05) * 1e4
+                dv = np.array(Mpi.to_3x3() @ (F[names[2]].to_3x3() @ Vector((0, 1, 0))))
+                c += (dv[0] ** 2 * wrap.get('along', 0.15) + dv[2] ** 2 * 0.6) * 10
+                c += sum(max(0.0, q.angle - math.radians(lm)) ** 2 for q, lm in zip(qs, wrap['lim'])) * 400
+            else:
+                c = (float(((cp[:2] - tgt[:2]) ** 2).sum()) + (float(d3[kc]) - gap) ** 2 * 4) * 1e4
             pen = float((np.maximum(margin - d, 0) ** 2).sum())
             tot = [a + b for a, b in zip(acc, x)]           # joint limits on the total turn from the start pose
             lim = sum(max(0.0, abs(a) - math.radians(LIM1)) ** 2 for a in tot[:3]) + sum(max(0.0, -a - math.radians(20), a - math.radians(90)) ** 2 for a in tot[3:])
@@ -867,11 +924,16 @@ def thumb_at(P, side, phone, size, screen_uv, lift=0.0, press=0.0, base=None, ma
         for n, q in zip(names, qs): pb[n].rotation_quaternion = q
         acc = [a + b for a, b in zip(acc, best)]
         padp = _np_blend(*Ap, F, Mpi)[0]
-        d3 = _np_sd_phone(_np_blend(*A[:3], F, Mpi), half, r)[m3]; kc = int(d3.argmin())
+        d3 = sdf(_np_blend(*A[:3], F, Mpi), half, r)[m3]; kc = int(d3.argmin())
         cp = _np_blend(A[0], A[1][m3], A[2][:, m3], F, Mpi)[kc] if contact else padp
         err = float(np.sqrt(((cp[:2] - tgt[:2]) ** 2).sum() + (float(d3[kc]) - gap) ** 2))
+        if wrap:
+            cp = _np_blend(A[0], A[1][m3], A[2][:, m3], F, Mpi)[kc]
+            inn = wrap['sx'] * (half[0] - float(cp[0])); top = float(cp[2]) > half[2] - 0.001
+            band = (max(wrap['inset'] - inn, 0.0) if top else 0.0) + max(inn - wrap.get('deep', 0.014), 0.0)
+            err = float(np.sqrt(band ** 2 + (float(d3[kc]) - gap) ** 2 + min(float(cp[2]) - (half[2] - wrap.get('drop', 0.0)), 0.0) ** 2))
         if _DEBUG:
-            dd = _np_sd_phone(_np_blend(*A[:3], F, Mpi), half, r); dom = A[1].argmax(1)
+            dd = sdf(_np_blend(*A[:3], F, Mpi), half, r); dom = A[1].argmax(1)
             bad = {A[0][b]: int(((dd < margin) & (dom == b)).sum()) for b in range(len(A[0])) if ((dd < margin) & (dom == b)).any()}
             P3 = _np_blend(A[0], A[1][m3], A[2][:, m3], F, Mpi)
             print('  pad', [round(c * 1000) for c in padp], 'tgt', [round(c * 1000) for c in tgt], 'tip skin x %d..%d y %d..%d z %d..%d' % tuple(round(c * 1000) for c in (P3[:, 0].min(), P3[:, 0].max(), P3[:, 1].min(), P3[:, 1].max(), P3[:, 2].min(), P3[:, 2].max())))

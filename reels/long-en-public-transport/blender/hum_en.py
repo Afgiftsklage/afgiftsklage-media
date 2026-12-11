@@ -120,6 +120,49 @@ def _ankles(P):
             if over(): hi = c.influence
             else: lo = c.influence
         c.influence = lo; bpy.context.view_layer.update()
+    _hips(P)
+
+HIP_MAX = 43.0      # thigh twist deg, inside limits.CONE['thigh'] (45)
+def _hips(P):
+    """a turn on the steps can roll the thigh past its range (the knee pole stays straight ahead while the foot turns):
+    turn the knee pole round the hip-foot line until the hip is inside its range (the foot stays where it is)"""
+    import limits
+    T = P['T']; arm = P['arm']; pb = arm.pose.bones
+    def tw(s):
+        _, t_ = limits.swing_twist(limits.deviation(arm, 'thigh_' + s)); return abs(math.degrees(t_))
+    for s in ('l', 'r'):
+        if pb['calf_' + s].constraints['IK'].influence < 0.5 or tw(s) <= HIP_MAX: continue
+        kn = T['kn_' + s]; k0 = kn.location.copy()
+        hip = P['rest']['thigh_' + s] if 'thigh_' + s in P['rest'] else arm.data.bones['thigh_' + s].head_local
+        ax = (T['ft_' + s].location - P['body'].location - Vector(hip));     # foot targets live under root, the pole under body ax = ax.normalized() if ax.length > 1e-6 else Vector((0, 0, 1))
+        best = (tw(s), 0.0)
+        for a in (-40, -30, -20, -10, 10, 20, 30, 40):
+            kn.location = Vector(hip) + Quaternion(ax, math.radians(a)) @ (k0 - Vector(hip)); bpy.context.view_layer.update()
+            v = tw(s)
+            if v < best[0] - 0.1 or (v <= HIP_MAX and best[0] <= HIP_MAX and abs(a) < abs(best[1])): best = (v, float(a))
+        kn.location = Vector(hip) + Quaternion(ax, math.radians(best[1])) @ (k0 - Vector(hip)); bpy.context.view_layer.update()
+    _knees(P)
+
+KNEE_MAX = 147.0    # knee bend deg, inside limits.CONE['calf'] (150)
+def _knees(P):
+    """a deep step on the stairs can fold the knee past its range (foot target too close to the hip): slide that foot
+    target forward along the tread, up to 6 cm, until the knee is inside its range"""
+    import limits
+    T = P['T']; arm = P['arm']; pb = arm.pose.bones
+    def bend(s):
+        sw, _ = limits.swing_twist(limits.deviation(arm, 'calf_' + s)); a = math.degrees(sw.angle); return 360 - a if a > 180 else a
+    for s in ('l', 'r'):
+        if pb['calf_' + s].constraints['IK'].influence < 0.5 or bend(s) <= KNEE_MAX: continue
+        ft = T['ft_' + s]; f0 = ft.location.copy(); fw = Vector((1, 0, 0))     # figure forward (+x)
+        lo, hi = 0.0, 0.06
+        ft.location = f0 + fw * hi; bpy.context.view_layer.update()
+        if bend(s) > KNEE_MAX:                                # can't help: leave it as the kit put it
+            ft.location = f0; bpy.context.view_layer.update(); continue
+        for _ in range(6):
+            m = (lo + hi) / 2; ft.location = f0 + fw * m; bpy.context.view_layer.update()
+            if bend(s) > KNEE_MAX: lo = m
+            else: hi = m
+        ft.location = f0 + fw * hi; bpy.context.view_layer.update()
 
 def pose_walker(P, w, offset=(0, 0, 0), vis=1.0):
     if not is_h(P): return _pose_walker0(P, w, offset=offset, vis=vis)
@@ -192,7 +235,7 @@ CAM_FW, CAM_RT, CAM_UP = -0.30, 0.46, 0.26
 TG_FW, TG_RT, TG_DN = 0.06, -0.06, 0.02
 PH_TOP = 1.0
 GRIP_LOW = 0.035
-FINGER_CURL = 0.9      # fingers along the back, the tips just round the far edge
+FINGER_CURL = float(os.environ.get("FINGER_CURL", "0.9"))      # fingers along the back, the tips just round the far edge
 GRIP_ACROSS = 0.028    # the phone sits further into the fingers (bone space +y): their tips came 2-3 cm onto the picture
 
 def rig_h(P, who_loc, face, side=1.0):
@@ -245,7 +288,28 @@ def hold_at(P, phone_w, look_w, up=1.0, side='r'):
     if k > 0.35:
         _phone_on(P)
         human._fit(P, side, P['ph'], 'phone')     # grasp.py: the fingers close until they touch the phone, never through
+        if not os.environ.get('NOWRAP'): human._wrap_thumb(P, side, P['ph'], human.PHONE, human.PHONE_T)   # PR 30: thumb over the near edge, pad on the glass
+        _unpress(P, side)
     else: _phone_off(P)
+
+PH_OUT_MAX = 0.008     # m the phone may sit further out of the palm than the kit seated it
+def _unpress(P, side):
+    """after grip + fit + thumb wrap: if any finger, thumb or the palm still crosses the phone (it can on a frame where the
+    thumb state carried over from earlier frames), let grasp settle the fingers, and if the palm itself is in the
+    phone ease the phone out of the palm 2 mm at a time (screen side, at most PH_OUT_MAX)"""
+    import grasp
+    ph = P['ph']; objs = [o for o in grasp._meshes([ph]) if not o.hide_render]
+    if not objs: return
+    z0 = P.setdefault('ph_z0', ph.location.z)
+    for _ in range(4):
+        bpy.context.view_layer.update()
+        r = grasp.check(P, objs, side)
+        if not r['hits']: return
+        grasp.settle(P, side, objs, max_iter=12)
+        bpy.context.view_layer.update()
+        if not grasp.check(P, objs, side)['hits']: return
+        if ph.location.z - z0 >= PH_OUT_MAX - 1e-6: return
+        ph.location.z = min(z0 + PH_OUT_MAX, ph.location.z + 0.002)
 
 def hand_check(P, t):
     """HANDCHECK=1: human.hand_check after every held frame; hits are printed (HANDHIT) and counted in kit.LOG"""
@@ -256,7 +320,13 @@ def hand_check(P, t):
     per = {k: n for k, n in r['per'].items() if n and k in bpy.data.objects and not bpy.data.objects[k].hide_render}
     if per:
         kit.LOG['hand_hits'] = kit.LOG.get('hand_hits', 0) + 1
-        print('HANDHIT %.2f %s %d %s' % (t, P['arm'].name, sum(per.values()), per))
+        extra = ''
+        if os.environ.get('HANDWHERE'):
+            import grasp
+            for sd_, (objs, _) in P.get('held', {}).items():
+                rr = grasp.check(P, [o for o in grasp._meshes(objs) if not o.hide_render], sd_, where=True)
+                extra += ' %s bones %s depth %.1f mm' % (sd_, rr['bones'], rr['depth'] * 1000)
+        print('HANDHIT %.2f %s %d %s%s' % (t, P['arm'].name, sum(per.values()), per, extra))
 
 def joint_check(rid, t):
     """JOINTCHECK=1 (check mode, every posed frame): limits.check on every figure in the scene; joints past human range
@@ -275,7 +345,15 @@ def thumb_press(P, press, side='r'):
     """the thumb comes over the screen and taps (press 0..1)"""
     import human
     k = math.sin(max(0.0, min(1.0, press)) * math.pi) if press < 1 else 0.0
-    if k > 0: human.thumb(P, tap=k, side=side)
+    if k > 0:
+        # human.thumb re-sets every finger to the plain grip, which undoes the fitted grip (fingers then cross the phone):
+        # keep the fitted fingers, take only the thumb's tap, then settle anything that still crosses
+        pb = P['arm'].pose.bones
+        keep = {n: pb[n].rotation_quaternion.copy() for f in ('index', 'middle', 'ring', 'pinky') for j in (1, 2, 3)
+                for n in ['%s_0%d_%s' % (f, j, side)] if n in pb}
+        human.thumb(P, tap=k, side=side)
+        for n, q in keep.items(): pb[n].rotation_quaternion = q
+        if P.get('ph') is not None and not P['ph'].hide_render: _unpress(P, side)
 
 _pcp0 = lf.pose_close_phone
 def pose_close_phone(who_loc, face, up, t, screen=None, side=1.0, press=0.0, press_at=(0.03, -0.03), square=0.75):

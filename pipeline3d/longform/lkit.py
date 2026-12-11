@@ -674,6 +674,7 @@ def run_long(build, pose, renders, workdir):
             errs = {}; ids_c = items if items and items != ['all'] else list(renders)
             for rid in ids_c:
                 sid, lay = renders[rid]; CUR['id'] = rid; a, b = shot(sid)
+                a = max(a, float(os.environ.get('CHECK_T0', a))); b = min(b, float(os.environ.get('CHECK_T1', b)))   # debug: part of a shot
                 for f in range(int(round(a * FPS)), int(round(b * FPS)), int(os.environ.get('CHECK_STEP', '2'))):
                     sc.frame_set(f)
                     try:
