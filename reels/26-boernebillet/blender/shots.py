@@ -184,7 +184,7 @@ def fig_ticket_h(name, char, tints=None):
     return P
 def ground_street(x, y):
     """world floor height at the stop: pavement 0.15, the bus's door step, the bus floor"""
-    return 0.47 if y > -3.2 else (0.35 if y > -3.52 else 0.15)       # step edge 6 cm out: his left foot lands on it flat (ankle in range)
+    return 0.47 if y > -3.2 else (0.35 if y > -3.46 else 0.15)
 def ground_bus2(x, y):
     """bus 2's middle door (bus-local y): outside 0.25, the step, the floor"""
     yl = y - BO.y
@@ -245,7 +245,7 @@ def hum_hold(P, reach=0.0, lift=0.0, at=None):
     Hf = Tc @ P['G'].inverted()
     # the wrist stays human (limits.fix_wrist, PR 27): it may drop the elbow, roll the forearm, bring the hand in, and
     # spin the ticket in its own plane (still readable) to get there
-    human._arm_to(P, 'r', Hf.translation, Hf.to_3x3(), Vector((HOLD['ex'], HOLD['ey'], sh.z + HOLD['ez'])), free=None if (at is not None and reach > 0.3) else (x, C, 30.0))   # at the tray / slot the ticket keeps its turn
+    human._arm_to(P, 'r', Hf.translation, Hf.to_3x3(), Vector((HOLD['ex'], HOLD['ey'], sh.z + HOLD['ez'])), free=None if at is not None else (x, C, 30.0))   # reaching to the tray / slot the ticket keeps its turn
     pinch_fingers(P)
 _pose_arm_k = pose_arm
 def pose_arm(P, reach=0.0, lift=0.0, side=-1, ear=False, at=None):
