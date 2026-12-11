@@ -1146,7 +1146,8 @@ def tap_card(P, reader, k=1.0, side='r', name='card', lift_from=0.0):
     r0 = hd.rotation_euler.to_matrix(); w0 = hd.location.copy(); C0 = w0 + r0 @ co
     u = _ss(k)
     C = C0.lerp(C1, u); r3 = _mix_r(r0, r1, u)
-    _arm_to(P, side, C - r3 @ co, r3, Vector((-0.2, sgn * 0.6, sh.z - 0.5)))
+    _arm_to(P, side, C - r3 @ co, r3, Vector((-0.2, sgn * 0.6, sh.z - 0.5)),
+            free=(z1, C, 0.0, limits_pull(1.0 - u)))     # on the reader the card can't come back in towards her
     _grip_card(P, side, name)
     _fit(P, side, P[name], 'show')
     return (rb - sh).length
@@ -1341,7 +1342,11 @@ def hands_on(P, center, width=0.30, k=1.0, depth=0.0):
         contact = cb + Vector((-depth, sgn * width / 2, 0))
         hl = _hand_len(P, side)
         wrist = contact - r3.col[1] * (hl * 0.9) - r3.col[2] * 0.02
-        _arm_to(P, side, wrist, r3, Vector((-0.4, sgn * 0.6, P['rest']['upperarm_' + side].z - 0.45)))
+        # the palm rests on the object's side: it may turn in that plane round the contact (fingers more forward or more
+        # down) but never come in towards the shoulder, else the wrist clamp turns it into the object (11 Dec 2026,
+        # Reel 24: forearms at their roll stop as the dog landed on his lap, both hands 2 cm into it)
+        _arm_to(P, side, wrist, r3, Vector((-0.4, sgn * 0.6, P['rest']['upperarm_' + side].z - 0.45)),
+                free=(z, contact, HAND_ON_SPIN_MAX, 0.0, HAND_ON_SPIN))
         relax(P, side, 0.9)
 
 def grip_point(P, side='l', drop=0.04):
@@ -1404,6 +1409,107 @@ def _hang(P, side):
 
 PALM = (0.0, 0.06, 0.025)            # palm centre from the wrist in the hand bone's frame (y along the hand, z out of the palm)
 
+HAND_ON_PALM = True   # 11 Dec 2026: hand_on lays the PALM flat (the hand bone's own z is ~40 deg off the palm plane:
+                      # the palm sat thumb-side down, thumb tip ~5 cm into the desk, little finger side lifted)
+def _palm_off(P, side):
+    """the hand bone's rotation relative to the palm frame (y: wrist -> middle knuckle, z: out of the palm, square
+    to the wrist / index knuckle / little knuckle plane), from the rest pose; cached per figure"""
+    c = P.setdefault('_palm_off', {})
+    if side not in c:
+        B = P['arm'].data.bones; h = lambda n: B[n].head_local
+        w = h('hand_' + side); n = (h('index_01_' + side) - w).cross(h('pinky_01_' + side) - w)
+        rp = _frame(h('middle_01_' + side) - w, -n if side == 'l' else n)
+        c[side] = rp.inverted() @ B['hand_' + side].matrix_local.to_3x3()
+    return c[side]
+
+PALM_SKIN = 0.29     # palm skin's distance out of the palm frame, per wrist -> middle knuckle length (pax_f 0.29,
+                     # pax_m 0.26, kid_5 0.36; measured 11 Dec 2026)
+def _knuckle_len(P, side):
+    B = P['arm'].data.bones
+    return (B['middle_01_' + side].head_local - B['hand_' + side].head_local).length
+
+def _hand_fk(P, side, rots):
+    """rest-hand forward kinematics: {bone: Quaternion (pose basis)} -> {bone: (head, tail)} in armature rest space,
+    the hand itself at rest (so the result is in the same space as _palm_off's palm frame)"""
+    B = P['arm'].data.bones; M = {}; out = {}
+    def mat(n):
+        if n in M: return M[n]
+        b = B[n]
+        if n == 'hand_' + side: m = b.matrix_local.copy()
+        else: m = mat(b.parent.name) @ b.parent.matrix_local.inverted() @ b.matrix_local @ rots.get(n, Quaternion()).to_matrix().to_4x4()
+        M[n] = m; return m
+    for n in rots:
+        m = mat(n); out[n] = (m.translation.copy(), m @ Vector((0, B[n].length, 0)))
+    return out
+
+def _flat_fingers(P, side):
+    """curls (radians) that lay the fingers and thumb on the surface under a flat palm (hand_on): each finger keeps
+    a soft natural bend and its first joint is solved so the finger rests on the surface; the thumb's base turns
+    turns (about the hand's long axis and towards the index finger) so its tip rests on the surface, clear of the
+    index finger and as close in as that allows. Cached per figure."""
+    c = P.setdefault('_flat_fingers', {})
+    if side in c: return c[side]
+    import limits
+    B = P['arm'].data.bones; h = lambda n: B[n].head_local
+    w = h('hand_' + side); nrm = (h('index_01_' + side) - w).cross(h('pinky_01_' + side) - w)
+    rp = _frame(h('middle_01_' + side) - w, -nrm if side == 'l' else nrm); z = rp.col[2]
+    L = _knuckle_len(P, side)
+    zd = PALM_SKIN * L + 0.004 - 0.09 * L                 # finger centre line: on the surface (finger radius ~0.09 L)
+    hz = B['hand_' + side].matrix_local.to_3x3().col[2]
+    def curl_q(n, ang):
+        b = B[n]; y = b.matrix_local.to_3x3().col[1]; ax = y.cross(hz)
+        return Quaternion((b.matrix_local.to_3x3().inverted() @ ax.normalized()).normalized(), limits.clamp_curl(n[:-2], ang))
+    def turn_q(n, ang, q0, axis=(0, 1, 0)):
+        b = B[n]; ax = B['hand_' + side].matrix_local.to_3x3() @ Vector(axis)
+        return Quaternion((b.matrix_local.to_3x3().inverted() @ ax).normalized(), ang) @ q0
+    hgt = lambda p: (p - w).dot(z)                        # + = towards the surface
+    out = {}
+    for f in ('index', 'middle', 'ring', 'pinky'):
+        a2, a3 = math.radians(6), math.radians(4)
+        names = ['%s_0%d_%s' % (f, j, side) for j in (1, 2, 3)]
+        def low(a1):
+            fk = _hand_fk(P, side, {names[0]: curl_q(names[0], a1), names[1]: curl_q(names[1], a2), names[2]: curl_q(names[2], a3)})
+            return max(hgt(fk[names[1]][0]), hgt(fk[names[2]][0]), hgt(fk[names[2]][1]))
+        lo_, hi_ = math.radians(-20), math.radians(60)
+        if low(lo_) > zd: a1 = lo_
+        elif low(hi_) < zd: a1 = hi_
+        else:
+            for _ in range(30):
+                m_ = 0.5 * (lo_ + hi_)
+                if low(m_) < zd: lo_ = m_
+                else: hi_ = m_
+            a1 = lo_
+        out[f] = (a1, a2, a3)
+    tn = ['thumb_0%d_%s' % (j, side) for j in (1, 2, 3)]
+    j1, j2, j3 = math.radians(4), math.radians(6), math.radians(6)
+    ix = _hand_fk(P, side, {'index_01_' + side: curl_q('index_01_' + side, out['index'][0]), 'index_02_' + side: curl_q('index_02_' + side, out['index'][1])})
+    ip = [ix['index_01_' + side][0], ix['index_01_' + side][1], ix['index_02_' + side][1]]
+    def thumb(th, sw):
+        q = turn_q(tn[0], sw, turn_q(tn[0], th, curl_q(tn[0], j1)), (0, 0, 1))
+        fk = _hand_fk(P, side, {tn[0]: q, tn[1]: curl_q(tn[1], j2), tn[2]: curl_q(tn[2], j3)})
+        tip = fk[tn[2]][1]
+        return hgt(tip), min((tip - p).length for p in ip), (tip - ip[0]).length
+    best = None                                           # tip resting on the surface, clear of the index finger,
+    for sw_ in range(-40, 41, 5):                         # as close in to the hand as that allows (a relaxed thumb),
+        for th_ in range(-60, 61, 2):                     # with the least turn
+            th, sw = math.radians(th_), math.radians(sw_)
+            hz_, gap, d0 = thumb(th, sw)
+            if zd - 0.012 <= hz_ <= zd + 0.002 and gap >= 0.2 * L:
+                sc = d0 + 0.0002 * (abs(th_) + abs(sw_))
+                if best is None or sc < best[0]: best = (sc, th, sw)
+    out['thumb'] = (best[1], j1, j2, j3, best[2]) if best else (0.0, j1, j2, j3, 0.0)
+    c[side] = out
+    return out
+
+HAND_ON_SPIN = 20.0   # deg a palm on a surface turns freely about the surface normal to spare the wrist
+HAND_ON_SPIN_MAX = 80.0   # ...and up to this, at a growing cost, when the asked finger direction can't be reached
+                          # flat (seated, hand low and close: the forearm can't roll far enough; 11 Dec 2026, launch
+                          # showcase desk: the clamp rolled the palm thumb-down into the desk instead)
+
+def limits_pull(share):
+    import limits
+    return limits.PULL_MAX * share
+
 def hand_on(P, side, point, normal, along=(0, 0, 1), k=1.0):
     """put <side> palm flat on a surface: point = world point under the palm, normal = the surface's outward normal
     (world, towards the hand), along = world direction the fingers point (made flat to the surface). k 0..1 blends
@@ -1411,11 +1517,29 @@ def hand_on(P, side, point, normal, along=(0, 0, 1), k=1.0):
     sgn = 1 if side == 'l' else -1
     pb_ = _to_body(P, point=point); n = _to_body(P, vec=normal); a = _to_body(P, vec=along)
     r1 = _frame(a, -n)                                   # palm faces the surface
-    w1 = pb_ + n * 0.004 - r1 @ Vector(PALM)
+    if HAND_ON_PALM:                                     # the real palm (heel + knuckles) flat, not the hand bone's z
+        L = _knuckle_len(P, side)
+        w1 = pb_ + n * 0.004 - r1 @ Vector((0.0, 0.70 * L, PALM_SKIN * L))
+        r1 = r1 @ _palm_off(P, side)
+    else:
+        w1 = pb_ + n * 0.004 - r1 @ Vector(PALM)
     w0, r0 = _hang(P, side)
     u = _ss(k)
     sh = _torso(P, P['rest']['upperarm_' + side])
-    _arm_to(P, side, w0.lerp(w1, u), _mix_r(r0, r1, u), Vector((-0.35, sgn * 0.6, sh.z - 0.45)))
+    # a palm placed on a surface may turn about the surface normal (round the palm point: freely up to HAND_ON_SPIN,
+    # then at a cost up to HAND_ON_SPIN_MAX, so it stays flat where the fingers can't point the asked way) but never
+    # come in towards the shoulder: that would lift it off or push it into the surface (11 Dec 2026, showcase desk)
+    _arm_to(P, side, w0.lerp(w1, u), _mix_r(r0, r1, u), Vector((-0.35, sgn * 0.6, sh.z - 0.45)),
+            free=(n, pb_ + n * 0.004, HAND_ON_SPIN_MAX * u, limits_pull(1.0 - u), HAND_ON_SPIN * u))
+    if HAND_ON_PALM:                                     # fingers and thumb lie on the surface (worked out once
+        FL = _flat_fingers(P, side)                      # per figure from the rest hand, see _flat_fingers)
+        for f in ('index', 'middle', 'ring', 'pinky'):
+            for j in (1, 2, 3): _curl(P, '%s_0%d_%s' % (f, j, side), FL[f][j - 1] * u, side)
+        th, j1, j2, j3, sw = FL['thumb']
+        _curl(P, 'thumb_01_' + side, j1 * u, side); _turn(P, 'thumb_01_' + side, (0, 1, 0), th * u, side)
+        _turn(P, 'thumb_01_' + side, (0, 0, 1), sw * u, side)
+        _curl(P, 'thumb_02_' + side, j2 * u, side); _curl(P, 'thumb_03_' + side, j3 * u, side)
+        return
     for f in ('index', 'middle', 'ring', 'pinky'):        # fingers nearly flat, a little grip on an edge
         for j, a_ in ((1, 10), (2, 14), (3, 8)): _curl(P, '%s_0%d_%s' % (f, j, side), math.radians(a_ * u), side)
     for j, a_ in ((1, 4), (2, 6), (3, 6)): _curl(P, 'thumb_0%d_%s' % (j, side), math.radians(a_ * u), side)

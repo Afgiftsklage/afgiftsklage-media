@@ -283,6 +283,36 @@ reader jumped 215 mm. Now (`limits.SMOOTH`, default on):
 Results: seated lifts (aim 90 / 45) smooth; joint table, holds on 5 people, frame order, lap hands unchanged (0).
 A fix takes 0.07-0.25 s on the probe (0.02-0.11 s before). `limits.SMOOTH = False` gives the old search.
 
+## A hand at a contact never reaches in (11 Dec 2026, from the launch showcase)
+fix_wrist may bring the hand in towards the shoulder (up to PULL_MAX 14 cm) to spare the wrist. For a hand that is
+placed on something that is wrong, and it gave a second, nearly-as-good answer: seated pax_f with her palm on a
+desk (`hand_on`) hopped every frame between (pole -77, pull 2 cm) and (pole -51, pull 9.7 cm) as she breathed,
+and the pull pushed the arm into the desk. Now `hand_on` passes `free=(normal, palm point, 20 deg x k, no pull
+once placed)`: the palm may turn up to HAND_ON_SPIN = 20 deg about the surface normal, round the palm point, but
+never comes in. `tap_card` does the same on the reader (no pull at the touch). Test (her desk, recline -0.07 to
+0.05): one answer, moving smoothly (pole -0.2 to -4.6), 0 over. Holds, joint table, frame order unchanged.
+
+## A palm on a surface lies really flat (11 Dec 2026, from the launch showcase desk)
+- The hand bone's own z is ~40 deg off the palm plane, so hand_on laid the palm thumb-side down: thumb tip ~5 cm
+  into the desk, little-finger side lifted, even where the wrist was in range. `HAND_ON_PALM` (default on):
+  hand_on lays the palm frame (wrist / index knuckle / little knuckle plane, `_palm_off`) flat, with the palm skin
+  `PALM_SKIN` x knuckle length out of it (measured on pax_f, pax_m, kid_5), and `_flat_fingers` (rest-hand forward
+  kinematics, cached per figure) solves each finger's first joint so it rests on the surface and turns the thumb so
+  its tip rests there too, tucked in, clear of the index finger.
+- Seated, hand low and close, fingers asked to point inwards: the forearm can't roll that far, and the clamp used to
+  roll the palm over. The palm may now turn about the surface normal freely up to `HAND_ON_SPIN` (20) and, at a
+  growing cost (`limits.SPIN_SOFT_COST`, free[4] = soft limit), up to `HAND_ON_SPIN_MAX` (80): the fingers point a
+  little off the asked way but the palm stays flat.
+- Showcase desk spots (x 0.505 / 0.565, five finger directions) on pax_f, pax_m, old_f, kid_10: 0 skin vertices
+  under the desk (was up to ~600), joints over 0; kid_10 at the far-in, inward spot 58 verts at 4 mm. lean_out's
+  door-frame hand: 1 cm into the frame at most (was 4.4 cm). Moving palm: elbow <= 11 mm per frame.
+
+## Both hands on an object turn on its sides instead of sinking in (11 Dec 2026, from Reel 24)
+- hands_on (bag on the lap, the dog being lifted) passes the same free turn as hand_on: each palm may turn in the
+  object's side plane round its contact (soft 20, max 80 deg) and never comes in towards the shoulder. With PR 36's
+  search the forearms hit their 60 deg roll stop as the dog landed on his lap and the wrist clamp turned both hands
+  2 cm into it (461 hand-check hits); now 0, joints over 0 (Reel 24's own check, 13.9-14.4 s).
+
 ## Inspectors (generic Danish look, no logos)
 Researched from photos of DSB, Metro and Movia staff (Dec 2026): Movia bus controllers wear black padded or softshell
 jackets, black trousers, a light-blue shirt, a yellow ID card on the chest and a body camera with a yellow tag, carry a

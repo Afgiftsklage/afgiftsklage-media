@@ -535,7 +535,6 @@ def thumb_free(P, sd, objs):
 def B(v):   # GLB point -> bus-body local
     return Vector((v[0] + OFF, v[1], v[2]))
 
-HANDS_SMOOTH = False         # his hands on the bag and the dog: the wrist search before PR 36 (see the hands block below)
 STROKE_DZ = (0.03, -0.045)   # the stroke: his right hand slides down the dog's side from where hands_on rests it (m)
 def stroke_r(P, t, dp, dogc):
     """Mads 11 Dec ("animate the fingers ... when actually making the video"): once the dog is on his lap his right
@@ -610,11 +609,6 @@ def inside(t0, sid):
         bpy.context.view_layer.update()
         bagc = bag.matrix_world @ Vector((0, 0, 0.15))
         stroking = 0.0
-        # his hands keep the wrist search from before PR 36 (limits.SMOOTH = False here only; the inspector and the walker
-        # use the kit's new one). With PR 36 his forearms roll to their 60-degree stop as the dog lands on his lap
-        # (14.1-14.2 s), the wrist clamp then turns both hands 2 cm into the dog (461 hand-check hits); the old search
-        # holds them on its sides (0 hits), and the motion check shows no hops in his hands with it (11 Dec 2026)
-        sm_ = limits.SMOOTH; limits.SMOOTH = HANDS_SMOOTH
         if not out: human.hands_on(you, bagc, width=0.60)
         else:
             dogc = dog.matrix_world @ Vector((0, 0.02, 0.12))
@@ -626,7 +620,6 @@ def inside(t0, sid):
                 hc = hc + Vector((0, 0, max(0.0, rim + LIFT_CLEAR - hc.z) * (eio(rm(u, 0.0, 0.35)) if u < 1 else 0.0)))
             human.hands_on(you, hc, width=lerp(0.60, 0.27, u))
             if REAL and REALDOG: stroking = stroke_r(you, t, dp, dogc)
-        limits.SMOOTH = sm_
         for sd in ('l', 'r'): human.relax(you, sd, 0.25)     # flat palms on the fabric / the coat (a 0.9 curl dug the fingers in)
         # fit both hands to what they rest on: fingers stop at the fabric / the fur instead of sinking in
         bpy.context.view_layer.update()
