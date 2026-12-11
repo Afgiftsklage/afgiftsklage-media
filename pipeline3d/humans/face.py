@@ -184,15 +184,44 @@ def _dart(P, t, reading):
     u = u * u * (3 - 2 * u)
     return a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u
 
-def aim(P, target, update=True):
-    """per-eye yaw/pitch (deg) that point each eye at a world point (both eyes converge on near things like a phone)"""
+def _world(o):
+    """o's world matrix from its own and its parents' current values, without a depsgraph update (None if a
+    constraint or a non-object parent makes that unsafe)"""
+    if o.constraints or o.parent_type not in ('OBJECT',): return None
+    if o.parent is None: return o.matrix_basis.copy()
+    pw = _world(o.parent)
+    return None if pw is None else pw @ o.matrix_parent_inverse @ o.matrix_basis
+
+def _head_mat(arm):
+    """the head bone's pose matrix (armature space) chained from matrix_basis: spine, neck and head carry no
+    constraints, so no update is needed (None if one does)"""
+    pb = arm.pose.bones; chain = []
+    b = pb['head']
+    while b is not None:
+        if b.constraints: return None
+        chain.append(b); b = b.parent
+    M = Matrix.Identity(4)
+    for b in reversed(chain):
+        rest = b.bone.matrix_local if b.parent is None else b.parent.bone.matrix_local.inverted() @ b.bone.matrix_local
+        M = M @ rest @ b.matrix_basis
+    return M
+
+def aim(P, target, update=False):
+    """per-eye yaw/pitch (deg) that point each eye at a world point (both eyes converge on near things like a phone).
+    Reads the head from the bones' own values and runs no view-layer update (12 Dec 2026, Reel 24: the update it
+    used to run after a hold's grip fit moved the fitted fingers into the scanner on the first frame of a run);
+    update=True, or a constraint in the chain, falls back to an update."""
     if not P.get('face'): setup(P)
     arm = P['arm']
-    if update: bpy.context.view_layer.update()
-    pb = arm.pose.bones; bones = arm.data.bones
+    W = None if update else _world(arm)
+    H = None if (update or W is None) else _head_mat(arm)
+    if H is None:
+        bpy.context.view_layer.update()
+        W, H = arm.matrix_world, arm.pose.bones['head'].matrix
+    bones = arm.data.bones
     out = {}
     for s in ('l', 'r'):
-        M = arm.matrix_world @ pb['head'].matrix @ (bones['head'].matrix_local.inverted() @ bones['eye_' + s].matrix_local)
+        M = W @ H @ (bones['head'].matrix_local.inverted() @ bones['eye_' + s].matrix_local)
         d = M.inverted() @ Vector(target)
         out[s] = (math.degrees(math.atan2(-d.x, d.y)), math.degrees(math.atan2(-d.z, math.hypot(d.x, d.y))))
     return out
