@@ -22,7 +22,7 @@ from lkit import *
 import lkit, lf, hand
 import cam as CAM
 sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'humans'))
-import human, limits
+import human, limits, face
 human.ALIVE = float(os.environ.get('R20_ALIVE', human.ALIVE))   # living fingers (PR 28); R20_ALIVE=0 only for cloud dry runs, never on the PC
 sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'props')); import props
 # the card grip (fingers spaced a little, Mads 10 Dec 2026; card x -0.006) is the people kit's default since PR 23
@@ -344,6 +344,14 @@ def seated_h(P, t, k=1.0, lift=1.0):
     human.sit(P, HSEAT, 0.0, t, FL, 1.0, hands='keep'); lap_l(P, 1.0)
     hold_out(P, lift * k, AIM, **HOLD)
     human.look(P, 0.12, -0.25)
+    eyes_on(P, t, S.get('in_insp'))                       # living eyes (PR 42): she watches the inspector she shows the card to
+HER_IDLE = float(os.environ.get('R20_HER_IDLE', '0.5'))   # her standing weight shift (PR 42); at 1.0 her hip twists 47-51 deg (limit 45) at the stop and in the aisle
+def eyes_on(P, t, who=None, pt=None, reading=False):
+    """face.life with a real target: another figure's head (if that figure is in the scene) or a world point"""
+    tgt = pt
+    if tgt is None and who is not None and who['root'].matrix_world.translation.z > -20:
+        bpy.context.view_layer.update(); tgt = who['head'].matrix_world.translation.copy() + Vector((0, 0, 0.06))
+    face.life(P, t, look_at=tgt, reading=reading)
 DRV_DX, DRV_Z = -0.08, 0.89     # driver: seat a little behind the dummy's middle, cushion height as the passenger seats (tuned on stills)
 EXTRA_SEATS = [(Bv(-0.42, 0.86, 0.89), 'pax_m', {'shirt': '#5a6e7a'}), (Bv(-1.22, 0.47, 0.89), 'com_f', {'suit': '#a8814f'}),
                (Bv(-2.02, -0.47, 0.89), 'pax_f2', {'shirt': '#3e8e63', 'tee': '#3e8e63'})]
@@ -562,6 +570,7 @@ def insp_in_aisle(t):
     if HUM:
         human.pose(P, INSP_AT, face, t, 0.0, arms='keep_r', bend=0.08)
         human.hold_scanner(P, 0.35 + 0.03 * math.sin(t * 2.3))
+        bpy.context.view_layer.update(); eyes_on(P, t, pt=S['in_you']['card'].matrix_world.translation.copy(), reading=True)   # he reads her card
         return
     stand(P, INSP_AT, face, t, 1.3)
     P['scan'].location = (0.42, -0.2, 0.96 + 0.01 * math.sin(t * 2.3))
@@ -633,7 +642,7 @@ def seat_h(P, t):
         d, k = walk_d(path, t, t_sit - 0.15 - plen / sp, sp)
         face = face % (2 * math.pi)
         face = lerp(face, 2 * math.pi, eio(rm(t, t_sit - 0.55, t_sit + 0.1)))      # she turns round through the aisle side (-y)
-        human.pose(P, Vector((loc.x, loc.y, FL)), face, t, walk_k=k, speed=sp, dist=d, arms='keep_r')
+        human.pose(P, Vector((loc.x, loc.y, FL)), face, t, walk_k=k, speed=sp, dist=d, arms='keep_r', idle=HER_IDLE)
         hold_out(P, 0.0, AIM, **HOLD)
         return
     u = rm(t, t_sit, A['sit1'])
@@ -643,14 +652,16 @@ def seat_h(P, t):
     ks = eio(rm(t, A['sit1'] - 0.1, A['sit1'] + 0.5))
     hold_out(P, ks, AIM, **HOLD)
     human.look(P, 0.12 * ks, -0.25 * ks)
+    bpy.context.view_layer.update(); eyes_on(P, t, pt=P['card'].matrix_world.translation.copy() if ks > 0.05 else None)   # eyes on the card as it comes up
 def stop_h(P, t, x):
     """the next morning: at the stop with her phone (the ticket bought on the phone), then she boards"""
     P['ph'].scale = (1, 1, 1); P['card'].scale = TINY
     ok = t >= A['buy']
     if t < A['walk3']:
-        human.pose(P, STOP, math.radians(90), t, 0.0, arms='keep_r')
+        human.pose(P, STOP, math.radians(90), t, 0.0, arms='keep_r', idle=HER_IDLE)
         human.hold_phone(P, lift=0.45 + (0.06 * math.sin(rm(t, A['buy'], A['buy'] + 0.3) * math.pi) if ok else 0.0))
         phone_state(P, 'phone.001' if ok else 'phone.000', 'ok' if ok else None, t)
+        bpy.context.view_layer.update(); eyes_on(P, t, pt=P['ph'].matrix_world.translation.copy(), reading=True)   # both eyes on the screen
     else:
         hwalk_board(P, t, [STOP, KERB], A['board3'], speed=1.25, ride_x=x, arms='keep_r')
         human.hold_phone(P, lift=0.45 * (1 - eio(rm(t, A['walk3'], A['walk3'] + 0.5))), look=False)
