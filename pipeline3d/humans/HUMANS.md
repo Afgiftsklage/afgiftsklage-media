@@ -313,6 +313,14 @@ never comes in. `tap_card` does the same on the reader (no pull at the touch). T
   search the forearms hit their 60 deg roll stop as the dog landed on his lap and the wrist clamp turned both hands
   2 cm into it (461 hand-check hits); now 0, joints over 0 (Reel 24's own check, 13.9-14.4 s).
 
+## One-hand phone hold: the hand holds its lower corner (11 Dec 2026, from the Danish long video)
+- `phone_grip(P, 'corner')` before hold_phone: the phone turns `PHONE_CORNER['turn']` (50) degrees in the palm, top
+  towards the fingers, and slides 3.5 cm (x hand size) along its top. The hand holds its lower corner, the thumb
+  rests on the lower screen and the forearm comes up from below, instead of in from the side. Use it for shots from
+  her own eyes and edge-on views (with 'read' the phone seemed to float behind a thumb lying across the glass, and an
+  edge-on forearm read as a thin noodle). 'read' stays the default. hold_phone keeps the screen square to the eyes.
+- pax_f, pax_m at lift 0 / 0.6 / 1: hand_check 0, joints over 0. Stills: /mnt/project-files/humans/2026-12-11-phone-corner/.
+
 ## Inspectors (generic Danish look, no logos)
 Researched from photos of DSB, Metro and Movia staff (Dec 2026): Movia bus controllers wear black padded or softshell
 jackets, black trousers, a light-blue shirt, a yellow ID card on the chest and a body camera with a yellow tag, carry a

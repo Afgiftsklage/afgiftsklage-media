@@ -726,22 +726,34 @@ def look(P, pitch=0.0, yaw=0.0):
         pb[b].rotation_mode = 'XYZ'; pb[b].rotation_euler = (pitch * k, yaw * k, 0)
 
 PHONE_THUMB = dict(slide=0.045, inset=0.015, tilt=40.0)   # 'thumb' grip (pax_f's hand; scaled by hand size): the phone lower and turned towards the thumb
+PHONE_CORNER = dict(turn=50.0, along=0.035)   # 'corner' grip: turned in the palm (top towards the fingers), slid along its top
 def phone_grip(P, kind='read', side='r'):
-    """how the phone sits in the hand: 'read' (default: its back on the palm, thumb on the near edge) or 'thumb' (for
-    thumb_at taps and swipes: the phone slides up the hand, 2 cm in towards the fingers and turns 40 degrees towards
-    the thumb, so the thumb reaches more of the screen). The phone stays
+    """how the phone sits in the hand: 'read' (default: its back on the palm, square across it, thumb on the near
+    edge), 'thumb' (for thumb_at taps and swipes: the phone slides up the hand, 2 cm in towards the fingers and turns
+    40 degrees towards the thumb, so the thumb reaches more of the screen) or 'corner' (one-hand use seen from her own
+    eyes or edge-on: the phone turned PHONE_CORNER['turn'] degrees in the palm, top towards the fingers, and slid
+    along its top, so the hand holds its lower corner, the thumb rests on the lower screen and the forearm comes up
+    from below instead of in from the side; 11 Dec 2026, Danish long video PC stills: with 'read' the phone seemed
+    to float behind a thumb lying across the glass, and an edge-on forearm read as a thin noodle). The phone stays
     where hold_phone puts it (screen to the eyes); the hand moves round it. Call before hold_phone; keep it per shot."""
     ph = P.get('ph')
     if ph is None: return
-    g = PHONE_THUMB if kind == 'thumb' else dict(slide=0.0, inset=0.0, tilt=0.0)
+    sx = 1 if side == 'r' else -1
     k = _hand_k(P, side)
-    old = ph.get('afk_grip', (0.0, 0.0, 0.0))
-    new = (g['slide'] * k, g['inset'] * k, g['tilt'])
-    if tuple(old) == new: return
+    if kind == 'thumb': g = (PHONE_THUMB['slide'] * k, PHONE_THUMB['inset'] * k, PHONE_THUMB['tilt'], 0.0)
+    elif kind == 'corner':
+        a = math.radians(-90.0 + PHONE_CORNER['turn'] * sx)
+        d = Vector((-math.sin(a), math.cos(a), 0.0)) * PHONE_CORNER['along'] * k
+        g = (d.x, d.y, 0.0, PHONE_CORNER['turn'])
+    else: g = (0.0, 0.0, 0.0, 0.0)
+    old = tuple(ph.get('afk_grip', (0.0, 0.0, 0.0, 0.0)))
+    if len(old) == 3: old = old + (0.0,)
+    new = tuple(g)
+    if old == new: return
     ph.location.x += new[0] - old[0]; ph.location.y += new[1] - old[1]
-    # turn about the phone's own long axis (its y): the near edge (thumb side) down towards the thumb's base
-    ph.rotation_euler = (Matrix.Rotation(math.radians(-90), 3, 'Z')
-                         @ Matrix.Rotation(math.radians(new[2] * (1 if side == 'r' else -1)), 3, 'Y')).to_euler()
+    # turn about the phone's own normal (corner grip) and its own long axis (thumb grip: near edge down to the thumb)
+    ph.rotation_euler = (Matrix.Rotation(math.radians(-90 + new[3] * sx), 3, 'Z')
+                         @ Matrix.Rotation(math.radians(new[2] * sx), 3, 'Y')).to_euler()
     ph['afk_grip'] = new
     P.get('grasp_placed', set()).discard(ph.name)      # let the grip fit place it again
 
