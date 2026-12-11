@@ -101,6 +101,10 @@ with a small natural tilt, focus on the screen.
   check every action in motion in our shots.
 - Grip fit (media main PR 23, 36c66ea): take main before the PC turn; every hold call ends in grasp.grasp(). Add
   human.hand_check(P) per frame to `-- check` for both figures (BRIEF-CHECKLIST rule 11 Dec: hits must be 0).
+- Craft (account skill video-craft, saved by Mads 11 Dec): load it before the full build and the cut. Every camera move
+  gets one written meaning or the shot stays static; cut only for a new place, time or piece of info; J/L cuts on every
+  narration join with the picture landing on the word; one music motif re-coloured per beat + a mute test on the bed;
+  dip the sound at the stake (no riser); one soft signature sound for the case object (the handheld's NOTAT).
 - Joint limits (Mads 11 Dec 08:52, PR 27 on main): pull main, read "Joints stay in human range" in
   pipeline3d/humans/HUMANS.md; limits.check(P) must report 'over' = 0 on every frame, beside hand_check. Finger animation
   comes later from "Make the Reel figures more human".
