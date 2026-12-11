@@ -164,6 +164,23 @@ whistle / wave, walk + run cycles, sit, look) reports 0, and hand_check is uncha
 that set bones directly (not via `_arm_to`) are not fixed automatically: run `limits.check(P)` on them.
 Before/after: /mnt/project-files/humans/2026-12-11-joint-limits/.
 
+## Living fingers (11 Dec 2026)
+Mads (11 Dec, Reel 24): the fingers should move in the actual videos, not stay frozen. Every hand-set finger angle
+(`_curl`: relax, phone / card / scanner grips, fist, thumb joints) now gets a small, slow, never-repeating motion at
+the frame's time (`P['t']`, set by `pose()` and `sit()`, so call those first each frame, as before):
+- a shared hand wave plus a smaller per-finger wave (0.13 / 0.31 / 0.57 Hz, phases fixed per figure + finger, so a
+  re-render gives the same motion); ring and little finger move together, as in a real hand. Amplitude 5 / 6 / 4
+  deg per joint (thumb 70 %).
+- a small re-grip every 5-9 s: the fingers open ~8 deg and settle back over 0.7 s.
+- holds still get the grip fit after it: fingers that touch the prop close back onto it, the others keep moving.
+```python
+human.ALIVE = 1.0      # default; 0 = frozen hand-set shapes (old behaviour), 0.5 = calmer
+```
+Cost: the grip fit can no longer reuse last frame's result for a moving hand: ~1.5-2 s per frame per holding hand on
+the cloud CPU (renders on the PC take far longer per frame anyway). Test (insp_b scanner + pax_f free hand, 6 s):
+hand_check 0 and limits.check 0 on every frame. kid_7 + whistle crosses a little more (21 -> 45): keep it out of
+close-ups as before.
+
 ## Inspectors (generic Danish look, no logos)
 Researched from photos of DSB, Metro and Movia staff (Dec 2026): Movia bus controllers wear black padded or softshell
 jackets, black trousers, a light-blue shirt, a yellow ID card on the chest and a body camera with a yellow tag, carry a

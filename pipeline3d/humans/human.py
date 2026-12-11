@@ -231,7 +231,7 @@ def pose(P, loc, face=0.0, t=0.0, walk_k=0.0, speed=1.25, bob=None, tilt=0.0, vi
     cyc_m = mo['stride_per_leg'] * P['leg']               # metres per full cycle (two steps) on our legs
     d = speed * t if dist is None else dist
     phase = d / cyc_m
-    P['bend'] = bend; P['seated'] = 0.0
+    P['bend'] = bend; P['seated'] = 0.0; P['t'] = t
     if breath is None: breath = 0.012 * math.sin(2 * math.pi * 0.27 * t + (sum(map(ord, P['arm'].name)) % 7)) * (1 - walk_k)
     ik = {'l': arms in ('keep', 'keep_l'), 'r': arms in ('keep', 'keep_r')}
     ak = {}
@@ -572,6 +572,46 @@ def _phone_off(P, side):
     return Vector((ph.location.x, ph.location.y + _hand_len(P, side), ph.location.z))
 
 from mathutils import Quaternion
+# ---------- living fingers (Mads 11 Dec 2026: "animate the fingers when actually making the video") ----------
+ALIVE = 1.0        # finger life: 1 = default, 0 = frozen hand-set shapes (old behaviour); a shot can set 0.5 etc.
+ALIVE_DEG = {1: 5.0, 2: 6.0, 3: 4.0}       # slow drift amplitude per joint (deg); thumb uses 70 %
+ALIVE_REGRIP = (5.0, 9.0)                  # a small re-grip every 5-9 s: the fingers open ~8 deg and settle back
+
+def _h01(s_):
+    """a stable 0..1 number from a string (same figure + bone -> same motion every render)"""
+    h = 2166136261
+    for ch in s_: h = ((h ^ ord(ch)) * 16777619) & 0xffffffff
+    return h / 0xffffffff
+
+def _alive(P, bone, side):
+    """small, slow, never-repeating finger motion (radians, + = curl), added to every hand-set finger angle at the
+    frame's time P['t'] (set by pose() / sit()). Neighbouring fingers move together (one shared hand wave plus a
+    smaller own wave; ring and little finger are coupled as in a real hand), and every few seconds the hand
+    re-grips. Holds still get the grip fit afterwards: fingers that touch the prop close back onto it, the others
+    keep moving."""
+    t = P.get('t')
+    if t is None or not ALIVE: return 0.0
+    try: f, j = bone.split('_')[0], int(bone.split('_')[1])
+    except (IndexError, ValueError): return 0.0
+    who = P['arm'].name + side
+    def wave(key, t_):
+        a = 0.0
+        for fr, w in ((0.13, 0.5), (0.31, 0.32), (0.57, 0.18)):
+            a += w * math.sin(2 * math.pi * (fr * (0.85 + 0.3 * _h01(key + str(fr))) * t_ + _h01(key + 'p' + str(fr))))
+        return a
+    own = {'index': 'index', 'middle': 'middle', 'ring': 'ringpinky', 'pinky': 'ringpinky', 'thumb': 'thumb'}[f]
+    v = 0.65 * wave(who + 'hand', t) + 0.35 * wave(who + own, t)
+    if f == 'pinky': v += 0.15 * wave(who + 'pinky', t)
+    amp = ALIVE_DEG.get(j, 4.0) * (0.7 if f == 'thumb' else 1.0)
+    # re-grip: a quick open-and-settle bump (0.7 s) at stable, irregular times
+    lo, hi = ALIVE_REGRIP
+    n = int(t // hi); rg = 0.0
+    for i in (n - 1, n, n + 1):
+        t0 = i * hi + (hi - lo) * _h01(who + 'rg' + str(i))
+        u = (t - t0) / 0.7
+        if 0.0 <= u <= 1.0: rg = max(rg, math.sin(math.pi * u) ** 2)
+    return math.radians(ALIVE * (amp * v - 8.0 * rg * (1.0 if j > 1 else 0.6)))
+
 def _curl(P, bone, ang, side):
     """turn a finger bone towards the palm (+z of the hand bone) by ang radians, about the axis across the finger"""
     B = P['arm'].data.bones; b = B[bone]
@@ -581,7 +621,7 @@ def _curl(P, bone, ang, side):
     if ax.length < 1e-6: return
     ax_l = (b.matrix_local.to_3x3().inverted() @ ax.normalized()).normalized()
     import limits
-    ang = limits.clamp_curl(bone[:-2], ang)              # inside the joint's human range
+    ang = limits.clamp_curl(bone[:-2], ang + _alive(P, bone, side))   # living fingers, inside the joint's range
     pb = P['arm'].pose.bones[bone]; pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = Quaternion(ax_l, ang)
 
 PHONE_T = dict(swing=-80.0, flat=-40.0, j2=8.0, j3=10.0)     # thumb on the near edge (rest)
@@ -845,7 +885,7 @@ def sit(P, seat, face=0.0, t=0.0, floor_z=0.0, k=1.0, hands='lap', breathe=1.0, 
     _fk_setup(P)
     seat = Vector(seat); s = max(P['root'].scale[0], 1e-4)
     P['root'].location = (seat.x, seat.y, floor_z); P['root'].rotation_euler = (0, 0, face)
-    P['bend'] = -recline * k; P['seated'] = k
+    P['bend'] = -recline * k; P['seated'] = k; P['t'] = t
     br = breathe * 0.014 * math.sin(2 * math.pi * 0.25 * t + (sum(map(ord, P['arm'].name)) % 7))
     off, M = walk_fk(P, 0.0, 0.0, arms=True, lean=0.0, bend=P['bend'], breath=br)
     _limbs_fk(P, legs=False, arms=(hands == 'still'))
