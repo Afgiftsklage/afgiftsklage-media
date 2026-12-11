@@ -546,8 +546,17 @@ def grasp(P, side, obj, style='wrap', report=False, place_limit=None, mode=None)
     for o in todo: placed.add(o.name)
     import limits                                          # no finger bent past a human finger (11 Dec 2026)
     if limits.clamp_fingers(P, side): bpy.context.view_layer.update()
+    bo = 'none'
     if g.get('retry') and not todo:
-        rep['backoff'] = _thumb_backoff(P, side, objs)
+        rep['backoff'] = bo = _thumb_backoff(P, side, objs)
+    if g.get('retry'):
+        # last word on every frame, whatever came before (cache, placement frame, finger clamp, backoff): if the real
+        # skin still crosses, settle every digit on it now (Reel 22, 11 Dec 2026)
+        ms = _meshes(objs)
+        bpy.context.view_layer.update()
+        if ms and (bo is None if bo != 'none' else check(P, ms, side)['hits']):   # the backoff has checked already
+            rep['final'] = settle(P, side, ms)
+            limits.clamp_fingers(P, side); bpy.context.view_layer.update()
     return rep if report else {}
 
 def _thumb_backoff(P, side, objs):
