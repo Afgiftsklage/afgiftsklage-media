@@ -1,6 +1,6 @@
 // reels/launch-01-saadan/tools/make_tex.mjs: draws the non-site textures for the showcase (Playwright, HTML -> PNG).
 //   node tools/make_tex.mjs            -> blender/tex/slip.png, form.0-3.png, tapring.png, phone.000.png
-// The phone screens themselves are real site 47 screenshots (tools/cap.mjs), copied in as phone.NNN.png.
+// The phone screens are real site 48c screenshots (cap48c.mjs in the project files), cut in by tools/make_screens.py.
 // The complaint form is deliberately GENERIC: no company name, logo, colours or web address (brand rule).
 import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url); const { chromium } = require('playwright');
@@ -43,7 +43,7 @@ const form = (st) => `<html><body style="margin:0;width:1600px;height:1000px;bac
   ${st >= 1 ? '<div style="position:absolute;left:0;right:0;bottom:0;height:90px;background:linear-gradient(transparent,#fff)"></div>' : ''}</div>
  <div style="margin-top:28px;display:flex;justify-content:flex-end;position:relative">
   <div style="background:${st === 2 ? '#1d3f73' : '#2a5db0'};color:#fff;font-weight:700;font-size:32px;padding:20px 64px;border-radius:12px;transform:scale(${st === 2 ? 0.96 : 1})">Send</div>
-  ${st >= 1 ? `<svg style="position:absolute;right:${st === 2 ? 70 : 150}px;top:${st === 2 ? 40 : 70}px" width="44" height="60" viewBox="0 0 22 30"><path d="M1 1 L1 23 L7 18 L11 28 L15 26 L11 17 L19 17 Z" fill="#111" stroke="#fff" stroke-width="1.6"/></svg>` : ''}
+  <!-- v2: no drawn cursor; the 3D scene moves its own cursor with her finger on the trackpad -->
  </div>`}
 </div></body></html>`;
 const ring = `<html><body style="margin:0;width:256px;height:256px;background:transparent"><div style="position:absolute;left:28px;top:28px;width:200px;height:200px;border-radius:50%;
