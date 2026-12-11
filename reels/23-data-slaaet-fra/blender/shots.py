@@ -92,11 +92,11 @@ def _hum_phone(P, name):
     hp = human.add_phone(P)
     # seen from his own eyes the thumb rests across the lower, empty part of the screen (as people hold a phone to
     # read), so the phone sits a little higher in the hand than the kit's grip: the drawings stay clear
-    hp.location.x += float(os.environ.get('R23_PHX', '0.06'))
+    hp.location.x += float(os.environ.get('R23_PHX', '0.085'))
     P['screen'].hide_render = True; P['screen'].hide_viewport = True     # the kit's own screen plane: ours goes on top
     ph = empty(name + '_ph', (0, 0, 0), hp); ph.rotation_mode = 'QUATERNION'
     ph.rotation_quaternion = Matrix(((0, -1, 0), (0, 0, 1), (-1, 0, 0))).to_quaternion(); ph.scale = (PK, PK, PK)
-    P['ph'] = ph
+    P['rig'] = ph      # P['ph'] stays the kit's phone mesh: hold_phone's grasp fits the fingers to it
     P['screen'] = img_plane(name + '_scr', 0.18, 0.38, 'phone.idleBus', ph, (-0.0145, 0, 0), (math.radians(90), 0, math.radians(-90)), strength=1.4)
     P['plight'] = light(name + '_pl', 'POINT', (-0.18, 0, 0.05), 6, (0.75, 0.85, 1.0), ph, shadow=False, shadow_soft_size=0.1)
     P['mesh'].append(P['screen'])
@@ -190,7 +190,7 @@ def build(ids, mblur):
         sc_ = empty('insp_scan', (0.5, -0.12, 0.98), S['insp']['body']); S['scan'] = sc_
         box('scan_b', (0.07, 0.14, 0.24), (0, 0, 0), M['dark'], sc_, bevel=0.015)
         box('scan_w', (0.072, 0.1, 0.06), (0.002, 0, 0.06), scred, sc_)
-    ph = S['you']['ph']
+    ph = S['you'].get('rig', S['you']['ph'])
     # on his screen: the finger touch ring, the swipe knob, the system dialog with its marker
     S['touch'] = cyl('touch', 0.016, 0.001, scr(*TILE_DATA, dx=-0.0172), mat('touchm', (1, 1, 1), 0.3, emit=(1, 1, 1), es=1.2, alpha=0.45), ph, rot=(0, math.radians(90), 0), verts=32)
     S['knob'] = cyl('knob', 0.017, 0.001, scr(92, 656, dx=-0.0172), mat('knobm', (1, 1, 1), 0.3, emit=(1, 1, 1), es=1.5), ph, rot=(0, math.radians(90), 0), verts=32)
@@ -294,17 +294,64 @@ def pose_arm(P, reach=0.0, lift=0.0, **kw):
     _pose_arm0(P, reach=reach, lift=lift, **kw)
 GRIP = [float(v) for v in os.environ.get('R23_GRIP', '8,60,10,10,25,20').split(',')]
 KIT_GRIP = ((8, 84, 40), (10, 88, 40), (12, 90, 42), (14, 92, 44)); KIT_THUMB = (-6, 4, 4)   # human.grip's angles
-def pov_grip(P, side='r', tap=None, swipe=0.0, kit=0.0):
-    """the kit's grip wraps the fingers onto the screen (fine from outside); seen from his own eyes the fingertips
-    should only peek round the far edge and the thumb rest on the near edge, off the drawings"""
-    a1, a2, a3, t1, t2, t3 = GRIP
-    # kit 0..1 blends to the kit's own wrap (fingers round the edge, thumb on the near edge): right for the look-up
-    # view, where the hand is seen from further away and below
-    if tap is not None: human.thumb(P, tap=tap, swipe=swipe, side=side)   # the kit's thumb press / slide
+REST = float(os.environ.get('R23_REST', '0.2'))   # thumb at rest: the kit's tap pose 20 % of the way, so it lies on the lower right of the screen
+def pov_grip(P, side='r', tap=None, swipe=0.0, kit=0.0, on=None):
+    """his phone hand seen from his own eyes: thumb resting on the lower right of the screen (the kit's tap pose
+    REST of the way; tap/swipe press and slide it), fingertips peeking round the far edge. kit 0..1 blends the fingers
+    to the kit's own wrap (right for the look-up view, where the hand is seen from further away and below). The grip
+    fit (grasp.py, 11 Dec 2026) runs last: fingers and thumb touch the phone, never go through it. (Before the fit,
+    the 'thumb' on the screen in the 10 Dec stills was really the index tip curled through the phone.)"""
+    a1, a2, a3 = GRIP[:3]
+    human.thumb(P, tap=REST if tap is None else tap, swipe=swipe, side=side)
     for i, f in enumerate(('index', 'middle', 'ring', 'pinky')):
         for j, a in ((1, a1 + 2 * i), (2, a2 + 2 * i), (3, a3)): human._curl(P, '%s_0%d_%s' % (f, j, side), math.radians(lerp(a, KIT_GRIP[i][j - 1], kit)), side)
-    if tap is None:
-        for j, a in ((1, t1), (2, t2), (3, t3)): human._curl(P, 'thumb_0%d_%s' % (j, side), math.radians(lerp(a, KIT_THUMB[j - 1], kit)), side)
+    if getattr(human, 'AUTO_GRASP', False): human._fit(P, side, P['ph'], 'phone')
+    if on is not None: thumb_to(P, side, on[0], on[1], on[2])
+TH_PAD = float(os.environ.get('R23_THPAD', '0.019'))   # thumb bone tip to the pad's skin, in rig units (about 7 mm)
+def thumb_to(P, side, px, py, k):
+    """put the thumb pad on his screen at drawing pixel (px, py), k 0..1 of the way from the resting thumb: a small
+    solve over the thumb's base turn (two axes) and the bend of its outer joints, then lifted a hair at a time until
+    nothing crosses the phone. The swipe needs the thumb ON the knob, not hovering over it."""
+    if k <= 0: return
+    pb = P['arm'].pose.bones; B = P['arm'].data.bones; nm = ['thumb_0%d_%s' % (j, side) for j in (1, 2, 3)]
+    q0 = [pb[n].rotation_quaternion.copy() for n in nm]
+    Mh = B['hand_' + side].matrix_local.to_3x3()
+    ax1 = [(B[nm[0]].matrix_local.to_3x3().inverted() @ (Mh @ Vector(v))).normalized() for v in ((1, 0, 0), (0, 0, 1))]
+    import grasp; axc = [grasp._curl_axis(P, n, side) for n in nm[1:]]
+    rig = P['rig']; A = P['arm']
+    def put(x):
+        pb[nm[0]].rotation_quaternion = q0[0] @ Quaternion(ax1[0], x[0]) @ Quaternion(ax1[1], x[1])
+        for n, q, ax in zip(nm[1:], q0[1:], axc): pb[n].rotation_quaternion = q @ Quaternion(ax, x[2])
+    def tip():
+        bpy.context.view_layer.update(); return rig.matrix_world.inverted() @ (A.matrix_world @ pb[nm[2]].tail)
+    key = ('tt', side, round(px), round(py)) + tuple(round(c, 3) for q in q0 for c in q)
+    cache = P.setdefault('tt_cache', {})
+    if key not in cache:
+        tgt0 = scr(px, py, dx=-0.0172)
+        def err(x, lift):
+            put(x); l = tip(); tg = tgt0 + Vector((-(TH_PAD + lift), 0, 0)); return (l - tg).length
+        x = [0.0, 0.0, 0.0]; best = None
+        for lift in (0.0, 0.004, 0.008, 0.012, 0.018, 0.026):
+            xs = list(x); e = err(x, lift); step = 0.25
+            while step > 0.004:
+                moved = False
+                for i in range(3):
+                    for sg in (1, -1):
+                        y = list(x); y[i] += sg * step; ey = err(y, lift)
+                        if ey < e: x, e, moved = y, ey, True
+                if not moved: step *= 0.5
+            put(x); bpy.context.view_layer.update()
+            grasp.settle(P, side, grasp._meshes(P['held'][side][0]), None, max_iter=40)   # the kit's own fix: small thumb turns until nothing crosses
+            x = ('q', [pb[n].rotation_quaternion.copy() for n in nm])
+            hc_ = human.hand_check(P)
+            if os.environ.get('R23_TTDBG'): print('TT', px, py, 'lift', lift, 'err %.4f' % e, 'after', tuple(round(c, 3) for c in tip() - tgt0), 'hits', hc_['hits'], {k_: v_ for k_, v_ in hc_['per'].items() if v_})
+            if hc_['hits'] == 0: best = x; break
+            x = xs
+        cache[key] = best
+    if cache[key] is None: return
+    for n, q_0, q_1 in zip(nm, q0, cache[key][1]):
+        if q_0.dot(q_1) < 0: q_1 = -q_1
+        pb[n].rotation_quaternion = q_0.slerp(q_1, k)
 _hide_self0 = hide_self
 def hide_self(P, on):
     if P.get('human'):
@@ -312,7 +359,7 @@ def hide_self(P, on):
         return
     _hide_self0(P, on)
 def screen_pose(P):
-    mw = P['ph'].matrix_world; r = mw.to_3x3().normalized()
+    mw = P.get('rig', P['ph']).matrix_world; r = mw.to_3x3().normalized()
     return mw @ Vector((-0.02, 0, 0)), (r @ Vector((-1, 0, 0))).normalized(), (r @ Vector((0, 0, 1))).normalized()
 def pov_cam(P, dist, lens, side=0.0, up=0.0, tgt_dz=0.0, fstop=2.0):
     """looking straight at his screen from where his eyes are (his own body hidden, the hand and arm stay)"""
@@ -325,10 +372,10 @@ def pov_cam(P, dist, lens, side=0.0, up=0.0, tgt_dz=0.0, fstop=2.0):
     up = tgt_dz - 0.045
     loc = c + (n * dist + s * side + u * up) * PK; tgt = c + (u * tgt_dz + s * side) * PK
     return (tuple(loc), tuple(tgt), lens, fstop, tuple(c), 0.08)
-def look_up_cam(P, others, k=float(os.environ.get('R23_LUK', '0.45')), lens=float(os.environ.get('R23_LUL', '18'))):
+def look_up_cam(P, others, k=float(os.environ.get('R23_LUK', '0.7')), lens=float(os.environ.get('R23_LUL', '16'))):
     """from his eyes (just in front of them), the gaze lifted from his phone towards the faces of <others>"""
     bpy.context.view_layer.update(); c, n, u = screen_pose(P); hc, hr = head_ball(P)
-    eyep = hc + (c - hc).normalized() * 0.09
+    eyep = (human.eye_world(P) + (c - human.eye_world(P)).normalized() * float(os.environ.get('R23_LUF', '0.04'))) if HUM else hc + (c - hc).normalized() * 0.09   # real eyes (the old point sat at chin height, inside his hidden head)
     # aim at where their faces end up (fixed), not at the moving heads: the camera never twitches with their step
     faces = STAND['you'] + Vector((0, -float(os.environ.get('R23_SEEY', '0.62')), 1.48))
     tgt = c.lerp(faces, k)
@@ -439,7 +486,7 @@ def station(t, sid, a, b):
         pose_arm(you, reach=reach, lift=lift)
         if HUM and sid == 'swipe':   # his thumb slides the knob across (it lands as the screen turns green)
             kn = eio(rm(t, C['swipeDone'] - 0.45, C['swipeDone'])); dn = eio(rm(t, C['swipeDone'] - 0.75, C['swipeDone'] - 0.45)) * (1 - eio(rm(t, C['swipeDone'], C['swipeDone'] + 0.3)))
-            if dn > 0: pov_grip(you, tap=float(os.environ.get('R23_TAP', '0.7')) * dn, swipe=lerp(-1.0, 1.0, kn))
+            if dn > 0: pov_grip(you, on=(lerp(92, 316, kn), 656, dn))   # thumb pad on the knob, sliding it
         phone_state(you, screen_at(t, sid), 'ok' if sid == 'swipe' and t >= C['swipeDone'] else None, t)
         screen_bits(t, sid)
         POV = pov_cam(you, 0.62, 50, up=0.03, fstop=1.8)
@@ -537,6 +584,7 @@ def carriage(t, sid, a, b):
         human.pose(insp, sh_ @ Vector((ix, -0.12, CF)), math.radians(180), t, walk_k=eio(clamp(v / 1.2)), dist=3.6 - ix, arms='keep_r', bend=0.12 * sk)
         bpy.context.view_layer.update()
         human.hold_scanner(insp, sk, target=screen_pose(you)[0] if sk > 0.01 else None)
+        # (media main b01264a: hold_scanner fits the hand to the detailed props scanner itself)
         # his scanner reads the phone: no valid check-in (the case: the app had checked him out)
         props.screen(insp['props_scanner'], 'bad' if t >= C['show'] + 0.35 else 'idle')
     else:
@@ -688,6 +736,16 @@ def pose(scene, *args):
     if os.environ.get('R23_DBG') and S['you']['root'].location.z > -50:
         hd, _hr = head_ball(S['you']); print('DBG hr=%.2f t=%.2f %s cam=%s head=%s dist=%.2f hidden=%s' % (_hr, t, sid, tuple(round(x, 2) for x in cam[0]), tuple(round(x, 2) for x in hd), (Vector(cam[0]) - hd).length, S['you']['mesh'][0].hide_render))
     if HUM: S['plight2'].data.energy *= PK * PK
+    if HUM: bpy.context.view_layer.update()   # the grip fit updates the scene mid-pose; without a last update the render showed his thumb from a stale evaluation
+    if HUM and (os.environ.get('R23_HANDCHECK') or kit.argv[0] == 'check'):   # BRIEF-CHECKLIST 11 Dec 2026: hands vs what they hold, must be 0 (always on in -- check)
+        for key in ('you', 'insp'):
+            P_ = S[key]
+            if P_['root'].location.z < -50 or not P_.get('held'): continue
+            r_ = human.hand_check(P_); LOG['hand_n'] = LOG.get('hand_n', 0) + 1
+            if os.environ.get('R23_HANDCHECK') == '3': print('HANDV', round(t, 3), key, r_['hits'], r_['per'])
+            if r_['hits'] and os.environ.get('R23_HANDCHECK') == '2':
+                import grasp; print('HANDWHERE', grasp.check(P_, grasp._meshes(P_['held']['r'][0]), 'r', where=True).get('bones'))
+            if r_['hits']: LOG.setdefault('hand', []).append([round(t, 3), key, r_['hits'], r_['per']]); print('HAND', round(t, 3), key, r_['hits'], r_['per'])
     loc, tgt, lens, fs, foc = cam[:5]; shk = cam[5] if len(cam) > 5 else 0.3
     aim(S['cam'], loc, tgt, lens, fs, foc, t, shake=shk, jolt=jolt)
 
@@ -810,3 +868,7 @@ def build(ids, mblur):
     if 'desk' in LOG['sets']: lift_desk()
 
 run_long(build, pose, RENDERS, HERE)
+if HUM and kit.argv and kit.argv[0] == 'check':   # hand_check total next to CHECK (BRIEF-CHECKLIST rule 11 Dec 2026): must be 0
+    _hh = LOG.get('hand', [])
+    print('HANDCHECK', sum(h[2] for h in _hh), 'hits in', len(_hh), 'of', LOG.get('hand_n', 0), 'hand checks')
+    for h in _hh[:10]: print('  HANDHIT', h)
