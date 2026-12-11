@@ -1,0 +1,298 @@
+"""Human joint limits for the MakeHuman / MPFB figures (Mads, 11 Dec 2026: "the wrist looks broken ... make a rule
+for a maximum bend for all joints, it has to look human").
+
+Every joint is measured against its bind pose (the skin's rest shape = anatomical neutral): the child bone's turn
+relative to its parent, split into SWING (the bone's direction bends away) and TWIST (it rolls about its own length).
+
+  check(P)          per-frame report: every joint past its limit, in degrees (shot checks: 'over' must be 0)
+  fix_wrist(P, s)   called by human._arm_to (and hold_phone) after the hand target is set: tries a few elbow
+                    positions (a person drops or lifts the elbow before bending the wrist), then clamps whatever
+                    wrist bend is still past the limit. The held prop turns with the hand.
+  clamp_curl(...)   finger and thumb joint angles stay inside their range (used by human._curl / _turn)
+
+Limits are comfortable ranges for film (a bit inside the medical maximum: AAOS / Norkin & White normal ROM), so a
+pose never reads as strained. Wrist: flexion 80 / extension 70 / radial 20 / ulnar 30 (medical) -> 65 / 55 / 18 / 28.
+"""
+import math
+import bpy
+from mathutils import Matrix, Quaternion, Vector
+
+D = math.degrees
+R = math.radians
+
+# swing limits in degrees. Signed joints: (neg, pos) per hand-frame axis; cone joints: one max angle
+WRIST = dict(flex=65.0, ext=55.0, radial=18.0, ulnar=28.0, twist=45.0)   # twist: the wrist skin can't roll far (no twist bone)
+PULL_MAX = 14.0                 # cm the hand may come in towards the shoulder to spare the wrist
+PULL_COST = 1.5                 # cost per cm (wrist cost is in degrees past the limit)
+SPIN_COST = 0.08                # cost per degree of turning a hold about its free axis
+ELBOW_ROLL = 60.0               # the forearm may roll (pronate / supinate) this far at the elbow to spare the wrist
+CONE = {  # bone: (max swing deg, max twist deg) against the parent, from the bind pose
+    'lowerarm': (150.0, 60.0),   # elbow: bends to ~150 (no backwards bend: IK pole keeps that)
+    'upperarm': (130.0, 80.0),   # shoulder relative to the collar bone (generous: arms reach up)
+    'clavicle': (30.0, 30.0),
+    'neck_01': (40.0, 45.0),
+    'head': (45.0, 50.0),        # neck + head together turn ~80, nod ~70
+    'spine_01': (30.0, 20.0), 'spine_02': (25.0, 20.0), 'spine_03': (25.0, 20.0),
+    'calf': (150.0, 25.0),       # knee
+    'thigh': (125.0, 45.0),      # hip
+    'foot': (50.0, 30.0),        # ankle
+}
+# finger joints: curl (towards the palm) range in degrees, (min, max); min < 0 = a little back-bend
+FINGER = {1: (-20.0, 90.0), 2: (-5.0, 110.0), 3: (-10.0, 85.0)}
+THUMB = {2: (-15.0, 70.0), 3: (-20.0, 85.0)}
+THUMB_SWING = 100.0              # thumb_01 (base / CMC joint) cone from rest
+SPREAD = 25.0                    # sideways spread of a finger's first joint
+
+DEBUG = False
+AUTO = True                      # human calls fix_wrist after every arm target; False = old behaviour
+
+
+# ---------- measure ----------
+def _rel(arm, name, posed=True):
+    b = arm.data.bones[name]; p = b.parent
+    if posed:
+        pb = arm.pose.bones[name]
+        C = pb.matrix.to_3x3().normalized(); Pm = arm.pose.bones[p.name].matrix.to_3x3().normalized()
+    else:
+        C = b.matrix_local.to_3x3().normalized(); Pm = p.matrix_local.to_3x3().normalized()
+    return Pm.inverted() @ C
+
+def deviation(arm, name):
+    """the bone's turn from its bind pose relative to its parent, in its own frame (quaternion)"""
+    return (_rel(arm, name, False).inverted() @ _rel(arm, name, True)).to_quaternion()
+
+def swing_twist(q):
+    """q = swing @ twist, twist about the bone's y (its length). Returns (swing quaternion, twist angle rad)"""
+    t = Quaternion((q.w, 0.0, q.y, 0.0))
+    if t.magnitude < 1e-9: t = Quaternion()
+    t.normalize()
+    sw = q @ t.inverted()
+    ang = 2.0 * math.atan2(t.y, t.w)
+    if ang > math.pi: ang -= 2 * math.pi
+    if ang < -math.pi: ang += 2 * math.pi
+    return sw, ang
+
+def _swing_xz(sw):
+    """swing as (about x, about z) in radians (rotation vector components)"""
+    sw = sw.copy()
+    if sw.w < 0: sw.negate()
+    ang = sw.angle
+    if ang < 1e-9: return 0.0, 0.0
+    ax = sw.axis
+    return ax.x * ang, ax.z * ang
+
+def wrist_angles(P, side):
+    """(flex, radial, twist) in degrees: flex > 0 bends the palm side in (fingers towards the inner forearm),
+    < 0 extends; radial > 0 bends towards the thumb, < 0 towards the little finger (ulnar)"""
+    q = deviation(P['arm'], 'hand_' + side)
+    sw, tw = swing_twist(q)
+    ax, az = _swing_xz(sw)
+    # hand frame: +z out of the palm, y along the fingers. A turn about +x moves y towards +z = flexion.
+    # +x points to the thumb side on the right hand, to the little finger on the left (MPFB rolls); a turn about +z
+    # moves y towards -x: ulnar on the right, radial on the left
+    radial = -az if side == 'r' else az
+    return D(ax), D(radial), D(tw)
+
+def _ellipse_over(a, b, la, lb):
+    return math.hypot(a / la, b / lb)
+
+def wrist_over(P, side):
+    """how far past the wrist limit (0 = inside); degrees-ish (scaled to the nearer limit)"""
+    f, r, t = wrist_angles(P, side)
+    lf = WRIST['flex'] if f >= 0 else WRIST['ext']
+    lr = WRIST['radial'] if r >= 0 else WRIST['ulnar']
+    e = _ellipse_over(f, r, lf, lr)
+    sw = max(0.0, e - 1.0) * min(lf, lr)
+    tw = max(0.0, abs(t) - WRIST['twist'])
+    return sw + tw
+
+def check(P, tol=1.0):
+    """every joint past its limit: {'over': n, 'joints': {bone: 'what'}}. Call after posing the frame (and after
+    view_layer.update()). Shot checks: fail the frame if over > 0 (tol degrees of slack)."""
+    arm = P['arm']; B = arm.data.bones; bad = {}
+    for s in ('l', 'r'):
+        f, r, t = wrist_angles(P, s)
+        if wrist_over(P, s) > tol:
+            bad['hand_' + s] = 'flex %.0f radial %.0f twist %.0f' % (f, r, t)
+        for f_ in ('index', 'middle', 'ring', 'pinky', 'thumb'):
+            for j in (1, 2, 3):
+                n = '%s_0%d_%s' % (f_, j, s)
+                if n not in B: continue
+                sw, tw = swing_twist(deviation(arm, n))
+                a = D(sw.angle if sw.w >= 0 else (2 * math.pi - sw.angle))
+                if a > 180: a = 360 - a
+                lim = _finger_lim(f_, j)
+                if a > lim + tol: bad[n] = 'bend %.0f > %.0f' % (a, lim)
+    for n in B.keys():
+        base = n[:-2] if n[-2:] in ('_l', '_r') else n
+        if base not in CONE or B[n].parent is None: continue
+        sw, tw = swing_twist(deviation(arm, n))
+        a = D(sw.angle);  a = 360 - a if a > 180 else a
+        ms, mt = CONE[base]
+        if a > ms + tol or abs(D(tw)) > mt + tol:
+            bad[n] = 'swing %.0f/%.0f twist %.0f/%.0f' % (a, ms, D(tw), mt)
+    return {'over': len(bad), 'joints': bad}
+
+
+# ---------- fix the wrist ----------
+def _clamped_dev(P, side):
+    """the wrist deviation pulled back inside the limit (quaternion in the hand frame), or None if inside"""
+    q = deviation(P['arm'], 'hand_' + side)
+    sw, tw = swing_twist(q)
+    ax, az = _swing_xz(sw)
+    f = D(ax); r = D(-az if side == 'r' else az)
+    lf = WRIST['flex'] if f >= 0 else WRIST['ext']
+    lr = WRIST['radial'] if r >= 0 else WRIST['ulnar']
+    e = _ellipse_over(f, r, lf, lr)
+    t = D(tw); tl = WRIST['twist']
+    if e <= 1.0 and abs(t) <= tl: return None
+    if e > 1.0: f, r = f / e, r / e
+    t = max(-tl, min(tl, t))
+    az2 = -R(r) if side == 'r' else R(r)
+    v = Vector((R(f), 0.0, az2))
+    sw2 = Quaternion(v.normalized(), v.length) if v.length > 1e-9 else Quaternion()
+    return sw2 @ Quaternion((0, 1, 0), R(t))
+
+def _set_hand_world(P, side, q_dev):
+    """turn the hand target so the hand's deviation from the forearm becomes q_dev"""
+    arm = P['arm']; B = arm.data.bones; pb = arm.pose.bones
+    n = 'hand_' + side
+    Fp = pb['lowerarm_' + side].matrix.to_3x3().normalized()
+    Hn = Fp @ _rel(arm, n, False) @ q_dev.to_matrix()          # new hand rotation, armature space
+    W = arm.matrix_world.to_3x3().normalized() @ Hn
+    hd = P['T']['hd_' + side]
+    par = hd.parent.matrix_world.to_3x3().normalized() if hd.parent else Matrix.Identity(3)
+    # keep the hand target's position where the wrist is (the IK target): only its rotation changes
+    hd.rotation_euler = (par.inverted() @ W).to_euler()
+
+def _fig(P, v):
+    """armature space -> figure space (x forward, y left, z up)"""
+    return Vector((-v.y, v.x, v.z))
+
+def _apply(P, side, x):
+    """put one try on the rig: x = (pole deg, roll deg, pull cm, spin deg)"""
+    pole, roll, pull, spin = x
+    J = P['_jl']; pb = P['arm'].pose.bones
+    el = P['T']['el_' + side]; hd = P['T']['hd_' + side]
+    w = J['w0']; r = J['r0']
+    if J['free'] is not None and spin:
+        ax, c, _ = J['free']; q = Quaternion(ax, R(spin))
+        w = c + q @ (w - c); r = q.to_matrix() @ r
+    hd.location = w + (J['sh'] - w).normalized() * (pull / 100.0)
+    hd.rotation_euler = r.to_euler()
+    el.location = J['sh'] + Quaternion(J['axis'], R(pole)) @ (J['e0'] - J['sh']) if J['axis'] is not None else J['e0']
+    pb['lowerarm_' + side].rotation_quaternion = Quaternion((0, 1, 0), R(roll))
+    bpy.context.view_layer.update()
+
+def _cost(P, side, x):
+    """wrist past its limit + elbow roll past its limit + an elbow where no one puts it + how far the try is from
+    the asked pose. x = (pole: elbow turned round the shoulder-wrist line, roll: forearm roll (pronation /
+    supination), pull: hand brought in towards the shoulder in cm (the elbow bends more, so the forearm can point
+    where the hand needs it), spin: hand + prop turned about the hold's free axis, e.g. a shown card in its own
+    plane, so the print still faces the same way)"""
+    _apply(P, side, x)
+    pole, roll, pull, spin = x
+    pb = P['arm'].pose.bones
+    c = wrist_over(P, side)
+    _, tw = swing_twist(deviation(P['arm'], 'lowerarm_' + side))
+    c += 2.0 * max(0.0, abs(D(tw)) - ELBOW_ROLL)
+    sw, tw = swing_twist(deviation(P['arm'], 'upperarm_' + side))   # the shoulder stays in its range too
+    a = D(sw.angle); a = 360 - a if a > 180 else a
+    c += 2.0 * max(0.0, abs(D(tw)) - CONE['upperarm'][1]) + 2.0 * max(0.0, a - CONE['upperarm'][0])
+    s_ = _fig(P, pb['upperarm_' + side].head); e_ = _fig(P, pb['lowerarm_' + side].head)
+    c += 400.0 * max(0.0, e_.z - s_.z + 0.03)                        # elbow above the shoulder: no
+    sgn = 1 if side == 'l' else -1
+    c += 300.0 * max(0.0, -sgn * (e_.y - s_.y) - 0.06)               # elbow pulled in across the chest: no
+    return c + 0.04 * abs(pole) + 0.02 * abs(roll) + PULL_COST * pull + SPIN_COST * abs(spin)
+
+def fix_wrist(P, side, free=None, report=False):
+    """keep the wrist human. If the hand target bends the wrist past WRIST, search (deterministic: same input, same
+    result) for the nearest pose a person would use: the elbow dropped or lifted round the shoulder-wrist line, the
+    forearm rolled (up to ELBOW_ROLL), the hand brought in (up to PULL_MAX cm) and, when the hold says which turn
+    doesn't matter (free = (axis, centre, max deg[, max pull cm]) in body space, e.g. a shown card spins in its own plane), the hand
+    and prop turned about that axis. Then clamp whatever is still past the limit (the hand, and what it holds, turns
+    back that much)."""
+    if not AUTO: return None
+    T = P['T']; pb = P['arm'].pose.bones
+    if pb['lowerarm_' + side].constraints['IK'].influence < 0.5 or pb['hand_' + side].constraints['Copy Rotation'].influence < 0.5:
+        return None
+    pb['lowerarm_' + side].rotation_mode = 'QUATERNION'
+    bpy.context.view_layer.update()
+    first = wrist_over(P, side)
+    if first <= 0.5:
+        return (first, first) if report else None
+    hd = T['hd_' + side]; el = T['el_' + side]
+    sh = P['rest']['upperarm_' + side].copy(); wr = hd.location.copy()
+    axis = wr - sh; axis = axis.normalized() if axis.length > 1e-6 else None
+    P['_jl'] = dict(sh=sh, e0=el.location.copy(), axis=axis, w0=wr, r0=hd.rotation_euler.to_matrix(),
+                    free=(Vector(free[0]).normalized(), Vector(free[1]), free[2]) if free else None)
+    smax = free[2] if free else 0.0
+    pmax = free[3] if free and len(free) > 3 else PULL_MAX           # a hold at a contact (phone on the ear): 0
+    lim = (120.0, 90.0, pmax, smax)
+    x0 = (0.0, 0.0, 0.0, 0.0); best = (_cost(P, side, x0), x0)
+    if first > 10.0:                                                 # far off: a coarse look round first
+        spins = sorted({0.0, -smax, smax, -smax / 2, smax / 2}) if smax else [0.0]
+        for sp in spins:
+            for u_ in sorted({0.0, pmax}):
+                for p_ in (-90, -60, -30, 0, 30, 60, 90):
+                    for r_ in (-60, 0, 60):
+                        x = (float(p_), float(r_), u_, sp); c = _cost(P, side, x)
+                        if c < best[0] - 1e-3: best = (c, x)
+    for step in (40.0, 20.0, 10.0, 5.0):                              # then a pattern search
+        moved = True
+        while moved:
+            moved = False
+            for i, k in ((0, 1), (1, 1), (2, 0.2), (3, 1)):
+                if lim[i] == 0: continue
+                for sg in (1, -1):
+                    x = list(best[1]); x[i] += sg * step * k
+                    if abs(x[i]) > lim[i] or x[2] < 0: continue
+                    c = _cost(P, side, tuple(x))
+                    if c < best[0] - 1e-3: best = (c, tuple(x)); moved = True
+    _apply(P, side, best[1])
+    if DEBUG: print('  fix_wrist', side, 'first %.1f' % first, 'pole %d roll %d pull %.1f spin %d' % best[1], 'left %.1f' % wrist_over(P, side))
+    for _ in range(2):                                               # clamp the rest
+        q = _clamped_dev(P, side)
+        if q is None: break
+        _set_hand_world(P, side, q)
+        bpy.context.view_layer.update()
+    P.setdefault('wrist_fix', {})[side] = tuple(round(v, 1) for v in best[1]) + (round(first, 1),)
+    if report:
+        return first, wrist_over(P, side)
+    return None
+
+
+# ---------- fingers ----------
+def clamp_curl(bone, ang):
+    """a finger / thumb joint's curl (radians) inside its range"""
+    try:
+        f, j = bone.split('_')[0], int(bone.split('_')[1])
+    except (IndexError, ValueError):
+        return ang
+    tab = THUMB if f == 'thumb' else FINGER
+    if j not in tab: return ang
+    lo, hi = tab[j]
+    return max(R(lo), min(R(hi), ang))
+
+
+def _finger_lim(f, j):
+    """largest turn (deg) a finger / thumb joint may have from rest (curl + a little spread or side play)"""
+    if f == 'thumb' and j == 1: return THUMB_SWING
+    return max(abs(x) for x in (THUMB if f == 'thumb' else FINGER)[j]) + (SPREAD if j == 1 else 5.0)
+
+def clamp_fingers(P, side):
+    """every finger and thumb joint of <side> back inside its range (keeps the turn's direction, shortens it).
+    grasp.grasp() calls this last, so a grip fit can never bend a finger past what a finger does."""
+    pb = P['arm'].pose.bones; n_ = 0
+    for f in ('index', 'middle', 'ring', 'pinky', 'thumb'):
+        for j in (1, 2, 3):
+            n = '%s_0%d_%s' % (f, j, side)
+            if n not in pb: continue
+            b = pb[n]
+            if b.rotation_mode != 'QUATERNION': continue
+            q = b.rotation_quaternion.normalized()
+            if q.w < 0: q.negate()
+            lim = R(_finger_lim(f, j) - 1.0)
+            if q.angle > lim:
+                b.rotation_quaternion = Quaternion(q.axis, lim); n_ += 1
+    return n_
