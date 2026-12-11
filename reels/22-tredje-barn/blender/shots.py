@@ -416,12 +416,13 @@ def tap_flat(P, reader, normal, k=1.0, side='r', name='card'):
     co = H._card_off(P, name)
     z1 = -nb
     r1 = H._hand_r(P, name, H._frame(Vector((0, 0, 1)) - z1 * 0.3, z1))
-    C1 = rb - z1 * 0.012
+    C1 = rb - z1 * 0.024           # 24 mm off the ring (contactless range): the show grip's fingertips over the top edge stay clear of the reader face
     H.hold_card(P, 0.0, side=side, name=name)
     T = P['T']; hd = T['hd_' + side]
     r0 = hd.rotation_euler.to_matrix(); w0 = hd.location.copy(); C0 = w0 + r0 @ co
     u = H._ss(k)
-    C_ = C0.lerp(C1, u); r3 = H._mix_r(r0, r1, u)
+    C_ = C0.lerp(C1, u) - z1 * 0.06 * math.sin(math.pi * min(1.0, u))   # come in from the front, not through the reader's edge
+    r3 = H._mix_r(r0, r1, u)
     H._arm_to(P, side, C_ - r3 @ co, r3, Vector((-0.2, sgn * 0.6, sh.z - 0.5)))
     H._grip_card(P, side, name)
     H._fit(P, side, P[name], 'show')
@@ -501,7 +502,7 @@ def reader_scene(t):
     env('inside'); pose_the_bus(t)
     kids = S['kids']
     t_on = C['hopOn']
-    her_reader(t, t_on, WAIT[0], C['cardTap'])      # she stays at the reader to the cut; the children step in after it
+    her_reader(t, t_on, WAIT[0], C['cardTap'], hold=1.7)   # she stays at the reader to the cut, card on the ring (its way back jumped as the wrist rule re-solved the arm); the children step in after it
     for k, P in enumerate(kids): board_one(P, t, KIDS_ON1[k], WAIT[k + 1], IN_PATH_KID, t_queue=t_on + 0.2 + 0.15 * k, queue=QUEUE[k + 1])
     driver(t)
     if t >= C['oneAdult']:
