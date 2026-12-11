@@ -108,6 +108,9 @@ with a small natural tilt, focus on the screen.
 - Joint limits (Mads 11 Dec 08:52, PR 27 on main): pull main, read "Joints stay in human range" in
   pipeline3d/humans/HUMANS.md; limits.check(P) must report 'over' = 0 on every frame, beside hand_check. Finger animation
   comes later from "Make the Reel figures more human".
+- Living fingers (Mads approved PR 28, main 1a3a7a5): pull main; call pose()/sit() first each frame (they set P['t']);
+  human.ALIVE = 0 off / 0.5 calmer (consider 0.5 in the two POV halves, where the hands fill the frame). +1.5-2 s/frame
+  grip fitting on cloud CPU. See "Living fingers" in HUMANS.md.
 - Machine props (Mads approved 10 Dec 22:06): media repo pipeline3d/props (PROPS.md; branch claude/project-thread-cu7c1u
   until PR 22 merges). Swap our build_reader box for the classic `stander` (check-in pole) on the Haslev platform and use
   props.tap(R) as the card point for human.tap_card; props.upgrade_scanner(P) after human.add_scanner for the conductor's
