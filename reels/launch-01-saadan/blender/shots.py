@@ -352,7 +352,7 @@ POINT_T = dict(swing=-55.0, flat=30.0, j2=30.0, j3=26.0)        # thumb tucked d
 TRACK_F = {'index': (8, 18, 10), 'middle': (16, 30, 16), 'ring': (22, 40, 22), 'pinky': (28, 48, 26)}
 TRACK_T = dict(swing=-15.0, flat=-20.0, j2=12.0, j3=10.0)
 FINGERS = ['%s_0%d_r' % (f, j) for f in ('thumb', 'index', 'middle', 'ring', 'pinky') for j in (1, 2, 3)]
-REST_PT = Vector((0.565, -0.40, TOP + float(os.environ.get("SC_REST_DZ", "0.006")))); REST_ALONG = Vector((1.0, 0.35, 0.0))   # her right hand on the desk beside the slip
+REST_PT = Vector((0.565, -0.40, TOP + float(os.environ.get("SC_REST_DZ", "0.002")))); REST_ALONG = Vector((1.0, 0.35, 0.0))   # her right hand on the desk beside the slip
 
 def lift_at(t):
     up = eio(rm(t, *LIFT)); down = eio(rm(t, *LOWER))
@@ -481,14 +481,7 @@ def track_pose(P, t, lift=0.0):
 
 def rest_pose(P, pt, along=REST_ALONG, press=0.0, curl=0.0):
     """right palm flat on the desk / trackpad (human.hand_on); press sinks the index for a click"""
-    # Kit 9f91169 keeps a placed palm from coming in towards the shoulder. At this spot her flat palm asks ~90 deg more
-    # wrist twist than the arm has, so the kit's last clamp then rolls the palm thumb-down into the desk (every spot and
-    # finger direction tried, 11 Dec 2026). The resting hand keeps the arm answer checked clean on 8903511 / 54298ba:
-    # the hand may come in a little towards the shoulder (REST_PT is lifted 6 mm for that), no turn, the earlier search.
-    sm, sp, lp = limits.SMOOTH, human.HAND_ON_SPIN, human.limits_pull
-    limits.SMOOTH = False; human.HAND_ON_SPIN = 0.0; human.limits_pull = lambda share: limits.PULL_MAX
-    try: human.hand_on(P, 'r', pt, Vector((0, 0, 1)), along, k=1.0)
-    finally: limits.SMOOTH, human.HAND_ON_SPIN, human.limits_pull = sm, sp, lp
+    human.hand_on(P, 'r', pt, Vector((0, 0, 1)), along, k=1.0)   # kit 1f79ff2: real palm flat, may yaw about the normal
     if curl or press:
         human._curl(P, 'index_02_r', math.radians(14 + 16 * press), 'r'); human._curl(P, 'index_03_r', math.radians(8 + 10 * press), 'r')
 

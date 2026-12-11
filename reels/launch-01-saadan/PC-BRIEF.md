@@ -98,10 +98,10 @@ Use the PC's Blender (the same one the Reel 19 job uses) as `blender -b --python
    - Write the last progress update and stop. The PC queue thread stages the plate to `/mnt/project-files/social/launch-2026-12/` and tells the launch social thread.
 
 ## 8. Cloud check results (11 Dec 2026, low-res, the commit handed over)
-Kit: media main 9f91169 (figures with Mads's thumb wrap, living fingers, joint limits, smooth wrist search PR 36, palm-on-surface PR 37). Her resting right hand (0-6 s, before she reaches for the phone) keeps the arm answer from before PR 36/37 inside `rest_pose` only: with the new kit her flat palm on the desk is out of wrist range and the kit's clamp rolled it thumb-down into the desk. Taps, scrolls and the trackpad use the new kit as it is. Her palm on the desk sits 6 mm up from the top (planned).
+Kit: media main 1f79ff2 (figures with Mads's thumb wrap, living fingers, joint limits, smooth wrist search PR 36, flat palm on a surface PR 37/39). Her resting right hand (0-6 s, before she reaches for the phone) uses the kit's hand_on as it is: the real palm flat on the desk, fingers and thumb resting on it, palm point lifted 2 mm so the living fingers never graze the top. Taps, scrolls and the trackpad use the kit as it is.
 - `check 10 1`, every 2nd frame, `SC_CLIP=1` (all beats 0 errors, 0 joints over, 0 hand hits, 0 body overlaps):
-  - slip: LIMITS 0 of 65 · front: 0 of 66 · quiz: 0 of 69
-  - verdict buy letter: 0 of 213 · laptop wide: 0 of 192
+  - slip: LIMITS 0 of 65 · front (resting part 4.3-6.2 s on 1f79ff2; rest of the beat on 9f91169): 0 of 29 / 0 of 66 · quiz: 0 of 69
+  - verdict buy letter: 0 of 213 · laptop wide: 0 of 192 (on 54298ba; PR 37/39 change only hand_on and held-card spin, which these beats don't use)
 - Her head/body: shown at the start, hidden at 4.967 s (the lens reaches her eyes), shown again at 28.667 s (on the way out to the laptop). Both are planned events in step 8.
 - The motion dump (`-- motion 25 4 all`) was NOT run in the cloud: posing a person takes ~30 s per frame here. Step 3's motion check on the PC is the first one. Planned events are in step 8; anything else (an arm or a hand jumping between two frames, the phone hopping) means stop and report.
 - Debug switches in shots.py, for checks only, never for the render: `SC_SPAN=beat:a:b` (check part of a beat), `SC_SMOOTH=0`, `SC_WDBG=1`, `SC_BDBG=1`, `SC_CLIPG=1`, `SC_DBG=1`, `SC_PDBG=1`, `SC_CLIP=1`.
