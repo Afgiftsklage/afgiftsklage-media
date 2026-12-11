@@ -238,6 +238,51 @@ Stills: /mnt/project-files/humans/2026-12-11-thumb-wrap/.
   nothing when there is no crossing. This also covers a card whose spot in the hand came from an earlier frame
   (Reel 22: a resting card crossed thumb_02 only when frames were posed in one order).
 
+## Lap hands start in range (11 Dec 2026, from Reel 26)
+`sit(hands='lap')` used to put the palm down with no forearm roll. That started 84-107 deg past the wrist range
+(twist 110-130), so fix_wrist searched about 1-5 s per hand on every seated frame. Now `_lap_hand` starts the
+forearm pronated 55 deg (`_arm_to(..., roll=)`, which fix_wrist builds on) and tilts the palm to follow the thigh
+(LAP_ROLL / LAP_Y / LAP_Z). On old_f, pax_f, pax_m2, kid_5, kid_10, insp_b, com_f and teen_m it starts at 0 over, so
+there is no search: about 0.03 s per seated figure instead of 1-1.5 s. It looks the same in a side-by-side still.
+A steering-wheel grip is not a kit call: `hands_on` is for a bag or a small dog. Reel 26 has its own driver grip
+(fingers along the forearm line, palm to the hub, lowerarm roll 30 deg, elbow pole low and out).
+
+## A held prop sits in the same spot whatever the frame order (11 Dec 2026, from Reel 22)
+A prop settles into the hand once (`grasp.place`, up to 12 mm), on the first frame it is held. With living fingers
+that first frame's finger motion decided where it sat, so a resting card in Reel 22 crossed thumb_02 on one frame
+(stop3 37.33 s) only when posing started at frame 965, not at 967 or near 36.8 s. Two changes:
+- `_curl` / `_turn` also keep a still twin of every hand-set bone (the grip without living motion, `P['still']`).
+  On the frame a prop is first held, `_fit` settles it on that still grip, then fits the living fingers. Test
+  (pax_f, card resting then tap then walk, every 5th frame from 965 / 967 / 1104): the card now sits at the same
+  spot to 0.01 mm in all three orders (it was up to 4 mm apart before), 0 hits in all three (8 before, from 965).
+- For thin props (show, pinch, phone, terminal) the fit ends every frame with a real-skin check: if anything still
+  crosses after the cache, the finger clamp and `_thumb_backoff`, every digit settles on it there and then.
+
+## The wrist fix runs on a probe rig (11 Dec 2026, from the Danish long video)
+`limits.fix_wrist` tries 50-200 arm poses per fix, and every try used to end in a full `view_layer.update()`: the
+whole set re-evaluated, with this figure's skin and garments deformed again, just to read three arm bones. In a
+2,700-object set that was 10-37 s per frame. Now each figure gets a probe: a bare armature object that shares the
+figure's armature data, with its own hand and elbow targets and the same arm constraints, in a scene of its own
+(`afk_ik_probe`, never rendered). fix_wrist copies the figure's pose onto the probe, runs the whole search and clamp
+there, then gives the real rig the result (hand + elbow targets, forearm roll) and updates the real scene once.
+Same answer to 0.1 mm on every test frame. fix_wrist time: 24.6 s -> 1.1 s (8 frames, 2 figures), 71 s -> 6 s
+(4 frames, 2,700 extra objects + 3 more figures). `limits.PROBE = False` gives the old way.
+
+## The wrist answer moves smoothly from frame to frame (11 Dec 2026, from Reel 22's motion check)
+The old fix_wrist search (5-degree pattern steps, a coarse look round only when the wrist was > 10 deg over, L1
+costs with flat faces) could land on a different, equally good elbow / roll / spin answer on the next frame, so a held
+card jumped: seated pax_f lifting her card had 46-52 mm one-frame steps among ~11 mm neighbours; a card leaving a
+reader jumped 215 mm. Now (`limits.SMOOTH`, default on):
+- One start, worked out from the pose: the forearm rolls by as much of the wrist's twist as the elbow allows (60),
+  and the hold's free spin takes the rest (a card turned in its own plane). Then Nelder-Mead to 0.05 deg on a cost
+  with quadratic terms (one clear nearest pose). The shoulder is weighed in (WU) instead of a separate pass.
+- Where the asked hand is turned nearly half round (wrist twist within WRAP = 30 deg of 180), rolling either way is
+  about as good and the winner flips at 180: both answers are blended (equal shares at 180), so the arm swings over
+  in a few frames instead of popping. Such a pose asks more than a wrist can do; better to change the hold.
+- No history: the same pose in gives the same answer in any frame order.
+Results: seated lifts (aim 90 / 45) smooth; joint table, holds on 5 people, frame order, lap hands unchanged (0).
+A fix takes 0.07-0.25 s on the probe (0.02-0.11 s before). `limits.SMOOTH = False` gives the old search.
+
 ## Inspectors (generic Danish look, no logos)
 Researched from photos of DSB, Metro and Movia staff (Dec 2026): Movia bus controllers wear black padded or softshell
 jackets, black trousers, a light-blue shirt, a yellow ID card on the chest and a body camera with a yellow tag, carry a

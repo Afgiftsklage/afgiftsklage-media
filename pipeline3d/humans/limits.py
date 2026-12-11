@@ -200,10 +200,70 @@ def _fig(P, v):
     """armature space -> figure space (x forward, y left, z up)"""
     return Vector((-v.y, v.x, v.z))
 
+PROBE = True    # 11 Dec 2026 (Danish long video): run the wrist search on a bare copy of the rig in its own tiny scene,
+                # so each try re-evaluates 1 armature, not the whole set (2,700 objects, every skin and garment)
+PROBE_SCENE = 'afk_ik_probe'
+
+def _probe(P):
+    """this figure's probe: an armature object sharing the figure's armature data (same bones, same rest), its own
+    hand / elbow targets under a stand-in for the body, the same arm constraints, all in a scene of its own that
+    nothing renders. Built once per figure."""
+    pr = P.get('_probe')
+    if pr is not None:
+        try: pr['arm'].name; return pr
+        except ReferenceError: pass
+    sc = bpy.data.scenes.get(PROBE_SCENE) or bpy.data.scenes.new(PROBE_SCENE)
+    arm = P['arm']; tag = arm.name + '_probe'
+    def emp(n, parent=None):
+        o = bpy.data.objects.new(n, None); sc.collection.objects.link(o); o.parent = parent; return o
+    body = emp(tag + '_body')
+    pa = bpy.data.objects.new(tag, arm.data); sc.collection.objects.link(pa)
+    sc.view_layers[0].update()                                       # builds the probe's pose
+    T = {}
+    for s_ in ('l', 'r'):
+        T['hd_' + s_] = emp('%s_hd_%s' % (tag, s_), body); T['el_' + s_] = emp('%s_el_%s' % (tag, s_), body)
+        for t in ('hd_', 'el_'): T[t + s_].rotation_mode = P['T'][t + s_].rotation_mode
+        c = pa.pose.bones['lowerarm_' + s_].constraints.new('IK'); c.target = T['hd_' + s_]; c.pole_target = T['el_' + s_]
+        c = pa.pose.bones['hand_' + s_].constraints.new('COPY_ROTATION'); c.target = T['hd_' + s_]
+    pr = dict(scene=sc, arm=pa, body=body, T=T)
+    P['_probe'] = pr
+    return pr
+
+def _probe_sync(P, side):
+    """put the probe where the figure is right now (world placement, every bone's pose basis, the arm constraints'
+    settings, both arms' targets)"""
+    pr = _probe(P); arm = P['arm']; pa = pr['arm']
+    pa.matrix_world = arm.matrix_world.copy()
+    pr['body'].matrix_world = P['body'].matrix_world.copy()
+    src = arm.pose.bones; dst = pa.pose.bones
+    for b in src:
+        d = dst[b.name]; d.rotation_mode = b.rotation_mode; d.matrix_basis = b.matrix_basis.copy()
+    for s_ in ('l', 'r'):
+        for t in ('hd_', 'el_'):
+            o, q = P['T'][t + s_], pr['T'][t + s_]
+            q.location = o.location.copy(); q.rotation_euler = o.rotation_euler.copy(); q.scale = o.scale.copy()
+        ci, cj = src['lowerarm_' + s_].constraints['IK'], dst['lowerarm_' + s_].constraints['IK']
+        for a in ('chain_count', 'pole_angle', 'use_stretch', 'use_tail', 'iterations', 'influence', 'weight'):
+            setattr(cj, a, getattr(ci, a))
+        cj.influence = ci.influence
+        dst['hand_' + s_].constraints['Copy Rotation'].influence = src['hand_' + s_].constraints['Copy Rotation'].influence
+    pr['scene'].view_layers[0].update()
+    return pr
+
+def _upd(P):
+    """re-evaluate after a try: the probe's own scene during the search, else the real scene"""
+    J = P.get('_jl') or {}
+    pr = J.get('probe')
+    if pr is None:
+        bpy.context.view_layer.update(); return
+    vl = pr['scene'].view_layers[0]; vl.update()
+    P['arm'] = pr['arm'].evaluated_get(vl.depsgraph)            # read the evaluated pose (not the active scene)
+
 def _apply(P, side, x):
     """put one try on the rig: x = (pole deg, roll deg, pull cm, spin deg)"""
     pole, roll, pull, spin = x
-    J = P['_jl']; pb = P['arm'].pose.bones
+    J = P['_jl']; pr = J.get('probe')
+    pb = (pr['arm'] if pr else P['arm']).pose.bones                  # write to the original, read the evaluated
     el = P['T']['el_' + side]; hd = P['T']['hd_' + side]
     w = J['w0']; r = J['r0']
     if J['free'] is not None and spin:
@@ -212,8 +272,9 @@ def _apply(P, side, x):
     hd.location = w + (J['sh'] - w).normalized() * (pull / 100.0)
     hd.rotation_euler = r.to_euler()
     el.location = J['sh'] + Quaternion(J['axis'], R(pole)) @ (J['e0'] - J['sh']) if J['axis'] is not None else J['e0']
-    pb['lowerarm_' + side].rotation_quaternion = Quaternion((0, 1, 0), R(roll))
-    bpy.context.view_layer.update()
+    pb['lowerarm_' + side].rotation_mode = 'QUATERNION'
+    pb['lowerarm_' + side].rotation_quaternion = Quaternion((0, 1, 0), R(J.get('roll0', 0.0) + roll))
+    _upd(P)
 
 def _cost(P, side, x, wu=2.0):
     """wrist past its limit + elbow roll past its limit + an elbow where no one puts it + how far the try is from
@@ -234,6 +295,8 @@ def _cost(P, side, x, wu=2.0):
     c += 400.0 * max(0.0, e_.z - s_.z + 0.03)                        # elbow above the shoulder: no
     sgn = 1 if side == 'l' else -1
     c += 300.0 * max(0.0, -sgn * (e_.y - s_.y) - 0.06)               # elbow pulled in across the chest: no
+    if SMOOTH:   # quadratic: one clear nearest pose (flat L1 faces gave many equal answers that hopped frame to frame)
+        return c + 0.001 * pole * pole + 0.0005 * roll * roll + PULL_COST * pull + 0.002 * spin * spin
     return c + 0.04 * abs(pole) + 0.02 * abs(roll) + PULL_COST * pull + SPIN_COST * abs(spin)
 
 def _upper_over(P, side):
@@ -250,19 +313,141 @@ def fix_wrist(P, side, free=None, report=False):
     and prop turned about that axis. Then clamp whatever is still past the limit (the hand, and what it holds, turns
     back that much)."""
     if not AUTO: return None
-    T = P['T']; pb = P['arm'].pose.bones
+    pb = P['arm'].pose.bones
     if pb['lowerarm_' + side].constraints['IK'].influence < 0.5 or pb['hand_' + side].constraints['Copy Rotation'].influence < 0.5:
         return None
     pb['lowerarm_' + side].rotation_mode = 'QUATERNION'
+    if not PROBE:
+        return _fix(P, side, free, report)
+    # the whole fix runs on the probe (each try re-evaluates one bare armature); the real rig then takes the
+    # result (hand + elbow targets, forearm roll) and is evaluated once
+    real = (P['arm'], P['T'])
+    pr = _probe_sync(P, side)
+    P['arm'] = pr['arm'].evaluated_get(pr['scene'].view_layers[0].depsgraph); P['T'] = pr['T']
+    P['_jl'] = dict(probe=pr)
+    try:
+        r = _fix(P, side, free, report)
+        out = [(t, pr['T'][t + side]) for t in ('hd_', 'el_')]
+        roll = pr['arm'].pose.bones['lowerarm_' + side].rotation_quaternion.copy()
+    finally:
+        P['arm'], P['T'] = real; P.pop('_jl', None)
+    for t, q in out:
+        o = P['T'][t + side]; o.location = q.location.copy(); o.rotation_euler = q.rotation_euler.copy()
+    pb['lowerarm_' + side].rotation_quaternion = roll
     bpy.context.view_layer.update()
+    return r
+
+def _fix(P, side, free, report):
+    """fix_wrist's work, on whichever rig P names (the probe, or the real one when PROBE is off)"""
+    T = P['T']; pb = P['arm'].pose.bones
+    pr = (P.get('_jl') or {}).get('probe')
+    _upd(P)
     first = wrist_over(P, side)
     if first <= 0.5 and _upper_over(P, side) <= 0.0:                 # wrist and shoulder both in range: nothing to do
         return (first, first) if report else None
     hd = T['hd_' + side]; el = T['el_' + side]
     sh = P['rest']['upperarm_' + side].copy(); wr = hd.location.copy()
     axis = wr - sh; axis = axis.normalized() if axis.length > 1e-6 else None
-    P['_jl'] = dict(sh=sh, e0=el.location.copy(), axis=axis, w0=wr, r0=hd.rotation_euler.to_matrix(),
+    q_l = pb['lowerarm_' + side].rotation_quaternion                 # a roll the caller started from (_arm_to roll=)
+    roll0 = D(2.0 * math.atan2(q_l.y, q_l.w)) if abs(q_l.y) > 1e-6 else 0.0
+    P['_jl'] = dict(probe=pr, sh=sh, e0=el.location.copy(), axis=axis, w0=wr, r0=hd.rotation_euler.to_matrix(), roll0=roll0,
                     free=(Vector(free[0]).normalized(), Vector(free[1]), free[2]) if free else None)
+    best = _search(P, side, free, first)
+    _apply(P, side, best[1])
+    if DEBUG: print('  fix_wrist', side, 'first %.1f' % first, 'pole %d roll %d pull %.1f spin %d' % best[1], 'left %.1f' % wrist_over(P, side))
+    for _ in range(2):                                               # clamp the rest
+        q = _clamped_dev(P, side)
+        if q is None: break
+        _set_hand_world(P, side, q)
+        _upd(P)
+    P.setdefault('wrist_fix', {})[side] = tuple(round(v, 1) for v in best[1]) + (round(first, 1),)
+    if report:
+        return first, wrist_over(P, side)
+    return None
+
+SMOOTH = True   # 11 Dec 2026 (Reel 22 motion check): the wrist answer moves smoothly from frame to frame, never jumps
+WRAP = 30.0     # deg of wrist twist before 180 over which the two roll directions are blended (see _search)
+WU = 10.0       # weight of the shoulder past its cone while searching (no separate shoulder pass needed)
+
+def _nm(fn, x0, step, lo, hi, tol=0.05, maxit=180):
+    """Nelder-Mead from x0 in the dimensions that may move (lo < hi), staying inside [lo, hi]. Deterministic."""
+    dims = [i for i in range(len(x0)) if hi[i] > lo[i]]
+    def full(v):
+        x = list(x0)
+        for d, a in zip(dims, v): x[d] = min(hi[d], max(lo[d], a))
+        return tuple(x)
+    if not dims: return fn(tuple(x0)), tuple(x0)
+    v0 = [x0[d] for d in dims]; pts = [v0]
+    for j, d in enumerate(dims):
+        v = list(v0); v[j] = v[j] + step[d] if v[j] + step[d] <= hi[d] else v[j] - step[d]; pts.append(v)
+    val = [fn(full(v)) for v in pts]; n_ = len(pts)
+    for _ in range(maxit):
+        o = sorted(range(n_), key=lambda i: val[i]); pts = [pts[i] for i in o]; val = [val[i] for i in o]
+        if max(max(abs(a - b) for a, b in zip(p, pts[0])) for p in pts[1:]) < tol: break
+        c = [sum(p[j] for p in pts[:-1]) / (n_ - 1) for j in range(len(dims))]
+        def at(t): return [cj + t * (cj - wj) for cj, wj in zip(c, pts[-1])]
+        xr = at(1.0); fr = fn(full(xr))
+        if fr < val[0]:
+            xe = at(2.0); fe = fn(full(xe))
+            pts[-1], val[-1] = (xe, fe) if fe < fr else (xr, fr)
+        elif fr < val[-2]:
+            pts[-1], val[-1] = xr, fr
+        else:
+            xc = at(0.5) if fr < val[-1] else at(-0.5); fc = fn(full(xc))
+            if fc < min(fr, val[-1]):
+                pts[-1], val[-1] = xc, fc
+            else:
+                for i in range(1, n_):
+                    pts[i] = [a + 0.5 * (b - a) for a, b in zip(pts[0], pts[i])]; val[i] = fn(full(pts[i]))
+    i = min(range(n_), key=lambda i: val[i])
+    return val[i], full(pts[i])
+
+def _search(P, side, free, first):
+    """fix_wrist's search (on the probe when PROBE): the best (cost, (pole, roll, pull, spin)).
+    SMOOTH (11 Dec 2026, Reel 22 motion check: a held card jumped when the old search switched between equally good
+    elbow / roll answers from one frame to the next): ONE start, worked out from the pose itself, then a fine
+    continuous refinement (Nelder-Mead to 0.05 deg) of a cost with a single clear minimum. The start: the forearm
+    rolled by as much of the wrist's twist as the elbow allows (a person turns the forearm, not the wrist). Both the
+    start and the refinement move smoothly as the asked pose moves, so the answer does too, and the same pose in
+    gives the same answer in any frame order (no history)."""
+    if not SMOOTH: return _search_old(P, side, free, first)
+    smax = free[2] if free else 0.0
+    pmax = free[3] if free and len(free) > 3 else PULL_MAX
+    lo = (-120.0, -90.0, 0.0, -smax); hi = (120.0, 90.0, pmax, smax)
+    fn = lambda x: _cost(P, side, x, WU)
+    _apply(P, side, (0.0, 0.0, 0.0, 0.0)); t0 = wrist_angles(P, side)[2]
+    _apply(P, side, (0.0, 10.0, 0.0, 0.0)); t1 = wrist_angles(P, side)[2]
+    k = (t1 - t0 + 540.0) % 360.0 - 180.0; k /= 10.0                 # wrist twist per degree of forearm roll (~ -1)
+    def tw_near(x, want):                                             # the wrist's twist at x, unwrapped near want
+        _apply(P, side, x); t = wrist_angles(P, side)[2]
+        return t + 360.0 * round((want - t) / 360.0)
+    def branch(tt):
+        """seed for a wrist twist of tt (deg, unwrapped), refined"""
+        r0 = max(-ELBOW_ROLL, min(ELBOW_ROLL, -tt / k)) if abs(k) > 0.3 else 0.0
+        s0 = 0.0
+        if smax:                                                      # what the roll can't take, the hold's free spin
+            ta = tw_near((0.0, r0, 0.0, 0.0), tt + k * r0)            # takes (a card turned in its own plane)
+            tb = tw_near((0.0, r0, 0.0, 10.0), ta)
+            ks = (tb - ta) / 10.0
+            if abs(ks) > 0.3: s0 = max(-smax, min(smax, -ta / ks))
+        c_, x_ = _nm(fn, (0.0, r0, 0.0, s0), (10.0, 10.0, 2.0, 10.0), lo, hi)
+        return c_, x_, (round(r0, 1), round(s0, 1))
+    c, x, sd = branch(t0)
+    info = [('seed', round(t0, 1), round(k, 2)) + sd]
+    if abs(t0) > 180.0 - WRAP and abs(k) > 0.3:
+        # the asked hand is turned nearly half round: rolling the forearm either way is about as good, and which
+        # way wins flips where the twist passes 180. Blend both answers across that (equal shares at 180), so the
+        # arm swings over in a few frames instead of jumping in one
+        c2, x2, sd2 = branch(t0 - math.copysign(360.0, t0))
+        e = (180.0 - abs(t0)) / WRAP; w = 0.5 + 0.5 * e * e * (3 - 2 * e)
+        x = tuple(w * a_ + (1 - w) * b_ for a_, b_ in zip(x, x2)); c = fn(x)
+        info.append(('other', round(c2, 1), sd2, round(w, 2)))
+    P.setdefault('wrist_sols', {})[side] = [(round(c, 1), tuple(round(v, 1) for v in x))] + info
+    _apply(P, side, x)
+    return (c, x)
+
+def _search_old(P, side, free, first):
+    """the search before 11 Dec 2026 (SMOOTH = False): a 5-degree pattern search, coarse grid only when far off"""
     smax = free[2] if free else 0.0
     pmax = free[3] if free and len(free) > 3 else PULL_MAX           # a hold at a contact (phone on the ear): 0
     lim = (120.0, 90.0, pmax, smax)
@@ -301,16 +486,7 @@ def fix_wrist(P, side, free=None, report=False):
                         c = _cost(P, side, tuple(x), 40.0)
                         if c < bc - 1e-4: bx, bc = tuple(x), c; moved = True
         best = (best[0], bx); _apply(P, side, bx)
-    if DEBUG: print('  fix_wrist', side, 'first %.1f' % first, 'pole %d roll %d pull %.1f spin %d' % best[1], 'left %.1f' % wrist_over(P, side))
-    for _ in range(2):                                               # clamp the rest
-        q = _clamped_dev(P, side)
-        if q is None: break
-        _set_hand_world(P, side, q)
-        bpy.context.view_layer.update()
-    P.setdefault('wrist_fix', {})[side] = tuple(round(v, 1) for v in best[1]) + (round(first, 1),)
-    if report:
-        return first, wrist_over(P, side)
-    return None
+    return best
 
 
 # ---------- fingers ----------
