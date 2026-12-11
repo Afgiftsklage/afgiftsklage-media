@@ -84,7 +84,7 @@ def pose_pawn(P, loc, face=0.0, bob=0.0, tilt=0.0, vis=1.0, squash=0.0):
         P['root'].location = loc; _phone_off(P); return
     import human
     P.pop('ground', None)
-    human.pose(P, Vector(loc), face, 0.0, 0.0, vis=vis * P['scale'], arms='keep_r' if 'scanner' in P else 'still')
+    human.pose(P, Vector(loc), face, _now(), 0.0, vis=vis * P['scale'], arms='keep_r' if 'scanner' in P else 'still')
     human.look(P, 0.0, 0.0)
     _phone_off(P); _scanner(P)
 
@@ -95,14 +95,41 @@ def _scanner(P):
         hand_check(P, bpy.context.scene.frame_current / 30.0)
 
 _pose_walker0 = lf.pose_walker
+def _now():
+    """the frame's time: human.pose stores it as P['t'], which drives breathing and the living fingers (PR 28)"""
+    return bpy.context.scene.frame_current / 30.0
+
+ANKLE_MAX = (46.0, 27.0)    # swing / twist deg, inside limits.CONE['foot'] (50 / 30)
+def _ankles(P):
+    """feet on steps (ground=): the IK foot keeps the flat walk's foot angle, which can bend the ankle far past what a
+    person does going down stairs. Blend the foot back towards the shin until the ankle is inside its range."""
+    import limits
+    pb = P['arm'].pose.bones; upd = False
+    for s in ('l', 'r'):
+        c = pb['foot_' + s].constraints.get('Copy Rotation')
+        if c is None or c.influence < 0.05: continue
+        if not upd: bpy.context.view_layer.update(); upd = True
+        def over():
+            sw, tw = limits.swing_twist(limits.deviation(P['arm'], 'foot_' + s))
+            a = math.degrees(sw.angle); a = 360 - a if a > 180 else a
+            return a > ANKLE_MAX[0] or abs(math.degrees(tw)) > ANKLE_MAX[1]
+        if not over(): continue
+        lo, hi = 0.0, c.influence
+        for _ in range(7):
+            c.influence = (lo + hi) / 2; bpy.context.view_layer.update()
+            if over(): hi = c.influence
+            else: lo = c.influence
+        c.influence = lo; bpy.context.view_layer.update()
+
 def pose_walker(P, w, offset=(0, 0, 0), vis=1.0):
     if not is_h(P): return _pose_walker0(P, w, offset=offset, vis=vis)
     import human
     wk = lf.eio(min(1.0, w.get('ramp', 1.0 if w['moving'] else 0.0) * 1.0)) if w['moving'] else 0.0
     arms = 'keep_r' if 'scanner' in P else ('carry_' + P['carry'] if P.get('carry') else 'swing')
-    human.pose(P, w['loc'] + Vector(offset), w['face'], 0.0, wk, vis=vis * P['scale'], arms=arms,
+    human.pose(P, w['loc'] + Vector(offset), w['face'], _now(), wk, vis=vis * P['scale'], arms=arms,
                dist=w.get('dist', 0.0) / P['scale'], ground=P.pop('ground', None))
     if P.get('carry'): human.carry(P, P['carry'])
+    _ankles(P)
     human.look(P, 0.0, 0.0)
     _phone_off(P); _scanner(P)
 
@@ -182,6 +209,8 @@ def close_rig(who_loc, face, side=1.0):
     if P is None: return _close_rig0(who_loc, face, side)
     return rig_h(P, who_loc, face, side)
 
+WRIST_SPIN = 12.0    # deg the phone may turn in its own plane so her wrist stays in range
+
 def hold_at(P, phone_w, look_w, up=1.0, side='r'):
     """put her right hand where the phone centre lands on phone_w, screen facing look_w; up 0..1 blends from her hanging
     arm (phone away) to holding it"""
@@ -206,6 +235,12 @@ def hold_at(P, phone_w, look_w, up=1.0, side='r'):
     pb['lowerarm_' + side].constraints['IK'].influence = k
     pb['hand_' + side].constraints['Copy Rotation'].influence = k
     T['el_' + side].location = Vector((-0.25, sgn * 0.55, rest['upperarm_' + side].z - 0.5))
+    if k > 0.35:
+        # joints stay human (limits.py, PR 27): elbow round the shoulder-wrist line and forearm roll first; the phone may
+        # turn a little in its own plane (slight natural tilt is fine) but never moves: the close-up camera aims at it
+        import limits
+        for b in ('upperarm_', 'lowerarm_', 'hand_'): pb[b + side].matrix_basis = Matrix.Identity(4)   # no roll left from the last frame
+        limits.fix_wrist(P, side, free=(tuple(z), tuple(C), WRIST_SPIN, 0.0))
     human.grip(P, side, k * FINGER_CURL)
     if k > 0.35:
         _phone_on(P)
@@ -222,6 +257,19 @@ def hand_check(P, t):
     if per:
         kit.LOG['hand_hits'] = kit.LOG.get('hand_hits', 0) + 1
         print('HANDHIT %.2f %s %d %s' % (t, P['arm'].name, sum(per.values()), per))
+
+def joint_check(rid, t):
+    """JOINTCHECK=1 (check mode, every posed frame): limits.check on every figure in the scene; joints past human range
+    are printed (JOINTOVER) and counted in kit.LOG['joint_over'] (want 0)"""
+    if not os.environ.get('JOINTCHECK'): return
+    import limits
+    bpy.context.view_layer.update()
+    for P in HUM:
+        if P['root'].scale.x < 0.05 or P['root'].matrix_world.translation.z < -40: continue   # parked / shrunk away
+        r = limits.check(P)
+        if r['over']:
+            kit.LOG['joint_over'] = kit.LOG.get('joint_over', 0) + 1
+            print('JOINTOVER %s %.2f %s %d %s' % (rid, t, P['arm'].name, r['over'], r['joints']))
 
 def thumb_press(P, press, side='r'):
     """the thumb comes over the screen and taps (press 0..1)"""
@@ -281,6 +329,7 @@ def install():
     """route the pawn calls through here (only when humans are on)"""
     if not on(): return
     kit.pose_pawn = pose_pawn
+    if joint_check not in lkit.FRAME_CHECKS: lkit.FRAME_CHECKS.append(joint_check)
     lf.pose_walker = pose_walker
     lf.pose_close_phone = pose_close_phone
     lf.close_rig = close_rig

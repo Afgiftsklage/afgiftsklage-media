@@ -441,6 +441,7 @@ def pose_metro_car(C, t, moving=True):
 
 # bus interior (Reel 6) with two readers that show images
 CLIP_OWNERS = {}    # mesh name -> figure name, filled by a film's real-people adapter so the clip check sees them
+FRAME_CHECKS = []   # check mode: callables (rid, t) run after each posed frame (joint limits on the real people)
 R_Z = 1.62
 def build_reader(name, parent, x, y, face, z0=0.45, pole=2.3):
     """a card reader on a pole; z0 = floor height (0.45 in the bus interior, 0 on a platform)"""
@@ -675,7 +676,9 @@ def run_long(build, pose, renders, workdir):
                 sid, lay = renders[rid]; CUR['id'] = rid; a, b = shot(sid)
                 for f in range(int(round(a * FPS)), int(round(b * FPS)), int(os.environ.get('CHECK_STEP', '2'))):
                     sc.frame_set(f)
-                    try: pose(sc)
+                    try:
+                        pose(sc)
+                        for fc in FRAME_CHECKS: fc(rid, f / FPS)
                     except Exception:
                         e = traceback.format_exc().strip().splitlines(); k = e[-1] + ' @ ' + [x for x in e if 'line' in x][-1].strip()
                         errs.setdefault(k, []).append('%s@%.2f' % (rid, f / FPS))

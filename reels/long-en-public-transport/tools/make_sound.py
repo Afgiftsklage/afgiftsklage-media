@@ -31,7 +31,7 @@ def sweep(d, f0, f1, curve=1.0):
     k = np.linspace(0, 1, int(d * SR)) ** curve; f = f0 + (f1 - f0) * k
     return np.sin(2 * np.pi * np.cumsum(f) / SR)
 def put(bus, x, t, gain=1.0):
-    i = int(max(0, t) * SR); j = min(N, i + len(x))
+    i = int(max(0, t) * SR); j = min(len(bus), i + len(x))
     if j > i: bus[i:j] += x[:j - i] * gain
 def db(g): return 10 ** (g / 20)
 
@@ -103,19 +103,23 @@ i = 0
 while i < len(SHOTS):
     j = i
     while j + 1 < len(SHOTS) and kind(SHOTS[j + 1]) == kind(SHOTS[i]): j += 1
-    a, b, k = SHOTS[i]['start'], SHOTS[j]['end'], kind(SHOTS[i]); d = b - a + 0.2
-    if k == 'day': bedput(air(d), a, b, 0.5)
-    elif k == 'ride': bedput(ride(d), a, b, 0.7, 0.05, 0.2)
-    else: bedput(drone(d, (49.0, 73.42, 98.0)), a, b, 0.3, 0.3, 0.3); bedput(air(d, 900), a, b, 0.18)   # low, the music carries the dark shots
+    a, b, k = SHOTS[i]['start'], SHOTS[j]['end'], kind(SHOTS[i])
+    # J cut on the room (video-craft): the next place's room tone arrives 0.5 s before its picture and the old one
+    # hands over through a 0.8 s crossfade, so the cut itself needs no sound
+    if i: a -= 0.5
+    if j + 1 < len(SHOTS): b += 0.3
+    d = b - a + 0.2
+    if k == 'day': bedput(air(d), a, b, 0.5, 0.8, 0.8)
+    elif k == 'ride': bedput(ride(d), a, b, 0.7, 0.8, 0.8)
+    else: bedput(drone(d, (49.0, 73.42, 98.0)), a, b, 0.3, 0.8, 0.8); bedput(air(d, 900), a, b, 0.18, 0.8, 0.8)   # low, the music carries the dark shots
     i = j + 1
-# cuts: a soft swish into every shot; a chapter start gets a low boom and a two-note bell
+# cuts (video-craft, 11 Dec: never a whoosh on every cut, no bass hits): a plain cut is silent, the room tone carries
+# it; a chapter start gets only the soft two-note bell
 chap = {round(c['start'], 2) for c in T['chapters']}
 for n, s in enumerate(SHOTS):
     if n == 0: continue
     if round(s['start'], 2) in chap:
-        put(hits, boom(50, 0.8, 0.24), s['start'], 0.7); put(hits, bell(((784.0, 0.5), (1174.7, 0.4), (1568.0, 0.15)), 0.9, 0.28), s['start'] + 0.05, 0.38)
-    else: put(hits, swish(0.24, 700 + 150 * (n % 4), 3400), s['start'] - 0.1, 0.32)
-put(hits, boom(46, 1.0, 0.3), 0.0, 0.8)
+        put(hits, bell(((784.0, 0.5), (1174.7, 0.4), (1568.0, 0.15)), 0.9, 0.28), s['start'] + 0.05, 0.32)
 # spoken words: a weight under every amount and count, a tick on each rule reference
 num = re.compile(r'^[0-9][0-9,]*')
 drops = []   # where the music falls away so a big number lands in silence (council, cut 3)
@@ -127,18 +131,21 @@ for l in T['lines']:
         m = num.match(w['w'])
         if not m or m.group() == '2025' or (q and ws[q - 1]['w'].lower() in ('zone', 'under')): continue      # zone numbers, ages and years are not amounts
         v = int(m.group().replace(',', ''))
-        if v in (750, 1000, 3000, 216): drops.append(w['s'])
-        if v >= 100: put(hits, slap(0.95, 1.2), w['s'], 0.7); put(hits, boom(46, 0.8, 0.26), w['s'], 0.6)
-        else: put(hits, boom(58, 0.5, 0.16), w['s'], 0.5); put(hits, tick(1300), w['s'], 0.35)
+        if v in (750, 1000, 3000, 216): drops.append(w['s'])     # the stake: subtract (bed, room and music dip), no hit
+        # other numbers get nothing: a sound under every number was a hit on every line (video-craft: no bass drops)
+def sig(t, k=0):    # THE PHONE'S SIGNATURE (video-craft: the case object has one soft sound, varied a little each time):
+    # a short near-sine two-note chime, played every time the app confirms (checked in, ticket received)
+    f = 1318.5 * (1.0, 0.985, 1.012, 0.995)[k % 4]
+    put(hits, bell(((f, 0.5), (f * 1.335, 0.32), (f * 2, 0.06)), 0.6, 0.17), t, (0.36, 0.32, 0.34, 0.3)[k % 4])
 def W(sec, i, word):
     l = [x for x in T['lines'] if x['section'] == sec][i]
     return next(w['s'] for w in l['words'] if w['w'].lower().strip('.,:?') == word.lower())
 # a few moments of their own
 put(hits, hiss(0.5), SH['i_board']['start'] + 0.6, 0.35)                                   # doors
-put(hits, bell(((1318.5, 0.5), (1760, 0.45), (2637, 0.12)), 0.7, 0.2), W('r1', 6, 'finished'), 0.4)   # checked in
+sig(W('r1', 6, 'finished'), 0)                                                          # checked in
 for k in range(3): put(hits, blip(660, 0.06), W('stat', 3, 'check-in') + k * 0.33, 0.25)   # three seconds
 put(hits, thunk(), W('stat', 4, 'stood'), 0.55)
-put(hits, bell(((1318.5, 0.5), (1975.5, 0.3)), 0.6, 0.18), W('r2', 2, 'received'), 0.35)
+sig(W('r2', 2, 'received'), 1)                                                          # ticket received
 put(hits, squeak(0.26), W('r2', 6, 'forward'), 0.4)
 put(beds, train_leave(3.3), W('r6', 2, 'got') + 2.4, 0.9)
 put(hits, thunk(), W('r6', 6, 'stand'), 0.6); put(hits, thunk(), W('r5', 6, 'stood'), 0.55)
@@ -166,7 +173,9 @@ for l in T['lines']:
     a, b = l['start'], l['end']
     k = np.clip(np.minimum((t - (a - RAMP)) / RAMP, ((b + RAMP) - t) / RAMP), 0, 1)   # 0 outside, 1 while speaking
     gb = np.minimum(gb, 1 - k * (1 - BED_UNDER)); gh = np.minimum(gh, 1 - k * (1 - HIT_UNDER))
-bg = beds * db(-21) * gb + hits * db(-9) * gh
+dip = np.ones(N)      # the stake moments: bed, room tone and music fall away together for a breath (subtract for the hit)
+for d in drops: dip = dip * (1 - 0.85 * np.clip(np.minimum((t - (d - 0.3)) / 0.15, ((d + 1.4) - t) / 0.5), 0, 1))
+bg = beds * db(-21) * gb * dip + hits * db(-9) * gh
 # background music (Mads, 2 Dec 2026): an instrumental bed made with ElevenLabs Music (Creator plan). The file stays out of
 # this public repo: /mnt/project-files/youtube-long/music/bed-en-v1.mp3, or set MUSIC=path. It is looped with a 4 s
 # crossfade, sits about 19 dB under the voice and comes up 6 dB in the pauses between chapters.
