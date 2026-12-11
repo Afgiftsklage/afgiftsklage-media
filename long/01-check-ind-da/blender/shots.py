@@ -1104,4 +1104,27 @@ else:
                 if P_.get('_hold', (0, 0, False))[2] and not P_.get('_card'): continue   # phone at the ear: the cheek touches it (counted as skin)
                 r_ = people.human.hand_check(P_)
                 if r_['hits']: raise RuntimeError('HAND %s %s' % (P_['root'].name, sorted(k for k, v in r_['per'].items() if v)))
+    if HUMANS and os.environ.get('DBGSIDE'):
+        # debug stills only: look at her phone hand from outside (DBGSIDE=front|side) and print our phone vs the held one
+        _pose_dbg = pose
+        def pose(scene, *args):
+            _pose_dbg(scene, *args)
+            bpy.context.view_layer.update()
+            cam = S['cam']; best = None
+            for P_ in FIGS:
+                if P_.get('hph') is None or P_['root'].location.z < -50: continue
+                d_ = (P_['ph'].matrix_world.translation - cam.matrix_world.translation).length
+                if best is None or d_ < best[0]: best = (d_, P_)
+            if best is None: return
+            P_ = best[1]; pm = P_['ph'].matrix_world; hm = P_['hph'].matrix_world
+            n_o = (pm.to_3x3() @ Vector((-1, 0, 0))).normalized(); n_h = (hm.to_3x3() @ Vector((0, 0, 1))).normalized()
+            print('DBGPH', P_['root'].name, 'offset_mm', round((pm.translation - hm.translation).length * 1000, 1),
+                  'normal_deg', round(math.degrees(n_o.angle(n_h)), 1), 'scale', tuple(round(v, 3) for v in P_['ph'].matrix_world.to_scale()),
+                  'top_deg', round(math.degrees((pm.to_3x3() @ Vector((0, 0, 1))).angle(hm.to_3x3() @ Vector((0, 1, 0)))), 1))
+            if os.environ.get('DBGHPH'):
+                for o_ in [P_['hph']] + list(P_['hph'].children): o_.hide_render = False; o_.visible_camera = True
+            c = pm.translation; up = (pm.to_3x3() @ Vector((0, 0, 1))).normalized()
+            loc = c + n_o * 0.45 if os.environ['DBGSIDE'] == 'front' else c + n_o * 0.25 + up.cross(n_o).normalized() * 0.4
+            cam.location = loc; cam.rotation_euler = (c - loc).to_track_quat('-Z', 'Y').to_euler()
+            cam.data.lens = 40; cam.data.shift_x = cam.data.shift_y = 0.0
     run_long(build_da, pose, RENDERS, HERE)
