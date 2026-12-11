@@ -555,6 +555,54 @@ def _fit(P, side, obj, style):
     grasp.grasp(P, side, obj, style)
     bpy.context.view_layer.update()         # the fitted fingers in the evaluated scene now (renders read it; Reel 23)
 
+THUMB_WRAP = True     # 11 Dec 2026 (Mads: "the thumb has to wrap around the device, otherwise nothing is really held"):
+                      # phone and scanner holds end with the thumb over the near long edge, its pad on the front face
+WRAP = dict(inset=0.003, deep=0.014, lim=(95.0, 72.0, 86.0))   # touch 3-14 mm in from the edge; thumb joint turns (deg) kept
+                                                               # under limits.py's (100 / 75 / 90)
+
+def _wrap_thumb(P, side, obj, size, prm, taper=1.0, **band):
+    """turn the thumb over the near long edge of a held phone-like box (size = its width, length, thickness): the
+    thumb's last segment touches the front face 3-14 mm in from the edge and lies flat on it (grasp.thumb_at, wrap
+    mode). Starts from the hand-set thumb <prm> (no living motion, so the answer is cached per shot: ~3 s once, then
+    free). taper: the width at the -y end as a share of the +y end (the scanner narrows to 0.85 towards its bottom).
+    If the thumb can't get there without going into the object it keeps the fitted thumb."""
+    if not (THUMB_WRAP and AUTO_GRASP) or obj is None: return None
+    import grasp
+    if not grasp._meshes([obj]): return None
+    pb = P['arm'].pose.bones; names = ['thumb_0%d_%s' % (j, side) for j in (1, 2, 3)]
+    fitted = [grasp._q(pb[n]) for n in names]
+    global ALIVE
+    a_ = ALIVE; ALIVE = 0.0
+    try: _thumb_set(P, side, prm)
+    finally: ALIVE = a_
+    base = [grasp._q(pb[n]) for n in names]
+    bpy.context.view_layer.update()
+    Fh = P['arm'].matrix_world @ pb['hand_' + side].matrix
+    Mo = Fh.inverted() @ obj.matrix_world
+    key = ('wrap', side, obj.name, tuple(round(c, 4) for row in Mo for c in row), tuple(round(c, 3) for q in base for c in q))
+    cache = P.setdefault('grasp_cache', {})
+    if key in cache:
+        for n, q in zip(names, cache[key][0]): pb[n].rotation_mode = 'QUATERNION'; pb[n].rotation_quaternion = q
+        bpy.context.view_layer.update()
+        return cache[key][1]
+    Mi = obj.matrix_world.inverted()
+    t2 = Mi @ (P['arm'].matrix_world @ pb[names[1]].tail)          # where the thumb is: which long edge, how far along
+    w = dict(WRAP, **band); w.update(sx=1.0 if t2.x > 0 else -1.0, y=max(-(size[1] / 2 - 0.03), min(size[1] / 2 - 0.03, t2.y)))
+    if taper != 1.0:                                                # a tapered body: its width where the thumb is
+        k_ = 1.0 - (1.0 - taper) * (0.5 - w['y'] / size[1])
+        size = (size[0] * k_, size[1], size[2])
+    r = None
+    for margin in (0.0012, 0.0025):
+        for n, q in zip(names, base): pb[n].rotation_quaternion = q
+        r = grasp.thumb_at(P, side, obj, size, (0.5, 0.5), base=base, margin=margin, wrap=w)
+        if r['hits'] == 0: break
+    r['wrapped'] = r['hits'] == 0 and r['err'] < 0.006
+    if not r['wrapped']:
+        for n, q in zip(names, fitted): pb[n].rotation_quaternion = q
+    bpy.context.view_layer.update()
+    cache[key] = ([grasp._q(pb[n]) for n in names], r)
+    return r
+
 def hand_check(P):
     """per-frame check: skin triangles of the hands that cross what they hold (0 = clean). Call after posing the
     frame; returns {'hits': n, 'per': {object: n}}. Shot checks: fail the frame if hits > 0."""
@@ -704,7 +752,8 @@ def hold_phone(P, lift=0.0, reach=0.0, side='r', look=True):
     _limit_wrist(P, side)
     grip(P, side)
     _fit(P, side, P.get('ph'), 'phone')
-    pb = P['arm'].pose.bones                           # the fitted resting thumb: thumb_at starts from it
+    _wrap_thumb(P, side, P.get('ph'), PHONE, PHONE_T)  # thumb over the near edge, pad on the glass
+    pb = P['arm'].pose.bones                           # the resting thumb: thumb_at starts from it
     P.setdefault('thumb_rest', {})[side] = [pb['thumb_0%d_%s' % (j, side)].rotation_quaternion.copy() for j in (1, 2, 3)]
 
 # ---------- inspectors (generic Danish look, no logos) ----------
@@ -1118,7 +1167,7 @@ def add_scanner(P, side='r', size=SCANNER, screen_mat=None):
     win.parent = o; win.location = (0, size[1] / 2 + 0.001, 0)
     slot = bpy.data.objects.new(nm + '_slot', None); P['col'].objects.link(slot)
     slot.parent = o; slot.location = (0, -size[1] / 2 + 0.03, size[2] / 2)
-    P['scanner'] = o; P['scanner_screen'] = sc; P['scanner_slot'] = slot; P['scanner_side'] = side
+    P['scanner'] = o; P['scanner_screen'] = sc; P['scanner_slot'] = slot; P['scanner_side'] = side; P['scanner_size'] = tuple(size)
     return o
 
 def scanner_slip(P, out=0.0, length=0.14, mat=None):
@@ -1157,6 +1206,7 @@ def hold_scanner(P, raise_=0.0, target=None, side=None):
             free=(r3 @ (P['scanner'].rotation_euler.to_matrix() @ Vector((0, 1, 0))), C, 25.0))  # may roll a little
     style = _scanner_fingers(P, side, 0.85)
     _fit(P, side, P['scanner'], style)
+    if style == 'terminal': _wrap_thumb(P, side, P['scanner'], P.get('scanner_size', SCANNER), SCAN_T, taper=0.85, inset=0.009, deep=0.02, drop=0.012, round_all=True)
 
 def _phone_ear_turn(P, side, u):
     """turn the phone in the hand for a call: u 0 = reading hold (its top towards the thumb), 1 = its top towards
@@ -1193,6 +1243,7 @@ def phone_ear(P, k=1.0, side='r'):
             free=(z, C1, 110.0 * u, 0.0))                  # the phone may turn on the cheek, not leave it
     grip(P, side)
     _fit(P, side, P.get('ph'), 'phone')
+    _wrap_thumb(P, side, P.get('ph'), PHONE, PHONE_T)
 
 def thumb(P, tap=0.0, swipe=0.0, side='r'):
     """the phone hand's thumb: tap 0..1 presses the screen centre, swipe -1..1 slides it across (after hold_phone)"""
@@ -1416,4 +1467,5 @@ def read_scanner(P, k=1.0, side=None):
             free=(r3 @ (P['scanner'].rotation_euler.to_matrix() @ Vector((0, 0, 1))), C, 30.0))  # turns on the screen axis
     style = _scanner_fingers(P, side, 0.55)
     _fit(P, side, P['scanner'], style)
+    if style == 'terminal': _wrap_thumb(P, side, P['scanner'], P.get('scanner_size', SCANNER), SCAN_T, taper=0.85, inset=0.009, deep=0.02, drop=0.012, round_all=True)
     look(P, 0.42 * u, 0.0)

@@ -184,7 +184,7 @@ def _apply(P, side, x):
     pb['lowerarm_' + side].rotation_quaternion = Quaternion((0, 1, 0), R(roll))
     bpy.context.view_layer.update()
 
-def _cost(P, side, x):
+def _cost(P, side, x, wu=2.0):
     """wrist past its limit + elbow roll past its limit + an elbow where no one puts it + how far the try is from
     the asked pose. x = (pole: elbow turned round the shoulder-wrist line, roll: forearm roll (pronation /
     supination), pull: hand brought in towards the shoulder in cm (the elbow bends more, so the forearm can point
@@ -198,12 +198,18 @@ def _cost(P, side, x):
     c += 2.0 * max(0.0, abs(D(tw)) - ELBOW_ROLL)
     sw, tw = swing_twist(deviation(P['arm'], 'upperarm_' + side))   # the shoulder stays in its range too
     a = D(sw.angle); a = 360 - a if a > 180 else a
-    c += 2.0 * max(0.0, abs(D(tw)) - CONE['upperarm'][1]) + 2.0 * max(0.0, a - CONE['upperarm'][0])
+    c += wu * max(0.0, abs(D(tw)) - CONE['upperarm'][1]) + wu * max(0.0, a - CONE['upperarm'][0])
     s_ = _fig(P, pb['upperarm_' + side].head); e_ = _fig(P, pb['lowerarm_' + side].head)
     c += 400.0 * max(0.0, e_.z - s_.z + 0.03)                        # elbow above the shoulder: no
     sgn = 1 if side == 'l' else -1
     c += 300.0 * max(0.0, -sgn * (e_.y - s_.y) - 0.06)               # elbow pulled in across the chest: no
     return c + 0.04 * abs(pole) + 0.02 * abs(roll) + PULL_COST * pull + SPIN_COST * abs(spin)
+
+def _upper_over(P, side):
+    """how far (deg) the upper arm is past its cone (swing or twist); the IK alone can twist it a little too far"""
+    sw, tw = swing_twist(deviation(P['arm'], 'upperarm_' + side))
+    a = D(sw.angle); a = 360 - a if a > 180 else a
+    return max(0.0, abs(D(tw)) - CONE['upperarm'][1]) + max(0.0, a - CONE['upperarm'][0])
 
 def fix_wrist(P, side, free=None, report=False):
     """keep the wrist human. If the hand target bends the wrist past WRIST, search (deterministic: same input, same
@@ -219,7 +225,7 @@ def fix_wrist(P, side, free=None, report=False):
     pb['lowerarm_' + side].rotation_mode = 'QUATERNION'
     bpy.context.view_layer.update()
     first = wrist_over(P, side)
-    if first <= 0.5:
+    if first <= 0.5 and _upper_over(P, side) <= 0.0:                 # wrist and shoulder both in range: nothing to do
         return (first, first) if report else None
     hd = T['hd_' + side]; el = T['el_' + side]
     sh = P['rest']['upperarm_' + side].copy(); wr = hd.location.copy()
@@ -250,6 +256,20 @@ def fix_wrist(P, side, free=None, report=False):
                     c = _cost(P, side, tuple(x))
                     if c < best[0] - 1e-3: best = (c, tuple(x)); moved = True
     _apply(P, side, best[1])
+    if _upper_over(P, side) > 0.0:                                   # the shoulder a little past its cone: a small local
+        bx = best[1]; bc = _cost(P, side, bx, 40.0)                  # nudge (fine steps from the found pose, so the arm
+        for step in (4.0, 2.0, 1.0, 0.5):                            # stays where it was frame to frame), weighing the
+            moved = True                                             # shoulder far above the wrist (clamped below)
+            while moved:
+                moved = False
+                for i in (0, 1, 3):
+                    if lim[i] == 0: continue
+                    for sg in (1, -1):
+                        x = list(bx); x[i] += sg * step
+                        if abs(x[i]) > lim[i]: continue
+                        c = _cost(P, side, tuple(x), 40.0)
+                        if c < bc - 1e-4: bx, bc = tuple(x), c; moved = True
+        best = (best[0], bx); _apply(P, side, bx)
     if DEBUG: print('  fix_wrist', side, 'first %.1f' % first, 'pole %d roll %d pull %.1f spin %d' % best[1], 'left %.1f' % wrist_over(P, side))
     for _ in range(2):                                               # clamp the rest
         q = _clamped_dev(P, side)
