@@ -334,7 +334,9 @@ weights on the upper-lid skin and the upper lashes; turning a lid bone slides th
 `human.FACE = False` before build() gives the old figures.
 - Every pose()/sit() frame runs `face.life(P, t)`: a blink every ~3-4 s (2.4-4.8 s, seeded per person; 1 in 7 is a
   half blink), close 2 frames, hold 1.5, open 3.5 [lgqQ 06:25]; a 1-2 frame dart of 1-3.5 deg every 0.7-2.6 s.
-- In the shot, after the holds, aim the eyes at a REAL point: `face.life(P, t, look_at=world_point)`. The eyes then
+- In the shot, aim the eyes at a REAL point: `face.life(P, t, look_at=world_point)` (before or after the holds: since
+  12 Dec 2026 it runs no view-layer update, so it can't disturb a grip fit; before, Reel 24's scanner fingers crossed
+  on the first frame of a run when it came after `hold_scanner`). The eyes then
   hold the target while the head moves [lDGC 22:21] and converge on a phone (both eyes aim at the screen)
   [lDGC 03:29]. `reading=True` blinks less (4.5-8 s) and steps the darts along a line. The upper lid follows a
   downward look (35 %), lifts a little on an upward one.
