@@ -115,11 +115,16 @@ DOORS = smp('doors_close', 0.6, peak=0.6, standin=lambda: np.concatenate([hiss(0
 LEAVE = smp('bus_leave', 0.1, peak=0.6, standin=lambda: train_leave(3.3))
 WATCH = smp('stopwatch', peak=0.5)                                                                               # 8 ticks a second, the 8th on the second
 STREET = smp('street', peak=0.5, standin=lambda: air(10)); INSIDE = smp('bus_inside', peak=0.5, standin=lambda: ride(10))
-def stamp(t, g=1.0, low=52): put(hits, STAMP, t - 0.2, g); put(hits, boom(low, 0.6, 0.16), t, 0.55 * g)
+def stamp(t, g=1.0, low=52): put(hits, STAMP, t - 0.2, g); put(hits, boom(low, 0.6, 0.16), t, 0.2 * g)   # the real stamp; only a trace of low end
 def ratchet(a, b, n, f0=1500, f1=2300, g=0.3):    # the dial running: one tick per number
     for i in range(n): put(hits, tick(f0 + (f1 - f0) * i / max(1, n - 1)), a + (b - a) * i / max(1, n - 1), g)
 def steps(a, b, n, g=0.3):
     for i in range(n): put(hits, step(), a + (b - a) * (i + 1) / n, g)
+def card_sig(t, k=0, g=0.3):                       # VIDEO CRAFT (11 Dec 2026): the card's one soft signature sound, the same
+    d = 0.16; f = 1318.5 * (1.0, 0.97, 1.03, 0.985)[k % 4]   # every time it comes back, a little different each time
+    x = bp(noise(d), 3000, 7500) * dec(d, 0.01) * 0.35 + np.sin(2 * np.pi * f * tt(d)) * dec(d, 0.05) * 0.4
+    put(hits, fade(x, 0.002, 0.03), t, g * (1.0, 0.9, 1.05, 0.95)[k % 4])
+J = 0.5                                            # J-cut: the next place's room tone starts 0.5 s before the picture cuts
 def street(a, b, g=0.9): bedput(loop(STREET, b - a + 0.1), a, b, g, 0.15, 0.2)
 def inside(a, b, g=1.3): bedput(loop(INSIDE, b - a + 0.1), a, b, g, 0.15, 0.2)
 
@@ -130,47 +135,50 @@ ARRIVE = LEAVE[::-1].copy()                       # the pull-away played backwar
 # Blender rebuild (10 Dec 2026): the picture now follows the cues in tools/timeline.py (arrive/doors/hopOn/close/go
 # for each stop). The hook is inside the bus at 08:25 (her card held out), so no street or brake there.
 # hook + paid: inside the bus, the card, "betalt" (a soft chime), then the rewind
-inside(0.0, S('board') + 0.1, 1.2)
+inside(0.0, S('board') + 0.3, 1.2)
+card_sig(0.12, 0)
 put(hits, swish(0.22, 1200, 3600), S('paid') + 0.02, 0.25)
 put(hits, CHIME, CUE['paidOk'], 0.4)
 put(hits, rewind(0.38), CUE['rewind'], 0.8)
 # the stop before: the bus is standing with its doors open; she hops on, the doors close, the bus leaves
-street(S('board'), E('board') + 0.1, 0.9)
+street(S('board') - J, E('board') + 0.1, 0.9)
 steps(CUE['hopOn'] - 0.3, CUE['hopOn'] + 0.45, 3, 0.4)
 put(hits, DOORS, CUE['close1'] - 0.65, 0.5)
 put(hits, LEAVE[:int(1.2 * SR)], CUE['go1'] - 0.05, 0.5)
 # inside: down the aisle, the card comes up, she sits
-inside(S('sit'), S('ctrl') + 0.1, 1.3)
+inside(S('sit') - J, S('ctrl') + 0.3, 1.3)
 steps(S('sit') + 0.05, CUE['sitDown'] - 0.1, 4, 0.3)
-put(hits, swish(0.2, 1500, 4200), CUE['card'] - 0.05, 0.22); put(hits, thunk(), CUE['sitDown'], 0.35)
+put(hits, swish(0.2, 1500, 4200), CUE['card'] - 0.05, 0.12); card_sig(CUE['card'] + 0.1, 1); put(hits, thunk(), CUE['sitDown'], 0.35)
 # the next stop, from the street: the bus pulls in (brakes), doors open, the inspector steps in, doors close, it leaves
-street(S('ctrl'), E('ctrl'), 0.9)
+street(S('ctrl') - J, E('ctrl') + 0.2, 0.9)
 put(hits, fade(ARRIVE[-int(1.2 * SR):], 0.05, 0.02), CUE['arrive2'] - 1.2 + 0.25, 0.55)
 put(hits, hiss(0.5), CUE['arrive2'] + 0.02, 0.4)
 put(hits, OPEN, CUE['doors2'] - 0.05, 0.6)
 steps(CUE['inspIn'] - 0.25, CUE['inspIn'] + 0.55, 3, 0.45)
 put(hits, DOORS, CUE['close2'] - 0.65, 0.5)
 put(hits, LEAVE[:int(1.2 * SR)], CUE['go2'] - 0.05, 0.4)
-put(hits, boom(52, 0.6, 0.18), CUE['clock'], 0.45); put(hits, tick(1800), CUE['clock'], 0.3)
+put(hits, tick(1800), CUE['clock'], 0.3)          # no boom under the clock (video craft: no hits)
 # the card, close: almost nothing. A marker squeak on "nederst"
-bedput(air(E('look') - S('look') + 0.2, 300), S('look'), E('look'), 0.8, 0.1, 0.1)
+bedput(air(E('look') - S('look') + 0.5, 300), S('look') - 0.3, E('look'), 0.8, 0.3, 0.1)
+card_sig(S('look') + 0.12, 2)
 put(hits, squeak(0.4), CUE['mark'], 0.35)
 # DARK: the line becomes the clock. 7 to 9 goes red; the hands sweep and land on 8:25 inside the red. Slam.
 bedput(drone(E('lost') - S('rule') + 0.2, (55.0, 82.41)), S('rule'), E('lost'), 0.8, 0.15, 0.3)
 put(hits, swish(0.35, 700, 3000), CUE['lift'], 0.35); put(hits, bell(((880, 0.4), (1320, 0.2)), 0.5, 0.15), CUE['lift'] + 0.15, 0.25)
 put(hits, swish(0.5, 2600, 900), CUE['wedge'], 0.3)
 ratchet(CUE['sweep'], CUE['land'] - 0.03, 17, 1400, 2400, 0.26)
-put(hits, slap(0.8, 1.6), CUE['land'], 0.6); put(hits, boom(44, 1.0, 0.3), CUE['land'], 0.8)
+put(hits, slap(0.8, 1.6), CUE['land'], 0.6)        # the stake: the hands land in a moment of silence (dip below), no boom
 # the slip slams down
-put(hits, slap(0.95, 1.4), CUE['slip'], 0.85); put(hits, boom(48, 0.8, 0.22), CUE['slip'], 0.55)
+put(hits, slap(0.95, 1.4), CUE['slip'], 0.8)
 # the letter slides in; her two points are marked
 put(hits, swish(0.4, 600, 2600), CUE['letter'], 0.45)
 for k in ('argNy', 'argStop'): put(hits, squeak(0.3), k and CUE[k], 0.25)
 # the board; then the stamp: TABT
 put(hits, bell(((587.3, 0.4), (880, 0.2)), 0.6, 0.2), CUE['naevnChip'], 0.2)
+card_sig(24.55, 3)                                 # the camera hands over from the letter to her card
 stamp(CUE['stamp'], 1.1, 42)
 # DAYLIGHT: the same stop. A ticket first (the chime), then on board, and the bus leaves
-street(S('tip'), DUR, 0.9)
+street(S('tip') - J, DUR, 0.9)
 put(hits, fade(ARRIVE[-int(1.2 * SR):], 0.05, 0.02), CUE['arrive3'] - 1.2 + 0.25, 0.55)
 put(hits, OPEN, CUE['doors3o'] - 0.05, 0.55)
 put(hits, CHIME, CUE['ticket'], 0.6); put(hits, bell(((698.5, 0.5), (1046.5, 0.35), (1396.9, 0.2)), 1.0, 0.35), CUE['ticket'] + 0.05, 0.3)
@@ -204,7 +212,10 @@ if os.path.exists('out/cutroom/music-raw.wav'):
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', 'out/cutroom/music-raw.wav', '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
     m = np.frombuffer(raw, np.float32).astype(np.float64); music[:min(N, len(m))] = m[:N]
 else: print('  (no out/cutroom/music-raw.wav: run Cutroom first; mixing without music)')
-bg = beds * db(-21) * gb + hits * db(-6.5) * gh + music * gm
+# VIDEO CRAFT (11 Dec 2026): subtract for the stake. Beds (drone) and music fall away 0.45 s before the hands land on
+# 8:25 and come back over 0.4 s after; the ratchet ticks and the landing slap are left alone in the quiet.
+dip = np.clip(np.maximum((CUE['land'] - 0.45 - t) / 0.12, (t - (CUE['land'] + 0.15)) / 0.4), 0.08, 1)
+bg = beds * db(-21) * gb * dip + hits * db(-6.5) * gh + music * gm * dip
 end = np.clip((DUR - t) / 0.35, 0, 1); bg *= end
 bg = np.tanh(bg * 1.2) / 1.2          # soft ceiling so a stack of hits can't clip
 mix = voice + bg

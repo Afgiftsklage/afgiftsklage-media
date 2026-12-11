@@ -22,7 +22,7 @@ from lkit import *
 import lkit, lf, hand
 import cam as CAM
 sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'humans'))
-import human
+import human, limits
 sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'props')); import props
 # the card grip (fingers spaced a little, Mads 10 Dec 2026; card x -0.006) is the people kit's default since PR 23
 from mathutils import Vector, Matrix, Euler
@@ -306,14 +306,64 @@ def bus_ground(x0=0.0):
         if y < -2.72: return 0.28
         return 0.40
     return f
+HOLD = dict(fwd=float(os.environ.get('R20_FWD', '0.24')), up=float(os.environ.get('R20_UP', '0.05')), tilt=float(os.environ.get('R20_TILT', '10')), pole=(0.2, 0.15, -0.7))
+def hold_out(P, lift, aim, fwd, up, tilt, side='r', name='card', pole=(0.0, 0.55, -0.55)):
+    """human.hold_card for her seat, with the held-out spot and card tilt free, so the wrist can stay in a human range
+    (Mads 11 Dec 2026: "the wrist looks broken ... it has to look human"): fwd/up from the shoulder (m, along aim / up),
+    tilt (degrees, + = the card's top leans towards the viewer, print a little down)"""
+    rest = P['rest']; sgn = 1 if side == 'l' else -1
+    co = human._card_off(P, name); sh = human._torso(P, rest['upperarm_' + side])
+    d = Vector((math.cos(aim), math.sin(aim), 0)); upv = Vector((0, 0, 1)); tr = math.radians(tilt)
+    C1 = sh + d * fwd + Vector((0, 0, up))
+    r1 = human._frame(upv * math.cos(tr) + d * math.sin(tr), d * math.cos(tr) - upv * math.sin(tr))
+    if P.get('seated', 0) > 0.5: C0 = P['thigh_top'][side] + Vector((0.03, -sgn * 0.03, 0.03))
+    else: C0 = Vector((0.24, sgn * 0.13, 0.5 * (rest['thigh_l'].z + rest['spine_01'].z) + 0.06))
+    r0 = human._frame(Vector((1, -sgn * 0.3, 0)), Vector((0.2, -sgn * 0.15, 1)))
+    u = human._ss(lift)
+    C = C0.lerp(C1, u) + Vector((0, 0, 0.05 * math.sin(math.pi * u)))
+    r3 = human._hand_r(P, name, human._mix_r(r0, r1, u))
+    human._arm_to(P, side, C - r3 @ co, r3, Vector((-0.3 + 0.2 * u + pole[0] * u, sgn * pole[1], sh.z + pole[2])))
+    human._grip_card(P, side, name)
+    human._fit(P, side, P[name], 'show')
+# joint limits: the people kit's limits.py (PR 27, c3d0be6): _arm_to fixes the wrist itself; -- check runs limits.check
+def lap_l(P, k):
+    """her free left hand: hanging at her side (k 0) -> resting on her thigh (k 1), position and turn blended, so the
+    wrist never snaps or overbends while she sits down (human._lap_hand jumps straight to the thigh)"""
+    side, sgn = 'l', 1; rest = P['rest']
+    r_l = human._frame(Vector((1.0, -sgn * 0.25, -0.15)), Vector((0.1, -sgn * 0.15, -1.0)))
+    w_l = P['thigh_top'][side] + Vector((0.0, -sgn * 0.02, 0.02)) - r_l.col[1] * (human._hand_len(P, side) * 0.9)
+    sh = human._torso(P, rest['upperarm_' + side])
+    r_h = human._frame(Vector((0.15, 0.0, -1.0)), Vector((0.0, -sgn, 0.0)))
+    w_h = sh + Vector((0.03, sgn * 0.04, -0.50))
+    kk = eio(max(0.0, min(1.0, k)))
+    human._arm_to(P, side, w_h.lerp(w_l, kk), human._mix_r(r_h, r_l, kk), Vector((-0.45, sgn * 0.55, rest['upperarm_' + side].z - 0.45)))
+    human.relax(P, side, 0.8)
 def seated_h(P, t, k=1.0, lift=1.0):
     """her in her seat, the left hand in the lap, the card in the right: lift 0 resting, 1 held out towards AIM"""
-    human.sit(P, HSEAT, 0.0, t, FL, 1.0, hands='keep'); human._lap_hand(P, 'l')
-    human.hold_card(P, lift * k, AIM, height=0.06)
+    human.sit(P, HSEAT, 0.0, t, FL, 1.0, hands='keep'); lap_l(P, 1.0)
+    hold_out(P, lift * k, AIM, **HOLD)
     human.look(P, 0.12, -0.25)
 DRV_DX, DRV_Z = -0.08, 0.89     # driver: seat a little behind the dummy's middle, cushion height as the passenger seats (tuned on stills)
 EXTRA_SEATS = [(Bv(-0.42, 0.86, 0.89), 'pax_m', {'shirt': '#5a6e7a'}), (Bv(-1.22, 0.47, 0.89), 'com_f', {'suit': '#a8814f'}),
                (Bv(-2.02, -0.47, 0.89), 'pax_f2', {'shirt': '#3e8e63', 'tee': '#3e8e63'})]
+def joint_angles(P_):
+    """degrees, relative to the rest pose: wrist flexion (+ = towards the palm), deviation (+ = towards the thumb),
+    twist of the hand against the forearm; elbow bend (0 = straight)"""
+    pb = P_['arm'].pose.bones; out = {}
+    for side in ('l', 'r'):
+        fo, ha, up = pb['lowerarm_' + side], pb['hand_' + side], pb['upperarm_' + side]
+        R = (fo.matrix.to_3x3().inverted() @ ha.matrix.to_3x3())
+        R0 = (fo.bone.matrix_local.to_3x3().inverted() @ ha.bone.matrix_local.to_3x3())
+        D = R0.inverted() @ R                      # the hand's turn away from its rest pose, in the rest hand frame
+        v = D @ Vector((0, 1, 0)); x = D @ Vector((1, 0, 0))
+        flex = math.degrees(math.atan2(v.z, v.y)); dev = math.degrees(math.atan2(v.x, v.y))
+        # twist: the hand's x axis about its own y, after taking out the swing
+        sw = Vector((0, 1, 0)).rotation_difference(v).to_matrix(); xs = sw @ Vector((1, 0, 0))
+        tw = math.degrees(math.atan2(xs.cross(x).dot(v), xs.dot(x)))
+        e = math.degrees(up.matrix.to_3x3().col[1].angle(fo.matrix.to_3x3().col[1]))
+        bend = math.degrees(fo.matrix.to_3x3().col[1].angle(ha.matrix.to_3x3().col[1])) - math.degrees(fo.bone.matrix_local.to_3x3().col[1].angle(ha.bone.matrix_local.to_3x3().col[1]))
+        out[side] = {'bend': bend, 'flex': flex, 'dev': dev, 'twist': tw, 'elbow': e}
+    return out
 def glass_tint():
     """look=1's shared 'bus_glass' (tint 0.02/0.025/0.03, transmission 1) turns the windows into near-black mirrors: a light
     grey-green tint lets the street show through and the cabin read from outside (method note from Reel 22, 11 Dec 2026)"""
@@ -477,6 +527,26 @@ def hwalk_board(P, t, path, t_board, speed=1.3, ride_x=0.0, arms='swing'):
     full = path + [INBUS]
     loc, face, k = hwalk(P, full, t, t_board - plen / speed, speed, ground=bus_ground(), arms=arms, z=0.15)
     if t > t_board: P['root'].location.x += ride_x
+    ankle_fit(P)
+def ankle_fit(P, lim=None):
+    """joint limits (PR 27): on the bus step the IK leg can tip the shin so far over the flat-planted foot that the
+    ankle passes its range (send 35.33 / 35.60: the foot twisted 32-35 deg on the shin while she turns into the door, limit 30). Ease that foot's Copy Rotation (flat on the
+    floor) just enough that the ankle stays in range: the heel lifts a little, as a real foot does on a high step."""
+    arm = P['arm']; ms, mt = limits.CONE['foot']; ms -= 2.0; mt -= 2.0
+    def over(n):                                 # past the swing (bend) or the twist (the foot turned on the shin)
+        sw, tw = limits.swing_twist(limits.deviation(arm, n)); a = math.degrees(sw.angle); a = 360 - a if a > 180 else a
+        return max(a - ms, abs(math.degrees(tw)) - mt)
+    bpy.context.view_layer.update()
+    for sd in ('l', 'r'):
+        n = 'foot_' + sd; c = arm.pose.bones[n].constraints.get('Copy Rotation')
+        if os.environ.get('R20_DBG'): print('ANKLE', P['root'].name, n, None if c is None else round(c.influence, 2), round(over(n), 1))
+        if c is None or c.influence <= 0 or over(n) <= 0: continue
+        lo, hi = 0.0, c.influence
+        for _ in range(7):                       # bisect the influence: as flat as the ankle allows
+            mid = (lo + hi) / 2; c.influence = mid; bpy.context.view_layer.update()
+            if over(n) > 0: hi = mid
+            else: lo = mid
+        c.influence = lo; bpy.context.view_layer.update()
 
 def in_scene(t, x, moving=True):
     """inside the GLB bus at street x (doors shut): it rides along the street, a small engine shake when moving"""
@@ -563,14 +633,14 @@ def seat_h(P, t):
         face = face % (2 * math.pi)
         face = lerp(face, 2 * math.pi, eio(rm(t, t_sit - 0.55, t_sit + 0.1)))      # she turns round through the aisle side (-y)
         human.pose(P, Vector((loc.x, loc.y, FL)), face, t, walk_k=k, speed=sp, dist=d, arms='keep_r')
-        human.hold_card(P, 0.0, AIM)
+        hold_out(P, 0.0, AIM, **HOLD)
         return
     u = rm(t, t_sit, A['sit1'])
     face = lerp(math.radians(330), 2 * math.pi, eio(rm(t, t_sit - 0.55, t_sit + 0.1)))
     seat = Vector((lerp(SEAT_FRONT.x, HSEAT.x, eio(u)), lerp(SEAT_FRONT.y, HSEAT.y, eio(u)), HSEAT.z))
-    human.sit(P, seat, face, t, FL, eio(u), hands='keep'); human._lap_hand(P, 'l', eio(u))
+    human.sit(P, seat, face, t, FL, eio(u), hands='keep'); lap_l(P, u)
     ks = eio(rm(t, A['sit1'] - 0.1, A['sit1'] + 0.5))
-    human.hold_card(P, ks, AIM, height=0.06)
+    hold_out(P, ks, AIM, **HOLD)
     human.look(P, 0.12 * ks, -0.25 * ks)
 def stop_h(P, t, x):
     """the next morning: at the stop with her phone (the ticket bought on the phone), then she boards"""
@@ -798,6 +868,12 @@ def pose(scene, *args):
             r_ = human.hand_check(P_)
             if r_['hits']: hits[P_['root'].name] = r_['hits']
         if hits: raise RuntimeError('hand_check ' + ' '.join('%s:%d' % kv for kv in sorted(hits.items())))
+        bad = []                   # joint limits (Mads 11 Dec 2026: "a maximum bend for all joints ... it has to look human")
+        for P_ in HUMS:
+            if P_['root'].matrix_world.translation.z < -20: continue
+            r_ = limits.check(P_)
+            if r_['over']: bad.append('%s:%d %s' % (P_['root'].name, r_['over'], ' '.join('%s(%s)' % kv for kv in sorted(r_.get('joints', {}).items())[:4])))
+        if bad: raise RuntimeError('joint_limit ' + '; '.join(bad))
     if HUM and 'driver' in S:      # the driver sits at the wheel in every shot that shows the bus
         P_, at_ = S['driver']; human.sit(P_, at_, 0.0, t, FL, 1.0, hands='lap'); human.look(P_, 0.05, 0.0)
     loc, tgt, lens, fs, foc, shk = CAM.at(S['cams'], t)
@@ -912,6 +988,60 @@ def probe(times):
         print('PROBE %.2f %-6s cam=(%.2f,%.2f,%.2f) lens %.0f | %s | ray-head %.2f' % (t, CAM.seg_at(S['cams'], t).name, *L, lens, ' '.join(out), dh))
 if kit.argv and kit.argv[0] == 'probe':
     build([], True); preload(); print('OTS', LOG.get('ots'), LOG.get('ots_pts')); probe([float(x) for x in kit.argv[1:]])
+elif kit.argv and kit.argv[0] == 'limits':       # diagnostic: joint limits of every visible figure at the given times
+    build([], True); preload(); sc = bpy.context.scene
+    for t in [float(x) for x in kit.argv[1:]]:
+        sc.frame_set(int(round(t * FPS))); pose(sc); bpy.context.view_layer.update()
+        for P_ in HUMS:
+            if P_['root'].matrix_world.translation.z < -20: continue
+            r_ = limits.check(P_)
+            if r_['over']: print('LIM', t, P_['root'].name, r_['joints'])
+        print('LIMDONE', t)
+elif kit.argv and kit.argv[0] == 'cardsearch':     # find a held-out card spot with a human wrist (no render)
+    build([], True); sc = bpy.context.scene; human.AUTO_GRASP = False
+    t = float(kit.argv[1]); sc.frame_set(int(round(t * FPS))); pose(sc)
+    P = S['in_you']; bw = S['bus']['body'].matrix_world
+    eye = (S['in_insp']['head'].matrix_world.translation if len(kit.argv) < 3 else bw @ Vector(tuple(float(v) for v in kit.argv[2].split(','))))
+    out = []
+    import itertools
+    for fwd, up, tilt, pole in itertools.product((0.12, 0.18, 0.24), (0.0, 0.05, 0.10), (-20, -5, 10, 25),
+                                                 ((0.0, 0.55, -0.55), (0.1, 0.30, -0.70), (0.2, 0.15, -0.70), (-0.1, 0.40, -0.30), (0.3, 0.45, -0.45))):
+            if True:
+                human.sit(P, HSEAT, 0.0, t, FL, 1.0, hands='keep'); human._lap_hand(P, 'l')
+                hold_out(P, 1.0, AIM, fwd, up, tilt, pole=pole); bpy.context.view_layer.update()
+                ja = joint_angles(P)['r']; c = P['card']; mw = c.matrix_world
+                n = (mw.to_3x3() @ Vector((0, 0, 1))).normalized(); to = (eye - mw.translation).normalized()
+                face = math.degrees(n.angle(to))
+                out.append((round(ja['bend'], 1), round(ja['flex'], 1), round(ja['twist'], 1), round(ja['elbow'], 1), round(face, 1), fwd, up, tilt, pole))
+    for o in sorted(out, key=lambda o: abs(o[0]) + (0 if o[4] < 40 else 3 * (o[4] - 40))): print('CS', o)
+elif kit.argv and kit.argv[0] == 'armcam':      # diagnostic: her right arm from 3 sides at time t -> frames/arm_<view>.jpg
+    build([], True); sc = bpy.context.scene; t = float(kit.argv[1])
+    sc.frame_set(int(round(t * FPS))); pose(sc); bpy.app.handlers.frame_change_pre.clear(); bpy.context.view_layer.update()
+    kit.setup_glare(); sc.render.resolution_percentage = 30; sc.render.image_settings.file_format = 'JPEG'
+    P = S['in_you']; pb = P['arm'].pose.bones; aw = P['arm'].matrix_world
+    el = aw @ pb['lowerarm_r'].head; wr = aw @ pb['hand_r'].head; c = (el + wr) / 2
+    bw = S['bus']['body'].matrix_world.to_3x3()
+    cam = bpy.data.objects.new('armcam', bpy.data.cameras.new('armcam')); sc.collection.objects.link(cam); sc.camera = cam
+    cam.data.lens = 35; cam.data.dof.use_dof = False
+    for nm, dv in (('front', Vector((1, 0, 0.1))), ('side', Vector((0.1, -1, 0.1))), ('top', Vector((0.3, -0.3, 1)))):
+        p = c + (bw @ dv).normalized() * 0.75; cam.location = p
+        cam.rotation_euler = (c - p).to_track_quat('-Z', 'Y').to_euler()
+        sc.render.filepath = HERE + '/frames/arm_%s.jpg' % nm; bpy.ops.render.render(write_still=True)
+    print('ARM', joint_angles(P)['r'])
+elif kit.argv and kit.argv[0] == 'joints':     # wrist + elbow angles of every visible person (no render)
+    build([], True); sc = bpy.context.scene; step = int(kit.argv[1]) if len(kit.argv) > 1 else 3
+    res = {}
+    for sid, a, b in TL['shot_list']:
+        for f in range(int(round(a * FPS)), int(round(b * FPS)), step):
+            sc.frame_set(f); pose(sc); bpy.context.view_layer.update()
+            for P_ in HUMS:
+                if P_['root'].matrix_world.translation.z < -20: continue
+                for side, r_ in joint_angles(P_).items():
+                    k = (sid, P_['root'].name, side)
+                    for j, v in r_.items():
+                        cur = res.setdefault(k, {}).get(j)
+                        if cur is None or abs(v) > abs(cur[0]): res[k][j] = (round(v, 1), round(f / FPS, 2))
+    for k, v in sorted(res.items()): print('JOINTS', *k, v)
 elif kit.argv and kit.argv[0] == 'cams':      # camera rules only: build the scene (no render), print cam.check
     build([], True); print(CAM.check(S['cams']))
 else:

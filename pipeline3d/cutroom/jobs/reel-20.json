@@ -1,6 +1,6 @@
 {
  "name": "reel-20-music",
- "note": "Reel 20 'Foer 9', Blender pro-look rebuild (10 Dec 2026). Music only: the calm bed Mads asked for ('as long as its calm, and its there. No music is worse'). The effects stay in reels/20-foer-ni/tools/make_sound.py (real ElevenLabs bus, doors, stamp), which reads out/music-raw.wav and ducks it to 32 % under the voice. Plain cuts only: every transition is made by the camera in Blender.",
+ "note": "Reel 20 'Foer 9', Blender pro-look rebuild (10 Dec 2026). Music only: the calm bed Mads asked for ('as long as its calm, and its there. No music is worse'). The effects stay in reels/20-foer-ni/tools/make_sound.py (real ElevenLabs bus, doors, stamp), which reads out/music-raw.wav and ducks it to 32 % under the voice. Plain cuts only: every transition is made by the camera in Blender. Video craft (11 Dec 2026): no musical hits; the stake (the hands landing on 8:25 inside the red) is a dip to silence instead of a hit; the same Dm motif is re-coloured (Bb under the stamp, F major resolve at the tip).",
  "fps": 30,
  "size": [1080, 1920],
  "timeline": "../../../reels/20-foer-ni/remotion/src/timeline.json",
@@ -19,7 +19,7 @@
   "source": "placeholder score (code-made, on a tempo map through every cut), kept calm: no tension section, slow beat",
   "beat": 0.6,
   "gain_db": -10,
-  "hits": ["@land", "@slip", "@stamp"],
+  "hits": [],
   "sections": [
    {"from": 0, "to": "S:board", "kind": "break", "chords": ["Dm"], "v": 0.8},
    {"from": "S:board", "to": "S:look", "kind": "sparse", "chords": ["F", "C", "Dm", "Bb"], "v": 0.75},
@@ -28,7 +28,7 @@
    {"from": "@stamp+0.4", "to": "S:tip", "kind": "break", "chords": ["Bb"], "v": 0.6},
    {"from": "S:tip", "to": "E:send", "kind": "resolve", "chords": ["F", "C", "Bb", "F"], "v": 0.55}
   ],
-  "stops": [["@stamp-0.35", "@stamp"]]
+  "stops": [["@land-0.45", "@land+0.2"], ["@stamp-0.35", "@stamp"]]
  },
  "mix": {"bed_under": 0.07, "hit_under": 0.15, "music_under": 0.32, "ramp": 0.2, "beds_db": -21, "hits_db": -9, "end_fade": 0.6}
 }
