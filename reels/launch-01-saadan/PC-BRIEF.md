@@ -14,7 +14,7 @@ Checked against `/mnt/project-files/pc-queue/BRIEF-CHECKLIST.md` (10 Dec 2026), 
 Branch `claude/project-thread-2q9izt` of `Afgiftsklage/afgiftsklage-media`, at the commit given in the hand-over message or later. The branch holds Reel 19's branch plus main (camera presets, Cutroom, Megascans).
 - `reels/launch-01-saadan/blender/shots.py`: the scene. It has 9 beats (render ids) over 33.5 s: `slip lift quiz answer preview letter copy laptop wide`.
 - `reels/launch-01-saadan/blender/tex/`: the phone screens and other textures.
-  - `phone.*.png` are real site screenshots (site 47 flow and the site 48 launch front page, 828x1748). `phone.l00-l47` are the letter scrolling.
+  - `phone.*.png` are real site screenshots (site 47 flow and the site 48 launch front page, 828x1748). `phone.l00`/`phone.l47` are the letter's top and end; `phone.s0580-s0644` are the scroll, one image per video frame (11 Dec, cut from one tall page capture; the old 48 steps stepped and ghosted at the slow ends). Re-render after this change: frames 580-644 only (19.33-21.47 s), then rebuild the plate.
   - `slip.png` is the slip. `form.0-3.png` is the generic laptop form. `tapring.png` is the touch ring.
 - `reels/launch-01-saadan/blender/make_plate.py`: joins the frames into `blender/out/plate.mp4`.
 - `reels/launch-01-saadan/tools/status.ps1`: the progress file loop (section 6).

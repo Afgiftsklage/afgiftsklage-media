@@ -49,7 +49,9 @@ TURN = (22.70, 23.65)              # the figure turns to the laptop and lowers t
 
 def screen_key(t):
     if SCROLL[0] <= t < SCROLL[1]:
-        return 'phone.l%02d' % int(round(47 * eio5(rm(t, SCROLL[0], SCROLL[1]))))
+        # one image per video frame, cut from one tall page capture at that frame's eased scroll (PC review 11 Dec:
+        # 48 steps stepped and ghosted at the slow ends). floor keeps one image through the whole shutter.
+        return 'phone.s%04d' % min(644, max(580, int(t * FPS + 1e-6)))
     if SCROLL[1] <= t < 21.98: return 'phone.l47'
     k = SCREENS[0][1]
     for t0, key in SCREENS:
