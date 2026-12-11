@@ -212,7 +212,7 @@ def _apply(P, side, x):
     hd.location = w + (J['sh'] - w).normalized() * (pull / 100.0)
     hd.rotation_euler = r.to_euler()
     el.location = J['sh'] + Quaternion(J['axis'], R(pole)) @ (J['e0'] - J['sh']) if J['axis'] is not None else J['e0']
-    pb['lowerarm_' + side].rotation_quaternion = Quaternion((0, 1, 0), R(roll))
+    pb['lowerarm_' + side].rotation_quaternion = Quaternion((0, 1, 0), R(J.get('roll0', 0.0) + roll))
     bpy.context.view_layer.update()
 
 def _cost(P, side, x, wu=2.0):
@@ -261,7 +261,9 @@ def fix_wrist(P, side, free=None, report=False):
     hd = T['hd_' + side]; el = T['el_' + side]
     sh = P['rest']['upperarm_' + side].copy(); wr = hd.location.copy()
     axis = wr - sh; axis = axis.normalized() if axis.length > 1e-6 else None
-    P['_jl'] = dict(sh=sh, e0=el.location.copy(), axis=axis, w0=wr, r0=hd.rotation_euler.to_matrix(),
+    q_l = pb['lowerarm_' + side].rotation_quaternion                 # a roll the caller started from (_arm_to roll=)
+    roll0 = D(2.0 * math.atan2(q_l.y, q_l.w)) if abs(q_l.y) > 1e-6 else 0.0
+    P['_jl'] = dict(sh=sh, e0=el.location.copy(), axis=axis, w0=wr, r0=hd.rotation_euler.to_matrix(), roll0=roll0,
                     free=(Vector(free[0]).normalized(), Vector(free[1]), free[2]) if free else None)
     smax = free[2] if free else 0.0
     pmax = free[3] if free and len(free) > 3 else PULL_MAX           # a hold at a contact (phone on the ear): 0
