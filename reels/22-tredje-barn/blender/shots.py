@@ -162,6 +162,16 @@ def head_top(P):
 def sets_for(rid): return {'street', 'bus'}
 
 ROW_SHIFT = 0.25
+GLASS_TINT = (0.55, 0.6, 0.6)
+def glass_tint():
+    """the kit's bus glass transmits through a near-black base colour (Principled tints transmission by it), so from
+    inside the rear window was a mirror of the lit cabin (the inspector behind the camera showed in it) instead of the
+    street behind. Real bus glass is lightly tinted: let ~55-60 % through, so the window reads as a window"""
+    m = bpy.data.materials.get('bus_glass')
+    if m is None or not m.use_nodes: return
+    for n in m.node_tree.nodes:
+        if n.type == 'BSDF_PRINCIPLED': n.inputs['Base Color'].default_value = (*GLASS_TINT, 1)
+    LOG['glass_tint'] = GLASS_TINT
 def seat_room():
     """real people need legroom: in our GLB bus the seat pair in front of each side of the rear bench has its back only
     8 cm from the bench's cushion, so a seated adult's thighs (and a child's) went through it. Move that row (every
@@ -206,6 +216,7 @@ def build(ids, mblur):
         mr = S['bus']['parts'].get('mount_reader')
     body = S['bus']['body']
     seat_room()
+    glass_tint()
     # the card reader: the shared bus reader on its yellow grab pole (pipeline3d/props, approved by Mads 10 Dec 2026),
     # facing the door, riding with the bus. Its own screen is swapped for this Reel's words ("Check ind", "1 voksen",
     # "+ 1 barn") as lkit layer planes (one plane per picture, shown by scale: no material swaps while rendering)
@@ -536,9 +547,9 @@ def bench_scene(t, sid):
     heads = [head_top(P) for P in ppl]
     # he waits just behind the high count camera (out of its view, so the four tags stay clear), then steps in
     # briskly to stand in front of her bench as the camera follows him into the two-shot
-    p_wait = bl(-3.95, 0.0, FLOOR); p_in = bl(-5.33, 0.0, FLOOR)
+    p_wait = bl(-3.70, 0.0, FLOOR); p_in = bl(-5.33, 0.0, FLOOR)    # far enough back that his raised scanner hand stays out of frame
     T_IN = C['print'] - 1.8
-    path, t0w, sp = ([bl(-3.9, 0.0, FLOOR), p_wait], arr - 0.4, 1.1) if t < T_IN else ([p_wait, p_in], T_IN, 1.4)
+    path, t0w, sp = ([bl(-3.65, 0.0, FLOOR), p_wait], arr - 0.4, 1.1) if t < T_IN else ([p_wait, p_in], T_IN, 1.4)
     ix = walk([tuple(p) for p in path], t, t0w, sp, FACE_REAR)
     her = bl(SEAT_X, SEAT_Y[0], FLOOR); d_ = her - Vector(ix[0])
     face_i = smooth_angle(ix[1], math.atan2(d_.y, d_.x), eio(rm(t, arr + 0.6, arr + 1.0)) if t < T_IN else eio(rm(t, C['print'] - 0.5, C['print'] - 0.1)))
