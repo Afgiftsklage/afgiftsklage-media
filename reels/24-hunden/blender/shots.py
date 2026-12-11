@@ -31,7 +31,14 @@ for k_, v_ in dict(look=1, glbbus=1, glbstop=1, mega=1, real=1).items(): kit.K.s
 REAL = kit.K.get('real', 1) >= 1   # real people (pipeline3d/humans) + the real dog and bag; real=0 = the old pawns + GLB
 if REAL:
     sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'humans'))
-    import human
+    import human, grasp
+# grip fit (PR 23, BRIEF-CHECKLIST 11 Dec): fingers touch the scanner, the bag handles, the bag and the dog, never go
+# through. -- check also runs human.hand_check() on every posed figure each frame and fails the frame on any hit.
+CHECKMODE = '--' in sys.argv and sys.argv[sys.argv.index('--') + 1:][:1] == ['check']
+HC = {'frames': 0, 'hits': 0, 'per': {}}
+if CHECKMODE:
+    import atexit
+    atexit.register(lambda: print('HAND_CHECK frames', HC['frames'], 'hits', HC['hits'], HC['per']))
 
 # ---------- the clock: cut 1's timeline ----------
 _T = json.load(open(os.path.join(HERE, '..', 'remotion', 'src', 'timeline.json')))
@@ -274,6 +281,7 @@ def build(ids, mblur):
         sc_ = S['scan'] = P['scanner']
         S['lens'] = cyl('scan_lens', 0.016, 0.006, (0.0, 0.092, 0.0), mat('lens', (0.9, 0.95, 1.0), 0.2, emit=(1, 1, 1), es=0.0), sc_, rot=(math.radians(90), 0, 0))
         S['lens'].hide_render = True                   # (the props scanner has its own red scan window; the flash light does the rest)
+        S['lens'].parent = None; S['lens'].location = (0, 0, -100)    # not in the hand either: the grip fit and hand_check see every mesh under the scanner
         S['flash'] = light('scan_flash', 'POINT', (0.0, 0.14, 0.0), 0, (1.0, 0.98, 0.95), sc_, shadow=False, shadow_soft_size=0.03)
         S['flash']['loc0'] = (0.0, 0.14, 0.0)
     else:
@@ -314,6 +322,17 @@ def build(ids, mblur):
     S['rdots'] = [cyl('d_rdot%d' % i, 0.045, 0.012, (0, 0, -100), gm if i != 1 else mat('routek', (1, 0.3, 0.2), 0.4, emit=srgb('#ff5a48'), es=7.0), verts=32) for i in range(3)]
     S['props'] += [S['dslip'], S['letter'], S['photo'], S['stamp']]
     make_cams()
+    glass_tint()
+
+GLASS_TINT = (0.55, 0.6, 0.6)
+def glass_tint():
+    """BRIEF-CHECKLIST 11 Dec (from Reel 22): with look=1 the kit's 'bus_glass' transmits through a near-black base
+    colour, so the GLB bus windows read as dark mirrors. Real bus glass is lightly tinted: let ~55-60 % through."""
+    m = bpy.data.materials.get('bus_glass')
+    if m is None or not m.use_nodes: return
+    for n in m.node_tree.nodes:
+        if n.type == 'BSDF_PRINCIPLED': n.inputs['Base Color'].default_value = (*GLASS_TINT, 1)
+    kit.LOG['glass_tint'] = GLASS_TINT
 
 def lift_desk():
     """a walnut desk under a warm lamp; soft city lights far behind (as Reel 19)"""
@@ -443,6 +462,31 @@ def flap(parts, k):
     if f is None: return
     e0 = f['e0']; f.rotation_euler = (e0[0] - math.radians(70) * k, e0[1], e0[2])
 
+THUMB_MOVE = {}
+def thumb_free(P, sd, objs):
+    """the grip fit's settle turns the thumb at most 10 degrees; where the hand rests on the bag's rounded side the
+    thumb can still sit up to 2 cm in the fabric. Swing it out of the palm (bigger turns of thumb_01 about the hand's
+    axes) until no skin triangle crosses; the move that worked is tried first on the next frame."""
+    r = grasp.check(P, objs, sd)
+    if not r['hits']: return 0
+    from mathutils import Quaternion
+    pb = P['arm'].pose.bones; B_ = P['arm'].data.bones; n1 = 'thumb_01_' + sd
+    Mh = B_['hand_' + sd].matrix_local.to_3x3(); q0 = grasp._q(pb[n1]); pb[n1].rotation_mode = 'QUATERNION'
+    moves = [(v, d) for d in (12, -12, 25, -25, 40, -40) for v in ((1, 0, 0), (0, 0, 1), (0, 1, 0))]
+    if sd in THUMB_MOVE: moves.insert(0, THUMB_MOVE[sd])
+    best = (r['hits'], None)
+    for v, d in moves:
+        ax = (B_[n1].matrix_local.to_3x3().inverted() @ (Mh @ Vector(v))).normalized()
+        pb[n1].rotation_quaternion = q0 @ Quaternion(ax, math.radians(d)); bpy.context.view_layer.update()
+        h = grasp.check(P, objs, sd)['hits']
+        if h < best[0]: best = (h, (v, d))
+        if h == 0: break
+    if best[1] is None: pb[n1].rotation_quaternion = q0; return r['hits']
+    v, d = best[1]; THUMB_MOVE[sd] = best[1]
+    ax = (B_[n1].matrix_local.to_3x3().inverted() @ (Mh @ Vector(v))).normalized()
+    pb[n1].rotation_quaternion = q0 @ Quaternion(ax, math.radians(d)); bpy.context.view_layer.update()
+    return best[0]
+
 def B(v):   # GLB point -> bus-body local
     return Vector((v[0] + OFF, v[1], v[2]))
 
@@ -492,9 +536,16 @@ def inside(t0, sid):
         if not out: human.hands_on(you, bagc, width=0.60)
         else:
             dogc = dog.matrix_world @ Vector((0, 0.02, 0.12))
-            u = eio(rm(t, C['land'] - 0.05, C['land'] + 0.4))
+            u = eio(rm(t, C['lift'] - 0.02, C['lift'] + 0.2))     # the hands take the dog as it comes out and carry it up and over (it no longer flies through a hand)
             human.hands_on(you, bagc.lerp(dogc, u), width=lerp(0.60, 0.27, u))
         for sd in ('l', 'r'): human.relax(you, sd, 0.25)     # flat palms on the fabric / the coat (a 0.9 curl dug the fingers in)
+        # fit both hands to what they rest on: fingers stop at the fabric / the fur instead of sinking in
+        bpy.context.view_layer.update()
+        rest = [bp['shell'], dp['body'], dp['head']]
+        for sd in ('l', 'r'):
+            grasp.grasp(you, sd, rest, 'flat', place_limit=0.0)
+            you.setdefault('held', {})[sd] = (rest, 'flat')
+            thumb_free(you, sd, grasp._meshes(rest))
         insp_k = eio(rm(t, C['inspIn'] + 0.6, C['inspIn'] + 1.3))
         human.look(you, lerp(0.45, 0.05, insp_k) if not out else lerp(0.4, 0.1, insp_k), lerp(0.0, 0.25, insp_k))
     # the inspector: waits on the pavement at the middle door, steps in, walks to you, raises the scanner
@@ -604,6 +655,9 @@ def street(t, sid):
         human.carry(W_, 'l')
         bg.location = Vector((0, 0, -(0.29 + 0.125 + 0.012))) + Vector((-math.sin(face), math.cos(face), 0)) * 0.19   # the handles' top in the fist, clear of the leg
         bg.rotation_euler = (0, 0, face)
+        bpy.context.view_layer.update()
+        grasp.grasp(W_, 'l', bagp['handles'], 'hook', place_limit=0.0)     # fingers round the two handles
+        W_.setdefault('held', {})['l'] = (bagp['handles'], 'hook')
     else:
         bg.location = (0.0, side, 0.42 + abs(swing) * 0.01); bg.rotation_euler = (swing * 0.08, 0, swing * 0.05)
 
@@ -660,6 +714,20 @@ def pose(scene, *args):
     if sid in ('hook',): jolt = slam(t, [0.10], 0.03)
     if sid == 'lost': jolt = slam(t, [C['stand']], 0.025)
     aim(S['cam'], loc, tgt, lens, fs, foc, t, shake=shk, jolt=jolt)
+    if REAL and CHECKMODE:           # the hand check (BRIEF-CHECKLIST 11 Dec): no skin triangle of a hand inside what it holds
+        bpy.context.view_layer.update(); bad = []
+        for nm in ('you', 'insp', 'walker'):
+            P = S.get(nm)
+            if not P or not P.get('held') or P['root'].matrix_world.translation.z < -50: continue
+            HC['frames'] += 1
+            for sd, (objs, _) in P['held'].items():     # per hand (human.hand_check sums both hands; this names the hand)
+                r = grasp.check(P, grasp._meshes(objs), sd, where=bool(os.environ.get('HCDBG')))
+                if not r['hits']: continue
+                HC['hits'] += r['hits']; bad.append(nm + '.' + sd)
+                for k, v in r['per'].items():
+                    if v: HC['per'][nm + '.' + sd + ':' + k] = HC['per'].get(nm + '.' + sd + ':' + k, 0) + v
+                if os.environ.get('HCDBG'): print('HCDBG', sid, '%.2f' % t, nm, sd, r['per'], r['bones'], 'depth %.4f' % r['depth'])
+        if bad: raise RuntimeError('hand_check hits: ' + ', '.join(bad))
 
 # ---------- screen points for the Remotion overlay (photo rings, route labels) ----------
 def points_mode():

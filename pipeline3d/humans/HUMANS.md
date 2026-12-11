@@ -59,8 +59,8 @@ human.look(P, pitch, yaw)                              # head turn (pitch > 0 lo
   `gait='walk_b'` switches the take. More takes: `python3 mocap.py walk <subject>.asf <trial>.amc motions/<name>.json`
   (short takes: add `0.02 0.98 30` = trim start/end and the shortest strike gap; that is how `run.json` was made).
 - **Arms:** `arms='swing'` (the actor's swing), `'still'` (hanging relaxed), `'keep'` (IK, after `hold_phone`).
-- **Phone hand:** the phone's back lies on the palm across the hand, fingers wrap the far long edge, thumb over the
-  screen edge (how people hold a phone to read). Screen = `P['screen']` (swap its material for the Reel's screen image).
+- **Phone hand:** the phone's back lies on the palm across the hand, fingers reach round the far long edge, thumb on
+  the near edge (how people hold a phone to read); grasp.py fits the fingers to it. Screen = `P['screen']` (swap its material for the Reel's screen image).
 - **Styles:** `'real'` (MakeHuman skin with subsurface, real fabric textures, tints keep the weave) and `'vinyl'`
   (one smooth colour per surface: skin, hair, clothes; reads as people but stays a designer-toy world).
 - **Clothes fit:** make_humans.py hides body skin under (and poking through) garments, and inner garments that poke
@@ -74,8 +74,8 @@ human.pose(P, loc, face, t, walk_k, ground=f, bend=0.15, arms='keep_r'|'carry_l'
         # (a bus door step, kerb, stairs); bend leans in; keep_r = right arm on IK for a hold, left still swings
 human.add_card(P, size=human.CARD, color='#e8c35a', grip='show')   # card / card holder (size w,h,thickness); P['card_face'] = print plane
         # grip 'show' (default, Mads 10 Dec): card deep in the hand at one end, palm on its back, fingers up behind it
-        # with only the tips over the top edge, thumb flat up the print from the lower corner; 'pinch' = a paper slip
-        # held at its lower edge
+        # with only the tips over the top edge, a little space between the fingers, thumb flat up the print from the
+        # lower corner; 'pinch' = a paper slip, held the same way a little lower (the old tips-only pinch went through)
 human.hold_card(P, lift, aim)        # 0 = resting (lap or waist, print up), 1 = held out at chest towards aim (rad, + = left)
 human.wave_card(P, t, k, aim)        # card up high, waved at someone a few metres away (k raises it)
 human.tap_card(P, reader_world_pt, k) # card flat on a reader; returns the shoulder-reader distance (keep it under ~0.6 m)
@@ -96,6 +96,35 @@ human.add_whistle(P); human.whistle(P, k)        # conductor's whistle to the li
 human.add_scanner(P); human.read_scanner(P, k)   # hold the handheld up to read it: screen to her eyes, head tips down
 human.fist(P, side)                               # a loose fist
 ```
+## Holding things: fingers touch, never go through (grasp.py, 11 Dec 2026)
+Mads (10 Dec): "holding something doesn't look right ... fingers going through everything". Every hold call above
+(hold_phone, thumb, phone_ear, hold_card, tap_card, wave_card, hold_scanner, read_scanner, whistle) now ends with
+`grasp.grasp()`, which keeps the hand-set shape as the target and fits it to the object on the real skin:
+1. **Place** (once per object): the held prop shifts by the smallest move (max 12 mm) that takes it out of the palm
+   and the hand-set fingers. Prop spots inside the hand also scale with hand size (`_in_hand`, from pax_f's hand), and
+   the phone's far edge sits at the middle finger's last joint for every hand (kids and men no longer miss it).
+2. **Close**: phone, scanner and card fingers close from nearly straight and each joint stops when its segment
+   touches (GraspIt!-style AutoGrasp: the base joint freezes on contact, the outer joints keep curling); the thumb
+   swings in from its rest pose until it touches.
+3. **Settle**: the evaluated, deformed skin is tested against the prop (BVH triangle overlap) and the finger or thumb
+   that still crosses it turns by the smallest step that clears it. Needed for thin cards: a finger can straddle a
+   0.8 mm card with every vertex outside it. Side lock: on a thin prop (card, ticket) no finger or thumb may swap to
+   the other face, so the thumb stays on the print and the fingers stay behind.
+Results are cached per hand-set pose and prop placement, so a held prop costs ~0.3-1 s once, then nothing.
+```python
+human.AUTO_GRASP = True            # default; False = the old hand-set angles only (for comparison)
+rep = human.hand_check(P)          # per frame: rep['hits'] = hand skin triangles crossing what the hands hold (want 0)
+grasp.grasp(P, 'l', bag_handle, 'hook')   # anything else in a hand (styles: phone show pinch wrap cup hook fist flat)
+```
+Measured 11 Dec (pax_f, com_m, kid_7, insp_b, insp_f x phone, shown card, paper ticket, scanner, whistle): 30-270
+crossing triangles before, 0 after on 22 of 25 pairs; kid_7 still has 8 (card), 10 (ticket) and 21 (whistle), so keep
+child hands with cards out of close-ups or check them by eye. Hidden meshes (hide_render or hide_viewport) are left out of the fit and of hand_check; a prop with nothing visible is
+skipped (stale matrices), so unhide it before the hold call. props.upgrade_scanner hides the plain box for the render
+only, so the pro scanner gets the fit. Shown card spot moved (SHOW x -0.006, y 0.080) so the thumb root clears the card; the
+'pinch' grip is now held like 'show', 12 mm lower; finger spread SHOW_SPREAD 4/-6/-15/-24 (Mads via Reel 20).
+Card and phone corners: bevel profile 0.5 (the default concave profile made notched, stacked-looking edges). Grip styles follow the GRASP taxonomy (Feix et al. 2016): medium wrap = scanner, palmar hold = shown card or
+ticket, hook = bag handle, small wrap = whistle.
+
 `bend=` leans the whole upper body from the lower spine (since 10 Dec; before, only the lowest spine bone turned).
 Several copies of one cast member are fine (names get .001; handled).
 

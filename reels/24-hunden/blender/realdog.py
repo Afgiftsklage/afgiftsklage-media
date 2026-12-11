@@ -404,6 +404,7 @@ def build_carrier(name='rbag', parent=None, col='#3f5d6b', carried=False):
         tab = _rounded_box(name + '_pull%d' % k, 0.009, 0.004, 0.03, 0.002, root, zipm, cuts=0)
         tab.location = (dx, -(D / 2 - e) - 0.006, zz - 0.033); tab.rotation_euler = (R(8), 0, R(6 * (k * 2 - 1)))
     # webbing handles, sewn on at the top seam
+    handles = []
     for sy_ in (1, -1):
         cu = bpy.data.curves.new(name + '_handle', 'CURVE'); cu.dimensions = '3D'; cu.extrude = 0.013; cu.bevel_depth = 0.0025
         sp = cu.splines.new('BEZIER'); sp.bezier_points.add(2)
@@ -411,7 +412,13 @@ def build_carrier(name='rbag', parent=None, col='#3f5d6b', carried=False):
         for bp_, co in zip(sp.bezier_points, ((-0.13, 0, H - 0.015), mid, (0.13, 0, H - 0.015))):
             bp_.co = co; bp_.handle_left_type = bp_.handle_right_type = 'AUTO'
         cu.materials.append(trim)
-        ho = _link(bpy.data.objects.new(name + '_handle%d' % sy_, cu), root); ho.location = (0, sy_ * (D / 2 - 0.03), 0)
+        ho = _link(bpy.data.objects.new(name + '_handle%d_cu' % sy_, cu), root); ho.location = (0, sy_ * (D / 2 - 0.03), 0)
+        # as a mesh: the hand's grip fit (pipeline3d/humans/grasp.py) and the clip check only see meshes
+        bpy.context.view_layer.update()
+        me_ = bpy.data.meshes.new_from_object(ho.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+        hm = _link(bpy.data.objects.new(name + '_handle%d' % sy_, me_), root); hm.location = ho.location
+        for c in list(ho.users_collection): c.objects.unlink(ho)
+        bpy.data.objects.remove(ho); handles.append(hm)
     # a D-ring for the shoulder strap at each end
     for sx_ in (1, -1):
         bpy.ops.mesh.primitive_torus_add(major_radius=0.012, minor_radius=0.0022, major_segments=24, minor_segments=8)
@@ -434,4 +441,5 @@ def build_carrier(name='rbag', parent=None, col='#3f5d6b', carried=False):
     col_.data.materials.append(fleece); [setattr(p_, 'use_smooth', True) for p_ in col_.data.polygons]
     parts['flap']['e0'] = tuple(hinge.rotation_euler)
     parts['grip'] = _empty(name + '_grip', root, (0, 0, H + 0.125))
+    parts['handles'] = handles
     return root, parts
