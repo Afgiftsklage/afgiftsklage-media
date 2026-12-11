@@ -62,7 +62,7 @@ Use the PC's Blender (the same one the Reel 19 job uses) as `blender -b --python
    - `-- check 10 1 all` must end with `LIMITS 0 frames over`, `HANDCHECK 0 hits` and `CHECK 0 distinct errors`. (Cloud result 11 Dec: see section 8.)
    - Optional, if time allows: `set SC_CLIP=1` first, then the same check also prints `BODYCLIP` (her body against desk, chair, laptop, slip); the cloud result is in section 8.
    - `-- motion 25 4 all`, then `python ..\..\..\pipeline3d\longform\motioncheck.py motion`. Planned events are listed in section 8. Anything new: stop and report.
-4. **Estimate:** 1,206 frames x the s/still from step 2. v1 ran ~50 s/frame; with a real person expect ~55-70 s, so ~18-24 h. Report it in the first status line. Weekend run allowed by Mads (12-13 Dec); it must be done by Mon 14 Dec 08:00. If it can't, plan a pause at a beat boundary (`-- spans` prints them) and report.
+4. **Estimate:** 1,206 frames x the s/still from step 2. v1 ran ~50 s/frame. With a real person, the figures kit also fits her fingers to the phone on every frame (a few seconds of CPU per frame before the GPU starts), so expect ~55-70 s, ~18-24 h. Report it in the first status line. Weekend run allowed by Mads (12-13 Dec); it must be done by Mon 14 Dec 08:00. If it can't, plan a pause at a beat boundary (`-- spans` prints them) and report.
 5. **Final render**, detached with a hidden window so it survives the session:
    ```
    Start-Process -WindowStyle Hidden -FilePath blender -ArgumentList '-b','--python','shots.py','--','seqmb','100','256','all' -WorkingDirectory C:\Users\madso\afgiftsklage-media-launch-v2\reels\launch-01-saadan\blender -RedirectStandardOutput render.log -RedirectStandardError render.err
@@ -87,7 +87,7 @@ Use the PC's Blender (the same one the Reel 19 job uses) as `blender -b --python
      - the slip landing (0.0-0.3 s)
      - phone screen changes at the taps: 4.3 (front page in), 6.7, 8.2, 9.6, 11.2, 12.7, 18.7, 22.9, 23.55, 24.2, 25.15, 27.9 s
      - finger scrolls (the page moves under her finger): 16.85-18.05, 21.0-22.2, 25.95-27.15 s
-     - her head/body hidden as the lens reaches her eyes and shown again on the way out (times in section 8)
+     - her head/body hidden as the lens reaches her eyes and shown again on the way out (hidden at 4.967 s, shown at 28.667 s)
      - the laptop form changes (29.85, 30.75, 31.05 s) and the cursor appearing (28.6 s)
    - Fix the cause and re-render only those frames: rename them out of the way, never delete, then rerun step 5. Repeat until clean.
    - Also measure YDIF mean per beat (ffmpeg signalstats). Report it and flag any beat above 8.
@@ -98,7 +98,13 @@ Use the PC's Blender (the same one the Reel 19 job uses) as `blender -b --python
    - Write the last progress update and stop. The PC queue thread stages the plate to `/mnt/project-files/social/launch-2026-12/` and tells the launch social thread.
 
 ## 8. Cloud check results (11 Dec 2026, low-res, the commit handed over)
-CLOUD_RESULTS
+Kit: media main 9f91169 (figures with Mads's thumb wrap, living fingers, joint limits, smooth wrist search PR 36, palm-on-surface PR 37). Her resting right hand (0-6 s, before she reaches for the phone) keeps the arm answer from before PR 36/37 inside `rest_pose` only: with the new kit her flat palm on the desk is out of wrist range and the kit's clamp rolled it thumb-down into the desk. Taps, scrolls and the trackpad use the new kit as it is. Her palm on the desk sits 6 mm up from the top (planned).
+- `check 10 1`, every 2nd frame, `SC_CLIP=1` (all beats 0 errors, 0 joints over, 0 hand hits, 0 body overlaps):
+  - slip: LIMITS 0 of 65 · front: 0 of 66 · quiz: 0 of 69
+  - verdict buy letter: 0 of 213 · laptop wide: 0 of 192
+- Her head/body: shown at the start, hidden at 4.967 s (the lens reaches her eyes), shown again at 28.667 s (on the way out to the laptop). Both are planned events in step 8.
+- The motion dump (`-- motion 25 4 all`) was NOT run in the cloud: posing a person takes ~30 s per frame here. Step 3's motion check on the PC is the first one. Planned events are in step 8; anything else (an arm or a hand jumping between two frames, the phone hopping) means stop and report.
+- Debug switches in shots.py, for checks only, never for the render: `SC_SPAN=beat:a:b` (check part of a beat), `SC_SMOOTH=0`, `SC_WDBG=1`, `SC_BDBG=1`, `SC_CLIPG=1`, `SC_DBG=1`, `SC_PDBG=1`, `SC_CLIP=1`.
 
 ## 7. Rules (always)
 - Animated only, never AI-generated video or images. No AI label.

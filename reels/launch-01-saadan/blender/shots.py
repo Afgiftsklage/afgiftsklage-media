@@ -23,6 +23,10 @@ sys.path.insert(0, _D)
 from lkit import *
 import lkit
 import human, limits, flow
+if os.environ.get("SC_SMOOTH") == "0": limits.SMOOTH = False   # A/B test only
+# her left thumb wraps over the phone's near edge (kit rule, Mads 11 Dec) but only onto the bezel and the screen's
+# outer 2 mm: the tick boxes sit 8 mm in from that edge, and she taps them with her right index finger
+human.WRAP = dict(human.WRAP, inset=0.0015, deep=0.0055)
 from mathutils import Matrix, Quaternion
 HERE = _D
 for k_, v_ in dict(look=1, city=0.0).items(): kit.K.setdefault(k_, v_)
@@ -33,6 +37,8 @@ DUR = 40.2
 # beats = voice lines; ONE place, so these are not cuts: render ids and checks only (the camera runs straight through)
 BEATS = [('slip', 0.0, 4.3), ('front', 4.3, 8.7), ('quiz', 8.7, 13.3), ('verdict', 13.3, 18.2), ('buy', 18.2, 21.9),
          ('letter', 21.9, 27.4), ('laptop', 27.4, 31.4), ('wide', 31.4, DUR)]
+for s_ in filter(None, os.environ.get('SC_SPAN', '').split(',')):   # check a part of a beat only: SC_SPAN=slip:0.8:1.4
+    n_, a_, b_ = s_.split(':'); BEATS = [(n, float(a_), float(b_)) if n == n_ else (n, a, b) for n, a, b in BEATS]
 TL['shot_list'] = BEATS; TL['layout'] = {b[0]: 'reel' for b in BEATS}
 kit.configure(dur=DUR, workdir=HERE, seed=2012)
 tex_dir(os.path.join(HERE, 'tex'))
@@ -346,7 +352,7 @@ POINT_T = dict(swing=-55.0, flat=30.0, j2=30.0, j3=26.0)        # thumb tucked d
 TRACK_F = {'index': (8, 18, 10), 'middle': (16, 30, 16), 'ring': (22, 40, 22), 'pinky': (28, 48, 26)}
 TRACK_T = dict(swing=-15.0, flat=-20.0, j2=12.0, j3=10.0)
 FINGERS = ['%s_0%d_r' % (f, j) for f in ('thumb', 'index', 'middle', 'ring', 'pinky') for j in (1, 2, 3)]
-REST_PT = Vector((0.565, -0.40, TOP)); REST_ALONG = Vector((1.0, 0.35, 0.0))   # her right hand on the desk beside the slip
+REST_PT = Vector((0.565, -0.40, TOP + float(os.environ.get("SC_REST_DZ", "0.006")))); REST_ALONG = Vector((1.0, 0.35, 0.0))   # her right hand on the desk beside the slip
 
 def lift_at(t):
     up = eio(rm(t, *LIFT)); down = eio(rm(t, *LOWER))
@@ -475,7 +481,14 @@ def track_pose(P, t, lift=0.0):
 
 def rest_pose(P, pt, along=REST_ALONG, press=0.0, curl=0.0):
     """right palm flat on the desk / trackpad (human.hand_on); press sinks the index for a click"""
-    human.hand_on(P, 'r', pt, Vector((0, 0, 1)), along, k=1.0)
+    # Kit 9f91169 keeps a placed palm from coming in towards the shoulder. At this spot her flat palm asks ~90 deg more
+    # wrist twist than the arm has, so the kit's last clamp then rolls the palm thumb-down into the desk (every spot and
+    # finger direction tried, 11 Dec 2026). The resting hand keeps the arm answer checked clean on 8903511 / 54298ba:
+    # the hand may come in a little towards the shoulder (REST_PT is lifted 6 mm for that), no turn, the earlier search.
+    sm, sp, lp = limits.SMOOTH, human.HAND_ON_SPIN, human.limits_pull
+    limits.SMOOTH = False; human.HAND_ON_SPIN = 0.0; human.limits_pull = lambda share: limits.PULL_MAX
+    try: human.hand_on(P, 'r', pt, Vector((0, 0, 1)), along, k=1.0)
+    finally: limits.SMOOTH, human.HAND_ON_SPIN, human.limits_pull = sm, sp, lp
     if curl or press:
         human._curl(P, 'index_02_r', math.radians(14 + 16 * press), 'r'); human._curl(P, 'index_03_r', math.radians(8 + 10 * press), 'r')
 
@@ -504,6 +517,10 @@ def pose_her(t):
     if wp < 1:
         if t < 20:
             rest_pose(P, W(REST_PT))
+            if os.environ.get('SC_BDBG'):
+                bpy.context.view_layer.update(); pb_ = P['arm'].pose.bones; M_ = P['arm'].matrix_world
+                print('BDBG', round(t, 3), {b: tuple(round(x, 3) for x in (M_ @ pb_[b].tail)) for b in ('lowerarm_r', 'hand_r', 'index_03_r', 'middle_03_r', 'ring_03_r', 'pinky_03_r', 'thumb_03_r')})
+            if os.environ.get('SC_WDBG'): print('WDBG', round(t, 3), P.get('wrist_sols', {}).get('r'))
         else:
             track_pose(P, t, lift=0.08 * wp)
         A = _get_arm()
@@ -614,6 +631,8 @@ def pose(scene, *args):
     # the slip lands in the first frames (moving in frame one), bounces once, settles
     loc, rot, _ = drop(t, -0.04, W(SLIP + Vector((-0.10, -0.14, 0.26))), W(SLIP), (0.5, -0.35, SLIP_ROT + 0.9), (0, 0, SLIP_ROT), dur=0.30)
     S['slip'].location = loc; S['slip'].rotation_euler = rot
+    if os.environ.get('SC_PDBG'):
+        c_, n_, u_, r_ = screen_frame(P); print('PDBG t=%.3f c=%s n=%s cam=%s' % (t, tuple(round(x, 3) for x in c_), tuple(round(x, 3) for x in n_), tuple(round(x, 3) for x in cam[0])))
     hh = head_hidden(P, cam)
     if P.get('hh') != hh:
         human.hide_head(P, hh); P['hh'] = hh
@@ -653,6 +672,13 @@ def body_clip(t):
                 ev = h.evaluated_get(dg); me = ev.to_mesh(); mw = h.matrix_world
                 c = sum((mw @ me.polygons[a].center for a, _ in pairs), Vector()) / n; ev.to_mesh_clear()
                 print('CLIP', round(t, 3), h.name, o.name, n, 'at', tuple(round(x, 3) for x in c))
+                if os.environ.get('SC_CLIPG'):   # which bones the overlapping skin follows
+                    gn = {g.index: g.name for g in h.vertex_groups}; cnt = {}
+                    for a, _ in pairs:
+                        v = h.data.vertices[h.data.polygons[a].vertices[0]]
+                        bg = [g for g in v.groups if gn.get(g.group, '') in S['you']['arm'].pose.bones]
+                        if bg: g = max(bg, key=lambda g: g.weight); cnt[gn.get(g.group, '?')] = cnt.get(gn.get(g.group, '?'), 0) + 1
+                    print('CLIPG', round(t, 3), sorted(cnt.items(), key=lambda x: -x[1])[:6])
 
 def points():
     return {}
