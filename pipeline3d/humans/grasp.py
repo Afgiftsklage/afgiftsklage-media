@@ -551,23 +551,30 @@ def grasp(P, side, obj, style='wrap', report=False, place_limit=None, mode=None)
     return rep if report else {}
 
 def _thumb_backoff(P, side, objs):
-    """thin props once placed (a pinched slip, a shown card, the phone): the living fingers can turn the thumb's
-    base into the paper on a later frame (Reel 22, 11 Dec 2026), and a placed prop gets no retry. If the real skin
-    still crosses, turn the thumb's base a few degrees out of the way (out of the palm plane or to the side, the
-    smallest turn that clears) until nothing crosses. Returns the turn in degrees (0 = untouched, None = didn't clear)."""
+    """thin props once placed (a pinched slip, a shown card, the phone): the living fingers can turn the thumb into
+    the paper on a later frame (Reel 22, 11 Dec 2026), and a placed prop gets no retry; where the prop sits in the
+    hand also depends on the frame it was first held on. If the real skin still crosses, move the thumb the smallest
+    step that clears it: its base turned out of the palm plane or to the side, or its two outer joints uncurled
+    (2-16 deg). Returns (what, degrees) (0.0 = untouched, None = didn't clear)."""
     ms = _meshes(objs)
     if not ms or check(P, ms, side)['hits'] == 0: return 0.0
-    pb = P['arm'].pose.bones; B = P['arm'].data.bones; n1 = 'thumb_01_' + side
-    q0 = _q(pb[n1])
-    Mh = B['hand_' + side].matrix_local.to_3x3(); M1i = B[n1].matrix_local.to_3x3().inverted()
+    pb = P['arm'].pose.bones; B = P['arm'].data.bones
+    names = ['thumb_0%d_%s' % (j, side) for j in (1, 2, 3)]
+    q0 = [_q(pb[n]) for n in names]
+    Mh = B['hand_' + side].matrix_local.to_3x3(); M1i = B[names[0]].matrix_local.to_3x3().inverted()
     axs = [(M1i @ (Mh @ Vector(a))).normalized() for a in ((1, 0, 0), (0, 0, 1))]
-    for deg in (2, 4, 6, 9, 12, 16):
+    curl = [_curl_axis(P, n, side) for n in names[1:]]
+    def tries(deg):
+        r = math.radians(deg)
         for ax in axs:
-            for sg in (1, -1):
-                pb[n1].rotation_quaternion = Quaternion(ax, math.radians(sg * deg)) @ q0
-                bpy.context.view_layer.update()
-                if check(P, ms, side)['hits'] == 0: return float(deg)
-    pb[n1].rotation_quaternion = q0
+            for sg in (1, -1): yield ('base', [Quaternion(ax, sg * r) @ q0[0], q0[1], q0[2]])
+        yield ('uncurl', [q0[0]] + [q @ Quaternion(a, -r) for q, a in zip(q0[1:], curl)])
+    for deg in (2, 4, 6, 9, 12, 16):
+        for what, qs in tries(deg):
+            for n, q in zip(names, qs): pb[n].rotation_quaternion = q
+            bpy.context.view_layer.update()
+            if check(P, ms, side)['hits'] == 0: return (what, float(deg))
+    for n, q in zip(names, q0): pb[n].rotation_quaternion = q
     bpy.context.view_layer.update()
     return None
 

@@ -233,8 +233,10 @@ Stills: /mnt/project-files/humans/2026-12-11-thumb-wrap/.
   flagged frames to 0 ankle flags. A kid's thigh twist on the kerb (2 frames, kid_5) was there before and is left.
 - **Thumb on a placed thin prop** (styles with retry: pinch, show, phone): the living fingers could turn the thumb's
   base into a slip on a later frame, and a placed prop gets no retry. pax_f had 9 hits on frames 15 and 22. The fit
-  now ends with `_thumb_backoff`: if the real skin still crosses, thumb_01 turns aside by the smallest of
-  2-16 deg that clears it. It costs nothing when there is no crossing.
+  now ends with `_thumb_backoff`: if the real skin still crosses, the thumb takes the smallest step (2-16 deg) that
+  clears it: its base turned out of the palm plane or to the side, or its two outer joints uncurled. It costs
+  nothing when there is no crossing. This also covers a card whose spot in the hand came from an earlier frame
+  (Reel 22: a resting card crossed thumb_02 only when frames were posed in one order).
 
 ## Inspectors (generic Danish look, no logos)
 Researched from photos of DSB, Metro and Movia staff (Dec 2026): Movia bus controllers wear black padded or softshell
