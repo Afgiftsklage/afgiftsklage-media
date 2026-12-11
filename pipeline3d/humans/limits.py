@@ -295,6 +295,8 @@ def _cost(P, side, x, wu=2.0):
     c += 400.0 * max(0.0, e_.z - s_.z + 0.03)                        # elbow above the shoulder: no
     sgn = 1 if side == 'l' else -1
     c += 300.0 * max(0.0, -sgn * (e_.y - s_.y) - 0.06)               # elbow pulled in across the chest: no
+    if SMOOTH:   # quadratic: one clear nearest pose (flat L1 faces gave many equal answers that hopped frame to frame)
+        return c + 0.001 * pole * pole + 0.0005 * roll * roll + PULL_COST * pull + 0.002 * spin * spin
     return c + 0.04 * abs(pole) + 0.02 * abs(roll) + PULL_COST * pull + SPIN_COST * abs(spin)
 
 def _upper_over(P, side):
@@ -363,8 +365,89 @@ def _fix(P, side, free, report):
         return first, wrist_over(P, side)
     return None
 
+SMOOTH = True   # 11 Dec 2026 (Reel 22 motion check): the wrist answer moves smoothly from frame to frame, never jumps
+WRAP = 30.0     # deg of wrist twist before 180 over which the two roll directions are blended (see _search)
+WU = 10.0       # weight of the shoulder past its cone while searching (no separate shoulder pass needed)
+
+def _nm(fn, x0, step, lo, hi, tol=0.05, maxit=180):
+    """Nelder-Mead from x0 in the dimensions that may move (lo < hi), staying inside [lo, hi]. Deterministic."""
+    dims = [i for i in range(len(x0)) if hi[i] > lo[i]]
+    def full(v):
+        x = list(x0)
+        for d, a in zip(dims, v): x[d] = min(hi[d], max(lo[d], a))
+        return tuple(x)
+    if not dims: return fn(tuple(x0)), tuple(x0)
+    v0 = [x0[d] for d in dims]; pts = [v0]
+    for j, d in enumerate(dims):
+        v = list(v0); v[j] = v[j] + step[d] if v[j] + step[d] <= hi[d] else v[j] - step[d]; pts.append(v)
+    val = [fn(full(v)) for v in pts]; n_ = len(pts)
+    for _ in range(maxit):
+        o = sorted(range(n_), key=lambda i: val[i]); pts = [pts[i] for i in o]; val = [val[i] for i in o]
+        if max(max(abs(a - b) for a, b in zip(p, pts[0])) for p in pts[1:]) < tol: break
+        c = [sum(p[j] for p in pts[:-1]) / (n_ - 1) for j in range(len(dims))]
+        def at(t): return [cj + t * (cj - wj) for cj, wj in zip(c, pts[-1])]
+        xr = at(1.0); fr = fn(full(xr))
+        if fr < val[0]:
+            xe = at(2.0); fe = fn(full(xe))
+            pts[-1], val[-1] = (xe, fe) if fe < fr else (xr, fr)
+        elif fr < val[-2]:
+            pts[-1], val[-1] = xr, fr
+        else:
+            xc = at(0.5) if fr < val[-1] else at(-0.5); fc = fn(full(xc))
+            if fc < min(fr, val[-1]):
+                pts[-1], val[-1] = xc, fc
+            else:
+                for i in range(1, n_):
+                    pts[i] = [a + 0.5 * (b - a) for a, b in zip(pts[0], pts[i])]; val[i] = fn(full(pts[i]))
+    i = min(range(n_), key=lambda i: val[i])
+    return val[i], full(pts[i])
+
 def _search(P, side, free, first):
-    """fix_wrist's search (on the probe when PROBE): the best (cost, (pole, roll, pull, spin))"""
+    """fix_wrist's search (on the probe when PROBE): the best (cost, (pole, roll, pull, spin)).
+    SMOOTH (11 Dec 2026, Reel 22 motion check: a held card jumped when the old search switched between equally good
+    elbow / roll answers from one frame to the next): ONE start, worked out from the pose itself, then a fine
+    continuous refinement (Nelder-Mead to 0.05 deg) of a cost with a single clear minimum. The start: the forearm
+    rolled by as much of the wrist's twist as the elbow allows (a person turns the forearm, not the wrist). Both the
+    start and the refinement move smoothly as the asked pose moves, so the answer does too, and the same pose in
+    gives the same answer in any frame order (no history)."""
+    if not SMOOTH: return _search_old(P, side, free, first)
+    smax = free[2] if free else 0.0
+    pmax = free[3] if free and len(free) > 3 else PULL_MAX
+    lo = (-120.0, -90.0, 0.0, -smax); hi = (120.0, 90.0, pmax, smax)
+    fn = lambda x: _cost(P, side, x, WU)
+    _apply(P, side, (0.0, 0.0, 0.0, 0.0)); t0 = wrist_angles(P, side)[2]
+    _apply(P, side, (0.0, 10.0, 0.0, 0.0)); t1 = wrist_angles(P, side)[2]
+    k = (t1 - t0 + 540.0) % 360.0 - 180.0; k /= 10.0                 # wrist twist per degree of forearm roll (~ -1)
+    def tw_near(x, want):                                             # the wrist's twist at x, unwrapped near want
+        _apply(P, side, x); t = wrist_angles(P, side)[2]
+        return t + 360.0 * round((want - t) / 360.0)
+    def branch(tt):
+        """seed for a wrist twist of tt (deg, unwrapped), refined"""
+        r0 = max(-ELBOW_ROLL, min(ELBOW_ROLL, -tt / k)) if abs(k) > 0.3 else 0.0
+        s0 = 0.0
+        if smax:                                                      # what the roll can't take, the hold's free spin
+            ta = tw_near((0.0, r0, 0.0, 0.0), tt + k * r0)            # takes (a card turned in its own plane)
+            tb = tw_near((0.0, r0, 0.0, 10.0), ta)
+            ks = (tb - ta) / 10.0
+            if abs(ks) > 0.3: s0 = max(-smax, min(smax, -ta / ks))
+        c_, x_ = _nm(fn, (0.0, r0, 0.0, s0), (10.0, 10.0, 2.0, 10.0), lo, hi)
+        return c_, x_, (round(r0, 1), round(s0, 1))
+    c, x, sd = branch(t0)
+    info = [('seed', round(t0, 1), round(k, 2)) + sd]
+    if abs(t0) > 180.0 - WRAP and abs(k) > 0.3:
+        # the asked hand is turned nearly half round: rolling the forearm either way is about as good, and which
+        # way wins flips where the twist passes 180. Blend both answers across that (equal shares at 180), so the
+        # arm swings over in a few frames instead of jumping in one
+        c2, x2, sd2 = branch(t0 - math.copysign(360.0, t0))
+        e = (180.0 - abs(t0)) / WRAP; w = 0.5 + 0.5 * e * e * (3 - 2 * e)
+        x = tuple(w * a_ + (1 - w) * b_ for a_, b_ in zip(x, x2)); c = fn(x)
+        info.append(('other', round(c2, 1), sd2, round(w, 2)))
+    P.setdefault('wrist_sols', {})[side] = [(round(c, 1), tuple(round(v, 1) for v in x))] + info
+    _apply(P, side, x)
+    return (c, x)
+
+def _search_old(P, side, free, first):
+    """the search before 11 Dec 2026 (SMOOTH = False): a 5-degree pattern search, coarse grid only when far off"""
     smax = free[2] if free else 0.0
     pmax = free[3] if free and len(free) > 3 else PULL_MAX           # a hold at a contact (phone on the ear): 0
     lim = (120.0, 90.0, pmax, smax)
