@@ -101,6 +101,9 @@ with a small natural tilt, focus on the screen.
   check every action in motion in our shots.
 - Grip fit (media main PR 23, 36c66ea): take main before the PC turn; every hold call ends in grasp.grasp(). Add
   human.hand_check(P) per frame to `-- check` for both figures (BRIEF-CHECKLIST rule 11 Dec: hits must be 0).
+- Joint limits (Mads 11 Dec 08:52, PR 27 on main): pull main, read "Joints stay in human range" in
+  pipeline3d/humans/HUMANS.md; limits.check(P) must report 'over' = 0 on every frame, beside hand_check. Finger animation
+  comes later from "Make the Reel figures more human".
 - Machine props (Mads approved 10 Dec 22:06): media repo pipeline3d/props (PROPS.md; branch claude/project-thread-cu7c1u
   until PR 22 merges). Swap our build_reader box for the classic `stander` (check-in pole) on the Haslev platform and use
   props.tap(R) as the card point for human.tap_card; props.upgrade_scanner(P) after human.add_scanner for the conductor's
