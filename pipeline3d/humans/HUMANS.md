@@ -1,0 +1,188 @@
+# Real people in the Blender Reels (test, 10 Dec 2026)
+
+Mads, 10 Dec 2026: "could you make the chess pieces more human? You made legs for the dog, we now have an arm for the
+phone, so I feel like we should try to go more into actual humans." This folder is the test: one shared cast of real
+human figures that any Reel or long video can use instead of the vinyl pawns. **Mads picked the real people (option A)
+on 10 Dec 2026** and asked for a natural walk and a correct-looking inspector: both done below (mocap walk, two
+inspector looks). Reels switch over one by one (each Reel's own thread).
+
+## What it is
+- **Bodies, clothes, hair, skin, eyes:** MakeHuman assets, all **CC0 1.0** (the `*_cc0` asset packs and MakeHuman's
+  system assets: commercial use, no credit, may be shared). Made with **MPFB 2.0.18** (MakeHuman plugin for Blender,
+  GPL-3.0 code from extensions.blender.org). MPFB runs only in the cloud to *make* the people; it is never installed on
+  the PC and none of its code is in a render.
+- **Rig:** MPFB's game-engine rig (pelvis, spine, neck, head, arms, legs, all fingers).
+- **Output:** `humans.blend` (~80 MB, textures packed), one collection `H_<name>` per character. It lives in
+  `afk-assets/humans/humans.blend` (PC: `C:\Users\madso\afk-assets\humans\`), not in git (size). Point elsewhere with
+  `AFK_HUMANS=<file>`.
+
+## The cast (make_humans.py, CAST)
+| name | who | clothes (all CC0) |
+|---|---|---|
+| `pax_f` | woman, ~30 | fisherman sweater (tint it: the travelling yellow `#f6c419`), wool trousers, ankle boots, hair bun |
+| `pax_m` | man, ~35 | plaid shirt + jeans, trainers, short hair |
+| `insp_b` | bus / metro inspector, ~40 | quilted jacket recoloured black, black trousers, light-blue shirt (RECOLOUR in make_humans.py); `dress_inspector(P, 'bus')` adds a yellow ID card and a body camera; no cap |
+| `insp` | train inspector, ~45 | navy suit, light-blue shirt, navy tie (was red, recoloured 10 Dec); `dress_inspector(P, 'train')` adds a plain navy peaked cap |
+| `insp_f` | female train inspector, ~45 (Reel 25) | the women's trouser suit in the same navy / light-blue / navy tie (shares the men's suit atlas), black shoes, hair tied back under the cap; `dress_inspector(P, 'train')` |
+| `old_f` | pensioner, ~75 | trouser suit recoloured slate `#5d6b7e` (a skirt tore when she sat), flats, grey bob |
+| `kid_10` | girl, ~10 | sweater (tint it, e.g. coral `#ff7a5c`), trousers, trainers, ponytail |
+| `kid_7` | boy, ~7 | grey polo (tint it, e.g. light blue `#8fc3ea`), cargo trousers, trainers |
+| `kid_5` | girl, ~5 | white tee (tint it, e.g. warm yellow `#f2c14e`), trousers, trainers, bob |
+| `teen_m` | boy, ~16, slim | denim shirt + jeans, trainers, messy short hair (looks young enough for a child ticket) |
+| `teen_f` | girl, ~15 | white tee (tint), cargo trousers, trainers, ponytail (no CC0 hoodie exists in the packs) |
+| `com_f` | woman, ~42 | double-breasted trouser suit (reads as a coat; tint it, e.g. camel `#a8814f`), ankle boots |
+| `com_m` | man, ~30 | dark suit, brown shoes |
+| `pax_f2` | woman, ~30 | white tee (tint), cargo trousers, ankle boots, afro |
+| `pax_m2` | man, ~28 | white tee (tint), wool trousers, trainers |
+| `driver` | bus driver, ~50 | grey polo (tint it navy `#1f2b3d`), cargo trousers |
+Add people by adding a recipe (phenotype sliders 0..1 + asset names from the packs) and re-running make_humans.py.
+Shirts with the MakeHuman logo (casualsuit02/04, female_casualsuit01/02) are not used (no logos rule).
+
+## Using it (human.py)
+```python
+import human                                   # pipeline3d/humans on sys.path
+P = human.build('her', 'pax_f', 'real', tints={'sweater': '#f6c419', 'pants': '#283040'})
+human.tune_poles(P)                            # once after build (knee/elbow direction)
+human.add_phone(P)                             # real-size phone (7.5 x 15.5 cm) in the right hand
+# every frame:
+human.pose(P, loc, face, t, walk_k=1.0, speed=1.25)   # root at the feet, face 0 = +x like pose_pawn; walk_k 0..1
+human.hold_phone(P, lift=0.4, reach=0.0)               # screen square to her eyes, fingers round the far edge
+human.look(P, pitch, yaw)                              # head turn (pitch > 0 looks down)
+```
+- **Walk = real motion capture** (CMU Graphics Lab Motion Capture Database, subject 07 trial 01; their FAQ: "may be
+  copied, modified, or redistributed without permission"). `mocap.py` turns an ASF/AMC take into one seamless cycle of
+  segment directions (`motions/walk.json`; `walk_b.json` = subject 08, a longer stride). Each frame the legs, arms,
+  spine, clavicles and pelvis are posed by FK from it; the phase follows the distance walked, stride scaled to our leg
+  length, so the planted foot stays put (measured: ~3 cm drift per step); the body drops onto the lowest heel / ball /
+  toe (smoothed, so no jolt). Palms face the thighs, fingers rest curled. `walk_k` blends standing <-> walking.
+  **Pass `dist=` (the distance the root has moved) whenever the walk speed changes along a path**, else speed*t is used.
+  `gait='walk_b'` switches the take. More takes: `python3 mocap.py walk <subject>.asf <trial>.amc motions/<name>.json`
+  (short takes: add `0.02 0.98 30` = trim start/end and the shortest strike gap; that is how `run.json` was made).
+- **Arms:** `arms='swing'` (the actor's swing), `'still'` (hanging relaxed), `'keep'` (IK, after `hold_phone`).
+- **Phone hand:** the phone's back lies on the palm across the hand, fingers reach round the far long edge, thumb on
+  the near edge (how people hold a phone to read); grasp.py fits the fingers to it. Screen = `P['screen']` (swap its material for the Reel's screen image).
+- **Styles:** `'real'` (MakeHuman skin with subsurface, real fabric textures, tints keep the weave) and `'vinyl'`
+  (one smooth colour per surface: skin, hair, clothes; reads as people but stays a designer-toy world).
+- **Clothes fit:** make_humans.py hides body skin under (and poking through) garments, and inner garments that poke
+  through outer ones; outer layers sit 7 mm out so a waistband never shows through a sweater.
+
+## Actions (all called every frame, after pose() or sit())
+```python
+human.sit(P, seat, face, t, floor_z, k=1.0, hands='lap'|'keep'|'still')  # seat = world point on the cushion under
+        # the hips (z = cushion top); feet flat in front of the knees or dangling (children); k 0..1 sits down
+human.pose(P, loc, face, t, walk_k, ground=f, bend=0.15, arms='keep_r'|'carry_l'|...)  # ground f(x,y)->z: steps
+        # (a bus door step, kerb, stairs); bend leans in; keep_r = right arm on IK for a hold, left still swings
+human.add_card(P, size=human.CARD, color='#e8c35a', grip='show')   # card / card holder (size w,h,thickness); P['card_face'] = print plane
+        # grip 'show' (default, Mads 10 Dec): card deep in the hand at one end, palm on its back, fingers up behind it
+        # with only the tips over the top edge, a little space between the fingers, thumb flat up the print from the
+        # lower corner; 'pinch' = a paper slip, held the same way a little lower (the old tips-only pinch went through)
+human.hold_card(P, lift, aim)        # 0 = resting (lap or waist, print up), 1 = held out at chest towards aim (rad, + = left)
+human.wave_card(P, t, k, aim)        # card up high, waved at someone a few metres away (k raises it)
+human.tap_card(P, reader_world_pt, k) # card flat on a reader; returns the shoulder-reader distance (keep it under ~0.6 m)
+human.add_scanner(P); human.hold_scanner(P, raise_, target=world_pt); human.scanner_slip(P, out)   # slip prints out
+human.phone_ear(P, k); human.thumb(P, tap=0..1, swipe=-1..1)       # after add_phone / hold_phone; at rest the thumb
+        # lies on the phone's near long edge, tip up, off the screen (POV readable screens); tap brings it onto the screen
+human.hands_on(P, center_world, width)   # both palms on an object (bag on the lap, lifting a dog); animate center
+human.grip_point(P, 'l') + pose(arms='carry_l') + carry(P, 'l')     # a bag hanging from the hand (parent it to the empty)
+human.look(P, pitch, human.shake_no(t, t0))                          # head shake "no"
+human.hide_head(P, True)              # POV: head skin, hair, eyes, brows (and cap) hidden; neck, arms, hands stay
+cam.location = human.eye_world(P)     # POV camera at her eyes
+human.pose(P, loc, face, t, walk_k, speed=3.3, dist=d, gait='run', ground=f)   # run (CMU 35_17, ~3.3 m/s, whole-body
+        # lean); with ground= the last stride lands up on a train floor / step: running and jumping up into a door
+human.hand_on(P, 'l', world_pt, normal, along)   # palm flat on a surface (door frame, pole, wall); arms='keep_l'
+human.lean_out(P, loc, face, t, k, frame_pt, frame_normal, side='l', yaw)   # lean out of an open train door, hand
+        # on the frame, look along the platform; animate k 1 -> 0 to pull back in
+human.add_whistle(P); human.whistle(P, k)        # conductor's whistle to the lips (fist, mouthpiece in the lips)
+human.add_scanner(P); human.read_scanner(P, k)   # hold the handheld up to read it: screen to her eyes, head tips down
+human.fist(P, side)                               # a loose fist
+```
+## Holding things: fingers touch, never go through (grasp.py, 11 Dec 2026)
+Mads (10 Dec): "holding something doesn't look right ... fingers going through everything". Every hold call above
+(hold_phone, thumb, phone_ear, hold_card, tap_card, wave_card, hold_scanner, read_scanner, whistle) now ends with
+`grasp.grasp()`, which keeps the hand-set shape as the target and fits it to the object on the real skin:
+1. **Place** (once per object): the held prop shifts by the smallest move (max 12 mm) that takes it out of the palm
+   and the hand-set fingers. Prop spots inside the hand also scale with hand size (`_in_hand`, from pax_f's hand), and
+   the phone's far edge sits at the middle finger's last joint for every hand (kids and men no longer miss it).
+2. **Close**: phone, scanner and card fingers close from nearly straight and each joint stops when its segment
+   touches (GraspIt!-style AutoGrasp: the base joint freezes on contact, the outer joints keep curling); the thumb
+   swings in from its rest pose until it touches.
+3. **Settle**: the evaluated, deformed skin is tested against the prop (BVH triangle overlap) and the finger or thumb
+   that still crosses it turns by the smallest step that clears it. Needed for thin cards: a finger can straddle a
+   0.8 mm card with every vertex outside it. Side lock: on a thin prop (card, ticket) no finger or thumb may swap to
+   the other face, so the thumb stays on the print and the fingers stay behind.
+Results are cached per hand-set pose and prop placement, so a held prop costs ~0.3-1 s once, then nothing.
+```python
+human.AUTO_GRASP = True            # default; False = the old hand-set angles only (for comparison)
+rep = human.hand_check(P)          # per frame: rep['hits'] = hand skin triangles crossing what the hands hold (want 0)
+grasp.grasp(P, 'l', bag_handle, 'hook')   # anything else in a hand (styles: phone show pinch wrap cup hook fist flat)
+```
+Measured 11 Dec (pax_f, com_m, kid_7, insp_b, insp_f x phone, shown card, paper ticket, scanner, whistle): 30-270
+crossing triangles before, 0 after on 24 of 25 pairs; kid_7 + whistle still has 21 (no child blows one). Cards and
+tickets ('show', 'pinch') retry once if anything still crosses: the thumb opens while the card is placed and then
+closes onto the print from rest (fixes the thumb base on wide slips, left or right hand, and on a card held low;
+Reel 22). 4 people x 2 hands x 3 card/slip sizes x both grips: 47 of 48 clean (insp_f, left, 75 mm slip, pinch: 9).
+Hidden meshes (hide_render or hide_viewport) are left out of the fit and of hand_check; a prop with nothing visible is
+skipped (stale matrices), so unhide it before the hold call. props.upgrade_scanner hides the plain box for the render
+only, so the pro scanner gets the fit. Shown card spot moved (SHOW x -0.006, y 0.080) so the thumb root clears the card; the
+'pinch' grip is now held like 'show', 12 mm lower; finger spread SHOW_SPREAD 4/-6/-15/-24 (Mads via Reel 20).
+Card and phone corners: bevel profile 0.5 (the default concave profile made notched, stacked-looking edges). Grip styles follow the GRASP taxonomy (Feix et al. 2016): medium wrap = scanner, palmar hold = shown card or
+ticket, hook = bag handle, small wrap = whistle.
+
+`bend=` leans the whole upper body from the lower spine (since 10 Dec; before, only the lowest spine bone turned).
+Several copies of one cast member are fine (names get .001; handled).
+
+## Joints stay in human range (limits.py, 11 Dec 2026)
+Mads (11 Dec, Reel 20): "the wrist looks broken ... make a rule for a maximum bend for all joints, it has to look
+human". Every joint is measured against the bind pose (= anatomical neutral) as swing (bend) + twist (roll):
+- **Wrist** (limits.WRIST, deg): flexion 65, extension 55, towards the thumb 18, towards the little finger 28,
+  roll 45 (the wrist skin can't twist further; there is no twist bone). A little inside the medical maximum
+  (80 / 70 / 20 / 30), so nothing reads as strained.
+- **Fingers** (FINGER / THUMB): base joint -20..90, middle -5..110, tip -10..85; thumb base cone 100.
+  `_curl()` clamps to these, and `grasp.grasp()` ends with `limits.clamp_fingers()`, so a fit never over-bends.
+- **Body** (CONE: max swing / twist): elbow 150/60, shoulder 130/80, collar 30/30, neck 40/45, head 45/50, each
+  spine bone 25-30/20, knee 150/25, hip 125/45, ankle 50/30. `look()` clamps pitch -60..70 and yaw +-80.
+
+**Automatic wrist fix.** Every arm target (`_arm_to`, `hold_phone`, so every hold / tap / wave / scanner / ear
+action) runs `limits.fix_wrist()`: if the wrist would bend past its range it searches, like a person would, for the
+nearest pose that doesn't: elbow dropped or raised round the shoulder-wrist line, forearm rolled (pronation /
+supination, up to 60), hand brought in up to 14 cm and, where the action says a turn doesn't change the shot, the hand
+and prop turned about that axis (`free=`: a shown card spins in its own plane so the print still faces the viewer; the
+phone at the ear turns on the cheek but never leaves it). Whatever is still past the limit is clamped (hand and prop
+turn back). Deterministic (same input, same pose, no frame memory); ~0.3 s per hold, up to ~5 s on badly placed
+targets. `phone_ear` now turns the phone in the hand on the way up (top to the fingertips), so the hand comes from
+below with the elbow down in front, as people hold a phone to the ear.
+```python
+import limits
+limits.AUTO = True                 # default; False = old behaviour (for comparison)
+rep = limits.check(P)              # per frame, after posing: rep['over'] = joints past their range (want 0),
+                                   # rep['joints'] = {bone: 'flex .. radial .. twist ..'}
+human._arm_to(P, 'r', wrist, r3, elbow, free=(axis, centre, max_deg[, max_pull_cm]))   # own arm targets
+```
+Measured 11 Dec: hold_card held out had the wrist 120+ deg past range (Reel 20's "broken wrist"), phone_ear and
+wave_card 100+; now every test pose (5 people x phone / card at 4 aims / slip / scanner / read_scanner / ear /
+whistle / wave, walk + run cycles, sit, look) reports 0, and hand_check is unchanged (24 of 25 clean). Own poses
+that set bones directly (not via `_arm_to`) are not fixed automatically: run `limits.check(P)` on them.
+Before/after: /mnt/project-files/humans/2026-12-11-joint-limits/.
+
+## Inspectors (generic Danish look, no logos)
+Researched from photos of DSB, Metro and Movia staff (Dec 2026): Movia bus controllers wear black padded or softshell
+jackets, black trousers, a light-blue shirt, a yellow ID card on the chest and a body camera with a yellow tag, carry a
+handheld scanner, no cap. Metro stewards: light-blue shirt, black vest, no cap. DSB train staff: navy jacket,
+light-blue shirt, navy tie, some in a navy peaked cap. We copy no logo, colour scheme detail or exact garment:
+`insp_b` + `dress_inspector(P, 'bus')` for buses and the metro, `insp` + `dress_inspector(P, 'train')` for trains.
+The ID card is a plain yellow card with a photo field and name lines; the body camera has a lens, a red light and a
+plain yellow tag (no text). Use the case's real company in the story, never its logo on the figure.
+
+## Test scene
+`test/scene.py` (the template bus stop in the day photo): `figs=0` pawns, `figs=1` real, `figs=2` vinyl;
+`insp=0` bus inspector, `insp=1` train inspector; shot s03 = 2 s walk clip, s04 = the inspector chest-up.
+```
+AFK_ASSETS=/tmp/ph/dl AFK_HUMANS=/tmp/hum/humans.blend ~/bpyenv/bin/python -I test/scene.py -- still 50 64 1.0 3.0 figs=1 pworld=2
+AFK_ASSETS=/tmp/ph/dl AFK_HUMANS=/tmp/hum/humans.blend ~/bpyenv/bin/python -I test/scene.py -- anim 30 16 s03 figs=1 pworld=2
+```
+
+## Still to do as Reels need it
+- Swap each Reel's `figure()`/`pose_pawn` calls for `human.build`/`human.pose` (Reels poke into pawn parts, so it is
+  a per-Reel change, not a global switch). Rule kept: hand/forearm/head vs phone overlap check on every phone frame.
+- PC smoke test: s/frame with people vs pawns on the 3060 Ti (VRAM ~0.5 GB of textures for four people).
+- Later option (Mads, Dec 2026): MetaHuman (free under USD 1M revenue, made in Unreal) if these aren't real enough.
