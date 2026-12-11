@@ -126,7 +126,7 @@ Cloud re-checks on this commit: `-- clip` 0 hits on every bus and street id (the
   - Mute test with the music off: voice + effects leave no silent quarter second, except one 0.25 s word gap inside a line at 12.25 s.
   - check-mix: voice over everything else, median 17.4 dB, lowest 10.9 dB (OK).
   - The PC uses mix.flac as is.
-- Figures are media main through PR 35 (8903511): joint limits, tighter grip, living fingers, ankles roll onto steps. Living fingers stay ON for the render (human.ALIVE = 1). The boy's ticket pinch is the one hand held still, because a pinch on paper doesn't drift.
+- Figures are media main through PR 36 (54298ba): joint limits, tighter grip, living fingers, ankles roll onto steps. Living fingers stay ON for the render (human.ALIVE = 1). The boy's ticket pinch is the one hand held still, because a pinch on paper doesn't drift.
 - Joints: `limits.check(P)` over = 0 on every 2nd frame of the whole Reel for all six people (boy, inspector, driver, three passengers). The hand check of the boy's hand against his ticket = 0. Clip is 0 on every bus and street id.
   - The driver now holds the wheel with his own grip (`wheel_hands`). The shared lap and both-hands poses needed a wrist search on every frame, and the elbows ended up through the window.
   - The boy takes the printed ticket 3 cm further out from the slot, so it never enters the machine.
