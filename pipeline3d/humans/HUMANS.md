@@ -258,6 +258,16 @@ that first frame's finger motion decided where it sat, so a resting card in Reel
 - For thin props (show, pinch, phone, terminal) the fit ends every frame with a real-skin check: if anything still
   crosses after the cache, the finger clamp and `_thumb_backoff`, every digit settles on it there and then.
 
+## The wrist fix runs on a probe rig (11 Dec 2026, from the Danish long video)
+`limits.fix_wrist` tries 50-200 arm poses per fix, and every try used to end in a full `view_layer.update()`: the
+whole set re-evaluated, with this figure's skin and garments deformed again, just to read three arm bones. In a
+2,700-object set that was 10-37 s per frame. Now each figure gets a probe: a bare armature object that shares the
+figure's armature data, with its own hand and elbow targets and the same arm constraints, in a scene of its own
+(`afk_ik_probe`, never rendered). fix_wrist copies the figure's pose onto the probe, runs the whole search and clamp
+there, then gives the real rig the result (hand + elbow targets, forearm roll) and updates the real scene once.
+Same answer to 0.1 mm on every test frame. fix_wrist time: 24.6 s -> 1.1 s (8 frames, 2 figures), 71 s -> 6 s
+(4 frames, 2,700 extra objects + 3 more figures). `limits.PROBE = False` gives the old way.
+
 ## Inspectors (generic Danish look, no logos)
 Researched from photos of DSB, Metro and Movia staff (Dec 2026): Movia bus controllers wear black padded or softshell
 jackets, black trousers, a light-blue shirt, a yellow ID card on the chest and a body camera with a yellow tag, carry a
