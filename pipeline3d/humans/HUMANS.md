@@ -225,6 +225,19 @@ except kid_7 + whistle as before. Thumb gap is 0.9-1.2 mm on the phone and 1.9-2
 jl_meas poses on 5 people: 0 over. A 24-frame run with living fingers (phone + scanner): 0 crossings, 0 joint flags.
 Stills: /mnt/project-files/humans/2026-12-11-thumb-wrap/.
 
+## Ankles on steps, thumbs on placed slips (11 Dec 2026, from Reel 22's dry run)
+- **Ankle on a kerb or bus step**: `pose(..., ground=)` plants the foot flat while the IK knee bends, so the ankle
+  could bend past CONE['foot'] (pax_f 53/50 kerb to bus; kids too). `limits.clamp_ankle` now runs after every
+  stepping pose (up to 3 passes). At the ankle's limit the foot rolls about its ball, like a heel lifting, so the
+  toes never dig into the step. Test walk kerb 15 cm + bus floor 42 cm: pax_f / insp_b / kid_5 went from 12-18
+  flagged frames to 0 ankle flags. A kid's thigh twist on the kerb (2 frames, kid_5) was there before and is left.
+- **Thumb on a placed thin prop** (styles with retry: pinch, show, phone): the living fingers could turn the thumb's
+  base into a slip on a later frame, and a placed prop gets no retry. pax_f had 9 hits on frames 15 and 22. The fit
+  now ends with `_thumb_backoff`: if the real skin still crosses, the thumb takes the smallest step (2-16 deg) that
+  clears it: its base turned out of the palm plane or to the side, or its two outer joints uncurled. It costs
+  nothing when there is no crossing. This also covers a card whose spot in the hand came from an earlier frame
+  (Reel 22: a resting card crossed thumb_02 only when frames were posed in one order).
+
 ## Inspectors (generic Danish look, no logos)
 Researched from photos of DSB, Metro and Movia staff (Dec 2026): Movia bus controllers wear black padded or softshell
 jackets, black trousers, a light-blue shirt, a yellow ID card on the chest and a body camera with a yellow tag, carry a

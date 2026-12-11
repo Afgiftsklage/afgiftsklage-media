@@ -249,6 +249,13 @@ def pose(P, loc, face=0.0, t=0.0, walk_k=0.0, speed=1.25, bob=None, tilt=0.0, vi
         off = _step_on(P, M, off, phase, cyc_m, face, loc, ground, _ftable(P, gait, tilt))
     P['body'].location = off if bob is None else (off.x, off.y, off.z + bob)
     P['body'].rotation_euler = (0, tilt, 0)
+    if ground is not None:                # a foot planted on a kerb or step can bend the ankle past its range (Reel 22)
+        import limits
+        if limits.AUTO:
+            for _ in range(3):            # moving the ankle re-bends the knee a little: repeat until it holds
+                bpy.context.view_layer.update()
+                if sum(limits.clamp_ankle(P, s_) for s_ in ('l', 'r')) <= 0: break
+            else: bpy.context.view_layer.update()
 
 def _ftable(P, name, tilt, n=96):
     """per phase: each foot's position (body + FK, figure space) and whether it is planted (for stepping)"""
