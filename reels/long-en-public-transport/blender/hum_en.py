@@ -146,15 +146,18 @@ def _hips(P):
 KNEE_MAX = 147.0    # knee bend deg, inside limits.CONE['calf'] (150)
 def _knees(P):
     """a deep step on the stairs can fold the knee past its range (foot target too close to the hip): slide that foot
-    target forward along the tread, up to 6 cm, until the knee is inside its range"""
+    target straight away from the hip, up to 8 cm, until the knee is inside its range"""
     import limits
     T = P['T']; arm = P['arm']; pb = arm.pose.bones
     def bend(s):
         sw, _ = limits.swing_twist(limits.deviation(arm, 'calf_' + s)); a = math.degrees(sw.angle); return 360 - a if a > 180 else a
     for s in ('l', 'r'):
+        if os.environ.get('KNEEDBG'): print('KNEEDBG', P['arm'].name, s, round(bend(s), 1), pb['calf_' + s].constraints['IK'].influence)
         if pb['calf_' + s].constraints['IK'].influence < 0.5 or bend(s) <= KNEE_MAX: continue
-        ft = T['ft_' + s]; f0 = ft.location.copy(); fw = Vector((1, 0, 0))     # figure forward (+x)
-        lo, hi = 0.0, 0.06
+        ft = T['ft_' + s]; f0 = ft.location.copy()
+        hip = P['body'].location + Vector(P['rest']['thigh_' + s])          # root space, like the foot target
+        fw = (f0 - hip); fw = fw.normalized() if fw.length > 1e-6 else Vector((0, 0, -1))   # straight away from the hip
+        lo, hi = 0.0, 0.08
         ft.location = f0 + fw * hi; bpy.context.view_layer.update()
         if bend(s) > KNEE_MAX:                                # can't help: leave it as the kit put it
             ft.location = f0; bpy.context.view_layer.update(); continue
@@ -270,6 +273,7 @@ def hold_at(P, phone_w, look_w, up=1.0, side='r'):
     y = z.cross(x)
     M3 = Matrix((x, y, z)).transposed()
     hd = T['hd_' + side]
+    if 'ph_z0' in P: P['ph'].location.z = P['ph_z0']   # _unpress's ease-out never carries over to the next frame (same pose whatever frame renders first)
     off = human._phone_off(P, side)     # where the kit seated the phone in this hand (follows grasp.place)
     hd.location = C - M3 @ off - x * GRIP_LOW     # as human.hold_phone; the hand holds the lower part: the screen stays clear
     hd.rotation_euler = M3.to_euler()

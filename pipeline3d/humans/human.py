@@ -559,6 +559,19 @@ def _fit(P, side, obj, style):
     if not AUTO_GRASP: return
     import grasp
     if not grasp._meshes([obj]): return    # nothing of it shows (hidden props aren't evaluated, stale positions): skip
+    if ALIVE and P.get('t') is not None and obj.name not in P.get('grasp_placed', ()):
+        # the prop settles into the hand once, on the first frame it is held. Do that on the STILL hand-set shape
+        # (the grip without living motion), so where it sits never depends on which frame happened to be posed
+        # first (Reel 22, 11 Dec 2026: a resting card crossed on one frame in one frame order only)
+        pb = P['arm'].pose.bones; names = grasp._bones(side)[1:]; st = P.get('still', {}); t = P['t']
+        live = [grasp._q(pb[n]) for n in names]
+        for n in names:
+            e = st.get(n)
+            if e and e[0] == t: pb[n].rotation_mode = 'QUATERNION'; pb[n].rotation_quaternion = e[1]
+        bpy.context.view_layer.update()
+        grasp.grasp(P, side, obj, style)
+        for n, q in zip(names, live): pb[n].rotation_quaternion = q
+        bpy.context.view_layer.update()
     grasp.grasp(P, side, obj, style)
     bpy.context.view_layer.update()         # the fitted fingers in the evaluated scene now (renders read it; Reel 23)
 
@@ -676,8 +689,10 @@ def _curl(P, bone, ang, side):
     if ax.length < 1e-6: return
     ax_l = (b.matrix_local.to_3x3().inverted() @ ax.normalized()).normalized()
     import limits
+    a0 = ang
     ang = limits.clamp_curl(bone[:-2], ang + _alive(P, bone, side))   # living fingers, inside the joint's range
     pb = P['arm'].pose.bones[bone]; pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = Quaternion(ax_l, ang)
+    P.setdefault('still', {})[bone] = (P.get('t'), Quaternion(ax_l, limits.clamp_curl(bone[:-2], a0)))   # see _fit
 
 PHONE_T = dict(swing=-20.0, flat=-20.0, j2=8.0, j3=10.0)     # thumb along the near long edge, on its side (11 Dec: was -80/-40, hovered over the screen)
 PHONE_TAP = dict(swing=-45.0, flat=-46.0, j2=18.0, j3=22.0)  # thumb tip on the screen (tap)
@@ -893,13 +908,17 @@ def _torso(P, v):
 def eye(P):
     return _torso(P, P['rest']['head'] + Vector((0.09, 0.0, 0.07)))
 
-def _arm_to(P, side, wrist, r3, elbow, free=None):
+def _arm_to(P, side, wrist, r3, elbow, free=None, roll=0.0):
     """put <side> hand on IK: wrist position and hand rotation (body space), elbow pole. The wrist is kept human
     (limits.fix_wrist); free = (axis, centre, max deg) in body space names a turn of the hand + prop that doesn't
-    change the shot (a shown card in its own plane), which the fix may use first."""
+    change the shot (a shown card in its own plane), which the fix may use first. roll: the forearm's own roll
+    (degrees, pronation for a palm-down hand) to start from, so the wrist starts in range and the fix needn't search."""
     T = P['T']; pb = P['arm'].pose.bones
     T['hd_' + side].location = wrist; T['hd_' + side].rotation_euler = r3.to_euler()
     for b in ('upperarm_', 'lowerarm_', 'hand_'): pb[b + side].matrix_basis = Matrix.Identity(4)
+    if roll:
+        pb['lowerarm_' + side].rotation_mode = 'QUATERNION'
+        pb['lowerarm_' + side].rotation_quaternion = Quaternion((0, 1, 0), math.radians(roll))
     pb['lowerarm_' + side].constraints['IK'].influence = 1.0
     pb['hand_' + side].constraints['Copy Rotation'].influence = 1.0
     T['el_' + side].location = elbow
@@ -975,14 +994,20 @@ def sit(P, seat, face=0.0, t=0.0, floor_z=0.0, k=1.0, hands='lap', breathe=1.0, 
     elif hands == 'still':
         for side in ('l', 'r'): relax(P, side)
 
+# lap hands (11 Dec 2026, Reel 26: the old palm-down hand started 84-107 deg past the wrist range, so fix_wrist searched
+# ~5 s per hand every frame): the forearm pronated 55 deg, the palm tilted to follow the thigh, fingers straight on;
+# starts at 0 over on 8 cast members (old_f, pax_f, pax_m2, kid_5, kid_10, insp_b, com_f, teen_m)
+LAP_ROLL = 55.0
+LAP_Y = (0.0, 0.25)      # fingers: (inward, down) per metre forward
+LAP_Z = (-0.35, 0.45)    # palm normal: (forward, inward) per metre down
 def _lap_hand(P, side, k=1.0):
     sgn = 1 if side == 'l' else -1
     tt = P['thigh_top'][side]
-    y = Vector((1.0, -sgn * 0.25, -0.15)); z = Vector((0.1, -sgn * 0.15, -1.0))      # fingers forward, palm down
+    y = Vector((1.0, -sgn * LAP_Y[0], -LAP_Y[1])); z = Vector((LAP_Z[0], -sgn * LAP_Z[1], -1.0))      # fingers forward, palm down
     r3 = _frame(y, z)
     hl = _hand_len(P, side)
     wrist = tt + Vector((0.0, -sgn * 0.02, 0.02)) - r3.col[1] * (hl * 0.9)
-    _arm_to(P, side, wrist, r3, Vector((-0.45, sgn * 0.55, P['rest']['upperarm_' + side].z - 0.45)))
+    _arm_to(P, side, wrist, r3, Vector((-0.45, sgn * 0.55, P['rest']['upperarm_' + side].z - 0.45)), roll=LAP_ROLL * sgn)
     relax(P, side, 0.8)
 
 CARD = (0.0856, 0.054, 0.0008)       # ID-1 card (Rejsekort, pensioner card): 85.6 x 54 mm
@@ -1046,6 +1071,9 @@ def _turn(P, bone, axis_hand, ang, side):
     ax = B['hand_' + side].matrix_local.to_3x3() @ Vector(axis_hand)
     ax_l = (b.matrix_local.to_3x3().inverted() @ ax).normalized()
     pb = P['arm'].pose.bones[bone]; pb.rotation_mode = 'QUATERNION'
+    st = P.setdefault('still', {}); e = st.get(bone)
+    q0 = e[1] if e and e[0] == P.get('t') else pb.rotation_quaternion
+    st[bone] = (P.get('t'), Quaternion(ax_l, ang) @ q0)                  # the still (no living motion) twin, see _fit
     pb.rotation_quaternion = Quaternion(ax_l, ang) @ pb.rotation_quaternion
 
 def _show_grip(P, side, k=1.0):
