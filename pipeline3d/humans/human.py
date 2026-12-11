@@ -1342,7 +1342,11 @@ def hands_on(P, center, width=0.30, k=1.0, depth=0.0):
         contact = cb + Vector((-depth, sgn * width / 2, 0))
         hl = _hand_len(P, side)
         wrist = contact - r3.col[1] * (hl * 0.9) - r3.col[2] * 0.02
-        _arm_to(P, side, wrist, r3, Vector((-0.4, sgn * 0.6, P['rest']['upperarm_' + side].z - 0.45)))
+        # the palm rests on the object's side: it may turn in that plane round the contact (fingers more forward or more
+        # down) but never come in towards the shoulder, else the wrist clamp turns it into the object (11 Dec 2026,
+        # Reel 24: forearms at their roll stop as the dog landed on his lap, both hands 2 cm into it)
+        _arm_to(P, side, wrist, r3, Vector((-0.4, sgn * 0.6, P['rest']['upperarm_' + side].z - 0.45)),
+                free=(z, contact, HAND_ON_SPIN_MAX, 0.0, HAND_ON_SPIN))
         relax(P, side, 0.9)
 
 def grip_point(P, side='l', drop=0.04):
