@@ -122,7 +122,10 @@ SHUTTER = smp('shutter', 0.0, 0.6, peak=0.7, standin=lambda: np.concatenate([np.
 PRINT = smp('printer', 0.0, 2.75, peak=0.5, standin=lambda: printer(0.9))
 ZIP = smp('bagout', 0.82, 1.4, peak=0.5, standin=lambda: swish(0.4, 1500, 5000))
 HOP = smp('bagout', 2.7, 3.5, peak=0.5, standin=lambda: thunk())
-def stamp(t, g=1.0, low=52): put(hits, STAMP, t - 0.2, g); put(hits, boom(low, 0.6, 0.16), t, 0.55 * g)
+def stamp(t, g=1.0, low=52): put(hits, STAMP, t - 0.2, g)     # no boom under it (video-craft 11 Dec: no hits or bass drops)
+def slip_sig(t, pitch=1.0, g=0.6): put(hits, slap(pitch, 0.7), t, g)   # the slip's one soft signature sound, a little different each time
+DIPS = []                                                       # the stake: bed, rooms and music dip for a moment (subtract, no riser)
+def dip(t, pre=0.35, post=0.45): DIPS.append((t - pre, t + post))
 def steps(a, b, n, g=0.3):
     for i in range(n): put(hits, step(), a + (b - a) * (i + 1) / n, g)
 def street(a, b, g=0.9): bedput(loop(STREET, b - a + 0.1), a, b, g, 0.15, 0.2)
@@ -132,7 +135,7 @@ def inside(a, b, g=1.3): bedput(loop(INSIDE, b - a + 0.1), a, b, g, 0.15, 0.2)
 S = lambda k: SH[k]['start']; E = lambda k: SH[k]['end']
 # hook, on the dark desk: the slip lands, 500 kr.; "for en lille hund": one small yip from the bag; the bag lights up
 bedput(drone(E('bagshot') + 0.2, (55.0, 82.41)), 0.0, E('bagshot'), 0.8, 0.03, 0.3)
-put(hits, slap(0.9, 1.5), 0.04, 0.9); put(hits, boom(46, 1.0, 0.3), 0.04, 0.7)
+slip_sig(0.04, 0.95, 0.75)
 put(hits, YIP, CUE['hound'], 0.7)
 put(hits, bell(((659.3, 0.5), (987.8, 0.3)), 0.8, 0.25), CUE['bagLit'], 0.35)
 put(hits, rewind(0.38), CUE['rewind'], 0.8)
@@ -162,17 +165,17 @@ put(hits, bell(((880, 0.5), (1320, 0.2)), 0.4, 0.1), CUE['ring1'], 0.35)
 put(hits, bell(((622.3, 0.5), (933.4, 0.2)), 0.4, 0.1), CUE['ring2'], 0.35)
 # the machine prints the slip; it lands; 500 kr.
 put(hits, PRINT[:int((CUE['slipLand'] - CUE['print'] + 0.15) * SR)], CUE['print'], 0.6)
-put(hits, slap(1.3, 0.4), CUE['slipLand'], 0.5)
-stamp(CUE['amount'], 0.9, 50)
+slip_sig(CUE['slipLand'], 1.05, 0.55)
+stamp(CUE['amount'], 0.9, 50); dip(CUE['amount'])
 # the complaint, the board's answer, the route bar, "Du tabte"
 bedput(drone(E('lost') - S('complain') + 0.2, (55.0, 82.41)), S('complain'), E('lost'), 0.7, 0.3, 0.3)
-put(hits, swish(0.3, 900, 3200), CUE['letter'] - 0.1, 0.35); put(hits, slap(1.1, 0.6), CUE['letter'] + 0.15, 0.5)
+put(hits, swish(0.3, 900, 3200), CUE['letter'] - 0.1, 0.35)     # the letter slides in (the slap is the slip's sound only)
 put(hits, tick(1500), CUE['claim'], 0.3)
 put(hits, swish(0.26, 800, 3000), S('rule'), 0.3); put(hits, tick(1700), CUE['boardChip'], 0.3)
 put(hits, swish(0.6, 700, 2600), CUE['route'], 0.3)
 for i, f in enumerate((880, 1046.5, 1318.5)): put(hits, bell(((f, 0.5), (f * 2, 0.1)), 0.25, 0.06), CUE['route'] + 0.2 + i * 0.35, 0.25)
 put(hits, bell(((587.3, 0.5), (880, 0.25)), 0.5, 0.15), CUE['checkpt'], 0.35)
-stamp(CUE['stand'], 1.1, 42)
+stamp(CUE['stand'], 1.1, 42); dip(CUE['stand'], 0.4, 0.6)
 # the tip: another stop, you step off with the dog still in its bag; the bus leaves
 street(S('tip'), DUR, 0.9); bedput(pad(DUR - S('tip') + 0.1), S('tip'), DUR, 0.8, 0.5, 0.5)
 put(hits, DOORO, CUE['doors3'] - 0.05, 0.6)
@@ -195,7 +198,11 @@ for l in T['lines']:
     a, b = l['start'], l['end']
     k = np.clip(np.minimum((t - (a - RAMP)) / RAMP, ((b + RAMP) - t) / RAMP), 0, 1)   # 0 outside, 1 while speaking
     gb = np.minimum(gb, 1 - k * (1 - BED_UNDER)); gh = np.minimum(gh, 1 - k * (1 - HIT_UNDER))
-bg = beds * db(-21) * gb + hits * db(-6.5) * gh
+gd = np.ones(N)
+for a, b in DIPS:                                   # down to 25 % over 0.12 s, back up over the rest
+    k = np.clip((t - a) / 0.12, 0, 1) * np.clip((b - t) / max(0.12, (b - a) * 0.6), 0, 1)
+    gd = np.minimum(gd, 1 - 0.75 * k)
+bg = beds * db(-21) * gb * gd + hits * db(-6.5) * gh
 # ---- the calm music bed (Mads 10 Dec 2026: every video has calm music; "no music is worse") ---------------
 # made by Cutroom: python3 pipeline3d/cutroom/cutroom.py pipeline3d/cutroom/jobs/reel-24-music.json sound
 # -> out/cutroom-music/music-raw.wav (not ducked). Under the voice it drops to 32 % (house rule since 9 Dec 2026).
@@ -208,6 +215,7 @@ for l in T['lines']:
     a, b = l['start'], l['end']
     k = np.clip(np.minimum((t - (a - RAMP)) / RAMP, ((b + RAMP) - t) / RAMP), 0, 1)
     gm = np.minimum(gm, 1 - k * (1 - 0.32))
+gm = gm * gd
 end = np.clip((DUR - t) / 0.35, 0, 1)
 bgL = (bg + M[0] * gm) * end; bgR = (bg + M[1] * gm) * end
 bgL = np.tanh(bgL * 1.2) / 1.2; bgR = np.tanh(bgR * 1.2) / 1.2      # soft ceiling so a stack of hits can't clip

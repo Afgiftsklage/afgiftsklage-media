@@ -31,18 +31,20 @@ for k_, v_ in dict(look=1, glbbus=1, glbstop=1, mega=1, real=1).items(): kit.K.s
 REAL = kit.K.get('real', 1) >= 1   # real people (pipeline3d/humans) + the real dog and bag; real=0 = the old pawns + GLB
 if REAL:
     sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'humans'))
-    import human, grasp
+    import human, grasp, limits
 # grip fit (PR 23, BRIEF-CHECKLIST 11 Dec): fingers touch the scanner, the bag handles, the bag and the dog, never go
 # through. -- check also runs human.hand_check() on every posed figure each frame and fails the frame on any hit.
 CHECKMODE = '--' in sys.argv and sys.argv[sys.argv.index('--') + 1:][:1] == ['check']
-HC = {'frames': 0, 'hits': 0, 'per': {}}
+HC = {'frames': 0, 'hits': 0, 'per': {}, 'lim_frames': 0, 'lim_over': 0, 'lim_joints': {}}
 # GRIPFIT=0 skips the finger fit (only for the motion dry run: it tracks roots, heads and hand positions, which the
 # fit doesn't move, and the fit costs ~20 s a frame on a cloud CPU). Never for renders, -- check or -- clip.
 GRIPFIT = os.environ.get('GRIPFIT', '1') != '0'
 human.AUTO_GRASP = GRIPFIT
+if os.environ.get('ALIVE'): human.ALIVE = float(os.environ['ALIVE'])     # debugging: 0 = frozen finger shapes
 if CHECKMODE:
     import atexit
     atexit.register(lambda: print('HAND_CHECK frames', HC['frames'], 'hits', HC['hits'], HC['per']))
+    atexit.register(lambda: print('LIMITS frames', HC['lim_frames'], 'over', HC['lim_over'], HC['lim_joints']))
 
 # ---------- the clock: cut 1's timeline ----------
 _T = json.load(open(os.path.join(HERE, '..', 'remotion', 'src', 'timeline.json')))
@@ -74,7 +76,8 @@ if REAL:    # the seated man's thighs (human.sit, measured: thigh tops x -1.59, 
     LAP_Z = 1.072
     BAG_LAP = (-1.50, -0.52, LAP_Z + 0.02)
     DOG_LAP = (-1.48, -0.38, LAP_Z + 0.01)     # on his left thigh, aisle side: the dog comes out one way while the bag goes the other (to the window seat), so no hand goes through the bag
-LIFT_Z, LIFT_HUMP, BAG_T0 = 0.38, 0.26, 0.12   # real people's lift: dog up 38 cm, hands 26 cm over the bag's rim, the bag slides from 0.12 s after the lift starts (fingertips 4-13 cm clear of it; tuned 11 Dec against the hand check)
+LIFT_Z, LIFT_HUMP, BAG_T0 = 0.38, 0.26, 0.12
+LIFT_CLEAR = 0.11                                  # hands over the rim: wrist this far above it (fingers hang ~8 cm below)   # real people's lift: dog up 38 cm, hands 26 cm over the bag's rim, the bag slides from 0.12 s after the lift starts (fingertips 4-13 cm clear of it; tuned 11 Dec against the hand check)
 INSP_AT = (-0.40, -0.60, 0.404)          # clear of the door poles (GLB x -0.72 / 0.92, y -0.95)          # the inspector, in front of you by the middle door
 MID_DOOR_X = 0.10                       # middle door centre (GLB x)
 X_STOP = 0.0                            # bus x when it stands at the stop
@@ -234,7 +237,31 @@ def fig_pose(P, loc, face, t, bob=0.0, sq=0.0, walk_k=0.0, dist=0.0, arms='still
     if P.get('human'):
         if ground is not None: loc = Vector((loc.x, loc.y, 0.0))
         human.pose(P, loc, face, t, walk_k=walk_k, dist=dist, arms=arms, ground=ground)
+        if ground is not None: ankle_in_range(P)
     else: pose_pawn(P, loc, face, bob, 0.0, 1.0, sq)
+
+CHECKWIN = tuple(float(x) for x in os.environ['CHECKWIN'].split(',')) if os.environ.get('CHECKWIN') else None
+
+def ankle_in_range(P, lim=48.0):
+    """feet on ground steps copy the walk's foot turn onto IK legs; stepping over the kerb gap that bent the ankle past
+    its range (limits.CONE foot 50: 61 at board 5.50). Fade that foot's copied turn just far enough to stay inside"""
+    pb = P['arm'].pose.bones
+    def swing(n):
+        sw, tw = limits.swing_twist(limits.deviation(P['arm'], n))
+        a = math.degrees(sw.angle); a = 360 - a if a > 180 else a
+        return max(a - lim, abs(math.degrees(tw)) - 28.0)
+    for s in ('l', 'r'):
+        n = 'foot_' + s; c = pb[n].constraints.get('Copy Rotation')
+        if c is None or c.influence <= 0: continue
+        bpy.context.view_layer.update()
+        if swing(n) <= 0: continue
+        lo, hi = 0.0, c.influence
+        for _ in range(7):
+            c.influence = mid = 0.5 * (lo + hi); bpy.context.view_layer.update()
+            if swing(n) <= 0: lo = mid
+            else: hi = mid
+        c.influence = lo; bpy.context.view_layer.update()
+        kit.LOG.setdefault('ankle_fade', []).append(round(lo, 2))
 
 def seated_you(name, m, parent):
     """a vinyl figure that sits: a short pawn, a lap (thighs) along the seat and shins to the floor, all one figure
@@ -477,7 +504,7 @@ def thumb_free(P, sd, objs):
     from mathutils import Quaternion
     pb = P['arm'].pose.bones; B_ = P['arm'].data.bones; n1 = 'thumb_01_' + sd
     Mh = B_['hand_' + sd].matrix_local.to_3x3(); q0 = grasp._q(pb[n1]); pb[n1].rotation_mode = 'QUATERNION'
-    moves = [(v, d) for d in (12, -12, 25, -25, 40, -40) for v in ((1, 0, 0), (0, 0, 1), (0, 1, 0))]
+    moves = [(v, d) for d in (12, -12, 25, -25, 40, -40, 55, -55) for v in ((1, 0, 0), (0, 0, 1), (0, 1, 0))]
     if sd in THUMB_MOVE: moves.insert(0, THUMB_MOVE[sd])
     best = (r['hits'], None)
     for v, d in moves:
@@ -486,6 +513,18 @@ def thumb_free(P, sd, objs):
         h = grasp.check(P, objs, sd)['hits']
         if h < best[0]: best = (h, (v, d))
         if h == 0: break
+    if best[0] and best[1] is not None:       # still touching: open the thumb's two outer joints a little (straighter)
+        v, d = best[1]; ax = (B_[n1].matrix_local.to_3x3().inverted() @ (Mh @ Vector(v))).normalized()
+        pb[n1].rotation_quaternion = q0 @ Quaternion(ax, math.radians(d)); bpy.context.view_layer.update()
+    if best[0]:
+        qs = {n: grasp._q(pb[n]) for n in ('thumb_02_' + sd, 'thumb_03_' + sd)}
+        for k_ in (0.5, 0.0):
+            for n, q in qs.items(): pb[n].rotation_mode = 'QUATERNION'; pb[n].rotation_quaternion = Quaternion().slerp(q, k_)
+            bpy.context.view_layer.update(); h = grasp.check(P, objs, sd)['hits']
+            if h < best[0]: best = (h, best[1]); 
+            if h == 0: return 0
+        for n, q in qs.items(): pb[n].rotation_quaternion = q
+        bpy.context.view_layer.update()
     if best[1] is None: pb[n1].rotation_quaternion = q0; return r['hits']
     v, d = best[1]; THUMB_MOVE[sd] = best[1]
     ax = (B_[n1].matrix_local.to_3x3().inverted() @ (Mh @ Vector(v))).normalized()
@@ -494,6 +533,30 @@ def thumb_free(P, sd, objs):
 
 def B(v):   # GLB point -> bus-body local
     return Vector((v[0] + OFF, v[1], v[2]))
+
+STROKE_DZ = (0.03, -0.045)   # the stroke: his right hand slides down the dog's side from where hands_on rests it (m)
+def stroke_r(P, t, dp, dogc):
+    """Mads 11 Dec ("animate the fingers ... when actually making the video"): once the dog is on his lap his right
+    hand strokes it slowly down its side, from just above where it rests to its haunch: one pass while the inspector
+    raises the scanner, one more while the slip prints. Same palm-on-its-side hold as hands_on (bigger strokes over its
+    back or chest pushed fingers into it); the flat grip fit lays the living fingers on the coat."""
+    land = C['land']; s0 = SH['slip'][0]
+    b = eio(rm(t, land + 0.15, land + 0.45))
+    if b <= 0: return 0.0
+    p1 = eio(rm(t, land + 0.45, FLASH - 0.04))                   # down, before the flash
+    ret = rm(t, s0 + 0.35, s0 + 0.95)                           # back up, just off the coat
+    p2 = eio(rm(t, s0 + 0.95, s0 + 2.6))                         # and one more slow pass
+    k = p1 - eio(ret) + p2
+    lift = 0.02 * math.sin(math.pi * ret) if 0 < ret < 1 else 0.0
+    Bi = human._body_mw(P).inverted(); cb = Bi @ Vector(dogc)
+    hl = human._hand_len(P, 'r')
+    r_side = human._frame(Vector((0.6, 0, -0.8)), Vector((0.0, 1.0, 0.0)))     # hands_on's right hand: palm on its side
+    w_side = cb + Vector((0, -0.135, 0)) - r_side.col[1] * (hl * 0.9) - r_side.col[2] * 0.02
+    dz = b * lerp(STROKE_DZ[0], STROKE_DZ[1], k)
+    wt = w_side + Vector((0, -lift, dz))
+    human._arm_to(P, 'r', wt, r_side, Vector((-0.4, -0.6, P['rest']['upperarm_r'].z - 0.45)))
+    if CHECKMODE and os.environ.get('HCDBG'): print('STROKEDBG %.2f b %.2f k %.2f dz %.3f' % (t, b, k, dz))
+    return 0.0
 
 def inside(t0, sid):
     """you, the bag, the dog and the inspector on the bus (actor time freezes for the photo)"""
@@ -544,19 +607,26 @@ def inside(t0, sid):
         # your hands: on the bag (steadying it, then lifting it onto the window seat), then round the dog on your lap
         bpy.context.view_layer.update()
         bagc = bag.matrix_world @ Vector((0, 0, 0.15))
+        stroking = 0.0
         if not out: human.hands_on(you, bagc, width=0.60)
         else:
             dogc = dog.matrix_world @ Vector((0, 0.02, 0.12))
             u = eio(rm(t, C['lift'] - 0.02, C['lift'] + 0.2))     # the hands take the dog as it comes out and carry it up and over (it no longer flies through a hand)
-            hump = Vector((0, 0, LIFT_HUMP * math.sin(math.pi * u))) if REAL else Vector()     # over the bag's rim, not through its walls
-            human.hands_on(you, bagc.lerp(dogc, u) + hump, width=lerp(0.60, 0.27, u))
+            hc = bagc.lerp(dogc, u)
+            if REAL:    # over the bag's rim, not through its walls: just high enough for the fingertips to clear it (a fixed
+                        # 26 cm hump put his hands up beside the dog's head, the "crazy wrists" Mads saw on 11 Dec)
+                rim = (bag.matrix_world @ Vector((0, 0, 0.29))).z
+                hc = hc + Vector((0, 0, max(0.0, rim + LIFT_CLEAR - hc.z) * (eio(rm(u, 0.0, 0.35)) if u < 1 else 0.0)))
+            human.hands_on(you, hc, width=lerp(0.60, 0.27, u))
+            if REAL and REALDOG: stroking = stroke_r(you, t, dp, dogc)
         for sd in ('l', 'r'): human.relax(you, sd, 0.25)     # flat palms on the fabric / the coat (a 0.9 curl dug the fingers in)
         # fit both hands to what they rest on: fingers stop at the fabric / the fur instead of sinking in
         bpy.context.view_layer.update()
         rest = [bp['shell'], dp['body'], dp['head']]
         for sd in (('l', 'r') if GRIPFIT else ()):
-            grasp.grasp(you, sd, rest, 'flat', place_limit=0.0)
-            you.setdefault('held', {})[sd] = (rest, 'flat')
+            st_ = 'wrap' if (sd == 'r' and stroking > 0.5) else 'flat'    # the stroking hand curls round its shoulder / back
+            grasp.grasp(you, sd, rest, st_, place_limit=0.0)
+            you.setdefault('held', {})[sd] = (rest, st_)
             thumb_free(you, sd, grasp._meshes(rest))
         insp_k = eio(rm(t, C['inspIn'] + 0.6, C['inspIn'] + 1.3))
         human.look(you, lerp(0.45, 0.05, insp_k) if not out else lerp(0.4, 0.1, insp_k), lerp(0.0, 0.25, insp_k))
@@ -712,6 +782,7 @@ def desk(t, sid):
 def pose(scene, *args):
     t = scene.frame_current_final / FPS
     sid = kit.shot_at(TL['shot_list'], t)[0]
+    if CHECKWIN and not (CHECKWIN[0] <= t <= CHECKWIN[1]): return     # CHECKWIN=t0,t1: check only a time window (debugging)
     park()
     if sid in DESK: desk(t, sid)
     elif sid in INSIDE: inside(t, sid)
@@ -730,7 +801,13 @@ def pose(scene, *args):
         bpy.context.view_layer.update(); bad = []
         for nm in ('you', 'insp', 'walker'):
             P = S.get(nm)
-            if not P or not P.get('held') or P['root'].matrix_world.translation.z < -50: continue
+            if not P or P['root'].matrix_world.translation.z < -50: continue
+            lr = limits.check(P); HC['lim_frames'] += 1       # joints in human range (PR 27, Mads 11 Dec): 'over' must be 0
+            if lr['over']:
+                HC['lim_over'] += lr['over']; bad.append(nm + ' joints')
+                for k in lr['joints']: HC['lim_joints'][nm + ':' + k] = HC['lim_joints'].get(nm + ':' + k, 0) + 1
+                if os.environ.get('HCDBG'): print('LIMDBG', sid, '%.2f' % t, nm, lr['joints'])
+            if not P.get('held'): continue
             HC['frames'] += 1
             for sd, (objs, _) in P['held'].items():     # per hand (human.hand_check sums both hands; this names the hand)
                 r = grasp.check(P, grasp._meshes(objs), sd, where=bool(os.environ.get('HCDBG')))
@@ -739,7 +816,7 @@ def pose(scene, *args):
                 for k, v in r['per'].items():
                     if v: HC['per'][nm + '.' + sd + ':' + k] = HC['per'].get(nm + '.' + sd + ':' + k, 0) + v
                 if os.environ.get('HCDBG'): print('HCDBG', sid, '%.2f' % t, nm, sd, r['per'], r['bones'], 'depth %.4f' % r['depth'])
-        if bad: raise RuntimeError('hand_check hits: ' + ', '.join(bad))
+        if bad: raise RuntimeError('hand/joint check: ' + ', '.join(bad))
 
 # ---------- screen points for the Remotion overlay (photo rings, route labels) ----------
 def points_mode():

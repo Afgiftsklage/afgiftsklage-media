@@ -25,11 +25,11 @@
   "sections": [
    {"from": 0, "to": "F:149", "kind": "break", "chords": ["Dm"], "v": 0.8},
    {"from": "F:149", "to": "F:466", "kind": "sparse", "chords": ["F", "C", "Dm", "Bb"], "v": 0.75},
-   {"from": "F:466", "to": "@amount", "kind": "sparse", "chords": ["Dm"], "v": 0.6, "rise_into": true},
+   {"from": "F:466", "to": "@amount", "kind": "sparse", "chords": ["Dm"], "v": 0.6},
    {"from": "@amount", "to": "F:939", "kind": "sparse", "chords": ["Dm", "Bb", "Gm", "Dm"], "v": 0.7},
    {"from": "F:939", "to": "E:send", "kind": "break", "chords": ["F", "C", "Bb", "F"], "v": 0.9}
   ],
-  "stops": [["@stand-0.35", "@stand"]]
+  "stops": [["@amount-0.3", "@amount"], ["@stand-0.35", "@stand"]]
  },
  "mix": {"bed_under": 0.07, "hit_under": 0.15, "music_under": 0.32, "ramp": 0.2, "beds_db": -21, "hits_db": -9, "end_fade": 0.6}
 }
