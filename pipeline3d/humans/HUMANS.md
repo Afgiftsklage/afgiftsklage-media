@@ -268,6 +268,21 @@ there, then gives the real rig the result (hand + elbow targets, forearm roll) a
 Same answer to 0.1 mm on every test frame. fix_wrist time: 24.6 s -> 1.1 s (8 frames, 2 figures), 71 s -> 6 s
 (4 frames, 2,700 extra objects + 3 more figures). `limits.PROBE = False` gives the old way.
 
+## The wrist answer moves smoothly from frame to frame (11 Dec 2026, from Reel 22's motion check)
+The old fix_wrist search (5-degree pattern steps, a coarse look round only when the wrist was > 10 deg over, L1
+costs with flat faces) could land on a different, equally good elbow / roll / spin answer on the next frame, so a held
+card jumped: seated pax_f lifting her card had 46-52 mm one-frame steps among ~11 mm neighbours; a card leaving a
+reader jumped 215 mm. Now (`limits.SMOOTH`, default on):
+- One start, worked out from the pose: the forearm rolls by as much of the wrist's twist as the elbow allows (60),
+  and the hold's free spin takes the rest (a card turned in its own plane). Then Nelder-Mead to 0.05 deg on a cost
+  with quadratic terms (one clear nearest pose). The shoulder is weighed in (WU) instead of a separate pass.
+- Where the asked hand is turned nearly half round (wrist twist within WRAP = 30 deg of 180), rolling either way is
+  about as good and the winner flips at 180: both answers are blended (equal shares at 180), so the arm swings over
+  in a few frames instead of popping. Such a pose asks more than a wrist can do; better to change the hold.
+- No history: the same pose in gives the same answer in any frame order.
+Results: seated lifts (aim 90 / 45) smooth; joint table, holds on 5 people, frame order, lap hands unchanged (0).
+A fix takes 0.07-0.25 s on the probe (0.02-0.11 s before). `limits.SMOOTH = False` gives the old search.
+
 ## Inspectors (generic Danish look, no logos)
 Researched from photos of DSB, Metro and Movia staff (Dec 2026): Movia bus controllers wear black padded or softshell
 jackets, black trousers, a light-blue shirt, a yellow ID card on the chest and a body camera with a yellow tag, carry a
