@@ -85,10 +85,8 @@ def person(name, m, scarf=False, phone=False, h=1.0, arm_m=None, char=None, tint
         human.PHONE = (PH[1], PH[2], PH[0])
         scr0 = P.get('screen'); hph = human.add_phone(P)
         P['hph'] = hph; P['ph'] = ph
-        if PH_TURN or PH_SLIDE:
-            a_ = math.radians(-90.0 + PH_TURN)
-            hph.rotation_euler = (0.0, 0.0, a_)            # turned in her palm: its top leans towards her fingers
-            hph.location += Vector((-math.sin(a_), math.cos(a_), 0.0)) * PH_SLIDE * human._hand_k(P, 'r')   # along its top
+        if PH_GRIP != 'read':           # the shared kit's one-hand hold from below (main PR 41, from this video)
+            P['ph'] = hph; human.phone_grip(P, PH_GRIP); P['ph'] = ph
         if scr0 is None: P.pop('screen', None)
         for o in (hph, hph.children[0] if hph.children else None):
             if o is not None: o.hide_render = True; o.visible_camera = False; o.visible_shadow = False
@@ -216,17 +214,12 @@ def pose_arm(P, reach=0.0, lift=0.0, side=-1, ear=False):
     P['_hold'] = (lift, reach, ear)
     _apply_hold(P)
 
-# the reading hold, seen from her own eyes (PC smoke stills 11 Dec): human.add_phone lays the phone straight across
-# the palm, so her fingers point square across it and the forearm always runs sideways; from her eyes the palm sat
-# beside the phone's right edge and only the thumb showed, lying across the glass like a pointing finger (the phone
-# looked as if it floated; in the bus split screen the edge-on forearm read as a thin noodle). The phone now lies
-# turned 50 degrees in her palm (its top towards her fingers) and 3.5 cm along its top, so the hand holds its lower
-# corner, the thumb rests on the lower screen and the forearm comes up from below, as a real one-hand hold looks.
-# hold_phone keeps the phone square to her eyes and moves the hand round it. DA_PHTURN / DA_PHSLIDE: A/B only.
-_t = os.environ.get('DA_PHTURN')
-PH_TURN = float(_t) if _t is not None else 50.0
-_t = os.environ.get('DA_PHSLIDE')
-PH_SLIDE = float(_t) if _t is not None else 0.035
+# the reading hold, seen from her own eyes (PC smoke stills 11 Dec): with the kit's default 'read' grip the phone lies
+# square across her palm, so the forearm runs sideways; from her eyes only the thumb showed, lying across the glass
+# (the phone seemed to float), and in the bus split screen the edge-on forearm read as a thin noodle. The kit's
+# 'corner' grip (main PR 41, made from our d0fbbf5) turns the phone 50 degrees in her palm and slides it 3.5 cm, so
+# the hand holds its lower corner and the forearm comes up from below. DA_GRIP=read: the old hold (A/B only).
+PH_GRIP = os.environ.get('DA_GRIP', 'corner')
 
 def _apply_hold(P):
     lift, reach, ear = P['_hold']
