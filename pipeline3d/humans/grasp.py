@@ -546,7 +546,30 @@ def grasp(P, side, obj, style='wrap', report=False, place_limit=None, mode=None)
     for o in todo: placed.add(o.name)
     import limits                                          # no finger bent past a human finger (11 Dec 2026)
     if limits.clamp_fingers(P, side): bpy.context.view_layer.update()
+    if g.get('retry') and not todo:
+        rep['backoff'] = _thumb_backoff(P, side, objs)
     return rep if report else {}
+
+def _thumb_backoff(P, side, objs):
+    """thin props once placed (a pinched slip, a shown card, the phone): the living fingers can turn the thumb's
+    base into the paper on a later frame (Reel 22, 11 Dec 2026), and a placed prop gets no retry. If the real skin
+    still crosses, turn the thumb's base a few degrees out of the way (out of the palm plane or to the side, the
+    smallest turn that clears) until nothing crosses. Returns the turn in degrees (0 = untouched, None = didn't clear)."""
+    ms = _meshes(objs)
+    if not ms or check(P, ms, side)['hits'] == 0: return 0.0
+    pb = P['arm'].pose.bones; B = P['arm'].data.bones; n1 = 'thumb_01_' + side
+    q0 = _q(pb[n1])
+    Mh = B['hand_' + side].matrix_local.to_3x3(); M1i = B[n1].matrix_local.to_3x3().inverted()
+    axs = [(M1i @ (Mh @ Vector(a))).normalized() for a in ((1, 0, 0), (0, 0, 1))]
+    for deg in (2, 4, 6, 9, 12, 16):
+        for ax in axs:
+            for sg in (1, -1):
+                pb[n1].rotation_quaternion = Quaternion(ax, math.radians(sg * deg)) @ q0
+                bpy.context.view_layer.update()
+                if check(P, ms, side)['hits'] == 0: return float(deg)
+    pb[n1].rotation_quaternion = q0
+    bpy.context.view_layer.update()
+    return None
 
 def _attempt(P, side, objs, g, style, mode, todo, place_limit, var):
     """one fit: place the objects not yet placed, then close and settle. var 1 = thumb opened for the placement and
