@@ -1,6 +1,6 @@
 {
  "name": "reel-21-pro",
- "note": "Reel 21 pro-look rebuild (Blender, PC). Every place change is a camera-made transition in shots.py (light, card, blur, paper), so all cuts here are plain and silent. The mix is made in the cloud from the fixed voice timeline; the PC only renders the picture and puts this mix under it.",
+ "note": "Reel 21 pro-look rebuild (Blender, PC). Every place change is a camera-made transition in shots.py (light, card, blur, paper), so all cuts here are plain and silent. The mix is made in the cloud from the fixed voice timeline; the PC only renders the picture and puts this mix under it. Video-craft pass 11 Dec 2026: the card's signature sound is the soft tick (rewind, card out, card on the desk; slightly different pitch each time); no boom/bass hits; dips instead of a riser.",
  "fps": 30,
  "size": [
   1080,
@@ -156,7 +156,7 @@
    "beds": [
     [
      "air",
-     -12.0,
+     -10.0,
      {
       "colour": 900
      }
@@ -176,7 +176,7 @@
    "beds": [
     [
      "air",
-     -12.0,
+     -10.0,
      {
       "colour": 900
      }
@@ -220,19 +220,9 @@
  ],
  "sfx": [
   [
-   "boom",
-   "@boom+0.02",
-   -3.1,
-   {
-    "f": 46,
-    "d": 1.0,
-    "tau": 0.3
-   }
-  ],
-  [
    "tick",
    "@rewind+0.1",
-   -9.1,
+   -7.5,
    {
     "f": 1300
    }
@@ -267,7 +257,7 @@
   [
    "tick",
    "@cardOut",
-   -6.0,
+   -7.5,
    {
     "f": 1500
    }
@@ -275,7 +265,7 @@
   [
    "tick",
    "@deskGlint",
-   -9.1,
+   -7.5,
    {
     "f": 1700
    }
@@ -320,16 +310,6 @@
    }
   ],
   [
-   "boom",
-   "@inspector+0.3",
-   -3.1,
-   {
-    "f": 58,
-    "d": 0.6,
-    "tau": 0.18
-   }
-  ],
-  [
    "blip",
    "@slam-0.4",
    -8.0,
@@ -354,16 +334,6 @@
    {
     "pitch": 1.0,
     "body": 1.4
-   }
-  ],
-  [
-   "boom",
-   "@slam",
-   -0.9,
-   {
-    "f": 44,
-    "d": 1.1,
-    "tau": 0.34
    }
   ],
   [
@@ -433,16 +403,6 @@
    }
   ],
   [
-   "boom",
-   "@stamp",
-   0.0,
-   {
-    "f": 42,
-    "d": 1.2,
-    "tau": 0.36
-   }
-  ],
-  [
    "slap",
    "@stamp",
    -0.9,
@@ -493,7 +453,7 @@
   ]
  ],
  "music": {
-  "source": "calm code-made score (Mads 10 Dec 2026: every video has calm music, any source that fits); no drums except a soft kick per bar, gentle riser into the fine",
+  "source": "calm code-made score built on ONE motif (video-craft, Mads 11 Dec 2026): plain at the hook with the card, fragmented low after the slam (the fine looks unfair), the same contour in F major, warm, under the end line; no riser: music and ambience dip out before the slam and the stamp",
   "beat": 0.5,
   "gain_db": -8,
   "hits": [
@@ -508,7 +468,12 @@
     "chords": [
      "Dm"
     ],
-    "v": 0.8
+    "v": 0.8,
+    "motif": {
+     "at": 1,
+     "v": 0.5,
+     "bright": 1500
+    }
    },
    {
     "from": "S:platform",
@@ -529,8 +494,7 @@
     "chords": [
      "Dm"
     ],
-    "v": 0.6,
-    "rise_into": true
+    "v": 0.6
    },
    {
     "from": "@slam",
@@ -542,7 +506,14 @@
      "Gm",
      "Dm"
     ],
-    "v": 0.7
+    "v": 0.7,
+    "motif": {
+     "at": 2,
+     "notes": 3,
+     "v": 0.32,
+     "bright": 1000,
+     "every": 2
+    }
    },
    {
     "from": "S:rule",
@@ -554,10 +525,35 @@
      "Bb",
      "F"
     ],
-    "v": 0.9
+    "v": 0.9,
+    "motif": {
+     "at": 1,
+     "v": 0.5,
+     "bright": 1900,
+     "melody": [
+      "C5",
+      "F5",
+      "G5",
+      "A5",
+      "G5",
+      "F5"
+     ]
+    }
    }
   ],
-  "stops": [
+  "motif": [
+   "A4",
+   "D5",
+   "E5",
+   "F5",
+   "E5",
+   "D5"
+  ],
+  "dips": [
+   [
+    "@slam-0.45",
+    "@slam"
+   ],
    [
     "@stamp-0.35",
     "@stamp"

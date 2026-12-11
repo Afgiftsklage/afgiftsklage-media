@@ -19,7 +19,8 @@ sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'blender'))
 from lkit import *
 import lkit, metro, hand
 sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'humans'))
-import human
+import human, limits
+human.ALIVE = float(os.environ.get('R21_ALIVE', '1'))   # living fingers on for the PC render; 0 only for cloud dry runs (kit rule, 11 Dec 2026)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'pipeline3d', 'props')); import props
 HUM = int(os.environ.get('R21_HUMANS', '1'))   # real human figures (Mads picked them 10 Dec 2026); 0 = the vinyl pawns
 import cam as CP
@@ -871,17 +872,20 @@ elif kit.argv and kit.argv[0] == 'probe':      # debug: where the phone screen f
         for k, c in (lkit.LAYERS.get(scr.name) or {}).items(): print('   layer', k, c.name, tuple(round(x, 3) for x in c.scale), c.hide_render, c.material_slots[0].material.name)
 elif kit.argv and kit.argv[0] == 'handcheck':   # the kit's grip check (human.hand_check): skin through what a hand holds, every 2nd frame
     ids = kit.argv[1:] or [s_ for s_, a, b in TL['shot_list']]
-    build(ids, False); lkit.preload(); sc = bpy.context.scene; tot = 0; bad = []
+    build(ids, False); lkit.preload(); sc = bpy.context.scene; tot = 0; bad = []; over = [0]
     for sid, a, b in TL['shot_list']:
         if sid not in ids: continue
         for f in range(int(round(a * FPS)), int(round(b * FPS)), 2):
             sc.frame_set(f); pose(sc)
             for P_ in FIGS:
-                if not P_.get('human') or not P_.get('held'): continue
-                r = human.hand_check(P_)
-                if r['hits']: tot += r['hits']; bad.append((sid, f, P_['arm'].name, r['per']))
+                if not P_.get('human'): continue
+                if P_.get('held'):
+                    r = human.hand_check(P_)
+                    if r['hits']: tot += r['hits']; bad.append((sid, f, P_['arm'].name, r['per']))
+                lr = limits.check(P_)      # joints past their human range (kit limits.py): must be 0 too
+                if lr['over']: over[0] += lr['over']; bad.append((sid, f, P_['arm'].name, 'joints', lr['joints']))
         print('HANDCHECK', sid, sum(1 for x in bad if x[0] == sid), 'frames')
-    print('HANDCHECK total hits', tot); json.dump(bad, open(os.path.join(HERE, 'handcheck.json'), 'w'), indent=0, default=str)
+    print('HANDCHECK total hits', tot); print('LIMITS total over', over[0]); json.dump(bad, open(os.path.join(HERE, 'handcheck.json'), 'w'), indent=0, default=str)
 elif kit.argv and kit.argv[0] == 'handcam':   # debug: her phone/card hand from 4 sides at time t (handcam <t> <obj>)
     t = float(kit.argv[1]); key = kit.argv[2] if len(kit.argv) > 2 else 'ph'
     build(['app', 'kontrol'] if key == 'ph' else ['wallet'], False); lkit.preload(); sc = bpy.context.scene

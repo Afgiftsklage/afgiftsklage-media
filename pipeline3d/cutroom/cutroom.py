@@ -151,12 +151,19 @@ def sound(E):
         else:
             beats, rep = music.tempo_map(anchors, D, m.get('beat', 0.5))
             secs = [dict(s, **{'from': E.t(s['from']), 'to': E.t(s['to'])}) for s in m.get('sections', [])]
-            sc = music.score(beats, secs, D); mus[:, :] = sc[:, :N]
+            sc = music.score(beats, secs, D, m.get('motif')); mus[:, :] = sc[:, :N]
             json.dump({'tempo_map': rep, 'beats': [round(b, 4) for b in beats]}, open(os.path.join(E.out, 'beats.json'), 'w'), indent=1)
         mus *= db(m.get('gain_db', -12)) / max(1e-9, np.sqrt(np.mean(mus ** 2)) / 0.1)    # music level set by its RMS
         for x in m.get('stops', []):                           # hard silence windows (a beat of nothing before a hit)
             a_, b_ = E.t(x[0]), E.t(x[1]); i, k = int(a_ * SR), int(b_ * SR); r = int(0.02 * SR)
             env = np.ones(N); env[i:k] = 0; env[max(0, i - r):i] = np.linspace(1, 0, min(r, i)); mus *= env
+    # dips (video-craft: subtract for the hit): music AND the room/ambience beds drop out together just before a stake
+    # hit, instead of a riser; the hit itself (sfx) still lands on its frame
+    for x in e.get('music', {}).get('dips', []):
+        a_, b_ = E.t(x[0]), E.t(x[1]); depth = db(x[2]) if len(x) > 2 else 0.0
+        i, k = int(a_ * SR), int(b_ * SR); r = int(0.08 * SR); env = np.ones(N)
+        env[i:k] = depth; env[max(0, i - r):i] = np.linspace(1, depth, min(r, i))
+        bedL *= env; bedR *= env; mus *= env
     # --- house mix: the voice in front (MIX in pipeline3d/remotion/mix.ts) ---
     hm = e.get('mix', {}); BED, HIT, MUS, RAMP = hm.get('bed_under', 0.07), hm.get('hit_under', 0.15), hm.get('music_under', 0.07), hm.get('ramp', 0.2)
     gb, gh, gm = np.ones(N), np.ones(N), np.ones(N)
