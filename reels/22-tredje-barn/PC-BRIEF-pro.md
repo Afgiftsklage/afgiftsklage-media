@@ -9,7 +9,7 @@ Self-contained: the PC can't read the project's memory, so every rule it needs i
 - Runs only when the PC queue thread hands over the turn. Queue order: Reels 20 and 21 first; Reel 22 starts after Reel 21 has passed Mads's check (one Reel at a time). Weekdays only.
 
 ## 2. Files
-Branch `claude/project-thread-b5ooyp` of `afgiftsklage/afgiftsklage-media`. Commit: 54250f3 or later on this branch (the hand-over message names the newest). Older commits still have the chess-piece figures: never render them.
+Branch `claude/project-thread-b5ooyp` of `afgiftsklage/afgiftsklage-media`. Commit: 3f1e686 or later on this branch (the hand-over message names the newest). Older commits still have the chess-piece figures: never render them.
 - `reels/22-tredje-barn/blender/shots.py`: the build, the poses and the camera timeline (CAMS, 8 camera shots). `blender/tex/` holds the slip, letter, card, reader screens (`reader.idle/one/plus`), line sign "14", stamp FASTHOLDT and the counter's tags as PNGs (drawn once by `remotion/bake.mjs`; Blender never draws text).
 - The people library `humans.blend` (16 people, 230,187,230 bytes, sha256 starts `a9115529`), not in git: it must be at `C:\Users\madso\afk-assets\humans\humans.blend` (the PC queue thread ships it in parts with `pc_check.py`, which must print `HUMANS OK 16 people`). Somewhere else: set `AFK_HUMANS=<full path>`. Missing or a different size: stop and report. shots.py loads the people with `pipeline3d/humans/human.py` and the machines with `pipeline3d/props/props.py` (its screens are PNGs in `pipeline3d/props/tex/`; no Pillow at render time).
 - `reels/22-tredje-barn/blender/segments.json`: frame span of each camera shot (render id). `blender/make_plate.py` joins the frames into `remotion/public/plate.mp4`.
