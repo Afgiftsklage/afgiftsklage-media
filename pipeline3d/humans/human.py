@@ -252,17 +252,22 @@ def pose(P, loc, face=0.0, t=0.0, walk_k=0.0, speed=1.25, bob=None, tilt=0.0, vi
     if ground is not None: _ftable(P, gait, tilt)
     if lean is None: lean = mo.get('lean', 0.05)
     off, M = walk_fk(P, phase, walk_k, arms=True, lean=lean, tilt=tilt, name=gait, bend=bend, breath=breath, arm_k=ak)
+    _clav_mark(P, M)
     for s_ in ('l', 'r'):
         if not ik[s_]: relax(P, s_)
     roll = 0.0; P['head_roll'] = 0.0
-    ik_k = (IDLE if idle is None else idle) * _ss(1.0 - walk_k / 0.25)
+    ik_k = (IDLE if idle is None else idle) * _ss(1.0 - walk_k / 1.0)      # fades over the whole walk_k ramp: a short start or stop no longer pops (Reel 26)
+    P['_kdir'] = None
     if ground is not None:
         off = _step_on(P, M, off, phase, cyc_m, face, loc, ground, _ftable(P, gait, tilt))
+        if ik_k > 0.0:                    # standing on a kerb / bus floor keeps its weight shift (Reel 26: the boy stepping on)
+            off, roll = _stand_life(P, t, M, off, ik_k, lift=P['_lift'])
     elif ik_k > 0.0:
         off, roll = _stand_life(P, t, M, off, ik_k)
     _apply_head(P)
     P['body'].location = off if bob is None else (off.x, off.y, off.z + bob)
     P['body'].rotation_euler = (roll, tilt, 0)
+    if P['_kdir']: P['_legM'] = M; _solve_legs(P)
     _auto_eyes(P, t)
     if ground is not None:                # a foot planted on a kerb or step can bend the ankle past its range (Reel 22)
         import limits
@@ -270,6 +275,7 @@ def pose(P, loc, face=0.0, t=0.0, walk_k=0.0, speed=1.25, bob=None, tilt=0.0, vi
             for _ in range(3):            # moving the ankle re-bends the knee a little: repeat until it holds
                 bpy.context.view_layer.update()
                 if sum(limits.clamp_ankle(P, s_) for s_ in ('l', 'r')) <= 0: break
+                _solve_legs(P)            # the legs follow the moved foot targets
             else: bpy.context.view_layer.update()
 
 def _ftable(P, name, tilt, n=96):
@@ -339,8 +345,10 @@ def _step_on(P, M, off, phase, cyc_m, face, loc, ground, rows):
         T['ft_' + s].location = off + fm.translation + Vector((0, 0, offs[s]))
         T['ft_' + s].rotation_euler = fm.to_3x3().to_euler()
         T['kn_' + s].location = M['calf_' + s].translation + Vector((0.5, 0, 0))
-        pb['calf_' + s].constraints['IK'].influence = 1.0
+        pb['calf_' + s].constraints['IK'].influence = 0.0          # legs solved by _solve_legs (no thigh twist)
         pb['foot_' + s].constraints['Copy Rotation'].influence = 1.0
+    P['_lift'] = {s: offs[s] - dz for s in ('l', 'r')}
+    P['_kdir'] = {s: Vector((1.0, 0.0, 0.0)) for s in ('l', 'r')}
     return Vector((off.x, off.y, off.z + dz))
 
 def _arms_still(P, M):
@@ -807,6 +815,17 @@ def _bone_roll(P, M, b, ang):
     ax = M[b].to_3x3().inverted() @ Vector((1.0, 0.0, 0.0))
     pb.matrix_basis = pb.matrix_basis @ Matrix.Rotation(ang, 4, ax.normalized())
 
+def _solve_legs(P):
+    """put both legs on their foot targets with _leg_to (body space from the body's own location and rotation);
+    knee directions from P['_kdir'] (root space), set by _stand_life / _step_on"""
+    M = P.get('_legM'); kd = P.get('_kdir')
+    if not M or not kd: return
+    b = P['body']
+    Mb = Matrix.Translation(b.location) @ b.rotation_euler.to_matrix().to_4x4()
+    Mi = Mb.inverted(); R3 = Mi.to_3x3()
+    for s in ('l', 'r'):
+        _leg_to(P, M, s, Mi @ P['T']['ft_' + s].location, R3 @ kd[s])
+
 def _leg_to(P, M, s, ankle, kdir):
     """two-bone leg solve in body space that adds no twist: the thigh, then the calf, swing the shortest way so the
     ankle lands on `ankle` and the knee bends towards kdir. Writes the pose bones and updates M. (11 Dec 2026: Blender
@@ -836,7 +855,7 @@ def _leg_to(P, M, s, ankle, kdir):
     pb[ca].matrix_basis = (M0[th].inverted() @ M0[ca]).inverted() @ Mt.inverted() @ Mc
     M[th], M[ca], M[fo] = Mt, Mc, Mf
 
-def _stand_life(P, t, M, off, k):
+def _stand_life(P, t, M, off, k, lift=None):
     """weight shift + contrapposto on a standing figure (legs on IK to the planted feet); returns (offset, roll)"""
     pb = P['arm'].pose.bones; T = P['T']
     w = weight_side(P, t) * k
@@ -850,6 +869,7 @@ def _stand_life(P, t, M, off, k):
         loc = loc + Vector((0.0, -STAND['narrow'] * k * (1 if s == 'l' else -1), 0.0))   # MakeHuman's A-pose stance is wide (31 cm)
         turn = R(tl if s == 'l' else -tr) * k
         if s == ff: loc = loc + Vector((fd * k, 0, 0))
+        if lift: loc = loc + Vector((0, 0, lift[s]))               # the step code's floor height under this foot
         feet[s] = loc
         T['ft_' + s].location = loc
         T['ft_' + s].rotation_euler = (Matrix.Rotation(turn, 3, 'Z') @ fm.to_3x3()).to_euler()
@@ -869,12 +889,10 @@ def _stand_life(P, t, M, off, k):
         d = h - feet[s]; lim = (1.0 - (1.0 - STAND['knee']) * k) * L[s]   # eases in with k: no drop the frame she stops (Reel 26)
         if d.length > lim:
             dz = max(dz, d.z - math.sqrt(max(lim * lim - d.x * d.x - d.y * d.y, 0.0)))
-    new = new - Vector((0, 0, dz))
-    # legs: each ankle to its planted foot, knee over the turned-out foot (body space: the body sits at new, rolled Rb)
-    Ri = Rb.inverted()
-    for s in ('l', 'r'):
-        turn = R(tl if s == 'l' else -tr) * k
-        _leg_to(P, M, s, Ri @ (feet[s] - new), Ri @ (Matrix.Rotation(turn, 3, 'Z') @ Vector((1.0, 0.0, 0.0))))
+    new = new - Vector((0, 0, dz * k))      # the drop scales with k too: mid-walk (k ~0) a trailing foot behind a step
+    # must not pull the body down (Reel 26: a 48 mm one-frame dip on the bus step; the walk lets that leg fall short)
+    # legs (solved in pose() once the body is placed): each ankle to its planted foot, knee over the turned-out foot
+    P['_kdir'] = {s: Matrix.Rotation(R(tl if s == 'l' else -tr) * k, 3, 'Z') @ Vector((1.0, 0.0, 0.0)) for s in ('l', 'r')}
     # chest counter-rolls (world roll about -chest * th), spread over the spine; the head comes back near level
     rel = -(1.0 + STAND['chest']) * th
     for b, f in (('spine_01', 0.25), ('spine_02', 0.4), ('spine_03', 0.35)): _bone_roll(P, M, b, rel * f)
@@ -1092,9 +1110,48 @@ def _arm_to(P, side, wrist, r3, elbow, free=None, roll=0.0):
     T['el_' + side].location = elbow
     _limit_wrist(P, side, free)
 
+# ---------- shoulders follow a raised or reaching arm (12 Dec 2026, arm study: yt-skills-4-arms) ----------
+# Up to about shoulder height the arm moves at the ball joint; above it the shoulder blade and collarbone lift and
+# turn with it, and a reach forward or across the body brings the collarbone forward [jKYM 08:44, 9WKb 22:22,
+# uIyQ 05:17]. Rigs use ~50 % follow capped at 30 deg; a calm person less. SHOULDER = None turns it off.
+SHOULDER = dict(up_from=70.0, up_share=0.35, up_max=20.0, fwd_from=60.0, fwd_share=0.25, fwd_max=12.0)
+
+def _clav_mark(P, M):
+    """pose()/sit(): remember this frame's FK clavicles (breath included) so the follow is set on top, once"""
+    pb = P['arm'].pose.bones
+    P['_M'] = M
+    P['clav_base'] = {s: pb['clavicle_' + s].matrix_basis.copy() for s in ('l', 'r')}
+
+def shoulder_follow(P, side):
+    """lift / bring forward <side> clavicle by how high and how far forward the IK hand target is (body space);
+    returns (up, forward) degrees. Called by every IK hold before the wrist check."""
+    base = P.get('clav_base', {}).get(side); M = P.get('_M')
+    if base is None or M is None: return (0.0, 0.0)
+    pb = P['arm'].pose.bones['clavicle_' + side]
+    if not SHOULDER:
+        pb.matrix_basis = base.copy(); return (0.0, 0.0)
+    S = SHOULDER; sg = 1.0 if side == 'l' else -1.0
+    d = P['T']['hd_' + side].location - _torso(P, P['rest']['upperarm_' + side])
+    if d.length < 1e-4:
+        pb.matrix_basis = base.copy(); return (0.0, 0.0)
+    d = d.normalized()
+    elev = math.degrees(math.acos(max(-1.0, min(1.0, -d.z))))             # 0 hanging, 90 level, 180 straight up
+    up = max(0.0, min(S['up_max'], (elev - S['up_from']) * S['up_share']))
+    hz = math.hypot(d.x, d.y)
+    a = math.degrees(math.atan2(d.x, sg * d.y)) if hz > 1e-4 else 0.0      # 0 out to the side, 90 ahead, >90 across
+    h = max(0.0, min(1.0, (elev - 30.0) / 50.0))
+    fw = max(0.0, min(S['fwd_max'], (a - S['fwd_from']) * S['fwd_share'])) * h
+    M3 = M['clavicle_' + side].to_3x3().inverted()
+    q = (Matrix.Rotation(R(up * sg), 4, (M3 @ Vector((1.0, 0.0, 0.0))).normalized())
+         @ Matrix.Rotation(R(-fw * sg), 4, (M3 @ Vector((0.0, 0.0, 1.0))).normalized()))
+    pb.matrix_basis = base @ q
+    P.setdefault('shoulder', {})[side] = (round(up, 1), round(fw, 1))
+    return (up, fw)
+
 def _limit_wrist(P, side, free=None):
     """keep the wrist inside human range (limits.py): elbow, forearm roll, reach, free spin; then a clamp"""
     import limits
+    shoulder_follow(P, side)
     limits.fix_wrist(P, side, free)
 
 def _frame(y, z):
@@ -1131,6 +1188,7 @@ def sit(P, seat, face=0.0, t=0.0, floor_z=0.0, k=1.0, hands='lap', breathe=1.0, 
     P['bend'] = -recline * k; P['seated'] = k; P['t'] = t
     br = breathe * globals()['breath'](P, t + (sum(map(ord, P['arm'].name)) % 7), amp=0.014, rate=0.25)
     off, M = walk_fk(P, 0.0, 0.0, arms=True, lean=0.0, bend=P['bend'], breath=br)
+    _clav_mark(P, M)
     _limbs_fk(P, legs=False, arms=(hands == 'still'))
     rest = P['rest']; pb = P['arm'].pose.bones; T = P['T']
     hip_z = 0.5 * (rest['thigh_l'].z + rest['thigh_r'].z)
@@ -1546,12 +1604,14 @@ def hide_head(P, on=True):
     if skin is not None:
         vg = skin.vertex_groups.get('afk_head')
         if vg is None:
-            src = skin.vertex_groups.get('head')
+            # the head plus the face bones (12 Dec 2026, Reel 23: face.setup moves upper-lid skin from 'head' to
+            # lid_l/lid_r, so with 'head' alone that skin floated at a POV camera)
+            idx = {skin.vertex_groups[n].index for n in ('head', 'lid_l', 'lid_r', 'eye_l', 'eye_r')
+                   if n in skin.vertex_groups}
             vg = skin.vertex_groups.new(name='afk_head')
-            if src is not None:
-                idx = src.index
+            if idx:
                 for v in skin.data.vertices:
-                    w = next((g.weight for g in v.groups if g.group == idx), 0.0)
+                    w = sum(g.weight for g in v.groups if g.group in idx)
                     if w > 0.35: vg.add([v.index], 1.0, 'REPLACE')
             m = skin.modifiers.new('afk_hidehead', 'MASK'); m.vertex_group = 'afk_head'; m.invert_vertex_group = True
         skin.modifiers['afk_hidehead'].show_render = on; skin.modifiers['afk_hidehead'].show_viewport = on
