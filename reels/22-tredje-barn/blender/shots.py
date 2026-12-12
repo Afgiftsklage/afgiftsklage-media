@@ -140,12 +140,12 @@ def bus_ground(x_bus=0.0):
     """floor height under a foot: the bus floor inside the bus (its side at y -3.0), else the kerb / pavement (the
     0.47 m road gap at the door is stepped over: counted as kerb)"""
     return lambda x, y: FLOOR if (y > -3.02 and -6.7 + x_bus < x < 3.7 + x_bus) else PAVE_Z
-def hstand(P, loc, face, t, ground=None, arms='swing', bend=0.0, dist=0.0):
+def hstand(P, loc, face, t, ground=None, arms='swing', bend=0.0, dist=0.0, idle=1.0):
     """stand still: the gait phase stays put (dist; pass the distance walked so far after a walk), or the feet
     re-plant with the clock every step cycle (a head pop motioncheck caught)"""
     l_ = Vector(loc)
     if ground is not None: l_.z = PAVE_Z
-    human.pose(P, l_, face, t, walk_k=0.0, ground=ground, arms=arms, bend=bend, dist=dist)
+    human.pose(P, l_, face, t, walk_k=0.0, ground=ground, arms=arms, bend=bend, dist=dist, idle=idle)
 def hwalk(P, path, t, t0, speed=1.25, face0=None, ground=None, arms='swing', dx=0.0, face=None, bend=0.0, d0=0.0):
     """walk P along path (lkit.walk timing) with the mocap gait locked to the distance walked; ground: bus_ground()"""
     loc, f_, bob, tilt, mv = walk([tuple(p) for p in path], t, t0, speed, face0)
@@ -435,7 +435,7 @@ def reader_normal():
 
 def reader_pad():
     return props.tap(S['reader'])                                       # the card ring's read point (world)
-def her_reader(t, t_on, start, t_tap, x_bus=0.0, look_driver=None, hold=0.8, back=0.5):
+def her_reader(t, t_on, start, t_tap, x_bus=0.0, look_driver=None, hold=0.8, back=0.5, idle=1.0):
     """she steps in, walks to the reader, turns to it (or first to the driver), taps her card on t_tap"""
     P = S['you']
     t_arr, f_in = board_done(t_on, start, IN_PATH_YOU)
@@ -446,8 +446,8 @@ def her_reader(t, t_on, start, t_tap, x_bus=0.0, look_driver=None, hold=0.8, bac
     if look_driver is not None:
         t0, t1 = look_driver; fd = math.radians(62)
         f = smooth_angle(smooth_angle(f_in, fd, eio(rm(t, t_arr, t_arr + 0.45))), FACE_RD, eio(rm(t, t1 - 0.25, t1 + 0.2)))
-    hstand(P, YOU_RD + Vector((x_bus, 0, 0)), f, t, ground=bus_ground(x_bus), arms='keep_r', bend=0.06, dist=board_len(start, IN_PATH_YOU))
     tap = eio(rm(t, t_tap - 0.45, t_tap)) * (1 - eio(rm(t, t_tap + hold, t_tap + hold + back)))
+    hstand(P, YOU_RD + Vector((x_bus, 0, 0)), f, t, ground=bus_ground(x_bus), arms='keep_r', bend=0.06, dist=board_len(start, IN_PATH_YOU), idle=idle * (1 - tap))   # the sway eases out while she taps (it pushed her into the reader)
     tap_flat(P, reader_pad(), reader_normal(), tap)
     human.look(P, 0.15 + 0.3 * tap, 0.0)
 def stop_scene(t, sid):
@@ -481,17 +481,17 @@ def stop_scene(t, sid):
     a = SH['stop3'][0]; on_you = a + 0.3
     t0_ = C['okScreen'] + 0.75
     if t < t0_:
-        her_reader(t, on_you, KERB_STAND, C['okScreen'], x_bus=x, look_driver=(C['ask'], C['okScreen'] - 0.6), hold=0.35, back=0.35)
+        her_reader(t, on_you, KERB_STAND, C['okScreen'], x_bus=x, look_driver=(C['ask'], C['okScreen'] - 0.6), hold=0.35, back=0.35, idle=0.4)   # a smaller weight shift: at full size her hip swayed into the reader (clip, kit 06b4e83)
     else:      # checked in: she steps round behind the reader (free floor between it and the front wheel arch) and turns
         # to watch the children, who pass on the reader's aisle side and never through her
-        path = [YOU_RD, bl(2.30, -0.22, FLOOR), bl(2.00, -0.38, FLOOR)]
+        path = [YOU_RD, bl(2.30, -0.24, FLOOR), bl(1.92, -0.36, FLOOR)]   # >= 36 cm from the reader pole and ~42 cm from the children's path (room for her weight shift, kit 06b4e83)
         ease_ = 1 - eio(rm(t, t0_, t0_ + 0.5))    # her reader stance (bend, look at the screen) eases out, no head pop
         hwalk(you, path, t, t0_, 1.0, FACE_RD, ground=GR, arms='keep_r', dx=x, d0=board_len(KERB_STAND, IN_PATH_YOU),
               face=smooth_angle(FACE_RD, math.radians(20), eio(rm(t, t0_ + 0.5, t0_ + 1.4))), bend=0.06 * ease_)
         human.hold_card(you, 0.0)
         human.look(you, 0.15 * ease_, 0.0)
     for k, P in enumerate(kids):    # a real queue behind her (0.5 m apart, 0.7 s apart): the first one in goes furthest
-        board_one(P, t, C['hopOn2'] - 0.15 + 0.7 * k, QUEUE3[k], [bl(2.75, -0.15, FLOOR), bl(2.2, 0.0, FLOOR), bl(1.6, -0.02, FLOOR), bl(-0.15 + 0.5 * k, -0.02, FLOOR)], x_bus=x)
+        board_one(P, t, C['hopOn2'] - 0.15 + 0.7 * k, QUEUE3[k], [bl(2.75, -0.10, FLOOR), bl(2.2, 0.12, FLOOR), bl(1.6, 0.0, FLOOR), bl(-0.15 + 0.5 * k, -0.02, FLOOR)], x_bus=x)
     yaw = -0.9 * eio(rm(t, C['ask'] - 0.2, C['ask'] + 0.3)) * (1 - eio(rm(t, C['okScreen'] - 0.4, C['okScreen'])))   # he turns to her when she asks
     driver(t, x, yaw)
     if t >= C['okScreen']:
@@ -564,7 +564,7 @@ def bench_scene(t, sid):
     tgt = marks[0][1]
     for (ta, pa), (tb, pb_) in zip(marks, marks[1:]): tgt = tgt.lerp(pb_, eio(rm(t, tb - 0.3, tb - 0.05)))
     human.hold_scanner(insp, sk, target=tgt); S['_scan_tgt'] = tgt
-    human.look(insp, 0.25, human.shake_no(t, C['no'], 0.8))
+    human.look(insp, 0.25, human.shake_no(t, C['no'] - 0.17, 0.8))      # the head shake leads "For sent" by ~3 frames (arms/gesture rule 6, PR 49)
     S['scanlight'].data.energy = 2.0 * max(pulse_(t, C['cAdult'] - 0.05, 0.3), pulse_(t, C['cKid1'] - 0.05, 0.3), pulse_(t, C['cKid2'] - 0.05, 0.3), pulse_(t, C['cKid3'] - 0.05, 0.45), pulse_(t, C['print'], 0.5))
     pr = rm(t, C['print'], C['print'] + 0.7)
     if pr > 0 and gv <= 0:
