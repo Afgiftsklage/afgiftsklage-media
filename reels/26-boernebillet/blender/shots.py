@@ -448,8 +448,8 @@ def build_board():
     S['bd'] = B; S['props'] += [B['tick'], B['stamp']]
 
 # ---------- helpers ----------
-def stand(P, loc, face, t, seed=0.0, vis_=1.0):
-    b, tl = idle(t, seed); pose_pawn(P, loc, face, b, tl, vis_)
+def stand(P, loc, face, t, seed=0.0, vis_=1.0, idle_=None):
+    b, tl = idle(t, seed); pose_pawn(P, loc, face, b, tl, vis_, idle=idle_)
 def park():
     for P in FIGS: P['root'].location = (0, 0, -100)
     for o in S.get('props', []): o.location = (0, 0, -100)
@@ -480,7 +480,7 @@ def pose_street(t, sid):
         # the bus waits at the stop with its doors open; you step up on "stiger", coins ready in your hand
         pose_bus(S['bus'], 0.0, 0.0, door=1.0)
         t0 = C['hopOn'] - 0.8
-        if t < t0: stand(P, STOP_W, math.radians(90), t)
+        if t < t0: stand(P, STOP_W, math.radians(90), t, idle_=0.0)   # no weight shift: his walk up the step (ground=) has none, so switching would pop
         elif P.get('human'):   # walks to the door and steps up onto the step and into the bus (feet on each height)
             loc, face, k, d, mv = hwalk(P, [STOP_W, KERB, INBUS], t, t0, speed=1.1)
             loc.z = 0.15; pose_pawn(P, loc, math.radians(90), walk_k=k, dist=d, ground=ground_street)
@@ -605,10 +605,8 @@ def pose_bus2(t, sid):
     qpath = [Vector((3.2, -0.3, FL)), Vector((2.4, -0.12, FL)), INSP2]
     ip, fi, bi, ti, mv = hwalk(Q, qpath, t, C['insp'] - 0.75, 1.25, face0=math.pi)
     if Q.get('human'):
-        # her standing weight shift (PR 42) is OFF (QIDLE 0): human._stand_life lowers the body to soft knees in full
-        # at any idle > 0 (dz not scaled by k), so switching it on dropped her 1.2-1.3 cm in one frame (motion check,
-        # 13.07 s, and again at the ramp's first frame). Told the figures thread; once the kit scales it, QIDLE = 1
-        # eases it in over a second after she stops.
+        # her standing weight shift (PR 42) eases in over a second after she stops (the kit's knee drop eases in with
+        # idle since PR 43, e1c8d27; before that it dropped her 1.3 cm in one frame)
         t_arr = C['insp'] - 0.75 + sum((qpath[i + 1] - qpath[i]).length for i in range(2)) / 1.25
         pose_pawn(Q, sh_ @ ip, fi, walk_k=bi, dist=ti, arms='swing' if bi > 0.02 else 'still', idle=QIDLE * eio(rm(t, t_arr + 0.1, t_arr + 1.1)))
     else:
@@ -638,7 +636,7 @@ def pose_bus2(t, sid):
         elif t >= C['insp'] - 0.3: gaze(Q, t, eyes_at(P), blinks=(C['slip'] - 0.1,))
         for P_, seat in S['seated']:
             if P_.get('char') == 'pax_m2' and t >= C['insp'] + 0.4: gaze(P_, t, eyes_at(Q))
-QIDLE = float(os.environ.get('R26_QIDLE', '0'))
+QIDLE = 1.0     # the inspector's standing weight shift (0 = the old still stance)
 SLIP_HELD_L = Vector((0.9, -0.42, 1.62))      # bus-local: where the slip hangs at the end of bus 2 (faces -x, you)
 
 def pose_desk(t, sid):
