@@ -20,6 +20,7 @@ from lkit import *
 import lkit, metro, hand
 sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'humans'))
 import human, limits
+import face as hface    # living eyes (kit PR 42): face.life(P, t, look_at=) after the holds
 human.ALIVE = float(os.environ.get('R21_ALIVE', '1'))   # living fingers on for the PC render; 0 only for cloud dry runs (kit rule, 11 Dec 2026)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'pipeline3d', 'props')); import props
 HUM = int(os.environ.get('R21_HUMANS', '1'))   # real human figures (Mads picked them 10 Dec 2026); 0 = the vinyl pawns
@@ -542,6 +543,19 @@ def stand(P, loc, face, t, seed=0.0, z=0.0, arms='still'):
     if P.get('human'):
         human.pose(P, _v3(loc, z), face, t, walk_k=0.0, arms=arms); human.look(P, 0.04 * math.sin(0.7 * t + seed), 0.05 * math.sin(0.31 * t + 2 * seed)); return
     b, tl = idle(t, seed); pose_pawn(P, _v3(loc, z), face, b, tl)
+def head_of(P):
+    # a real person's head point (between the eyes), for another figure to look at
+    bpy.context.view_layer.update(); b = P['arm'].pose.bones['head']; return P['arm'].matrix_world @ ((b.head + b.tail) / 2)
+def eyes_on(P, t, pt, reading=False, blinks=()):
+    # real gaze (HUMANS.md 'Living eyes'): the eyes hold a real point while the head moves; call after the holds
+    if P.get('human') and pt is not None: hface.life(P, t, look_at=pt, reading=reading, blinks=blinks, alive=1.0 if human.ALIVE else 0.0)
+def queue_eyes(t):
+    # the queue reacts differently (shot rule 8): the front man reads the machine's screen, the woman behind him
+    # looks past him at it; default darts otherwise
+    m = world_of(S['mach_p']['screen']) if 'mach_p' in S else (world_of(S['mach']) + Vector((0, 0, 1.32)) if 'mach' in S else None)
+    for i, P in enumerate(S.get('queue', [])):
+        if i == 0: eyes_on(P, t, m, reading=True)
+        elif i == 1: eyes_on(P, t, m + Vector((0.0, 0.0, 0.1)) if m is not None else None)
 def _path_len(path):
     pts = [Vector((p[0], p[1], 0)) for p in path]; return sum((pts[i + 1] - pts[i]).length for i in range(len(pts) - 1))
 def walker(P, path, t, t0, speed=1.3, face0=None, z=0.0, arms='swing'):
@@ -598,15 +612,18 @@ def pose_rail(t, sid):
         lift = eio(rm(t, C['walletOpen'] - 0.5, C['walletOpen'] + 0.1)) * 0.6
         if you.get('human'):     # she lifts the holder from her side to read it, print towards her
             human.hold_card(you, lift=0.45 * lift / 0.6, aim=math.pi, name='holder', height=0.14 * lift / 0.6, reach=0.0)
+            if t > C['walletOpen'] - 0.35: eyes_on(you, t, world_of(you['holder']), reading=True)   # eyes lead: on the holder as it rises
         else: arm(you, 0.0, lift)
         out = eio(rm(t, C['cardOut'] - 0.1, C['cardOut'] + 0.35))
         S['ycard'].location = (YC_X, 0, YC_Z + 0.105 * out)
         for i, P in enumerate(S['queue']): stand(P, qpos(i), math.radians(-90), t, i)
+        queue_eyes(t)
     elif sid in ('queue', 'board'):
         # the queue at the machine; she gives up, walks to the open door and steps in (doors shut behind her)
         qs = rm(t, C['queueStep'], C['queueStep'] + 0.6)
         for i, P in enumerate(S['queue']):
             stand(P, qpos(i) - Vector((0, 0.18 * eio(qs) if i == 1 else 0.0, 0)), math.radians(-90), t, i)
+        queue_eyes(t)
         show_wallet(False)     # the phone is back in her hand (every shot sets this itself: frames render in any order)
         t_walk = C['queueStep'] + 0.25
         if t < C['hopIn']:
@@ -636,6 +653,7 @@ def pose_rail(t, sid):
                 pose_pawn(you, loc + Vector((x - TX, 0, 0)), FACE_TRACK, bob, 0.0, 1.0, sq)   # inside, she leaves with the train
         up = 1 - eio(rm(t, C['hopIn2'] - 0.35, C['hopIn2'] + 0.1))
         arm(you, 0.0, 0.85 * up)
+        if up > 0.5: eyes_on(you, t, world_of(you['screen']), reading=True)   # on her phone until it drops for the step in
         ok = t >= C['buyOk']
         phone_on(you, 'phone.ok' if ok else 'phone.buy', 'ok' if ok else None, t)
         g = rm(t, C['buyOk'], C['buyOk'] + 0.25)
@@ -646,6 +664,7 @@ def pose_rail(t, sid):
         S['line_l'].data.energy = 60 * (1 - rm(t, C['depart'], C['depart'] + 1.5))
         S['line_l'].location = R(0, metro.PLAT_Y - 0.12, 0.25)
         for i, P in enumerate(S['queue']): stand(P, qpos(i), math.radians(-90), t, i)
+        queue_eyes(t)
 
 def pose_carriage(t, sid):
     pose_car(t)
@@ -667,11 +686,16 @@ def pose_carriage(t, sid):
     if P.get('human'):       # scanner held at the waist while he walks, raised towards her phone as he stops
         bpy.context.view_layer.update()
         human.hold_scanner(P, 0.25 + 0.75 * up, target=world_of(S['you']['screen']))
+        # eyes lead: on her (her face) as he comes down the aisle, down to her phone just before the scanner rises
+        scr = world_of(S['you']['screen'])
+        eyes_on(P, t, scr if t > C['slam'] - 0.9 else scr + Vector((0, 0, 0.32)), blinks=(C['slam'] - 0.95,))
     else: S['scan'].location = (0.48 + 0.05 * up, -0.14, 0.98 + 0.18 * up)
     rdx, rdy = (float(os.environ.get('R21_SEATDX', '-0.58')), float(os.environ.get('R21_SEATY', '0.72'))) if HUM else (-0.48, 0.64)
     for P_, (x, y) in zip(S['ride'], ((-2.4 + rdx, rdy), (2.4 + rdx, -rdy))):   # aisle-side place of the double seat, hips near the back (real people)
         if P_.get('human'): human.sit(P_, I(x, y, float(os.environ.get('R21_SEATZ', '0.955'))), math.radians(0), t, I(0, 0, CF).z)
         else: pose_pawn(P_, I(x, y, 0.94), math.radians(0), idle(t, x)[0] * 0.3, 0.0, 0.84)   # on the seat (its top is at 0.94), not through it
+    if S['ride'] and S['ride'][0].get('human') and P.get('human'):
+        eyes_on(S['ride'][0], t, head_of(P))   # one rider glances up at the conductor, the other ignores him (rule 8)
 
 # the desk layout (DO-relative): fine in the middle; letters on the left, answers on the right; reminders in the
 # middle-right; the verdict: slip with the two reminders, the stamp on the slip
@@ -885,6 +909,7 @@ elif kit.argv and kit.argv[0] == 'handcheck':   # the kit's grip check (human.ha
                 lr = limits.check(P_)      # joints past their human range (kit limits.py): must be 0 too
                 if lr['over']: over[0] += lr['over']; bad.append((sid, f, P_['arm'].name, 'joints', lr['joints']))
         print('HANDCHECK', sid, sum(1 for x in bad if x[0] == sid), 'frames')
+        if os.environ.get('R21_HCV'): print('  first:', [x for x in bad if x[0] == sid][:2])
     print('HANDCHECK total hits', tot); print('LIMITS total over', over[0]); json.dump(bad, open(os.path.join(HERE, 'handcheck.json'), 'w'), indent=0, default=str)
 elif kit.argv and kit.argv[0] == 'handcam':   # debug: her phone/card hand from 4 sides at time t (handcam <t> <obj>)
     t = float(kit.argv[1]); key = kit.argv[2] if len(kit.argv) > 2 else 'ph'
