@@ -12,7 +12,7 @@ Self-contained: the PC can't read the project's memory, so every rule it needs i
 - Runs only when the PC queue thread hands over the turn, in slot order (Reels 20-25 first), one Reel at a time. Weekdays only.
 
 ## 2. Files
-Branch `claude/project-thread-xudo17` of `afgiftsklage/afgiftsklage-media`. Commit: 1f20fc8 or later on this branch (10 Dec evening: camera fixes after Mads's preview stills, the paper-ticket hand 6g, real people + real machines 6h, video craft + joint limits + living eyes 6i).
+Branch `claude/project-thread-xudo17` of `afgiftsklage/afgiftsklage-media`. Commit: 45ccf9e or later on this branch (10 Dec evening: camera fixes after Mads's preview stills, the paper-ticket hand 6g, real people + real machines 6h, video craft + joint limits + living eyes 6i).
 - `reels/26-boernebillet/blender/shots.py`: the 13 render ids (8 camera shots). `tex/` holds the slip, the three ticket faces (barn, red, voksen), the two till screens, the stamp, the stop sign and the bus reader screen as PNGs (made in the cloud by `tools/make_tex.py`; the PC never runs it).
 - `reels/26-boernebillet/blender/make_plate.py`: joins the rendered frames into `remotion/public/plate.mp4` from one numbered, hard-linked image sequence read at `-framerate 30`.
 - `reels/26-boernebillet/remotion/`: composition `Reel26Plate` = the plate + captions (never more than 2 lines), chips, rewind, the tag "Ægte sag fra Ankenævnet", "Afgiftsklage · historie 26" from 3.0 s, the end card, the grade. (`Reel26Test` is a cloud check on a slideshow of test stills; ignore it.)
