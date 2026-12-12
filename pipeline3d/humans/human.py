@@ -888,7 +888,8 @@ def _stand_life(P, t, M, off, k, lift=None):
         d = h - feet[s]; lim = (1.0 - (1.0 - STAND['knee']) * k) * L[s]   # eases in with k: no drop the frame she stops (Reel 26)
         if d.length > lim:
             dz = max(dz, d.z - math.sqrt(max(lim * lim - d.x * d.x - d.y * d.y, 0.0)))
-    new = new - Vector((0, 0, dz))
+    new = new - Vector((0, 0, dz * k))      # the drop scales with k too: mid-walk (k ~0) a trailing foot behind a step
+    # must not pull the body down (Reel 26: a 48 mm one-frame dip on the bus step; the walk lets that leg fall short)
     # legs (solved in pose() once the body is placed): each ankle to its planted foot, knee over the turned-out foot
     P['_kdir'] = {s: Matrix.Rotation(R(tl if s == 'l' else -tr) * k, 3, 'Z') @ Vector((1.0, 0.0, 0.0)) for s in ('l', 'r')}
     # chest counter-rolls (world roll about -chest * th), spread over the spine; the head comes back near level
