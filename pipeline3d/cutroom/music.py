@@ -32,7 +32,7 @@ def tempo_map(anchors, end, target=0.5, lo=0.4, hi=0.64):
 NOTE = {'C': 0, 'C#': 1, 'D': 2, 'Eb': 3, 'E': 4, 'F': 5, 'F#': 6, 'G': 7, 'Ab': 8, 'A': 9, 'Bb': 10, 'B': 11}
 def hz(name, octave): return 440.0 * 2 ** ((NOTE[name] + 12 * (octave - 4) - 9) / 12)
 CHORDS = {'Dm': ('D', 'F', 'A'), 'Bb': ('Bb', 'D', 'F'), 'F': ('F', 'A', 'C'), 'C': ('C', 'E', 'G'),
-          'Gm': ('G', 'Bb', 'D'), 'Am': ('A', 'C', 'E')}
+          'Gm': ('G', 'Bb', 'D'), 'Am': ('A', 'C', 'E'), 'G': ('G', 'B', 'D'), 'D': ('D', 'F#', 'A')}
 
 def kick(v=1.0): d = 0.32; return fade(sweep(d, 130, 42, 0.35) * dec(d, 0.12) * v + lp(noise(d), 300) * dec(d, 0.01) * 0.3 * v)
 def hat(v=1.0, d=0.045): return fade(hp(noise(d), 7000) * dec(d, 0.012) * 0.5 * v, 0.001, 0.01)
@@ -57,7 +57,27 @@ def padchord(names, d, octave=3, v=1.0, cutoff=1400, attack=0.4):
     return lp(L, cutoff) * env * 0.06 * v, lp(R, cutoff) * env * 0.06 * v
 
 # ---------------- the placeholder score ----------------
-def score(beats, sections, end):
+# ---------------- one motif, re-coloured per beat (video-craft skill, Mads 11 Dec 2026) ----------------
+# a section may name a colour: the same short motif returns in that colour on the section's first beats.
+# motif = scale steps (0 = root) and lengths in beats; colours pick root, mode, octave, level and how much is played.
+MODES = {'aeolian': (0, 2, 3, 5, 7, 8, 10), 'ionian': (0, 2, 4, 5, 7, 9, 11)}
+MOTIF_COLOURS = {
+    'plain': dict(root='D', mode='aeolian', octave=4, v=0.45, notes=None, bright=1800),   # the statement, alone
+    'frag':  dict(root='D', mode='aeolian', octave=3, v=0.35, notes=3, bright=1100),      # first 3 notes, low: it breaks off
+    'warm':  dict(root='F', mode='ionian', octave=4, v=0.45, notes=None, bright=2400),     # the same shape in F major: resolved
+    'lift':  dict(root='G', mode='ionian', octave=4, v=0.4, notes=None, bright=2600),      # a whole step above warm
+}
+def motif_line(motif, colour, beats_from, both):
+    c = MOTIF_COLOURS[colour]; steps = motif['steps'][:c['notes'] or None]; lens = motif.get('beats', [1] * len(motif['steps']))
+    sc = MODES[c['mode']]; i = 0
+    for st, ln in zip(steps, lens):
+        if i >= len(beats_from): break
+        oc, deg = divmod(st, 7); f = hz(c['root'], c['octave'] + oc) * 2 ** (sc[deg] / 12)
+        nxt = beats_from[min(i + int(ln), len(beats_from) - 1)] if i + int(ln) < len(beats_from) else beats_from[i] + 0.6 * ln
+        both(pluck(f, max(0.5, (nxt - beats_from[i]) * 1.4), c['v'], c['bright']), beats_from[i])
+        i += int(ln)
+
+def score(beats, sections, end, motif=None):
     """sections: list of {"from": s, "to": s, "kind": ..., "chords": ["Dm","Bb"], "v": 1.0}. Returns stereo (2, N)."""
     N = int((end + 2) * SR); L = np.zeros(N); R = np.zeros(N)
     def both(x, t, g=1.0, pan=0.0):
@@ -101,6 +121,7 @@ def score(beats, sections, end):
                 if j % 2 == 1: both(pluck(hz(ch[j % 3], 4), 0.6, 0.35 * v, 1800), x, pan=0.4)
             elif kind == 'break':
                 if j % 4 == 2: both(pluck(hz(ch[0], 4), 0.9, 0.3 * v, 1200), x)
+        if motif and s.get('motif') and bb: motif_line(motif, s['motif'], bb, both)
         if s.get('rise_into'):                      # a riser that ends exactly on the next section's first beat
             r = s['rise_into']; d = min(1.6, b - a)
             from sfx import riser

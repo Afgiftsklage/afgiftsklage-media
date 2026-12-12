@@ -1,0 +1,37 @@
+{
+ "name": "launch-02-laast-op",
+ "note": "Launch Reel 'Laast op' (Sun 20 Dec 2026 19:00). One place, one camera, no cuts. Sound by the video-craft skill: voice in front, one small room, the lock's own sounds (a faint rattle as it trembles, the click on 'i dag', air as it tumbles away), one soft shimmer as the light sweeps the glass, and a calm motif: plain in D minor while the site is closed, nothing for the beat before the click, warm in F major once it is open, a whole step up under the end card. No drums, no riser.",
+ "fps": 30,
+ "size": [1080, 1920],
+ "timeline": "../../../reels/launch-02-laast-op/timeline.json",
+ "picture": "/mnt/project-files/social/launch-2026-12/laast-op-v1/plate-v1.mp4",
+ "voice": {"file": "../../../reels/launch-02-laast-op/vo/vo.mp3", "json": "../../../reels/launch-02-laast-op/vo/vo.json", "peak_db": -3.0},
+ "out": "../../../reels/launch-02-laast-op/out/cutroom-v1",
+ "seed": 20,
+ "j_lead": 0.25,
+ "l_tail": 0.5,
+ "cuts": [],
+ "places": [{"name": "desk", "from": 0, "to": 14.0, "beds": [["air", -12.0, {"colour": 900}]], "room": "small"}],
+ "sfx": [
+  ["ticks", "@shiver+0.1", -20.0, {"n": 5, "every": 0.12, "f0": 2600, "df": 60}],
+  ["tick", "@click", -3.0, {"f": 2300}],
+  ["thunk", "@click+0.01", -12.0],
+  ["swish", "@lift", -13.0, {"d": 0.7, "f0": 500, "f1": 2200}],
+  ["shimmer", "@sweep", -17.0, {"d": 0.75}]
+ ],
+ "music": {
+  "source": "placeholder score (code-made, calm): one motif re-coloured (video-craft skill): plain while the site is closed, a beat of nothing before the click, warm F major once it is open, a whole step up under the end card",
+  "beat": 0.5,
+  "gain_db": -8,
+  "hits": ["@click", "@end"],
+  "sections": [
+   {"from": 0, "to": "@click", "kind": "sparse", "chords": ["Dm"], "v": 0.65, "motif": "plain"},
+   {"from": "@click", "to": "@end", "kind": "break", "chords": ["F", "C", "Bb", "F"], "v": 0.7, "motif": "warm"},
+   {"from": "@end", "to": 14.0, "kind": "break", "chords": ["G", "D", "C", "G"], "v": 0.65, "motif": "lift"}
+  ],
+  "stops": [["@click-0.45", "@click"]],
+  "motif": {"steps": [0, 2, 4, 3, 1, 0], "beats": [1, 1, 2, 1, 1, 2], "note": "the house motif (Reel 23): up a third and a fifth, step back down to the root"}
+ },
+ "mix": {"bed_under": 0.07, "hit_under": 0.15, "music_under": 0.32, "ramp": 0.2, "beds_db": -21, "hits_db": -9, "end_fade": 0.6},
+ "finish": {"picture": "../../../reels/launch-02-laast-op/remotion/out/overlay-v1.mp4", "out": "../../../reels/launch-02-laast-op/out/cutroom-v1/laast-op-v1-mix.mp4", "lufs": -16.0, "crf": 19}
+}

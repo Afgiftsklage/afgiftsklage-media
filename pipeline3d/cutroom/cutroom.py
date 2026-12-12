@@ -151,7 +151,7 @@ def sound(E):
         else:
             beats, rep = music.tempo_map(anchors, D, m.get('beat', 0.5))
             secs = [dict(s, **{'from': E.t(s['from']), 'to': E.t(s['to'])}) for s in m.get('sections', [])]
-            sc = music.score(beats, secs, D); mus[:, :] = sc[:, :N]
+            sc = music.score(beats, secs, D, m.get('motif')); mus[:, :] = sc[:, :N]
             json.dump({'tempo_map': rep, 'beats': [round(b, 4) for b in beats]}, open(os.path.join(E.out, 'beats.json'), 'w'), indent=1)
         mus *= db(m.get('gain_db', -12)) / max(1e-9, np.sqrt(np.mean(mus ** 2)) / 0.1)    # music level set by its RMS
         for x in m.get('stops', []):                           # hard silence windows (a beat of nothing before a hit)

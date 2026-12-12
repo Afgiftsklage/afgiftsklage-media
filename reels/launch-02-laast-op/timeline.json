@@ -1,0 +1,6 @@
+{
+ "note": "Låst op: shots and cues from blender/shots.py (one place, no cuts), for Cutroom",
+ "duration": 14.0,
+ "shots": [{"id": "lock", "start": 0.0, "end": 2.75}, {"id": "open", "start": 2.75, "end": 5.4}, {"id": "live", "start": 5.4, "end": 14.0}],
+ "cues": {"shiver": 1.55, "click": 2.30, "lift": 2.44, "sweep": 2.50, "swap": 2.56, "gone": 3.20, "code": 7.62, "end": 9.8}
+}
