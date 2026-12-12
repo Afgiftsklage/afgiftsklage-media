@@ -415,6 +415,55 @@ on 6 cast x 6 holds. `human.SHOULDER = None` turns it off; `P['shoulder'][side]`
 9. Standing idle: the breath moves the chest first and the hands about 5 frames later (keep IDLE on; don't freeze
    held hands).
 
+## Hands: groups, a soft thumb and a wrist break (12 Dec 2026, from a study of 50 hand tutorials)
+The last of the three study rounds (Mads: "aight now one last run, on hands"): 53 of 54 videos read (hand animation,
+grips, hand poses, gestures, finger mocap / rigs). Source list and our summary: /mnt/project-files/yt-skills-5-hands/
+(SOURCES.md, RULES.md); digests in OneDrive Afgiftsklage/Research/yt-skills-5-hands/.
+
+**The free hand (relax(), human.RELAX).** The old resting hand had evenly spread fingers that curled mostly in the two
+end joints (a claw), the thumb pressed flat along the index and a wrist bent back ~23 deg by the stand pose. Now:
+- a soft curl ladder, index 12/18/9 -> little finger 21/27/13 deg (knuckle / middle / end joint): the curl starts
+  at the knuckle and the end joint bends about half the middle one (the old 26 deg end joints read as a claw);
+- fingers in groups ("1-2-1"): middle and ring together, index and little finger a little apart (RELAX['spread'],
+  in-palm turns towards the middle finger); the fingers converge as they curl;
+- the thumb hangs just in front of the index with a small web, tip soft (RELAX['thumb']). Its nail already faces
+  sideways in the rest pose, so it never lies flat with the fingernails (the classic fake-hand mistake);
+- a hanging (FK) wrist breaks a little more: +6 deg flexion and +4 deg towards the little finger on top of the
+  stand / walk pose, so the hand sits a step below the forearm (pose() and sit(hands='still'); IK holds keep their
+  own wrist). More than ~10 deg tucks the fingers out of sight and tears the wrist skin at the cuff;
+- the two hands never twin: each figure + side has its own curl (+-10 %) and thumb (+-4 deg).
+Held hands are unchanged (grasp.py still fits them); lap hands and hands_on use the new shape. Checks on 12 Dec: 16 cast
+standing / walking + a phone hold limits 0 hand 0; 6 cast x 6 holds unchanged; 8 cast seated (lap + still) limits 0;
+Reel 24 lap + check shots LIMITS 0 / HAND_CHECK 0; finger motion at most 1.7 deg per frame (same as before).
+
+**Tension.** `relax(P, side, tense=0..1)`, or `P['tense'] = 0.6` for a figure, or `human.TENSE` for everyone: a tense
+hand opens and fans (fingers straighter and apart, thumb out, wrist straight). Use it for a stressed passenger at
+the check; a calm hand is the default. Change it slowly (over ~0.5 s), never in one frame.
+
+**Shapes for free hands: `hand_shape(P, side, name)`**, after pose(): 'relaxed', 'tense', 'fist' (closed with no gaps,
+little finger deepest, thumb across the middle phalanges, FIST_FREE_T; held fists (whistle) still use fist() + grasp), 'point' (index out, the rest in a fist), 'open' (palm-up explaining
+hand: nearly straight, a soft fan, thumb out). The arm is yours (FK or `_arm_to`).
+
+**Re-grips follow one another.** In the living-finger re-grip the index moves first and the little finger ~2.5
+frames later (human.STAGGER), and the left hand's re-grips sit half a period after the right's (>= 2.5 s apart).
+
+**Rules for shots (no code; the video threads apply them):**
+1. A hand is never fully still and never perfectly symmetric with the other one. Keep ALIVE on.
+2. Contact on the finger pads, not the nails or fingertips; a card is held in a key grip (thumb pad on the face,
+   side of the index behind), a phone in a power grip, a slip pinched pad to pad.
+3. When a prop moves in the hand, the hand re-grips: open a little, shift, close (about 6-10 frames), fingers
+   staggered 1-2 frames.
+4. A fist closes in 4-8 frames, little finger first in, thumb last over the top.
+5. Palm up = open, offering, explaining; palm down = calming or ordering (an inspector); never point a finger at
+   a person (point at the slip, the reader, the screen); a steeple (fingertips together) = confident.
+6. Hands in pockets or on hips read as relaxed or authority; a hand to the face or neck reads as doubt or stress
+   (we found no source on hand-to-neck: use it sparingly, and only when the beat is stress).
+7. Turn the hand about 3/4 to the camera: a hand seen edge-on or flat palm-on reads as a paddle.
+8. Close-ups of hands get the same check as everything else: no finger through a prop (hand_check 0), joints in
+   range (limits.check 0), and no finger jump over ~15 deg in one frame on a held pose (motion check).
+9. Tension changes with the story: calm hands in the set-up, a tense or fiddling hand at the stake beat, relaxed
+   again after the answer.
+
 ## Inspectors (generic Danish look, no logos)
 Researched from photos of DSB, Metro and Movia staff (Dec 2026): Movia bus controllers wear black padded or softshell
 jackets, black trousers, a light-blue shirt, a yellow ID card on the chest and a body camera with a yellow tag, carry a
