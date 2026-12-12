@@ -345,13 +345,14 @@ weights on the upper-lid skin and the upper lashes; turning a lid bone slides th
 - `face.eyes(P, yaw, pitch, blink)` sets them by hand (degrees). Eye range: yaw 30, up 18, down 28.
 
 **Standing people shift their weight (human.IDLE, pose(idle=)).** A held figure is never frozen (8 videos), and
-the core idle is a slow weight shift with the weight over one foot (10 videos). When standing (walk_k 0, no ground=),
-pose() now puts the legs on IK to planted feet and, every 5-11 s (seeded), moves the pelvis 4.5 cm over the support
+the core idle is a slow weight shift with the weight over one foot (10 videos). When standing (walk_k 0, with or
+without ground=), pose() puts the legs on planted feet (a two-bone solve that adds no thigh twist; with ground= the
+steps' floor heights stay) and, every 5-11 s (seeded), moves the pelvis 4.5 cm over the support
 foot in ~1.4 s; the support hip rises 4 deg, the chest counter-rolls about half that and the head comes back near
 level [vihI 31:20, CDqp 02:12, tSyG 17:35]. Both knees keep a soft bend (hip within 98.5 % of leg length) [MzJZ 05:13].
 Each person has an asymmetric stance: feet turned out 4-13 deg by different amounts, one foot up to 4.5 cm forward,
-2.5 cm narrower than MakeHuman's wide A-pose stance [p8Bi 21:50]. It fades out smoothly over walk_k 0..0.25 (no pop
-when walking starts). `human.IDLE = 0` or `pose(..., idle=0)` gives the old still stance; idle=0.5 halves it.
+2.5 cm narrower than MakeHuman's wide A-pose stance [p8Bi 21:50]. It fades out smoothly over walk_k 0..1 (no pop
+when walking starts or stops, 12 Dec 2026). `human.IDLE = 0` or `pose(..., idle=0)` gives the old still stance; idle=0.5 halves it.
 Hands on IK targets move with the body (a held phone follows the chest, which is right [JnkA 02:03]); hand_on /
 tap_card targets are set after pose() each frame, so they still land on the world point.
 
