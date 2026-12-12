@@ -256,13 +256,17 @@ def pose(P, loc, face=0.0, t=0.0, walk_k=0.0, speed=1.25, bob=None, tilt=0.0, vi
         if not ik[s_]: relax(P, s_)
     roll = 0.0; P['head_roll'] = 0.0
     ik_k = (IDLE if idle is None else idle) * _ss(1.0 - walk_k / 1.0)      # fades over the whole walk_k ramp: a short start or stop no longer pops (Reel 26)
+    P['_kdir'] = None
     if ground is not None:
         off = _step_on(P, M, off, phase, cyc_m, face, loc, ground, _ftable(P, gait, tilt))
+        if ik_k > 0.0:                    # standing on a kerb / bus floor keeps its weight shift (Reel 26: the boy stepping on)
+            off, roll = _stand_life(P, t, M, off, ik_k, lift=P['_lift'])
     elif ik_k > 0.0:
         off, roll = _stand_life(P, t, M, off, ik_k)
     _apply_head(P)
     P['body'].location = off if bob is None else (off.x, off.y, off.z + bob)
     P['body'].rotation_euler = (roll, tilt, 0)
+    if P['_kdir']: P['_legM'] = M; _solve_legs(P)
     _auto_eyes(P, t)
     if ground is not None:                # a foot planted on a kerb or step can bend the ankle past its range (Reel 22)
         import limits
@@ -270,6 +274,7 @@ def pose(P, loc, face=0.0, t=0.0, walk_k=0.0, speed=1.25, bob=None, tilt=0.0, vi
             for _ in range(3):            # moving the ankle re-bends the knee a little: repeat until it holds
                 bpy.context.view_layer.update()
                 if sum(limits.clamp_ankle(P, s_) for s_ in ('l', 'r')) <= 0: break
+                _solve_legs(P)            # the legs follow the moved foot targets
             else: bpy.context.view_layer.update()
 
 def _ftable(P, name, tilt, n=96):
@@ -339,8 +344,10 @@ def _step_on(P, M, off, phase, cyc_m, face, loc, ground, rows):
         T['ft_' + s].location = off + fm.translation + Vector((0, 0, offs[s]))
         T['ft_' + s].rotation_euler = fm.to_3x3().to_euler()
         T['kn_' + s].location = M['calf_' + s].translation + Vector((0.5, 0, 0))
-        pb['calf_' + s].constraints['IK'].influence = 1.0
+        pb['calf_' + s].constraints['IK'].influence = 0.0          # legs solved by _solve_legs (no thigh twist)
         pb['foot_' + s].constraints['Copy Rotation'].influence = 1.0
+    P['_lift'] = {s: offs[s] - dz for s in ('l', 'r')}
+    P['_kdir'] = {s: Vector((1.0, 0.0, 0.0)) for s in ('l', 'r')}
     return Vector((off.x, off.y, off.z + dz))
 
 def _arms_still(P, M):
@@ -807,6 +814,17 @@ def _bone_roll(P, M, b, ang):
     ax = M[b].to_3x3().inverted() @ Vector((1.0, 0.0, 0.0))
     pb.matrix_basis = pb.matrix_basis @ Matrix.Rotation(ang, 4, ax.normalized())
 
+def _solve_legs(P):
+    """put both legs on their foot targets with _leg_to (body space from the body's own location and rotation);
+    knee directions from P['_kdir'] (root space), set by _stand_life / _step_on"""
+    M = P.get('_legM'); kd = P.get('_kdir')
+    if not M or not kd: return
+    b = P['body']
+    Mb = Matrix.Translation(b.location) @ b.rotation_euler.to_matrix().to_4x4()
+    Mi = Mb.inverted(); R3 = Mi.to_3x3()
+    for s in ('l', 'r'):
+        _leg_to(P, M, s, Mi @ P['T']['ft_' + s].location, R3 @ kd[s])
+
 def _leg_to(P, M, s, ankle, kdir):
     """two-bone leg solve in body space that adds no twist: the thigh, then the calf, swing the shortest way so the
     ankle lands on `ankle` and the knee bends towards kdir. Writes the pose bones and updates M. (11 Dec 2026: Blender
@@ -836,7 +854,7 @@ def _leg_to(P, M, s, ankle, kdir):
     pb[ca].matrix_basis = (M0[th].inverted() @ M0[ca]).inverted() @ Mt.inverted() @ Mc
     M[th], M[ca], M[fo] = Mt, Mc, Mf
 
-def _stand_life(P, t, M, off, k):
+def _stand_life(P, t, M, off, k, lift=None):
     """weight shift + contrapposto on a standing figure (legs on IK to the planted feet); returns (offset, roll)"""
     pb = P['arm'].pose.bones; T = P['T']
     w = weight_side(P, t) * k
@@ -850,6 +868,7 @@ def _stand_life(P, t, M, off, k):
         loc = loc + Vector((0.0, -STAND['narrow'] * k * (1 if s == 'l' else -1), 0.0))   # MakeHuman's A-pose stance is wide (31 cm)
         turn = R(tl if s == 'l' else -tr) * k
         if s == ff: loc = loc + Vector((fd * k, 0, 0))
+        if lift: loc = loc + Vector((0, 0, lift[s]))               # the step code's floor height under this foot
         feet[s] = loc
         T['ft_' + s].location = loc
         T['ft_' + s].rotation_euler = (Matrix.Rotation(turn, 3, 'Z') @ fm.to_3x3()).to_euler()
@@ -870,11 +889,8 @@ def _stand_life(P, t, M, off, k):
         if d.length > lim:
             dz = max(dz, d.z - math.sqrt(max(lim * lim - d.x * d.x - d.y * d.y, 0.0)))
     new = new - Vector((0, 0, dz))
-    # legs: each ankle to its planted foot, knee over the turned-out foot (body space: the body sits at new, rolled Rb)
-    Ri = Rb.inverted()
-    for s in ('l', 'r'):
-        turn = R(tl if s == 'l' else -tr) * k
-        _leg_to(P, M, s, Ri @ (feet[s] - new), Ri @ (Matrix.Rotation(turn, 3, 'Z') @ Vector((1.0, 0.0, 0.0))))
+    # legs (solved in pose() once the body is placed): each ankle to its planted foot, knee over the turned-out foot
+    P['_kdir'] = {s: Matrix.Rotation(R(tl if s == 'l' else -tr) * k, 3, 'Z') @ Vector((1.0, 0.0, 0.0)) for s in ('l', 'r')}
     # chest counter-rolls (world roll about -chest * th), spread over the spine; the head comes back near level
     rel = -(1.0 + STAND['chest']) * th
     for b, f in (('spine_01', 0.25), ('spine_02', 0.4), ('spine_03', 0.35)): _bone_roll(P, M, b, rel * f)
@@ -1546,12 +1562,14 @@ def hide_head(P, on=True):
     if skin is not None:
         vg = skin.vertex_groups.get('afk_head')
         if vg is None:
-            src = skin.vertex_groups.get('head')
+            # the head plus the face bones (12 Dec 2026, Reel 23: face.setup moves upper-lid skin from 'head' to
+            # lid_l/lid_r, so with 'head' alone that skin floated at a POV camera)
+            idx = {skin.vertex_groups[n].index for n in ('head', 'lid_l', 'lid_r', 'eye_l', 'eye_r')
+                   if n in skin.vertex_groups}
             vg = skin.vertex_groups.new(name='afk_head')
-            if src is not None:
-                idx = src.index
+            if idx:
                 for v in skin.data.vertices:
-                    w = next((g.weight for g in v.groups if g.group == idx), 0.0)
+                    w = sum(g.weight for g in v.groups if g.group in idx)
                     if w > 0.35: vg.add([v.index], 1.0, 'REPLACE')
             m = skin.modifiers.new('afk_hidehead', 'MASK'); m.vertex_group = 'afk_head'; m.invert_vertex_group = True
         skin.modifiers['afk_hidehead'].show_render = on; skin.modifiers['afk_hidehead'].show_viewport = on
