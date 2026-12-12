@@ -180,6 +180,10 @@ Cost: the grip fit can no longer reuse last frame's result for a moving hand: ~1
 the cloud CPU (renders on the PC take far longer per frame anyway). Test (insp_b scanner + pax_f free hand, 6 s):
 hand_check 0 and limits.check 0 on every frame. kid_7 + whistle crosses a little more (21 -> 45): keep it out of
 close-ups as before.
+Last resort for thin props (card, slip, phone; 12 Dec 2026, from the Danish long video): when the living thumb still
+crosses after the thumb backoff and the settle, the grip is fitted again with the thumb's living motion half, then
+fully, taken out (the rest of the hand keeps moving). pax_f's card as her hand turns to the reader: 8 crossings on
+4 frames -> 0, half was enough. `grasp.grasp(..., report=True)['still_thumb']` says how much was taken out.
 
 ## Tighter grip on the phone and the scanner (11 Dec 2026)
 Mads (11 Dec): "the grip is loose, not only on the scanner".
