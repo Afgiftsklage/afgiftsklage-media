@@ -557,7 +557,32 @@ def grasp(P, side, obj, style='wrap', report=False, place_limit=None, mode=None)
         if ms and (bo is None if bo != 'none' else check(P, ms, side)['hits']):   # the backoff has checked already
             rep['final'] = settle(P, side, ms)
             limits.clamp_fingers(P, side); bpy.context.view_layer.update()
+            if rep['final'] == -1 and not P.get('_still_thumb'):
+                rep['still_thumb'] = _still_thumb(P, side, obj, style, place_limit, mode, names, q_set, ms)
     return rep if report else {}
+
+def _still_thumb(P, side, obj, style, place_limit, mode, names, q_set, ms):
+    """last resort for a thin prop whose living thumb still crosses after the backoff and settle (Danish long video,
+    12 Dec 2026: pax_f's card as her hand turns to the reader, thumb_02 8 hits on 4 frames, clean with ALIVE=0): fit
+    again with the thumb's living motion half, then fully, taken out (the rest of the hand keeps moving). The smallest
+    change that clears wins; nothing clears -> the fewest crossings. Returns the share taken out (None = no still twin)."""
+    pb = P['arm'].pose.bones; st = P.get('still', {}); t = P.get('t')
+    th = [n for n in names if n.startswith('thumb')]
+    if not th or not all(st.get(n) and st[n][0] == t for n in th): return None
+    q0 = dict(zip(names, q_set))
+    best = (check(P, ms, side)['hits'], [_q(pb[n]) for n in names], 0.0)
+    for w in (0.5, 1.0):
+        for n in names: pb[n].rotation_quaternion = q0[n]
+        for n in th: pb[n].rotation_quaternion = q0[n].slerp(st[n][1], w)
+        P['_still_thumb'] = True
+        try: grasp(P, side, obj, style, place_limit=place_limit, mode=mode)
+        finally: P.pop('_still_thumb', None)
+        bpy.context.view_layer.update(); h = check(P, ms, side)['hits']
+        if h < best[0]: best = (h, [_q(pb[n]) for n in names], w)
+        if h == 0: break
+    for n, q in zip(names, best[1]): pb[n].rotation_quaternion = q
+    bpy.context.view_layer.update()
+    return best[2]
 
 def _thumb_backoff(P, side, objs):
     """thin props once placed (a pinched slip, a shown card, the phone): the living fingers can turn the thumb into
