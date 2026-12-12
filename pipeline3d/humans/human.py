@@ -254,7 +254,7 @@ def pose(P, loc, face=0.0, t=0.0, walk_k=0.0, speed=1.25, bob=None, tilt=0.0, vi
     off, M = walk_fk(P, phase, walk_k, arms=True, lean=lean, tilt=tilt, name=gait, bend=bend, breath=breath, arm_k=ak)
     _clav_mark(P, M)
     for s_ in ('l', 'r'):
-        if not ik[s_]: relax(P, s_)
+        if not ik[s_]: relax(P, s_, wrist=True)
     roll = 0.0; P['head_roll'] = 0.0
     ik_k = (IDLE if idle is None else idle) * _ss(1.0 - walk_k / 1.0)      # fades over the whole walk_k ramp: a short start or stop no longer pops (Reel 26)
     P['_kdir'] = None
@@ -668,7 +668,8 @@ from mathutils import Quaternion
 # ---------- living fingers (Mads 11 Dec 2026: "animate the fingers when actually making the video") ----------
 ALIVE = 1.0        # finger life: 1 = default, 0 = frozen hand-set shapes (old behaviour); a shot can set 0.5 etc.
 ALIVE_DEG = {1: 5.0, 2: 6.0, 3: 4.0}       # slow drift amplitude per joint (deg); thumb uses 70 %
-ALIVE_REGRIP = (5.0, 9.0)                  # a small re-grip every 5-9 s: the fingers open ~8 deg and settle back
+ALIVE_REGRIP = (5.0, 9.0)                  # a small re-grip every ~7-11 s: the fingers open ~8 deg and settle back
+STAGGER = {'index': 0.0, 'middle': 0.035, 'ring': 0.07, 'pinky': 0.1, 'thumb': 0.05}   # s each finger's re-grip lags the index
 
 def _h01(s_):
     """a stable 0..1 number from a string (same figure + bone -> same motion every render)"""
@@ -696,12 +697,16 @@ def _alive(P, bone, side):
     v = 0.65 * wave(who + 'hand', t) + 0.35 * wave(who + own, t)
     if f == 'pinky': v += 0.15 * wave(who + 'pinky', t)
     amp = ALIVE_DEG.get(j, 4.0) * (0.7 if f == 'thumb' else 1.0)
-    # re-grip: a quick open-and-settle bump (0.7 s) at stable, irregular times
+    # re-grip: a quick open-and-settle bump (0.7 s) at stable, irregular times. The fingers follow one another
+    # (index first, little finger ~2.5 frames later: STAGGER) and the two hands never re-grip together: the left
+    # hand's times sit half a period after the right's, jitter +-1 s, so they stay >= 2.5 s apart (hands study)
     lo, hi = ALIVE_REGRIP
-    n = int(t // hi); rg = 0.0
+    ts = t - STAGGER.get(f, 0.0)
+    base = P['arm'].name; off = 0.5 * hi if side == 'l' else 0.0
+    n = int((ts - off) // hi); rg = 0.0
     for i in (n - 1, n, n + 1):
-        t0 = i * hi + (hi - lo) * _h01(who + 'rg' + str(i))
-        u = (t - t0) / 0.7
+        t0 = i * hi + off + 0.5 * (hi - lo) * _h01(base + side + 'rg' + str(i))
+        u = (ts - t0) / 0.7
         if 0.0 <= u <= 1.0: rg = max(rg, math.sin(math.pi * u) ** 2)
     return math.radians(ALIVE * (amp * v - 8.0 * rg * (1.0 if j > 1 else 0.6)))
 
@@ -737,11 +742,88 @@ def _thumb_set(P, side, prm, k=1.0):
     _curl(P, 'thumb_02_' + side, math.radians(prm['j2'] * k), side)
     _curl(P, 'thumb_03_' + side, math.radians(prm['j3'] * k), side)
 
-def relax(P, side, k=1.0):
-    """a hanging hand: fingers softly curled, more towards the little finger, thumb resting along the index"""
-    for i, f in enumerate(('index', 'middle', 'ring', 'pinky')):
-        for j, a in ((1, 14), (2, 26), (3, 18)): _curl(P, '%s_0%d_%s' % (f, j, side), math.radians(a * k * (1 + 0.12 * i)), side)
-    for j, a in ((1, 6), (2, 10), (3, 12)): _curl(P, 'thumb_0%d_%s' % (j, side), math.radians(a * k), side)
+# ---------- hands (12 Dec 2026, from the 50-tutorial hands study: see HUMANS.md "Hands") ----------
+# A relaxed hand is not evenly fanned: the middle and ring fingers stay together, the index and little finger sit a
+# little apart ("1-2-1"), each finger curls a bit more than its neighbour towards the little finger, the end joint
+# bends about half the middle joint (no claw), the curl starts at the knuckle, the fingers converge as they curl,
+# the thumb hangs a little in front of the index (not pressed flat along it) and the wrist breaks slightly so the
+# hand sits a step below the forearm line. A tense hand opens and fans (straighter, wider, thumb out).
+RELAX = dict(curl={'index': (12, 18, 9), 'middle': (15, 22, 11), 'ring': (18, 25, 12), 'pinky': (21, 27, 13)},
+             spread={'index': 7.0, 'middle': 0.0, 'ring': -6.0, 'pinky': -4.0},   # in-palm turn towards the middle finger (deg)
+             fan={'index': -4.0, 'middle': 0.0, 'ring': 3.0, 'pinky': 7.0},        # tense: away from the middle finger (deg)
+             thumb=dict(swing=6.0, flat=-18.0, j2=9.0, j3=13.0),                  # close in front of the index, tip soft
+             thumb_tense=dict(swing=-15.0, flat=15.0, j2=2.0, j3=4.0),             # out from the hand
+             wrist=(6.0, 4.0))                                                     # hanging hand: a little more flexion, ulnar (deg)
+TENSE = 0.0     # default hand tension for free hands (0 relaxed .. 1 tense); a shot sets P['tense'] (per figure) or this
+
+def _spread(P, side, f, ang):
+    """turn a finger's first bone in the palm plane by ang degrees, + towards the little finger"""
+    sx = 1 if side == 'r' else -1
+    _turn(P, '%s_01_%s' % (f, side), (0, 0, 1), math.radians(ang * sx), side)
+
+def _thumb_soft(P, side, prm, k=1.0):
+    """thumb from the rest pose: swing > 0 turns it across towards the fingers (opposition), flat < 0 brings it in
+    to the index's side (small web), > 0 out from the hand; j2 / j3 curl. The rest thumb already has its nail
+    turned to the side, not flat with the fingernails (the study's classic fake-hand mistake), so nothing rolls it."""
+    sx = 1 if side == 'r' else -1
+    _curl(P, 'thumb_01_' + side, 0.0, side)
+    _turn(P, 'thumb_01_' + side, (0, 0, 1), math.radians(-prm['swing'] * k * sx), side)
+    _turn(P, 'thumb_01_' + side, (1, 0, 0), math.radians(prm['flat'] * k), side)
+    _curl(P, 'thumb_02_' + side, math.radians(prm['j2'] * k), side)
+    _curl(P, 'thumb_03_' + side, math.radians(prm['j3'] * k), side)
+
+def _wrist_break(P, side, flex, ulnar):
+    """bend an FK (hanging) wrist a little more: flex > 0 towards the palm, ulnar > 0 towards the little finger
+    (degrees, on top of what the walk / stand pose gave it; the forearm-to-hand roll is kept)"""
+    sx = 1 if side == 'r' else -1
+    pb = P['arm'].pose.bones['hand_' + side]
+    q = pb.matrix_basis.to_quaternion()
+    pb.rotation_mode = 'QUATERNION'
+    pb.rotation_quaternion = q @ Quaternion((1, 0, 0), math.radians(flex)) @ Quaternion((0, 0, 1), math.radians(ulnar * sx))
+
+def relax(P, side, k=1.0, tense=None, wrist=False):
+    """a resting hand: fingers softly curled in a ladder towards the little finger, middle + ring together, thumb a
+    little in front of the index. tense (0..1, default P['tense'] or TENSE) opens and fans the hand. wrist=True also
+    breaks a hanging (FK) wrist a little (pose() / sit(hands='still')); IK holds keep their wrist."""
+    if tense is None: tense = P.get('tense', TENSE)
+    tense = min(max(tense, 0.0), 1.0)
+    a_ = _h01(P['arm'].name + side + 'relax')            # the two hands never twin: each figure + side gets its own
+    ck = k * (1.0 - 0.6 * tense) * (0.9 + 0.2 * a_)       # curl (+-10 %) and thumb (+-4 deg), the same every frame
+    for f, angs in RELAX['curl'].items():
+        for j, a in zip((1, 2, 3), angs): _curl(P, '%s_0%d_%s' % (f, j, side), math.radians(a * ck), side)
+        sp = RELAX['spread'][f] * (1.0 - tense) + RELAX['fan'][f] * tense
+        if sp: _spread(P, side, f, sp * k)
+    th = {n: RELAX['thumb'][n] * (1 - tense) + RELAX['thumb_tense'][n] * tense for n in RELAX['thumb']}
+    th['flat'] += 8.0 * (a_ - 0.5)
+    _thumb_soft(P, side, th, k)
+    if wrist:
+        fl, ul = RELAX['wrist']
+        _wrist_break(P, side, fl * k * (1.0 - tense), ul * k * (1.0 - tense))   # tense: the wrist straightens / lifts
+
+POINT = {'index': (4, 6, 3), 'middle': (72, 92, 44), 'ring': (78, 94, 46), 'pinky': (82, 94, 46)}
+OPEN = {'index': (6, 8, 4), 'middle': (8, 10, 5), 'ring': (10, 12, 6), 'pinky': (12, 14, 7)}
+OPEN_FAN = {'index': -3.0, 'middle': 0.0, 'ring': 2.0, 'pinky': 5.0}
+FIST_CLOSE = {'index': 6.0, 'middle': 0.0, 'ring': -4.0, 'pinky': -7.0}       # a free fist: no gaps between the fingers
+FIST_FREE_T = dict(swing=5.0, flat=-55.0, j2=35.0, j3=32.0)                      # ...thumb across the middle phalanges (no prop to fit)
+def hand_shape(P, side, name, k=1.0):
+    """finger shape for a free hand (no prop): 'relaxed', 'tense', 'fist' (closed, no gaps), 'point' (index out,
+    the rest in a fist, thumb over the middle finger), 'open' (palm-up explaining hand: nearly straight, a soft
+    fan, thumb out). Shot rules (HUMANS.md "Hands"): point at things, never at a person; open palm up = offering /
+    explaining, palm down = calming / ordering."""
+    if name == 'relaxed': return relax(P, side, k, tense=0.0)
+    if name == 'tense': return relax(P, side, k, tense=1.0)
+    if name == 'fist':
+        fist(P, side, k)
+        for f, a in FIST_CLOSE.items(): _spread(P, side, f, a * k)
+        _thumb_soft(P, side, FIST_FREE_T, k)
+        return
+    table = {'point': POINT, 'open': OPEN}[name]
+    for f, angs in table.items():
+        for j, a in zip((1, 2, 3), angs): _curl(P, '%s_0%d_%s' % (f, j, side), math.radians(a * k), side)
+        if name == 'open' and OPEN_FAN[f]: _spread(P, side, f, OPEN_FAN[f] * k)
+        if name == 'point' and f != 'index': _spread(P, side, f, FIST_CLOSE[f] * k)
+    if name == 'point': _thumb_soft(P, side, FIST_FREE_T, k)
+    else: _thumb_soft(P, side, RELAX['thumb_tense'], k)
 
 def look(P, pitch=0.0, yaw=0.0):
     """turn the head: pitch > 0 looks down, yaw > 0 turns to the figure's left (radians); neck takes 40 %"""
@@ -1218,7 +1300,7 @@ def sit(P, seat, face=0.0, t=0.0, floor_z=0.0, k=1.0, hands='lap', breathe=1.0, 
     if hands == 'lap':
         for side in ('l', 'r'): _lap_hand(P, side, k)
     elif hands == 'still':
-        for side in ('l', 'r'): relax(P, side)
+        for side in ('l', 'r'): relax(P, side, wrist=True)
     P['head_roll'] = 0.0; _apply_head(P)
     _auto_eyes(P, t)
 
