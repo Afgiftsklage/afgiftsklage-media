@@ -28,6 +28,7 @@ import lkit, hand, cam
 import human                                            # real people (Mads picked option A, 10 Dec 2026): pipeline3d/humans/HUMANS.md
 import props                                            # real machines (Mads yes 10 Dec 2026): pipeline3d/props/PROPS.md
 import limits                                           # joint ranges (PR 27, Mads 11 Dec 2026): pipeline3d/humans/HUMANS.md
+import face                                             # living eyes (PR 42): blinks + darts in pose()/sit(); eyes_pass() aims them
 if os.environ.get('AFK_ALIVE'): human.ALIVE = float(os.environ['AFK_ALIVE'])   # cloud dry runs only (0 = cached finger fit, fast); renders keep the default living fingers
 HERE = _D
 for k_, v_ in dict(look=1, glbbus=1, glbstop=1, mega=1).items(): kit.K.setdefault(k_, v_)
@@ -562,7 +563,7 @@ def bench_scene(t, sid):
     marks = [(C['cAdult'], heads[0]), (C['cKid1'], heads[1]), (C['cKid2'], heads[2]), (C['cKid3'], heads[3]), (C['print'], heads[0] - Vector((0, 0, 0.32)))]   # it prints held level at her chest, the slip rising clear of him
     tgt = marks[0][1]
     for (ta, pa), (tb, pb_) in zip(marks, marks[1:]): tgt = tgt.lerp(pb_, eio(rm(t, tb - 0.3, tb - 0.05)))
-    human.hold_scanner(insp, sk, target=tgt)
+    human.hold_scanner(insp, sk, target=tgt); S['_scan_tgt'] = tgt
     human.look(insp, 0.25, human.shake_no(t, C['no'], 0.8))
     S['scanlight'].data.energy = 2.0 * max(pulse_(t, C['cAdult'] - 0.05, 0.3), pulse_(t, C['cKid1'] - 0.05, 0.3), pulse_(t, C['cKid2'] - 0.05, 0.3), pulse_(t, C['cKid3'] - 0.05, 0.45), pulse_(t, C['print'], 0.5))
     pr = rm(t, C['print'], C['print'] + 0.7)
@@ -644,6 +645,43 @@ CAMS = [
     cam.seg('stop', T_CUT7, DUR, cam.handover(F_FIX_A, F_FIX_B, t0=C['hopOn2'] - T_CUT7, t1=C['go'] + 0.4 - T_CUT7), name='stop3'),
 ]
 
+def eye_pt(P):
+    """world point between the eyes (eye bones from PR 42)"""
+    arm = P['arm']; pb = arm.pose.bones
+    return arm.matrix_world @ ((pb['eye_l'].head + pb['eye_r'].head) * 0.5)
+
+def eyes_pass(sid, t):
+    """real gaze (HUMANS.md rule 9: faces small, or the eyes have a target): after the holds, the eyes go to the thing
+    that matters in the beat; blinks and darts stay on. Eyes lead, the head (look()) follows in the scene code."""
+    bpy.context.view_layer.update()
+    pl = place_of(sid)
+    if pl == 'bench':
+        you, kids = S['you_s'], S['kids_s']
+        if sid == 'bench1':
+            face.life(you, t, look_at=you['slip'].matrix_world.translation, reading=True)     # she reads the slip
+            face.life(kids[2], t, look_at=you['slip'].matrix_world.translation)               # the third child looks at it too
+        elif sid == 'bench3':
+            insp = S['insp']; ie = eye_pt(insp)
+            rd_ = eio(rm(t, C['slipToYou'] - 0.1, C['slipToYou'] + 0.35)) * (1 - eio(rm(t, C['cardUp'] - 0.35, C['cardUp'] + 0.05)))
+            if rd_ > 0.5: face.life(you, t, look_at=you['slip'].matrix_world.translation, reading=True)
+            else: face.life(you, t, look_at=ie, blinks=(C['cardUp'] - 0.3,))
+            for P in kids: face.life(P, t, look_at=ie)                                        # they look up at him
+            if t < C['slipToYou']: face.life(insp, t, look_at=S.get('_scan_tgt', eye_pt(you)))   # he reads each of them in turn
+            else: face.life(insp, t, look_at=eye_pt(you))
+        return
+    if pl == 'reader' or sid in ('stop1', 'stop3'):
+        you = S['you']; scr = S['rscr'].matrix_world.translation
+        if sid == 'stop3':
+            t0_ = C['okScreen'] + 0.75
+            if C['ask'] - 0.1 <= t < C['okScreen'] - 0.6:
+                face.life(you, t, look_at=eye_pt(S['drv']), blinks=(C['ask'] - 0.1,))
+                face.life(S['drv'], t, look_at=eye_pt(you))                                   # he turns to her when she asks
+            elif C['okScreen'] - 0.6 <= t < t0_: face.life(you, t, look_at=scr)
+            elif t >= t0_: face.life(you, t, look_at=eye_pt(S['kids'][2]))                  # she watches the third child step in
+            return
+        t_arr = board_done(C['hopOn'], WAIT[0], IN_PATH_YOU)[0]
+        if t >= t_arr - 0.3: face.life(you, t, look_at=scr)                                   # eyes on the reader's screen as she reaches it
+
 def pose(scene, *args):
     t = scene.frame_current_final / FPS
     sid = kit.shot_at(TL['shot_list'], t)[0]
@@ -653,6 +691,7 @@ def pose(scene, *args):
     elif pl == 'stop': stop_scene(t, sid)
     elif pl == 'reader': reader_scene(t)
     else: night_scene(t)
+    if pl != 'night': eyes_pass(sid, t)
     loc, tgt, lens, fs, foc, shk = cam.at(CAMS, t)
     if os.environ.get('R22_CAM'):      # layout tests only: R22_CAM="x,y,z,tx,ty,tz,lens"
         v = [float(x) for x in os.environ['R22_CAM'].split(',')]; loc, tgt, lens, fs, foc, shk = tuple(v[:3]), tuple(v[3:6]), v[6], 16.0, tuple(v[3:6]), 0.0
