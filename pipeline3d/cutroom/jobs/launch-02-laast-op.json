@@ -33,5 +33,5 @@
   "motif": {"steps": [0, 2, 4, 3, 1, 0], "beats": [1, 1, 2, 1, 1, 2], "note": "the house motif (Reel 23): up a third and a fifth, step back down to the root"}
  },
  "mix": {"bed_under": 0.07, "hit_under": 0.15, "music_under": 0.32, "ramp": 0.2, "beds_db": -21, "hits_db": -9, "end_fade": 0.6},
- "finish": {"picture": "../../../reels/launch-02-laast-op/remotion/out/overlay-v1.mp4", "out": "../../../reels/launch-02-laast-op/out/cutroom-v1/laast-op-v1-mix.mp4", "lufs": -16.0, "crf": 19}
+ "finish": {"picture": "../../../reels/launch-02-laast-op/remotion/out/overlay-v2.mp4", "out": "../../../reels/launch-02-laast-op/out/cutroom-v1/laast-op-v2-mix.mp4", "lufs": -16.0, "crf": 19}
 }

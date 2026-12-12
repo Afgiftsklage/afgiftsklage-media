@@ -35,7 +35,7 @@ const Captions: React.FC<{ t: number }> = ({ t }) => {
   const big = line.n === 2;
   const color = (w: Wd) => (line.n === 2 && /dag/.test(w.w)) || (line.n === 2 && w.w === 'i') ? Y : (line.n === 3 && /gratis/.test(w.w)) ? Y : '#fff';
   return (
-    <div style={{ ...abs, left: 76, top: big ? 300 : 316, width: 930, fontSize: big ? 118 : 74, fontWeight: big ? 900 : 800, fontStretch: '106%', lineHeight: 1.1, letterSpacing: big ? '-.035em' : '-.018em', textShadow: SHADOW, opacity: o }}>
+    <div style={{ ...abs, left: 76, top: big ? 300 : 316, width: 930, fontSize: big ? 118 : line.n === 4 ? 66 : 74, fontWeight: big ? 900 : 800, fontStretch: '106%', lineHeight: 1.1, letterSpacing: big ? '-.035em' : '-.018em', textShadow: SHADOW, opacity: o }}>
       {ws.map((w, n) => <Word key={n} t={t} w={w} c={color(w)} whole={line.n === 1} />)}
     </div>
   );
@@ -46,7 +46,7 @@ const CodeChip: React.FC<{ t: number }> = ({ t }) => {
   const a = 7.62, b = 9.6; const k = out(seg(t, a, a + 0.35)) * (1 - seg(t, b - 0.2, b));
   if (k <= 0) return null;
   return (
-    <div style={{ ...abs, left: 76, top: 500, opacity: k, translate: `0 ${(1 - k) * 16}px`, display: 'inline-flex', alignItems: 'center', gap: 14, padding: '11px 22px', borderRadius: 14, background: 'rgba(8,14,19,.86)', border: `2px solid ${Y}`, fontSize: 38, fontWeight: 700, whiteSpace: 'nowrap', boxShadow: '0 12px 34px rgba(2,6,10,.6)' }}>
+    <div style={{ ...abs, left: 76, top: 560, opacity: k, translate: `0 ${(1 - k) * 16}px`, display: 'inline-flex', alignItems: 'center', gap: 14, padding: '11px 22px', borderRadius: 14, background: 'rgba(8,14,19,.86)', border: `2px solid ${Y}`, fontSize: 38, fontWeight: 700, whiteSpace: 'nowrap', boxShadow: '0 12px 34px rgba(2,6,10,.6)' }}>
       <span>Klagebrev</span><span style={{ color: Y, fontVariantNumeric: 'tabular-nums' }}>39 kr.</span><span style={{ color: 'rgba(255,255,255,.72)' }}>med din kode</span>
     </div>
   );
