@@ -480,7 +480,7 @@ def pose_street(t, sid):
         # the bus waits at the stop with its doors open; you step up on "stiger", coins ready in your hand
         pose_bus(S['bus'], 0.0, 0.0, door=1.0)
         t0 = C['hopOn'] - 0.8
-        if t < t0: stand(P, STOP_W, math.radians(90), t, idle_=0.0)   # no weight shift: his walk up the step (ground=) has none, so switching would pop
+        if t < t0: stand(P, STOP_W, math.radians(90), t)   # weight shift on: since kit PR 46 his step walk (ground=) keeps it, no pop
         elif P.get('human'):   # walks to the door and steps up onto the step and into the bus (feet on each height)
             loc, face, k, d, mv = hwalk(P, [STOP_W, KERB, INBUS], t, t0, speed=1.1)
             loc.z = 0.15; pose_pawn(P, loc, math.radians(90), walk_k=k, dist=d, ground=ground_street)
