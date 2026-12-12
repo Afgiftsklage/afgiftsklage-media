@@ -371,6 +371,7 @@ SPIN_SOFT_COST = 0.004   # per deg^2 of free spin past the hold's soft limit (fr
                          # used before the clamp has to turn the hand off the asked plane by ~6 deg
 SMOOTH = True   # 11 Dec 2026 (Reel 22 motion check): the wrist answer moves smoothly from frame to frame, never jumps
 WRAP = 30.0     # deg of wrist twist before 180 over which the two roll directions are blended (see _search)
+SPIN_BAND = 1.0 # cost units: two different fix_wrist answers closer than this in cost are blended (no one-frame swaps)
 WU = 10.0       # weight of the shoulder past its cone while searching (no separate shoulder pass needed)
 
 def _nm(fn, x0, step, lo, hi, tol=0.05, maxit=180):
@@ -435,6 +436,22 @@ def _search(P, side, free, first):
             ks = (tb - ta) / 10.0
             if abs(ks) > 0.3: s0 = max(-smax, min(smax, -ta / ks))
         c_, x_ = _nm(fn, (0.0, r0, 0.0, s0), (10.0, 10.0, 2.0, 10.0), lo, hi)
+        if smax:
+            # 12 Dec 2026 (Reel 24 motion check, inspector's scanner): from the seed alone the refinement sometimes
+            # ends on the spin's stop (25) and sometimes on the better answer near 5, so the hand jumped 5 cm for one
+            # frame. Also start from both spin stops and keep the cheapest; where two different answers cost about
+            # the same, blend them (equal shares at equal cost) so the swap takes a few frames, not one
+            sols = [(c_, x_)]
+            for s1 in (-smax, smax):
+                if abs(s1 - s0) > 5.0: sols.append(_nm(fn, (0.0, r0, 0.0, s1), (10.0, 10.0, 2.0, 10.0), lo, hi))
+            sols.sort(key=lambda a: a[0])
+            c_, x_ = sols[0]
+            for c2, x2 in sols[1:]:
+                if max(abs(a - b) for a, b in zip(x_, x2)) < 3.0: continue
+                if c2 - c_ < SPIN_BAND:
+                    e = (c2 - c_) / SPIN_BAND; w = 0.5 + 0.5 * e * e * (3 - 2 * e)
+                    x_ = tuple(w * a + (1 - w) * b for a, b in zip(x_, x2)); c_ = fn(x_)
+                break
         return c_, x_, (round(r0, 1), round(s0, 1))
     c, x, sd = branch(t0)
     info = [('seed', round(t0, 1), round(k, 2)) + sd]

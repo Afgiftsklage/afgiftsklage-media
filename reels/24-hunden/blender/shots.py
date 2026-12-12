@@ -32,6 +32,7 @@ REAL = kit.K.get('real', 1) >= 1   # real people (pipeline3d/humans) + the real 
 if REAL:
     sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'humans'))
     import human, grasp, limits
+    import face as hface        # living eyes (kit PR 42); "face" is a local name for a heading in this file
 # grip fit (PR 23, BRIEF-CHECKLIST 11 Dec): fingers touch the scanner, the bag handles, the bag and the dog, never go
 # through. -- check also runs human.hand_check() on every posed figure each frame and fails the frame on any hit.
 CHECKMODE = '--' in sys.argv and sys.argv[sys.argv.index('--') + 1:][:1] == ['check']
@@ -42,6 +43,7 @@ GRIPFIT = os.environ.get('GRIPFIT', '1') != '0'
 human.AUTO_GRASP = GRIPFIT
 if os.environ.get('ALIVE'): human.ALIVE = float(os.environ['ALIVE'])
 if os.environ.get('SMOOTH0'): limits.SMOOTH = False      # debugging only: the wrist search before PR 36
+if os.environ.get('IDLE'): human.IDLE = float(os.environ['IDLE'])       # debugging only: standing weight shift (kit PR 42)
 if CHECKMODE:
     import atexit
     atexit.register(lambda: print('HAND_CHECK frames', HC['frames'], 'hits', HC['hits'], HC['per']))
@@ -232,12 +234,12 @@ def path_dist(fn, a, t, step=1 / 30):
         u2 = min(t, u + step); q = fn(u2); d += (Vector((q.x, q.y, 0)) - Vector((p.x, p.y, 0))).length; p, u = q, u2
     return d
 
-def fig_pose(P, loc, face, t, bob=0.0, sq=0.0, walk_k=0.0, dist=0.0, arms='still', ground=None):
+def fig_pose(P, loc, face, t, bob=0.0, sq=0.0, walk_k=0.0, dist=0.0, arms='still', ground=None, idle=None):
     """one call for both kinds of figure: a real person (mocap walk by distance, feet on ground(x, y) when given:
     loc.z is then the pavement base) or a pawn (bob + squash)"""
     if P.get('human'):
         if ground is not None: loc = Vector((loc.x, loc.y, 0.0))
-        human.pose(P, loc, face, t, walk_k=walk_k, dist=dist, arms=arms, ground=ground)
+        human.pose(P, loc, face, t, walk_k=walk_k, dist=dist, arms=arms, ground=ground, idle=idle)
         if ground is not None: ankle_in_range(P)
     else: pose_pawn(P, loc, face, bob, 0.0, 1.0, sq)
 
@@ -535,6 +537,8 @@ def thumb_free(P, sd, objs):
 def B(v):   # GLB point -> bus-body local
     return Vector((v[0] + OFF, v[1], v[2]))
 
+GAZE_AFTER = os.environ.get('GAZE_AFTER') == '1'   # debugging: set the eyes after the scanner's grip fit (the kit's suggested order)
+GAZE = os.environ.get('GAZE', '1') != '0'   # living eyes aimed at real points (kit PR 42); 0 = the kit's own blinks + darts only
 STROKE_DZ = (0.03, -0.045)   # the stroke: his right hand slides down the dog's side from where hands_on rests it (m)
 def stroke_r(P, t, dp, dogc):
     """Mads 11 Dec ("animate the fingers ... when actually making the video"): once the dog is on his lap his right
@@ -650,6 +654,20 @@ def inside(t0, sid):
         fig_pose(insp, loc, face, t, hb, sq, walk_k=wk, dist=path_dist(lambda u: insp_at(u)[0], ins, t) if t > ins else 0.0)
     # the scanner: chest height, comes up to the lap at "billede", flash, down again as the slip comes
     up = eo(rm(t, C['raise'], C['raise'] + 0.5)) * (1 - eio(rm(t, C['slipLand'] + 0.2, C['slipLand'] + 0.8)))
+    def gaze():
+        if not (REAL and you.get('human') and GAZE): return
+        # living eyes (figures kit PR 42): each looks at something real. He watches the dog (in its
+        # bag, then in his hands, then on his lap) until the inspector comes in; his eyes go to the inspector's face
+        # 0.1 s before his head turns (eyes lead the head) and he blinks on that turn. The inspector looks him in the
+        # eye, and at the dog while the scanner is up. Set before the scanner's grip fit: eyes set after the fit left
+        # the inspector's thumb in the scanner on the first frame a run poses (11 Dec 2026 check)
+        bpy.context.view_layer.update()
+        dog_eye = dp['head'].matrix_world @ Vector((0, -0.06, 0.03)) if REALDOG else dog.matrix_world @ Vector((0, 0, 0.2))
+        ins_on = insp.get('human') and not hide and t >= C['inspIn'] + 0.5
+        hface.life(you, t, look_at=human.eye_world(insp) if ins_on else dog_eye, blinks=(C['inspIn'] + 0.5,))
+        if insp.get('human') and not hide and t >= ins:
+            hface.life(insp, t, look_at=dog_eye if up > 0.3 else human.eye_world(you))
+    if not GAZE_AFTER: gaze()
     if insp.get('human'):
         if not hide:
             bpy.context.view_layer.update()
@@ -657,6 +675,7 @@ def inside(t0, sid):
     else:
         S['scan'].location = (lerp(0.30, 0.46, up), lerp(-0.10, 0.06, up), lerp(0.95, 1.12, up))
         S['scan'].rotation_euler = (0, lerp(0.0, math.radians(38), up), 0)
+    if GAZE_AFTER: gaze()
     fl = math.exp(-(t0 - FLASH) * 10) if sid == 'photo' and t0 >= FLASH and t0 < FLASH + 0.6 else 0.0
     fl_ = S['flash']
     if hide:    # his view: the flash goes off just below the camera (where his scanner is), not with his hidden body
