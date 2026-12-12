@@ -157,19 +157,24 @@ def _knees(P):
         sw, _ = limits.swing_twist(limits.deviation(arm, 'calf_' + s)); a = math.degrees(sw.angle); return 360 - a if a > 180 else a
     for s in ('l', 'r'):
         if os.environ.get('KNEEDBG'): print('KNEEDBG', P['arm'].name, s, round(bend(s), 1), pb['calf_' + s].constraints['IK'].influence)
-        if pb['calf_' + s].constraints['IK'].influence < 0.5 or bend(s) <= KNEE_MAX: continue
+        kit = pb['calf_' + s].constraints['IK'].influence < 0.5          # kit 06b4e83+: standing on steps = its own two-bone solve
+        if (kit and not P.get('_kdir')) or bend(s) <= KNEE_MAX: continue
+        def solve():
+            if kit:
+                import human; human._solve_legs(P)
+            bpy.context.view_layer.update()
         ft = T['ft_' + s]; f0 = ft.location.copy()
         hip = P['body'].location + Vector(P['rest']['thigh_' + s])          # root space, like the foot target
         fw = (f0 - hip); fw = fw.normalized() if fw.length > 1e-6 else Vector((0, 0, -1))   # straight away from the hip
         lo, hi = 0.0, 0.08
-        ft.location = f0 + fw * hi; bpy.context.view_layer.update()
+        ft.location = f0 + fw * hi; solve()
         if bend(s) > KNEE_MAX:                                # can't help: leave it as the kit put it
-            ft.location = f0; bpy.context.view_layer.update(); continue
+            ft.location = f0; solve(); continue
         for _ in range(6):
-            m = (lo + hi) / 2; ft.location = f0 + fw * m; bpy.context.view_layer.update()
+            m = (lo + hi) / 2; ft.location = f0 + fw * m; solve()
             if bend(s) > KNEE_MAX: lo = m
             else: hi = m
-        ft.location = f0 + fw * hi; bpy.context.view_layer.update()
+        ft.location = f0 + fw * hi; solve()
 
 def pose_walker(P, w, offset=(0, 0, 0), vis=1.0):
     if not is_h(P): return _pose_walker0(P, w, offset=offset, vis=vis)
