@@ -3,6 +3,17 @@
 Newest first. `[seen]` = in our numbers (n = Reels), `[hypothesis]` = a guess to test, `[source]` = from `ALGORITHM.md`. Numbers are Instagram via Windsor unless stated.
 Rule: one Reel is an anecdote; a change in how we make Reels needs a pattern in at least 3 Reels or a clear cause, and Mads's yes.
 
+## 12 Dec 2026, 07:00 CET: daily
+Data: IG via Windsor (fresh) and Buffer (IG refreshed 11 Dec 21:29 UTC, YT 12 Dec 02:30 UTC). YouTube via Windsor worked (Reel 12 Short now listed, id rlr41zZr6CE). Facebook Buffer still not refreshed since 3 Dec; latest sent Buffer FB post is still Reel 9.
+
+- **Reel 16 (Fem billetter, metro, Fri 11 Dec) is flopping: our weakest start ever [seen, n=12].** 477 views at 11.6 h, below every Reel at that age (Reel 13 4,687, Reel 3 3,506, Reel 9 2,644, Reel 15 2,470, Reel 8 2,223, Reel 14 1,751, Reel 7 1,685, Reel 5 1,540, Reel 12 980, Reel 11 725). Worst hold yet: 66 % skipped in 3 s, avg watch 9.1 of 32.5 s = 28 %, 0 shares, 1 save. Buffer: 2 likes.
+- **Why, best guess [hypothesis, n=1].** It opens on the size of the fine ("3.000 kr. i kontrolafgift ...") with no moment first, and the moment (buying for a group at the machine) is one few viewers recognise as theirs. Reel 15 also opened on an amount, but on the card at the reader (42 % skip). The habit send line ("Send den til den, der altid køber billetter til hele flokken") did not get a chance: almost nobody reached the end. Also the older cloud cut, before the pro-look rebuilds. Not a rule yet: watch the next 2-3 amount-first openings.
+- **Reel 15 settled mid-table [seen].** 2,983 at 35.6 h; at ~26 h 2,916, 5th of 11 (Reel 13 8,471, Reel 1 7,421, Reel 3 5,369, Reel 9 4,435). 41 % skip, 45 % watch share, sends 0.4 per 1,000 (niche line).
+- **Older Reels flat [seen].** Reel 13 10,273 (+181 in 24 h, still our most-viewed), Reel 1 9,919 (+16), Reel 3 6,557 (+29), Reel 14 2,124 (+8), Reel 12 1,357 (+17), the rest +1 to +6.
+- **Account [seen, account].** 10 Dec (final) 2,875 views; 11 Dec 1,160 (UTC day, Reel 16 posted 19:13 CET). 97-99 % from non-followers. Followers 84 to 86.
+- **YouTube small [seen].** Windsor: Reel 3 Short 516 (251 engaged), Reel 8 183, Reel 12 Short 54 (first row, 39 % avg view, lowest with Reel 9). Buffer: Reel 15 91, Reel 16 57 at ~8 h. IG is 10-80x YouTube.
+- Try next: open on a moment the viewer has had themselves (at the reader, boarding, the app), then the amount, in the first 2 seconds. Stop: opening on the fine's size alone with no moment (n=1, watch it).
+
 ## 11 Dec 2026, 07:00 CET: daily
 Data: IG via Windsor (fresh) and Buffer (IG refreshed 10 Dec 22:29 UTC). YouTube via Windsor worked (Reel 14 Short now listed, id UhB9Puml4qc). Facebook Buffer still not refreshed since 3 Dec; latest sent Buffer FB post is still Reel 9.
 
