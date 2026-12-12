@@ -228,6 +228,7 @@ def _apply_hold(P):
         if tp is not None and len(tp) > 2: P['tap_reach'] = tap_flat(P, tp[0], tp[2], clamp(tp[1]))
         elif tp is not None: P['tap_reach'] = human.tap_card(P, tp[0], clamp(tp[1]))
         else: human.hold_card(P, clamp(lift / 0.35))     # resting at the waist, or shown (lift) to someone
+        if tp is not None and clamp(tp[1]) > 0.2: _gaze(P, tp[0])      # her eyes on the reader as the card goes in
         return
     ph = P.pop('ph')       # human.py's phone helpers read P['ph'] as their own hand-parented phone; ours is an empty
     if P.get('hph') is not None: P['ph'] = P['hph']
@@ -242,6 +243,17 @@ def _apply_hold(P):
     finally:
         P['ph'] = ph
     sync_phone(P)
+    if not ear and reach >= 0 and lift >= 0.15:              # phone up to read: her eyes converge on the screen
+        _gaze(P, human._body_mw(P) @ P['ph'].location, reading=True)
+
+# living eyes (main PR 42): pose()/sit() already blink and dart every frame; where she looks at something real (her
+# phone up to read, the reader as her card goes in) the eyes aim at it, converge and hold it while the head moves.
+# DA_GAZE=0: no aimed gaze (A/B only).
+GAZE = os.environ.get('DA_GAZE', '1') != '0'
+def _gaze(P, point, reading=False):
+    if not (GAZE and P.get('human')) or P['root'].location.z < -50: return
+    import face
+    face.life(P, _now(), look_at=Vector(point), reading=reading, alive=human.ALIVE)
 
 def tap_flat(P, reader, normal, k=1.0, side='r', name='card'):
     """human.tap_card, but the card lies flat on the reader's face (normal = world direction out of the reader)

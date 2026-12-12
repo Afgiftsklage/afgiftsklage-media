@@ -321,6 +321,59 @@ never comes in. `tap_card` does the same on the reader (no pull at the touch). T
   edge-on forearm read as a thin noodle). 'read' stays the default. hold_phone keeps the screen square to the eyes.
 - pax_f, pax_m at lift 0 / 0.6 / 1: hand_check 0, joints over 0. Stills: /mnt/project-files/humans/2026-12-11-phone-corner/.
 
+## Living eyes, standing weight and breath (12 Dec 2026, from a study of 48 animation tutorials)
+Mads asked for ~50 tutorials on making animated people look, move and act human. 48 transcripts were read (body
+mechanics, posing, hands, face and eyes, acting, mocap realism); source list and method:
+/mnt/project-files/yt-skills-3-humans/ (SOURCES.md), digests in OneDrive Afgiftsklage/Research/yt-skills-3-humans/digests/.
+Tags like [lgqQ 06:25] are the first 4 characters of the video id + the minute.
+
+**Eyes move and blink (face.py).** The top giveaway of CG people is a dead face and dead eyes (7 of 48 videos,
+e.g. [qeZD 12:38]); our MPFB rig had no face bones, so nobody ever blinked or moved their eyes. build() now adds
+eye_l/eye_r (at each eyeball's fitted centre) and lid_l/lid_r (upper lid, same pivot) under 'head', with falloff
+weights on the upper-lid skin and the upper lashes; turning a lid bone slides the lid down over the eyeball.
+`human.FACE = False` before build() gives the old figures.
+- Every pose()/sit() frame runs `face.life(P, t)`: a blink every ~3-4 s (2.4-4.8 s, seeded per person; 1 in 7 is a
+  half blink), close 2 frames, hold 1.5, open 3.5 [lgqQ 06:25]; a 1-2 frame dart of 1-3.5 deg every 0.7-2.6 s.
+- In the shot, aim the eyes at a REAL point: `face.life(P, t, look_at=world_point)` (before or after the holds: since
+  12 Dec 2026 it runs no view-layer update, so it can't disturb a grip fit; before, Reel 24's scanner fingers crossed
+  on the first frame of a run when it came after `hold_scanner`). The eyes then
+  hold the target while the head moves [lDGC 22:21] and converge on a phone (both eyes aim at the screen)
+  [lDGC 03:29]. `reading=True` blinks less (4.5-8 s) and steps the darts along a line. The upper lid follows a
+  downward look (35 %), lifts a little on an upward one.
+- Eyes lead, head follows: switch look_at first, start the head (look()) 2-4 frames later and ease it.
+- Blink on a head turn over ~25 deg and as a beat before acting: `blinks=(t_start, ...)` [eIgI 03:15, 3Mik 05:17].
+- `face.eyes(P, yaw, pitch, blink)` sets them by hand (degrees). Eye range: yaw 30, up 18, down 28.
+
+**Standing people shift their weight (human.IDLE, pose(idle=)).** A held figure is never frozen (8 videos), and
+the core idle is a slow weight shift with the weight over one foot (10 videos). When standing (walk_k 0, no ground=),
+pose() now puts the legs on IK to planted feet and, every 5-11 s (seeded), moves the pelvis 4.5 cm over the support
+foot in ~1.4 s; the support hip rises 4 deg, the chest counter-rolls about half that and the head comes back near
+level [vihI 31:20, CDqp 02:12, tSyG 17:35]. Both knees keep a soft bend (hip within 98.5 % of leg length) [MzJZ 05:13].
+Each person has an asymmetric stance: feet turned out 4-13 deg by different amounts, one foot up to 4.5 cm forward,
+2.5 cm narrower than MakeHuman's wide A-pose stance [p8Bi 21:50]. It fades out smoothly over walk_k 0..0.25 (no pop
+when walking starts). `human.IDLE = 0` or `pose(..., idle=0)` gives the old still stance; idle=0.5 halves it.
+Hands on IK targets move with the body (a held phone follows the chest, which is right [JnkA 02:03]); hand_on /
+tap_card targets are set after pose() each frame, so they still land on the world point.
+
+**Breath is uneven and travels.** The in-breath takes 42 % of a cycle and the out-breath 58 %, depth varies a little
+from breath to breath, and the clavicles rise with the chest at 40 % [P05q 03:38, 06:45]. Amplitude stays "felt, not
+seen" [P05q 05:39].
+
+**Rules for shots (no code; the video threads apply them):**
+1. Thought before action: breath, look off, sink 1-2 cm, a short still pause, then act [7lNk 06:09, Z1xc 05:18].
+2. Never move the whole body at once: core first, then upper arm +1 frame, forearm +2, hand +3 [MzJZ 33:41, i0i3 04:07].
+3. Ease every move (no linear tweens); overshoot at most 5-10 %, settle over 2-4 frames; after a tap or a card show,
+   relax only 30-60 % back and hold 2 frames [qQKL 04:17].
+4. A grip starts on the frame of contact, not before [qeZD 05:13]; IK reaches ramp in over ~1 s [UL2E 06:41].
+5. One tension level per beat: tense = straighter elbows, raised shoulders, spread fingers; calm = soft curls,
+   dropped wrist [m0SU 02:06, oBwb 03:07]. Shock is tension plus a tiny twitch, not stillness [eanv 05:50].
+6. Stress without a face (Navarro): hand to the neck, palms down the thighs, arms crossed as a self-hug, hands and
+   feet pull back 2-5 cm when the inspector arrives [4jwU 02:04-12:07].
+7. 3-4 storytelling poses per shot, sizes small, small, big; one idea per 3-5 s beat [-IRH 06:19, p8Bi 05:41].
+8. Background people: never the same clip at the same phase (offset >= 0.5 s, speed +-5-10 %), no twins near each
+   other, react differently (some look up, some ignore) [hqIa 04:16, ok9f 15:38].
+9. Faces stay small, or the eyes must have a target; shoot people at 35-50 mm, never 18-24 mm [qeZD 08:29].
+
 ## Inspectors (generic Danish look, no logos)
 Researched from photos of DSB, Metro and Movia staff (Dec 2026): Movia bus controllers wear black padded or softshell
 jackets, black trousers, a light-blue shirt, a yellow ID card on the chest and a body camera with a yellow tag, carry a

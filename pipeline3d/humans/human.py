@@ -95,7 +95,16 @@ def build(name, char, style='real', tints=None, parent=None):
     P['head'].location = (0, 0, 0)
     _rig(P, name)
     style_apply(P, style, tints or {})
+    if FACE:
+        import face; face.setup(P)
     return P
+
+FACE = True        # 12 Dec 2026: eye + upper-lid bones on every figure (face.py); pose()/sit() blink and dart the eyes
+def _auto_eyes(P, t):
+    """default eye life each frame (blinks every ~3-4 s, small darts, eyes ahead); a later face.life(P, t, look_at=...)
+    call in the shot overrides it with a real target"""
+    if P.get('face') and FACE:
+        import face; face.life(P, t)
 
 def _rig(P, name):
     """IK on legs and arms. Foot targets live under root (they stay on the ground while the body bobs); hand targets
@@ -211,7 +220,7 @@ def _place(P, key, p, rot3=None):
     if rot3 is not None: o.rotation_euler = rot3.to_euler()
 
 def pose(P, loc, face=0.0, t=0.0, walk_k=0.0, speed=1.25, bob=None, tilt=0.0, vis=1.0, arms='swing', dist=None, gait='walk',
-         bend=0.0, breath=None, ground=None, lean=None):
+         bend=0.0, breath=None, ground=None, lean=None, idle=None):
     """root at loc facing face (radians, 0 = +x). walk_k 0..1 blends from standing to the motion-capture walk at
     <speed> m/s. The gait's phase follows the distance walked (dist, default speed * t), so pass the same distance
     you move loc by and the planted foot stays put.
@@ -232,7 +241,7 @@ def pose(P, loc, face=0.0, t=0.0, walk_k=0.0, speed=1.25, bob=None, tilt=0.0, vi
     d = speed * t if dist is None else dist
     phase = d / cyc_m
     P['bend'] = bend; P['seated'] = 0.0; P['t'] = t
-    if breath is None: breath = 0.012 * math.sin(2 * math.pi * 0.27 * t + (sum(map(ord, P['arm'].name)) % 7)) * (1 - walk_k)
+    if breath is None: breath = globals()['breath'](P, t + (sum(map(ord, P['arm'].name)) % 7)) * (1 - walk_k)
     ik = {'l': arms in ('keep', 'keep_l'), 'r': arms in ('keep', 'keep_r')}
     ak = {}
     for s_ in ('l', 'r'):
@@ -245,10 +254,16 @@ def pose(P, loc, face=0.0, t=0.0, walk_k=0.0, speed=1.25, bob=None, tilt=0.0, vi
     off, M = walk_fk(P, phase, walk_k, arms=True, lean=lean, tilt=tilt, name=gait, bend=bend, breath=breath, arm_k=ak)
     for s_ in ('l', 'r'):
         if not ik[s_]: relax(P, s_)
+    roll = 0.0; P['head_roll'] = 0.0
+    ik_k = (IDLE if idle is None else idle) * _ss(1.0 - walk_k / 0.25)
     if ground is not None:
         off = _step_on(P, M, off, phase, cyc_m, face, loc, ground, _ftable(P, gait, tilt))
+    elif ik_k > 0.0:
+        off, roll = _stand_life(P, t, M, off, ik_k)
+    _apply_head(P)
     P['body'].location = off if bob is None else (off.x, off.y, off.z + bob)
-    P['body'].rotation_euler = (0, tilt, 0)
+    P['body'].rotation_euler = (roll, tilt, 0)
+    _auto_eyes(P, t)
     if ground is not None:                # a foot planted on a kerb or step can bend the ankle past its range (Reel 22)
         import limits
         if limits.AUTO:
@@ -444,6 +459,8 @@ def walk_fk(P, phase, k, arms=True, lean=0.05, tilt=0.0, name='walk', _table=Fal
         if key == 'spine_01' and not mo.get('lean_whole'): whole += lean * k
         if whole: d = Matrix.Rotation(whole, 3, 'Y') @ d
         if key in ('spine_02', 'spine_03') and breath: d = Matrix.Rotation(-0.5 * breath, 3, 'Y') @ d   # chest rises
+        if key in ('clavicle_l', 'clavicle_r') and breath:            # the breath travels into the shoulders (40 %)
+            d = Matrix.Rotation(0.4 * breath * (1 if key[-1] == 'l' else -1), 3, 'X') @ d
         tgt[key] = d
     # pelvis: the actor's hip line turn and roll around its average
     lm = mo['mean']['pelvis_left']; lc = fr['pelvis_left'].normalized()
@@ -720,10 +737,149 @@ def relax(P, side, k=1.0):
 
 def look(P, pitch=0.0, yaw=0.0):
     """turn the head: pitch > 0 looks down, yaw > 0 turns to the figure's left (radians); neck takes 40 %"""
-    pb = P['arm'].pose.bones
     pitch = max(R(-60), min(R(70), pitch)); yaw = max(R(-80), min(R(80), yaw))   # neck + head range (limits.py)
+    P['look_py'] = (pitch, yaw)
+    _apply_head(P)
+
+def _apply_head(P):
+    """neck + head from the last look() plus the standing layer's head counter-roll (keeps the eyes near level)"""
+    pb = P['arm'].pose.bones
+    pitch, yaw = P.get('look_py', (0.0, 0.0)); roll = P.get('head_roll', 0.0)
     for b, k in (('neck_01', 0.4), ('head', 0.6)):
-        pb[b].rotation_mode = 'XYZ'; pb[b].rotation_euler = (pitch * k, yaw * k, 0)
+        pb[b].rotation_mode = 'XYZ'; pb[b].rotation_euler = (pitch * k, yaw * k, roll * k * HEAD_ROLL_SIGN)
+
+# ---------- standing life (12 Dec 2026, from the 50-tutorial study: see HUMANS.md "Standing people are never still") ----------
+# A standing person shifts weight from foot to foot every few seconds: the pelvis moves over the support foot, the
+# support hip rises (contrapposto), the chest counter-rolls about half of that and the head comes back near level;
+# the feet stay planted (IK) and both knees keep a soft bend. Every figure gets its own seeded timing and its own
+# slightly asymmetric stance (feet turned out by different amounts, one foot a little forward).
+IDLE = 1.0                 # 0 = the old still stance; a shot can set 0.5 etc. (or pass idle= to pose())
+STAND = dict(shift=0.045, roll=4.0, narrow=0.025, every=(5.0, 11.0), move=1.4, chest=0.5, head=0.85, knee=0.985,
+             turn_out=(4.0, 13.0), fwd=(0.0, 0.045), sway=0.004)
+HEAD_ROLL_SIGN = 1.0
+
+def breath(P, t, amp=0.012, rate=0.27):
+    """chest rise (radians) at time t: the in-breath is shorter than the out-breath (42 / 58 % of a cycle), each
+    cycle a little longer or shorter than the last (+-10 %), seeded per figure (P05q, Okhc in the tutorial study)"""
+    sd = _seed(P); n = math.floor(t * rate)
+    u = t * rate - n
+    u = min(max(u, 0.0), 1.0)
+    a = 0.42 + 0.06 * (_hh(sd, 67, n) - 0.5)
+    if u < a: v = 0.5 - 0.5 * math.cos(math.pi * u / a)                 # breathe in
+    else: v = 0.5 + 0.5 * math.cos(math.pi * (u - a) / (1 - a))         # breathe out, slower
+    j = _hh(sd, 71, n) + (_hh(sd, 71, n + 1) - _hh(sd, 71, n)) * u        # depth varies smoothly cycle to cycle
+    return amp * (2 * v - 1) * (0.9 + 0.2 * j)
+
+def _hh(*a):
+    x = 0
+    for v in a: x = (x * 1000003 + int(v)) & 0xFFFFFFFF
+    x ^= x >> 13; x = (x * 0x5bd1e995) & 0xFFFFFFFF; x ^= x >> 15
+    return (x & 0xFFFFFF) / float(0x1000000)
+
+def _seed(P):
+    return sum(map(ord, P['arm'].name)) * 7 + 3
+
+def weight_side(P, t):
+    """-1 (all weight on the right foot) .. +1 (left foot): holds on one foot, then moves over in ~STAND['move'] s.
+    Seeded per figure and stateless (any frame order)."""
+    sd = _seed(P); lo, hi = STAND['every']; gap = 0.5 * (lo + hi)
+    def at(k): return k * gap + (_hh(sd, 41, k) - 0.5) * (hi - lo) * 0.9
+    def val(k):
+        side = 1.0 if (k + sd) % 2 else -1.0
+        if _hh(sd, 43, k) < 0.2: side = -side * 0.3          # now and then the weight comes back near the middle
+        return side * (0.55 + 0.45 * _hh(sd, 47, k))
+    k = int(t // gap) + 2
+    while at(k) > t: k -= 1
+    u = min(1.0, max(0.0, (t - at(k)) / STAND['move'])); u = u * u * u * (u * (u * 6 - 15) + 10)
+    w = val(k - 1) + (val(k) - val(k - 1)) * u
+    return w + STAND['sway'] / STAND['shift'] * math.sin(2 * math.pi * 0.11 * t + sd % 5)   # a tiny slow sway
+
+def stance(P):
+    """this figure's own stance: (left turn-out deg, right turn-out deg, which foot is forward 'l'/'r', how far m)"""
+    sd = _seed(P); a, b = STAND['turn_out']; f0, f1 = STAND['fwd']
+    return (a + (b - a) * _hh(sd, 51), a + (b - a) * _hh(sd, 53), 'l' if _hh(sd, 57) < 0.5 else 'r',
+            f0 + (f1 - f0) * _hh(sd, 59))
+
+def _bone_roll(P, M, b, ang):
+    """turn pose bone b by ang (radians) about the figure's forward axis (+x), on top of its FK pose"""
+    if not ang: return
+    pb = P['arm'].pose.bones[b]
+    ax = M[b].to_3x3().inverted() @ Vector((1.0, 0.0, 0.0))
+    pb.matrix_basis = pb.matrix_basis @ Matrix.Rotation(ang, 4, ax.normalized())
+
+def _leg_to(P, M, s, ankle, kdir):
+    """two-bone leg solve in body space that adds no twist: the thigh, then the calf, swing the shortest way so the
+    ankle lands on `ankle` and the knee bends towards kdir. Writes the pose bones and updates M. (11 Dec 2026: Blender
+    IK on the legs twisted old_f's thighs 47-51 degrees past their range, because her MPFB calf roll differs and the
+    solver bent her calf about the wrong axis; Reel 20 + Danish long video.)"""
+    pb = P['arm'].pose.bones; M0, par = P['M0'], P['par']
+    th, ca, fo = 'thigh_' + s, 'calf_' + s, 'foot_' + s
+    hip = M[th].translation; kn0 = M[ca].translation; an0 = M[fo].translation
+    a = (kn0 - hip).length; b = (an0 - kn0).length
+    v = ankle - hip
+    if v.length < 1e-6: return
+    u = v.normalized(); d = min(v.length, a + b - 1e-6)
+    n = kdir - u * kdir.dot(u)
+    if n.length < 1e-6: return
+    n.normalize()
+    ca_ = max(-1.0, min(1.0, (a * a + d * d - b * b) / (2.0 * a * d)))
+    knee = hip + (u * ca_ + n * math.sqrt(1.0 - ca_ * ca_)) * a
+    r1 = (kn0 - hip).normalized().rotation_difference((knee - hip).normalized()).to_matrix()
+    Mt = Matrix.Translation(hip) @ (r1 @ M[th].to_3x3()).to_4x4()
+    Mc0 = Mt @ M[th].inverted() @ M[ca]
+    ac = (Mt @ M[th].inverted() @ M[fo]).translation
+    r2 = (ac - knee).normalized().rotation_difference((hip + u * d - knee).normalized()).to_matrix()
+    Mc = Matrix.Translation(knee) @ (r2 @ Mc0.to_3x3()).to_4x4()
+    Mf = Mc @ M[ca].inverted() @ M[fo]
+    p = par[th]
+    pb[th].matrix_basis = (M0[p].inverted() @ M0[th]).inverted() @ M[p].inverted() @ Mt
+    pb[ca].matrix_basis = (M0[th].inverted() @ M0[ca]).inverted() @ Mt.inverted() @ Mc
+    M[th], M[ca], M[fo] = Mt, Mc, Mf
+
+def _stand_life(P, t, M, off, k):
+    """weight shift + contrapposto on a standing figure (legs on IK to the planted feet); returns (offset, roll)"""
+    pb = P['arm'].pose.bones; T = P['T']
+    w = weight_side(P, t) * k
+    th = R(STAND['roll']) * w                              # support hip up: + = left hip up (weight on the left)
+    tl, tr, ff, fd = stance(P)
+    # planted feet where the standing FK put them, turned out and one a little forward
+    feet = {}
+    for s in ('l', 'r'):
+        fm = M['foot_' + s]
+        loc = off + fm.translation
+        loc = loc + Vector((0.0, -STAND['narrow'] * k * (1 if s == 'l' else -1), 0.0))   # MakeHuman's A-pose stance is wide (31 cm)
+        turn = R(tl if s == 'l' else -tr) * k
+        if s == ff: loc = loc + Vector((fd * k, 0, 0))
+        feet[s] = loc
+        T['ft_' + s].location = loc
+        T['ft_' + s].rotation_euler = (Matrix.Rotation(turn, 3, 'Z') @ fm.to_3x3()).to_euler()
+        T['kn_' + s].location = M['calf_' + s].translation + Vector((0.5, (0.12 if s == 'l' else -0.12) * k, 0))
+        pb['calf_' + s].constraints['IK'].influence = 0.0          # solved below without thigh twist (_leg_to)
+        pb['foot_' + s].constraints['Copy Rotation'].influence = 1.0
+    # pelvis over the support foot, rolled about its own centre
+    hip = M['pelvis'].translation
+    Rb = Matrix.Rotation(th, 3, 'X')
+    new = off + (hip - Rb @ hip) + Vector((0.0, STAND['shift'] * w, 0.0))
+    # soft knees: lower the body until both hips are within STAND['knee'] of the full leg length from their ankles
+    L = {s: (P['rest']['calf_' + s] - P['rest']['thigh_' + s]).length + (P['rest']['foot_' + s] - P['rest']['calf_' + s]).length
+         for s in ('l', 'r')}
+    dz = 0.0
+    for s in ('l', 'r'):
+        h = new + Rb @ M['thigh_' + s].translation
+        d = h - feet[s]; lim = (1.0 - (1.0 - STAND['knee']) * k) * L[s]   # eases in with k: no drop the frame she stops (Reel 26)
+        if d.length > lim:
+            dz = max(dz, d.z - math.sqrt(max(lim * lim - d.x * d.x - d.y * d.y, 0.0)))
+    new = new - Vector((0, 0, dz))
+    # legs: each ankle to its planted foot, knee over the turned-out foot (body space: the body sits at new, rolled Rb)
+    Ri = Rb.inverted()
+    for s in ('l', 'r'):
+        turn = R(tl if s == 'l' else -tr) * k
+        _leg_to(P, M, s, Ri @ (feet[s] - new), Ri @ (Matrix.Rotation(turn, 3, 'Z') @ Vector((1.0, 0.0, 0.0))))
+    # chest counter-rolls (world roll about -chest * th), spread over the spine; the head comes back near level
+    rel = -(1.0 + STAND['chest']) * th
+    for b, f in (('spine_01', 0.25), ('spine_02', 0.4), ('spine_03', 0.35)): _bone_roll(P, M, b, rel * f)
+    P['head_roll'] = STAND['head'] * STAND['chest'] * th
+    return new, th
 
 PHONE_THUMB = dict(slide=0.045, inset=0.015, tilt=40.0)   # 'thumb' grip (pax_f's hand; scaled by hand size): the phone lower and turned towards the thumb
 PHONE_CORNER = dict(turn=50.0, along=0.035)   # 'corner' grip: turned in the palm (top towards the fingers), slid along its top
@@ -973,7 +1129,7 @@ def sit(P, seat, face=0.0, t=0.0, floor_z=0.0, k=1.0, hands='lap', breathe=1.0, 
     seat = Vector(seat); s = max(P['root'].scale[0], 1e-4)
     P['root'].location = (seat.x, seat.y, floor_z); P['root'].rotation_euler = (0, 0, face)
     P['bend'] = -recline * k; P['seated'] = k; P['t'] = t
-    br = breathe * 0.014 * math.sin(2 * math.pi * 0.25 * t + (sum(map(ord, P['arm'].name)) % 7))
+    br = breathe * globals()['breath'](P, t + (sum(map(ord, P['arm'].name)) % 7), amp=0.014, rate=0.25)
     off, M = walk_fk(P, 0.0, 0.0, arms=True, lean=0.0, bend=P['bend'], breath=br)
     _limbs_fk(P, legs=False, arms=(hands == 'still'))
     rest = P['rest']; pb = P['arm'].pose.bones; T = P['T']
@@ -1005,6 +1161,8 @@ def sit(P, seat, face=0.0, t=0.0, floor_z=0.0, k=1.0, hands='lap', breathe=1.0, 
         for side in ('l', 'r'): _lap_hand(P, side, k)
     elif hands == 'still':
         for side in ('l', 'r'): relax(P, side)
+    P['head_roll'] = 0.0; _apply_head(P)
+    _auto_eyes(P, t)
 
 # lap hands (11 Dec 2026, Reel 26: the old palm-down hand started 84-107 deg past the wrist range, so fix_wrist searched
 # ~5 s per hand every frame): the forearm pronated 55 deg, the palm tilted to follow the thigh, fingers straight on;
