@@ -26,6 +26,7 @@ if HUM:
     sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'humans'))
     sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'props'))
     import human, props   # props: the shared real-looking machines (Mads approved 10 Dec 2026); here only the scanner
+    import face           # living eyes (media main c777381, PR 42): pose()/sit() blink + dart; gaze() aims them at a real point
 # the lkit phone rig (screen 0.18 x 0.38, drawings, touch ring, knob, dialog) shrunk to a real phone screen
 # (6.8 x 14.3 cm) in a real hand; every POV camera distance is measured in that rig's units and shrinks with it
 PK = 0.143 / 0.38 if HUM else 1.0
@@ -255,15 +256,29 @@ def close_carriage():
     Cc['tdash'] += [box('ca_tlN%d' % i, (0.8, 0.1, 0.06), (0, -2.6, 1.6), M['ltube'], Cc['root']) for i in range(8)]
 
 # ---------- pose helpers ----------
+def gaze(t, pairs):
+    """living eyes on a REAL target (HUMANS.md 'Living eyes', rule 9): after all holds, one scene update, then each
+    (person, target point or person, kw) gets face.life(look_at=...). A person as target means their eyes."""
+    if not HUM: return
+    bpy.context.view_layer.update()
+    for P, tg, kw in pairs:
+        if not P or not P.get('human'): continue
+        if isinstance(tg, dict): tg = human.eye_world(tg)
+        face.life(P, t, look_at=tuple(tg), **kw)
+def _idle(P):
+    """the kit's standing weight shift (main c777381) for everyone except him: the camera is his eyes and the phone
+    rides on his chest, so his weight shift would sway every POV frame and push the camera into his own (hidden) head
+    and collar (cloud clip, 12 Dec); he stands as before, the others shift their weight"""
+    return 0.0 if P is S.get('you') else None
 def stand(P, loc, face, t, seed=0, tilt=0.0):
     if P.get('human'):   # standing, never frozen: a slow breath in the lean and the head
-        human.pose(P, loc, face, t, 0.0, tilt=tilt * 1.4 + 0.008 * math.sin(t * 1.3 + seed), arms='still')
+        human.pose(P, loc, face, t, 0.0, tilt=tilt * 1.4 + 0.008 * math.sin(t * 1.3 + seed), arms='still', idle=_idle(P))
         human.look(P, tilt * 3.2 + 0.03 * math.sin(t * 0.7 + seed), 0.05 * math.sin(t * 0.45 + 2 * seed)); return
     pose_pawn(P, loc, face, 0.012 * math.sin(t * 1.7 + seed), tilt)
 def place(P, loc, face, bob=0.0, squash=0.0, tilt=0.0, t=None):
     if P.get('human'):
         tt = bpy.context.scene.frame_current_final / FPS if t is None else t
-        human.pose(P, loc, face, tt, 0.0, tilt=tilt + 0.006 * math.sin(tt * 1.3), arms='still')
+        human.pose(P, loc, face, tt, 0.0, tilt=tilt + 0.006 * math.sin(tt * 1.3), arms='still', idle=_idle(P))
         human.look(P, 0.02 * math.sin(tt * 0.7), 0.0); return
     pose_pawn(P, loc, face, bob, tilt, 1.0, squash)
 def pose_walker(P, w, offset=(0, 0, 0)):
@@ -271,7 +286,7 @@ def pose_walker(P, w, offset=(0, 0, 0)):
     if not P.get('human'): lf.pose_walker(P, w, offset=offset); return
     k = w['k']; tot = w.get('total', 0.0); dur = max(1e-3, w['t1'] - 0.25 - w['t0'])
     d = eio(k) * tot; v = tot * 6 * k * (1 - k) / dur if 0 < k < 1 else 0.0      # eio' = 6k(1-k)
-    human.pose(P, w['loc'] + Vector(offset), w['face'], 0.0, walk_k=eio(clamp(v / 1.2)), dist=d, arms='swing')   # eased: the mocap legs and floor drop blend in over ~0.3 s, no hop
+    human.pose(P, w['loc'] + Vector(offset), w['face'], 0.0, walk_k=eio(clamp(v / 1.2)), dist=d, arms='swing', idle=_idle(P))   # eased: the mocap legs and floor drop blend in over ~0.3 s, no hop
     if os.environ.get('R23_WDBG'): print('WDBG', P['arm'].name, round(bpy.context.scene.frame_current_final), round(k, 4), round(clamp(v / 0.9), 4), round(d, 4), round(w['face'], 3), tuple(round(x, 3) for x in w['loc']), tuple(round(x, 4) for x in P['body'].location))
 _walk0 = lf.walk
 def walk(t, t0, pts, **kw):
@@ -458,6 +473,11 @@ def crew_stand(t, lean=0.0):
             human.pose(P, loc, face, t, walk_k=min(1.0, 1.6 * stp), dist=(STAND[key] - see).length * lean, arms='still',
                        tilt=float(os.environ.get('R23_SEET', '0.16')) * lean + 0.008 * math.sin(t * 1.3 + seed))
             human.look(P, 0.55 * lean + 0.03 * math.sin(t * 0.7 + seed), 0.05 * math.sin(t * 0.45 + 2 * seed) * (1 - lean))
+        # eyes lead: they drop to his screen 0.1 s before the heads lean in (a blink on the turn) and come back up to
+        # his face 0.35 s before the step back; otherwise they hold his eyes (he is talking to them)
+        t_dn, t_up = C['see'] - 0.1, SH['off'][0] - 0.35
+        on = t_dn <= t < t_up
+        gaze(t, [(P, c if on else you, dict(reading=on, blinks=(t_dn, t_up))) for P in (c1, c2)])
         return
     # the colleagues stand facing him; on "ser" they turn to his phone, lean in and take a small step closer
     stand(c1, STAND['c1'] + Vector((0.05, 0.02, 0)) * lean, FACE_STAND['c1'] + math.radians(22) * lean, t, 1, 0.12 * lean)
@@ -580,7 +600,13 @@ def carriage(t, sid, a, b):
     k = eio(rm(t, C['inspector'] - 0.1, C['inspector'] + 1.6))
     ix = lerp(3.6, INSP_END, k); bob = 0.012 * abs(math.sin(t * 6.0)) if 0 < k < 1 else 0.0
     for e, seat, i in S.get('riders', []):
-        human.sit(e, seat, math.radians(-90), t, CF, hands='lap'); human.look(e, 0.35 - 0.1 * i, 0.15 * (i - 1))
+        human.sit(e, seat, math.radians(-90), t, CF, hands='lap'); pt, yw = 0.35 - 0.1 * i, 0.15 * (i - 1)
+        if i == 0:   # the near rider looks up at the inspector: eyes first (gaze below), the head follows 0.1 s later, eased
+            u = eio(rm(t, C['inspector'] + 0.7, C['inspector'] + 1.3))
+            if u > 0:
+                d = Vector((ix, -0.12, CF + 1.65)) - (seat + Vector((0, 0, 0.75)))
+                pt = lerp(pt, -math.atan2(d.z, math.hypot(d.x, d.y)) * 0.6, u); yw = lerp(yw, math.atan2(d.x, -d.y) * 0.6, u)
+        human.look(e, pt, yw)
     sk = eio5(rm(t, C['show'] - 0.2, C['show'] + 0.3))
     if insp.get('human'):   # he walks down the aisle (mocap walk on the distance), scanner up as he reaches them
         v = abs(3.6 - INSP_END) * 6 * k * (1 - k) / 1.7 if 0 < k < 1 else 0.0
@@ -596,6 +622,15 @@ def carriage(t, sid, a, b):
     show = eb(rm(t, C['show'] - 0.15, C['show'] + 0.3))
     pose_arm(you, reach=0.85 * show, lift=0.35 * (1 - show) + 0.1 * show)
     phone_state(you, screen_at(t, sid))
+    if HUM:   # living eyes on real targets: the colleagues talk to each other, he reads his phone, the inspector looks
+        # him in the eye as he comes, then at the phone he scans; the riders react differently (rule 8): the near one
+        # looks up at the inspector as he arrives, the others keep their eyes down
+        scr_c = screen_pose(you)[0]; t_up = C['inspector'] + 0.6
+        pr = [(c1, c2, {}), (c2, c1, {}), (you, scr_c, dict(reading=True)),
+              (insp, scr_c if sk > 0.01 else you, dict(blinks=(C['show'] - 0.3,)))]
+        for e, seat, i in S.get('riders', []):
+            if i == 0 and t >= t_up: pr.append((e, insp, dict(blinks=(t_up,))))
+        gaze(t, pr)
     if sid == 'out':   # THE moment: green turns into the empty check-in screen. No banner, no light, no sound
         dim = 1 - 0.25 * rm(t, C['flip'], C['flip'] + 0.4)
         you['plight'].data.energy *= dim
