@@ -180,6 +180,10 @@ Cost: the grip fit can no longer reuse last frame's result for a moving hand: ~1
 the cloud CPU (renders on the PC take far longer per frame anyway). Test (insp_b scanner + pax_f free hand, 6 s):
 hand_check 0 and limits.check 0 on every frame. kid_7 + whistle crosses a little more (21 -> 45): keep it out of
 close-ups as before.
+Last resort for thin props (card, slip, phone; 12 Dec 2026, from the Danish long video): when the living thumb still
+crosses after the thumb backoff and the settle, the grip is fitted again with the thumb's living motion half, then
+fully, taken out (the rest of the hand keeps moving). pax_f's card as her hand turns to the reader: 8 crossings on
+4 frames -> 0, half was enough. `grasp.grasp(..., report=True)['still_thumb']` says how much was taken out.
 
 ## Tighter grip on the phone and the scanner (11 Dec 2026)
 Mads (11 Dec): "the grip is loose, not only on the scanner".
@@ -374,6 +378,42 @@ seen" [P05q 05:39].
 8. Background people: never the same clip at the same phase (offset >= 0.5 s, speed +-5-10 %), no twins near each
    other, react differently (some look up, some ignore) [hqIa 04:16, ok9f 15:38].
 9. Faces stay small, or the eyes must have a target; shoot people at 35-50 mm, never 18-24 mm [qeZD 08:29].
+
+## Arms: the shoulder follows a high hand (12 Dec 2026, from a study of 50 arm tutorials)
+After the eyes round, Mads asked for the next 50 videos on arms only: reaches, holds, elbows, shoulders and gestures.
+Source list and method: /mnt/project-files/yt-skills-4-arms/ (SOURCES.md, RULES.md is our summary). Digests are in
+OneDrive Afgiftsklage/Research/yt-skills-4-arms/.
+
+**The clavicle follows the hand (human.SHOULDER).** In a real arm the shoulder blade and collarbone take part of
+any reach above shoulder height. Our IK only bent the shoulder joint, so a phone at the ear or a whistle at the
+mouth left the shoulder flat, with a kink at the top of the arm. Every IK hold (`_arm_to` -> `_limit_wrist`: phone,
+card, scanner, ear, whistle, hand_on, tap_card) now turns the clavicle on top of the frame's FK and breath pose,
+before the wrist check:
+- up: 35 % of the arm's elevation above 70 deg (0 = hanging, 90 = level), at most 20 deg;
+- forward: 25 % of the reach's angle past 60 deg from straight out to the side (90 = straight ahead, more = across
+  the body), at most 12 deg, faded in between 30 and 80 deg elevation.
+Typical values: phone to the ear up 19-20 deg / forward 3-12; whistle up 14-17 / forward 11-12; a card shown or a
+phone read at chest height forward 3-5, no lift. Swinging and hanging (FK) arms are unchanged. limits.check stays 0
+on 6 cast x 6 holds. `human.SHOULDER = None` turns it off; `P['shoulder'][side]` = (up, forward) degrees this frame.
+
+**Rules for shots (no code; the video threads apply them):**
+1. FK for swings and hanging arms, IK only for a hand that is planted on something (a pole, a reader, a desk). The
+   IK hold starts on the frame of contact.
+2. Overlap down the chain: the forearm moves about 2 frames after the upper arm, the hand about 4, the fingers after
+   that. On a stop the hand settles last, and the wrist trails a swing.
+3. A pick-up starts with the palm tilted about 40 deg towards the object; the grip closes as the hand arrives. After
+   putting something down, the hand stays about 1 s before it moves away.
+4. Weight shows in the arm: a straight arm and a dropped shoulder read heavy (a bag); a light thing (card, phone) is
+   carried with a bent elbow, close to the body.
+5. Hand shape: the knuckles make a diagonal line (index least curled, little finger most), fingers in groups (not
+   evenly spread), the thumb rests against the side of the index finger. No flat "spatula" hands, and never both
+   hands in the same shape at the same time (twinning). relax() already does the ladder and the thumb.
+6. A gesture starts a few frames before the word it goes with, never on or after it.
+7. Arm positions read as feelings: arms crossed = closed or stressed, a hand to the neck = stress, palms up = open
+   or explaining, hands on hips = authority (an inspector, not a passenger).
+8. Two arms in a move never mirror each other in time: offset one by 2-4 frames.
+9. Standing idle: the breath moves the chest first and the hands about 5 frames later (keep IDLE on; don't freeze
+   held hands).
 
 ## Inspectors (generic Danish look, no logos)
 Researched from photos of DSB, Metro and Movia staff (Dec 2026): Movia bus controllers wear black padded or softshell
