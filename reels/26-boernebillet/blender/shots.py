@@ -542,7 +542,7 @@ def pose_bus1(t, sid):
     # the ticket: you reach for it as it comes out, take it, and keep it, without a look
     rt = eio(rm(t, C['pocket'] - 0.4, C['pocket']))
     bpy.context.view_layer.update()
-    tray, slot = mw @ Vector((0, -0.07, 0.17)), mw @ Vector((0, -0.23, -0.09))      # the pinch takes the hanging ticket's end, clear of the case
+    tray, slot = mw @ Vector((0, -0.07, 0.17)), mw @ Vector((0, -0.26, -0.09))      # the pinch takes the hanging ticket's end, clear of the case
     pose_arm(P, reach=max(rc, rt), lift=0.15 * max(rc, rt), at=(tray if rc >= rt else slot) if P.get('human') else None)
     ticket_vis(P, t >= C['pocket'], 'ticket.barn', coins=t < C['coins'])
     for i, co in enumerate(S['mcoins']):
