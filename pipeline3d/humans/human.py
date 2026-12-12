@@ -255,7 +255,7 @@ def pose(P, loc, face=0.0, t=0.0, walk_k=0.0, speed=1.25, bob=None, tilt=0.0, vi
     for s_ in ('l', 'r'):
         if not ik[s_]: relax(P, s_)
     roll = 0.0; P['head_roll'] = 0.0
-    ik_k = (IDLE if idle is None else idle) * _ss(1.0 - walk_k / 0.25)
+    ik_k = (IDLE if idle is None else idle) * _ss(1.0 - walk_k / 1.0)      # fades over the whole walk_k ramp: a short start or stop no longer pops (Reel 26)
     if ground is not None:
         off = _step_on(P, M, off, phase, cyc_m, face, loc, ground, _ftable(P, gait, tilt))
     elif ik_k > 0.0:
