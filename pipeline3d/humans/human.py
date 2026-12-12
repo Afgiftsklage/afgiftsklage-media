@@ -252,6 +252,7 @@ def pose(P, loc, face=0.0, t=0.0, walk_k=0.0, speed=1.25, bob=None, tilt=0.0, vi
     if ground is not None: _ftable(P, gait, tilt)
     if lean is None: lean = mo.get('lean', 0.05)
     off, M = walk_fk(P, phase, walk_k, arms=True, lean=lean, tilt=tilt, name=gait, bend=bend, breath=breath, arm_k=ak)
+    _clav_mark(P, M)
     for s_ in ('l', 'r'):
         if not ik[s_]: relax(P, s_)
     roll = 0.0; P['head_roll'] = 0.0
@@ -1109,9 +1110,48 @@ def _arm_to(P, side, wrist, r3, elbow, free=None, roll=0.0):
     T['el_' + side].location = elbow
     _limit_wrist(P, side, free)
 
+# ---------- shoulders follow a raised or reaching arm (12 Dec 2026, arm study: yt-skills-4-arms) ----------
+# Up to about shoulder height the arm moves at the ball joint; above it the shoulder blade and collarbone lift and
+# turn with it, and a reach forward or across the body brings the collarbone forward [jKYM 08:44, 9WKb 22:22,
+# uIyQ 05:17]. Rigs use ~50 % follow capped at 30 deg; a calm person less. SHOULDER = None turns it off.
+SHOULDER = dict(up_from=70.0, up_share=0.35, up_max=20.0, fwd_from=60.0, fwd_share=0.25, fwd_max=12.0)
+
+def _clav_mark(P, M):
+    """pose()/sit(): remember this frame's FK clavicles (breath included) so the follow is set on top, once"""
+    pb = P['arm'].pose.bones
+    P['_M'] = M
+    P['clav_base'] = {s: pb['clavicle_' + s].matrix_basis.copy() for s in ('l', 'r')}
+
+def shoulder_follow(P, side):
+    """lift / bring forward <side> clavicle by how high and how far forward the IK hand target is (body space);
+    returns (up, forward) degrees. Called by every IK hold before the wrist check."""
+    base = P.get('clav_base', {}).get(side); M = P.get('_M')
+    if base is None or M is None: return (0.0, 0.0)
+    pb = P['arm'].pose.bones['clavicle_' + side]
+    if not SHOULDER:
+        pb.matrix_basis = base.copy(); return (0.0, 0.0)
+    S = SHOULDER; sg = 1.0 if side == 'l' else -1.0
+    d = P['T']['hd_' + side].location - _torso(P, P['rest']['upperarm_' + side])
+    if d.length < 1e-4:
+        pb.matrix_basis = base.copy(); return (0.0, 0.0)
+    d = d.normalized()
+    elev = math.degrees(math.acos(max(-1.0, min(1.0, -d.z))))             # 0 hanging, 90 level, 180 straight up
+    up = max(0.0, min(S['up_max'], (elev - S['up_from']) * S['up_share']))
+    hz = math.hypot(d.x, d.y)
+    a = math.degrees(math.atan2(d.x, sg * d.y)) if hz > 1e-4 else 0.0      # 0 out to the side, 90 ahead, >90 across
+    h = max(0.0, min(1.0, (elev - 30.0) / 50.0))
+    fw = max(0.0, min(S['fwd_max'], (a - S['fwd_from']) * S['fwd_share'])) * h
+    M3 = M['clavicle_' + side].to_3x3().inverted()
+    q = (Matrix.Rotation(R(up * sg), 4, (M3 @ Vector((1.0, 0.0, 0.0))).normalized())
+         @ Matrix.Rotation(R(-fw * sg), 4, (M3 @ Vector((0.0, 0.0, 1.0))).normalized()))
+    pb.matrix_basis = base @ q
+    P.setdefault('shoulder', {})[side] = (round(up, 1), round(fw, 1))
+    return (up, fw)
+
 def _limit_wrist(P, side, free=None):
     """keep the wrist inside human range (limits.py): elbow, forearm roll, reach, free spin; then a clamp"""
     import limits
+    shoulder_follow(P, side)
     limits.fix_wrist(P, side, free)
 
 def _frame(y, z):
@@ -1148,6 +1188,7 @@ def sit(P, seat, face=0.0, t=0.0, floor_z=0.0, k=1.0, hands='lap', breathe=1.0, 
     P['bend'] = -recline * k; P['seated'] = k; P['t'] = t
     br = breathe * globals()['breath'](P, t + (sum(map(ord, P['arm'].name)) % 7), amp=0.014, rate=0.25)
     off, M = walk_fk(P, 0.0, 0.0, arms=True, lean=0.0, bend=P['bend'], breath=br)
+    _clav_mark(P, M)
     _limbs_fk(P, legs=False, arms=(hands == 'still'))
     rest = P['rest']; pb = P['arm'].pose.bones; T = P['T']
     hip_z = 0.5 * (rest['thigh_l'].z + rest['thigh_r'].z)
