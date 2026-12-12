@@ -22,6 +22,7 @@ sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'humans'))
 import human, limits
 import face as hface    # living eyes (kit PR 42): face.life(P, t, look_at=) after the holds
 human.ALIVE = float(os.environ.get('R21_ALIVE', '1'))   # living fingers on for the PC render; 0 only for cloud dry runs (kit rule, 11 Dec 2026)
+if os.environ.get('R21_SHOULDER') == '0': human.SHOULDER = None   # kit PR 49 shoulder lift off (old shoulders)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'pipeline3d', 'props')); import props
 HUM = int(os.environ.get('R21_HUMANS', '1'))   # real human figures (Mads picked them 10 Dec 2026); 0 = the vinyl pawns
 import cam as CP
