@@ -85,6 +85,7 @@ def pose_pawn(P, loc, face=0.0, bob=0.0, tilt=0.0, vis=1.0, squash=0.0):
     import human
     P.pop('ground', None)
     human.pose(P, Vector(loc), face, _now(), 0.0, vis=vis * P['scale'], arms='keep_r' if 'scanner' in P else 'still')
+    _hips(P)                         # the standing stance (PR 42: legs on IK, feet turned out) can roll a hip past range
     human.look(P, 0.0, 0.0)
     _phone_off(P); _scanner(P)
 
@@ -128,9 +129,11 @@ def _hips(P):
     turn the knee pole round the hip-foot line until the hip is inside its range (the foot stays where it is)"""
     import limits
     T = P['T']; arm = P['arm']; pb = arm.pose.bones
+    bpy.context.view_layer.update()      # the pose was just set: read the solved IK, not last frame's
     def tw(s):
         _, t_ = limits.swing_twist(limits.deviation(arm, 'thigh_' + s)); return abs(math.degrees(t_))
     for s in ('l', 'r'):
+        if os.environ.get('KNEEDBG'): print('HIPDBG', P['arm'].name, s, round(tw(s), 1), pb['calf_' + s].constraints['IK'].influence, [c.name for c in pb['calf_' + s].constraints])
         if pb['calf_' + s].constraints['IK'].influence < 0.5 or tw(s) <= HIP_MAX: continue
         kn = T['kn_' + s]; k0 = kn.location.copy()
         hip = P['rest']['thigh_' + s] if 'thigh_' + s in P['rest'] else arm.data.bones['thigh_' + s].head_local
@@ -141,6 +144,7 @@ def _hips(P):
             v = tw(s)
             if v < best[0] - 0.1 or (v <= HIP_MAX and best[0] <= HIP_MAX and abs(a) < abs(best[1])): best = (v, float(a))
         kn.location = Vector(hip) + Quaternion(ax, math.radians(best[1])) @ (k0 - Vector(hip)); bpy.context.view_layer.update()
+        if os.environ.get('KNEEDBG'): print('HIPDBG after', P['arm'].name, s, best, round(tw(s), 1))
     _knees(P)
 
 KNEE_MAX = 147.0    # knee bend deg, inside limits.CONE['calf'] (150)
@@ -376,8 +380,10 @@ def pose_close_phone(who_loc, face, up, t, screen=None, side=1.0, press=0.0, pre
     look = (head + Vector((0, 0, 0.02))).lerp(eye, float(square))
     hold_at(P, p, look, up)
     thumb_press(P, press)
-    import human
+    import human, face
     human.look(P, math.radians(28), 0.0)          # she reads it
+    bpy.context.view_layer.update()
+    face.life(P, t, look_at=P['ph'].matrix_world.translation.copy(), reading=True)   # PR 42: both eyes on the screen, fewer blinks
     hand_check(P, t)
     return eye, target, phone
 
@@ -388,6 +394,9 @@ def pose_arm(P, reach=0.0, lift=0.0, side=-1, ear=False):
     _phone_on(P)                  # shown first: grasp skips a hidden phone
     human.hold_phone(P, lift=min(1.0, 0.25 + lift), reach=max(0.0, reach))
     human.look(P, math.radians(25), 0.0)
+    import face
+    bpy.context.view_layer.update()
+    face.life(P, _now(), look_at=P['ph'].matrix_world.translation.copy(), reading=True)   # eyes on the phone (PR 42)
     hand_check(P, bpy.context.scene.frame_current / 30.0)
 
 def _img(key):
