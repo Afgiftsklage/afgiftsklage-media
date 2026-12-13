@@ -1000,6 +1000,18 @@ def probe(times):
         print('PROBE %.2f %-6s cam=(%.2f,%.2f,%.2f) lens %.0f | %s | ray-head %.2f' % (t, CAM.seg_at(S['cams'], t).name, *L, lens, ' '.join(out), dh))
 if kit.argv and kit.argv[0] == 'probe':
     build([], True); preload(); print('OTS', LOG.get('ots'), LOG.get('ots_pts')); probe([float(x) for x in kit.argv[1:]])
+elif kit.argv and kit.argv[0] == 'camnear':       # diagnostic: camera vs meshes whose name starts with argv[1]: distance + side (+ = outside)
+    from mathutils.bvhtree import BVHTree
+    build([], True); preload(); sc = bpy.context.scene; dg = bpy.context.evaluated_depsgraph_get(); name = kit.argv[1]
+    for t in [float(x) for x in kit.argv[2:]]:
+        sc.frame_set(int(round(t * FPS))); pose(sc); bpy.context.view_layer.update()
+        cp = sc.camera.matrix_world.translation
+        for o in bpy.data.objects:
+            if o.type != 'MESH' or not o.name.startswith(name) or o.hide_render: continue
+            tr = BVHTree.FromObject(o, dg); loc_, nrm, idx, d = tr.find_nearest(o.matrix_world.inverted() @ cp)
+            if loc_ is None: continue
+            w = o.matrix_world @ loc_; n = (o.matrix_world.to_3x3() @ nrm).normalized()
+            print('CAMNEAR', t, o.name, 'dist %.3f' % (w - cp).length, 'side %.3f' % n.dot(cp - w))
 elif kit.argv and kit.argv[0] == 'limits':       # diagnostic: joint limits of every visible figure at the given times
     build([], True); preload(); sc = bpy.context.scene
     for t in [float(x) for x in kit.argv[1:]]:
