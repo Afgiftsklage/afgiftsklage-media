@@ -1,8 +1,73 @@
 {
- "note": "Sådan virker det v2: beats and cues from blender/flow.py + shots.py (one room, camera-made transitions), for Cutroom",
- "duration": 40.2,
- "shots": [{"id": "slip", "start": 0.0, "end": 4.3}, {"id": "front", "start": 4.3, "end": 8.7}, {"id": "quiz", "start": 8.7, "end": 13.3}, {"id": "verdict", "start": 13.3, "end": 18.2}, {"id": "buy", "start": 18.2, "end": 21.9}, {"id": "letter", "start": 21.9, "end": 27.4}, {"id": "laptop", "start": 27.4, "end": 31.4}, {"id": "wide", "start": 31.4, "end": 40.2}],
- "cues": {"slip": 0.05, "front": 4.3, "quiz": 8.7, "verdict": 13.3, "buy": 18.2, "letter": 21.9, "laptop": 27.4, "paste": 29.75, "send": 30.75, "wide": 31.4, "end": 32.75,
-  "tap1": 6.55, "tap2": 8.05, "tap3": 9.45, "tap4": 11.05, "tap5": 12.55, "tap6": 18.55, "tap7": 22.75, "tap8": 23.4, "tap9": 24.05, "tap10": 24.95, "tap11": 27.75,
-  "scroll1": 16.85, "scroll2": 21.0, "scroll3": 25.95}
+ "note": "Sådan virker det v3: beats and cues from blender/flow.py + shots.py on the v3 clock (the opening is 1.7 s longer, shots.py OPEN; every cue after the slip landing moved 1.7 s), for Cutroom",
+ "duration": 41.9,
+ "shots": [
+  {
+   "id": "slip",
+   "start": 0.0,
+   "end": 6.0
+  },
+  {
+   "id": "front",
+   "start": 6.0,
+   "end": 10.4
+  },
+  {
+   "id": "quiz",
+   "start": 10.4,
+   "end": 15.0
+  },
+  {
+   "id": "verdict",
+   "start": 15.0,
+   "end": 19.9
+  },
+  {
+   "id": "buy",
+   "start": 19.9,
+   "end": 23.6
+  },
+  {
+   "id": "letter",
+   "start": 23.6,
+   "end": 29.1
+  },
+  {
+   "id": "laptop",
+   "start": 29.1,
+   "end": 33.1
+  },
+  {
+   "id": "wide",
+   "start": 33.1,
+   "end": 41.9
+  }
+ ],
+ "cues": {
+  "slip": 0.05,
+  "front": 6.0,
+  "quiz": 10.4,
+  "verdict": 15.0,
+  "buy": 19.9,
+  "letter": 23.6,
+  "laptop": 29.1,
+  "paste": 31.45,
+  "send": 32.45,
+  "wide": 33.1,
+  "end": 34.45,
+  "tap1": 8.25,
+  "tap2": 9.75,
+  "tap3": 11.15,
+  "tap4": 12.75,
+  "tap5": 14.25,
+  "tap6": 20.25,
+  "tap7": 24.45,
+  "tap8": 25.1,
+  "tap9": 25.75,
+  "tap10": 26.65,
+  "tap11": 29.45,
+  "scroll1": 18.55,
+  "scroll2": 22.7,
+  "scroll3": 27.65
+ }
 }

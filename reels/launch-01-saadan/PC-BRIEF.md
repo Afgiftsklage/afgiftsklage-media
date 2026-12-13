@@ -1,4 +1,6 @@
-# Launch showcase "Sådan virker det" v2: PC brief (pro look, real person, Blender Cycles on "madsifr")
+# Launch showcase "Sådan virker det" v2 + v3: PC brief (pro look, real person, Blender Cycles on "madsifr")
+
+**v3 job (13 Dec 2026): go straight to section 10.** It is a short partial re-render on top of the finished v2 frames. Sections 1-9 describe v2 and still hold for every rule, setting and check.
 
 Self-contained: the PC can't read the project's memory, so every rule it needs is in this file.
 Checked against `/mnt/project-files/pc-queue/BRIEF-CHECKLIST.md` (10 Dec 2026), line by line, in section 9.
@@ -134,3 +136,28 @@ Kit: media main 1f79ff2 (figures with Mads's thumb wrap, living fingers, joint l
 | Never delete, no PIL, install nothing, sign in to nothing, worktree | Section 7 |
 | One job, Reels first, weekend only with Mads's yes (given for 12-13 Dec), stopping needs Mads's yes | Sections 1, 5, 7 |
 | Outputs under `OneDrive\Afgiftsklage\Video\<job>\` with versions | `Video\launch-01-saadan\v2\` |
+
+## 10. v3: steady resting hand + a longer opening (13 Dec 2026, ~232 new frames, ~3.5 h)
+**What changed (Mads, 13 Dec 2026, on the finished v2):**
+- "Right at the start, her arms twitching like crazy." Cause found in the cloud: the kit's `hand_on` wrist search re-ran every frame and, with her breathing, flipped between two near-equal answers, so the resting hand jumped 7-8 mm and the fingertips 2 cm between frames. v3 solves the resting arm once and holds it (`rest_arm` in shots.py); only the kit's slow living-finger drift plays on it. Cloud check: 0 mm jumps.
+- A new opening with more pull (Mads picked it on a card): "750 kroner i kontrolafgift. Og du synes, den er uretfærdig." / "Hvordan klager du? Afgiftsklage.dk viser dig gratis, om du har en sag." It is 1.7 s longer, so shots.py stretches the slip beat smoothly (`tmap`, no speed jump). **From v2 frame 181 on, every frame is the same picture 51 frames later.** v3 has 1,257 frames (41.9 s).
+- So only v3 frames 0-231 are new. Frames 232-1256 are copies of v2 frames 181-1205.
+
+**Steps:**
+1. **Checkout:** a NEW worktree at the commit in the hand-over message (or later), e.g. `C:\Users\madso\afgiftsklage-media-launch-v3`. Never touch the v2 worktree's files except to read and copy them.
+2. **Spans:** from `reels\launch-01-saadan\blender` in the v3 worktree: `blender -b --python shots.py -- spans > spans.txt`. The last line must be `SPAN wide 993 1257` (slip 0-180, front 180-312). If not, stop and report.
+3. **Copy the kept frames** (copies only; the v2 folder is never changed):
+   ```
+   python ..\tools\reuse_v2.py C:\Users\madso\afgiftsklage-media-launch-v2\reels\launch-01-saadan\blender\out spans.txt out
+   ```
+   It must print `copied 1025 ... left to render: v3 frames 0-231`. If it says v2 frames are missing, stop and report (find where the v2 frames are; never re-render them).
+4. **Smoke stills** at final settings: `blender -b --python shots.py -- still 100 256 slip@1.0 slip@3.0 slip@5.2 front@7.4`. Same gates as step 2 of section 5 (OPTIX, no missing, no handler errors). Look: her right hand lies flat and relaxed on the desk at 1.0/3.0/5.2; at 7.4 it is on its way up to the phone. Report s/still.
+5. **Dry-run check of the new part:** `-- check 10 1 slip front` must end `CHECK 0`, `LIMITS 0 frames over`, `HANDCHECK 0 hits` (cloud 13 Dec on this commit: all 0, BODYCLIP 0). Then the motion check on the new part only: `set SC_SPAN=front:6.0:7.8` and `-- motion 25 4 slip front`, then `python ..\..\..\pipeline3d\longform\motioncheck.py motion`. Her right hand must not jump between frames anywhere in 0-6 s. Planned: the slip landing (0.0-0.3 s), her hand leaving the desk for the phone (7.05-7.7 s), front page in at 6.0 s, head hidden at ~6.7 s.
+6. **Render the missing frames** (seqmb skips everything already on disk, so this renders exactly v3 frames 0-231):
+   ```
+   Start-Process -WindowStyle Hidden -FilePath blender -ArgumentList '-b','--python','shots.py','--','seqmb','100','256','slip','front' -WorkingDirectory C:\Users\madso\afgiftsklage-media-launch-v3\reels\launch-01-saadan\blender -RedirectStandardOutput render.log -RedirectStandardError render.err
+   ```
+   Progress file as in section 6 with `-Job "Launch showcase v3" -Total 232 -Shots 2` (counts only the new frames). ~232 x ~53 s = ~3.4 h.
+7. **Plate:** `python make_plate.py spans.txt` must print `plate frames 1257 expected 1257`. Copy `out\plate.mp4` to `OneDrive\Afgiftsklage\Video\launch-01-saadan\v3\plate-v3.mp4` (never overwrite v2).
+8. **Frame check** on the plate as section 5 step 8, and LOOK at every strip in 0-8 s, plus the join at frames 230-234 (7.67-7.8 s): no jump where the new frames meet the copied ones. Planned events in v3 times: everything in section 5 step 8 after 4.3 s moves 1.7 s later (front page in at 6.0 s, taps from 8.25 s, head hidden 6.667 s, shown 30.367 s).
+9. **Report and stop:** commit nothing unless you changed a source file (author Claude). Report the plate path, render time, s/frame, check results, the join check. The PC queue thread stages `plate-v3.mp4` to `/mnt/project-files/social/launch-2026-12/saadan-v3/` and tells the launch social thread, which builds the cut (captions, sound and the new voice lines are ready in the cloud).

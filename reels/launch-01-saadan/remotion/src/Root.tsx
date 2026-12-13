@@ -7,7 +7,8 @@ import { AbsoluteFill, Composition, OffthreadVideo, continueRender, delayRender,
 import { loadFont } from '@remotion/fonts';
 import VO from './vo.json';
 
-const FPS = 30, DUR = 40.2;
+const OPEN = 1.7;                                    // v3: the longer opening (Blender shots.py OPEN)
+const FPS = 30, DUR = 40.2 + OPEN;
 const Y = '#f6c419';                                   // the site's yellow (the button)
 const SHADOW = '0 2px 0 rgba(3,7,12,.7), 0 6px 26px rgba(3,7,12,.95), 0 0 70px rgba(3,7,12,.7)';
 const clamp = (x: number, a = 0, b = 1) => Math.max(a, Math.min(b, x));
@@ -26,8 +27,9 @@ const WORDS: Wd[] = LINES.flatMap((l) => {
   const ts = RAW.filter((w) => w.start >= l.start - 1e-3 && w.start < l.end + 0.2);
   const tok = l.text.split(/\s+/);
   if (ts.length !== tok.length) throw new Error(`line ${l.n}: ${tok.length} words, ${ts.length} times`);
-  return tok.map((w, i) => ({ w: w.replace(/^kroner/, 'kr'), s: ts[i].start, line: l.n }));
+  return tok.map((w, i) => ({ w: w.replace(/^kroner\.?/, 'kr.').replace(/^Afgiftsklage\.dk/, 'afgiftsklage.dk'), s: ts[i].start, line: l.n }));
 });
+const HOOK_WORDS = 4;                                // "750 kr. i kontrolafgift."
 const LAST_CAPTION = 7;                                // lines 8-9 are the end card
 
 const hue = (w: string) => (/\d/.test(w) || w === 'kr.' ? Y : /^gratis/.test(w) ? Y : '#fff');
@@ -54,17 +56,17 @@ const Captions: React.FC<{ t: number }> = ({ t }) => {
   const o = clamp(((next?.start ?? 99) - 0.05 - t) / 0.1) * clamp((Math.min(next?.start ?? 99, line.end + 1.2) - t) / 0.15);
   const pages = paginate(WORDS.filter((w) => w.line === line.n), 50);
   let pi = 0; pages.forEach((pg, k) => { if (t >= pg[0].s - 0.05) pi = k; });
-  const whole = line.n === 1;                          // the hook is on screen whole from frame 1
+  const whole = line.n === 1;                          // line 1 is on screen as one page; its first sentence (the hook card) is there whole from frame 1
   return (
     <div style={{ ...abs, left: 76, top: 278, width: 930, fontSize: 64, fontWeight: 800, fontStretch: '106%', lineHeight: 1.1, letterSpacing: '-.018em', textShadow: SHADOW, opacity: o }}>
-      {(whole ? [pages.flat()] : [pages[pi]])[0].map((w, n) => <Word key={pi + '-' + n} t={t} w={w} whole={whole} />)}
+      {(whole ? [pages.flat()] : [pages[pi]])[0].map((w, n) => <Word key={pi + '-' + n} t={t} w={w} whole={whole && n < HOOK_WORDS} />)}
     </div>
   );
 };
 
 /* the end card (lines 8-9), in the top band over the night window, clear of her head in the wide shot (y >= 620) */
 const EndCard: React.FC<{ t: number }> = ({ t }) => {
-  const a = 32.75; const k = out(seg(t, a, a + 0.4)); const k2 = out(seg(t, 34.15, 34.5)); const k3 = out(seg(t, 36.4, 36.75));
+  const a = 32.75 + OPEN; const k = out(seg(t, a, a + 0.4)); const k2 = out(seg(t, 34.15 + OPEN, 34.5 + OPEN)); const k3 = out(seg(t, 36.4 + OPEN, 36.75 + OPEN));
   if (k <= 0) return null;
   const send = WORDS.filter((w) => w.line === 9);
   return (

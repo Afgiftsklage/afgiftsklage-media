@@ -33,10 +33,23 @@ for k_, v_ in dict(look=1, city=0.0).items(): kit.K.setdefault(k_, v_)
 
 # ---------- the clock: the re-spaced voice (38.58 s) + 1.6 s for the end card to hold ----------
 VO = json.load(open(os.path.join(HERE, '..', 'vo', 'vo.json')))
-DUR = 40.2
+# v3 (13 Dec 2026, Mads picked option A): a longer opening ("750 kroner i kontrolafgift. Og du synes, den er
+# uretfærdig." / "Hvordan klager du? Afgiftsklage.dk viser dig gratis, om du har en sag."). The slip beat is stretched by
+# OPEN s with a smooth time warp (no speed jump); from 4.3 s (old clock) on, everything is the v2 animation OPEN s later,
+# so v2 frames from old frame 181 on are reused as frame + 51 (see PC-BRIEF section 10). SC_OPEN=0 = the v2 clock.
+OPEN = float(os.environ.get('SC_OPEN', '1.7'))
+OPEN_A = 0.4                                   # the slip has landed by then; the warp starts here
+OPEN_B = 4.3 + OPEN                            # the front page comes in here (new clock)
+def tmap(t):
+    """new clock -> the animation's (v2) clock: t - OPEN * smoothstep over [OPEN_A, OPEN_B], so speed never jumps"""
+    if OPEN <= 0 or t <= OPEN_A: return t
+    if t >= OPEN_B: return t - OPEN
+    u = (t - OPEN_A) / (OPEN_B - OPEN_A); return t - OPEN * u * u * (3 - 2 * u)
+DUR = 40.2 + OPEN
 # beats = voice lines; ONE place, so these are not cuts: render ids and checks only (the camera runs straight through)
 BEATS = [('slip', 0.0, 4.3), ('front', 4.3, 8.7), ('quiz', 8.7, 13.3), ('verdict', 13.3, 18.2), ('buy', 18.2, 21.9),
-         ('letter', 21.9, 27.4), ('laptop', 27.4, 31.4), ('wide', 31.4, DUR)]
+         ('letter', 21.9, 27.4), ('laptop', 27.4, 31.4), ('wide', 31.4, 40.2)]
+BEATS = [(n, a if a == 0 else round(a + OPEN, 4), round(b + OPEN, 4)) for n, a, b in BEATS]   # on the new clock
 for s_ in filter(None, os.environ.get('SC_SPAN', '').split(',')):   # check a part of a beat only: SC_SPAN=slip:0.8:1.4
     n_, a_, b_ = s_.split(':'); BEATS = [(n, float(a_), float(b_)) if n == n_ else (n, a, b) for n, a, b in BEATS]
 TL['shot_list'] = BEATS; TL['layout'] = {b[0]: 'reel' for b in BEATS}
@@ -501,15 +514,40 @@ def pad_point(t):
 def click_press(t):
     return max([math.sin(math.pi * rm(t, a - 0.06, a + 0.12)) if a - 0.06 <= t <= a + 0.12 else 0.0 for a, _ in CLICKS] + [0.0])
 
-def pose_her(t):
-    P = S['you']
+# her resting right hand (0-6 s): hand_on's wrist search runs per frame and, with her breathing, flips between two
+# near-equal answers (cost 1.3 vs 4.1): the hand jumped 7-8 mm and the fingertips 2 cm between frames (Mads 13 Dec:
+# "her arms twitching like crazy"). Now it is solved ONCE, on the body as posed at REST_REF, and held: no search per frame.
+REST_REF = 1.2
+_REST = {}
+def rest_arm(P, t):
+    if 'A' not in _REST:
+        human.sit(P, W(SEAT), 0.0, REST_REF, RUG, 1.0, hands='keep', breathe=0.5, recline=0.05)
+        human.hold_phone(P, lift=lift_at(REST_REF), reach=0.0, side='l')
+        rest_pose(P, W(REST_PT)); _REST['A'] = _get_arm()
+        pose_body(P, t)                                     # back to the frame being posed
+    return _REST['A']
+
+def rest_fingers(P):
+    """the four fingers flat on the desk again (hand_on's angles) so the kit's slow living-finger drift plays on the
+    held hand: still alive, never a jump (the drift is smooth in time; only the wrist search jumped)"""
+    if not human.HAND_ON_PALM: return
+    FL = human._flat_fingers(P, 'r')
+    for f in ('index', 'middle', 'ring', 'pinky'):
+        for j in (1, 2, 3): human._curl(P, '%s_0%d_r' % (f, j), FL[f][j - 1], 'r')
+
+def pose_body(P, t):
     human.sit(P, W(SEAT), 0.0, t, RUG, 1.0, hands='keep', breathe=0.5, recline=lerp(0.05, -0.07, eio(rm(t, 28.1, 29.1))))   # leans in to the laptop
     human.hold_phone(P, lift=lift_at(t), reach=-0.7 * eio(rm(t, *LOWER)), side='l')   # lowered, drawn in close to her: clear of the desk edge
+
+def pose_her(t):
+    P = S['you']
+    pose_body(P, t)
     wp = point_weight(t)
     A = B = None
     if wp < 1:
         if t < 20:
-            rest_pose(P, W(REST_PT))
+            if os.environ.get('SC_REST_EVERY') == '1': rest_pose(P, W(REST_PT))   # v2: re-solved every frame (twitched)
+            else: _set_arm(rest_arm(P, t)); rest_fingers(P)
             if os.environ.get('SC_BDBG'):
                 bpy.context.view_layer.update(); pb_ = P['arm'].pose.bones; M_ = P['arm'].matrix_world
                 print('BDBG', round(t, 3), {b: tuple(round(x, 3) for x in (M_ @ pb_[b].tail)) for b in ('lowerarm_r', 'hand_r', 'index_03_r', 'middle_03_r', 'ring_03_r', 'pinky_03_r', 'thumb_03_r')})
@@ -611,7 +649,7 @@ def head_hidden(P, cam):
 # ---------- every frame ----------
 _HER = {}
 def pose(scene, *args):
-    t = scene.frame_current_final / FPS
+    t = tmap(scene.frame_current_final / FPS)              # the animation's clock (see tmap)
     env('dark'); P = S['you']
     cam = camera(t)                                         # (pov_ref poses her once at the start; the real pose follows)
     # seqmb renders each frame 5-24 times across a 0.35-frame shutter (12 ms): her pose is worked out once per frame,
@@ -619,7 +657,7 @@ def pose(scene, *args):
     # screens, slip and cursor still follow every sub-render. SC_POSE_EVERY=1 poses her on every sub-render as before.
     fk = scene.frame_current if (kit.argv and kit.argv[0] == 'seqmb' and os.environ.get('SC_POSE_EVERY') != '1') else None
     if fk is None or _HER.get('f') != fk:
-        pose_her(fk / FPS if fk is not None else t); _HER['f'] = fk
+        pose_her(tmap(fk / FPS) if fk is not None else t); _HER['f'] = fk
     show(S['scr'], flow.screen_key(t) if t >= 4.3 else 'phone.000')
     S['plight'].data.energy = 0.22 * min(1.0, rm(t, 4.3, 4.6))
     show(S['form'], form_key(t))

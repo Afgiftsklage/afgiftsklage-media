@@ -1,19 +1,19 @@
 {
  "name": "launch-01-saadan",
- "note": "Showcase 'Sådan virker det' v2 (real woman, real taps). One room at night. Sound by the video-craft skill: voice in front, one small room tone, the slip's soft slap, quiet fingertip taps on the glass, a soft paper-like swish on each finger scroll, two trackpad clicks (paste, send), and the house motif: plain in D minor under the fine, warm in F major once she uses the site, a whole step up under the end card. No drums, no riser, no whoosh per cut.",
+ "note": "Showcase 'Sådan virker det' v3 (real woman, real taps). One room at night. Sound by the video-craft skill: voice in front, one small room tone, the slip's soft slap, quiet fingertip taps on the glass, a soft paper-like swish on each finger scroll, two trackpad clicks (paste, send), and the house motif: plain in D minor under the fine, warm in F major once she uses the site, a whole step up under the end card. No drums, no riser, no whoosh per cut.",
  "fps": 30,
  "size": [
   1080,
   1920
  ],
  "timeline": "../../../reels/launch-01-saadan/timeline.json",
- "picture": "/mnt/project-files/social/launch-2026-12/saadan-v2/plate-v2.mp4",
+ "picture": "/mnt/project-files/social/launch-2026-12/saadan-v3/plate-v3.mp4",
  "voice": {
   "file": "../../../reels/launch-01-saadan/vo/vo.mp3",
   "json": "../../../reels/launch-01-saadan/vo/vo.json",
   "peak_db": -3.0
  },
- "out": "../../../reels/launch-01-saadan/out/cutroom-v2",
+ "out": "../../../reels/launch-01-saadan/out/cutroom-v3",
  "seed": 21,
  "j_lead": 0.25,
  "l_tail": 0.5,
@@ -22,7 +22,7 @@
   {
    "name": "room",
    "from": 0,
-   "to": 40.2,
+   "to": 41.9,
    "beds": [
     [
      "air",
@@ -177,7 +177,7 @@
    },
    {
     "from": "@end",
-    "to": 40.2,
+    "to": 41.9,
     "kind": "break",
     "chords": [
      "G",
@@ -220,8 +220,8 @@
   "end_fade": 0.8
  },
  "finish": {
-  "picture": "../../../reels/launch-01-saadan/remotion/out/overlay-v2.mp4",
-  "out": "../../../reels/launch-01-saadan/out/cutroom-v2/saadan-v2-mix.mp4",
+  "picture": "../../../reels/launch-01-saadan/remotion/out/overlay-v3.mp4",
+  "out": "../../../reels/launch-01-saadan/out/cutroom-v3/saadan-v3-mix.mp4",
   "lufs": -16.0,
   "crf": 19
  }
