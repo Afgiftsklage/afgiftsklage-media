@@ -3,6 +3,18 @@
 Newest first. `[seen]` = in our numbers (n = Reels), `[hypothesis]` = a guess to test, `[source]` = from `ALGORITHM.md`. Numbers are Instagram via Windsor unless stated.
 Rule: one Reel is an anecdote; a change in how we make Reels needs a pattern in at least 3 Reels or a clear cause, and Mads's yes.
 
+## 13 Dec 2026, 07:00 CET: daily
+Data: IG via Windsor (fresh) and Buffer (IG refreshed 12 Dec 20:29 UTC, YT 13 Dec 04:46 UTC). YouTube via Windsor worked (Reel 15 Short now listed, id Emb9M2F59xE). Facebook Buffer still not refreshed since 3 Dec; latest sent Buffer FB post is still Reel 9. Reel 17 Buffer IG+YT ids filled in reels.csv.
+
+- **Reel 17 (Sekundmåleren, Movia bus, Sat 12 Dec) is a weak start, 9th of 12 at the same age [seen, n=12].** 1,230 views at 11.7 h (Reel 13 4,687, Reel 3 3,506, Reel 9 2,644, Reel 15 2,470, Reel 8 2,223, Reel 14 1,751, Reel 7 1,685, Reel 5 1,540, Reel 12 980, Reel 11 725, Reel 16 477). 55 % skipped in 3 s, avg watch 14.6 of 40.1 s = 36 %, 0 shares, 0 saves. Buffer: 5 likes.
+- **Number-first openings with no moment, weak twice in a row [seen, n=2].** Reel 16 ("3.000 kr. i kontrolafgift ...") 66 % skip at 12 h, Reel 17 ("41 sekunder for sent. 1.000 kr. ...") 55 %, against 33-43 % for openings on a moment (Reels 1, 3, 9, 13) and 42 % for Reel 15 (amount on the card at the reader). Both cuts were made before Mads adopted Proposed change 5 (7 Dec), so this supports the adopted rule rather than adding a new one.
+- **Habit send lines got 0 sends on both [seen, n=2; hypothesis on why].** Reel 16 ("... køber billetter til hele flokken") and Reel 17 ("... først checker ind, når bussen kører") are habit lines but have 0 shares. With 55-66 % gone in 3 s and ~30-36 % watch share, few reach the line: the send line only works if the opening holds. Not counted against Proposed change 6.
+- **Reel 16 settled as our weakest 3D Reel [seen].** 885 at 35.6 h; at ~26 h 876, lowest of 12 at that age (next lowest Reel 11 1,317).
+- **Reel 15 holding mid-table [seen].** 3,073 at 59.6 h (+90 in 24 h). Older Reels flat: Reel 13 10,363 (+90, still most-viewed), Reel 1 9,935 (+16), Reel 3 6,576 (+19), the rest +1 to +12.
+- **Account [seen, account].** 11 Dec (final) 1,262 views; 12 Dec 1,799 (UTC day, Reel 17 posted 19:08 CET). 97-98 % from non-followers. Followers 86 to 88.
+- **YouTube small [seen].** Windsor: Reel 3 Short 516 (251 engaged), Reel 8 183, Reel 15 Short 84 (first row, 32 engaged, 57 % avg view). Buffer: Reel 15 95, Reel 16 62, Reel 17 53 at ~12 h. IG is 10-80x YouTube.
+- Try next: open on the moment before the fine (stepping on, phone in hand at the reader), number second, inside 2 s. Stop: opening on a number or the fine's size alone (n=2).
+
 ## 12 Dec 2026, 07:00 CET: daily
 Data: IG via Windsor (fresh) and Buffer (IG refreshed 11 Dec 21:29 UTC, YT 12 Dec 02:30 UTC). YouTube via Windsor worked (Reel 12 Short now listed, id rlr41zZr6CE). Facebook Buffer still not refreshed since 3 Dec; latest sent Buffer FB post is still Reel 9.
 
