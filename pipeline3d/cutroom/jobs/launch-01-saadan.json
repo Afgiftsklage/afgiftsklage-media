@@ -1,0 +1,228 @@
+{
+ "name": "launch-01-saadan",
+ "note": "Showcase 'Sådan virker det' v2 (real woman, real taps). One room at night. Sound by the video-craft skill: voice in front, one small room tone, the slip's soft slap, quiet fingertip taps on the glass, a soft paper-like swish on each finger scroll, two trackpad clicks (paste, send), and the house motif: plain in D minor under the fine, warm in F major once she uses the site, a whole step up under the end card. No drums, no riser, no whoosh per cut.",
+ "fps": 30,
+ "size": [
+  1080,
+  1920
+ ],
+ "timeline": "../../../reels/launch-01-saadan/timeline.json",
+ "picture": "/mnt/project-files/social/launch-2026-12/saadan-v2/plate-v2.mp4",
+ "voice": {
+  "file": "../../../reels/launch-01-saadan/vo/vo.mp3",
+  "json": "../../../reels/launch-01-saadan/vo/vo.json",
+  "peak_db": -3.0
+ },
+ "out": "../../../reels/launch-01-saadan/out/cutroom-v2",
+ "seed": 21,
+ "j_lead": 0.25,
+ "l_tail": 0.5,
+ "cuts": [],
+ "places": [
+  {
+   "name": "room",
+   "from": 0,
+   "to": 40.2,
+   "beds": [
+    [
+     "air",
+     -12.0,
+     {
+      "colour": 900
+     }
+    ]
+   ],
+   "room": "small"
+  }
+ ],
+ "sfx": [
+  [
+   "slap",
+   "@slip",
+   -11.0
+  ],
+  [
+   "tap",
+   "@tap1",
+   -18.5
+  ],
+  [
+   "tap",
+   "@tap2",
+   -20.0
+  ],
+  [
+   "tap",
+   "@tap3",
+   -17.0
+  ],
+  [
+   "tap",
+   "@tap4",
+   -18.5
+  ],
+  [
+   "tap",
+   "@tap5",
+   -20.0
+  ],
+  [
+   "tap",
+   "@tap6",
+   -17.0
+  ],
+  [
+   "tap",
+   "@tap7",
+   -18.5
+  ],
+  [
+   "tap",
+   "@tap8",
+   -20.0
+  ],
+  [
+   "tap",
+   "@tap9",
+   -17.0
+  ],
+  [
+   "tap",
+   "@tap10",
+   -18.5
+  ],
+  [
+   "tap",
+   "@tap11",
+   -20.0
+  ],
+  [
+   "swish",
+   "@scroll1",
+   -21.0,
+   {
+    "d": 0.55,
+    "f0": 400,
+    "f1": 1500
+   }
+  ],
+  [
+   "swish",
+   "@scroll2",
+   -22.0,
+   {
+    "d": 0.5,
+    "f0": 450,
+    "f1": 1700
+   }
+  ],
+  [
+   "swish",
+   "@scroll3",
+   -21.5,
+   {
+    "d": 0.55,
+    "f0": 380,
+    "f1": 1400
+   }
+  ],
+  [
+   "tick",
+   "@paste",
+   -12.0,
+   {
+    "f": 1700
+   }
+  ],
+  [
+   "tick",
+   "@send",
+   -10.0,
+   {
+    "f": 1900
+   }
+  ]
+ ],
+ "music": {
+  "source": "placeholder score (code-made, calm): the house motif re-coloured: plain under the fine, warm once she uses the site, a whole step up under the end card",
+  "beat": 0.5,
+  "gain_db": -8,
+  "hits": [
+   "@front",
+   "@end"
+  ],
+  "sections": [
+   {
+    "from": 0,
+    "to": "@front",
+    "kind": "sparse",
+    "chords": [
+     "Dm"
+    ],
+    "v": 0.6,
+    "motif": "plain"
+   },
+   {
+    "from": "@front",
+    "to": "@end",
+    "kind": "break",
+    "chords": [
+     "F",
+     "C",
+     "Bb",
+     "F"
+    ],
+    "v": 0.62,
+    "motif": "warm"
+   },
+   {
+    "from": "@end",
+    "to": 40.2,
+    "kind": "break",
+    "chords": [
+     "G",
+     "D",
+     "C",
+     "G"
+    ],
+    "v": 0.62,
+    "motif": "lift"
+   }
+  ],
+  "stops": [],
+  "motif": {
+   "steps": [
+    0,
+    2,
+    4,
+    3,
+    1,
+    0
+   ],
+   "beats": [
+    1,
+    1,
+    2,
+    1,
+    1,
+    2
+   ],
+   "note": "the house motif (Reel 23)"
+  }
+ },
+ "mix": {
+  "bed_under": 0.07,
+  "hit_under": 0.15,
+  "music_under": 0.32,
+  "ramp": 0.2,
+  "beds_db": -21,
+  "hits_db": -9,
+  "end_fade": 0.8
+ },
+ "finish": {
+  "picture": "../../../reels/launch-01-saadan/remotion/out/overlay-v2.mp4",
+  "out": "../../../reels/launch-01-saadan/out/cutroom-v2/saadan-v2-mix.mp4",
+  "lufs": -16.0,
+  "crf": 19
+ }
+}

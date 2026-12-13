@@ -1,0 +1,8 @@
+{
+ "note": "Sådan virker det v2: beats and cues from blender/flow.py + shots.py (one room, camera-made transitions), for Cutroom",
+ "duration": 40.2,
+ "shots": [{"id": "slip", "start": 0.0, "end": 4.3}, {"id": "front", "start": 4.3, "end": 8.7}, {"id": "quiz", "start": 8.7, "end": 13.3}, {"id": "verdict", "start": 13.3, "end": 18.2}, {"id": "buy", "start": 18.2, "end": 21.9}, {"id": "letter", "start": 21.9, "end": 27.4}, {"id": "laptop", "start": 27.4, "end": 31.4}, {"id": "wide", "start": 31.4, "end": 40.2}],
+ "cues": {"slip": 0.05, "front": 4.3, "quiz": 8.7, "verdict": 13.3, "buy": 18.2, "letter": 21.9, "laptop": 27.4, "paste": 29.75, "send": 30.75, "wide": 31.4, "end": 32.75,
+  "tap1": 6.55, "tap2": 8.05, "tap3": 9.45, "tap4": 11.05, "tap5": 12.55, "tap6": 18.55, "tap7": 22.75, "tap8": 23.4, "tap9": 24.05, "tap10": 24.95, "tap11": 27.75,
+  "scroll1": 16.85, "scroll2": 21.0, "scroll3": 25.95}
+}
