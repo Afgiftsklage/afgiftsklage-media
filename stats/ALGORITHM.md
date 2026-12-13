@@ -17,7 +17,7 @@ All three platforms do the same thing with a new short video: **show it to a sma
 - YouTube says there is **no ideal length, no best posting time and no daily quota**; fewer, better videos beat volume; deleting and re-posting a Short risks looking like spam. [A via B]
 - Studio's Shorts report has "Shown in feed" and "How many chose to view" (% who viewed vs swiped away): the number to compare across our Shorts. Windsor does not expose it; the PC does. [A: YouTube Help, quoted by OutlierKit]
 - Counting: since March 2025 a Short's view counts from the first play, so use **engaged views**. [B]
-- Claimed ranking change on 1 Oct 2026: original Shorts rank higher, re-uploads of other people's videos get less reach. We make our own, so no risk. [B, from a YouTube Help community post: not checked at source]
+- Ranking change, Oct 2026: original Shorts rank higher, re-uploads of other people's videos get less reach. YouTube's announcement, quoted by MediaPost (2 Oct 2026): "reduce the reach of content re-uploaded from other creators without adding anything of your own." We make our own, so no risk, but don't upload the same Short several times. [A via B, checked 13 Dec 2026: https://www.mediapost.com/publications/article/418466/]
 - YouTube also uses viewer satisfaction surveys and long-term viewing behaviour for recommendations in general. [A: How YouTube Works]
 - First test: our Reel 1 Short has 2 Buffer-reported views after a day. Too early. Windsor shows rows 1 to 2 days late.
 
