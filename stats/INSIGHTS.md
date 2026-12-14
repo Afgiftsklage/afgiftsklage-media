@@ -3,6 +3,15 @@
 Newest first. `[seen]` = in our numbers (n = Reels), `[hypothesis]` = a guess to test, `[source]` = from `ALGORITHM.md`. Numbers are Instagram via Windsor unless stated.
 Rule: one Reel is an anecdote; a change in how we make Reels needs a pattern in at least 3 Reels or a clear cause, and Mads's yes.
 
+## 14 Dec 2026, 07:00 CET: daily (partial: Windsor Instagram down)
+Data: Windsor Instagram failed this morning (timeouts and "error pulling data for account", 7 tries; one reply came back with zeros for most Reels and was not logged). IG numbers below are from last night's pull (13 Dec 20:53 CET). YouTube via Windsor worked (Reel 16 Short now listed, id 7WN7ZkE6-es, added to reels.csv). Buffer IG refreshed 13 Dec 19:29 UTC; Buffer FB still not refreshed since 3 Dec. No account totals today.
+
+- **Reel 17 (Sekundmåleren, Movia bus, Sat 12 Dec) settled weak: 10th of 13 at ~26 h [seen, n=13].** 1,475 views at 25.8 h (Reel 13 8,471, Reel 1 7,421, Reel 3 5,369, Reel 9 4,435, Reel 15 2,916, Reel 8 2,558, Reel 14 2,074, Reel 7 1,875, Reel 5 1,840; below it Reel 12 1,334, Reel 11 1,317, Reel 16 876). 54 % skipped in 3 s, avg watch 14.7 of 40.1 s = 37 %, 0 shares, 1 save. Buffer: 25 likes.
+- **Reel 18 (Bestilt er ikke gyldigt, Lokaltog train, Sun 13 Dec) has only a 2-hour read [seen, n=1, too early].** 70 views, reach 54, 73 % skipped in 3 s, avg watch 7.1 s. Too small to judge; no morning number because Windsor failed, and it was posted outside Buffer, so Buffer has no IG row either. Its caption opens on the amount ("1.000 kr. Selvom ..."); if the video does too, it is the third amount-first opening in a row (Reels 16, 17). Check at the evening pull.
+- **Number-first openings, still weak [seen, n=2].** Reels 16 and 17 at ~26 h: 60 % and 54 % skip, against 33-43 % for the moment openings (Reels 1, 3, 9, 13). Supports adopted Proposed change 5; no new rule.
+- **YouTube small [seen].** Windsor: Reel 3 Short 519 (252 engaged), Reel 8 183, Reel 13 128, Reel 16 Short 60 (first row, 16 engaged, 70 % avg view). IG is 10-80x YouTube. Reel 18 still shows three Shorts uploads in Buffer (lIjbc39jxdc, 17w1wmQaCL0, C36Pt6cmW04), see reels.csv note.
+- Try next: open on the moment before the fine (stepping on, phone in hand), amount second, inside 2 s. Stop: amount-only first lines (n=2, Reel 18 pending).
+
 ## 13 Dec 2026, 07:00 CET: daily
 Data: IG via Windsor (fresh) and Buffer (IG refreshed 12 Dec 20:29 UTC, YT 13 Dec 04:46 UTC). YouTube via Windsor worked (Reel 15 Short now listed, id Emb9M2F59xE). Facebook Buffer still not refreshed since 3 Dec; latest sent Buffer FB post is still Reel 9. Reel 17 Buffer IG+YT ids filled in reels.csv.
 
