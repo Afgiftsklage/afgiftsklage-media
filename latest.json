@@ -1,0 +1,118 @@
+{
+ "date": "2026-12-15",
+ "generated_utc": "2026-12-15T04:34:23+00:00",
+ "counts": {
+  "rules": 1,
+  "disruption": 2,
+  "other": 4,
+  "fetched": 474
+ },
+ "rules": [
+  {
+   "title": "Rev kontrolafgiften i stykker og smed den i toilettet: Nu er 36-årig sigtet",
+   "link": "https://fredericiaavisen.dk/rev-kontrolafgiften-i-stykker-og-smed-den-i-toilettet-nu-er-36-aarig-sigtet",
+   "summary": "En 36-årig mand endte søndag eftermiddag med to sigtelser, efter at han havde revet en kontrolafgift i stykker og smidt den i togets toilet. Politiet kom søndag kl. 15.29 i kontakt med manden på ...",
+   "published": "2026-12-14T00:23:00+00:00",
+   "source": "fredericiaavisen.dk",
+   "about": [
+    "Kontrolafgift"
+   ],
+   "why": [
+    "kontrolafgift"
+   ],
+   "bucket": "rules",
+   "key": "2576b12886962ba9"
+  }
+ ],
+ "disruption": [
+  {
+   "title": "Teknisk fejl: Længere rejsetid med S-tog",
+   "link": "https://ekstrabladet.dk/nyheder/trafikogvejr/teknisk-fejl-laengere-rejsetid-med-s-tog/11383388",
+   "summary": "'Det fejlramte S-tog har desværre også påvirket kørestrømmen mellem Østerport og Valby. Derfor har alle S-tog i det område holdt stille,' oplyser DSB. Selvom togene så småt er begyndt at køre igen, må ...",
+   "published": "2026-12-13T06:33:00+00:00",
+   "source": "ekstrabladet.dk",
+   "about": [
+    "DSB",
+    "S-tog"
+   ],
+   "why": [
+    "fejl",
+    "rejsetid"
+   ],
+   "bucket": "disruption",
+   "key": "c185138f857ba960"
+  },
+  {
+   "title": "Forlænget rejsetid med S-tog",
+   "link": "https://nyheder.tv2.dk/live/kort-nyt/forlaenget-rejsetid-med-s-tog?entry=7bd538b9-75d7-4106-834d-00efe509e531",
+   "summary": "Flere S-tog i København kører i øjeblikket med forlænget rejsetid. Det skriver DSB. Det drejer sig om linje A, B og C. Det skyldes, at S-tog med en teknisk fejl har holdt stille på Nørreport og spærre ...",
+   "published": "2026-12-13T06:28:00+00:00",
+   "source": "nyheder.tv2.dk",
+   "about": [
+    "DSB",
+    "S-tog"
+   ],
+   "why": [
+    "fejl",
+    "rejsetid"
+   ],
+   "bucket": "disruption",
+   "key": "1e56d395af38ae2c"
+  }
+ ],
+ "other": [
+  {
+   "title": "Igen, igen, igen: Ny kollision får ikke letbaneledelse til at ryste",
+   "link": "https://www.tv2kosmopol.dk/metropolen/igen-igen-igen-ny-kollision-far-ikke-letbaneledelse-til-at-ryste-54828",
+   "summary": "Søndag kolliderede endnu en bil med letbanen. Hos Hovedstadens Letbane mener man dog ikke, at der er grund til at foretage yderligere foranstaltninger.",
+   "published": "2026-12-14T12:17:00+00:00",
+   "source": "tv2kosmopol.dk",
+   "about": [
+    "Letbane"
+   ],
+   "why": [],
+   "bucket": "other",
+   "key": "e05529ea3aef6959"
+  },
+  {
+   "title": "Østfynske pendlere forbigået i stor tog-plan: Nu vil SF have borgmesteren på banen",
+   "link": "https://fyens.dk/trafik/oestfynske-pendlere-forbigaaet-i-stor-tog-plan-nu-vil-sf-have-borgmesteren-paa-banen",
+   "summary": "Ole Tyrsted Jørgensen (SF) vil have borgmesteren til at tage kampen op, så pendlerne på Østfyn også får gavn af kommende S-togsnet.",
+   "published": "2026-12-14T11:00:00+00:00",
+   "source": "fyens.dk",
+   "about": [
+    "S-tog"
+   ],
+   "why": [],
+   "bucket": "other",
+   "key": "66a8e46b5f65ae29"
+  },
+  {
+   "title": "Letbanetog kolliderer med taxa",
+   "link": "https://www.dr.dk/nyheder/indland/letbanetog-kolliderer-med-taxa",
+   "summary": "Søndag eftermiddag er et letbanetog på Hovedstadens Letbane kollideret med en taxa. Det skete nær Buddinge Station ved Gladsaxe. Det bekræfter Hovedstadens Letbane overfor DR.",
+   "published": "2026-12-13T09:52:00+00:00",
+   "source": "dr.dk",
+   "about": [
+    "Letbane"
+   ],
+   "why": [],
+   "bucket": "other",
+   "key": "1ce697dc92718ae2"
+  },
+  {
+   "title": "Lucia-optog skaber ophobning af trafik",
+   "link": "https://www.tv2kosmopol.dk/koebenhavn/lucia-optog-skaber-ophobning-af-trafik-f1d4f",
+   "summary": "Københavns Politi opfordrer trafikanter i København til at væbne sig med tålmodighed eller benytte metroen, hvis man har et ærinde omkring kanalerne i Indre By. Det skyldes en stor interesse for lucia ...",
+   "published": "2026-12-13T08:57:00+00:00",
+   "source": "tv2kosmopol.dk",
+   "about": [
+    "Metro"
+   ],
+   "why": [],
+   "bucket": "other",
+   "key": "6967b7a788e37cc7"
+  }
+ ],
+ "errors": []
+}
