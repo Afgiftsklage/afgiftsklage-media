@@ -8,7 +8,7 @@ Usage:  WINDSOR_API_KEY=... python3 tools/stats_pull.py [--morning] [--dry-run] 
 --fixtures  read <DIR>/instagram.json, youtube.json, account.json instead of calling Windsor (tests)
 
 Same rules as stats/PLAYBOOK.md Job PULL: Windsor IG account 17841418825142546, YouTube account 135112
-only (never 131536), only Reels in reels.csv plus the 4 newest non-Reel IG posts. A new Reel
+only (never 131536, lifetime totals since 29 Nov), only Reels in reels.csv plus the 4 newest non-Reel IG posts. A new Reel
 (permalink contains /reel/) gets a placeholder row in reels.csv (key NN-auto-<shortcode>) that a person
 or the weekly run renames. Buffer is not pulled: since 12 Dec 2026 posts go out through Cadence.
 Writes stats/LAST_PULL.txt (one line per finding) so a later step can read the outcome cheaply.
@@ -33,7 +33,10 @@ class PullError(Exception):
     pass
 
 
-def windsor(connector, account, fields, days, fixtures=None):
+YT_START = "2026-11-29"  # channel's first Short: YouTube rows are sums over the range, so pull from the start
+
+
+def windsor(connector, account, fields, days, fixtures=None, date_from=None):
     if fixtures:
         name = {"instagram": "instagram", "youtube": "youtube"}[connector]
         if fields is ACC_FIELDS:
@@ -44,7 +47,7 @@ def windsor(connector, account, fields, days, fixtures=None):
         raise PullError("WINDSOR_API_KEY is not set")
     today = dt.date.today()
     q = urllib.parse.urlencode({"api_key": key, "fields": ",".join(fields), "select_accounts": account,
-                                "date_from": (today - dt.timedelta(days=days)).isoformat(),
+                                "date_from": date_from or (today - dt.timedelta(days=days)).isoformat(),
                                 "date_to": today.isoformat()})
     req = urllib.request.Request(f"https://connectors.windsor.ai/{connector}?{q}")
     try:
@@ -109,7 +112,7 @@ def main():
         if is_placeholder(ig, "media_id"):
             raise PullError("Windsor instagram returned the quota placeholder row")
         try:
-            yt = windsor("youtube", YT_ACCOUNT, YT_FIELDS, 7, fx)
+            yt = windsor("youtube", YT_ACCOUNT, YT_FIELDS, 7, fx, date_from=YT_START)
             yt = [] if is_placeholder(yt, "video") else yt
         except PullError as e:  # YouTube often times out or runs out of quota: not fatal
             yt = []
@@ -156,7 +159,7 @@ def main():
         if not vid:
             continue
         row = dict(platform="yt", item_id=vid, source="windsor", views=num(v.get("views")),
-                   avg_watch_s=num(v.get("average_view_duration")), likes=num(v.get("likes")),
+                   avg_watch_s=num(v.get("average_view_duration"), 1, 2), likes=num(v.get("likes")),
                    shares=num(v.get("shares")), comments=num(v.get("comments")),
                    note=f"engaged_views {num(v.get('engaged_views'))}, avg view {num(v.get('average_view_percentage'), 1, 1)}%")
         if vid not in yt_known:
