@@ -51,6 +51,7 @@ jobs:
           WINDSOR_API_KEY: ${{ secrets.WINDSOR_API_KEY }}
         run: |
           cd data
+          if [ -z "$WINDSOR_API_KEY" ]; then echo "::notice::WINDSOR_API_KEY is not set yet, skipping"; exit 0; fi
           flag=""; [ "$MORNING" = "true" ] && flag="--morning"
           python3 -I tools/stats_pull.py $flag
           if [ "$MORNING" = "true" ]; then python3 -I tools/stats_report.py > stats/REPORT.txt; fi
