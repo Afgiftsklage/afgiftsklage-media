@@ -1,0 +1,72 @@
+name: stats-pull
+
+# Reel stats pull as a plain script (tools/stats_pull.py), no Claude. Replaces the
+# token-heavy Claude "Reel stats" scheduled tasks once Mads has compared a few runs.
+# Needs the repo secret WINDSOR_API_KEY (Settings > Secrets and variables > Actions).
+# TRIAL: while repo variable STATS_TARGET is unset, each run starts from a fresh copy of
+# `stats` and force-pushes the result to `stats-script`, so the live `stats` branch that the
+# Claude runs write is never touched. Set STATS_TARGET=stats to go live (normal push, no force).
+on:
+  schedule:
+    - cron: "45 5 * * *"    # 06:45 Danish winter time: morning pull + account totals + report
+    - cron: "52 19 * * *"   # 20:52 Danish winter time: evening pull
+  workflow_dispatch:
+    inputs:
+      morning:
+        description: "Also pull account totals and write the report"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: stats-pull
+  cancel-in-progress: false
+
+jobs:
+  pull:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TARGET: ${{ vars.STATS_TARGET || 'stats-script' }}
+      MORNING: ${{ github.event.schedule == '45 5 * * *' || (github.event_name == 'workflow_dispatch' && inputs.morning) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: code
+          sparse-checkout: tools
+      - name: Get the stats data
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          mkdir data && cd data
+          git init -q -b "$TARGET"
+          git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          git fetch -q origin stats   # trial runs also start from the live data
+          git reset -q --hard FETCH_HEAD
+          cp ../code/tools/stats_pull.py tools/stats_pull.py
+      - name: Pull
+        env:
+          WINDSOR_API_KEY: ${{ secrets.WINDSOR_API_KEY }}
+        run: |
+          cd data
+          if [ -z "$WINDSOR_API_KEY" ]; then echo "::notice::WINDSOR_API_KEY is not set yet, skipping"; exit 0; fi
+          flag=""; [ "$MORNING" = "true" ] && flag="--morning"
+          python3 -I tools/stats_pull.py $flag
+          if [ "$MORNING" = "true" ]; then python3 -I tools/stats_report.py > stats/REPORT.txt; fi
+      - name: Save
+        run: |
+          cd data
+          git add stats
+          if git diff --cached --quiet; then echo "nothing new"; exit 0; fi
+          git -c user.name="stats-pull" -c user.email="stats-pull@users.noreply.github.com" \
+            commit -q -m "stats: script pull $(date -u +%Y-%m-%d\ %H:%M)Z"
+          if [ "$TARGET" = "stats" ]; then
+            for i in 1 2 3; do git push -q origin HEAD:stats && break; git pull -q --no-rebase --no-edit origin stats; done
+          else
+            git push -q -f origin HEAD:"$TARGET"
+          fi
+      - name: Summary
+        if: always()
+        run: cat data/stats/LAST_PULL.txt >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
