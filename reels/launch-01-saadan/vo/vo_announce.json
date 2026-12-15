@@ -1,0 +1,243 @@
+{
+ "voice": "Isabella (ElevenLabs gIfqD5jrnhkFu8ENVbXC, eleven_v4). Lines 1-2: one new take 13 Dec 2026 (Mads picked option A), pauses tightened, never sped up; lines 3-9: the 10 Dec take moved 1.7 s later",
+ "file": "vo_announce.mp3",
+ "duration": 18.6,
+ "lines": [
+  {
+   "n": 1,
+   "text": "750 kroner i kontrolafgift. Og du synes, den er uretfærdig.",
+   "start": 0.0,
+   "end": 4.57
+  },
+  {
+   "n": 2,
+   "text": "Hvordan klager du? Afgiftsklage.dk viser dig gratis, om du har en sag.",
+   "start": 4.977,
+   "end": 9.84
+  },
+  {
+   "n": 3,
+   "text": "Ét spørgsmål ad gangen. Du svarer med et tryk.",
+   "start": 10.4,
+   "end": 13.28
+  },
+  {
+   "n": 4,
+   "text": "Så får du et ærligt svar. Også når chancen er lille.",
+   "start": 15.0,
+   "end": 18.35
+  }
+ ],
+ "words": [
+  {
+   "w": "750",
+   "start": 0,
+   "end": 0.24
+  },
+  {
+   "w": "kroner",
+   "start": 0.32,
+   "end": 1.6
+  },
+  {
+   "w": "i",
+   "start": 1.76,
+   "end": 1.8
+  },
+  {
+   "w": "kontrolafgift.",
+   "start": 1.84,
+   "end": 2.54
+  },
+  {
+   "w": "Og",
+   "start": 2.98,
+   "end": 3.073
+  },
+  {
+   "w": "du",
+   "start": 3.127,
+   "end": 3.18
+  },
+  {
+   "w": "synes,",
+   "start": 3.26,
+   "end": 3.54
+  },
+  {
+   "w": "den",
+   "start": 3.58,
+   "end": 3.66
+  },
+  {
+   "w": "er",
+   "start": 3.74,
+   "end": 3.82
+  },
+  {
+   "w": "uretfærdig.",
+   "start": 3.9,
+   "end": 4.57
+  },
+  {
+   "w": "Hvordan",
+   "start": 4.977,
+   "end": 5.27
+  },
+  {
+   "w": "klager",
+   "start": 5.35,
+   "end": 5.59
+  },
+  {
+   "w": "du?",
+   "start": 5.67,
+   "end": 5.81
+  },
+  {
+   "w": "Afgiftsklage.dk",
+   "start": 6.16,
+   "end": 7.91
+  },
+  {
+   "w": "viser",
+   "start": 8.04,
+   "end": 8.28
+  },
+  {
+   "w": "dig",
+   "start": 8.36,
+   "end": 8.52
+  },
+  {
+   "w": "gratis,",
+   "start": 8.76,
+   "end": 9.04
+  },
+  {
+   "w": "om",
+   "start": 9.08,
+   "end": 9.16
+  },
+  {
+   "w": "du",
+   "start": 9.24,
+   "end": 9.32
+  },
+  {
+   "w": "har",
+   "start": 9.4,
+   "end": 9.48
+  },
+  {
+   "w": "en",
+   "start": 9.56,
+   "end": 9.64
+  },
+  {
+   "w": "sag.",
+   "start": 9.68,
+   "end": 9.84
+  },
+  {
+   "w": "Et",
+   "start": 10.4,
+   "end": 10.42
+  },
+  {
+   "w": "spørgsmål",
+   "start": 10.42,
+   "end": 11.08
+  },
+  {
+   "w": "er",
+   "start": 11.08,
+   "end": 11.2
+  },
+  {
+   "w": "gangen.",
+   "start": 11.2,
+   "end": 11.64
+  },
+  {
+   "w": "Du",
+   "start": 11.64,
+   "end": 12.08
+  },
+  {
+   "w": "svarer",
+   "start": 12.08,
+   "end": 12.5
+  },
+  {
+   "w": "med",
+   "start": 12.5,
+   "end": 12.64
+  },
+  {
+   "w": "ét",
+   "start": 12.64,
+   "end": 12.86
+  },
+  {
+   "w": "tryk.",
+   "start": 12.86,
+   "end": 13.18
+  },
+  {
+   "w": "Så",
+   "start": 15.0,
+   "end": 15.05
+  },
+  {
+   "w": "får",
+   "start": 15.05,
+   "end": 15.29
+  },
+  {
+   "w": "du",
+   "start": 15.29,
+   "end": 15.45
+  },
+  {
+   "w": "et",
+   "start": 15.45,
+   "end": 15.61
+  },
+  {
+   "w": "ærligt",
+   "start": 15.61,
+   "end": 15.99
+  },
+  {
+   "w": "svar.",
+   "start": 15.99,
+   "end": 16.29
+  },
+  {
+   "w": "Også",
+   "start": 16.47,
+   "end": 16.99
+  },
+  {
+   "w": "når",
+   "start": 16.99,
+   "end": 17.31
+  },
+  {
+   "w": "chancen",
+   "start": 17.31,
+   "end": 17.83
+  },
+  {
+   "w": "er",
+   "start": 17.83,
+   "end": 17.91
+  },
+  {
+   "w": "lille.",
+   "start": 17.91,
+   "end": 18.29
+  }
+ ]
+}

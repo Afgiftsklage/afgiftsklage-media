@@ -1,0 +1,167 @@
+{
+ "name": "launch-01-announce",
+ "note": "Announcement cut of the showcase (Wed 16 Dec 2026): lines 1-4 of v3, then a silent card \"Åbner søndag 20. december\". Same sound as v3; the motif lifts a whole step under the card.",
+ "fps": 30,
+ "size": [
+  1080,
+  1920
+ ],
+ "timeline": "../../../reels/launch-01-saadan/timeline-announce.json",
+ "picture": "/mnt/project-files/social/launch-2026-12/saadan-v3/plate-v3.mp4",
+ "voice": {
+  "file": "../../../reels/launch-01-saadan/vo/vo_announce.mp3",
+  "json": "../../../reels/launch-01-saadan/vo/vo_announce.json",
+  "peak_db": -3.0
+ },
+ "out": "../../../reels/launch-01-saadan/out/cutroom-announce",
+ "seed": 21,
+ "j_lead": 0.25,
+ "l_tail": 0.5,
+ "cuts": [],
+ "places": [
+  {
+   "name": "room",
+   "from": 0,
+   "to": 21.6,
+   "beds": [
+    [
+     "air",
+     -12.0,
+     {
+      "colour": 900
+     }
+    ]
+   ],
+   "room": "small"
+  }
+ ],
+ "sfx": [
+  [
+   "slap",
+   "@slip",
+   -11.0
+  ],
+  [
+   "tap",
+   "@tap1",
+   -18.5
+  ],
+  [
+   "tap",
+   "@tap2",
+   -20.0
+  ],
+  [
+   "tap",
+   "@tap3",
+   -17.0
+  ],
+  [
+   "tap",
+   "@tap4",
+   -18.5
+  ],
+  [
+   "tap",
+   "@tap5",
+   -20.0
+  ],
+  [
+   "tap",
+   "@tap6",
+   -17.0
+  ],
+  [
+   "swish",
+   "@scroll1",
+   -21.0,
+   {
+    "d": 0.55,
+    "f0": 400,
+    "f1": 1500
+   }
+  ]
+ ],
+ "music": {
+  "source": "placeholder score (code-made, calm): the house motif re-coloured: plain under the fine, warm once she uses the site, a whole step up under the end card",
+  "beat": 0.5,
+  "gain_db": -8,
+  "hits": [
+   "@front",
+   "@end"
+  ],
+  "sections": [
+   {
+    "from": 0,
+    "to": "@front",
+    "kind": "sparse",
+    "chords": [
+     "Dm"
+    ],
+    "v": 0.6,
+    "motif": "plain"
+   },
+   {
+    "from": "@front",
+    "to": "@end",
+    "kind": "break",
+    "chords": [
+     "F",
+     "C",
+     "Bb",
+     "F"
+    ],
+    "v": 0.62,
+    "motif": "warm"
+   },
+   {
+    "from": "@end",
+    "to": 21.6,
+    "kind": "break",
+    "chords": [
+     "G",
+     "D",
+     "C",
+     "G"
+    ],
+    "v": 0.62,
+    "motif": "lift"
+   }
+  ],
+  "stops": [],
+  "motif": {
+   "steps": [
+    0,
+    2,
+    4,
+    3,
+    1,
+    0
+   ],
+   "beats": [
+    1,
+    1,
+    2,
+    1,
+    1,
+    2
+   ],
+   "note": "the house motif (Reel 23)"
+  }
+ },
+ "mix": {
+  "bed_under": 0.07,
+  "hit_under": 0.15,
+  "music_under": 0.32,
+  "ramp": 0.2,
+  "beds_db": -21,
+  "hits_db": -9,
+  "end_fade": 0.8
+ },
+ "finish": {
+  "picture": "../../../reels/launch-01-saadan/remotion/out/announce-v1.mp4",
+  "out": "../../../reels/launch-01-saadan/out/cutroom-announce/saadan-announce-v1-mix.mp4",
+  "lufs": -16.0,
+  "crf": 19
+ }
+}

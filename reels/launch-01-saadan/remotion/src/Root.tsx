@@ -49,11 +49,11 @@ const paginate = (words: Wd[], maxc: number): Wd[][] => {       // at most 2 lin
   }
   return [...paginate(words.slice(0, best), maxc), ...paginate(words.slice(best), maxc)];
 };
-const Captions: React.FC<{ t: number }> = ({ t }) => {
-  const i = LINES.findIndex((l, n) => l.n <= LAST_CAPTION && t >= l.start - 0.05 && t < (LINES[n + 1]?.start ?? 99) - 0.05);
+const Captions: React.FC<{ t: number; last?: number; gone?: number }> = ({ t, last = LAST_CAPTION, gone = 99 }) => {
+  const i = LINES.findIndex((l, n) => l.n <= last && t >= l.start - 0.05 && t < (LINES[n + 1]?.start ?? 99) - 0.05);
   if (i < 0) return null;
   const line = LINES[i]; const next = LINES[i + 1];
-  const o = clamp(((next?.start ?? 99) - 0.05 - t) / 0.1) * clamp((Math.min(next?.start ?? 99, line.end + 1.2) - t) / 0.15);
+  const o = clamp(((next?.start ?? 99) - 0.05 - t) / 0.1) * clamp((Math.min(next?.start ?? 99, line.end + 1.2, gone) - t) / 0.15);
   const pages = paginate(WORDS.filter((w) => w.line === line.n), 50);
   let pi = 0; pages.forEach((pg, k) => { if (t >= pg[0].s - 0.05) pi = k; });
   const whole = line.n === 1;                          // line 1 is on screen as one page; its first sentence (the hook card) is there whole from frame 1
@@ -84,6 +84,29 @@ const EndCard: React.FC<{ t: number }> = ({ t }) => {
   );
 };
 
+
+/* the announcement cut (Wed 16 Dec): lines 1-4, then this card in the same top band while the picture runs on under a
+   soft dark scrim; no new voice (one take). The waitlist 39 kr. line is left out until Mads confirms the launch email. */
+const ANN = 18.5, ANN_DUR = 21.6;
+const AnnounceCard: React.FC<{ t: number }> = ({ t }) => {
+  const k = out(seg(t, ANN, ANN + 0.4)); const k2 = out(seg(t, ANN + 0.5, ANN + 0.9)); const k3 = out(seg(t, ANN + 1.0, ANN + 1.4));
+  if (k <= 0) return null;
+  return (
+    <>
+      <div style={{ ...abs, inset: 0, background: '#05090d', opacity: 0.42 * out(seg(t, ANN - 0.2, ANN + 0.8)) }} />
+      <div style={{ ...abs, left: 76, top: 276, width: 930, textShadow: SHADOW }}>
+        <div style={{ opacity: k, translate: `0 ${(1 - k) * 20}px`, fontSize: 100, fontWeight: 900, fontStretch: '108%', letterSpacing: '-.04em', lineHeight: 1 }}>afgiftsklage.dk</div>
+        <div style={{ opacity: k2, translate: `0 ${(1 - k2) * 14}px`, marginTop: 18, fontSize: 60, fontWeight: 800, letterSpacing: '-.018em', lineHeight: 1.08 }}>
+          Åbner søndag <span style={{ color: Y }}>20. december</span>
+        </div>
+        <div style={{ opacity: k3, marginTop: 16, fontSize: 40, fontWeight: 750 as any, letterSpacing: '-.01em', color: 'rgba(255,255,255,.92)' }}>
+          <span style={{ color: Y }}>Gratis vurdering</span> · Klagebrev <span style={{ color: Y }}>49 kr.</span>
+        </div>
+      </div>
+    </>
+  );
+};
+
 const makeGrain = () => {
   const cv = document.createElement('canvas'); cv.width = cv.height = 256; const c = cv.getContext('2d')!;
   const im = c.createImageData(256, 256);
@@ -101,7 +124,7 @@ const Grade: React.FC<{ t: number; grain: string }> = ({ t, grain }) => {
   );
 };
 
-const Saadan: React.FC<{ clean?: boolean; plate?: string }> = ({ clean, plate = 'plate.mp4' }) => {
+const Saadan: React.FC<{ clean?: boolean; plate?: string; announce?: boolean }> = ({ clean, plate = 'plate.mp4', announce }) => {
   const t = useCurrentFrame() / FPS;
   const [grain, setGrain] = React.useState('');
   const [handle] = React.useState(() => delayRender('font'));
@@ -114,7 +137,8 @@ const Saadan: React.FC<{ clean?: boolean; plate?: string }> = ({ clean, plate = 
     <AbsoluteFill style={{ background: '#06090c', fontFamily: 'Archivo', color: '#fff' }}>
       <OffthreadVideo src={staticFile(plate)} muted />
       {grain ? <Grade t={t} grain={grain} /> : null}
-      {grain && !clean ? <><Captions t={t} /><EndCard t={t} /></> : null}
+      {grain && !clean && !announce ? <><Captions t={t} /><EndCard t={t} /></> : null}
+      {grain && !clean && announce ? <><Captions t={t} last={4} gone={ANN - 0.05} /><AnnounceCard t={t} /></> : null}
     </AbsoluteFill>
   );
 };
@@ -122,6 +146,7 @@ const Saadan: React.FC<{ clean?: boolean; plate?: string }> = ({ clean, plate = 
 export const RemotionRoot: React.FC = () => (
   <>
     <Composition id="Saadan" component={Saadan} durationInFrames={Math.round(DUR * FPS)} fps={FPS} width={1080} height={1920} defaultProps={{ clean: false, plate: 'plate.mp4' }} />
+    <Composition id="Announce" component={Saadan} durationInFrames={Math.round(ANN_DUR * FPS)} fps={FPS} width={1080} height={1920} defaultProps={{ clean: false, plate: 'plate.mp4', announce: true }} />
     <Composition id="Saadan-clean" component={Saadan} durationInFrames={Math.round(DUR * FPS)} fps={FPS} width={1080} height={1920} defaultProps={{ clean: true, plate: 'plate.mp4' }} />
   </>
 );
