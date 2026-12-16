@@ -180,7 +180,7 @@ stamp(CUE['stamp'], 1.1, 42)
 # DAYLIGHT: the same stop. A ticket first (the chime), then on board, and the bus leaves
 street(S('tip') - J, DUR, 0.9)
 put(hits, fade(ARRIVE[-int(1.2 * SR):], 0.05, 0.02), CUE['arrive3'] - 1.2 + 0.25, 0.55)
-put(hits, OPEN, CUE['doors3o'] - 0.05, 0.55)
+put(hits, fade(OPEN[:int(1.15 * SR)], 0.005, 0.12), CUE['doors3o'] - 0.05, 0.55)   # the file's 2nd clunk (1.3 s in) fell on the S of "Send": cut
 put(hits, CHIME, CUE['ticket'], 0.6); put(hits, bell(((698.5, 0.5), (1046.5, 0.35), (1396.9, 0.2)), 1.0, 0.35), CUE['ticket'] + 0.05, 0.3)
 steps(CUE['hopOn2'] - 0.28, CUE['hopOn2'] + 0.47, 3, 0.4)
 put(hits, DOORS, CUE['doors3'] - 0.65, 0.6)
@@ -196,16 +196,21 @@ v = np.frombuffer(voice_raw, np.float32).astype(np.float64); voice = np.zeros(N)
 voice *= db(-3.0) / np.max(np.abs(voice))
 BED_UNDER, HIT_UNDER, RAMP = 0.07, 0.15, 0.2
 t = np.arange(N) / SR; gb = np.ones(N); gh = np.ones(N)
+# SPEECH CHECK (16 Dec 2026): Whisper heard "Den er til mormor" for "Send den til mormor" on the PC final. The 0.39 s gap
+# after the tip line let the street, the ticket bell tail and the boarding steps swell back up right onto the "S" of
+# "Send". Gaps under 0.5 s between lines now stay ducked (one span), so no line starts inside a swell.
+SPANS = []
 for l in T['lines']:
-    a, b = l['start'], l['end']
+    if SPANS and l['start'] - SPANS[-1][1] < 0.5: SPANS[-1][1] = l['end']
+    else: SPANS.append([l['start'], l['end']])
+for a, b in SPANS:
     k = np.clip(np.minimum((t - (a - RAMP)) / RAMP, ((b + RAMP) - t) / RAMP), 0, 1)   # 0 outside, 1 while speaking
     gb = np.minimum(gb, 1 - k * (1 - BED_UNDER)); gh = np.minimum(gh, 1 - k * (1 - HIT_UNDER))
 # the calm music bed (Mads 10 Dec 2026: "as long as its calm, and its there. No music is worse"): made by Cutroom,
 #   python3 pipeline3d/cutroom/cutroom.py pipeline3d/cutroom/jobs/reel-20.json sound   -> out/cutroom/music-raw.wav
 # It drops to 32 % under the voice (Cutroom's rule; at 7 % it pumps between lines that are 0.1-0.4 s apart).
 MUS_UNDER = 0.32; gm = np.ones(N)
-for l in T['lines']:
-    a, b = l['start'], l['end']
+for a, b in SPANS:
     k = np.clip(np.minimum((t - (a - RAMP)) / RAMP, ((b + RAMP) - t) / RAMP), 0, 1); gm = np.minimum(gm, 1 - k * (1 - MUS_UNDER))
 music = np.zeros(N)
 if os.path.exists('out/cutroom/music-raw.wav'):
@@ -215,6 +220,15 @@ else: print('  (no out/cutroom/music-raw.wav: run Cutroom first; mixing without 
 # VIDEO CRAFT (11 Dec 2026): subtract for the stake. Beds (drone) and music fall away 0.45 s before the hands land on
 # 8:25 and come back over 0.4 s after; the ratchet ticks and the landing slap are left alone in the quiet.
 dip = np.clip(np.maximum((CUE['land'] - 0.45 - t) / 0.12, (t - (CUE['land'] + 0.15)) / 0.4), 0.08, 1)
+# SPEECH CHECK (16 Dec 2026): a music beat (bass note) landed 0.05 s before "Send" and Whisper heard "Dend den". Where a
+# beat falls within 0.12 s of a line's first word, the music steps back 9 dB from just before the word to 0.3 s into it.
+import json as _json
+BEATS = _json.load(open('out/cutroom/beats.json'))['beats'] if os.path.exists('out/cutroom/beats.json') else []
+for l in T['lines']:
+    a = l['start']
+    if any(abs(bt - a) < 0.12 for bt in BEATS):
+        k = np.clip(np.minimum((t - (a - 0.18)) / 0.06, ((a + 0.3) - t) / 0.12), 0, 1); gm = gm * (1 - k * (1 - db(-9)))
+        print('  onset dip under line', l['key'], round(a, 2))
 bg = beds * db(-21) * gb * dip + hits * db(-6.5) * gh + music * gm * dip
 end = np.clip((DUR - t) / 0.35, 0, 1); bg *= end
 bg = np.tanh(bg * 1.2) / 1.2          # soft ceiling so a stack of hits can't clip
