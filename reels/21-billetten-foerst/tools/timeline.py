@@ -17,7 +17,7 @@ def we(line, word, k=0):
     return hits[k]['e']
 # cut a little BEFORE the line starts, so the picture leads the voice
 shots = [
-    ('hook',      0.00),                 # home, morning: the blue card left on the desk. 950 kr.
+    ('hook',      0.00),                 # home, morning: the blue card left on the desk; 950 kr. on its word (~2.8 s)
     ('platform',  s(2) - 0.10),          # rewind lands: Aalborg St., the train waits, you hurry along the platform
     ('wallet',    s(3) - 0.10),          # the wallet opens: the youth card, not renewed for July
     ('desk2',     s(4) - 0.10),          # back home: the right card on the desk, nobody there
@@ -38,6 +38,7 @@ for i, sh in enumerate(shots): sh['end'] = shots[i + 1]['start'] if i + 1 < len(
 S = {sh['id']: sh['start'] for sh in shots}
 cues = {
     'boom': 0.0,
+    'stake': w(1, '950') - 0.03,              # new opening (Mads 16 Dec 2026): the desk first, 950 kr. lands on its word
     'rewind': e(1) + 0.02,                    # 0.3 s of rewind into the platform
     'walletOpen': S['wallet'] + 0.12,
     'cardOut': w(3, 'forkerte') - 0.05,       # the youth card slides up out of its slot

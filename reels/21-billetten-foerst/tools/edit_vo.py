@@ -12,28 +12,28 @@ TEMPO = 1.09
 PRE, POST = 0.025, 0.05
 TAIL = 0.6
 # (line, raw start, raw end, pause AFTER this chunk). A line may be cut in two to shorten a pause inside it.
-CHUNKS = [   # take 2 (10 Dec 2026), edges from silencedetect on vo/vo_raw.mp3
-    (1, 0.000, 1.563, 0.26),   # "Ni hundrede og halvtreds kroner." | the hook's amount, then a beat
-    (1, 2.242, 4.511, None),
-    (2, 5.089, 7.023, None),
-    (3, 7.658, 9.543, None),
-    (4, 10.025, 11.698, None),
-    (5, 12.200, 13.510, None),
-    (6, 13.842, 16.294, None),
-    (7, 16.761, 18.293, None),
-    (8, 18.685, 21.178, None),
-    (9, 21.633, 22.204, 0.22),  # "Du klager." | "DSB siger nej."
-    (9, 22.651, 23.636, None),
-    (10, 24.180, 27.791, None),
-    (11, 28.261, 32.812, None),
-    (12, 33.328, 35.565, 0.2),  # "... før du stiger på." | "Også når du vil betale."
-    (12, 36.020, 37.173, None),
-    (13, 37.631, 39.397, None),
-    (14, 39.805, 42.930, None),
+CHUNKS = [   # line 1 = take 3 (16 Dec 2026, new opening); lines 2-14 = take 2 (10 Dec), shifted +0.346 s in the spliced raw
+    (1, 0.000, 2.045, 0.12),   # "Dit Rejsekort ligger på skrivebordet." | short beat, then the stake
+    (1, 2.583, 4.916, None),   # "Det ender med ni hundrede og halvtreds kroner."
+    (2, 5.435, 7.369, None),
+    (3, 8.004, 9.889, None),
+    (4, 10.371, 12.044, None),
+    (5, 12.546, 13.856, None),
+    (6, 14.188, 16.640, None),
+    (7, 17.107, 18.639, None),
+    (8, 19.031, 21.524, None),
+    (9, 21.979, 22.550, 0.22),  # "Du klager." | "DSB siger nej."
+    (9, 22.997, 23.982, None),
+    (10, 24.526, 28.137, None),
+    (11, 28.607, 33.158, None),
+    (12, 33.674, 35.911, 0.2),  # "... før du stiger på." | "Også når du vil betale."
+    (12, 36.366, 37.519, None),
+    (13, 37.977, 39.743, None),
+    (14, 40.151, 43.276, None),
 ]
 # which spoken words make up each shown token, per line (index lists into that line's spoken words); default 1:1
 GROUPS = {
-    1: [[0, 1, 2, 3], [4]] + [[i] for i in range(5, 12)],              # 950 kr. Det startede med et Rejsekort på skrivebordet.
+    1: [[i] for i in range(0, 8)] + [[8, 9, 10, 11], [12]],            # Dit Rejsekort ligger på skrivebordet. Det ender med 950 kr.
     8: [[0, 1, 2, 3], [4], [5], [6]],                                   # 750 kr. i kontrolafgift.
     11: [[i] for i in range(0, 8)] + [[8, 9, 10, 11], [12], [13]],     # ... lod alle 950 kr. stå.
 }
@@ -76,7 +76,7 @@ x = np.concatenate(out)
 for name, extra in (('vo/vo.mp3', ['-c:a', 'libmp3lame', '-b:a', '192k']), ('vo/vo.wav', [])):
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-af', f'atempo={TEMPO}', '-ar', '48000', *extra, name], input=x.tobytes(), check=True)
 L = [lines[k] for k in sorted(lines)]
-json.dump({'file': 'vo.mp3', 'voice': 'ElevenLabs Isabella gIfqD5jrnhkFu8ENVbXC, eleven_v4, take 2 (10 Dec 2026: take 1 said Klagenævnet)', 'tempo': TEMPO, 'duration': round(t, 3),
+json.dump({'file': 'vo.mp3', 'voice': 'ElevenLabs Isabella gIfqD5jrnhkFu8ENVbXC, eleven_v4, take 2 (10 Dec 2026: take 1 said Klagenævnet) + line 1 take 3 (16 Dec 2026: new opening, desk first, 950 kr. after)', 'tempo': TEMPO, 'duration': round(t, 3),
            'note': 'Times are in the edited audio (pauses set by tools/edit_vo.py). Word starts come from the ElevenLabs alignment of the raw take, mapped through the edit.',
            'lines': L, 'words': words}, open('vo/vo.json', 'w'), ensure_ascii=False, indent=1)
 for l in L: print(f"{l['n']:2d} {l['start']:6.2f}-{l['end']:6.2f}  {l['shown']}")

@@ -3,7 +3,7 @@
 She left her Rejsekort on the desk at home, met a queue at the ticket machine, boarded to buy the ticket in the app, and the conductor came first. 750 kr. plus two 100 kr. reminder fees. 37.8 s, 1080 x 1920, 30 fps.
 
 - **Status (10 Dec 2026):** script approved by Mads 3 Dec 2026. The 3 Dec cloud cut is NOT booked: Mads (10 Dec) sent every older cut back for a Blender pro-look rebuild in the PC queue. The rebuild is ready for the PC: [PC-BRIEF-pro.md](PC-BRIEF-pro.md) (blender/shots.py, Reel21Plate overlay, Cutroom mix in sound/). Voice take 2 (10 Dec) fixes line 11: take 1 said "Klagenævnet", the board is Ankenævnet for Bus, Tog og Metro. Slot Sun 20 Dec 2026 19:00 (IG + FB + YT), only after Mads's yes on the Blender cut.
-- **Test log:** opening type 1 (everyday moment: the card on the desk, "950 kr." in frame one). Send line: habit type.
+- **Test log:** opening type 1 (everyday moment: the card on the desk; since 16 Dec "950 kr." only on its word at 2.8 s, not in frame one). Send line: habit type.
 - **Pipeline:** the cloud pipeline from Reel 16 ([METHOD.md](../16-fem-billetter/METHOD.md)) with the asset kit (train, platform, person, phone). Sound synthesised in code on the shared cues.
 
 ## Checked facts (Ankenævnet for Bus, Tog og Metro, decision 25-0413, 26 Feb 2026, unanimous)
@@ -26,7 +26,7 @@ Generic on purpose: the train, platform, machine and app (no DSB livery or real 
 
 | # | Time | Line |
 |---|---|---|
-| 1 | 0.0 | 950 kr. Det startede med et Rejsekort på skrivebordet. |
+| 1 | 0.0 | Dit Rejsekort ligger på skrivebordet. Det ender med 950 kr. (new opening, Mads 16 Dec 2026) |
 | 2 | 4.3 | Du skal med toget fra Aalborg til Hobro. |
 | 3 | 6.3 | Men i pungen har du det forkerte kort. |
 | 4 | 8.2 | Det rigtige ligger på skrivebordet. |

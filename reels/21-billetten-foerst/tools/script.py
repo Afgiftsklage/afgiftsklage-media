@@ -3,7 +3,7 @@
 # pause = the pause AFTER the line in the edit (seconds): a directing decision, set per line.
 LINES = [
     # shown                                                              spoken                                                                                  pause
-    ('950 kr. Det startede med et Rejsekort på skrivebordet.',           'Ni hundrede og halvtreds kroner. Det startede med et Rejsekort på skrivebordet.',     0.25),
+    ('Dit Rejsekort ligger på skrivebordet. Det ender med 950 kr.',      'Dit Rejsekort ligger på skrivebordet. Det ender med ni hundrede og halvtreds kroner.', 0.25),
     ('Du skal med toget fra Aalborg til Hobro.',                         'Du skal med toget fra Aalborg til Hobro.',                                            0.12),
     ('Men i pungen har du det forkerte kort.',                           'Men i pungen har du det forkerte kort.',                                              0.15),
     ('Det rigtige ligger på skrivebordet.',                              'Det rigtige ligger på skrivebordet.',                                                 0.20),

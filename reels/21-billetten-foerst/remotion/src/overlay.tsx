@@ -35,12 +35,13 @@ const Captions: React.FC<{ t: number }> = ({ t }) => {
   const o = clamp((to - t) / 0.1);
   const words = WORDS.filter((w) => w.line === line.n);
   const base: React.CSSProperties = { ...abs, left: 76, top: 322, width: 930, fontWeight: 800, fontStretch: '106%', lineHeight: 1.1, letterSpacing: '-.018em', textShadow: SHADOW, opacity: o };
-  if (line.n === 1) {   // the hook: the amount is on screen from frame one, before a word is spoken
-    const k = E.out5(seg(t, 0, 0.22));
+  if (line.n === 1) {   // the hook (new opening, Mads 16 Dec 2026): the desk sentence is up from frame one, the amount lands on its word
+    const k = E.out5(seg(t, CUE.stake - 0.02, CUE.stake + 0.2));
     return (
-      <div style={{ ...base, top: 318, opacity: 1 }}>
-        <div style={{ fontSize: 210, fontWeight: 900, fontStretch: '110%', letterSpacing: '-.045em', lineHeight: 0.92, color: C.signal, scale: String(lerp(0.96, 1, k)), transformOrigin: '0% 60%', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>950 kr.</div>
-        <div style={{ marginTop: 18, fontSize: 74, opacity: o }}>{words.slice(2).map((w, n) => <Word key={n} t={t} w={w} />)}</div>
+      <div style={{ ...base, top: 318 }}>
+        <div style={{ fontSize: 74 }}>{words.slice(0, 5).map((w, n) => <span key={n} style={{ display: 'inline-block', marginRight: '0.24em', whiteSpace: 'nowrap' }}>{w.w}</span>)}</div>
+        <div style={{ marginTop: 14, fontSize: 74 }}>{words.slice(5, 8).map((w, n) => <Word key={n} t={t} w={w} />)}</div>
+        <div style={{ marginTop: 6, fontSize: 210, fontWeight: 900, fontStretch: '110%', letterSpacing: '-.045em', lineHeight: 0.92, color: C.signal, opacity: k, scale: String(lerp(0.94, 1, k)), transformOrigin: '0% 60%', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>950 kr.</div>
       </div>
     );
   }
