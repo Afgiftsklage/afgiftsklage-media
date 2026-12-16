@@ -1,6 +1,6 @@
 {
  "name": "reel-21-pro",
- "note": "Reel 21 pro-look rebuild (Blender, PC). Every place change is a camera-made transition in shots.py (light, card, blur, paper), so all cuts here are plain and silent. The mix is made in the cloud from the fixed voice timeline; the PC only renders the picture and puts this mix under it. Video-craft pass 11 Dec 2026: the card's signature sound is the soft tick (rewind, card out, card on the desk; slightly different pitch each time); no boom/bass hits; dips instead of a riser. New opening 16 Dec 2026 (Mads): the desk sentence first, a short dip before '950' (@stake), then the amount. 16 Dec (Mads): rewind = close on the card, one soft swish on the pull out, her 5 steps past the desk to the door (home room tone).",
+ "note": "Reel 21 pro-look rebuild (Blender, PC). Every place change is a camera-made transition in shots.py (light, card, blur, paper), so all cuts here are plain and silent. The mix is made in the cloud from the fixed voice timeline; the PC only renders the picture and puts this mix under it. Video-craft pass 11 Dec 2026: the card's signature sound is the soft tick (rewind, card out, card on the desk; slightly different pitch each time); no boom/bass hits; dips instead of a riser. New opening 16 Dec 2026 (Mads): the desk sentence first, a short dip before '950' (@stake), then the amount. 16 Dec (Mads): rewind = close on the card, one soft swish on the pull out, her 5 steps past the desk to the door (home room tone). Push back to the card (Mads 16 Dec 15:46): swish down + the card tick as it lands.",
  "fps": 30,
  "size": [
   1080,
@@ -244,6 +244,24 @@
    {
     "n": 5,
     "every": 0.38
+   }
+  ],
+  [
+   "swish",
+   "@pushBack",
+   -14.0,
+   {
+    "d": 0.55,
+    "f0": 1400,
+    "f1": 500
+   }
+  ],
+  [
+   "tick",
+   "@pushBack+0.62",
+   -8.0,
+   {
+    "f": 1250
    }
   ],
   [

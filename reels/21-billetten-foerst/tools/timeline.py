@@ -21,10 +21,14 @@ HOME_SPEED = 1.8                      # brisk: she's late (m/s); her path in sho
 pull_out = e(1) + 0.05
 home_walk = pull_out + 0.15                # she enters once the camera is well back (it pulls out through her path)
 home_out = home_walk + 3.67 / HOME_SPEED + 0.05
+# Mads 16 Dec 15:46: "quickly zoom back in as she leaves, making it clear she forgot it": as she reaches the door the
+# camera pushes straight back in to the card (0.6 s), holds it sharp, then soft focus to the platform
+push_back = home_out - 0.30
+home_end = push_back + 0.60 + 0.35 + 0.45
 # cut a little BEFORE the line starts, so the picture leads the voice
 shots = [
     ('hook',      0.00),                 # home, morning: the blue card left on the desk; 950 kr. on its word (~2.8 s)
-    ('platform',  max(s(2) - 0.10, home_out)),   # she goes out the door; out of the headlamp: Aalborg St., you hurry to the train
+    ('platform',  max(s(2) - 0.10, home_end)),   # she goes out the door, the camera pushes back to the card; soft focus: Aalborg St., you hurry to the train
     ('wallet',    s(3) - 0.10),          # the wallet opens: the youth card, not renewed for July
     ('desk2',     s(4) - 0.10),          # back home: the right card on the desk, nobody there
     ('queue',     s(5) - 0.10),          # the ticket machine, two people in front of you
@@ -46,7 +50,7 @@ cues = {
     'boom': 0.0,
     'stake': w(1, '950') - 0.03,              # new opening (Mads 16 Dec 2026): the desk first, 950 kr. lands on its word
     'rewind': e(1) + 0.02,                    # a short rewind flicker as the camera pulls out
-    'pullOut': pull_out, 'homeWalk': home_walk, 'homeOut': home_out,
+    'pullOut': pull_out, 'homeWalk': home_walk, 'homeOut': home_out, 'pushBack': push_back, 'homeEnd': home_end,
     'walletOpen': S['wallet'] + 0.12,
     'cardOut': w(3, 'forkerte') - 0.05,       # the youth card slides up out of its slot
     'deskGlint': w(4, 'skrivebordet') - 0.1,

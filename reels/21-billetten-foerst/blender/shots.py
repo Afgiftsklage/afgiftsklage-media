@@ -798,17 +798,26 @@ def pov_frame(t, have, need, fallback, d=0.6, lens=35, fstop=2.8, yaw=10.0, pitc
     return F(c + n * d, c + Vector((0, 0, 0.045 if HUM else 0.07)), lens, fstop, c)
 class creep_pull(CP.move):
     """the hook + rewind (16 Dec 2026): a constant slow creep A -> B (under the move threshold: it reads as a held,
-    living frame) until t_split, then one eased pull B -> C over dur seconds, then C holds (with drift)"""
+    living frame) until t_split, then one eased pull B -> C over dur seconds, then C holds (with drift).
+    With back=(C2, t_pan_end, D, t_push, push_dur) (Mads 16 Dec 15:46: "quickly zoom back in as she leaves"): after
+    the pull the camera keeps turning gently with her (C -> C2) and, as she reaches the door, pushes straight back in
+    to the card (C2 -> D) and holds it. Out, with her, back: one continuous move with no dead stop in between."""
     kind = 'pull'
-    def __init__(self, A, B, C_, t_split, dur):
-        super().__init__(A, C_); self.Bm, self.ts, self.d = B, t_split, dur
+    def __init__(self, A, B, C_, t_split, dur, back=None):
+        super().__init__(A, C_); self.Bm, self.ts, self.d, self.back = B, t_split, dur, back
     def __call__(self, t, a, b):
         if t < self.ts:
             u, e = CP.rm(t, a, self.ts), 0.15          # ease in over the first 15 %, then constant speed (no stop before the pull)
             k = (u * u / (2 * e) if u < e else u - e / 2) / (1 - e / 2)
             f = CP.blend(self.A, self.Bm, k)
+        elif not self.back or t < self.ts + self.d:
+            f = CP.blend(self.Bm, self.B, CP.e_io(CP.rm(t, self.ts, self.ts + self.d)))
         else:
-            f = CP.blend(self.Bm, self.B, CP.e_io5(CP.rm(t, self.ts, self.ts + self.d)))
+            C2, tp, D, tb, db = self.back
+            if t < tb:
+                f = CP.blend(self.B, C2, CP.rm(t, self.ts + self.d, tb))           # constant gentle turn with her
+            else:
+                f = CP.blend(C2, D, CP.e_io(CP.rm(t, tb, tb + db)))               # the quick push back to the card
         return f.moved(loc=f.loc + CP.drift(t, self.seed, self.amp))
 def _make_cams(sc, have):
     sh = lambda sid: SH[sid]
@@ -826,8 +835,14 @@ def _make_cams(sc, have):
         # door into the hall's light (into_light -> the platform's light_out)
         Cw = F(H(0.42, -3.75, 1.42), H(-0.5, -0.25, 0.98), 30, 4.0, H(-0.35, -0.75, 1.0))
         door_l = H(HOME_DOOR.x, 2.4, 1.15)
-        segs.append(CP.seg('home', 0.0, SH['platform'][0], creep_pull(A, B, Cw, C['pullOut'], 1.0),
-                           exit=CP.into_light(tuple(door_l), dur=0.75, end_dist=1.3, normal=(0, -1, 0)), subject=tuple(c), name='home (hook + rewind)'))
+        if 'pushBack' in C:   # Mads 16 Dec 15:46: as she leaves, quickly back in to the card: she forgot it; soft focus out
+            Cw2 = F(H(0.30, -3.70, 1.42), H(-0.72, -0.12, 0.98), 30, 4.0, H(-0.35, -0.75, 1.0))
+            D = F(H(0.10, -0.33, 0.99), c + Vector((0.0, 0.05, 0.0)), 40, 2.4, c)
+            segs.append(CP.seg('home', 0.0, SH['platform'][0], creep_pull(A, B, Cw, C['pullOut'], 1.0, back=(Cw2, C['pushBack'], D, C['pushBack'], 0.6)),
+                               exit=CP.blur_in(dur=0.45), subject=tuple(c), name='home (hook + rewind)'))
+        else:
+            segs.append(CP.seg('home', 0.0, SH['platform'][0], creep_pull(A, B, Cw, C['pullOut'], 1.0),
+                               exit=CP.into_light(tuple(door_l), dur=0.75, end_dist=1.3, normal=(0, -1, 0)), subject=tuple(c), name='home (hook + rewind)'))
     else:
         segs.append(CP.seg('home', 0.0, SH['platform'][0], CP.push(A, B), exit=CP.into_light(tuple(win), dur=0.5, end_dist=0.55), subject=tuple(c), name='home (hook)'))
     # 2 platform, 4.21-8.11: out of the train's headlamp to the platform; she walks in; hand-over to her wallet;
@@ -845,7 +860,7 @@ def _make_cams(sc, have):
     else:
         B = F(pw + Vector((0.66, -0.18, 1.48)), cardc + Vector((0, 0, -0.02)), 45, 2.4, cardc)
     segs.append(CP.seg('platform', SH['platform'][0], SH['desk2'][0], CP.handover(A, B, t0=C['walletOpen'] - 0.55 - SH['platform'][0], t1=C['walletOpen'] + 0.3 - SH['platform'][0]),
-                       enter=CP.light_out(tuple(lamp), dur=0.55, start_dist=0.3, normal=(1, 0, 0)),
+                       enter=(CP.blur_out(dur=0.5) if 'pushBack' in C else CP.light_out(tuple(lamp), dur=0.55, start_dist=0.3, normal=(1, 0, 0))),
                        exit=CP.through_in(tuple(cardc), tuple(cardn), dur=0.5), subject=tuple(pw + Vector((0, 0, 1.2))), name='platform (wallet)'))
     # 3 home, 8.11-9.91: out of the blue card on the desk, top down; it lies there; soft focus out
     cn = Vector((0, 0, 1))
