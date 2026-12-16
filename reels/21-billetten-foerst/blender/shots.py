@@ -57,6 +57,8 @@ TX = -metro.DOORS_X[1]            # train x: car 1's +x door sits at x = 0 (RO-r
 DOOR = Vector((0.0, metro.PLAT_Y, 0.0))      # the door we use: on the platform edge (y = -1.55)
 CF = 0.45                         # carriage floor top (RI-relative)
 CARD_HOME = Vector((0.06, -0.04, 0.762))     # the blue Rejsekort on the home desk (HO-relative, real size)
+HOME_PATH = ((1.2, -0.66), (-1.0, -0.66), (-1.25, -0.4), (-1.25, 1.6))   # the rewind (16 Dec): she walks past the desk and out the door (3.75 m to the doorway; speed 1.8 = timeline.py HOME_SPEED)
+HOME_DOOR = Vector((-1.25, 0.68, 0.0))       # the door in the back wall, left of the window (opening 0.9 x 2.05 m); a bright hall behind it
 MACH = Vector((-2.7, -5.6, 0.0))             # ticket machine at the back of the platform, facing the track (+y)
 # her marks on the platform (RO-relative)
 P_WALLET = Vector((1.15, -3.0, 0.0))         # where she stands with her wallet
@@ -240,7 +242,21 @@ def build_home():
     wall = pro('h_wall', srgb('#e9e4da'), 0.85); white = pro('h_white', srgb('#f2f1ec'), 0.4)
     box('hm_floor', (8, 8, 0.05), (0, 0, -0.025), planks, root)
     # back wall (y = +0.62) with a window opening x -0.7..0.7, z 0.95..2.15
-    box('hm_wallL', (3.3, 0.12, 2.8), (-2.35, 0.68, 1.4), wall, root); box('hm_wallR', (3.3, 0.12, 2.8), (2.35, 0.68, 1.4), wall, root)
+    # left of the window: the wall with a door (16 Dec 2026: she leaves through it without the card); opening x -1.7..-0.8
+    dx, dw, dh = HOME_DOOR.x, 0.9, 2.05
+    box('hm_wallL', (4.0 + dx - dw / 2, 0.12, 2.8), ((-4.0 + dx - dw / 2) / 2, 0.68, 1.4), wall, root)
+    box('hm_wallL2', (-0.7 - (dx + dw / 2), 0.12, 2.8), ((dx + dw / 2 - 0.7) / 2, 0.68, 1.4), wall, root)
+    box('hm_wallL3', (dw, 0.12, 2.8 - dh), (dx, 0.68, (2.8 + dh) / 2), wall, root)
+    for x_ in (dx - dw / 2 - 0.035, dx + dw / 2 + 0.035): box('hm_jamb', (0.07, 0.16, dh + 0.07), (x_, 0.68, (dh + 0.07) / 2), white, root, bevel=0.006)
+    box('hm_head', (dw + 0.14, 0.16, 0.07), (dx, 0.68, dh + 0.035), white, root, bevel=0.006)
+    box('hm_leaf', (0.04, dw - 0.02, dh - 0.02), (dx - dw / 2 + 0.03, 0.74 + (dw - 0.02) / 2, dh / 2), white, root, bevel=0.008)   # open wide, against the hall's left wall
+    # the hall behind it: two walls and a bright end (morning light); seen only through the door
+    for x_ in (dx - dw / 2 - 0.1, dx + dw / 2 + 0.1): box('hm_hall', (0.1, 1.7, 2.8), (x_, 0.74 + 0.85, 1.4), wall, root)
+    box('hm_hallT', (dw + 0.3, 1.7, 0.1), (dx, 0.74 + 0.85, 2.85), wall, root)
+    S['hm_hallend'] = box('hm_hallend', (dw + 0.3, 0.05, 2.8), (dx, 2.45, 1.4), pro('h_hallend', (1, 1, 1), 0.9, emit=srgb('#fff1dc'), es=2.0), root)
+    light('hm_hall_l', 'AREA', (dx, 1.9, 2.4), 60, (1.0, 0.93, 0.82), root, size=0.8, rot=(math.radians(35), 0, 0))
+    box('hm_wallR', (3.3, 0.12, 2.8), (2.35, 0.68, 1.4), wall, root)
+    box('hm_ceil', (8.0, 4.8, 0.08), (0, -1.66, 2.84), wall, root)   # the wide rewind sees the top of the room
     box('hm_wallB', (1.4, 0.12, 0.95), (0, 0.68, 0.475), wall, root); box('hm_wallT', (1.4, 0.12, 0.65), (0, 0.68, 2.475), wall, root)
     box('hm_sill', (1.55, 0.26, 0.04), (0, 0.6, 0.94), white, root, bevel=0.01)
     for x in (-0.7, 0.0, 0.7): box('hm_mull', (0.05, 0.08, 1.2), (x, 0.68, 1.55), white, root)
@@ -605,8 +621,10 @@ def pose_rail(t, sid):
     if sid in ('platform', 'wallet'):
         # she walks onto the platform beside the train, stops, takes her wallet out and finds the wrong card
         a = SH['platform'][0]
-        loc, face, mv = walker(you, ((P_WALLET.x - 2.6, P_WALLET.y - 0.35), (P_WALLET.x - 0.9, P_WALLET.y - 0.08), (P_WALLET.x, P_WALLET.y)), t, a - 0.2, 1.3)
-        loc = R(loc.x, loc.y, 0); face = smooth_angle(face, FACE_TRACK, eio(rm(t, a + 1.7, a + 2.1)))
+        L = max(0.6, min(2.6, 1.3 * (C['walletOpen'] - 0.4 - (a - 0.2))))   # 16 Dec: the rewind made this shot shorter: she arrives in time for the wallet
+        arr = a - 0.2 + L / 1.3
+        loc, face, mv = walker(you, ((P_WALLET.x - L, P_WALLET.y - 0.35 * L / 2.6), (P_WALLET.x - 0.9 * L / 2.6, P_WALLET.y - 0.08 * L / 2.6), (P_WALLET.x, P_WALLET.y)), t, a - 0.2, 1.3)
+        loc = R(loc.x, loc.y, 0); face = smooth_angle(face, FACE_TRACK, eio(rm(t, arr - 0.3, arr + 0.1)))
         if you.get('human'): repose(you, loc, face, t)
         else: b, tl = idle(t); pose_pawn(you, loc, face, b if not mv else you['body'].location.z, tl)
         show_wallet(True)      # she has the wallet in her hand from the first frame (no pop); the arm lifts it
@@ -743,6 +761,12 @@ def pose_desk(t, sid):
 def pose_home(t, sid):
     glint = pulse(t, [C['deskGlint']]) if sid == 'desk2' else 0.0
     S['hm_sun'].data.energy = 260 * (1 + 0.6 * glint)
+    if sid == 'hook' and 'homeWalk' in C and t >= C['homeWalk'] - 0.05:
+        # the rewind (Mads 16 Dec 2026): she hurries past the desk and out the door; the card stays behind.
+        # She enters behind the close camera (it is at y -0.3, she walks at y -0.9) and is in frame as it pulls out.
+        P = S['you']; pts = [(H(x, y, 0).x, H(x, y, 0).y) for x, y in HOME_PATH]
+        walker(P, pts, t, C['homeWalk'], 1.8, arms='keep_r')
+        arm(P, 0.0, 0.0)                  # her phone low in her right hand, as she leaves
 
 # ---------- the camera timeline (cam.py): one segment per place or time ----------
 def F(loc, tgt, lens=35, fstop=2.8, focus=None, shake=0.15):
@@ -772,6 +796,20 @@ def pov_frame(t, have, need, fallback, d=0.6, lens=35, fstop=2.8, yaw=10.0, pitc
     n = (Matrix.Rotation(math.radians(pitch), 3, side) @ n).normalized()
     # aim a little above the screen so the phone sits below the 2-line caption (its header was hidden under it)
     return F(c + n * d, c + Vector((0, 0, 0.045 if HUM else 0.07)), lens, fstop, c)
+class creep_pull(CP.move):
+    """the hook + rewind (16 Dec 2026): a constant slow creep A -> B (under the move threshold: it reads as a held,
+    living frame) until t_split, then one eased pull B -> C over dur seconds, then C holds (with drift)"""
+    kind = 'pull'
+    def __init__(self, A, B, C_, t_split, dur):
+        super().__init__(A, C_); self.Bm, self.ts, self.d = B, t_split, dur
+    def __call__(self, t, a, b):
+        if t < self.ts:
+            u, e = CP.rm(t, a, self.ts), 0.15          # ease in over the first 15 %, then constant speed (no stop before the pull)
+            k = (u * u / (2 * e) if u < e else u - e / 2) / (1 - e / 2)
+            f = CP.blend(self.A, self.Bm, k)
+        else:
+            f = CP.blend(self.Bm, self.B, CP.e_io5(CP.rm(t, self.ts, self.ts + self.d)))
+        return f.moved(loc=f.loc + CP.drift(t, self.seed, self.amp))
 def _make_cams(sc, have):
     sh = lambda sid: SH[sid]
     def at(t):   # pose the scene at time t (no camera) and update
@@ -782,7 +820,16 @@ def _make_cams(sc, have):
     A = F(H(0.12, -0.46, 1.08), c + Vector((0.0, 0.07, 0.0)), 40, 2.8, c)
     B = F(H(0.09, -0.3, 0.97), c + Vector((0.0, 0.05, 0.0)), 40, 2.4, c)
     win = H(0.0, 0.69, 1.55)
-    segs.append(CP.seg('home', 0.0, SH['platform'][0], CP.push(A, B), exit=CP.into_light(tuple(win), dur=0.5, end_dist=0.55), subject=tuple(c), name='home (hook)'))
+    if 'pullOut' in C:
+        # the rewind (Mads 16 Dec 2026): a slow creep on the card while the hook is spoken, then ONE quick smooth pull
+        # out (pull = context: she leaves without it), she walks past the desk, and the camera follows her through the
+        # door into the hall's light (into_light -> the platform's light_out)
+        Cw = F(H(0.42, -3.75, 1.42), H(-0.5, -0.25, 0.98), 30, 4.0, H(-0.35, -0.75, 1.0))
+        door_l = H(HOME_DOOR.x, 2.4, 1.15)
+        segs.append(CP.seg('home', 0.0, SH['platform'][0], creep_pull(A, B, Cw, C['pullOut'], 1.0),
+                           exit=CP.into_light(tuple(door_l), dur=0.75, end_dist=1.3, normal=(0, -1, 0)), subject=tuple(c), name='home (hook + rewind)'))
+    else:
+        segs.append(CP.seg('home', 0.0, SH['platform'][0], CP.push(A, B), exit=CP.into_light(tuple(win), dur=0.5, end_dist=0.55), subject=tuple(c), name='home (hook)'))
     # 2 platform, 4.21-8.11: out of the train's headlamp to the platform; she walks in; hand-over to her wallet;
     #   into the wrong card (it becomes the right one on the desk)
     lamp = R(TX + metro.CAR_L / 2 + 0.42, -0.85, 0.75)

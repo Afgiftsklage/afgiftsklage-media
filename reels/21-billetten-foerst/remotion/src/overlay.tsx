@@ -134,7 +134,7 @@ const Extras: React.FC<{ t: number }> = ({ t }) => {
 
 /* the rewind: streaks and a glyph, so the cut back in time is read without a spoken "spol tilbage" */
 const Rewind: React.FC<{ t: number }> = ({ t }) => {
-  const a = CUE.rewind, b = S.platform.start + 0.22;
+  const a = CUE.rewind, b = CUE.rewind + 0.55;   // 16 Dec: brief, at the start of the pull out (then she walks out in the clear)
   if (t < a || t > b) return null;
   const k = (t - a) / (b - a); const o = Math.sin(k * Math.PI);
   const f = Math.floor(t * 30);
