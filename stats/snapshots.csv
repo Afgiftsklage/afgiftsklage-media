@@ -706,3 +706,36 @@ captured_at_utc,platform,item_id,reel,kind,posted_at_utc,age_h,views,reach,avg_w
 2026-12-15T19:54Z,yt,Emb9M2F59xE,15-68-kroner,reel,2026-12-10T18:13:42Z,121.7,95,,23.08,,0,0,0,,windsor,"engaged_views 39, avg view 59.4%"
 2026-12-15T19:54Z,yt,7WN7ZkE6-es,16-fem-billetter,reel,2026-12-11T18:13:07Z,97.7,63,,20.0,,0,0,0,,windsor,"engaged_views 18, avg view 68.2%"
 2026-12-15T19:54Z,yt,9mSmdL6Jcr8,17-sekundmaaleren,reel,2026-12-12T18:08:41Z,73.8,59,,26.25,,1,0,0,,windsor,"engaged_views 16, avg view 62.8%"
+2026-12-16T05:47Z,ig,18429610831152419,09-copenhagen-card-3d,reel,2026-12-02T18:07:54Z,323.7,5090,4112,21.32,0.345,,,2,12,windsor,
+2026-12-16T05:47Z,ig,18116704196464543,,post,2026-12-03T18:00:11Z,299.8,149,64,,,,,0,2,windsor,"IG carousel /p/DgfuSB6jMkP/ (3 Dec, fem påstande)"
+2026-12-16T05:47Z,ig,18122265884087235,,post,2026-12-03T12:52:36Z,304.9,133,52,,,,,0,0,windsor,"IG carousel /p/DgfLEvHm8LL/ (3 Dec, DSB tal)"
+2026-12-16T05:47Z,ig,18420649837093156,08-en-station-3d,reel,2026-12-04T18:10:54Z,275.6,2764,2267,14.47,0.392,,,4,7,windsor,
+2026-12-16T05:47Z,ig,18113434586297961,13-kontant-aarhus,reel,2026-12-05T18:07:51Z,251.7,10594,8286,17.76,0.387,,,9,7,windsor,
+2026-12-16T05:47Z,ig,17932762209183194,07-pendlerkort-udloebet-3d,reel,2026-12-06T18:08:58Z,227.7,1990,1639,12.27,0.511,,,2,1,windsor,
+2026-12-16T05:47Z,ig,18172309195479930,11-lader-ligge,reel,2026-12-07T18:13:26Z,203.6,1367,1091,11.41,0.576,,,1,0,windsor,
+2026-12-16T05:47Z,ig,17972356992223650,14-ikke-en-billet,reel,2026-12-08T18:14:58Z,179.6,2144,1675,15.64,0.488,,,2,5,windsor,
+2026-12-16T05:47Z,ig,17917521120592477,12-klag-3-trin,reel,2026-12-09T18:13:41Z,155.6,1380,1131,13.13,0.541,,,3,3,windsor,
+2026-12-16T05:47Z,ig,18134557333893288,15-68-kroner,reel,2026-12-10T18:13:42Z,131.6,3341,2719,17.23,0.395,,,1,5,windsor,
+2026-12-16T05:47Z,ig,17916939693594343,16-fem-billetter,reel,2026-12-11T18:13:07Z,107.6,904,723,10.96,0.599,,,0,1,windsor,
+2026-12-16T05:47Z,ig,18065005880798899,17-sekundmaaleren,reel,2026-12-12T18:08:41Z,83.7,1518,1220,14.85,0.543,,,0,1,windsor,
+2026-12-16T05:47Z,ig,17983802715140270,18-bestilt-ungdomskort,reel,2026-12-13T18:01:24Z,59.8,230,181,7.36,0.722,,,0,0,windsor,stalled: 227 -> 230 in 24 h
+2026-12-16T05:47Z,ig,18347495809274306,19-plus-en,reel,2026-12-15T18:01:05Z,11.8,209,176,7.83,0.683,,,0,0,windsor,first morning read of Reel 19 (~12 h); IG reports ~36 s length
+2026-12-16T05:47Z,yt,d1XLZCbLIPc,01-kender-du-det-3d,reel,2026-11-29T18:00:51Z,395.8,113,,26.44,,1,0,0,,windsor,"engaged_views 59, avg view 75.2%; subs +1"
+2026-12-16T05:47Z,yt,cRg_ohy43gw,03-kortlaeseren-3d,reel,2026-11-30T18:05:37Z,371.7,519,,30.0,,5,0,0,,windsor,"engaged_views 252, avg view 75.7%"
+2026-12-16T05:47Z,yt,nF9pZWcKGVo,05-zoner-3d,reel,2026-12-01T18:10:13Z,347.6,90,,21.0,,1,0,0,,windsor,"engaged_views 40, avg view 53.5%"
+2026-12-16T05:47Z,yt,jtfAUCTbl6Q,09-copenhagen-card-3d,reel,2026-12-02T18:07:54Z,323.7,100,,13.85,,0,0,0,,windsor,"engaged_views 13, avg view 26.3%"
+2026-12-16T05:47Z,yt,3ov9kS3cltA,,reel,2026-12-03T18:05:20Z,299.7,120,,22.67,,0,0,0,,windsor,"engaged_views 45, avg view 72.5%; YT Short 'Død telefon i bussen' (3 Dec), not in reels.csv"
+2026-12-16T05:47Z,yt,6V-V00oJIkc,08-en-station-3d,reel,2026-12-04T18:10:54Z,275.6,185,,23.44,,1,0,0,,windsor,"engaged_views 64, avg view 63.3%"
+2026-12-16T05:47Z,yt,DXRjTqel9l0,13-kontant-aarhus,reel,2026-12-05T18:07:51Z,251.7,130,,20.36,,1,0,0,,windsor,"engaged_views 56, avg view 55.1%"
+2026-12-16T05:47Z,yt,43sw5L_zU_E,07-pendlerkort-udloebet-3d,reel,2026-12-06T18:08:58Z,227.7,75,,20.0,,0,0,0,,windsor,"engaged_views 27, avg view 59.3%"
+2026-12-16T05:47Z,yt,enBBWF7MJKo,11-lader-ligge,reel,2026-12-07T18:13:26Z,203.6,97,,22.7,,1,0,0,,windsor,"engaged_views 37, avg view 65.3%"
+2026-12-16T05:47Z,yt,UhB9Puml4qc,14-ikke-en-billet,reel,2026-12-08T18:14:58Z,179.6,71,,27.27,,0,0,0,,windsor,"engaged_views 22, avg view 74.5%"
+2026-12-16T05:47Z,yt,rlr41zZr6CE,12-klag-3-trin,reel,2026-12-09T18:13:41Z,155.6,58,,15.65,,0,0,0,,windsor,"engaged_views 23, avg view 38.2%"
+2026-12-16T05:47Z,yt,Emb9M2F59xE,15-68-kroner,reel,2026-12-10T18:13:42Z,131.6,95,,23.08,,0,0,0,,windsor,"engaged_views 39, avg view 59.4%"
+2026-12-16T05:47Z,yt,7WN7ZkE6-es,16-fem-billetter,reel,2026-12-11T18:13:07Z,107.6,66,,18.95,,0,0,0,,windsor,"engaged_views 19, avg view 69.5%"
+2026-12-16T05:47Z,yt,9mSmdL6Jcr8,17-sekundmaaleren,reel,2026-12-12T18:08:41Z,83.7,64,,24.71,,1,0,0,,windsor,"engaged_views 17, avg view 64.7%"
+2026-12-16T05:47Z,ig,6b1fa8f781de2d9642294712,18-bestilt-ungdomskort,reel,2026-12-13T18:01:24Z,59.8,229,180,7.27,,4,1,0,0,buffer,Buffer metrics refreshed 15 Dec 17:30 UTC
+2026-12-16T05:47Z,ig,6b1063127a7c298e2e5f3173,17-sekundmaaleren,reel,2026-12-12T18:08:41Z,83.7,1517,1219,14.83,,26,1,0,1,buffer,Buffer metrics refreshed 15 Dec 17:30 UTC
+2026-12-16T05:47Z,fb,6b0d5d5e59062811af71daaf,09-copenhagen-card-3d,reel,2026-12-02T18:07:54Z,323.7,46,43,,,1,0,0,,buffer,Buffer FB metrics still from 3 Dec 06:28 UTC (not refreshed); latest sent Buffer FB post is still Reel 9
+2026-12-16T05:47Z,ig,account-2026-12-14,,account,,,439,275,,,,,,,windsor,"IG account day total 14 Dec (final-ish; no Reel posted 14 Dec): views from non-followers 402 (91.6%), reach non-followers 260"
+2026-12-16T05:47Z,ig,account-2026-12-15,,account,,,340,273,,,,,,,windsor,"IG account day total 15 Dec (UTC day, may still fill in; Reel 19 posted 19:01 CET; followers_count 90 on 16 Dec): views from non-followers 322 (94.7%), reach non-followers 245"
