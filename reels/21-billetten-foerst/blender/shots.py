@@ -465,7 +465,16 @@ def build(ids, mblur):
         vis(wl, False)
     # the conductor (uniform, cap) with a handheld scanner
     if HUM:   # DSB-like train staff, generic (navy suit, light-blue shirt, tie, plain navy cap; no logos)
-        S['insp'] = hfig('insp', 'insp', {'suit': '#1d2a44', 'shoes': '#111114'}); human.dress_inspector(S['insp'], 'train')
+        # the conductor was a woman ("Jeg forklare hende ...", her own words in decision 25-0413, checked 16 Dec 2026):
+        # the kit's female train inspector; R21_INSP=insp gives back the man
+        S['insp'] = hfig('insp', os.environ.get('R21_INSP', 'insp_f'), {'suit': '#1d2a44', 'shoes': '#111114'}); human.dress_inspector(S['insp'], 'train')
+        for o_ in S['insp']['mesh']:   # her ponytail poked up through the cap's crown (clip check 16 Dec): tucked under the cap instead
+            if 'ponytail' in o_.name: o_.hide_render = True; o_.hide_viewport = True
+        CAPK = float(os.environ.get('R21_CAPK', '1.0')); CAPY = float(os.environ.get('R21_CAPY', '0.0'))
+        for o_ in bpy.data.objects:     # optional cap fit (R21_CAPK scale, R21_CAPY lift). Default 1.0/0: the kit cap looks right on her; clip flags her skin UNDER the cap (hidden), accepted (brief 6e)
+            if o_.name.startswith(S['insp']['arm'].name + '_cap_'):
+                if not o_.name.endswith('_badge'): o_.scale = (o_.scale[0] * CAPK, o_.scale[1] * CAPK, o_.scale[2])
+                o_.location.y += CAPY
     else:
         S['insp'] = fig('insp', M['uni']); dress_inspector(S['insp'])
     sc_ = empty('insp_scan', (0.48, -0.14, 0.98), S['insp']['body']); S['scan'] = sc_
@@ -928,6 +937,9 @@ def _make_cams(sc, have):
 def pose_scene(t):
     sid = kit.shot_at(TL['shot_list'], t)[0]
     park()
+    if S.get('you') and S['you'].get('human'):   # HUMANS.md hands rule 9 (kit 6a5a9b4): calm hands, a tense free hand when she
+        # gives up on the queue and hurries for the door (the stake beat), relaxed again once she is on the train; eased, never in one frame
+        S['you']['tense'] = 0.6 * eio(rm(t, C['queueStep'] - 0.3, C['queueStep'] + 0.3)) * (1 - eio(rm(t, C['hopIn'] + 0.6, C['hopIn'] + 1.2)))
     if sid in ('hook', 'desk2'): env('day'); pose_home(t, sid)
     elif sid in ('app', 'kontrol'): env('inside'); pose_carriage(t, sid)
     elif sid in ('fine', 'complaint', 'reminders', 'verdict'): env('dark'); pose_desk(t, sid)
@@ -974,6 +986,30 @@ elif kit.argv and kit.argv[0] == 'handcheck':   # the kit's grip check (human.ha
         print('HANDCHECK', sid, sum(1 for x in bad if x[0] == sid), 'frames')
         if os.environ.get('R21_HCV'): print('  first:', [x for x in bad if x[0] == sid][:2])
     print('HANDCHECK total hits', tot); print('LIMITS total over', over[0]); json.dump(bad, open(os.path.join(HERE, 'handcheck.json'), 'w'), indent=0, default=str)
+elif kit.argv and kit.argv[0] == 'headcam':   # debug: a figure's head (cap, hair) from 4 sides at time t (headcam <t> <who>)
+    t = float(kit.argv[1]); who = kit.argv[2] if len(kit.argv) > 2 else 'insp'
+    build(['app', 'kontrol'], False); lkit.preload(); sc = bpy.context.scene
+    sc.frame_set(int(round(t * FPS))); pose(sc); bpy.context.view_layer.update()
+    P = S[who]; hb = P['arm'].pose.bones['head']; c = P['arm'].matrix_world @ hb.tail
+    cam = bpy.data.objects.new('hdcam', bpy.data.cameras.new('hdcam')); sc.collection.objects.link(cam); sc.camera = cam
+    cam.data.lens = 50; cam.data.clip_start = 0.01; sc.render.resolution_percentage = 30; sc.cycles.samples = 8
+    for i, d in enumerate((Vector((0, -1, 0.2)), Vector((1, 0, 0.2)), Vector((0, 1, 0.2)), Vector((-1, 0, 0.5)))):
+        cam.location = c + d.normalized() * 0.55; cam.rotation_euler = (c - cam.location).to_track_quat('-Z', 'Y').to_euler(); cam.data.dof.use_dof = False
+        sc.render.filepath = os.path.join(HERE, 'frames', 'head_%s_%d.jpg' % (who, i)); bpy.ops.render.render(write_still=True)
+elif kit.argv and kit.argv[0] == 'capdbg':   # debug: where the conductor's cap crosses her skin (head-bone frame, m)
+    t = float(kit.argv[1]); build(['app', 'kontrol'], False); sc = bpy.context.scene
+    sc.frame_set(int(round(t * FPS))); pose(sc); bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
+    from mathutils.bvhtree import BVHTree
+    P = S['insp']; arm = P['arm']; hb = arm.pose.bones['head']; Hm = (arm.matrix_world @ hb.matrix).inverted()
+    def tree(o):
+        ev = o.evaluated_get(dg); me = ev.to_mesh(); M = o.matrix_world
+        vs = [M @ v.co for v in me.vertices]; ps = [tuple(p.vertices) for p in me.polygons]; ev.to_mesh_clear(); return BVHTree.FromPolygons(vs, ps), vs, ps
+    body = [o for o in P['mesh'] if o.name.endswith('.body')][0]; tb, vb, pb = tree(body)
+    for o in bpy.data.objects:
+        if o.name.startswith(arm.name + '_cap_') and o.type == 'MESH':
+            tc, _, _ = tree(o); prs = tb.overlap(tc); pts = [Hm @ vb[pb[i][0]] for i, _ in prs]
+            if pts: print('CAPDBG', o.name, len(prs), 'y', round(min(p.y for p in pts), 3), round(max(p.y for p in pts), 3), 'z', round(min(p.z for p in pts), 3), round(max(p.z for p in pts), 3), 'x', round(min(p.x for p in pts), 3), round(max(p.x for p in pts), 3))
+    print('CAPDBG top', P.get('cap_top'), 'mats', [m.name for m in body.data.materials][:8])
 elif kit.argv and kit.argv[0] == 'handcam':   # debug: her phone/card hand from 4 sides at time t (handcam <t> <obj>)
     t = float(kit.argv[1]); key = kit.argv[2] if len(kit.argv) > 2 else 'ph'
     build(['app', 'kontrol'] if key == 'ph' else ['wallet'], False); lkit.preload(); sc = bpy.context.scene

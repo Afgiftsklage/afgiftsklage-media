@@ -20,6 +20,7 @@ const hue = (line: number, w: string) => {
   if (line === 13 && bare === 'først') return C.win;
   if (line === 12 && bare === 'før') return C.signal;
   if (line === 3 && bare === 'forkerte') return C.signal;
+  if (line === 10 && bare === '2') return '#fff';   // one yellow keyword per caption line (DIGEST 15 Dec): "100 kr." carries it
   if (/\d/.test(w) || w === 'kr.') return C.signal;
   return '#fff';
 };
