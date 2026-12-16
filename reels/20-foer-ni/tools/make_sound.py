@@ -221,13 +221,13 @@ else: print('  (no out/cutroom/music-raw.wav: run Cutroom first; mixing without 
 # 8:25 and come back over 0.4 s after; the ratchet ticks and the landing slap are left alone in the quiet.
 dip = np.clip(np.maximum((CUE['land'] - 0.45 - t) / 0.12, (t - (CUE['land'] + 0.15)) / 0.4), 0.08, 1)
 # SPEECH CHECK (16 Dec 2026): a music beat (bass note) landed 0.05 s before "Send" and Whisper heard "Dend den". Where a
-# beat falls within 0.12 s of a line's first word, the music steps back 9 dB from just before the word to 0.3 s into it.
+# beat falls within 0.12 s of a line's first word, the music steps back 15 dB from just before the word to 0.45 s into it.
 import json as _json
 BEATS = _json.load(open('out/cutroom/beats.json'))['beats'] if os.path.exists('out/cutroom/beats.json') else []
 for l in T['lines']:
     a = l['start']
     if any(abs(bt - a) < 0.12 for bt in BEATS):
-        k = np.clip(np.minimum((t - (a - 0.18)) / 0.06, ((a + 0.3) - t) / 0.12), 0, 1); gm = gm * (1 - k * (1 - db(-9)))
+        k = np.clip(np.minimum((t - (a - 0.18)) / 0.06, ((a + 0.45) - t) / 0.15), 0, 1); gm = gm * (1 - k * (1 - db(-15)))
         print('  onset dip under line', l['key'], round(a, 2))
 bg = beds * db(-21) * gb * dip + hits * db(-6.5) * gh + music * gm * dip
 end = np.clip((DUR - t) / 0.35, 0, 1); bg *= end
