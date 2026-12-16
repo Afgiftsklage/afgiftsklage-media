@@ -322,6 +322,15 @@ def enable(sc):
     cy.sample_clamp_indirect = 8.0; cy.blur_glossy = 0.6; cy.caustics_reflective = False; cy.caustics_refractive = False
     try: sc.render.use_persistent_data = True     # keeps the scene on the GPU between frames
     except Exception: pass
+    # speed pass combo-1 (Mads's card 16 Dec 2026: every PC render): SPEED_LIGHTTREE=0 turns the light tree off,
+    # SPEED_DENOISE_GPU=1 runs OIDN on the GPU. Unset = the old settings.
+    if os.environ.get('SPEED_LIGHTTREE', '') == '0':
+        try: cy.use_light_tree = False
+        except Exception: pass
+    if os.environ.get('SPEED_DENOISE_GPU', '') == '1':
+        try: cy.denoising_use_gpu = True
+        except Exception: pass
+    LOG['speed'] = {k: os.environ[k] for k in ('SPEED_LIGHTTREE', 'SPEED_DENOISE_GPU', 'SEQMB_PNGCOMP', 'SEQMB_SUB') if k in os.environ}
     _build_world(sc)
     sc.view_layers[0].use_pass_mist = True
     if sync not in bpy.app.handlers.frame_change_post: bpy.app.handlers.frame_change_post.append(sync)
