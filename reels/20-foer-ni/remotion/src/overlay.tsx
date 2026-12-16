@@ -99,15 +99,45 @@ const Word: React.FC<{ t: number; w: { key: string; w: string; s: number } }> = 
   const k = w.key === 'hook1' ? 1 : seg(t, w.s - 0.04, w.s + 0.05);   // the whole hook line is up on frame 0: the cover frame, and most people start muted
   return <span style={{ display: 'inline-block', opacity: k, translate: `0 ${(1 - E.out(k)) * 14}px`, color: hue(w.key, w.w), marginRight: '0.24em', whiteSpace: 'nowrap' }}>{w.w}</span>;
 };
+/* CAPTION RULE (16 Dec 2026 check of the PC final): never more than 2 rows. A line that would wrap to 3+ rows is shown in
+   pages of at most 2 rows, broken after a comma or full stop where it can be; a page appears with its first word. Widths
+   are measured on a canvas in the real font (Archivo 800, +6 % for the 106 % stretch, the -0.018em tracking and the
+   0.24em word gap), with 4 % to spare. */
+const CAP_W = 930 * 0.96;
+let _cv: CanvasRenderingContext2D | null = null;
+const wordW = (w: string, size: number) => {
+  if (!_cv && typeof document !== 'undefined') _cv = document.createElement('canvas').getContext('2d');
+  let px = w.length * size * 0.58;
+  if (_cv) { _cv.font = `800 ${size}px Archivo`; px = _cv.measureText(w).width * 1.06; }
+  return px - w.length * size * 0.018 + size * 0.24;
+};
+const rows = (ws: { w: string }[], size: number) => { let n = 0, x = Infinity; for (const w of ws) { const d = wordW(w.w, size); if (x + d > CAP_W) { n++; x = d; } else x += d; } return n; };
+type W = (typeof WORDS)[number];
+const pages = (ws: W[], size: number): W[][] => {
+  const clauses: W[][] = []; let c: W[] = [];
+  for (const w of ws) { c.push(w); if (/[,.:;?]$/.test(w.w)) { clauses.push(c); c = []; } }
+  if (c.length) clauses.push(c);
+  const out: W[][] = []; let cur: W[] = [];
+  const add = (part: W[]) => { for (const w of part) { if (rows([...cur, w], size) > 2) { out.push(cur); cur = []; } cur.push(w); } };
+  for (const cl of clauses) {
+    if (rows([...cur, ...cl], size) <= 2) cur = [...cur, ...cl];
+    else if (rows(cl, size) <= 2) { if (cur.length) out.push(cur); cur = [...cl]; }
+    else add(cl);
+  }
+  if (cur.length) out.push(cur);
+  return out;
+};
 const Captions: React.FC<{ t: number }> = ({ t }) => {
   const i = LINES.findIndex((l, n) => t >= l.start - 0.05 && t < (LINES[n + 1]?.start ?? 999) - 0.05);
   if (i < 0) return null;
   const line = LINES[i]; const next = LINES[i + 1];
   const to = Math.min((next?.start ?? 999) - 0.05, line.end + 0.95);
   const o = clamp((to - t) / 0.1);
-  const words = WORDS.filter((w) => w.key === line.key);
   const big = line.key === 'hook1';
   const size = big ? 92 : line.key === 'naevn' ? 64 : line.key === 'send' || line.key === 'tip' || line.key === 'klage' ? 68 : 74;
+  const pg = pages(WORDS.filter((w) => w.key === line.key), size);
+  let words = pg[0];
+  for (const p of pg) if (t >= p[0].s - 0.05) words = p;
   return <div style={{ ...abs, left: 76, top: 322, width: 930, fontWeight: 800, fontStretch: '106%', lineHeight: 1.1, letterSpacing: '-.018em', textShadow: SHADOW, opacity: o, fontSize: size }}>{words.map((w, n) => <Word key={n} t={t} w={w} />)}</div>;
 };
 
@@ -135,8 +165,8 @@ const Chips: React.FC<{ t: number; plate?: boolean }> = ({ t, plate }) => {
   if (plate && id === 'paid') { const s = pop(t, CUE.paidOk, 0.3); return s > 0 ? <Chip x={76} y={1560} s={s} o={out(clamp(s * 2))} size={34} border="rgba(53,194,122,.8)"><Dot c={C.win} /><span>Betalt</span><span style={{ color: C.muted }}>{CASE.period[0].slice(0, 5)}–{CASE.period[1]}</span></Chip> : null; }
   if (id === 'ctrl') { const s = pop(t, CUE.clock - 0.05, 0.3); return s > 0 ? <Chip x={76} y={540} s={s} o={out(clamp(s * 2))} size={64} border="rgba(246,196,25,.7)"><span style={{ fontSize: 30, color: C.muted, letterSpacing: '.1em' }}>KL.</span><span style={{ fontWeight: 900 }}>{CASE.time}</span></Chip> : null; }
   if (id === 'klage') { const s = pop(t, CUE.letter + 0.3, 0.3); return s > 0 ? <Chip x={76} y={1452} s={s} o={out(clamp(s * 2))} size={31}><span style={{ color: C.signal, fontWeight: 800 }}>Klagerens forklaring</span></Chip> : null; }
-  if (id === 'naevn') { const s = pop(t, CUE.naevnChip, 0.3); return s > 0 ? <Chip x={76} y={1452} s={s} o={out(clamp(s * 2))} size={31}><span>Ankenævnet for Bus, Tog og Metro</span></Chip> : null; }
-  if (id === 'lost') { const s = pop(t, CUE.stamp + 0.15, 0.3); return s > 0 ? <Chip x={76} y={1452} s={s} o={clamp(s * 2)} size={31} border="rgba(234,75,60,.7)"><Dot c={C.lose} /><span>Sag {CASE.sag}</span><span style={{ color: C.muted }}>· afgjort {CASE.decided}</span></Chip> : null; }
+  if (id === 'naevn') { const s = pop(t, CUE.naevnChip, 0.3); return s > 0 ? <Chip x={76} y={plate ? 1552 : 1452} s={s} o={out(clamp(s * 2))} size={31}><span>Ankenævnet for Bus, Tog og Metro</span></Chip> : null; }
+  if (id === 'lost') { const s = pop(t, CUE.stamp + 0.15, 0.3); return s > 0 ? <Chip x={76} y={plate ? 1552 : 1452} s={s} o={clamp(s * 2)} size={31} border="rgba(234,75,60,.7)"><Dot c={C.lose} /><span>Sag {CASE.sag}</span><span style={{ color: C.muted }}>· afgjort {CASE.decided}</span></Chip> : null; }
   if (id === 'tip') { const s = pop(t, CUE.ticket + 0.05, 0.3); return s > 0 ? <Chip x={76} y={560} s={s} o={out(clamp(s * 2))} border="rgba(53,194,122,.8)"><Dot c={C.win} /><span>Billet</span><span style={{ color: C.muted }}>før påstigning</span></Chip> : null; }
   return null;
 };

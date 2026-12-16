@@ -85,3 +85,14 @@ Anything else, above all a hand or finger through the card or phone, or CAMERA a
 - One PC job at a time. Reels go ahead of long videos. On a failure or unclear state: stop and report, don't improvise around it.
 - Outputs only under `OneDrive\Afgiftsklage\Video\reel-20-pro\`, with version numbers.
 - Facts on screen stay as approved: Movia, line 4A, 1.000 kr., 08:25, "Ikke gyldig hverdage kl. 7-9", card period 25.06-24.09.2025, Ankenævnet, TABT. No names, ages, home town or stop names.
+
+## 8. Fix pass v3 (16 Dec 2026): overlay + sound only, NO Blender
+The Cycles frames of `reel-20-pro.mp4` stay. Two fixes from the cloud check of the PC final:
+- Sound: Whisper heard "Dend den til mormor" (a music beat and the door clunk sat on the S of "Send"). New `sound/mix.flac`.
+- Captions: 4 lines ran to 3-4 rows (rule: max 2). The overlay now pages them; the "Ankenævnet for Bus, Tog og Metro" and "Sag 25-0449" chips moved below the 3D chips (they covered "Kun ét stop").
+Steps, in the existing worktree `C:\Users\madso\afgiftsklage-media-r20` (keep the plate `remotion\public\plate.mp4` from the final run):
+1. `git fetch origin claude/project-thread-qp9f4n` then `git checkout FETCH_HEAD -- reels/20-foer-ni/remotion/src/overlay.tsx reels/20-foer-ni/sound/mix.flac` (only these two files; the Blender side is unchanged).
+2. Step 7 of this brief (overlay): `node render.mjs Reel20Plate out\Reel20Plate.mp4`.
+3. Step 8 (sound + level) with output `out/reel-20-pro-v3.mp4`; copy it to `OneDrive\Afgiftsklage\Video\reel-20-pro\` (never overwrite v1).
+4. Report: frames 1158, LUFS, and 4 stills at 6.9, 23.0, 28.6, 34.4 s (captions max 2 rows, chips clear of "Kun ét stop").
+About 15-30 min. Never delete anything.
