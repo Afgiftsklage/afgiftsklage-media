@@ -592,8 +592,34 @@ def hand_card(t, t_off=None):
     if ks > 0:
         e = ks * ks; o = S['hslip']
         rest = Vector((-0.11, 0.022, 0.10 + CDZ)); start = Vector((-0.18, -0.7, 0.35 + CDZ))
-        o.location = start.lerp(rest, e); o.rotation_euler = (math.radians(90) + 0.6 * (1 - e), 0.5 * (1 - e), math.radians(-90) + math.radians(5) * e)
+        o.scale = (1, 1, 1); o.location = start.lerp(rest, e); o.rotation_euler = (math.radians(90) + 0.6 * (1 - e), 0.5 * (1 - e), math.radians(-90) + math.radians(5) * e)
     if A['slip'] <= t: D['root'].location = (0, 0, -100)
+    # Mads 16 Dec 2026: "I can not see the clock nor the fine very clearly, as they are stuck to the surface of the
+    # card, which makes it blurred and points away from the viewer" -> as each rises/lands it turns square to the
+    # camera and moves onto the focus plane (screen spot and screen size kept); the focus follows it (pose()).
+    if ku > 0 and t < A['slip']: S['_hero'] = to_cam(D['root'], t, eio(min(1.0, ku)), 'dial')
+    elif ks > 0: S['_hero'] = to_cam(S['hslip'], t, eio(ks), 'slip')
+    else: S['_hero'] = None
+HERO_NUDGE = dict(dial=float(os.environ.get('R20_DIAL_NUDGE', '0.012')), slip=float(os.environ.get('R20_SLIP_NUDGE', '0.02')))
+HERO_CENTER = dict(dial=float(os.environ.get('R20_DIAL_CENTER', '0.42')), slip=float(os.environ.get('R20_SLIP_CENTER', '0.62')))
+HERO_SIZE = dict(dial=float(os.environ.get('R20_DIAL_SIZE', '0.9')), slip=float(os.environ.get('R20_SLIP_SIZE', '0.7')))
+def to_cam(o, t, k, kind):
+    """blend o (face = local +z, top = local +y) from where the card puts it to square-on to the camera at the focus
+    distance less a small nudge towards the lens (so it clears the tilted card behind it); returns its world centre"""
+    bpy.context.view_layer.update()
+    loc, tgt, lens, fs, foc, shk = CAM.at(S['cams'], t); mw = S['bus']['body'].matrix_world
+    Cw, Tw, Fw = (mw @ Vector(tuple(v)) for v in (loc, tgt, foc))
+    vd = (Tw - Cw).normalized(); fd = (Fw - Cw).dot(vd)
+    M0 = o.matrix_world.copy(); p0 = M0.translation.copy(); s0 = M0.to_scale(); d0 = (p0 - Cw).length
+    ray = (p0 - Cw).normalized()
+    ray = ray.lerp(vd, HERO_CENTER[kind]).normalized()    # towards the middle: the whole dial / slip in frame     # the whole slip in frame: "KONTROLAFGIFT" and "1.000 kr."
+    d1 = (fd - HERO_NUDGE[kind]) / max(0.2, ray.dot(vd)); p1 = Cw + ray * d1
+    zf = (Cw - p1).normalized(); up = (mw.to_3x3() @ Vector((0, 0, 1))).normalized()
+    xf = up.cross(zf).normalized(); yf = zf.cross(xf)
+    q1 = Matrix((xf, yf, zf)).transposed().to_quaternion()
+    q = M0.to_quaternion().slerp(q1, k); p = p0.lerp(p1, k); sc = s0.lerp(s0 * (d1 / d0) * HERO_SIZE[kind], k)
+    o.matrix_world = Matrix.LocRotScale(p, q, sc)
+    return (p, k)
 
 def pose_hook(t):
     in_scene(t, 40.0 + t * 6.5)
@@ -649,10 +675,11 @@ def seat_h(P, t):
     face = lerp(math.radians(330), 2 * math.pi, eio(rm(t, t_sit - 0.55, t_sit + 0.1)))
     seat = Vector((lerp(SEAT_FRONT.x, HSEAT.x, eio(u)), lerp(SEAT_FRONT.y, HSEAT.y, eio(u)), HSEAT.z))
     human.sit(P, seat, face, t, FL, eio(u), hands='keep'); lap_l(P, u)
-    ks = eio(rm(t, A['sit1'] - 0.1, A['sit1'] + 0.5))
-    hold_out(P, ks, AIM, **HOLD)
-    human.look(P, 0.12 * ks, -0.25 * ks)
-    bpy.context.view_layer.update(); eyes_on(P, t, pt=P['card'].matrix_world.translation.copy() if ks > 0.05 else None)   # eyes on the card as it comes up
+    # Mads 16 Dec 2026: "when she sits down, she already shows the card, which makes no sense as there is no
+    # controller" -> the card stays resting in her hand on her lap; she only holds it out once the inspector is there
+    # (the card shot)
+    hold_out(P, 0.0, AIM, **HOLD)
+    bpy.context.view_layer.update(); eyes_on(P, t)
 def stop_h(P, t, x):
     """the next morning: at the stop with her phone (the ticket bought on the phone), then she boards"""
     P['ph'].scale = (1, 1, 1); P['card'].scale = TINY
@@ -688,7 +715,7 @@ def lay_desk():
     S['letter'].location = DO + D_LET; S['letter'].rotation_euler = (0, 0, 0.04)
     S['dcard'].location = DO + D_CARD; S['dcard'].rotation_euler = (0, 0, -0.06)
     S['dslip'].location = DO + D_SLIP; S['dslip'].rotation_euler = (0, 0, 0.32)
-    R = S['ddial']['root']; R.location = DO + D_DIAL; R.rotation_euler = (math.radians(14), 0, 0.1)
+    R = S['ddial']['root']; R.location = DO + D_DIAL; R.rotation_euler = (0, 0, 0.1)   # flat (Mads 16 Dec 2026: tilted 14 deg it went through the desk)
     set_dial(S['ddial'], 8 * 60 + 25, 1.0)
 def pose_desk(t):
     env('dark'); lay_desk()
@@ -892,6 +919,8 @@ def pose(scene, *args):
     if sg.name in BUSSEG:            # framed in the bus: add where the bus is (the camera rides along, rocks with it)
         bpy.context.view_layer.update(); mw = S['bus']['body'].matrix_world
         loc, tgt, foc = (mw @ Vector(tuple(v)) for v in (loc, tgt, foc))
+    if sg.name == 'card' and S.get('_hero'):     # the focus slides onto the dial / the slip as it turns to us
+        hp, hk = S['_hero']; foc = Vector(tuple(foc)).lerp(hp, hk)
     jolt = None
     if sg.name == 'card': jolt = slam(t, [A['land'], A['slip']], 0.0025)
     elif sg.name == 'desk': jolt = slam(t, [A['stamp']], 0.012)

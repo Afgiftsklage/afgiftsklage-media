@@ -96,3 +96,15 @@ Steps, in the existing worktree `C:\Users\madso\afgiftsklage-media-r20` (keep th
 3. Step 8 (sound + level) with output `out/reel-20-pro-v3.mp4`; copy it to `OneDrive\Afgiftsklage\Video\reel-20-pro\` (never overwrite v1).
 4. Report: frames 1158, LUFS, and 4 stills at 6.9, 23.0, 28.6, 34.4 s (captions max 2 rows, chips clear of "Kun ét stop").
 About 15-30 min. Never delete anything.
+
+## 9. Fix pass v4 (Mads 16 Dec 2026, 20:56 CET): partial Cycles re-render, ~586 frames
+Mads on v3: "when she sits down, she already shows the card, which makes no sense as there is no controller"; "I can not see the clock nor the fine very clearly, as they are stuck to the surface of the card, which makes it blurred and points away from the viewer"; "when summarizing, the watch goes through the table". Fixed in `blender/shots.py` (cloud stills + checks: check 0 on sit/look/rule/fine, clip sit 7 / look 2 / rule 1 / fine 2 / naevn 0 / lost 0, the same accepted contacts as 6e):
+- sit: the card stays resting in her hand on her lap until the card shot (no lift after she sits).
+- card shot: the dial (from 15.11 s) and the slip (from 18.17 s) turn square to the camera onto the focus plane, the focus follows them; both fully in frame.
+- desk: the dial lies flat on the desk (it was tilted 14 deg into it); visible from ~20.9 s.
+Steps in `C:\Users\madso\afgiftsklage-media-r20` (pull this branch's newest commit into the worktree first: `git fetch origin claude/project-thread-qp9f4n` then `git checkout FETCH_HEAD -- reels/20-foer-ni`; keep `out\` and `remotion\public\plate.mp4`):
+1. From `reels\20-foer-ni\blender`: `python redo_frames.py look:453 sit rule fine klage naevn lost` (MOVES those frames to `out_v1\`, never deletes). Expect about 586 frames moved.
+2. Smoke stills: `blender -b --python shots.py -- still 100 256 sit@8.3 rule@16.8 rule@17.9 fine@19.3 naevn@27.0` -> `OneDrive\Afgiftsklage\Video\reel-20-pro\tests\v4\`; same log gates as step 2. Report s/still and the ETA (frames x s/frame).
+3. `blender -b --python shots.py -- seqmb 100 256 sit look rule fine klage naevn lost` (renders only the missing frames; resumable; same rules as step 5; weekdays only, pause cleanly by Fri 20:00).
+4. Steps 6-8 (plate must print `plate frames 1158 expected 1158`; the overlay and `sound/mix.flac` are the v3 ones), output `out/reel-20-pro-v4.mp4`, copy to `OneDrive\Afgiftsklage\Video\reel-20-pro\` (never overwrite).
+5. Step 9 checks on the changed ranges (5.87-8.86, 15.1-31.63 s) + 6c frame-to-frame, then report as step 10. The cloud thread stages it, runs Whisper and shows Mads.
