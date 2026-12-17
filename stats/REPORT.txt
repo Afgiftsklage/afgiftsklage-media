@@ -1,0 +1,66 @@
+== Latest per Reel (IG via windsor) ==
+01-kender-du-det-3d          age  423.2h  views 10046 | reach 7689 | avg watch 22.7s | skip3s 33% | shares 58 (0.75% of reach) | saves 26
+02-telefonen-doede-drawn     age  519.2h  views 574 | reach 415 | avg watch 15.1s | skip3s 46% | shares 0 (0.00% of reach) | saves 1
+03-kortlaeseren-3d           age  399.1h  views 6675 | reach 5516 | avg watch 19.7s | skip3s 35% | shares 19 (0.34% of reach) | saves 21
+05-zoner-3d                  age  375.0h  views 2033 | reach 1760 | avg watch 14.3s | skip3s 44% | shares 1 (0.06% of reach) | saves 3
+07-pendlerkort-udloebet-3d   age  255.0h  views 1991 | reach 1639 | avg watch 12.3s | skip3s 51% | shares 2 (0.12% of reach) | saves 1
+08-en-station-3d             age  303.0h  views 2768 | reach 2267 | avg watch 14.5s | skip3s 39% | shares 4 (0.18% of reach) | saves 7
+09-copenhagen-card-3d        age  351.1h  views 5095 | reach 4112 | avg watch 21.3s | skip3s 34% | shares 2 (0.05% of reach) | saves 12
+11-lader-ligge               age  231.0h  views 1371 | reach 1093 | avg watch 11.4s | skip3s 58% | shares 1 (0.09% of reach) | saves 0
+12-klag-3-trin               age  183.0h  views 1384 | reach 1133 | avg watch 13.1s | skip3s 54% | shares 3 (0.26% of reach) | saves 3
+13-kontant-aarhus            age  279.1h  views 10660 | reach 8363 | avg watch 17.8s | skip3s 39% | shares 9 (0.11% of reach) | saves 7
+14-ikke-en-billet            age  206.9h  views 2147 | reach 1677 | avg watch 15.6s | skip3s 49% | shares 2 (0.12% of reach) | saves 5
+15-68-kroner                 age  159.0h  views 3397 | reach 2768 | avg watch 17.2s | skip3s 39% | shares 1 (0.04% of reach) | saves 5
+16-fem-billetter             age  135.0h  views 911 | reach 726 | avg watch 11.0s | skip3s 60% | shares 0 (0.00% of reach) | saves 1
+17-sekundmaaleren            age  111.0h  views 1524 | reach 1225 | avg watch 14.8s | skip3s 54% | shares 0 (0.00% of reach) | saves 1
+18-bestilt-ungdomskort       age   87.2h  views 237 | reach 185 | avg watch 7.5s | skip3s 71% | shares 0 (0.00% of reach) | saves 0
+19-plus-en                   age   39.2h  views 269 | reach 222 | avg watch 9.4s | skip3s 63% | shares 0 (0.00% of reach) | saves 1
+launch-01-saadan-annonce     age   15.2h  views 1180 | reach 953 | avg watch 7.5s | skip3s 50% | shares 4 (0.42% of reach) | saves 3
+
+== Same-age comparison (nearest snapshot within +-25 % of target age) ==
+-- ~15 h --
+  03-kortlaeseren-3d           @ 11.8h  views 3506 | reach 2882 | avg watch 19.5s | skip3s 36% | shares 7 (0.24% of reach) | saves 10
+  05-zoner-3d                  @ 11.7h  views 1540 | reach 1345 | avg watch 14.2s | skip3s 45% | shares 1 (0.07% of reach) | saves 2
+  07-pendlerkort-udloebet-3d   @ 11.6h  views 1685 | reach 1408 | avg watch 12.1s | skip3s 52% | shares 2 (0.14% of reach) | saves 0
+  08-en-station-3d             @ 11.6h  views 2223 | reach 1842 | avg watch 13.7s | skip3s 41% | shares 4 (0.22% of reach) | saves 6
+  09-copenhagen-card-3d        @ 11.7h  views 2644 | reach 2152 | avg watch 19.5s | skip3s 37% | shares 1 (0.05% of reach) | saves 3
+  11-lader-ligge               @ 11.6h  views 725 | reach 583 | avg watch 9.7s | skip3s 63% | shares 0 (0.00% of reach) | saves 0
+  12-klag-3-trin               @ 11.6h  views 980 | reach 795 | avg watch 11.5s | skip3s 59% | shares 2 (0.25% of reach) | saves 3
+  13-kontant-aarhus            @ 11.6h  views 4687 | reach 3821 | avg watch 16.7s | skip3s 43% | shares 5 (0.13% of reach) | saves 3
+  14-ikke-en-billet            @ 11.5h  views 1751 | reach 1353 | avg watch 15.2s | skip3s 49% | shares 2 (0.15% of reach) | saves 1
+  15-68-kroner                 @ 11.6h  views 2470 | reach 1961 | avg watch 16.6s | skip3s 42% | shares 0 (0.00% of reach) | saves 3
+  16-fem-billetter             @ 11.6h  views 477 | reach 380 | avg watch 9.1s | skip3s 66% | shares 0 (0.00% of reach) | saves 1
+  17-sekundmaaleren            @ 11.7h  views 1230 | reach 994 | avg watch 14.6s | skip3s 55% | shares 0 (0.00% of reach) | saves 0
+  19-plus-en                   @ 11.8h  views 209 | reach 176 | avg watch 7.8s | skip3s 68% | shares 0 (0.00% of reach) | saves 0
+  launch-01-saadan-annonce     @ 15.2h  views 1180 | reach 953 | avg watch 7.5s | skip3s 50% | shares 4 (0.42% of reach) | saves 3
+-- ~28 h --
+  01-kender-du-det-3d          @ 27.6h  views 7421 | reach 5852 | avg watch 21.7s | skip3s 34% | shares 41 (0.70% of reach) | saves 17
+  03-kortlaeseren-3d           @ 25.8h  views 5369 | reach 4399 | avg watch 19.8s | skip3s 35% | shares 10 (0.23% of reach) | saves 17
+  05-zoner-3d                  @ 25.8h  views 1840 | reach 1608 | avg watch 14.3s | skip3s 44% | shares 1 (0.06% of reach) | saves 2
+  07-pendlerkort-udloebet-3d   @ 25.8h  views 1875 | reach 1556 | avg watch 12.2s | skip3s 52% | shares 2 (0.13% of reach) | saves 0
+  08-en-station-3d             @ 25.7h  views 2558 | reach 2121 | avg watch 14.2s | skip3s 40% | shares 4 (0.19% of reach) | saves 7
+  09-copenhagen-card-3d        @ 25.8h  views 4435 | reach 3601 | avg watch 21.1s | skip3s 35% | shares 2 (0.06% of reach) | saves 10
+  11-lader-ligge               @ 25.7h  views 1317 | reach 1063 | avg watch 11.3s | skip3s 58% | shares 1 (0.09% of reach) | saves 0
+  12-klag-3-trin               @ 25.7h  views 1334 | reach 1096 | avg watch 12.9s | skip3s 55% | shares 3 (0.27% of reach) | saves 3
+  13-kontant-aarhus            @ 25.8h  views 8471 | reach 6746 | avg watch 17.4s | skip3s 39% | shares 8 (0.12% of reach) | saves 7
+  14-ikke-en-billet            @ 25.7h  views 2074 | reach 1623 | avg watch 15.6s | skip3s 49% | shares 2 (0.12% of reach) | saves 5
+  15-68-kroner                 @ 25.7h  views 2916 | reach 2350 | avg watch 16.9s | skip3s 41% | shares 1 (0.04% of reach) | saves 5
+  16-fem-billetter             @ 25.7h  views 876 | reach 699 | avg watch 10.8s | skip3s 60% | shares 0 (0.00% of reach) | saves 1
+  17-sekundmaaleren            @ 25.8h  views 1475 | reach 1194 | avg watch 14.7s | skip3s 54% | shares 0 (0.00% of reach) | saves 1
+  18-bestilt-ungdomskort       @ 25.9h  views 224 | reach 178 | avg watch 7.0s | skip3s 72% | shares 0 (0.00% of reach) | saves 0
+  19-plus-en                   @ 25.9h  views 253 | reach 209 | avg watch 9.2s | skip3s 63% | shares 0 (0.00% of reach) | saves 1
+-- ~72 h --
+  01-kender-du-det-3d          @ 73.9h  views 8634 | reach 6644 | avg watch 22.2s | skip3s 33% | shares 46 (0.69% of reach) | saves 21
+  03-kortlaeseren-3d           @ 73.8h  views 6046 | reach 5037 | avg watch 19.8s | skip3s 35% | shares 15 (0.30% of reach) | saves 19
+  05-zoner-3d                  @ 73.7h  views 1913 | reach 1665 | avg watch 14.4s | skip3s 44% | shares 1 (0.06% of reach) | saves 3
+  07-pendlerkort-udloebet-3d   @ 73.8h  views 1965 | reach 1628 | avg watch 12.3s | skip3s 51% | shares 2 (0.12% of reach) | saves 1
+  08-en-station-3d             @ 73.7h  views 2702 | reach 2237 | avg watch 14.4s | skip3s 40% | shares 4 (0.18% of reach) | saves 7
+  09-copenhagen-card-3d        @ 73.8h  views 4756 | reach 3893 | avg watch 21.3s | skip3s 35% | shares 2 (0.05% of reach) | saves 10
+  11-lader-ligge               @ 73.7h  views 1345 | reach 1086 | avg watch 11.4s | skip3s 58% | shares 1 (0.09% of reach) | saves 0
+  12-klag-3-trin               @ 73.7h  views 1360 | reach 1115 | avg watch 13.0s | skip3s 54% | shares 3 (0.27% of reach) | saves 3
+  13-kontant-aarhus            @ 73.8h  views 9736 | reach 7718 | avg watch 17.6s | skip3s 39% | shares 8 (0.10% of reach) | saves 7
+  14-ikke-en-billet            @ 73.6h  views 2119 | reach 1659 | avg watch 15.7s | skip3s 49% | shares 2 (0.12% of reach) | saves 5
+  15-68-kroner                 @ 72.5h  views 3151 | reach 2556 | avg watch 17.1s | skip3s 40% | shares 1 (0.04% of reach) | saves 5
+  16-fem-billetter             @ 73.7h  views 899 | reach 719 | avg watch 10.9s | skip3s 60% | shares 0 (0.00% of reach) | saves 1
+  17-sekundmaaleren            @ 73.8h  views 1518 | reach 1220 | avg watch 14.8s | skip3s 54% | shares 0 (0.00% of reach) | saves 1
+  18-bestilt-ungdomskort       @ 73.9h  views 231 | reach 181 | avg watch 7.3s | skip3s 72% | shares 0 (0.00% of reach) | saves 0
