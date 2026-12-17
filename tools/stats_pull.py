@@ -33,6 +33,7 @@ class PullError(Exception):
     pass
 
 
+IG_START = "2026-11-20"  # before the first Reel: media rows are filtered by post date, so keep every Reel
 YT_START = "2026-11-29"  # channel's first Short: YouTube rows are sums over the range, so pull from the start
 
 
@@ -108,7 +109,7 @@ def main():
     fx = a[a.index("--fixtures") + 1] if "--fixtures" in a else None
     findings, rows = [], []
     try:
-        ig = windsor("instagram", IG_ACCOUNT, IG_FIELDS, 14, fx)
+        ig = windsor("instagram", IG_ACCOUNT, IG_FIELDS, 14, fx, date_from=IG_START)
         if is_placeholder(ig, "media_id"):
             raise PullError("Windsor instagram returned the quota placeholder row")
         try:
