@@ -950,10 +950,15 @@ def pose(scene, *args):
     t = scene.frame_current_final / FPS
     if not CAMS: make_cams(); scene.frame_set(int(round(t * FPS))); return
     sid = pose_scene(t)
-    pov_hide(sid in ('app', 'kontrol') or (sid in ('rule', 'first') and t < POV_END[0]))
+    povon = sid in ('app', 'kontrol') or (sid in ('rule', 'first') and t < POV_END[0])
+    pov_hide(povon)
     loc, tgt, lens, fs, foc, shk = CP.at(CAMS, t)
     jolt = slam(t, [C['slam']], 0.02) if sid == 'fine' else slam(t, [C['stamp']], 0.012) if sid == 'verdict' else None
     aim(S['cam'], loc, tgt, lens, fs, foc, t, shake=shk, jolt=jolt)
+    if povon and S['you'].get('human'):   # 17 Dec: the push INTO the phone screen (end of 'first') went closer than the POV clip
+        # start (0.13, set to hide her head) and cut the phone away for its last frames; keep the near clip in front of the screen
+        dsc = (S['cam'].location - world_of(S['you']['screen'])).length
+        if S['cam'].type == 'CAMERA': S['cam'].data.clip_start = max(0.004, min(0.13, 0.5 * dsc))
 
 if kit.argv and kit.argv[0] == 'camcheck':
     build(list(RENDERS), False); make_cams()
