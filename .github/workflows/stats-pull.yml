@@ -3,7 +3,7 @@ name: stats-pull
 # Reel stats pull as a plain script (tools/stats_pull.py), no Claude. Replaces the
 # token-heavy Claude "Reel stats" scheduled tasks once Mads has compared a few runs.
 # Needs the repo secret WINDSOR_API_KEY (Settings > Secrets and variables > Actions).
-# TRIAL: while repo variable STATS_TARGET is unset, each run appends to the trial branch
+# LIVE since 17 Dec 2026 (Mads chose Go live): writes to `stats`. For a trial set repo variable STATS_TARGET=stats-script; each run appends to the trial branch
 # `stats-script` (registry copied from `stats`), so the live `stats` branch that the
 # Claude runs write is never touched. Set STATS_TARGET=stats to go live (normal push, no force).
 on:
@@ -29,7 +29,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     env:
-      TARGET: ${{ vars.STATS_TARGET || 'stats-script' }}
+      TARGET: ${{ vars.STATS_TARGET || 'stats' }}
       MORNING: ${{ github.event.schedule == '45 5 * * *' || (github.event_name == 'workflow_dispatch' && inputs.morning) }}
     steps:
       - uses: actions/checkout@v4
