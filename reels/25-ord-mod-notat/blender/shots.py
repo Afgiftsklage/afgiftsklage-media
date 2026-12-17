@@ -106,7 +106,7 @@ def build(ids, mblur):
     base16(mblur, night=True)
     lf.extra_materials(); metro.metro_materials()
     M['hhbody'] = mat('hhbody', srgb('#2a3036'), 0.45, 0.1)
-    M['cardm'] = mat('cardm', srgb('#2a6f7c'), 0.35, 0.05)
+    M['cardm'] = mat('cardm', srgb('#dcd8cf'), 0.4, 0.0)   # a plain light card: no Rejsekort look (it closed 29 Jun 2026; Mads 17 Dec)
     M['brass'] = mat('brass', srgb('#c9a24a'), 0.28, 0.9)
     M['chrome'] = mat('chrome', (0.8, 0.82, 0.84), 0.2, 0.95)
     S['props'] = []
@@ -115,7 +115,6 @@ def build(ids, mblur):
     S['her'] = fig('her', M['you'], scarf=True, phone=True)
     cd = empty('her_card', (-0.004, 0.0, 0.0), S['her']['ph']); S['card'] = cd
     box('her_card_b', (0.008, 0.2, 0.128), (0, 0, 0), M['cardm'], cd, bevel=0.008)
-    box('her_card_chip', (0.009, 0.03, 0.024), (-0.001, 0.055, 0.01), M['brass'], cd)
     S['con'] = fig('con', M['uni'], phone=True); dress_inspector(S['con'])
     S['hh'], S['hscr'] = handheld('con_hh', 'hand.scan', S['con']['ph'], (-0.004, 0, 0.0))
     S['whistle'] = cyl('con_whistle', 0.028, 0.11, (0.31, 0.0, 1.17), M['chrome'], S['con']['body'], rot=(0, math.radians(90), 0), verts=16)

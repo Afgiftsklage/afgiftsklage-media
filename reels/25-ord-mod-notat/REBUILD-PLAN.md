@@ -114,6 +114,9 @@ with a small natural tilt, focus on the screen.
 - Holds (PR 29 + 30, main e0fd433): scanners held across the palm (human.SCANNER_HOLD='phone' default), the thumb wraps
   over the near edge (human.THUMB_WRAP). Check in the conductor's POV that the thumb doesn't cover "NOTAT kl. 16:44"
   or "IKKE CHECKET IND kl. 16:37"; first frame of each shot is 3-9 s slower.
+- Plain card (Mads 17 Dec, decision "Fix site and Reels now"): the plastic Rejsekort closed 29 Jun 2026, so the card in her
+  hand is a plain light card (no chip, no logo, no Rejsekort blue). The spoken line already says "Kortet". With the human
+  figures, add_card(P) must use the same plain look.
 - Machine props (Mads approved 10 Dec 22:06): media repo pipeline3d/props (PROPS.md; branch claude/project-thread-cu7c1u
   until PR 22 merges). Swap our build_reader box for the classic `stander` (check-in pole) on the Haslev platform and use
   props.tap(R) as the card point for human.tap_card; props.upgrade_scanner(P) after human.add_scanner for the conductor's

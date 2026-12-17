@@ -82,13 +82,11 @@ export const makeTextures = () => {
     greek(c, 56, 546, [588, 520, 566, 300], 16, 40, '#cfcabd');
     greek(c, 56, 746, [588, 410], 16, 40, '#cfcabd');
   });
-  /* a plain travel card: no logo, no name */
+  /* a plain card: no logo, no name, no Rejsekort look (Mads 17 Dec 2026) */
   const card = make(428, 270, (c) => {
-    const g = c.createLinearGradient(0, 0, 428, 270); g.addColorStop(0, '#2a6f7c'); g.addColorStop(1, '#153d47');
+    const g = c.createLinearGradient(0, 0, 428, 270); g.addColorStop(0, '#e4e0d7'); g.addColorStop(1, '#c9c4b9');
     c.fillStyle = g; rr(c, 0, 0, 428, 270, 26); c.fill();
-    c.fillStyle = '#d9b45a'; rr(c, 44, 86, 66, 52, 9); c.fill();
-    c.strokeStyle = 'rgba(0,0,0,.35)'; c.lineWidth = 3; c.beginPath(); c.moveTo(44, 112); c.lineTo(110, 112); c.moveTo(77, 86); c.lineTo(77, 138); c.stroke();
-    greek(c, 44, 196, [210, 140], 14, 28, 'rgba(255,255,255,.35)');
+    greek(c, 44, 196, [210, 140], 14, 28, 'rgba(40,48,64,.25)');
     c.fillStyle = 'rgba(255,255,255,.12)'; c.beginPath(); c.arc(360, 60, 120, 0, Math.PI * 2); c.fill();
   });
   /* the clock face for "skrevet minutter efter" */
