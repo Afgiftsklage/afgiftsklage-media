@@ -114,6 +114,15 @@ with a small natural tilt, focus on the screen.
 - Holds (PR 29 + 30, main e0fd433): scanners held across the palm (human.SCANNER_HOLD='phone' default), the thumb wraps
   over the near edge (human.THUMB_WRAP). Check in the conductor's POV that the thumb doesn't cover "NOTAT kl. 16:44"
   or "IKKE CHECKET IND kl. 16:37"; first frame of each shot is 3-9 s slower.
+- HUMANS IN (17 Dec, Mads asked "What about the humans?"): shots.py now uses the real people from pipeline3d/humans
+  (branch merged with media main 3568755): her = pax_f (yellow sweater), the conductor = insp_f + dress_inspector 'train',
+  waiting travellers pax_m + old_f, her small figure on the scale = pax_f at 0.3 scale. Holds: hold_card / wave_card /
+  tap_card (plain card), the handheld = human.add_scanner with our own screen plane (hand.scan / hand.note), whistle in
+  the conductor's left fist. The scan beat is now over the conductor's shoulder (read_scanner), the passenger soft in
+  front. The note half: her lean is pose(bend 0.48) + hand_on (left palm on the door post) + hold_card at rest (lean_out
+  itself leaves the card hand free; 0.55 put spine_01 over its 30 deg). R25_HCHECK=1 logs hand_check + limits.check per
+  posed figure: all 0/0 on the 9 still plates. R25_ALIVE=0 for cloud dry runs only. Still to do in the full build: the
+  props swap (stander + upgrade_scanner), cam.py segments, the run + jump on, the lean animated 1 -> 0 on "gik ind".
 - Plain card (Mads 17 Dec, decision "Fix site and Reels now"): the plastic Rejsekort closed 29 Jun 2026, so the card in her
   hand is a plain light card (no chip, no logo, no Rejsekort blue). The spoken line already says "Kortet". With the human
   figures, add_card(P) must use the same plain look.
