@@ -872,6 +872,7 @@ def run_long(build, pose, renders, workdir):
                     acc = None; nsub, dpx = need_sub(f)
                     if (rid, str(f)) in ONCE: nsub, dpx = 1, -2.0
                     LOG.setdefault('subs', {})['%s:%d' % (rid, f)] = [nsub, round(dpx, 1)]
+                    if os.environ.get('SEQMB_PLAN'): n += 1; continue    # plan only: log the sub-frame count per frame, render nothing
                     if cyc0: sc.cycles.samples = max(16, int(round(cyc0 / nsub)))
                     for k in range(nsub):
                         sub = sh * k / (nsub - 1) if nsub > 1 else 0.0
@@ -879,6 +880,7 @@ def run_long(build, pose, renders, workdir):
                         sc.frame_set(f, subframe=sub)
                         bpy.app.handlers.frame_change_pre.clear()
                         sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_depth = '16'
+                        if os.environ.get('SEQMB_PNGCOMP'): sc.render.image_settings.compression = int(os.environ['SEQMB_PNGCOMP'])
                         sp = tmp + '/%d.png' % k; sc.render.filepath = sp; bpy.ops.render.render(write_still=True)
                         im = bpy.data.images.load(sp, check_existing=False)
                         im.colorspace_settings.name = 'Non-Color'    # raw display values: no second view transform
