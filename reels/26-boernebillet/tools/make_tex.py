@@ -92,8 +92,7 @@ def stop_sign():
 
 def reader():                                                     # the bus card reader, idle (set_bus_inside needs it)
     im = Image.new('RGB', (380 * S, 280 * S), (10, 24, 30)); d = ImageDraw.Draw(im)
-    text(d, 'Rejsekort', 190, 120, 40, 700, (150, 214, 226), 'center')
-    text(d, 'Hold kortet her', 190, 190, 30, 500, (120, 150, 160), 'center')
+    text(d, 'Hold kortet her', 190, 150, 34, 600, (150, 214, 226), 'center')   # no brand name (the plastic Rejsekort ended 29 Jun 2026; Mads 17 Dec)
     im.save(os.path.join(OUT, 'reader.idle.png'))
 
 slip()

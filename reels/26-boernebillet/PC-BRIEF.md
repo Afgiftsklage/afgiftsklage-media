@@ -106,6 +106,8 @@ Everyone is now a MakeHuman CC0 person (shots.py `hum=1`, the default; `hum=0` b
 PC needs (one time, before this job): `humans.blend` (~230 MB, 16 people) at `C:\Users\madso\afk-assets\humans\humans.blend` (the queue thread's asset step; source /mnt/project-files/humans/humans.blend) and the figures thread's PC smoke test (s/frame, VRAM). The props need nothing: they are procedural, and their PNGs are in the repo (no Pillow at render time). Nothing gets installed.
 Cloud re-checks on this commit: `-- clip` 0 hits on every bus and street id (the hand against its own ticket, the bodies against everything), `-- check` 0 errors on all 13 ids, and motioncheck shows no POP on any person. The remaining flags are planned or desk/board events from before: tile and stamp drops, coins landing, the ticket printing, camera bridges.
 
+- Bus reader screen (17 Dec 2026, Mads yes): it says only "Hold kortet her", no "Rejsekort" (the plastic Rejsekort ended 29 Jun 2026). `blender/tex/reader.idle.png` in the repo already has it; don't re-run tools/make_tex.py on the PC.
+
 ## 6i. Video craft (Mads's account skill video-craft, 11 Dec 2026) and joint limits (PR 27)
 - Every camera move has one meaning; every other shot holds still:
   - hook: the push onto the ticket says this matters;
