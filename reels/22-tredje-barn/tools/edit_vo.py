@@ -7,7 +7,7 @@
 import json, subprocess, difflib, re, sys
 import numpy as np
 sys.path.insert(0, 'tools')
-from chunks import CHUNKS
+from chunks import CHUNKS, TAKE1_TEXT
 SR = 44100
 TEMPO = 1.0               # Isabella read this take briskly (38 s raw); at 1.05 the cut was 34 s, which Mads called too fast on Reel 17. Pace comes from the pauses in chunks.py instead
 PRE, POST = 0.03, 0.06    # a little air around each chunk
@@ -16,73 +16,87 @@ TEMPI = {}                # per-chunk tempo, if one line was read slow
 GROUPS = {'hook1': [[0, 1], [2], [3], [4]]}
 
 norm = lambda w: re.sub(r'[^a-zæøå0-9]', '', w.lower())
-raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', 'vo/vo_raw.mp3', '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
-a = np.frombuffer(raw, np.float32)
-heard = json.load(open('vo/heard_raw.json'))
-# script tokens with their chunk index
-script = [(ci, norm(w)) for ci, c in enumerate(CHUNKS) for w in c[2].split()]
-hw = [norm(w['w']) for w in heard]
-sm = difflib.SequenceMatcher(a=[t for _, t in script], b=hw, autojunk=False)
-tok_time = [None] * len(script)            # (s, e) in raw for each script token
-for tag, i1, i2, j1, j2 in sm.get_opcodes():
-    if tag == 'equal' or (tag == 'replace' and i2 - i1 == j2 - j1):
-        for k in range(i2 - i1): tok_time[i1 + k] = (heard[j1 + k]['s'], heard[j1 + k]['e'])
-    elif tag == 'replace':                 # uneven: spread the heard span over the script tokens
-        s, e = heard[j1]['s'], heard[j2 - 1]['e']
-        for k in range(i2 - i1): tok_time[i1 + k] = (s + (e - s) * k / (i2 - i1), s + (e - s) * (k + 1) / (i2 - i1))
-missing = [script[i] for i, t in enumerate(tok_time) if t is None]
-for i, t in enumerate(tok_time):           # tokens Whisper missed: borrow the neighbours' edges
-    if t is None:
-        prev = next((tok_time[j] for j in range(i - 1, -1, -1) if tok_time[j]), (0, 0))
-        nxt = next((tok_time[j] for j in range(i + 1, len(tok_time)) if tok_time[j]), (prev[1], prev[1]))
-        tok_time[i] = (prev[1], nxt[0])
-if missing: print('Whisper missed, interpolated:', missing)
-
-env = np.convolve(np.abs(a), np.ones(int(0.01 * SR)) / int(0.01 * SR), 'same')
-QTHR = 10 ** (-50 / 20)
-def quiet(t0, t1):                         # middle of the longest silent run between t0 and t1 (raw seconds), so a cut never sits on a word's attack
-    i0, i1 = int(max(0, t0) * SR), int(min(len(a) / SR, t1) * SR)
-    if i1 <= i0: return t0
-    q = env[i0:i1] < QTHR
-    best, run, start = (0, 0), 0, 0
-    for k, v in enumerate(q):
-        if v:
-            if run == 0: start = k
-            run += 1
-            if run > best[1]: best = (start, run)
-        else: run = 0
-    if best[1] == 0: return (i0 + int(np.argmin(env[i0:i1]))) / SR
-    return (i0 + best[0] + best[1] // 2) / SR
-spans = []
-for ci in range(len(CHUNKS)):
-    ts = [tok_time[i] for i, (c, _) in enumerate(script) if c == ci]
-    spans.append([ts[0][0], ts[-1][1], ts])
-for ci in range(len(spans) - 1):           # snap each boundary to the silence between the chunks
-    e, s_next = spans[ci][1], spans[ci + 1][0]
-    cut = quiet(e - 0.05, s_next + 0.05)
-    spans[ci][1] = min(max(e, cut - 0.02), cut)  # end no later than the quiet point
-    spans[ci + 1][0] = max(cut, min(s_next, cut + 0.02))
-    spans[ci][3:] = [cut]
-THR = 10 ** (-50 / 20)                     # -50 dB: the room floor of this take is about -57 dB; final t/s bursts sit near -47
-for ci in range(len(spans)):               # tighten each chunk to where the voice really is (Whisper's edges carry silence)
-    lo = spans[ci - 1][3] if ci > 0 else 0.0
-    hi = spans[ci][3] if ci < len(spans) - 1 else len(a) / SR
-    i0, i1 = int(lo * SR), int(hi * SR)
-    loud = np.nonzero(env[i0:i1] > THR)[0]
-    if len(loud):
-        spans[ci][0] = (i0 + loud[0]) / SR
-        spans[ci][1] = (i0 + loud[-1]) / SR
+# 17 Dec 2026 (Basiskort fix, Mads yes): chunks with a 5th field come from a second take (SOURCES); each take is
+# aligned and cut on its own, then all chunks are joined in film order with the pauses of chunks.py.
+SOURCES = {1: ('vo/vo_raw.mp3', 'vo/heard_raw.json'), 2: ('vo/vo_raw2.mp3', 'vo/heard_raw2.json')}
+src_of = lambda c: c[4] if len(c) > 4 else 1
 fade = int(0.008 * SR)
+def cut_source(src):
+    """align one take to its chunks and return {chunk index: (audio array, s, e, word times, lo, hi)} in that take"""
+    raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', SOURCES[src][0], '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
+    a = np.frombuffer(raw, np.float32)
+    heard = json.load(open(SOURCES[src][1]))
+    cis = [ci for ci, c in enumerate(CHUNKS) if src_of(c) == src or (src == 1 and c[0] in TAKE1_TEXT)]
+    text = lambda ci: TAKE1_TEXT[CHUNKS[ci][0]] if src == 1 and src_of(CHUNKS[ci]) != 1 else CHUNKS[ci][2]
+    script = [(ci, norm(w)) for ci in cis for w in text(ci).split()]
+    hw = [norm(w['w']) for w in heard]
+    sm = difflib.SequenceMatcher(a=[t for _, t in script], b=hw, autojunk=False)
+    tok_time = [None] * len(script)
+    for tag, i1, i2, j1, j2 in sm.get_opcodes():
+        if tag == 'equal' or (tag == 'replace' and i2 - i1 == j2 - j1):
+            for k in range(i2 - i1): tok_time[i1 + k] = (heard[j1 + k]['s'], heard[j1 + k]['e'])
+        elif tag == 'replace':
+            s_, e_ = heard[j1]['s'], heard[j2 - 1]['e']
+            for k in range(i2 - i1): tok_time[i1 + k] = (s_ + (e_ - s_) * k / (i2 - i1), s_ + (e_ - s_) * (k + 1) / (i2 - i1))
+    missing = [script[i] for i, t in enumerate(tok_time) if t is None]
+    for i, t in enumerate(tok_time):
+        if t is None:
+            prev = next((tok_time[j] for j in range(i - 1, -1, -1) if tok_time[j]), (0, 0))
+            nxt = next((tok_time[j] for j in range(i + 1, len(tok_time)) if tok_time[j]), (prev[1], prev[1]))
+            tok_time[i] = (prev[1], nxt[0])
+    if missing: print('take', src, 'Whisper missed, interpolated:', missing)
+    env = np.convolve(np.abs(a), np.ones(int(0.01 * SR)) / int(0.01 * SR), 'same')
+    QTHR = 10 ** (-50 / 20)
+    def quiet(t0, t1):
+        i0, i1 = int(max(0, t0) * SR), int(min(len(a) / SR, t1) * SR)
+        if i1 <= i0: return t0
+        q = env[i0:i1] < QTHR
+        best, run, start = (0, 0), 0, 0
+        for k, v in enumerate(q):
+            if v:
+                if run == 0: start = k
+                run += 1
+                if run > best[1]: best = (start, run)
+            else: run = 0
+        if best[1] == 0: return (i0 + int(np.argmin(env[i0:i1]))) / SR
+        return (i0 + best[0] + best[1] // 2) / SR
+    spans = []
+    for ci in cis:
+        ts = [tok_time[i] for i, (c, _) in enumerate(script) if c == ci]
+        spans.append([ts[0][0], ts[-1][1], ts])
+    for n in range(len(spans) - 1):
+        e, s_next = spans[n][1], spans[n + 1][0]
+        cut = quiet(e - 0.05, s_next + 0.05)
+        spans[n][1] = min(max(e, cut - 0.02), cut)
+        spans[n + 1][0] = max(cut, min(s_next, cut + 0.02))
+        spans[n][3:] = [cut]
+    THR = 10 ** (-50 / 20)
+    for n in range(len(spans)):
+        lo = spans[n - 1][3] if n > 0 else 0.0
+        hi = spans[n][3] if n < len(spans) - 1 else len(a) / SR
+        i0, i1 = int(lo * SR), int(hi * SR)
+        loud = np.nonzero(env[i0:i1] > THR)[0]
+        if len(loud):
+            spans[n][0] = (i0 + loud[0]) / SR
+            spans[n][1] = (i0 + loud[-1]) / SR
+    out = {}
+    for n, ci in enumerate(cis):
+        if src_of(CHUNKS[ci]) != src: continue
+        lo = spans[n - 1][3] if n > 0 else 0.0
+        hi = spans[n][3] if n < len(spans) - 1 else len(a) / SR
+        out[ci] = (a, spans[n][0], spans[n][1], spans[n][2], lo, hi)
+    return out
+CUT = {}
+for src in sorted({src_of(c) for c in CHUNKS}): CUT.update(cut_source(src))
 def stretch(x, tempo):
     p = subprocess.run(['ffmpeg', '-v', 'error', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-af', f'atempo={tempo}', '-f', 'f32le', '-'], input=x.tobytes(), capture_output=True, check=True)
     return np.frombuffer(p.stdout, np.float32)
 
 out = []; lines = []; words = []; t = 0.0
-for n, (key, shown, spoken, gap) in enumerate(CHUNKS):
-    s, e, ts = spans[n][:3]
+for n, ch in enumerate(CHUNKS):
+    key, shown, spoken, gap = ch[:4]
+    a, s, e, ts, lo, hi = CUT[n]
     tempo = TEMPI.get(key, TEMPO)
-    lo = spans[n - 1][3] if n > 0 else 0.0
-    hi = spans[n][3] if n < len(spans) - 1 else len(a) / SR
     s0, e0 = max(lo, s - PRE), min(hi, e + POST)
     seg = a[int(s0 * SR):int(e0 * SR)].copy()
     seg[:fade] *= np.linspace(0, 1, fade); seg[-fade:] *= np.linspace(1, 0, fade)
@@ -99,7 +113,7 @@ for n, (key, shown, spoken, gap) in enumerate(CHUNKS):
 x = np.concatenate(out)
 for name, extra in (('vo/vo.mp3', ['-c:a', 'libmp3lame', '-b:a', '192k']), ('vo/vo.wav', [])):
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-ar', '48000', *extra, name], input=x.tobytes(), check=True)
-json.dump({'file': 'vo.mp3', 'voice': 'ElevenLabs Isabella gIfqD5jrnhkFu8ENVbXC, eleven_v4, one take, 3 Dec 2026', 'tempo': TEMPO, 'duration': round(t, 3),
+json.dump({'file': 'vo.mp3', 'voice': 'ElevenLabs Isabella gIfqD5jrnhkFu8ENVbXC, eleven_v4, take 1 (3 Dec 2026) + take 2 for tap1, tap2, klage, tip1, tip2 (17 Dec 2026, Basiskort fix)', 'tempo': TEMPO, 'duration': round(t, 3),
            'note': 'Times are in the edited audio (pauses and tempo set by tools/edit_vo.py from tools/chunks.py). Word times come from faster-whisper on the raw take, mapped through the edit.',
            'lines': lines, 'words': words}, open('vo/vo.json', 'w'), ensure_ascii=False, indent=1)
 for l in lines: print(f"{l['n']:2d} {l['key']:6s} {l['start']:6.2f}-{l['end']:6.2f}  {l['shown']}")

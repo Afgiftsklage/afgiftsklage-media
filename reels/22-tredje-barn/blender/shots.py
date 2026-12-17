@@ -43,12 +43,14 @@ DUR = _T['duration']
 # reader (the card reader by the front door, inside), night (the same rear bench, empty, that evening)
 T_WHIP = C['rewind'] - 0.02          # the rewind: the one whip
 T_CUT1 = T_WHIP + 0.13               # cut on the smear
-T_CUT2 = 7.095                       # stop -> reader (she steps in)
-T_CUT3 = 9.79                        # reader -> bench (a few seconds later, they sit down)
-T_CUT4 = 12.97                       # bench -> stop (the inspector at the door)
-T_CUT5 = 15.81                       # stop -> bench (he is with them)
-T_CUT6 = 26.03                       # bench -> night (later: the complaint)
-T_CUT7 = 32.18                       # night -> stop (the fix: another day)
+_LS = {l['key']: l['start'] for l in _T['lines']}   # cuts follow the voice (17 Dec 2026 splice moved the lines): 2-8 frames before each line
+_fc = lambda x: round(round(x * 30) / 30 - 0.005, 3)   # a cut lands 5 ms before a frame, so the frame span (segments.json) and the camera agree on every frame
+T_CUT2 = _fc(_LS['tap1'] - 0.08)    # stop -> reader (she steps in)
+T_CUT3 = _fc(_LS['think'] - 0.081)  # reader -> bench (a few seconds later, they sit down)
+T_CUT4 = _fc(_LS['ctrl'] - 0.25)    # bench -> stop (the inspector at the door; a beat of quiet first)
+T_CUT5 = _fc(_LS['rule1'] - 0.081)  # stop -> bench (he is with them)
+T_CUT6 = _fc(_LS['klage'] - 0.10)   # bench -> night (later: the complaint)
+T_CUT7 = _fc(_LS['tip1'] - 0.103)   # night -> stop (the fix: another day)
 SEGT = [('bench1', 0.0, T_CUT1), ('stop1', T_CUT1, T_CUT2), ('reader', T_CUT2, T_CUT3), ('bench2', T_CUT3, T_CUT4),
         ('stop2', T_CUT4, T_CUT5), ('bench3', T_CUT5, T_CUT6), ('night', T_CUT6, T_CUT7), ('stop3', T_CUT7, DUR)]
 TL.update(_T)
@@ -435,21 +437,58 @@ def reader_normal():
 
 def reader_pad():
     return props.tap(S['reader'])                                       # the card ring's read point (world)
-def her_reader(t, t_on, start, t_tap, x_bus=0.0, look_driver=None, hold=0.8, back=0.5, idle=1.0):
-    """she steps in, walks to the reader, turns to it (or first to the driver), taps her card on t_tap"""
+def rd_btn():
+    """world point and outward normal of the reader screen's two-person button (bottom right of reader.idle.png,
+    bake.mjs: centre at 169/200 across, 115/150 down on the 86 x 64 mm display)"""
+    bpy.context.view_layer.update()
+    o = S['rscr']
+    return o.matrix_world @ Vector(((169 / 200 - 0.5) * 0.086, (0.5 - 115 / 150) * 0.064, 0.0)), reader_normal()
+
+def press_btn(P, k, side='l'):
+    """Basiskort (17 Dec 2026): her index fingertip presses the reader's two-person button ('point' hand). k 0..1
+    blends from the hanging arm. The fingertip is put on the button by two corrections of the wrist (the IK solves
+    the wrist; the tip sits ~17 cm further on, and the wrist rule may turn the hand)."""
+    if k <= 0.0: return
+    H = human; sgn = 1 if side == 'l' else -1
+    pt, nrm = rd_btn()
+    bi = H._body_mw(P).inverted()
+    tb = bi @ (pt + nrm * (0.0016 + 0.008)); n = (bi.to_3x3() @ nrm).normalized()   # the cover glass is 1.6 mm over the screen; the bone ends ~8 mm inside the finger pad
+    up = Vector((0, 0, 1)); y = (-n * 0.55 + up * 0.75).normalized()   # close to her shoulder (32 cm): the hand comes up from below, the finger points up into the button
+    sd = n.cross(up).normalized()
+    zp = (sd - y * sd.dot(y)).normalized()                                     # palm turned to the side (a poke)
+    r1 = H._frame(y, zp)
+    w0, r0 = H._hang(P, side); u = H._ss(k)
+    sh = H._torso(P, P['rest']['upperarm_' + side])
+    pole = Vector((-0.3, sgn * 0.55, sh.z - 0.5))
+    w1 = tb - y * 0.17
+    arm = P['arm']; pb = arm.pose.bones
+    for _ in range(3):
+        H._arm_to(P, side, w0.lerp(w1, u), H._mix_r(r0, r1, u), pole)
+        H.hand_shape(P, side, 'point', u)
+        bpy.context.view_layer.update()
+        tip = bi @ (arm.matrix_world @ pb['index_03_' + side].tail)
+        if k < 1.0: break                                                      # on the way in: the blend is enough
+        w1 = w1 + (tb - tip)
+    return
+
+def her_reader(t, t_on, start, t_tap, x_bus=0.0, press=None, hold=0.8, back=0.5, idle=1.0):
+    """she steps in, walks to the reader, turns to it, taps her card on t_tap; press = time her left index presses
+    the reader's two-person button first (Basiskort: add the extra child before your own check-in)"""
     P = S['you']
     t_arr, f_in = board_done(t_on, start, IN_PATH_YOU)
     if t < t_arr:
         board_one(P, t, t_on, start, IN_PATH_YOU, x_bus=x_bus, arms='keep_r'); human.hold_card(P, 0.0)
         return
     f = smooth_angle(f_in, FACE_RD, eio(rm(t, t_arr, t_arr + 0.45)))
-    if look_driver is not None:
-        t0, t1 = look_driver; fd = math.radians(62)
-        f = smooth_angle(smooth_angle(f_in, fd, eio(rm(t, t_arr, t_arr + 0.45))), FACE_RD, eio(rm(t, t1 - 0.25, t1 + 0.2)))
     tap = eio(rm(t, t_tap - 0.45, t_tap)) * (1 - eio(rm(t, t_tap + hold, t_tap + hold + back)))
-    hstand(P, YOU_RD + Vector((x_bus, 0, 0)), f, t, ground=bus_ground(x_bus), arms='keep_r', bend=0.06, dist=board_len(start, IN_PATH_YOU), idle=idle * (1 - tap))   # the sway eases out while she taps (it pushed her into the reader)
+    pk = 0.0
+    if press is not None:      # reach 0.5 s, the tip rests 0.3 s on the button, back 0.45 s (relax 2 frames before)
+        pk = eio(rm(t, press - 0.5, press)) * (1 - eio(rm(t, press + 0.3, press + 0.75)))
+    hstand(P, YOU_RD + Vector((x_bus, 0, 0)), f, t, ground=bus_ground(x_bus), arms='keep' if pk > 0 else 'keep_r', bend=0.06,
+           dist=board_len(start, IN_PATH_YOU), idle=idle * (1 - max(tap, pk)))   # the sway eases out while she taps or presses (it pushed her into the reader)
     tap_flat(P, reader_pad(), reader_normal(), tap)
-    human.look(P, 0.15 + 0.3 * tap, 0.0)
+    press_btn(P, pk)
+    human.look(P, 0.15 + 0.3 * max(tap, pk), 0.0)
 def stop_scene(t, sid):
     env('day')
     x = pose_the_bus(t)
@@ -476,12 +515,13 @@ def stop_scene(t, sid):
         human.hold_scanner(insp, 0.0)
         driver(t, x)
         return
-    # stop3, the fix: she steps in, asks the driver ("Bed chaufføren ..."), checks in "1 voksen + 1 barn"; the
+    # stop3, the fix (Basiskort, 17 Dec 2026): she steps in, presses the reader's two-person button ("+ 1 barn") on
+    # "Check det tredje barn ind", then checks herself in ("1 voksen + 1 barn") on "selv"; the
     # children step in after her; the doors close and the bus pulls away with all four on board
     a = SH['stop3'][0]; on_you = a + 0.3
     t0_ = C['okScreen'] + 0.75
     if t < t0_:
-        her_reader(t, on_you, KERB_STAND, C['okScreen'], x_bus=x, look_driver=(C['ask'], C['okScreen'] - 0.6), hold=0.35, back=0.35, idle=0.4)   # a smaller weight shift: at full size her hip swayed into the reader (clip, kit 06b4e83)
+        her_reader(t, on_you, KERB_STAND, C['okScreen'], x_bus=x, press=C['addKid'], hold=0.35, back=0.35, idle=0.4)   # a smaller weight shift: at full size her hip swayed into the reader (clip, kit 06b4e83)
     else:      # checked in: she steps round behind the reader (free floor between it and the front wheel arch) and turns
         # to watch the children, who pass on the reader's aisle side and never through her
         path = [YOU_RD, bl(2.30, -0.24, FLOOR), bl(1.92, -0.36, FLOOR)]   # >= 36 cm from the reader pole and ~42 cm from the children's path (room for her weight shift, kit 06b4e83)
@@ -492,8 +532,9 @@ def stop_scene(t, sid):
         human.look(you, 0.15 * ease_, 0.0)
     for k, P in enumerate(kids):    # a real queue behind her (0.5 m apart, 0.7 s apart): the first one in goes furthest
         board_one(P, t, C['hopOn2'] - 0.15 + 0.7 * k, QUEUE3[k], [bl(2.75, -0.10, FLOOR), bl(2.2, 0.12, FLOOR), bl(1.6, 0.0, FLOOR), bl(-0.15 + 0.5 * k, -0.02, FLOOR)], x_bus=x)
-    yaw = -0.9 * eio(rm(t, C['ask'] - 0.2, C['ask'] + 0.3)) * (1 - eio(rm(t, C['okScreen'] - 0.4, C['okScreen'])))   # he turns to her when she asks
-    driver(t, x, yaw)
+    driver(t, x)                     # she does it herself: the driver keeps his eyes on the road
+    if C['addKid'] <= t < C['okScreen']:
+        show(S['rscr'], 'reader.add'); S['rglow'].data.energy = 0.3
     if t >= C['okScreen']:
         show(S['rscr'], 'reader.plus'); fl = 1 - rm(t, C['okScreen'] + 0.6, C['okScreen'] + 1.6)
         S['rglow'].data.energy = 0.5 * fl + 0.1; rd_ring(fl)
@@ -673,9 +714,7 @@ def eyes_pass(sid, t):
         you = S['you']; scr = S['rscr'].matrix_world.translation
         if sid == 'stop3':
             t0_ = C['okScreen'] + 0.75
-            if C['ask'] - 0.1 <= t < C['okScreen'] - 0.6:
-                face.life(you, t, look_at=eye_pt(S['drv']), blinks=(C['ask'] - 0.1,))
-                face.life(S['drv'], t, look_at=eye_pt(you))                                   # he turns to her when she asks
+            if C['addKid'] - 0.9 <= t < C['okScreen'] - 0.6: face.life(you, t, look_at=rd_btn()[0], blinks=(C['addKid'] - 0.9,))   # eyes on the button first, then her finger follows
             elif C['okScreen'] - 0.6 <= t < t0_: face.life(you, t, look_at=scr)
             elif t >= t0_: face.life(you, t, look_at=eye_pt(S['kids'][2]))                  # she watches the third child step in
             return

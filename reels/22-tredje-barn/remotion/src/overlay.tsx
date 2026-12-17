@@ -123,7 +123,7 @@ const Facts: React.FC<{ t: number; plate?: boolean }> = ({ t, plate }) => {
   }
   if (id === 'klage') {
     const a = pop(t, CUE.letter + 0.5, 0.3);
-    return <Chip x={76} y={1372} s={a} o={clamp(a * 2)} size={30}><span style={{ color: C.signal, fontWeight: 800 }}>Klagenævnet</span><span style={{ color: C.muted }}>= Ankenævnet for Bus, Tog og Metro</span></Chip>;
+    return <Chip x={76} y={1372} s={a} o={clamp(a * 2)} size={30}><span style={{ color: C.signal, fontWeight: 800 }}>Ankenævnet</span><span style={{ color: C.muted }}>for Bus, Tog og Metro</span></Chip>;
   }
   if (id === 'lose') {
     const a = pop(t, CUE.stamp + 0.35, 0.3);

@@ -27,7 +27,7 @@ shots = [
     ('pay',    s('pay1') - 0.08),     # you hold up the card: too late
     ('klage',  s('klage') - 0.10),    # dark desk: the slip and your complaint
     ('lose',   s('lose1') - 0.08),    # the stamp: FASTHOLDT
-    ('fix',    s('tip1') - 0.10),     # the same stop: you tell the driver at the front door, the reader says 1 voksen + 1 barn
+    ('fix',    s('tip1') - 0.10),     # the same stop: at the reader you press its two-person button (+ 1 barn), then check in: 1 voksen + 1 barn
     ('send',   s('send') - 0.10),     # the bus drives off with all four; end card
 ]
 shots = [{'id': a, 'start': round(max(0, b), 3)} for a, b in shots]
@@ -57,13 +57,13 @@ cues = {
     'no': w('pay2', 'sent') - 0.15,            # the inspector shakes his head
     'letter': S['klage'] + 0.15,
     'stamp': w('lose1', 'taber') - 0.02,       # FASTHOLDT
-    'ask': w('tip2', 'chaufføren') - 0.05,     # you lean in at the front door
-    'okScreen': w('tip2', 'ekstra') - 0.05,    # the reader: 1 voksen + 1 barn, green
-    'hopOn2': w('tip2', 'ekstra') + 0.30,      # all four step on right after the green screen (in the fix shot)
+    'addKid': w('tip2', 'tredje') - 0.10,      # her finger on the reader's two-person button: + 1 barn (Basiskort, 17 Dec 2026)
+    'okScreen': w('tip2', 'selv') - 0.05,      # then her own check-in: 1 voksen + 1 barn, green
+    'hopOn2': w('tip2', 'selv') + 0.30,        # all four step on right after the green screen (in the fix shot)
 }
 # the doors may only close once the last of the four is inside (story.tsx: child i goes at hopOn2 + 0.2 i, is in after 0.45 of 0.8 s)
 cues.update({
-    'doors3': max(S['send'] + 0.30, cues['hopOn2'] + 0.6 + 0.85), 'go': max(S['send'] + 0.55, cues['hopOn2'] + 0.6 + 1.1),
+    'doors3': max(S['send'] + 0.30, cues['hopOn2'] + 2.15), 'go': max(S['send'] + 0.55, cues['hopOn2'] + 2.40),   # the three queue 0.7 s apart (Blender build): the third is in ~2.1 s after hopOn2
     'endCard': S['send'] + 0.70,
 })
 cues = {k: round(v, 3) for k, v in cues.items()}

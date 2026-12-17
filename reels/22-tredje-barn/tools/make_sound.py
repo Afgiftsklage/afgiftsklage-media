@@ -183,9 +183,9 @@ put(hits, swish(0.22, 1200, 3600), CUE['cardUp'], 0.3); put(hits, buzz(0.22), CU
 bedput(drone(E('lose') - S('klage') + 0.2, (49.0, 73.42)), S('klage'), E('lose'), 0.7, 0.2, 0.3)
 slipsig(CUTS[5] + 0.25, 3, 0.35); put(hits, swish(0.35, 700, 2600), CUE['letter'], 0.45); put(hits, slap(1.0, 0.7), CUE['letter'] + 0.42, 0.55)
 stamp(CUE['stamp'], 0.55, 42)   # lands on "taber", under the voice: at 1.1 it came within 9 dB of her (check-mix)
-# the fix: the same stop. You ask at the front door, one beep, all four on board, the bus leaves
+# the fix: the same stop. You press the reader's two-person button (a soft tick), check in (one beep), all four on board, the bus leaves
 street(CUTS[6] - 0.6, DUR, 0.9); bedput(pad(DUR - CUTS[6] + 0.1), CUTS[6], DUR, 0.6, 0.5, 0.5)
-put(hits, CHIME, CUE['okScreen'], 0.6); put(hits, bell(((698.5, 0.5), (1046.5, 0.35), (1396.9, 0.2)), 1.0, 0.35), CUE['okScreen'] + 0.05, 0.3)
+put(hits, tick(1900), CUE['addKid'], 0.35); put(hits, CHIME, CUE['okScreen'], 0.6); put(hits, bell(((698.5, 0.5), (1046.5, 0.35), (1396.9, 0.2)), 1.0, 0.35), CUE['okScreen'] + 0.05, 0.3)
 steps(CUE['hopOn2'] - 0.1, CUE['hopOn2'] + 0.6, 3, 0.4); kidsteps(CUE['hopOn2'] + 0.15, CUE['hopOn2'] + 1.0, 7, 0.3)
 put(hits, DOORS, CUE['doors3'] - 0.6, 0.6)
 put(hits, LEAVE, CUE['go'] - 0.05, 0.75)
@@ -223,7 +223,7 @@ motif(CUE['print'] + 0.3, 293.66, 0.5, notes=(0, 1, 2), v=0.4)   # the slip prin
 motif(CUTS[6] + 3.2, 329.63, 0.4, major=True, v=0.45)            # the end line: a whole step up, major, resolved
 mus = mus + lp(motf, 3000) * db(-12) * (np.sqrt(np.mean(mus ** 2)) / max(1e-9, np.sqrt(np.mean(motf[motf != 0] ** 2))) if np.any(motf) else 0)
 # ---- the stake: a dip, not a riser (video-craft 4.7) ----------------------------------------------------------
-t_ = np.arange(N) / SR; DIP = np.ones(N); a0 = 18.85            # "Ikke tre" (18.90-19.38) and the tag turning red (cKid3)
+t_ = np.arange(N) / SR; DIP = np.ones(N); a0 = next(l['start'] for l in T['lines'] if l['key'] == 'rule2') - 0.05            # just before "Ikke tre" and the tag turning red (cKid3); follows the voice (17 Dec splice moved it)
 DIP -= 0.9 * np.clip(np.minimum((t_ - a0) / 0.08, (a0 + 1.05 - t_) / 0.4), 0, 1)
 beds *= DIP; mus *= DIP; hits *= np.maximum(DIP, 0.35)
 

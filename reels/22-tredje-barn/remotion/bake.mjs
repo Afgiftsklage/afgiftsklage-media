@@ -63,7 +63,29 @@ const draw = async () => {
       text(c, a, 100, lines.length === 1 ? 118 : 88 + i * 42, size, 800, col, 'center');
     });
   });
-  readerScr('reader.idle', [], null); readerScr('reader.one', [['1 voksen', '#ffffff']], true); readerScr('reader.plus', [['1 voksen', '#ffffff'], ['+ 1 barn', '#ffd15c']], true);
+  // 17 Dec 2026 (Basiskort, Mads yes): you add an extra traveller yourself at the checkpoint by pressing its
+  // two-person button BEFORE you check yourself in (rejsekort.dk "Rejser med Basiskort"). The idle screen shows that
+  // button bottom right (where her finger presses: shots.py RD_BTN); reader.add is the screen after the press.
+  const twoPeople = (c, x, y, s, col) => {      // a plain two-person pictogram, nobody's design
+    c.fillStyle = col;
+    for (const [dx, k] of [[-0.32, 0.8], [0.22, 1.0]]) {
+      c.beginPath(); c.arc(x + dx * s, y - 0.28 * s * k, 0.17 * s * k, 0, 7); c.fill();
+      c.beginPath(); c.ellipse(x + dx * s, y + 0.22 * s * k, 0.3 * s * k, 0.24 * s * k, 0, Math.PI, 0); c.fill();
+    }
+  };
+  readerScr('reader.idle', [], null);
+  make('reader.idle', 400, 300, (c) => {
+    c.scale(2, 2); c.fillStyle = '#0d1a20'; c.fillRect(0, 0, 200, 150);
+    text(c, 'Check', 78, 64, 34, 800, '#cfe6ea', 'center'); text(c, 'ind', 78, 102, 34, 800, '#cfe6ea', 'center');
+    c.strokeStyle = '#cfe6ea'; c.lineWidth = 3; rr(c, 146, 92, 46, 46, 10); c.stroke();
+    twoPeople(c, 169, 117, 30, '#cfe6ea');
+  });
+  readerScr('reader.one', [['1 voksen', '#ffffff']], true); readerScr('reader.plus', [['1 voksen', '#ffffff'], ['+ 1 barn', '#ffd15c']], true);
+  make('reader.add', 400, 300, (c) => {
+    c.scale(2, 2); c.fillStyle = '#0d1a20'; c.fillRect(0, 0, 200, 150);
+    twoPeople(c, 100, 52, 50, '#ffd15c');
+    text(c, '+ 1 barn', 100, 128, 34, 800, '#ffd15c', 'center');
+  });
   // the bus line sign: amber LED, the line number only (no destination: that would be invented)
   make('sign14', 960, 128, (c) => {
     c.fillStyle = '#07090a'; c.fillRect(0, 0, 960, 128); text(c, '14', 480, 106, 116, 900, '#ffb52e', 'center', 8);

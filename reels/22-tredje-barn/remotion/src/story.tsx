@@ -155,7 +155,7 @@ const StreetShots: React.FC<{ tex: Tex; t: number; id: string }> = ({ tex, t, id
   /* 'fix' and 'send': the same stop, the same four. This time you lean in at the front door and ask the driver for one
      child extra. The reader says 1 voksen + 1 barn; then all four step on and the bus leaves. */
   const fixStart = S.fix.start;
-  const lean = id === 'fix' ? E.out(seg(t, CUE.ask - 0.2, CUE.ask + 0.25)) * (1 - E.inOut(seg(t, CUE.hopOn2 - 0.25, CUE.hopOn2))) : 0;
+  const lean = id === 'fix' ? E.out(seg(t, CUE.addKid - 0.2, CUE.addKid + 0.25)) * (1 - E.inOut(seg(t, CUE.hopOn2 - 0.25, CUE.hopOn2))) : 0;
   const open = id === 'send' ? 1 - E.inOut(seg(t, CUE.doors3, CUE.doors3 + 0.3)) : 1;
   const dt = Math.max(0, t - CUE.go); const x = id === 'send' ? 1.6 * dt * dt + 0.2 * dt : 0;
   const figs = FAMILY.map((_, i) => {
