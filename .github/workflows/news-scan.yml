@@ -1,9 +1,11 @@
 name: news-scan
 
 # Daily scan of Danish news about DSB, Movia, Metroselskabet, Rejsekort and
-# kontrolafgifter. Script only (news/scan.py), no AI, no secrets.
+# kontrolafgifter (news/scan.py), plus AI + tools news for the weekly
+# "can we improve our systems?" check (news/ai_scan.py). Scripts only, no AI, no secrets.
 # Results go to the separate branch `news-data` so main stays clean:
 #   news-data:digest/YYYY-MM-DD.md, latest.json, seen.json
+#   news-data:ai/digest/YYYY-MM-DD.md, ai/latest.json, ai/week.json, ai/seen.json
 on:
   schedule:
     - cron: "17 5 * * *"   # 06:17 Danish winter time (07:17 in summer)
@@ -12,6 +14,10 @@ on:
       days:
         description: "Look back this many days"
         default: "2"
+      ai_only:
+        description: "Only run the AI + tools scan (leaves the transit scan alone)"
+        type: boolean
+        default: false
 
 permissions:
   contents: write
@@ -37,7 +43,11 @@ jobs:
           git remote add origin "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           if git fetch -q --depth 1 origin news-data; then git reset -q --hard FETCH_HEAD; else echo "news-data branch is new"; fi
       - name: Scan
+        if: ${{ github.event.inputs.ai_only != 'true' }}
         run: python3 -I news/scan.py --state data --days "${{ github.event.inputs.days || '2' }}"
+      - name: Scan AI + tools news
+        continue-on-error: true   # never block the transit scan
+        run: python3 -I news/ai_scan.py --state data --days "${{ github.event.inputs.days || '2' }}"
       - name: Save results
         run: |
           cd data
@@ -49,3 +59,4 @@ jobs:
       - name: Summary
         run: |
           python3 -I -c "import json;d=json.load(open('data/latest.json'));print('##', d['date'], d['counts'])" >> "$GITHUB_STEP_SUMMARY"
+          python3 -I -c "import json;d=json.load(open('data/ai/latest.json'));print('## AI', d['date'], d['counts'], d['errors'])" >> "$GITHUB_STEP_SUMMARY" || true
