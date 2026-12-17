@@ -454,6 +454,15 @@ def build(ids, mblur):
     # Codex review 17 Dec: the exit pushed through the OLD card-relative slip point; aim it at the hero slip
     sg_ = [c for c in S['cams'] if c.name == 'card'][0]; hp_, _, _, hn_ = hero_bus('slip')
     sg_.exit.s = CAM.V(tuple(hp_)); sg_.exit.n = CAM.V(tuple(hn_))
+    # Mads 17 Dec 2026: a smooth cut card -> desk. The card shot ends on the whole fine filling the frame (not pushed
+    # into blank paper); the desk shot opens on the same fine, the same size and place on screen, lying on the table,
+    # and the camera pulls back up and slides down the table to the letter in one decelerating move.
+    bpy.context.view_layer.update()
+    _, _, hf_, _ = hero_bus('slip'); w_h = 0.17 * S['hslip'].parent.matrix_world.to_scale().x * hf_
+    sg_.exit.d = w_h * sg_.exit.A.lens / (FILL * 20.25)
+    dk_ = [c for c in S['cams'] if c.name == 'desk'][0]; ds_ = S['dslip'].matrix_world
+    w_d = 0.3 * ds_.to_scale().x; dk_.enter.s = CAM.V(tuple(ds_.translation)); dk_.enter.d = 1.04 * w_d * dk_.enter.B.lens / (FILL * 20.25)     # x1.04: the desk view is tilted 8.5 deg, so its near edge looks bigger
+    LOG['cut_card_desk'] = dict(card_end_m=round(float(sg_.exit.d), 3), desk_start_m=round(float(dk_.enter.d), 3), w_hero=round(w_h, 3), w_desk=round(w_d, 3))
 
 # ---------- poses ----------
 def park():
@@ -607,6 +616,8 @@ def hand_card(t, t_off=None):
     hs = to_hero(S['hslip'], kss, 'slip') if ks > 0 else None
     if hd and hs: S['_hero'] = (hd[0].lerp(hs[0], kss), max(hd[1], hs[1]))
     else: S['_hero'] = hs or hd
+FILL = float(os.environ.get('R20_FILL', '0.92'))     # how much of the frame width the fine fills at the card -> desk cut
+DESK_IN = float(os.environ.get('R20_DESK_IN', '1.4'))
 HERO_NUDGE = dict(dial=float(os.environ.get('R20_DIAL_NUDGE', '0.012')), slip=float(os.environ.get('R20_SLIP_NUDGE', '0.03')))
 HERO_CENTER = dict(dial=float(os.environ.get('R20_DIAL_CENTER', '0.42')), slip=float(os.environ.get('R20_SLIP_CENTER', '0.62')))
 HERO_SIZE = dict(dial=float(os.environ.get('R20_DIAL_SIZE', '0.9')), slip=float(os.environ.get('R20_SLIP_SIZE', '0.7')))
@@ -726,11 +737,11 @@ def pose_card(t):
 
 # the desk (DO-relative; everything lies flat)
 D_LET = Vector((-0.02, -0.42, 0.004)); D_CARD = Vector((0.0, 0.24, 0.006)); D_DIAL = Vector((0.08, 0.56, 0.01))
-D_SLIP = Vector((-0.30, 0.44, 0.003)); D_TAG = [Vector((-0.02, 0.04, 0.012)), Vector((0.03, -0.045, 0.012))]
+D_SLIP = Vector((-0.34, 0.46, 0.003)); D_TAG = [Vector((-0.02, 0.04, 0.012)), Vector((0.03, -0.045, 0.012))]     # D_SLIP 4 cm left of the pensioner card (17 Dec): nothing lies on the fine at the cut
 def lay_desk():
     S['letter'].location = DO + D_LET; S['letter'].rotation_euler = (0, 0, 0.04)
     S['dcard'].location = DO + D_CARD; S['dcard'].rotation_euler = (0, 0, -0.06)
-    S['dslip'].location = DO + D_SLIP; S['dslip'].rotation_euler = (0, 0, 0.32)
+    S['dslip'].location = DO + D_SLIP; S['dslip'].rotation_euler = (0, 0, 0.03)     # nearly square: the cut from the card shot matches it (Mads 17 Dec)
     R = S['ddial']['root']; R.location = DO + D_DIAL; R.rotation_euler = (0, 0, 0.1)   # flat (Mads 16 Dec 2026: tilted 14 deg it went through the desk)
     set_dial(S['ddial'], 8 * 60 + 25, 1.0)
 def pose_desk(t):
@@ -839,8 +850,8 @@ def make_cams():
                 exit=CAM.through_in(tuple(DISP), (0, -1, 0), dur=0.6), name='ctrl'),
         CAM.seg('bus', SH['look'][0], SH['klage'][0], CAM.push(A_card, A_print, t0=A['push0'] - SH['look'][0] - 0.7, t1=A['push1'] - SH['look'][0] - 0.7),
                 enter=CAM.through_out(tuple(c), tuple(n), dur=0.7), exit=CAM.through_in(tuple(K_['slip']), tuple(n), dur=0.6), name='card'),
-        CAM.seg('desk', SH['klage'][0], SH['tip'][0], CAM.handover(A_let, B_cardd, t0=A['hand0'] - SH['klage'][0] - 0.7, t1=A['hand1'] - SH['klage'][0] - 0.7),
-                enter=CAM.through_out(tuple(DO + D_LET), (0, 0, 1), dur=0.7), exit=CAM.blur_in(dur=0.5), name='desk'),
+        CAM.seg('desk', SH['klage'][0], SH['tip'][0], CAM.handover(A_let, B_cardd, t0=A['hand0'] - SH['klage'][0] - DESK_IN, t1=A['hand1'] - SH['klage'][0] - DESK_IN),
+                enter=CAM.through_out(tuple(DO + D_SLIP), (0, -0.15, 1), dur=DESK_IN), exit=CAM.blur_in(dur=0.5), name='desk'),
         CAM.seg('street', SH['tip'][0], _T['duration'], CAM.handover(A_ots, B_wide, t0=2.66 - 0.55, t1=3.56 - 0.55),
                 enter=CAM.blur_out(dur=0.55), name='stop'),
     ]
@@ -944,8 +955,8 @@ def pose(scene, *args):
     cd_ = S['cam'].data
     # Codex review 17 Dec: the exit ends 35 mm from the slip; the near clip cut it open, and the kit's 0.3 m focus
     # floor could not follow -> in the card shot: near clip 4 mm, focus = depth along the lens axis
-    cd_.clip_start = 0.004 if sg.name == 'card' else S['clip0']
-    if sg.name == 'card':
+    cd_.clip_start = 0.004 if sg.name in ('card', 'desk') else S['clip0']
+    if sg.name in ('card', 'desk'):
         bpy.context.view_layer.update()       # aim() moved the camera: read its matrix only after an update (stale = last frame's spot)
         fwd = S['cam'].matrix_world.to_3x3() @ Vector((0, 0, -1))
         cd_.dof.focus_distance = max(0.02, (Vector(tuple(foc)) - S['cam'].matrix_world.translation).dot(fwd))
