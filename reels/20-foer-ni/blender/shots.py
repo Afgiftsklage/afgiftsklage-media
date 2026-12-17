@@ -450,7 +450,10 @@ def build(ids, mblur):
     S['props'] += [S['letter'], S['dcard'], S['dslip'], S['stamp']] + S['tags'] + S['strikes']
     lift_desk()
     lay_desk()
-    S['cams'] = make_cams()
+    S['cams'] = make_cams(); S['clip0'] = S['cam'].data.clip_start
+    # Codex review 17 Dec: the exit pushed through the OLD card-relative slip point; aim it at the hero slip
+    sg_ = [c for c in S['cams'] if c.name == 'card'][0]; hp_, _, _, hn_ = hero_bus('slip')
+    sg_.exit.s = CAM.V(tuple(hp_)); sg_.exit.n = CAM.V(tuple(hn_))
 
 # ---------- poses ----------
 def park():
@@ -595,31 +598,44 @@ def hand_card(t, t_off=None):
         o.scale = (1, 1, 1); o.location = start.lerp(rest, e); o.rotation_euler = (math.radians(90) + 0.6 * (1 - e), 0.5 * (1 - e), math.radians(-90) + math.radians(5) * e)
     if A['slip'] <= t: D['root'].location = (0, 0, -100)
     # Mads 16 Dec 2026: "I can not see the clock nor the fine very clearly, as they are stuck to the surface of the
-    # card, which makes it blurred and points away from the viewer" -> as each rises/lands it turns square to the
-    # camera and moves onto the focus plane (screen spot and screen size kept); the focus follows it (pose()).
-    if ku > 0 and t < A['slip']: S['_hero'] = to_cam(D['root'], t, eio(min(1.0, ku)), 'dial')
-    elif ks > 0: S['_hero'] = to_cam(S['hslip'], t, eio(ks), 'slip')
-    else: S['_hero'] = None
-HERO_NUDGE = dict(dial=float(os.environ.get('R20_DIAL_NUDGE', '0.012')), slip=float(os.environ.get('R20_SLIP_NUDGE', '0.02')))
+    # card, which makes it blurred and points away from the viewer" -> as each rises / lands it blends to a fixed HERO
+    # pose: square to the lens axis, on the focus plane, towards the frame centre (hero_bus). The dial and the slip are
+    # blended separately while they overlap (Codex review 17 Dec: the slip snapped at 18.49 s); the focus slides from
+    # the dial to the slip on the slip's own curve (pose()).
+    hd = to_hero(D['root'], eio(min(1.0, ku)), 'dial') if (ku > 0 and t < A['slip']) else None
+    kss = eio(ks) if ks > 0 else 0.0
+    hs = to_hero(S['hslip'], kss, 'slip') if ks > 0 else None
+    if hd and hs: S['_hero'] = (hd[0].lerp(hs[0], kss), max(hd[1], hs[1]))
+    else: S['_hero'] = hs or hd
+HERO_NUDGE = dict(dial=float(os.environ.get('R20_DIAL_NUDGE', '0.012')), slip=float(os.environ.get('R20_SLIP_NUDGE', '0.03')))
 HERO_CENTER = dict(dial=float(os.environ.get('R20_DIAL_CENTER', '0.42')), slip=float(os.environ.get('R20_SLIP_CENTER', '0.62')))
 HERO_SIZE = dict(dial=float(os.environ.get('R20_DIAL_SIZE', '0.9')), slip=float(os.environ.get('R20_SLIP_SIZE', '0.7')))
-def to_cam(o, t, k, kind):
-    """blend o (face = local +z, top = local +y) from where the card puts it to square-on to the camera at the focus
-    distance less a small nudge towards the lens (so it clears the tilted card behind it); returns its world centre"""
+_HERO = {}
+def hero_bus(kind):
+    """the hero pose in bus-body space, the same on every frame (stills and the sequence agree): from the card camera
+    without shake at the moment the object arrives (dial: risen, slip: landed), the object's rest point on the card
+    at the seated pose (card_frame) moved along its line of sight towards the frame centre onto the focus plane, its
+    face square to the lens axis (not turned at the camera's position). Returns (centre, rotation, size factor, normal)."""
+    if kind in _HERO: return _HERO[kind]
+    tref = A['lift'] + 0.55 if kind == 'dial' else A['slip']
+    loc, tgt, lens, fs, foc, shk = CAM.at(S['cams'], tref)
+    C, T, Fo = Vector(tuple(loc)), Vector(tuple(tgt)), Vector(tuple(foc))
+    vd = (T - C).normalized(); fd = (Fo - C).dot(vd)
+    p0 = S['K'][kind]; d0 = (p0 - C).length
+    ray = (p0 - C).normalized().lerp(vd, HERO_CENTER[kind]).normalized()
+    d1 = (fd - HERO_NUDGE[kind]) / max(0.2, ray.dot(vd)); p1 = C + ray * d1
+    zf = -vd; up = Vector((0, 0, 1)); xf = up.cross(zf).normalized(); yf = zf.cross(xf)
+    _HERO[kind] = (p1, Matrix((xf, yf, zf)).transposed().to_quaternion(), (d1 / d0) * HERO_SIZE[kind], zf.copy())
+    return _HERO[kind]
+def to_hero(o, k, kind):
+    """blend o (face = local +z, top = local +y) from where the card puts it (k 0) to its hero pose (k 1); returns its
+    world centre and k"""
     bpy.context.view_layer.update()
-    loc, tgt, lens, fs, foc, shk = CAM.at(S['cams'], t); mw = S['bus']['body'].matrix_world
-    Cw, Tw, Fw = (mw @ Vector(tuple(v)) for v in (loc, tgt, foc))
-    vd = (Tw - Cw).normalized(); fd = (Fw - Cw).dot(vd)
-    M0 = o.matrix_world.copy(); p0 = M0.translation.copy(); s0 = M0.to_scale(); d0 = (p0 - Cw).length
-    ray = (p0 - Cw).normalized()
-    ray = ray.lerp(vd, HERO_CENTER[kind]).normalized()    # towards the middle: the whole dial / slip in frame     # the whole slip in frame: "KONTROLAFGIFT" and "1.000 kr."
-    d1 = (fd - HERO_NUDGE[kind]) / max(0.2, ray.dot(vd)); p1 = Cw + ray * d1
-    zf = (Cw - p1).normalized(); up = (mw.to_3x3() @ Vector((0, 0, 1))).normalized()
-    xf = up.cross(zf).normalized(); yf = zf.cross(xf)
-    q1 = Matrix((xf, yf, zf)).transposed().to_quaternion()
-    q = M0.to_quaternion().slerp(q1, k); p = p0.lerp(p1, k); sc = s0.lerp(s0 * (d1 / d0) * HERO_SIZE[kind], k)
-    o.matrix_world = Matrix.LocRotScale(p, q, sc)
-    return (p, k)
+    mw = S['bus']['body'].matrix_world; p1b, q1b, f, _ = hero_bus(kind)
+    M0 = o.matrix_world.copy(); s_full = o.parent.matrix_world.to_scale() if o.parent else Vector((1, 1, 1))
+    p1 = mw @ p1b; q1 = mw.to_quaternion() @ q1b; s1 = s_full * f
+    o.matrix_world = Matrix.LocRotScale(M0.translation.lerp(p1, k), M0.to_quaternion().slerp(q1, k), M0.to_scale().lerp(s1, k))
+    return (o.matrix_world.translation.copy(), k)
 
 def pose_hook(t):
     in_scene(t, 40.0 + t * 6.5)
@@ -659,7 +675,7 @@ def pose_seat(t):
         pose_arm(P, reach=-0.3 * math.sin(math.pi * rm(t, A['sit0'] - 0.75, A['sit0'] + 0.15)))
 def seat_h(P, t):
     """real people: down the aisle from the front door (card resting in her hand), a turn through the aisle side, she
-    sits down, then the card comes up towards the aisle"""
+    sits down; the card stays resting in her hand (it is held out only in the card shot, when the inspector is there)"""
     sp = 0.9; t_sit = A['sit0'] - 0.45                       # the sit itself: t_sit .. sit1 (~0.85 s)
     path = [DOOR_IN, Bv(3.2, -0.03, FL), Bv(1.2, -0.01, FL), SEAT_FRONT]
     plen = sum((path[i + 1] - path[i]).length for i in range(len(path) - 1))
@@ -785,7 +801,7 @@ def find_ots(K_):
     LOG['ots'] = dict(cam=[round(v, 3) for v in p], lens=round(lens, 1), insp_clear=round(clr, 3), n=[round(v, 2) for v in n])
     return p, tgt, lens
 def make_cams():
-    K_ = card_frame(); c, n, u, hd = K_['c'], K_['n'], K_['u'], K_['head']
+    K_ = card_frame(); c, n, u, hd = K_['c'], K_['n'], K_['u'], K_['head']; S['K'] = K_
     s = n.cross(u).normalized()                         # sideways on the card
     # over her right shoulder onto the card, the inspector soft beyond it
     ots_loc, ots_tgt, ots_lens = find_ots(K_)
@@ -919,12 +935,20 @@ def pose(scene, *args):
     if sg.name in BUSSEG:            # framed in the bus: add where the bus is (the camera rides along, rocks with it)
         bpy.context.view_layer.update(); mw = S['bus']['body'].matrix_world
         loc, tgt, foc = (mw @ Vector(tuple(v)) for v in (loc, tgt, foc))
-    if sg.name == 'card' and S.get('_hero'):     # the focus slides onto the dial / the slip as it turns to us
-        hp, hk = S['_hero']; foc = Vector(tuple(foc)).lerp(hp, hk)
+    hero = S.get('_hero') if sg.name == 'card' else None
+    if hero: foc = Vector(tuple(foc)).lerp(hero[0], hero[1])     # the focus slides onto the dial / the slip
     jolt = None
     if sg.name == 'card': jolt = slam(t, [A['land'], A['slip']], 0.0025)
     elif sg.name == 'desk': jolt = slam(t, [A['stamp']], 0.012)
     aim(S['cam'], tuple(loc), tuple(tgt), lens, fs, tuple(foc), t, shake=shk, jolt=jolt)
+    cd_ = S['cam'].data
+    # Codex review 17 Dec: the exit ends 35 mm from the slip; the near clip cut it open, and the kit's 0.3 m focus
+    # floor could not follow -> in the card shot: near clip 4 mm, focus = depth along the lens axis
+    cd_.clip_start = 0.004 if sg.name == 'card' else S['clip0']
+    if sg.name == 'card':
+        bpy.context.view_layer.update()       # aim() moved the camera: read its matrix only after an update (stale = last frame's spot)
+        fwd = S['cam'].matrix_world.to_3x3() @ Vector((0, 0, -1))
+        cd_.dof.focus_distance = max(0.02, (Vector(tuple(foc)) - S['cam'].matrix_world.translation).dot(fwd))
 
 # ...... phone screens: a display (black glass, the image only as light) so Cycles doesn't blow them out (Reel 19 v5)
 SCRK = float(os.environ.get('R20_SCRK', '0.42')); PLK = 0.35
