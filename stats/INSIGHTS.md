@@ -3,6 +3,18 @@
 Newest first. `[seen]` = in our numbers (n = Reels), `[hypothesis]` = a guess to test, `[source]` = from `ALGORITHM.md`. Numbers are Instagram via Windsor unless stated.
 Rule: one Reel is an anecdote; a change in how we make Reels needs a pattern in at least 3 Reels or a clear cause, and Mads's yes.
 
+## 17 Dec 2026, 07:00 CET: daily
+Data: IG via Windsor (fresh, no cache) incl. account totals; YouTube via Windsor (Reel 19 Short j5NrT1gloJM and launch Short bKTrldXljjQ not listed yet); Buffer IG/YT refreshed 16 Dec 12:27-16:30 UTC (launch post not refreshed since posting). reels.csv: lengths filled for Reel 18 (30.8 s), Reel 19 (36.6 s), launch (21.6 s) from IG asset metadata; launch Buffer IG/YT ids + YT id; Reel 18 Buffer YT id. Buffer FB still not refreshed since 3 Dec.
+
+- **Launch announcement (Wed 16 Dec, ~22 s, not a case Reel) got the best start in 6 posts [seen, n=1].** 976 views at 11.8 h, reach 786. At the same age: Reel 17 1,230, Reel 16 477, Reel 19 209; Reels 13/15 had 4,687/2,470. Skip 51 %, avg watch 7.5 s (35 % of 21.6 s). Different kind of post, so do not read it as a case-Reel result.
+- **It got sent: 4 shares = 5.1 per 1,000 reach, best since Reel 1 (7.5) [seen, n=1].** Reels 13-19 had 0-1.1. Send line "Send den til en, der lige har fået en." [hypothesis] a line naming someone with a real, current need gets sent more than a habit or niche group; matches Proposed change 6 direction (who + why). Tiny count, watch it.
+- **Reel 19 (Plus én) stalled as a flop [seen].** 266 views at 35.8 h (+57 in 24 h), 63 % skip, avg watch 9.3 s (25 % of 36.6 s), 0 shares. At ~26 h 253, 2nd lowest after Reel 18 (224). Bare-amount first lines stay n=4 (Reels 16-19), all 60-72 % skip.
+- **Reel 18 dead [seen].** 237 at 84 h. Its YT Short lIjbc39jxdc: 0 views in Windsor, 1 in Buffer at 3.5 days, while Reel 19's Short has 52 (Buffer) at ~1 day. Duplicate-upload question still open (PC / YouTube Studio).
+- **Older Reels flat [seen].** Reel 13 10,649 (+55 in 24 h, most-viewed), Reel 1 10,043, Reel 3 6,673, Reel 9 5,095.
+- **Account recovered a little [seen, account].** 16 Dec 1,146 views (15 Dec 376, 14 Dec 439), 95.7 % from non-followers. Followers 90 to 91.
+- **YouTube [seen].** Windsor Shorts 0-519 lifetime, Reel 3 still top (519, 252 engaged). Facebook: no Buffer FB post since Reel 9.
+- Try next: Reel 20 (Før 9, planned Fri 18 Dec, waiting for Mads's yes) is an everyday-moment opening: keep the first spoken line on the moment, and its send line names a person ("mormor, der altid tager den tidlige bus"). Stop: first lines that are only the fine's size (n=4).
+
 ## 16 Dec 2026, 07:00 CET: daily
 Data: IG via Windsor (fresh, no cache) incl. account totals; YouTube via Windsor (Reel 19 Short j5NrT1gloJM not listed yet); Buffer IG refreshed 15 Dec 17:30 UTC (before Reel 19 had numbers). Reel 19's Buffer IG + YT ids and YT video id filled in reels.csv. Buffer FB still not refreshed since 3 Dec.
 
