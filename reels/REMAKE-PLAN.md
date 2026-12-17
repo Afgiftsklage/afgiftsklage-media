@@ -75,7 +75,7 @@ fines, children or several passengers. A Reel only ever states the amount writte
   the passenger's side.
 - Reel 6: the inspector noted that the passenger was sitting down when he got on; the passenger denies it.
   Show neither. Don't show the passenger seated.
-- The physical card is called "kort" (Basiskort since 1 Sep 2026), never "Rejsekort-kort".
+- The physical card is called "kort" or "Basiskort" (the plastic Rejsekort stopped 28 May 2026 west of Storebælt and 29 Jun 2026 on Zealand; only Rejsekort-appen keeps the name), never "Rejsekort-kort".
 - **Meta Business Suite:** never press "Del nu", "Offentliggør nu" or "Boost". Never tick the Facebook group
   "Det sker på Amager". Leave "Facebook-story" off. The same caption goes on Instagram and Facebook.
   After "Planlæg" a boost offer can pop up: "Måske senere".
