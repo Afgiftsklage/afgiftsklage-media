@@ -52,6 +52,7 @@ jobs:
             git checkout -q origin/stats -- stats/reels.csv
           fi
           cp ../code/tools/stats_pull.py tools/stats_pull.py
+          cp ../code/tools/stats_report.py tools/stats_report.py  # report with the day-11 multiplier also comes from main
       - name: Pull
         env:
           WINDSOR_API_KEY: ${{ secrets.WINDSOR_API_KEY }}
