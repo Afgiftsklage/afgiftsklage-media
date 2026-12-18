@@ -1,1 +1,1 @@
-2026-12-17T20:20Z appended 37 rows to stats/snapshots.csv
+2026-12-18T06:18Z appended 24 rows to stats/snapshots.csv; YouTube skipped: Windsor youtube: HTTPError 400
