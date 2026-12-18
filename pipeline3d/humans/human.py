@@ -800,7 +800,8 @@ def relax(P, side, k=1.0, tense=None, wrist=False):
         fl, ul = RELAX['wrist']
         _wrist_break(P, side, fl * k * (1.0 - tense), ul * k * (1.0 - tense))   # tense: the wrist straightens / lifts
 
-POINT = {'index': (4, 6, 3), 'middle': (72, 92, 44), 'ring': (78, 94, 46), 'pinky': (82, 94, 46)}
+POINT = {'index': (10, 18, 12), 'middle': (72, 92, 44), 'ring': (76, 92, 44), 'pinky': (80, 92, 44)}
+POINT_T = dict(swing=35.0, flat=-75.0, j2=45.0, j3=40.0)   # thumb tucked onto the curled middle finger (18 Dec, Reel 22: the old thumb stood up beside the index)
 OPEN = {'index': (6, 8, 4), 'middle': (8, 10, 5), 'ring': (10, 12, 6), 'pinky': (12, 14, 7)}
 OPEN_FAN = {'index': -3.0, 'middle': 0.0, 'ring': 2.0, 'pinky': 5.0}
 FIST_CLOSE = {'index': 6.0, 'middle': 0.0, 'ring': -4.0, 'pinky': -7.0}       # a free fist: no gaps between the fingers
@@ -822,7 +823,7 @@ def hand_shape(P, side, name, k=1.0):
         for j, a in zip((1, 2, 3), angs): _curl(P, '%s_0%d_%s' % (f, j, side), math.radians(a * k), side)
         if name == 'open' and OPEN_FAN[f]: _spread(P, side, f, OPEN_FAN[f] * k)
         if name == 'point' and f != 'index': _spread(P, side, f, FIST_CLOSE[f] * k)
-    if name == 'point': _thumb_soft(P, side, FIST_FREE_T, k)
+    if name == 'point': _thumb_soft(P, side, POINT_T, k)
     else: _thumb_soft(P, side, RELAX['thumb_tense'], k)
 
 def look(P, pitch=0.0, yaw=0.0):
