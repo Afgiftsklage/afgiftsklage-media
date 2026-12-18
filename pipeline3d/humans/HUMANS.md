@@ -464,6 +464,28 @@ frames later (human.STAGGER), and the left hand's re-grips sit half a period aft
 9. Tension changes with the story: calm hands in the set-up, a tense or fiddling hand at the stake beat, relaxed
    again after the answer.
 
+## Gestures from Mixamo + the three-angle check sheet (18 Dec 2026)
+Mads (18 Dec): hands, standing and waving still miss small details. Gestures posed by code (wave_card, the plain
+stance) read stiff; Mixamo (Adobe, free, royalty-free for commercial videos, raw files may not be redistributed)
+has real motion-capture gestures. Only the converted direction data goes into git (`motions/mx_*.json`), never an FBX.
+- **Get a clip:** Mads's Adobe login in Chrome, mixamo.com, X Bot, Download: FBX Binary, 30 fps, no keyframe reduction.
+  `~/bpyenv/bin/python -I mixamo.py <clip.fbx> motions/mx_<name>.json [start_s end_s] [loop=1]` stores per frame the
+  segment directions (same format as the CMU walk), each palm's facing and each finger's curl.
+- **Play it:** `human.clip(P, loc, face, t, 'mx_wave', k=1.0, t0=start)` (instead of pose(); actions after it as
+  usual). k blends from the plain stance (ease it over ~0.4 s); a one-shot clip holds its last frame; `arms='r'` takes
+  only that arm from the clip. The feet stay planted on the stance's own spots (our legs bend to follow the actor's
+  hips), the body never rises above the stance, wrists are pulled back inside limits.py's range.
+- **Used vs hanging arm:** an arm the clip raises takes the actor's arm, palm and fingers; an arm that just hangs keeps
+  half our relaxed hang, our palm-to-thigh and our relaxed hand (the X Bot's idle hand is splayed and turned out).
+- **Palm turn:** `P['palm_turn'] = {'r': deg}` (or `"palm_turn"` in the clip's json) turns the clip's palm about the
+  forearm. mx_wave carries r 20: the raw clip turned the hand too far outward (Mads: "much better").
+- **Clips so far:** mx_wave (17-frame wave loop, right hand). Next: Waving Gesture, weight-shift + breathing idles,
+  point, shrug, talking (Chrome must allow multiple downloads from mixamo.com).
+- **Check sheet (sheet.py):** `sheet.render(P, pose_fn, times, out)` renders front, 3/4 and side at key frames into
+  one PNG and reports frames over joint range and planted-foot slide (mm/s). Look at it before any move goes to Mads:
+  numbers can't see a stiff stance or a robotic wave. `test/clip_sheet.py` (MOVE=stand | old_wave | mx_<clip>,
+  PALM=, FRAMES=1 for a 24 fps clip) is the ready-made run.
+
 ## Inspectors (generic Danish look, no logos)
 Researched from photos of DSB, Metro and Movia staff (Dec 2026): Movia bus controllers wear black padded or softshell
 jackets, black trousers, a light-blue shirt, a yellow ID card on the chest and a body camera with a yellow tag, carry a
