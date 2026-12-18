@@ -26,7 +26,7 @@ import human, limits, face
 human.ALIVE = float(os.environ.get('R20_ALIVE', human.ALIVE))   # living fingers (PR 28); R20_ALIVE=0 only for cloud dry runs, never on the PC
 sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'props')); import props
 # the card grip (fingers spaced a little, Mads 10 Dec 2026; card x -0.006) is the people kit's default since PR 23
-from mathutils import Vector, Matrix, Euler
+from mathutils import Vector, Matrix, Euler, Quaternion
 HERE = _D
 # the upgrade package (as Reels 21-24, Mads 10 Dec 2026): the pro look with the CC0 city photo behind the street (city 1,
 # look.py default), Megascans paving, our GLB bus with its real cabin (glbbus) and the GLB stop (glbstop)
@@ -308,6 +308,10 @@ def bus_ground(x0=0.0):
         return 0.40
     return f
 HOLD = dict(fwd=float(os.environ.get('R20_FWD', '0.24')), up=float(os.environ.get('R20_UP', '0.05')), tilt=float(os.environ.get('R20_TILT', '10')), pole=(0.2, 0.15, -0.7))
+CARD_ALIVE = float(os.environ.get('R20_CARD_ALIVE', '0'))   # finger life on her card hand (0 = steady grip)
+CARDGRIP_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'cardgrip.json')
+CARDGRIP = json.load(open(CARDGRIP_FILE)) if os.path.exists(CARDGRIP_FILE) else {}
+CARDGRIP_NEW = os.environ.get('R20_CARDGRIP_NEW') == '1'   # 1 = ignore cardgrip.json, fit live (for -- cardgrip)
 def hold_out(P, lift, aim, fwd, up, tilt, side='r', name='card', pole=(0.0, 0.55, -0.55)):
     """human.hold_card for her seat, with the held-out spot and card tilt free, so the wrist can stay in a human range
     (Mads 11 Dec 2026: "the wrist looks broken ... it has to look human"): fwd/up from the shoulder (m, along aim / up),
@@ -324,8 +328,18 @@ def hold_out(P, lift, aim, fwd, up, tilt, side='r', name='card', pole=(0.0, 0.55
     C = C0.lerp(C1, u) + Vector((0, 0, 0.05 * math.sin(math.pi * u)))
     r3 = human._hand_r(P, name, human._mix_r(r0, r1, u))
     human._arm_to(P, side, C - r3 @ co, r3, Vector((-0.3 + 0.2 * u + pole[0] * u, sgn * pole[1], sh.z + pole[2])))
-    human._grip_card(P, side, name)
-    human._fit(P, side, P[name], 'show')
+    a_ = human.ALIVE; human.ALIVE = CARD_ALIVE     # Mads 18 Dec 2026 ("the lady's hand is twitching a lot"): the living
+    try:                                            # drift fed into the grip fit made her ring/little finger flip between
+        human._grip_card(P, side, name)             # two fits (up to 57 mm in one frame and back); a card held in a
+        g_ = CARDGRIP.get(side) if not CARDGRIP_NEW else None   # steady grip has no finger drift, and
+        if g_:                                      # the fit itself still flipped on single frames: so ONE fit, solved in
+            pb_ = P['arm'].pose.bones               # the cloud (-- cardgrip) and kept in cardgrip.json, the same on every
+            for n_, q_ in g_['q'].items():          # frame and in every PC process (the card never moves in her hand)
+                pb_[n_].rotation_mode = 'QUATERNION'; pb_[n_].rotation_quaternion = Quaternion(q_)
+            P[name].location = Vector(g_['loc']); P.setdefault('grasp_placed', set()).add(P[name].name)
+            P.setdefault('held', {})[side] = ([P[name]], 'show'); bpy.context.view_layer.update()
+        else: human._fit(P, side, P[name], 'show')
+    finally: human.ALIVE = a_
 # joint limits: the people kit's limits.py (PR 27, c3d0be6): _arm_to fixes the wrist itself; -- check runs limits.check
 def lap_l(P, k):
     """her free left hand: hanging at her side (k 0) -> resting on her thigh (k 1), position and turn blended, so the
@@ -707,18 +721,26 @@ def seat_h(P, t):
     # (the card shot)
     hold_out(P, 0.0, AIM, **HOLD)
     bpy.context.view_layer.update(); eyes_on(P, t)
+import contextlib
+@contextlib.contextmanager
+def still_hand():
+    """no living finger drift for a hand that holds something steady (Mads 18 Dec 2026: "the lady's hand is twitching
+    a lot": the drift fed into the grip fit flips the ring and little finger between fits from frame to frame)"""
+    a_ = human.ALIVE; human.ALIVE = CARD_ALIVE
+    try: yield
+    finally: human.ALIVE = a_
 def stop_h(P, t, x):
     """the next morning: at the stop with her phone (the ticket bought on the phone), then she boards"""
     P['ph'].scale = (1, 1, 1); P['card'].scale = TINY
     ok = t >= A['buy']
     if t < A['walk3']:
         human.pose(P, STOP, math.radians(90), t, 0.0, arms='keep_r', idle=HER_IDLE)
-        human.hold_phone(P, lift=0.45 + (0.06 * math.sin(rm(t, A['buy'], A['buy'] + 0.3) * math.pi) if ok else 0.0))
+        with still_hand(): human.hold_phone(P, lift=0.45 + (0.06 * math.sin(rm(t, A['buy'], A['buy'] + 0.3) * math.pi) if ok else 0.0))
         phone_state(P, 'phone.001' if ok else 'phone.000', 'ok' if ok else None, t)
         bpy.context.view_layer.update(); eyes_on(P, t, pt=P['ph'].matrix_world.translation.copy(), reading=True)   # both eyes on the screen
     else:
         hwalk_board(P, t, [STOP, KERB], A['board3'], speed=1.25, ride_x=x, arms='keep_r')
-        human.hold_phone(P, lift=0.45 * (1 - eio(rm(t, A['walk3'], A['walk3'] + 0.5))), look=False)
+        with still_hand(): human.hold_phone(P, lift=0.45 * (1 - eio(rm(t, A['walk3'], A['walk3'] + 0.5))), look=False)
         phone_state(P, 'phone.001', None, t)
 def pose_ctrl(t):
     env('day'); x = pose_street_bus(t, A['arrive2'], A['close2'], A['go2']); waiting(t)

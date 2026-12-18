@@ -21,6 +21,16 @@ const text = (c: Ctx, s: string, x: number, y: number, size: number, weight = 80
   c.fillText(s, x, y);
   (c as any).letterSpacing = '0px';
 };
+/* the same, but shrunk until it fits maxW (Mads 18 Dec 2026: the slip's KONTROLAFGIFT ran off the right edge) */
+const textFit = (c: Ctx, s: string, x: number, y: number, size: number, maxW: number, weight = 800, color = C.ink, spacing = 0) => {
+  let sz = size;
+  for (; sz > 10; sz -= 1) {
+    c.font = `${weight} ${sz}px ${F}`; (c as any).letterSpacing = `${spacing}px`;
+    const w = c.measureText(s).width; (c as any).letterSpacing = '0px';
+    if (w <= maxW) break;
+  }
+  text(c, s, x, y, sz, weight, color, 'left', spacing);
+};
 const rr = (c: Ctx, x: number, y: number, w: number, h: number, r: number) => { c.beginPath(); c.roundRect(x, y, w, h, r); };
 const dotted = (c: Ctx, x0: number, x1: number, y: number, color = '#9aa3ad') => { c.strokeStyle = color; c.lineWidth = 3; c.setLineDash([4, 9]); c.beginPath(); c.moveTo(x0, y); c.lineTo(x1, y); c.stroke(); c.setLineDash([]); };
 const greek = (c: Ctx, x: number, y: number, widths: number[], h = 14, gap = 30, color = '#c9c4b8') => { c.fillStyle = color; widths.forEach((w, i) => { rr(c, x, y + i * gap, w, h, h / 2); c.fill(); }); };
@@ -36,7 +46,7 @@ export const makeTextures = () => {
   /* the fine slip: generic. Company as plain text; the reason in the decision's own words ("rejse i spærretiden") */
   const slip = make(600, 840, (c) => {
     paper(c, 600, 840);
-    text(c, 'KONTROLAFGIFT', 44, 104, 58, 900, C.ink, 'left', 2.5);
+    textFit(c, 'KONTROLAFGIFT', 44, 104, 58, 512, 900, C.ink, 2.5);
     c.fillStyle = C.ink; c.fillRect(44, 128, 512, 7);
     text(c, 'Årsag', 44, 204, 32, 600, '#55606d');
     text(c, 'Rejse i', 44, 252, 40, 800, C.lose);
@@ -45,7 +55,7 @@ export const makeTextures = () => {
     text(c, `${CASE.company} · bus ${CASE.line}`, 44, 398, 34, 600, '#55606d');
     dotted(c, 44, 556, 436);
     text(c, 'BELØB', 44, 506, 34, 700, '#55606d', 'left', 4);
-    text(c, CASE.fine, 40, 664, 132, 900, C.ink, 'left', -5);
+    textFit(c, CASE.fine, 40, 664, 132, 516, 900, C.ink, -5);
     greek(c, 44, 730, [420, 300], 14, 34);
   });
   /* THE CARD (Mads 10 Dec 2026: "more like an actual card", simplified so it is easy to read). Modelled on the photo of
