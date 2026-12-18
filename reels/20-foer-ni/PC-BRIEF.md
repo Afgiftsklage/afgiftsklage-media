@@ -110,3 +110,11 @@ Steps in `C:\Users\madso\afgiftsklage-media-r20` (pull this branch's newest comm
 3. `blender -b --python shots.py -- seqmb 100 256 sit look rule fine klage naevn lost` (renders only the missing frames; resumable; same rules as step 5; weekdays only, pause cleanly by Fri 20:00).
 4. Steps 6-8 (plate must print `plate frames 1158 expected 1158`; the overlay and `sound/mix.flac` are the v3 ones), output `out/reel-20-pro-v4.mp4`, copy to `OneDrive\Afgiftsklage\Video\reel-20-pro\` (never overwrite).
 5. Step 9 checks on the changed ranges (5.87-8.86, 15.1-31.63 s) + 6c frame-to-frame, then report as step 10. The cloud thread stages it, runs Whisper and shows Mads.
+
+## 10. Caption pass v5 (18 Dec 2026): overlay only, NO Blender, ~20-30 min
+In v4 the caption "1.000 kr. i kontrolafgift." stays on screen while the card shot pushes in until the fine fills the frame, so it sits on the fine's KONTROLAFGIFT heading for ~0.3 s (20.1-20.4 s). The overlay now fades that caption 0.1 s after the line ends (20.15 s). Only `remotion/src/overlay.tsx` changed.
+Steps in `C:\Users\madso\afgiftsklage-media-r20` (pause Reel 21 cleanly first if it is rendering; keep the v4 plate `remotion\public\plate.mp4`):
+1. `git fetch origin claude/project-thread-qp9f4n` then `git checkout FETCH_HEAD -- reels/20-foer-ni/remotion/src/overlay.tsx` (only this file).
+2. Step 7 (overlay): `node render.mjs Reel20Plate out\Reel20Plate.mp4`.
+3. Step 8 (sound + level, the same `sound/mix.flac`) with output `out/reel-20-pro-v5.mp4`; copy to `OneDrive\Afgiftsklage\Video\reel-20-pro\` (never overwrite v4).
+4. Report frames (1158), LUFS, and 2 stills at 20.0 and 20.37 s (no caption on the fine at 20.37). Stage the mp4 to /mnt/project-files/social/gap-reels-2026-12/reel-20/pro/ and tell the Reel 20 thread. Then resume Reel 21. Never delete anything.

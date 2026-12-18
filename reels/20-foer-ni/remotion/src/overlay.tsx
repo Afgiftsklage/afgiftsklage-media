@@ -132,7 +132,10 @@ const Captions: React.FC<{ t: number }> = ({ t }) => {
   if (i < 0) return null;
   const line = LINES[i]; const next = LINES[i + 1];
   const to = Math.min((next?.start ?? 999) - 0.05, line.end + 0.95);
-  const o = clamp((to - t) / 0.1);
+  // v4 (18 Dec): the card shot ends pushing in until the fine fills the frame; its caption goes right after the line so
+  // it never sits on the fine's KONTROLAFGIFT heading
+  const to2 = line.key === 'fine' ? Math.min(to, line.end + 0.1) : to;
+  const o = clamp((to2 - t) / 0.1);
   const big = line.key === 'hook1';
   const size = big ? 92 : line.key === 'naevn' ? 64 : line.key === 'send' || line.key === 'tip' || line.key === 'klage' ? 68 : 74;
   const pg = pages(WORDS.filter((w) => w.key === line.key), size);
