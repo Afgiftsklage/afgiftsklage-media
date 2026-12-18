@@ -358,6 +358,58 @@ def clip(P, loc, face, t, name, k=1.0, t0=0.0, speed=1.0, arms='lr', fingers=Tru
             pb_ = P['arm'].pose.bones['hand_' + s_]; pb_.rotation_mode = 'QUATERNION'; pb_.rotation_quaternion = q
     bpy.context.view_layer.update()
 
+def clip_arm(P, t, name, side='r', k=1.0, t0=0.0, speed=1.0, fingers=True, turn=None, upright=0.0, lift=0.0, out=0.0):
+    """one arm from a gesture clip on top of any pose (pose(), lean_out(), sit(), a walk): call after it. The actor's
+    upper arm, forearm, hand and palm are taken relative to the actor's chest and put on ours (so a wave still reads
+    when she leans out of a train door), then solved on IK with the usual wrist fix and shoulder follow. k 0..1
+    blends from the arm the pose gave. turn: palm turn about the forearm (deg), default the clip's own palm_turn.
+    upright 0..1: 0 = the arm follows our chest's tilt (a forward lean takes the wave down with it), 1 = the arm keeps
+    the clip's figure-space (world-up) direction, so a wave out of a train door stays up at head height.
+    lift (deg): raise the whole arm about the shoulder's side axis (hand higher, e.g. waving to someone far off).
+    out (deg): swing the whole arm out to its own side about the vertical (keeps a wave clear of her face)."""
+    mo = motion(name); F = mo['frames']; n = len(F)
+    u_ = max(0.0, t - t0) * speed * mo.get('fps', 30.0)
+    x = (u_ % n) if mo.get('loop') else min(u_, n - 1.0001)
+    i = int(x); j = (i + 1) % n if mo.get('loop') else min(i + 1, n - 1); w = x - i
+    fr = {key: (Vector(F[i][key]) * (1 - w) + Vector(F[j][key]) * w) for key in
+          ('upperarm_' + side, 'lowerarm_' + side, 'hand_' + side, 'palm_' + side, 'spine_03')}
+    cf = {key: F[i][key] * (1 - w) + F[j][key] * w for key in F[i] if key.startswith('curl_') and key.endswith('_' + side)}
+    bpy.context.view_layer.update()
+    pb = P['arm'].pose.bones; Mb = P['body'].matrix_world.inverted() @ P['arm'].matrix_world
+    def bm(b): return Mb @ pb[b].matrix                      # bone matrix in body (figure) space, as posed now
+    ch = bm('spine_03').to_3x3().col[1].normalized()
+    q = fr['spine_03'].normalized().rotation_difference(ch)  # the actor's chest onto ours
+    if upright: q = q.slerp(Quaternion(), max(0.0, min(1.0, upright)))
+    v = q @ (fr['upperarm_' + side] + fr['lowerarm_' + side])   # lift/out only while the clip's arm is up:
+    up_ = _ss((v.z / max(v.length, 1e-6) + 0.75) / 0.6)          # a hanging arm (before/after the wave) stays put
+    ax = v.cross(Vector((0, 0, 1)))
+    if lift and ax.length > 1e-4: q = Quaternion(ax.normalized(), math.radians(lift) * up_) @ q
+    if out: q = Quaternion(Vector((0, 0, 1)), math.radians(out) * up_ * (1 if side == 'l' else -1)) @ q
+    sh = bm('upperarm_' + side).translation
+    L1 = (P['rest']['lowerarm_' + side] - P['rest']['upperarm_' + side]).length
+    L2 = (P['rest']['hand_' + side] - P['rest']['lowerarm_' + side]).length
+    u0 = bm('upperarm_' + side).to_3x3().col[1].normalized(); l0 = bm('lowerarm_' + side).to_3x3().col[1].normalized()
+    h0 = bm('hand_' + side).to_3x3()
+    uk = _ss(k)
+    ud = u0.slerp((q @ fr['upperarm_' + side]).normalized(), uk) if u0.dot(q @ fr['upperarm_' + side]) > -0.999 else q @ fr['upperarm_' + side]
+    ld = l0.slerp((q @ fr['lowerarm_' + side]).normalized(), uk) if l0.dot(q @ fr['lowerarm_' + side]) > -0.999 else q @ fr['lowerarm_' + side]
+    el = sh + ud.normalized() * L1; wr = el + ld.normalized() * L2
+    hy = (q @ fr['hand_' + side]).normalized(); pz = (q @ fr['palm_' + side]).normalized()
+    tr = mo.get('palm_turn', {}).get(side, 0.0) if turn is None else turn
+    if tr: pz = Matrix.Rotation(math.radians(tr), 3, ld.normalized()) @ pz
+    pz = (pz - hy * pz.dot(hy)).normalized(); hx = hy.cross(pz)
+    r_clip = Matrix((hx, hy, pz)).transposed()
+    r3 = h0.to_quaternion().slerp(r_clip.to_quaternion(), uk).to_matrix()
+    mid = (sh + wr) * 0.5; pole = el + (el - mid).normalized() * 0.35 if (el - mid).length > 1e-4 else el + Vector((-0.3, 0, -0.2))
+    relax(P, side)
+    _arm_to(P, side, wr, r3, pole)
+    if fingers and cf and k > 0.0:
+        for f in ('index', 'middle', 'ring', 'pinky'):
+            key = 'curl_%s_%s' % (f, side)
+            if key not in cf: continue
+            tot0 = math.radians(sum(RELAX['curl'][f])); tot = tot0 + (cf[key] - tot0) * uk
+            for jn, part in zip((1, 2, 3), CLIP_CURL): _curl(P, '%s_0%d_%s' % (f, jn, side), tot * part, side)
+
 def _ftable(P, name, tilt, n=96):
     """per phase: each foot's position (body + FK, figure space) and whether it is planted (for stepping)"""
     key = (name, round(tilt, 3)); T = P.setdefault('ftab', {})

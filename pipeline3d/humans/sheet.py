@@ -54,7 +54,7 @@ def render(P, pose_fn, times, out, label='', height=1.0, dist=3.0, lens=40, chec
             a = math.radians(yaw)
             cam.location = Vector((math.cos(a) * dist, math.sin(a) * dist, height))
             cam.rotation_euler = (Vector((0, 0, height * 0.95)) - cam.location).to_track_quat('-Z', 'Y').to_euler()
-            p = os.path.join(d, '_tile.png'); sc.render.filepath = p
+            p = out + '.tile.png'; sc.render.filepath = p
             bpy.ops.render.render(write_still=True)
             row.append((nm, Image.open(p).convert('RGB').copy()))
         tiles.append((t, row))

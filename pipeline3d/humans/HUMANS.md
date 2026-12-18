@@ -479,8 +479,23 @@ has real motion-capture gestures. Only the converted direction data goes into gi
   half our relaxed hang, our palm-to-thigh and our relaxed hand (the X Bot's idle hand is splayed and turned out).
 - **Palm turn:** `P['palm_turn'] = {'r': deg}` (or `"palm_turn"` in the clip's json) turns the clip's palm about the
   forearm. mx_wave carries r 20: the raw clip turned the hand too far outward (Mads: "much better").
-- **Clips so far:** mx_wave (17-frame wave loop, right hand). Next: Waving Gesture, weight-shift + breathing idles,
-  point, shrug, talking (Chrome must allow multiple downloads from mixamo.com).
+- **Clips so far** (all 0 frames over joint range on pax_f, feet still):
+  | clip | from Mixamo | length | verdict |
+  |---|---|---|---|
+  | mx_wave | Waving (loop) | 0.57 s loop | good, palm turn r 20 |
+  | mx_wave_b | Waving Gesture | 1.5 s one-shot | good wave, hand up by the shoulder; use for the train-door wave |
+  | mx_shrug | Shrugging | 2.0 s | good |
+  | mx_idle_shift | Weight Shift Idle | 16.7 s loop | natural, a waiting passenger |
+  | mx_idle_breath | Breathing Idle | 10 s loop | natural, calmer than idle_shift |
+  | mx_talk | Talking (finding something funny) | 6 s | expressive; ends elbows out, hands on hips (laughing): cut before ~4.5 s |
+  | mx_point | Aj Pointing Gesture | 1.9 s | NOT usable whole: a big crouch, knees wide. Use `clip_arm` (arm only) or pick a calmer point |
+- **One arm on any pose:** `human.clip_arm(P, t, 'mx_wave_b', 'r', k, t0, upright=, lift=, out=)` after pose(),
+  lean_out(), sit() or a walk. It takes the actor's arm, palm and fingers relative to the actor's chest and solves
+  them on our IK arm (wrist fix + shoulder follow as usual). `upright` 0..1 keeps the clip's world-up direction
+  when our body leans (0 = the arm tilts down with a forward lean); `lift` (deg) raises the arm, `out` (deg) swings it
+  out to its own side. Both only act while the clip's arm is up, so the hang before and after stays put.
+  Train-door wave (test/lean_wave.py): lean_out side 'l' + clip_arm mx_wave_b 'r', upright 0.6, lift 25, out 20:
+  hand at head height, clear of her face (without them the hand stayed at chest height in front of her).
 - **Check sheet (sheet.py):** `sheet.render(P, pose_fn, times, out)` renders front, 3/4 and side at key frames into
   one PNG and reports frames over joint range and planted-foot slide (mm/s). Look at it before any move goes to Mads:
   numbers can't see a stiff stance or a robotic wave. `test/clip_sheet.py` (MOVE=stand | old_wave | mx_<clip>,
