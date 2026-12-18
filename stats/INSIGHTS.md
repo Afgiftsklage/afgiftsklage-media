@@ -9,7 +9,7 @@ Data: script pull 18 Dec 06:18 UTC, IG via Windsor (24 rows); YouTube skipped (W
 - **Launch announcement stopped at ~1,300 [seen, n=1].** 1,319 views at 36 h (+2 since 26 h), reach 1,072, skip 51 %, avg watch 7.4 s (34 % of 21.6 s). At ~26 h it sits mid-pack: Reel 17 1,475, Reel 16 876, Reels 18/19 224/253, Reels 14/15 2,074/2,916. Sends 4 = 3.7 per 1,000 reach, still the best since Reel 1 (6.9 at 26 h).
 - **Reel 19 (Plus én) is a flop and flat [seen].** 271 views at 60 h (+5 in 24 h), skip 62 %, avg watch 9.4 s (26 % of 36.6 s), 0 shares. Reel 18 dead at 239 (108 h). Bare-amount first lines stay n=4 (Reels 16-19), all 60-72 % skip.
 - **Reel 13 is now the most-viewed Reel [seen].** 10,696 (+47 in 24 h) vs Reel 1 10,051. Everything older is flat (Reel 3 6,680, Reel 9 5,095).
-- **Pattern holds [seen, n=17]:** every Reel under 45 % 3-s skip passed 1,700 views at 26 h; every Reel over 60 % stayed under 900.
+- **Pattern holds [seen, n=16 at ~26 h]:** every Reel under 45 % 3-s skip passed 1,700 views; every Reel at 60 % or more stayed under 900.
 - Try next: Reel 20 (Før 9) opens on an everyday moment with a named-person send line; read its 3-s skip at ~12 h against the 60 %+ group. Stop: amount-only first lines (n=4).
 
 ## 17 Dec 2026, 07:00 CET: daily
