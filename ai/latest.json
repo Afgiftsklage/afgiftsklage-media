@@ -1,72 +1,72 @@
 {
- "date": "2026-12-17",
- "generated_utc": "2026-12-17T16:56:04+00:00",
+ "date": "2026-12-18",
+ "generated_utc": "2026-12-18T05:53:56+00:00",
  "counts": {
-  "stack": 34,
-  "watch": 4,
-  "fetched": 2402
+  "stack": 6,
+  "watch": 0,
+  "fetched": 2404
  },
  "stack": [
   {
-   "title": "Anthropic's New Rules for Building 24/7 AI Agents",
-   "link": "https://www.youtube.com/watch?v=0GFJIq8QNbY",
-   "summary": "",
-   "published": "2026-12-17T14:26:36+00:00",
-   "source": "Nate Herk YouTube",
+   "title": "[AINews] Claude Conjectures — up to $100M to test hypotheses from 2.3 million AI-generated leads",
+   "link": "https://latent.space/p/ainews-claude-conjectures/",
+   "summary": "December 17, 2026 — Hundreds of research leads, four preliminary experimental results, and a glimpse of Anthropic’s unreleased Model 7.",
+   "published": "2026-12-18T03:39:31+00:00",
+   "source": "Latent Space (incl. AINews, daily AI Twitter/Discord/Reddit recap)",
    "kind": "curated",
    "systems": [
     "Claude"
    ],
    "bucket": "stack",
    "hype": false,
-   "key": "5ad090a99ae2ed5f"
+   "key": "66eeb448e8ba6269"
   },
   {
-   "title": "Story Tools: Hybrid Approach to Storyboards in Blender",
-   "link": "https://code.blender.org/2026/12/story-tools/",
-   "summary": "Read about what Story Tools are, what workflows they offer and where this project is heading next.",
-   "published": "2026-12-17T10:55:41+00:00",
-   "source": "Blender developers",
+   "title": "v1.66.1",
+   "link": "https://github.com/microsoft/playwright/releases/tag/v1.66.1",
+   "summary": "",
+   "published": "2026-12-18T00:10:29+00:00",
+   "source": "Playwright releases",
    "kind": "stack",
    "systems": [
-    "Blender"
+    "Playwright"
    ],
    "bucket": "stack",
    "hype": false,
-   "key": "9ee12b272d2082bd"
+   "key": "542d885d115b535f"
   },
   {
-   "title": "What could AI help us discover?",
-   "link": "https://www.youtube.com/shorts/1I5ty4lQl2c",
+   "title": "v2.1.352",
+   "link": "https://github.com/anthropics/claude-code/releases/tag/v2.1.352",
    "summary": "",
-   "published": "2026-12-17T09:06:54+00:00",
-   "source": "Anthropic YouTube",
+   "published": "2026-12-17T18:35:15+00:00",
+   "source": "Claude Code releases",
    "kind": "stack",
    "systems": [
-    "Claude"
+    "Claude Code"
    ],
    "bucket": "stack",
    "hype": false,
-   "key": "536ae0748398c137"
+   "key": "8d70c3605bcbbeb0"
   },
   {
-   "title": "Claude Can Now Make AI Videos 7x Cheaper Than Seedance",
-   "link": "https://www.youtube.com/watch?v=Vqa1avJhcUI",
-   "summary": "",
-   "published": "2026-12-17T08:31:13+00:00",
-   "source": "Nate Herk YouTube",
+   "title": "Claude Conjectures",
+   "link": "https://www.anthropic.com/conjectures",
+   "summary": "Article URL: https://www.anthropic.com/conjectures Comments URL: https://news.ycombinator.com/item?id=50938868 Points: 548 # Comments: 323",
+   "published": "2026-12-17T17:05:34+00:00",
+   "source": "Hacker News 300+ points",
    "kind": "curated",
    "systems": [
     "Claude"
    ],
    "bucket": "stack",
    "hype": false,
-   "key": "5ad090a99ae2ed5f"
+   "key": "5fb7f105db3709a8"
   },
   {
-   "title": "Updates to our Self-Serve Subscription Agreement and Privacy Statement",
-   "link": "https://www.netlify.com/changelog/updates-to-our-terms-and-privacy-statement-december-2026/",
-   "summary": "We have updated our Self-Serve Subscription Agreement and Privacy Statement. The Privacy Statement changes take effect on December 31, 2026, and the Agreement changes on January 16, 2027. Sharing aggregated site information with organizations (Agreement section 6.2, Privacy Statement Sections 3 and ",
+   "title": "Agent Runners can configure, troubleshoot, and manage more",
+   "link": "https://www.netlify.com/changelog/2026-12-17-agent-runners-just-became-more-powerful/",
+   "summary": "Agent Runners can now help with more of your project, beyond writing code: Netlify Identity: Agents could already add Identity to your site. Now they can help you configure external login providers, email templates, and outgoing email. The agent never sees your secrets, and you stay in control of ch",
    "published": "2026-12-17T00:00:00+00:00",
    "source": "Netlify changelog",
    "kind": "stack",
@@ -75,199 +75,13 @@
    ],
    "bucket": "stack",
    "hype": false,
-   "key": "624f824ce6c3b5a6"
+   "key": "74a649337c7222aa"
   },
   {
-   "title": "v2.1.351",
-   "link": "https://github.com/anthropics/claude-code/releases/tag/v2.1.351",
-   "summary": "",
-   "published": "2026-12-16T23:15:14+00:00",
-   "source": "Claude Code releases",
-   "kind": "stack",
-   "systems": [
-    "Claude Code"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "2e4aee7841708f38"
-  },
-  {
-   "title": "Show HN: I'm 80 and built a wisdom playground with AI",
-   "link": "https://wisdomtable.ai/",
-   "summary": "Hi HN. I'm 80. Over a long life I've been a tailor, co-founded The Farm community in Tennessee and The Book Publishing Company, and spent six decades practicing Zen in Suzuki Roshi's lineage. I'm not a programmer. I built this over a few months on my iPad, by talking it through with Claude. The idea",
-   "published": "2026-12-16T23:02:25+00:00",
-   "source": "Hacker News 300+ points",
-   "kind": "curated",
-   "systems": [
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "4eb8194a70040f93"
-  },
-  {
-   "title": "v2.1.350",
-   "link": "https://github.com/anthropics/claude-code/releases/tag/v2.1.350",
-   "summary": "",
-   "published": "2026-12-16T19:45:09+00:00",
-   "source": "Claude Code releases",
-   "kind": "stack",
-   "systems": [
-    "Claude Code"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "3f63423fd6ce268a"
-  },
-  {
-   "title": "I Told Claude to “Make No Mistakes” 100 Times (It Started Hiding Them)",
-   "link": "https://www.youtube.com/watch?v=COi3px3Y33g",
-   "summary": "",
-   "published": "2026-12-16T19:04:47+00:00",
-   "source": "Nate Herk YouTube",
-   "kind": "curated",
-   "systems": [
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "5ad090a99ae2ed5f"
-  },
-  {
-   "title": "v2.1.349",
-   "link": "https://github.com/anthropics/claude-code/releases/tag/v2.1.349",
-   "summary": "",
-   "published": "2026-12-16T18:15:07+00:00",
-   "source": "Claude Code releases",
-   "kind": "stack",
-   "systems": [
-    "Claude Code"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "7a7bd98ddd8a1823"
-  },
-  {
-   "title": "AI models can now help run physical science experiments",
-   "link": "https://www.youtube.com/watch?v=P1zBiAQU1IA",
-   "summary": "",
-   "published": "2026-12-16T18:00:11+00:00",
-   "source": "Anthropic YouTube",
-   "kind": "stack",
-   "systems": [
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "5ad090a99ae2ed5f"
-  },
-  {
-   "title": "Developers can now troubleshoot Marketing API integrations with Meta Social Technologies MCP",
-   "link": "https://developers.facebook.com/blog/post/2026/12/16/troubleshoot-marketing-api-social-technologies-mcp/",
-   "summary": "This newly released integration lets you ask your AI coding agent to troubleshoot Marketing API specific rate limiting and monitor API usage against quota.",
-   "published": "2026-12-16T17:31:26+00:00",
-   "source": "Meta for Developers",
-   "kind": "stack",
-   "systems": [
-    "Instagram/Facebook API",
-    "Claude Code"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "c6caf5829f63c5b6"
-  },
-  {
-   "title": "Weekly scheduled AI scans for repositories",
-   "link": "https://blog.github.com/changelog/2026-12-16-code-scanning-automatic-triggers-for-full-repo-ai-scans-public-preview/",
-   "summary": "You can now schedule AI Scan for repositories to run weekly on the default branch, so you can keep scans running without manually starting each one. Weekly scans can be enabled in repository settings… The post Weekly scheduled AI scans for repositories appeared first on The GitHub Blog .",
-   "published": "2026-12-16T11:50:25+00:00",
-   "source": "GitHub changelog",
-   "kind": "stack",
-   "systems": [
-    "GitHub"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "6deab04c424eba32"
-  },
-  {
-   "title": "Sign in to Netlify with Claude",
-   "link": "https://www.netlify.com/changelog/2026-12-16-sign-in-with-claude/",
-   "summary": "You can now sign in or sign up for Netlify with your Claude account. Choose Sign in with Claude on the Netlify login or signup page, approve access on claude.ai, and you’re in. It works like the GitHub, GitLab, Bitbucket and Google options you already know. If you already have a Netlify account with",
-   "published": "2026-12-16T00:00:00+00:00",
-   "source": "Netlify changelog",
-   "kind": "stack",
-   "systems": [
-    "Claude",
-    "Netlify"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "5597cab22b019dfd"
-  },
-  {
-   "title": "Grok Build in Agent Runners and Grok models in AI Gateway",
-   "link": "https://www.netlify.com/changelog/xai-grok-models-ai-gateway/",
-   "summary": "Grok Build in Agent Runners In Agent Runners, Grok Build joins Claude Code, Codex, Antigravity, Muse, and OpenCode. Select Grok Build for your next run and choose Grok 4.7 or Grok 4.6, or leave it on Auto to use Grok 4.7. Like the other agents, Grok Build uses credits, and it works with connectors: ",
-   "published": "2026-12-16T00:00:00+00:00",
-   "source": "Netlify changelog",
-   "kind": "stack",
-   "systems": [
-    "Netlify",
-    "Claude Code",
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "ae58ab541a789914"
-  },
-  {
-   "title": "v2.1.348",
-   "link": "https://github.com/anthropics/claude-code/releases/tag/v2.1.348",
-   "summary": "",
-   "published": "2026-12-15T20:07:02+00:00",
-   "source": "Claude Code releases",
-   "kind": "stack",
-   "systems": [
-    "Claude Code"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "35ca5447e2e6d817"
-  },
-  {
-   "title": "Security Update: Multiple vulnerabilities in Next.js (December 2026)",
-   "link": "https://www.netlify.com/changelog/2026-12-15-nextjs-security-vulnerabilities/",
-   "summary": "The Next.js team has disclosed eight security vulnerabilities in Next.js, patched in 16.5.2 and 15.5.31. They include a way to skip Next.js Middleware, request headers being passed on to other sites, and build files becoming public in an unusual setup. Several don't affect sites hosted on Netlify, b",
-   "published": "2026-12-15T00:00:00+00:00",
-   "source": "Netlify changelog",
-   "kind": "stack",
-   "systems": [
-    "Netlify"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "0c7124e2db5e1f0e"
-  },
-  {
-   "title": "Connect and deploy Entire repositories",
-   "link": "https://www.netlify.com/changelog/connect-and-deploy-entire-repositories/",
-   "summary": "You can now connect repositories hosted on Entire to Netlify, so every push deploys an updated version of your project at a preview URL or a production URL. The Import from Git screen in Netlify with GitHub and Entire listed as providers, each with a Connect button. Once your repository is connected",
-   "published": "2026-12-15T00:00:00+00:00",
-   "source": "Netlify changelog",
-   "kind": "stack",
-   "systems": [
-    "Netlify"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "9326f046f87793b1"
-  },
-  {
-   "title": "Giving Tuesday 2026 on Stripe, and four new ways nonprofits can build for 2027",
-   "link": "https://stripe.com/blog/giving-tuesday-2026-on-stripe-and-four-new-ways-nonprofits-can-build-for-2027",
-   "summary": "More than 3.5 million donors gave to 157,000 organizations on Stripe this Giving Tuesday. We’ve also added new features to help nonprofits accept agentic donations, distribute money globally, and expand their impact.",
-   "published": "2026-12-15T00:00:00+00:00",
+   "title": "The 10-year Stripe Atlas census: How AI is reshaping startups",
+   "link": "https://stripe.com/blog/atlas-10-year-census",
+   "summary": "We asked more than 1,000 Stripe Atlas founders who started companies over the past decade how AI has affected their decisions across hiring, fundraising, and spending. The data shows how much the work of starting and running a company has changed.",
+   "published": "2026-12-17T00:00:00+00:00",
    "source": "Stripe blog",
    "kind": "stack",
    "systems": [
@@ -275,268 +89,9 @@
    ],
    "bucket": "stack",
    "hype": false,
-   "key": "a3a525c5d2a04394"
-  },
-  {
-   "title": "Where Do Your Claude Prompts Actually Go?",
-   "link": "https://www.youtube.com/shorts/2JkwwF5GUXo",
-   "summary": "",
-   "published": "2026-12-14T21:56:33+00:00",
-   "source": "Nate Herk YouTube",
-   "kind": "curated",
-   "systems": [
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "e881c6a4ac88e7a4"
-  },
-  {
-   "title": "v2.1.347",
-   "link": "https://github.com/anthropics/claude-code/releases/tag/v2.1.347",
-   "summary": "",
-   "published": "2026-12-14T19:55:28+00:00",
-   "source": "Claude Code releases",
-   "kind": "stack",
-   "systems": [
-    "Claude Code"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "60144e50963f3493"
-  },
-  {
-   "title": "Welcome to Anthropic",
-   "link": "https://www.youtube.com/watch?v=RgXOg5SzkWM",
-   "summary": "",
-   "published": "2026-12-14T19:05:52+00:00",
-   "source": "Anthropic YouTube",
-   "kind": "stack",
-   "systems": [
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "5ad090a99ae2ed5f"
-  },
-  {
-   "title": "v4.0.550",
-   "link": "https://github.com/remotion-dev/remotion/releases/tag/v4.0.550",
-   "summary": "",
-   "published": "2026-12-14T14:19:08+00:00",
-   "source": "Remotion releases",
-   "kind": "stack",
-   "systems": [
-    "Remotion"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "1405947cf36dba78"
-  },
-  {
-   "title": "15 Mind Blowing Ways to Use Claude in 2027",
-   "link": "https://www.youtube.com/watch?v=8ccw0DznyRQ",
-   "summary": "",
-   "published": "2026-12-14T14:16:45+00:00",
-   "source": "Nate Herk YouTube",
-   "kind": "curated",
-   "systems": [
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": true,
-   "key": "5ad090a99ae2ed5f"
-  },
-  {
-   "title": "December 14, 2026",
-   "link": "https://elevenlabs.io/docs/changelog/2026/12/14",
-   "summary": "",
-   "published": "2026-12-14T00:00:00+00:00",
-   "source": "ElevenLabs changelog",
-   "kind": "stack",
-   "systems": [
-    "ElevenLabs"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "8e8ed4bd6063c275"
-  },
-  {
-   "title": "Expanding Stripe Radar to protect AI companies from token abuse",
-   "link": "https://stripe.com/blog/expanding-stripe-radar-to-protect-ai-companies-from-token-abuse",
-   "summary": "You can now more easily add abuse checks to your sign-up and login flows and block abuse across more payment methods and checkout surfaces. You can also evaluate a customer’s overall risk of fraud and abuse for the first time rather than assessing risk at the payment level alone.",
-   "published": "2026-12-14T00:00:00+00:00",
-   "source": "Stripe blog",
-   "kind": "stack",
-   "systems": [
-    "Stripe"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "550e38f677e48335"
-  },
-  {
-   "title": "Master 97% of Claude Duet in Under 23 Minutes",
-   "link": "https://www.youtube.com/watch?v=tDE2FVehUw4",
-   "summary": "",
-   "published": "2026-12-13T21:08:09+00:00",
-   "source": "Nate Herk YouTube",
-   "kind": "curated",
-   "systems": [
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": true,
-   "key": "5ad090a99ae2ed5f"
-  },
-  {
-   "title": "Claude's New Rules of How to ACTUALLY Prompt it",
-   "link": "https://www.youtube.com/shorts/epWzsTTrEBQ",
-   "summary": "",
-   "published": "2026-12-12T23:04:46+00:00",
-   "source": "Nate Herk YouTube",
-   "kind": "curated",
-   "systems": [
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "c43cb15c7d78e4b4"
-  },
-  {
-   "title": "Inside Anthropic: Our new podcast",
-   "link": "https://www.youtube.com/shorts/qLA1x2ytak8",
-   "summary": "",
-   "published": "2026-12-12T09:06:05+00:00",
-   "source": "Anthropic YouTube",
-   "kind": "stack",
-   "systems": [
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "30cc5d9bd7dc605e"
-  },
-  {
-   "title": "GPT-6.3 Astra",
-   "link": "https://simonwillison.net/2026/Dec/11/gpt-63-astra/",
-   "summary": "GPT-6.3 Astra Presumably OpenAI's last flagship model of 2026? It looks like it's a really good one. OpenAI's self-reported benchmarks are strong: On Terminal-Bench 4.1, GPT‑6.3 Astra scores higher than both Gemini 4 Neon and Claude Fable 5.2, at one-tenth of Fable’s cost per task. Artificial Analys",
-   "published": "2026-12-11T22:30:41+00:00",
-   "source": "Simon Willison",
-   "kind": "curated",
-   "systems": [
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "be021c5026cf5260"
-  },
-  {
-   "title": "v2.1.346",
-   "link": "https://github.com/anthropics/claude-code/releases/tag/v2.1.346",
-   "summary": "",
-   "published": "2026-12-11T19:54:56+00:00",
-   "source": "Claude Code releases",
-   "kind": "stack",
-   "systems": [
-    "Claude Code"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "ac15a93ce72d70a2"
-  },
-  {
-   "title": "Material Lighting Nodes: Taking Control of Light in EEVEE",
-   "link": "https://code.blender.org/2026/12/material-lighting-nodes-eevee/",
-   "summary": "EEVEE introduces a new feature for total artistic control over shading in NPR workflows.",
-   "published": "2026-12-11T11:24:41+00:00",
-   "source": "Blender developers",
-   "kind": "stack",
-   "systems": [
-    "Blender"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "8da72dc0fb5e23bf"
-  },
-  {
-   "title": "v2.1.345",
-   "link": "https://github.com/anthropics/claude-code/releases/tag/v2.1.345",
-   "summary": "",
-   "published": "2026-12-10T22:04:55+00:00",
-   "source": "Claude Code releases",
-   "kind": "stack",
-   "systems": [
-    "Claude Code"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "00d38490aa381aa0"
-  },
-  {
-   "title": "v1.66.0",
-   "link": "https://github.com/microsoft/playwright/releases/tag/v1.66.0",
-   "summary": "",
-   "published": "2026-12-10T20:33:27+00:00",
-   "source": "Playwright releases",
-   "kind": "stack",
-   "systems": [
-    "Playwright"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "211e700feda12b02"
+   "key": "1c775177f302192f"
   }
  ],
- "watch": [
-  {
-   "title": "[AINews] OpenAI’s Skydive makes for 10x-26x faster Realtime Computer Use",
-   "link": "https://latent.space/p/ainews-template-substack-style-6ccd999f58f86e89/",
-   "summary": "December 14, 2026 — What changes when you and the model can use the same Mac at the same time?",
-   "published": "2026-12-15T07:03:53+00:00",
-   "source": "Latent Space (incl. AINews, daily AI Twitter/Discord/Reddit recap)",
-   "kind": "curated",
-   "systems": [],
-   "bucket": "watch",
-   "hype": true,
-   "key": "5fb9094341369fcf"
-  },
-  {
-   "title": "[AINews] GPT-6.3 Astra: OpenAI's 11th Birthday gift is smarter, 3x cheaper cost per task, native audio/video, incredible at 3D rendering, persistent mode",
-   "link": "https://latent.space/p/ainews-template-substack-style-c0d3c3f9f64c1b07/",
-   "summary": "December 11, 2026 — When is it worth giving Codex the whole day? OpenAI’s kernel benchmark makes a good case.",
-   "published": "2026-12-12T04:30:34+00:00",
-   "source": "Latent Space (incl. AINews, daily AI Twitter/Discord/Reddit recap)",
-   "kind": "curated",
-   "systems": [],
-   "bucket": "watch",
-   "hype": false,
-   "key": "a528320d8c9c85db"
-  },
-  {
-   "title": "[AINews] TRACE Act tracks Open Weights Downloads",
-   "link": "https://latent.space/p/ainews-template-substack-style-02ee96225573512b/",
-   "summary": "December 10, 2026 — The TRACE Act has different rules for the person who uploads the weights and the one who downloads them.",
-   "published": "2026-12-12T01:57:00+00:00",
-   "source": "Latent Space (incl. AINews, daily AI Twitter/Discord/Reddit recap)",
-   "kind": "curated",
-   "systems": [],
-   "bucket": "watch",
-   "hype": false,
-   "key": "4392bf97132ca3d2"
-  },
-  {
-   "title": "Inside Lovable: Engineering the $13B Vibe Coding Machine — A Latent Space × Syntax.fm Special",
-   "link": "https://latent.space/p/lovable/",
-   "summary": "Give 100 coding agents the same problem and you can throw out every answer that fails to compile. What if all 100 pass? At AI Engineer CODE, we teamed up with Scott Tolinski of Syntax to ask Lovable cofounder and CTO Fabian ...",
-   "published": "2026-12-10T21:51:50+00:00",
-   "source": "Latent Space (incl. AINews, daily AI Twitter/Discord/Reddit recap)",
-   "kind": "curated",
-   "systems": [],
-   "bucket": "watch",
-   "hype": false,
-   "key": "26d2d06a9cc224dd"
-  }
- ],
+ "watch": [],
  "errors": []
 }

@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-17",
+ "updated": "2026-12-18",
  "days": 8,
  "items": [
   {
@@ -427,6 +427,34 @@
    "key": "624f824ce6c3b5a6"
   },
   {
+   "title": "Agent Runners can configure, troubleshoot, and manage more",
+   "link": "https://www.netlify.com/changelog/2026-12-17-agent-runners-just-became-more-powerful/",
+   "summary": "Agent Runners can now help with more of your project, beyond writing code: Netlify Identity: Agents could already add Identity to your site. Now they can help you configure external login providers, email templates, and outgoing email. The agent never sees your secrets, and you stay in control of ch",
+   "published": "2026-12-17T00:00:00+00:00",
+   "source": "Netlify changelog",
+   "kind": "stack",
+   "systems": [
+    "Netlify"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "74a649337c7222aa"
+  },
+  {
+   "title": "The 10-year Stripe Atlas census: How AI is reshaping startups",
+   "link": "https://stripe.com/blog/atlas-10-year-census",
+   "summary": "We asked more than 1,000 Stripe Atlas founders who started companies over the past decade how AI has affected their decisions across hiring, fundraising, and spending. The data shows how much the work of starting and running a company has changed.",
+   "published": "2026-12-17T00:00:00+00:00",
+   "source": "Stripe blog",
+   "kind": "stack",
+   "systems": [
+    "Stripe"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "1c775177f302192f"
+  },
+  {
    "title": "Claude Can Now Make AI Videos 7x Cheaper Than Seedance",
    "link": "https://www.youtube.com/watch?v=Vqa1avJhcUI",
    "summary": "",
@@ -481,6 +509,62 @@
    "bucket": "stack",
    "hype": false,
    "key": "5ad090a99ae2ed5f"
+  },
+  {
+   "title": "Claude Conjectures",
+   "link": "https://www.anthropic.com/conjectures",
+   "summary": "Article URL: https://www.anthropic.com/conjectures Comments URL: https://news.ycombinator.com/item?id=50938868 Points: 548 # Comments: 323",
+   "published": "2026-12-17T17:05:34+00:00",
+   "source": "Hacker News 300+ points",
+   "kind": "curated",
+   "systems": [
+    "Claude"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "5fb7f105db3709a8"
+  },
+  {
+   "title": "v2.1.352",
+   "link": "https://github.com/anthropics/claude-code/releases/tag/v2.1.352",
+   "summary": "",
+   "published": "2026-12-17T18:35:15+00:00",
+   "source": "Claude Code releases",
+   "kind": "stack",
+   "systems": [
+    "Claude Code"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "8d70c3605bcbbeb0"
+  },
+  {
+   "title": "v1.66.1",
+   "link": "https://github.com/microsoft/playwright/releases/tag/v1.66.1",
+   "summary": "",
+   "published": "2026-12-18T00:10:29+00:00",
+   "source": "Playwright releases",
+   "kind": "stack",
+   "systems": [
+    "Playwright"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "542d885d115b535f"
+  },
+  {
+   "title": "[AINews] Claude Conjectures — up to $100M to test hypotheses from 2.3 million AI-generated leads",
+   "link": "https://latent.space/p/ainews-claude-conjectures/",
+   "summary": "December 17, 2026 — Hundreds of research leads, four preliminary experimental results, and a glimpse of Anthropic’s unreleased Model 7.",
+   "published": "2026-12-18T03:39:31+00:00",
+   "source": "Latent Space (incl. AINews, daily AI Twitter/Discord/Reddit recap)",
+   "kind": "curated",
+   "systems": [
+    "Claude"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "66eeb448e8ba6269"
   },
   {
    "title": "Inside Lovable: Engineering the $13B Vibe Coding Machine — A Latent Space × Syntax.fm Special",
