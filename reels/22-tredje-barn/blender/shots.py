@@ -453,10 +453,11 @@ def press_btn(P, k, side='l'):
     pt, nrm = rd_btn()
     bi = H._body_mw(P).inverted()
     tb = bi @ (pt + nrm * (0.0016 + float(os.environ.get("R22_PAD", "0.014")))); n = (bi.to_3x3() @ nrm).normalized()   # the cover glass is 1.6 mm over the screen; the bone ends ~14 mm inside the relaxed finger pad (PR 62 point; 8 mm let the pad touch the glass)
-    fy, fu, palm = 0.55, 0.75, 'side'
+    fy, fu, palm = 0.45, 0.85, 'screen'   # Mads 18 Dec: palm toward the machine, back of the hand to the camera (was 0.55, 0.75, 'side')
     if os.environ.get('R22_PRESS'): q = os.environ['R22_PRESS'].split(','); fy, fu, palm = float(q[0]), float(q[1]), q[2]   # layout tests only
     up = Vector((0, 0, 1)); y = (-n * fy + up * fu).normalized()   # close to her shoulder (32 cm): the hand comes up from below, the finger points up into the button
     sd = n.cross(up).normalized() if palm == 'side' else (-n if palm == 'screen' else -up)
+    if palm.startswith('mix'): c = float(palm[3:]); sd = (-n * c + n.cross(up).normalized() * (1 - c)).normalized()   # palm part-way from sideways to the reader
     zp = (sd - y * sd.dot(y)).normalized()
     r1 = H._frame(y, zp)
     w0, r0 = H._hang(P, side); u = H._ss(k)
@@ -465,11 +466,11 @@ def press_btn(P, k, side='l'):
     w1 = tb - y * 0.17
     arm = P['arm']; pb = arm.pose.bones
     for _ in range(int(os.environ.get('R22_IT', '3'))):
-        H._arm_to(P, side, w0.lerp(w1, u), H._mix_r(r0, r1, u), pole)
+        H._arm_to(P, side, w0.lerp(w1, u) + n * (float(os.environ.get('R22_ARC', '0.08')) * min(1.0, 2 * u * (1 - u) ** 0.5)), H._mix_r(r0, r1, u), pole)   # the hand arcs out in front of the reader on its way in and out (a straight path dragged the fingertip down its face)
         H.hand_shape(P, side, 'point', u)
         bpy.context.view_layer.update()
         tip = bi @ (arm.matrix_world @ pb['index_03_' + side].tail)
-        if k < 1.0: break                                                      # on the way in: the blend is enough
+        if k < 0.97: break                                                     # on the way in and out the blend + arc is enough; near the button the tip is corrected onto it
         w1 = w1 + (tb - tip)
     return
 
@@ -486,7 +487,9 @@ def her_reader(t, t_on, start, t_tap, x_bus=0.0, press=None, hold=0.8, back=0.5,
     pk = 0.0
     if press is not None:      # reach 0.5 s, the tip rests 0.3 s on the button, back 0.45 s (relax 2 frames before)
         pk = eio(rm(t, press - 0.5, press)) * (1 - eio(rm(t, press + 0.3, press + 0.75)))
-    hstand(P, YOU_RD + Vector((x_bus, 0, 0)), f, t, ground=bus_ground(x_bus), arms='keep' if pk > 0 else 'keep_r', bend=0.06,
+    bk = float(os.environ.get('R22_BACK', '0.0')) * pk      # during the press she stands this far further back from the reader (her curled fingers clear its face)
+    nb = reader_normal(); nb = Vector((nb.x, nb.y, 0.0)).normalized() if pk > 0 else Vector((0, 0, 0))
+    hstand(P, YOU_RD + Vector((x_bus, 0, 0)) + nb * bk, f, t, ground=bus_ground(x_bus), arms='keep' if pk > 0 else 'keep_r', bend=0.06,
            dist=board_len(start, IN_PATH_YOU), idle=idle * (1 - max(tap, pk)))   # the sway eases out while she taps or presses (it pushed her into the reader)
     tap_flat(P, reader_pad(), reader_normal(), tap)
     press_btn(P, pk)
