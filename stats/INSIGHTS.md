@@ -3,6 +3,15 @@
 Newest first. `[seen]` = in our numbers (n = Reels), `[hypothesis]` = a guess to test, `[source]` = from `ALGORITHM.md`. Numbers are Instagram via Windsor unless stated.
 Rule: one Reel is an anecdote; a change in how we make Reels needs a pattern in at least 3 Reels or a clear cause, and Mads's yes.
 
+## 18 Dec 2026, 07:34 CET: daily (from script report)
+Data: script pull 18 Dec 06:18 UTC, IG via Windsor (24 rows); YouTube skipped (Windsor HTTP 400); no Buffer. No "-auto-" keys in reels.csv. Reel 20 not in the data yet.
+
+- **Launch announcement stopped at ~1,300 [seen, n=1].** 1,319 views at 36 h (+2 since 26 h), reach 1,072, skip 51 %, avg watch 7.4 s (34 % of 21.6 s). At ~26 h it sits mid-pack: Reel 17 1,475, Reel 16 876, Reels 18/19 224/253, Reels 14/15 2,074/2,916. Sends 4 = 3.7 per 1,000 reach, still the best since Reel 1 (6.9 at 26 h).
+- **Reel 19 (Plus én) is a flop and flat [seen].** 271 views at 60 h (+5 in 24 h), skip 62 %, avg watch 9.4 s (26 % of 36.6 s), 0 shares. Reel 18 dead at 239 (108 h). Bare-amount first lines stay n=4 (Reels 16-19), all 60-72 % skip.
+- **Reel 13 is now the most-viewed Reel [seen].** 10,696 (+47 in 24 h) vs Reel 1 10,051. Everything older is flat (Reel 3 6,680, Reel 9 5,095).
+- **Pattern holds [seen, n=17]:** every Reel under 45 % 3-s skip passed 1,700 views at 26 h; every Reel over 60 % stayed under 900.
+- Try next: Reel 20 (Før 9) opens on an everyday moment with a named-person send line; read its 3-s skip at ~12 h against the 60 %+ group. Stop: amount-only first lines (n=4).
+
 ## 17 Dec 2026, 07:00 CET: daily
 Data: IG via Windsor (fresh, no cache) incl. account totals; YouTube via Windsor (Reel 19 Short j5NrT1gloJM and launch Short bKTrldXljjQ not listed yet); Buffer IG/YT refreshed 16 Dec 12:27-16:30 UTC (launch post not refreshed since posting). reels.csv: lengths filled for Reel 18 (30.8 s), Reel 19 (36.6 s), launch (21.6 s) from IG asset metadata; launch Buffer IG/YT ids + YT id; Reel 18 Buffer YT id. Buffer FB still not refreshed since 3 Dec.
 
