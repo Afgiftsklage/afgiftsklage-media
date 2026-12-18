@@ -22,6 +22,12 @@ sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'humans'))
 import human, limits
 import face as hface    # living eyes (kit PR 42): face.life(P, t, look_at=) after the holds
 human.ALIVE = float(os.environ.get('R21_ALIVE', '1'))   # living fingers on for the PC render; 0 only for cloud dry runs (kit rule, 11 Dec 2026)
+# 18 Dec 2026 (PC render too slow + Reel 20's twitch): with living fingers every sub-frame re-ran the grip fit (25-30 s of
+# Python per sub, and the fit can flip a finger between two answers). R21_STEADY=1 (default) = steady hand-set fingers, so
+# each grip is fitted once and cached; the eyes keep living (blinks, darts). R21_STEADY=0 = the old living fingers.
+STEADY = os.environ.get('R21_STEADY', '1') == '1'
+if STEADY: human.ALIVE = 0.0
+EYES_ALIVE = 1.0 if (STEADY or human.ALIVE) and os.environ.get('R21_ALIVE', '1') != '0' else 0.0
 if os.environ.get('R21_SHOULDER') == '0': human.SHOULDER = None   # kit PR 49 shoulder lift off (old shoulders)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'pipeline3d', 'props')); import props
 HUM = int(os.environ.get('R21_HUMANS', '1'))   # real human figures (Mads picked them 10 Dec 2026); 0 = the vinyl pawns
@@ -574,7 +580,7 @@ def head_of(P):
     bpy.context.view_layer.update(); b = P['arm'].pose.bones['head']; return P['arm'].matrix_world @ ((b.head + b.tail) / 2)
 def eyes_on(P, t, pt, reading=False, blinks=()):
     # real gaze (HUMANS.md 'Living eyes'): the eyes hold a real point while the head moves; call after the holds
-    if P.get('human') and pt is not None: hface.life(P, t, look_at=pt, reading=reading, blinks=blinks, alive=1.0 if human.ALIVE else 0.0)
+    if P.get('human') and pt is not None: hface.life(P, t, look_at=pt, reading=reading, blinks=blinks, alive=EYES_ALIVE)
 def queue_eyes(t):
     # the queue reacts differently (shot rule 8): the front man reads the machine's screen, the woman behind him
     # looks past him at it; default darts otherwise
@@ -1015,6 +1021,15 @@ elif kit.argv and kit.argv[0] == 'capdbg':   # debug: where the conductor's cap 
             tc, _, _ = tree(o); prs = tb.overlap(tc); pts = [Hm @ vb[pb[i][0]] for i, _ in prs]
             if pts: print('CAPDBG', o.name, len(prs), 'y', round(min(p.y for p in pts), 3), round(max(p.y for p in pts), 3), 'z', round(min(p.z for p in pts), 3), round(max(p.z for p in pts), 3), 'x', round(min(p.x for p in pts), 3), round(max(p.x for p in pts), 3))
     print('CAPDBG top', P.get('cap_top'), 'mats', [m.name for m in body.data.materials][:8])
+elif kit.argv and kit.argv[0] == 'posetime':   # timing: pose N frames of a shot like seqmb does (posetime <sid> <n>)
+    import time as _tm
+    sid = kit.argv[1]; n = int(kit.argv[2]); build([sid], False); lkit.preload(); sc = bpy.context.scene
+    a, b = [(x[1], x[2]) for x in TL['shot_list'] if x[0] == sid][0]; f0 = int(round(a * FPS))
+    t0 = _tm.time()
+    for k in range(n):
+        for sub in (0.0, 0.17, 0.35):
+            sc.frame_set(f0 + k, subframe=sub); pose(sc); bpy.context.view_layer.update()
+    print('POSETIME', sid, 'steady', STEADY, 'fingers', human.ALIVE, 's/sub', round((_tm.time() - t0) / (3 * n), 2))
 elif kit.argv and kit.argv[0] == 'handcam':   # debug: her phone/card hand from 4 sides at time t (handcam <t> <obj>)
     t = float(kit.argv[1]); key = kit.argv[2] if len(kit.argv) > 2 else 'ph'
     build(['app', 'kontrol'] if key == 'ph' else ['wallet'], False); lkit.preload(); sc = bpy.context.scene
