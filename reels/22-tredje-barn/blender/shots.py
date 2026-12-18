@@ -452,17 +452,19 @@ def press_btn(P, k, side='l'):
     H = human; sgn = 1 if side == 'l' else -1
     pt, nrm = rd_btn()
     bi = H._body_mw(P).inverted()
-    tb = bi @ (pt + nrm * (0.0016 + 0.008)); n = (bi.to_3x3() @ nrm).normalized()   # the cover glass is 1.6 mm over the screen; the bone ends ~8 mm inside the finger pad
-    up = Vector((0, 0, 1)); y = (-n * 0.55 + up * 0.75).normalized()   # close to her shoulder (32 cm): the hand comes up from below, the finger points up into the button
-    sd = n.cross(up).normalized()
-    zp = (sd - y * sd.dot(y)).normalized()                                     # palm turned to the side (a poke)
+    tb = bi @ (pt + nrm * (0.0016 + float(os.environ.get("R22_PAD", "0.014")))); n = (bi.to_3x3() @ nrm).normalized()   # the cover glass is 1.6 mm over the screen; the bone ends ~14 mm inside the relaxed finger pad (PR 62 point; 8 mm let the pad touch the glass)
+    fy, fu, palm = 0.55, 0.75, 'side'
+    if os.environ.get('R22_PRESS'): q = os.environ['R22_PRESS'].split(','); fy, fu, palm = float(q[0]), float(q[1]), q[2]   # layout tests only
+    up = Vector((0, 0, 1)); y = (-n * fy + up * fu).normalized()   # close to her shoulder (32 cm): the hand comes up from below, the finger points up into the button
+    sd = n.cross(up).normalized() if palm == 'side' else (-n if palm == 'screen' else -up)
+    zp = (sd - y * sd.dot(y)).normalized()
     r1 = H._frame(y, zp)
     w0, r0 = H._hang(P, side); u = H._ss(k)
     sh = H._torso(P, P['rest']['upperarm_' + side])
     pole = Vector((-0.3, sgn * 0.55, sh.z - 0.5))
     w1 = tb - y * 0.17
     arm = P['arm']; pb = arm.pose.bones
-    for _ in range(3):
+    for _ in range(int(os.environ.get('R22_IT', '3'))):
         H._arm_to(P, side, w0.lerp(w1, u), H._mix_r(r0, r1, u), pole)
         H.hand_shape(P, side, 'point', u)
         bpy.context.view_layer.update()
