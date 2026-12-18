@@ -441,7 +441,7 @@ hand opens and fans (fingers straighter and apart, thumb out, wrist straight). U
 the check; a calm hand is the default. Change it slowly (over ~0.5 s), never in one frame.
 
 **Shapes for free hands: `hand_shape(P, side, name)`**, after pose(): 'relaxed', 'tense', 'fist' (closed with no gaps,
-little finger deepest, thumb across the middle phalanges, FIST_FREE_T; held fists (whistle) still use fist() + grasp), 'point' (index out, the rest in a fist), 'open' (palm-up explaining
+little finger deepest, thumb across the middle phalanges, FIST_FREE_T; held fists (whistle) still use fist() + grasp), 'point' (index out and slightly bent, the rest in a soft fist, thumb tucked onto the side of the curled middle finger: POINT, POINT_T; 18 Dec, Reel 22: the old thumb stood up like a thumbs-up), 'open' (palm-up explaining
 hand: nearly straight, a soft fan, thumb out). The arm is yours (FK or `_arm_to`).
 
 **Re-grips follow one another.** In the living-finger re-grip the index moves first and the little finger ~2.5

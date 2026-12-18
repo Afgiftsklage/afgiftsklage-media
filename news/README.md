@@ -15,3 +15,15 @@ How it works, cheapest first:
 Why not Google News: it has no Danish edition and returns Norwegian results ("DSB" is also a Norwegian agency).
 
 Run by hand: `python3 -I news/scan.py --state /tmp/news --days 7 --no-seen`
+
+## AI + tools news (weekly "can we improve our systems?" check)
+
+Mads (17 Dec 2026), from Aiden Johnston's Reel DhCZ3VSz37_: follow a few good sources, let a bot read the firehose for you, and don't rewrite your systems every week.
+
+1. **Script, same morning run (free, no AI).** `news/ai_scan.py` reads `sources-ai.json`:
+   - `stack`: changelogs of tools we use (Claude Code releases, Anthropic news, ElevenLabs, Remotion, Blender, Netlify, Stripe, Scaleway/Gemma, Meta for Developers, GitHub Actions, three.js, Playwright). Every new item is kept and tagged with the system it touches.
+   - `curated`: Latent Space (carries AINews, a daily recap of AI Twitter/Discord/Reddit, so we never scrape X), Simon Willison, Karpathy, Matt Pocock, Theo, Nate Herk, OpenAI news, Hacker News 300+. Kept only when an item names our stack or a big AI keyword. Clickbait titles get `(HYPE?)`.
+   - Writes `ai/digest/YYYY-MM-DD.md`, `ai/latest.json`, `ai/week.json` (rolling 8 days) and `ai/seen.json` on branch `news-data`. A failure here never blocks the transit scan.
+2. **Claude, once a week.** A scheduled task reads `ai/week.json` and proposes at most 3 changes to our systems, each with the system, the pain it fixes, the cost and the five free-tool checks. The default answer is "change nothing". It never installs or changes anything; Mads decides.
+
+Run by hand: `python3 -I news/ai_scan.py --state /tmp/news --days 7 --no-seen`. Run only this part on GitHub: Actions > news-scan > Run workflow > tick "Only run the AI + tools scan".

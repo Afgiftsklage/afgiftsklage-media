@@ -800,7 +800,8 @@ def relax(P, side, k=1.0, tense=None, wrist=False):
         fl, ul = RELAX['wrist']
         _wrist_break(P, side, fl * k * (1.0 - tense), ul * k * (1.0 - tense))   # tense: the wrist straightens / lifts
 
-POINT = {'index': (4, 6, 3), 'middle': (72, 92, 44), 'ring': (78, 94, 46), 'pinky': (82, 94, 46)}
+POINT = {'index': (10, 18, 12), 'middle': (72, 92, 44), 'ring': (76, 92, 44), 'pinky': (80, 92, 44)}
+POINT_T = dict(swing=35.0, flat=-75.0, j2=45.0, j3=40.0)   # thumb tucked onto the curled middle finger (18 Dec, Reel 22: the old thumb stood up beside the index)
 OPEN = {'index': (6, 8, 4), 'middle': (8, 10, 5), 'ring': (10, 12, 6), 'pinky': (12, 14, 7)}
 OPEN_FAN = {'index': -3.0, 'middle': 0.0, 'ring': 2.0, 'pinky': 5.0}
 FIST_CLOSE = {'index': 6.0, 'middle': 0.0, 'ring': -4.0, 'pinky': -7.0}       # a free fist: no gaps between the fingers
@@ -822,7 +823,7 @@ def hand_shape(P, side, name, k=1.0):
         for j, a in zip((1, 2, 3), angs): _curl(P, '%s_0%d_%s' % (f, j, side), math.radians(a * k), side)
         if name == 'open' and OPEN_FAN[f]: _spread(P, side, f, OPEN_FAN[f] * k)
         if name == 'point' and f != 'index': _spread(P, side, f, FIST_CLOSE[f] * k)
-    if name == 'point': _thumb_soft(P, side, FIST_FREE_T, k)
+    if name == 'point': _thumb_soft(P, side, POINT_T, k)
     else: _thumb_soft(P, side, RELAX['thumb_tense'], k)
 
 def look(P, pitch=0.0, yaw=0.0):
@@ -1413,7 +1414,7 @@ def _hand_r(P, name, r_card):
 def _card_off(P, name):
     o = P[name]; return Vector((o.location.x, o.location.y + _hand_len(P, P['card_side'][name]), o.location.z))   # from the wrist
 
-def hold_card(P, lift=1.0, aim=math.radians(90), side='r', name='card', height=0.0, reach=1.0):
+def hold_card(P, lift=1.0, aim=math.radians(90), side='r', name='card', height=0.0, reach=1.0, wave=None):
     """show a card: lift 0 = resting (on the lap when seated, at the waist when standing, print up), lift 1 = held
     out at chest height towards aim (radians from facing, + = the figure's left: across the aisle), print facing
     that way so the other person can read it. Animate lift 0 -> 1 over ~0.5 s to raise it. height shifts the held
@@ -1435,6 +1436,8 @@ def hold_card(P, lift=1.0, aim=math.radians(90), side='r', name='card', height=0
     C = C0.lerp(C1, u) + Vector((0, 0, 0.05 * math.sin(math.pi * u)))
     r3 = _hand_r(P, name, _mix_r(r0, r1, u))            # r0 / r1 are the card's frames
     wrist = C - r3 @ co
+    if wave is not None:                                # wave_card: (offset, turn) of the hand, set BEFORE the wrist fix
+        wrist = wrist + wave[0]; r3 = wave[1] @ r3; C = wrist + r3 @ co
     _arm_to(P, side, wrist, r3, Vector((-0.3 + 0.2 * u, sgn * 0.55, sh.z - 0.55)),
             free=(r3 @ Vector((0, 0, 1)), C, 90.0 * u))          # held out: the card may turn in its own plane
     _grip_card(P, side, name)
@@ -1856,12 +1859,15 @@ def hand_on(P, side, point, normal, along=(0, 0, 1), k=1.0):
         for j, a_ in ((1, 10), (2, 14), (3, 8)): _curl(P, '%s_0%d_%s' % (f, j, side), math.radians(a_ * u), side)
     for j, a_ in ((1, 4), (2, 6), (3, 6)): _curl(P, 'thumb_0%d_%s' % (j, side), math.radians(a_ * u), side)
 
+LEAN_OUT_MAX = 0.48
 def lean_out(P, loc, face, t, k, frame_pt, frame_normal, side='l', yaw=0.0, lean=0.42, frame_up=(0, 0, 1)):
     """lean out of an open train door to look along the platform, one hand on the door frame, and pull back in by
     animating k 1 -> 0. loc/face: where she stands in the doorway, facing out. frame_pt/frame_normal: world point on
     the door frame's inner face (the post beside her, at about shoulder height) and that face's normal (pointing
-    into the opening, towards her hand). yaw: look along the platform (radians, + = her left)."""
+    into the opening, towards her hand). yaw: look along the platform (radians, + = her left). lean is capped at
+    LEAN_OUT_MAX. Only the frame hand is posed: a card in the other hand needs hold_card(P, 0, side=...) after."""
     u = _ss(k)
+    lean = min(lean, LEAN_OUT_MAX)        # past ~0.48 spine_01 goes over its range (Reel 25: 0.55 gave 32 / 30 deg)
     pose(P, loc, face, t, 0.0, arms='keep_' + side, bend=lean * u)
     hand_on(P, side, frame_pt, frame_normal, along=frame_up, k=1.0)
     look(P, -0.25 * lean * u, yaw * u)
@@ -1869,13 +1875,14 @@ def lean_out(P, loc, face, t, k, frame_pt, frame_normal, side='l', yaw=0.0, lean
 def wave_card(P, t, k=1.0, aim=0.0, side='r', name='card', rate=1.8, amp=1.0, height=0.30):
     """hold a card up high and wave it at someone a few metres away (aim: radians from facing, + = her left).
     k 0..1 raises it (from hold_card's resting pose); rate = waves per second."""
-    hold_card(P, k, aim=aim, side=side, name=name, height=height * _ss(k), reach=1.05)
-    T = P['T']; hd = T['hd_' + side]
+    # 17 Dec 2026 (Reel 25): the wave used to move and roll the hand target AFTER hold_card's wrist fix, so the wrist
+    # twist went past its limit at the ends of the swing (pax_f, amp 0.8: -45..-46 deg). Now the wave goes into the
+    # hold's target and fix_wrist / the grip fit see it (the card may turn a little in its own plane to spare the wrist).
     w = amp * _ss(k) * math.sin(2 * math.pi * rate * t)
     lat = Vector((-math.sin(aim), math.cos(aim), 0))
-    hd.location = hd.location + lat * (0.07 * w) + Vector((0, 0, 0.015 * abs(w)))
-    r = Matrix.Rotation(0.30 * w, 3, Vector((math.cos(aim), math.sin(aim), 0))) @ hd.rotation_euler.to_matrix()
-    hd.rotation_euler = r.to_euler()
+    off = lat * (0.07 * w) + Vector((0, 0, 0.015 * abs(w)))
+    turn = Matrix.Rotation(0.30 * w, 3, Vector((math.cos(aim), math.sin(aim), 0)))
+    hold_card(P, k, aim=aim, side=side, name=name, height=height * _ss(k), reach=1.05, wave=(off, turn))
 
 WHISTLE = (0.052, 0.011)              # whistle length, radius
 
