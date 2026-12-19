@@ -125,7 +125,7 @@ const Extras: React.FC<{ t: number }> = ({ t }) => {
   if (id === 'send') {
     const a = S.send.start + 1.0; const k = E.out(seg(t, a, a + 0.4));
     out.push(
-      <div key="end" style={{ ...abs, left: 76, top: FREE_LINE ? 1190 : 1262, opacity: k, translate: `0 ${(1 - k) * 24}px`, textShadow: SHADOW }}>
+      <div key="end" style={{ ...abs, left: 76, top: FREE_LINE ? 1178 : 1262, opacity: k, translate: `0 ${(1 - k) * 24}px`, textShadow: SHADOW }}>
         <div style={{ fontSize: 42, fontWeight: 750 as any, color: C.signal, lineHeight: 1.2, marginBottom: 6 }}>Læs mere på</div>
         <div style={{ fontSize: 88, fontWeight: 900, fontStretch: '108%', letterSpacing: '-.035em', lineHeight: 1 }}>afgiftsklage.dk</div>
         {FREE_LINE && <div style={{ marginTop: 12, fontSize: 35, fontWeight: 800, color: '#fff', lineHeight: 1.2 }}>Gratis, ærlig vurdering af din sag, før du betaler.</div>}
