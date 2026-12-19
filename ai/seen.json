@@ -1,6 +1,7 @@
 {
 "keys": {
 "00d38490aa381aa0": "2026-12-17",
+"0971d5d3f2a59934": "2026-12-19",
 "0c7124e2db5e1f0e": "2026-12-17",
 "1405947cf36dba78": "2026-12-17",
 "1c775177f302192f": "2026-12-18",
@@ -11,6 +12,7 @@
 "35ca5447e2e6d817": "2026-12-17",
 "3f63423fd6ce268a": "2026-12-17",
 "4392bf97132ca3d2": "2026-12-17",
+"4aadaedbd1784cbd": "2026-12-19",
 "4eb8194a70040f93": "2026-12-17",
 "536ae0748398c137": "2026-12-17",
 "542d885d115b535f": "2026-12-18",
@@ -29,6 +31,9 @@
 "8da72dc0fb5e23bf": "2026-12-17",
 "8e8ed4bd6063c275": "2026-12-17",
 "9326f046f87793b1": "2026-12-17",
+"9355a882ec6994a3": "2026-12-19",
+"93d65302ed2afb3a": "2026-12-19",
+"96727251927cd1d7": "2026-12-19",
 "9ee12b272d2082bd": "2026-12-17",
 "a3a525c5d2a04394": "2026-12-17",
 "a528320d8c9c85db": "2026-12-17",
@@ -36,7 +41,9 @@
 "ae58ab541a789914": "2026-12-17",
 "be021c5026cf5260": "2026-12-17",
 "c43cb15c7d78e4b4": "2026-12-17",
+"c521006bdae9242b": "2026-12-19",
 "c6caf5829f63c5b6": "2026-12-17",
+"e2a3d7e32b10b3bc": "2026-12-19",
 "e881c6a4ac88e7a4": "2026-12-17"
 },
 "pages": {
@@ -70,7 +77,8 @@
 "https://www.anthropic.com/news/distillation-defenses",
 "https://www.anthropic.com/news/anthropic-cyber-mission",
 "https://www.anthropic.com/news/2026-usage-policy-update",
-"https://www.anthropic.com/news/genesis-mission-commitment"
+"https://www.anthropic.com/news/genesis-mission-commitment",
+"https://www.anthropic.com/news/expanding-safeguards-ai-research"
 ]
 }
 }

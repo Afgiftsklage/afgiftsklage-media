@@ -1,59 +1,31 @@
 {
- "date": "2026-12-18",
- "generated_utc": "2026-12-18T05:53:56+00:00",
+ "date": "2026-12-19",
+ "generated_utc": "2026-12-19T05:49:01+00:00",
  "counts": {
-  "stack": 6,
+  "stack": 7,
   "watch": 0,
-  "fetched": 2404
+  "fetched": 2364
  },
  "stack": [
   {
-   "title": "[AINews] Claude Conjectures — up to $100M to test hypotheses from 2.3 million AI-generated leads",
-   "link": "https://latent.space/p/ainews-claude-conjectures/",
-   "summary": "December 17, 2026 — Hundreds of research leads, four preliminary experimental results, and a glimpse of Anthropic’s unreleased Model 7.",
-   "published": "2026-12-18T03:39:31+00:00",
-   "source": "Latent Space (incl. AINews, daily AI Twitter/Discord/Reddit recap)",
-   "kind": "curated",
+   "title": "Expanding safeguards ai research",
+   "link": "https://www.anthropic.com/news/expanding-safeguards-ai-research",
+   "summary": "",
+   "published": "2026-12-19T05:49:01.583622+00:00",
+   "source": "Anthropic news",
+   "kind": "stack",
    "systems": [
     "Claude"
    ],
    "bucket": "stack",
    "hype": false,
-   "key": "66eeb448e8ba6269"
+   "key": "4aadaedbd1784cbd"
   },
   {
-   "title": "v1.66.1",
-   "link": "https://github.com/microsoft/playwright/releases/tag/v1.66.1",
-   "summary": "",
-   "published": "2026-12-18T00:10:29+00:00",
-   "source": "Playwright releases",
-   "kind": "stack",
-   "systems": [
-    "Playwright"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "542d885d115b535f"
-  },
-  {
-   "title": "v2.1.352",
-   "link": "https://github.com/anthropics/claude-code/releases/tag/v2.1.352",
-   "summary": "",
-   "published": "2026-12-17T18:35:15+00:00",
-   "source": "Claude Code releases",
-   "kind": "stack",
-   "systems": [
-    "Claude Code"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "8d70c3605bcbbeb0"
-  },
-  {
-   "title": "Claude Conjectures",
-   "link": "https://www.anthropic.com/conjectures",
-   "summary": "Article URL: https://www.anthropic.com/conjectures Comments URL: https://news.ycombinator.com/item?id=50938868 Points: 548 # Comments: 323",
-   "published": "2026-12-17T17:05:34+00:00",
+   "title": "Three bugs in Anthropic's verified Rattle parser",
+   "link": "https://modulovalue.com/blog/bugs-in-a-verified-parser/",
+   "summary": "Article URL: https://modulovalue.com/blog/bugs-in-a-verified-parser/ Comments URL: https://news.ycombinator.com/item?id=50958822 Points: 391 # Comments: 91",
+   "published": "2026-12-18T23:17:24+00:00",
    "source": "Hacker News 300+ points",
    "kind": "curated",
    "systems": [
@@ -61,13 +33,55 @@
    ],
    "bucket": "stack",
    "hype": false,
-   "key": "5fb7f105db3709a8"
+   "key": "0971d5d3f2a59934"
   },
   {
-   "title": "Agent Runners can configure, troubleshoot, and manage more",
-   "link": "https://www.netlify.com/changelog/2026-12-17-agent-runners-just-became-more-powerful/",
-   "summary": "Agent Runners can now help with more of your project, beyond writing code: Netlify Identity: Agents could already add Identity to your site. Now they can help you configure external login providers, email templates, and outgoing email. The agent never sees your secrets, and you stay in control of ch",
-   "published": "2026-12-17T00:00:00+00:00",
+   "title": "v2.1.353",
+   "link": "https://github.com/anthropics/claude-code/releases/tag/v2.1.353",
+   "summary": "",
+   "published": "2026-12-18T20:34:55+00:00",
+   "source": "Claude Code releases",
+   "kind": "stack",
+   "systems": [
+    "Claude Code"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "e2a3d7e32b10b3bc"
+  },
+  {
+   "title": "GitHub Apps now trust Actions workflows as credentials",
+   "link": "https://blog.github.com/changelog/2026-12-18-github-apps-now-trust-actions-workflows-as-credentials/",
+   "summary": "As part of our continued efforts to strengthen GitHub Actions security, GitHub Apps introduced workload federation support for GitHub Actions workflows, now in public preview. A trusted workflow can… The post GitHub Apps now trust Actions workflows as credentials appeared first on The GitHub Blog .",
+   "published": "2026-12-18T19:13:01+00:00",
+   "source": "GitHub changelog",
+   "kind": "stack",
+   "systems": [
+    "GitHub"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "9355a882ec6994a3"
+  },
+  {
+   "title": "Anthropic's Rattle Language",
+   "link": "https://github.com/anthropics/rattle",
+   "summary": "Article URL: https://github.com/anthropics/rattle Comments URL: https://news.ycombinator.com/item?id=50953345 Points: 619 # Comments: 371",
+   "published": "2026-12-18T16:15:01+00:00",
+   "source": "Hacker News 300+ points",
+   "kind": "curated",
+   "systems": [
+    "Claude"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "c521006bdae9242b"
+  },
+  {
+   "title": "New certificate authority for netlify.app and netlify.com on January 4, 2027",
+   "link": "https://www.netlify.com/changelog/netlify-app-certificate-authority-change/",
+   "summary": "Most sites and visitors don't need to do anything for this change. On January 4, 2027, Netlify will replace the DigiCert certificate for netlify.app addresses, such as your-site.netlify.app, with a certificate from Amazon Trust Services. Custom domains don't change. Browsers and most apps use their ",
+   "published": "2026-12-18T00:00:00+00:00",
    "source": "Netlify changelog",
    "kind": "stack",
    "systems": [
@@ -75,13 +89,13 @@
    ],
    "bucket": "stack",
    "hype": false,
-   "key": "74a649337c7222aa"
+   "key": "93d65302ed2afb3a"
   },
   {
-   "title": "The 10-year Stripe Atlas census: How AI is reshaping startups",
-   "link": "https://stripe.com/blog/atlas-10-year-census",
-   "summary": "We asked more than 1,000 Stripe Atlas founders who started companies over the past decade how AI has affected their decisions across hiring, fundraising, and spending. The data shows how much the work of starting and running a company has changed.",
-   "published": "2026-12-17T00:00:00+00:00",
+   "title": "Store and protect payment credentials with Stripe Vault",
+   "link": "https://stripe.com/blog/introducing-stripe-vault",
+   "summary": "Stripe has run a vault for over a decade, helping you reduce the PCI burden by keeping sensitive card credentials in Stripe. Today, we’re introducing Stripe Vault for every transaction, human or agentic, whether you process on Stripe or elsewhere.",
+   "published": "2026-12-18T00:00:00+00:00",
    "source": "Stripe blog",
    "kind": "stack",
    "systems": [
@@ -89,9 +103,13 @@
    ],
    "bucket": "stack",
    "hype": false,
-   "key": "1c775177f302192f"
+   "key": "96727251927cd1d7"
   }
  ],
  "watch": [],
- "errors": []
+ "errors": [
+  "Andrej Karpathy YouTube: HTTP Error 503: Service Unavailable",
+  "Matt Pocock YouTube: HTTP Error 503: Service Unavailable",
+  "Theo YouTube: HTTP Error 503: Service Unavailable"
+ ]
 }
