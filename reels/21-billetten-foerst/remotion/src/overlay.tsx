@@ -7,6 +7,8 @@ import { AbsoluteFill, useCurrentFrame } from 'remotion';
 import { C, CUE, E, FPS, LINES, S, WORDS, clamp, lerp, rnd, seg, shotAt } from './lib';
 /* dark glow look in the fine, complaint, reminders and verdict (same list as the Blender plate) */
 export const isDark = (id: string) => ['fine', 'complaint', 'reminders', 'verdict'].includes(id);
+/* council 19 Dec 2026: end card says what a viewer gets (needs Mads's yes before use) */
+export const FREE_LINE = true;
 
 const abs: React.CSSProperties = { position: 'absolute' };
 const SHADOW = '0 2px 0 rgba(3,7,12,.7), 0 6px 26px rgba(3,7,12,.95), 0 0 70px rgba(3,7,12,.7)';
@@ -123,9 +125,10 @@ const Extras: React.FC<{ t: number }> = ({ t }) => {
   if (id === 'send') {
     const a = S.send.start + 1.0; const k = E.out(seg(t, a, a + 0.4));
     out.push(
-      <div key="end" style={{ ...abs, left: 76, top: 1262, opacity: k, translate: `0 ${(1 - k) * 24}px`, textShadow: SHADOW }}>
+      <div key="end" style={{ ...abs, left: 76, top: FREE_LINE ? 1190 : 1262, opacity: k, translate: `0 ${(1 - k) * 24}px`, textShadow: SHADOW }}>
         <div style={{ fontSize: 42, fontWeight: 750 as any, color: C.signal, lineHeight: 1.2, marginBottom: 6 }}>Læs mere på</div>
         <div style={{ fontSize: 88, fontWeight: 900, fontStretch: '108%', letterSpacing: '-.035em', lineHeight: 1 }}>afgiftsklage.dk</div>
+        {FREE_LINE && <div style={{ marginTop: 12, fontSize: 35, fontWeight: 800, color: '#fff', lineHeight: 1.2 }}>Gratis, ærlig vurdering af din sag, før du betaler.</div>}
         <div style={{ marginTop: 12, fontSize: 32, fontWeight: 650 as any, color: 'rgba(255,255,255,.9)', lineHeight: 1.25 }}>Flere rigtige sager om kontrolafgifter · @afgiftsklage</div>
         <div style={{ marginTop: 14, fontSize: 30, fontWeight: 600, color: 'rgba(255,255,255,.82)', lineHeight: 1.3 }}>Kilde: Ankenævnet for Bus, Tog og Metro,<br />afgørelse 25-0413. DSB, 950 kr.</div>
       </div>);
