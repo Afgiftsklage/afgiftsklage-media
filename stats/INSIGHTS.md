@@ -3,6 +3,16 @@
 Newest first. `[seen]` = in our numbers (n = Reels), `[hypothesis]` = a guess to test, `[source]` = from `ALGORITHM.md`. Numbers are Instagram via Windsor unless stated.
 Rule: one Reel is an anecdote; a change in how we make Reels needs a pattern in at least 3 Reels or a clear cause, and Mads's yes.
 
+## 19 Dec 2026, 07:34 CET: daily (from script report)
+Data: script pull 19 Dec 06:12 UTC, 41 rows, IG via Windsor + YouTube engaged views; no Buffer. No "-auto-" keys in reels.csv. Reel 20 still not in reels.csv or the data.
+
+- **No Reel is moving [seen, n=17].** Biggest 24 h gain is Reel 13 (+57, now 10,753, still the most viewed); Reel 1 10,060 (+9). Everything else is flat.
+- **Launch announcement settled at ~1,330 [seen, n=1].** 1,327 at 60 h (+8 in 24 h), 0.7x the 72 h median (1,964), but sends 3.7 per 1,000 reach, best since Reel 1. Skip 51 %, avg watch 7.4 s (34 % of 21.6 s).
+- **Reels 18 and 19 are dead flops [seen].** 241 and 273 views, 0.1x the 72 h median, 62-71 % skip. Reel 16 0.5x. Bare-amount first lines stay n=4, all 60-72 % skip and all under 900 views at 72 h.
+- **YouTube is back in the report [seen].** Day 11 engaged views median 48: Reel 3 is the only YT outlier (250, 5.3x); Reel 9 flops on YT (13) though it was 1.8x on IG. Reel 19 YT 10 (0.5x).
+- **Pattern holds [seen, n=16 at ~26 h]:** under 45 % 3-s skip -> over 1,700 views; 60 %+ -> under 900.
+- Try next: post Reel 20 (everyday-moment opening) soon; account has had no new case Reel since 15 Dec. Stop: amount-only first lines.
+
 ## 18 Dec 2026, 07:34 CET: daily (from script report)
 Data: script pull 18 Dec 06:18 UTC, IG via Windsor (24 rows); YouTube skipped (Windsor HTTP 400); no Buffer. No "-auto-" keys in reels.csv. Reel 20 not in the data yet.
 
