@@ -1,49 +1,7 @@
 {
- "updated": "2026-12-19",
+ "updated": "2026-12-20",
  "days": 8,
  "items": [
-  {
-   "title": "Material Lighting Nodes: Taking Control of Light in EEVEE",
-   "link": "https://code.blender.org/2026/12/material-lighting-nodes-eevee/",
-   "summary": "EEVEE introduces a new feature for total artistic control over shading in NPR workflows.",
-   "published": "2026-12-11T11:24:41+00:00",
-   "source": "Blender developers",
-   "kind": "stack",
-   "systems": [
-    "Blender"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "8da72dc0fb5e23bf"
-  },
-  {
-   "title": "v2.1.346",
-   "link": "https://github.com/anthropics/claude-code/releases/tag/v2.1.346",
-   "summary": "",
-   "published": "2026-12-11T19:54:56+00:00",
-   "source": "Claude Code releases",
-   "kind": "stack",
-   "systems": [
-    "Claude Code"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "ac15a93ce72d70a2"
-  },
-  {
-   "title": "GPT-6.3 Astra",
-   "link": "https://simonwillison.net/2026/Dec/11/gpt-63-astra/",
-   "summary": "GPT-6.3 Astra Presumably OpenAI's last flagship model of 2026? It looks like it's a really good one. OpenAI's self-reported benchmarks are strong: On Terminal-Bench 4.1, GPT‑6.3 Astra scores higher than both Gemini 4 Neon and Claude Fable 5.2, at one-tenth of Fable’s cost per task. Artificial Analys",
-   "published": "2026-12-11T22:30:41+00:00",
-   "source": "Simon Willison",
-   "kind": "curated",
-   "systems": [
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "be021c5026cf5260"
-  },
   {
    "title": "Inside Anthropic: Our new podcast",
    "link": "https://www.youtube.com/shorts/qLA1x2ytak8",
@@ -637,28 +595,60 @@
    "key": "4aadaedbd1784cbd"
   },
   {
-   "title": "[AINews] TRACE Act tracks Open Weights Downloads",
-   "link": "https://latent.space/p/ainews-template-substack-style-02ee96225573512b/",
-   "summary": "December 10, 2026 — The TRACE Act has different rules for the person who uploads the weights and the one who downloads them.",
-   "published": "2026-12-12T01:57:00+00:00",
-   "source": "Latent Space (incl. AINews, daily AI Twitter/Discord/Reddit recap)",
+   "title": "Anthropic is becoming one of the greatest threats to scientific freedom",
+   "link": "https://twitter.com/mark_k/status/2134189805395120497",
+   "summary": "See also https://twitter.com/ylecun/status/2134295429923676256 Comments URL: https://news.ycombinator.com/item?id=50965083 Points: 2226 # Comments: 761",
+   "published": "2026-12-19T14:06:24+00:00",
+   "source": "Hacker News 300+ points",
    "kind": "curated",
-   "systems": [],
-   "bucket": "watch",
+   "systems": [
+    "Claude"
+   ],
+   "bucket": "stack",
    "hype": false,
-   "key": "4392bf97132ca3d2"
+   "key": "7f42db00e1afb063"
   },
   {
-   "title": "[AINews] GPT-6.3 Astra: OpenAI's 11th Birthday gift is smarter, 3x cheaper cost per task, native audio/video, incredible at 3D rendering, persistent mode",
-   "link": "https://latent.space/p/ainews-template-substack-style-c0d3c3f9f64c1b07/",
-   "summary": "December 11, 2026 — When is it worth giving Codex the whole day? OpenAI’s kernel benchmark makes a good case.",
-   "published": "2026-12-12T04:30:34+00:00",
-   "source": "Latent Space (incl. AINews, daily AI Twitter/Discord/Reddit recap)",
+   "title": "MIT + NO CLAUDE License (MITNC-1.0)",
+   "link": "https://github.com/the-shop/mitnc",
+   "summary": "Article URL: https://github.com/the-shop/mitnc Comments URL: https://news.ycombinator.com/item?id=50966598 Points: 1787 # Comments: 427",
+   "published": "2026-12-19T16:14:51+00:00",
+   "source": "Hacker News 300+ points",
    "kind": "curated",
-   "systems": [],
-   "bucket": "watch",
+   "systems": [
+    "Claude"
+   ],
+   "bucket": "stack",
    "hype": false,
-   "key": "a528320d8c9c85db"
+   "key": "568875f64ac92406"
+  },
+  {
+   "title": "Tell HN: Opus 5.5 refuses to work on any “biology-adjacent” code",
+   "link": "https://news.ycombinator.com/item?id=50968353",
+   "summary": "I'm a postdoc and work in biomedical research. Our group focuses on computational analysis of human blood cells and we routinely train deep learning models on our data. I've been using OpenAI and OpenCode for most of my code for some time now. Recently, we got a Claude For Science where scientific t",
+   "published": "2026-12-19T18:29:30+00:00",
+   "source": "Hacker News 300+ points",
+   "kind": "curated",
+   "systems": [
+    "Claude"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "284177c0015e0342"
+  },
+  {
+   "title": "Don't pay Claude API rates",
+   "link": "https://lukasschwab.me/blog/gen/dont-pay-claude-api-rates.html",
+   "summary": "Article URL: https://lukasschwab.me/blog/gen/dont-pay-claude-api-rates.html Comments URL: https://news.ycombinator.com/item?id=50971112 Points: 614 # Comments: 284",
+   "published": "2026-12-19T22:47:07+00:00",
+   "source": "Hacker News 300+ points",
+   "kind": "curated",
+   "systems": [
+    "Claude"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "b366571665d451ad"
   },
   {
    "title": "[AINews] OpenAI’s Skydive makes for 10x-26x faster Realtime Computer Use",

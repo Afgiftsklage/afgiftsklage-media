@@ -1,140 +1,91 @@
 {
- "date": "2026-12-19",
- "generated_utc": "2026-12-19T05:48:51+00:00",
+ "date": "2026-12-20",
+ "generated_utc": "2026-12-20T05:47:01+00:00",
  "counts": {
   "rules": 2,
-  "disruption": 0,
-  "other": 7,
-  "fetched": 472
+  "disruption": 2,
+  "other": 1,
+  "fetched": 464
  },
  "rules": [
   {
-   "title": "Rejsen til lufthavnen bliver i januar 20 kroner dyrere",
-   "link": "https://www.berlingske.dk/danmark/rejsen-til-lufthavnen-bliver-i-januar-20-kroner-dyrere-1",
-   "summary": "Fra januar næste år skal voksne betale ekstra for rejser med bus, metro og tog til og fra lufthavnen. Fra den 17. januar 2027 bliver der indført et tillæg på 20 kroner ud over den almindelige ...",
-   "published": "2026-12-18T02:47:00+00:00",
-   "source": "berlingske.dk",
+   "title": "Jesper om Rejsekort-millioner: 'På grænsen til tyveri'",
+   "link": "https://ekstrabladet.dk/nyheder/samfund/jesper-om-rejsekort-millioner-paa-graensen-til-tyveri/11389060",
+   "summary": "- Altså i min verden, så er det på grænsen til tyveri. Træt af undskyldninger Oprindeligt havde ægteparret forventet, at pengene ville tikke ind på kontoen i august. Men da de udeblev, begyndte Jesper ...",
+   "published": "2026-12-19T10:50:00+00:00",
+   "source": "ekstrabladet.dk",
    "about": [
-    "Metro"
+    "Rejsekort"
    ],
    "why": [
-    "dyrere"
+    "rejsekort"
    ],
    "bucket": "rules",
-   "key": "2db84e2a89d1d64c"
+   "key": "9ab34ea7eca238b4"
   },
   {
-   "title": "Nu bliver det snart dyrere at tage metro og bus til lufthavnen",
-   "link": "https://www.berlingske.dk/indland/nu-bliver-det-snart-dyrere-at-tage-metro-og-bus-til-lufthavnen",
-   "summary": "Snart skal du have flere penge op af lommen, når du begiver dig mod Københavns Lufthavn.",
-   "published": "2026-12-18T01:27:00+00:00",
-   "source": "berlingske.dk",
-   "about": [
-    "Metro"
-   ],
-   "why": [
-    "dyrere"
-   ],
-   "bucket": "rules",
-   "key": "9bb88caa40efee1f"
-  }
- ],
- "disruption": [],
- "other": [
-  {
-   "title": "Andreas mistede over 10.000 kroner på grund af DSB: - Jeg tager bilen fremover",
-   "link": "https://fyens.dk/odense/andreas-mistede-over-10-000-kroner-paa-grund-af-dsb-jeg-tager-bilen-fremover",
-   "summary": "Andreas Hedelund Lausen er færdig med at tage toget i arbejdssammenhænge. Han stoler ikke længere på, at DSB kan få ham frem til tiden. Hans sidste togtur endte med at koste ham over 10.000 kroner i t ...",
-   "published": "2026-12-18T12:32:00+00:00",
-   "source": "fyens.dk",
+   "title": "Forsinkede tog koster danskerne over 4 millioner kroner – om dagen!",
+   "link": "https://www.boosted.dk/trafik-og-lovgivning/forsinkede-tog-koster-danskerne-over-4-millioner-kroner-om-dagen/",
+   "summary": "Nye beregninger fra Cepos afslører prisen på passagerernes tabte tid hos DSB. Og der er ikke tale om småpenge, når toget kommer for sent. Det er dyrt, når danskerne holder i kø på motorvejen. Men det ...",
+   "published": "2026-12-19T08:10:00+00:00",
+   "source": "boosted.dk",
    "about": [
     "DSB"
    ],
-   "why": [],
-   "bucket": "other",
-   "key": "44913ea4a9fcabfb"
-  },
-  {
-   "title": "Hvornår er den nye metrolinje i København klar?",
-   "link": "https://borsen.dk/nyheder/quiz/hvornar-er-den-nye-metrolinje-i-kobenhavn-klar",
-   "summary": "Test din viden om begivenheder og nyheder fra ugen, der er gået",
-   "published": "2026-12-18T12:00:39+01:00",
-   "source": "Børsen",
-   "about": [
-    "Metro"
+   "why": [
+    "prisen",
+    "forsinke"
    ],
-   "why": [],
-   "bucket": "other",
-   "key": "d04bb08c1b7a0d45"
-  },
-  {
-   "title": "København dropper letbane på Frederikssundsvej: Kan bane vej for metro",
-   "link": "https://dansk-byudvikling.dk/koebenhavn-dropper-letbane-paa-frederikssundsvej-kan-bane-vej-for-metro/",
-   "summary": "København har droppet ønsket om at undersøge en letbane på Frederikssundsvej. I stedet skal der alene arbejdes videre med en såkaldt BRT-løsning, hvor busser får egne busbaner og stationer for at ...",
-   "published": "2026-12-18T03:31:00+00:00",
-   "source": "dansk-byudvikling.dk",
-   "about": [
-    "Metro",
-    "Letbane"
-   ],
-   "why": [],
-   "bucket": "other",
-   "key": "51ef51120afad936"
-  },
-  {
-   "title": "Fra januar koster det en 20'er ekstra at komme til lufthavnen",
-   "link": "https://www.dr.dk/nyheder/seneste/fra-januar-koster-det-en-20-er-ekstra-komme-til-lufthavnen",
-   "summary": "Det vil fra den 17. januar 2027 komme til at koste 20 kroner mere for voksne, der rejser med bus, metro og tog til og fra lufthavnen.",
-   "published": "2026-12-18T02:23:00+00:00",
-   "source": "dr.dk",
-   "about": [
-    "Metro"
-   ],
-   "why": [],
-   "bucket": "other",
-   "key": "5b7cfbd0e0d440ea"
-  },
-  {
-   "title": "Omstridt tillæg på metro og tog til lufthavn bliver nu indført",
-   "link": "https://nyheder.tv2.dk/live/kort-nyt/omstridt-tillaeg-paa-metro-og-tog-til-lufthavn-bliver-nu-indfoert?entry=dc263669-ed6e-41a6-8a6b-9eb8c990bfde",
-   "summary": "Fra 17. januar vil der på rejser med bus, metro og tog til og fra lufthavnen blive indført det omstridte tillæg på 20 kroner for voksne. Det oplyser Metroselskabet i en pressemeddelelse. Der er flere ...",
-   "published": "2026-12-18T01:38:00+00:00",
-   "source": "nyheder.tv2.dk",
-   "about": [
-    "Metro"
-   ],
-   "why": [],
-   "bucket": "other",
-   "key": "0a312dcc44b4077f"
-  },
-  {
-   "title": "Datoen er sat: Her træder lufthavnstillægget i kraft",
-   "link": "https://www.tv2kosmopol.dk/metropolen/datoen-er-sat-her-traeder-lufthavnstillaeget-i-kraft-bbd35",
-   "summary": "Fra den 17. januar træder lufthavnstillægget i kraft på rejser til og fra Københavns Lufthavn. Det oplyser Metroselskabet på sin hjemmeside. Tillægget på 20 kroner gælder for voksne kunder, der rejser ...",
-   "published": "2026-12-18T01:28:00+00:00",
-   "source": "tv2kosmopol.dk",
-   "about": [
-    "Metro"
-   ],
-   "why": [],
-   "bucket": "other",
-   "key": "e50371f763012c89"
-  },
-  {
-   "title": "Nye muligheder for at styrke den kollektive trafik i lokalområdet",
-   "link": "https://tv-kalundborg.dk/nyheder/nye-muligheder-for-at-styrke-den-kollektive-trafik-i-lokalomradet/",
-   "summary": "Kalundborg Kommune er blandt 19 kommuner, der nu får mulighed for at få finansieret forbedringer af trafikale knudepunkter i landsbyer og landområder. Movia har fået tildelt 21,8 mio. kr. fra en ...",
-   "published": "2026-12-17T16:00:00+00:00",
-   "source": "tv-kalundborg.dk",
-   "about": [
-    "Movia"
-   ],
-   "why": [],
-   "bucket": "other",
-   "key": "d4e2e18817d7ae48"
+   "bucket": "rules",
+   "key": "2d4640181200485c"
   }
  ],
- "errors": [
-  "bing 'rejseregler': not well-formed (invalid token): line 1, column 41"
- ]
+ "disruption": [
+  {
+   "title": "Togtur kostede 10.000 kroner: Nu dropper Andreas DSB",
+   "link": "https://ekstrabladet.dk/nyheder/samfund/togtur-kostede-10.000-kroner-nu-dropper-andreas-dsb/11389507",
+   "summary": "9. december var ingen undtagelse og det gik udover Andreas Hedelund Lausen. Derfor måtte Andreas Hedelund Lausen gribe telefonen og aflyse kurset. Det kostede ham en dags omsætning som konsulent, ...",
+   "published": "2026-12-19T05:02:00+00:00",
+   "source": "ekstrabladet.dk",
+   "about": [
+    "DSB"
+   ],
+   "why": [
+    "aflys"
+   ],
+   "bucket": "disruption",
+   "key": "099e47dec49a7297"
+  },
+  {
+   "title": "Læserbrev: Vore pendlere fortjener bedre",
+   "link": "https://tv-kalundborg.dk/nyheder/laeserbrev-vore-pendlere-fortjener-bedre/",
+   "summary": "Den nytiltrådte transportminister Karina Lorentzen Dehnhardt (SF) har pt visse udfordringer med DSB. Tog mellem Roskilde og Hvalsø og Holbæk og Kalundborg er KONSEKVENT forsinkede. Det er ikke nogen ...",
+   "published": "2026-12-18T16:00:00+00:00",
+   "source": "tv-kalundborg.dk",
+   "about": [
+    "DSB"
+   ],
+   "why": [
+    "forsinke"
+   ],
+   "bucket": "disruption",
+   "key": "f4d3a5d204a877f4"
+  }
+ ],
+ "other": [
+  {
+   "title": "Politikere jubler over ny metrolinje: Naboer frygter ti års byggehelvede",
+   "link": "https://ekstrabladet.dk/nyheder/trafikogvejr/politikere-jubler-over-ny-metrolinje-naboer-frygter-ti-aars-byggehelvede/11388548",
+   "summary": "Til TV 2 Kosmopol fortæller Vivi Nør Jacobsen, der er indenrigs- og transportordfører for SF, at Metroselskabet laver et nabokontor, som sættes op til foråret, hvor beboere, der oplever store gener, ...",
+   "published": "2026-12-18T23:21:00+00:00",
+   "source": "ekstrabladet.dk",
+   "about": [
+    "Metro"
+   ],
+   "why": [],
+   "bucket": "other",
+   "key": "c1f504e89aa9daaf"
+  }
+ ],
+ "errors": []
 }

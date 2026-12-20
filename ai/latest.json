@@ -1,31 +1,17 @@
 {
- "date": "2026-12-19",
- "generated_utc": "2026-12-19T05:49:01+00:00",
+ "date": "2026-12-20",
+ "generated_utc": "2026-12-20T05:47:10+00:00",
  "counts": {
-  "stack": 7,
+  "stack": 4,
   "watch": 0,
-  "fetched": 2364
+  "fetched": 2376
  },
  "stack": [
   {
-   "title": "Expanding safeguards ai research",
-   "link": "https://www.anthropic.com/news/expanding-safeguards-ai-research",
-   "summary": "",
-   "published": "2026-12-19T05:49:01.583622+00:00",
-   "source": "Anthropic news",
-   "kind": "stack",
-   "systems": [
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "4aadaedbd1784cbd"
-  },
-  {
-   "title": "Three bugs in Anthropic's verified Rattle parser",
-   "link": "https://modulovalue.com/blog/bugs-in-a-verified-parser/",
-   "summary": "Article URL: https://modulovalue.com/blog/bugs-in-a-verified-parser/ Comments URL: https://news.ycombinator.com/item?id=50958822 Points: 391 # Comments: 91",
-   "published": "2026-12-18T23:17:24+00:00",
+   "title": "Don't pay Claude API rates",
+   "link": "https://lukasschwab.me/blog/gen/dont-pay-claude-api-rates.html",
+   "summary": "Article URL: https://lukasschwab.me/blog/gen/dont-pay-claude-api-rates.html Comments URL: https://news.ycombinator.com/item?id=50971112 Points: 614 # Comments: 284",
+   "published": "2026-12-19T22:47:07+00:00",
    "source": "Hacker News 300+ points",
    "kind": "curated",
    "systems": [
@@ -33,41 +19,13 @@
    ],
    "bucket": "stack",
    "hype": false,
-   "key": "0971d5d3f2a59934"
+   "key": "b366571665d451ad"
   },
   {
-   "title": "v2.1.353",
-   "link": "https://github.com/anthropics/claude-code/releases/tag/v2.1.353",
-   "summary": "",
-   "published": "2026-12-18T20:34:55+00:00",
-   "source": "Claude Code releases",
-   "kind": "stack",
-   "systems": [
-    "Claude Code"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "e2a3d7e32b10b3bc"
-  },
-  {
-   "title": "GitHub Apps now trust Actions workflows as credentials",
-   "link": "https://blog.github.com/changelog/2026-12-18-github-apps-now-trust-actions-workflows-as-credentials/",
-   "summary": "As part of our continued efforts to strengthen GitHub Actions security, GitHub Apps introduced workload federation support for GitHub Actions workflows, now in public preview. A trusted workflow can… The post GitHub Apps now trust Actions workflows as credentials appeared first on The GitHub Blog .",
-   "published": "2026-12-18T19:13:01+00:00",
-   "source": "GitHub changelog",
-   "kind": "stack",
-   "systems": [
-    "GitHub"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "9355a882ec6994a3"
-  },
-  {
-   "title": "Anthropic's Rattle Language",
-   "link": "https://github.com/anthropics/rattle",
-   "summary": "Article URL: https://github.com/anthropics/rattle Comments URL: https://news.ycombinator.com/item?id=50953345 Points: 619 # Comments: 371",
-   "published": "2026-12-18T16:15:01+00:00",
+   "title": "Tell HN: Opus 5.5 refuses to work on any “biology-adjacent” code",
+   "link": "https://news.ycombinator.com/item?id=50968353",
+   "summary": "I'm a postdoc and work in biomedical research. Our group focuses on computational analysis of human blood cells and we routinely train deep learning models on our data. I've been using OpenAI and OpenCode for most of my code for some time now. Recently, we got a Claude For Science where scientific t",
+   "published": "2026-12-19T18:29:30+00:00",
    "source": "Hacker News 300+ points",
    "kind": "curated",
    "systems": [
@@ -75,41 +33,40 @@
    ],
    "bucket": "stack",
    "hype": false,
-   "key": "c521006bdae9242b"
+   "key": "284177c0015e0342"
   },
   {
-   "title": "New certificate authority for netlify.app and netlify.com on January 4, 2027",
-   "link": "https://www.netlify.com/changelog/netlify-app-certificate-authority-change/",
-   "summary": "Most sites and visitors don't need to do anything for this change. On January 4, 2027, Netlify will replace the DigiCert certificate for netlify.app addresses, such as your-site.netlify.app, with a certificate from Amazon Trust Services. Custom domains don't change. Browsers and most apps use their ",
-   "published": "2026-12-18T00:00:00+00:00",
-   "source": "Netlify changelog",
-   "kind": "stack",
+   "title": "MIT + NO CLAUDE License (MITNC-1.0)",
+   "link": "https://github.com/the-shop/mitnc",
+   "summary": "Article URL: https://github.com/the-shop/mitnc Comments URL: https://news.ycombinator.com/item?id=50966598 Points: 1787 # Comments: 427",
+   "published": "2026-12-19T16:14:51+00:00",
+   "source": "Hacker News 300+ points",
+   "kind": "curated",
    "systems": [
-    "Netlify"
+    "Claude"
    ],
    "bucket": "stack",
    "hype": false,
-   "key": "93d65302ed2afb3a"
+   "key": "568875f64ac92406"
   },
   {
-   "title": "Store and protect payment credentials with Stripe Vault",
-   "link": "https://stripe.com/blog/introducing-stripe-vault",
-   "summary": "Stripe has run a vault for over a decade, helping you reduce the PCI burden by keeping sensitive card credentials in Stripe. Today, we’re introducing Stripe Vault for every transaction, human or agentic, whether you process on Stripe or elsewhere.",
-   "published": "2026-12-18T00:00:00+00:00",
-   "source": "Stripe blog",
-   "kind": "stack",
+   "title": "Anthropic is becoming one of the greatest threats to scientific freedom",
+   "link": "https://twitter.com/mark_k/status/2134189805395120497",
+   "summary": "See also https://twitter.com/ylecun/status/2134295429923676256 Comments URL: https://news.ycombinator.com/item?id=50965083 Points: 2226 # Comments: 761",
+   "published": "2026-12-19T14:06:24+00:00",
+   "source": "Hacker News 300+ points",
+   "kind": "curated",
    "systems": [
-    "Stripe"
+    "Claude"
    ],
    "bucket": "stack",
    "hype": false,
-   "key": "96727251927cd1d7"
+   "key": "7f42db00e1afb063"
   }
  ],
  "watch": [],
  "errors": [
-  "Andrej Karpathy YouTube: HTTP Error 503: Service Unavailable",
   "Matt Pocock YouTube: HTTP Error 503: Service Unavailable",
-  "Theo YouTube: HTTP Error 503: Service Unavailable"
+  "Nate Herk YouTube: HTTP Error 503: Service Unavailable"
  ]
 }
