@@ -1,35 +1,7 @@
 {
- "updated": "2026-12-20",
+ "updated": "2026-12-21",
  "days": 8,
  "items": [
-  {
-   "title": "Inside Anthropic: Our new podcast",
-   "link": "https://www.youtube.com/shorts/qLA1x2ytak8",
-   "summary": "",
-   "published": "2026-12-12T09:06:05+00:00",
-   "source": "Anthropic YouTube",
-   "kind": "stack",
-   "systems": [
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "30cc5d9bd7dc605e"
-  },
-  {
-   "title": "Claude's New Rules of How to ACTUALLY Prompt it",
-   "link": "https://www.youtube.com/shorts/epWzsTTrEBQ",
-   "summary": "",
-   "published": "2026-12-12T23:04:46+00:00",
-   "source": "Nate Herk YouTube",
-   "kind": "curated",
-   "systems": [
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "c43cb15c7d78e4b4"
-  },
   {
    "title": "Master 97% of Claude Duet in Under 23 Minutes",
    "link": "https://www.youtube.com/watch?v=tDE2FVehUw4",
@@ -595,6 +567,21 @@
    "key": "4aadaedbd1784cbd"
   },
   {
+   "title": "I asked n8n's founder if they panicked because of Claude Code",
+   "link": "https://www.youtube.com/shorts/p6BOTeBdMWQ",
+   "summary": "",
+   "published": "2026-12-19T12:00:07+00:00",
+   "source": "Nate Herk YouTube",
+   "kind": "curated",
+   "systems": [
+    "Claude Code",
+    "Claude"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "226ed84fbc8f3342"
+  },
+  {
    "title": "Anthropic is becoming one of the greatest threats to scientific freedom",
    "link": "https://twitter.com/mark_k/status/2134189805395120497",
    "summary": "See also https://twitter.com/ylecun/status/2134295429923676256 Comments URL: https://news.ycombinator.com/item?id=50965083 Points: 2226 # Comments: 761",
@@ -649,6 +636,90 @@
    "bucket": "stack",
    "hype": false,
    "key": "b366571665d451ad"
+  },
+  {
+   "title": "Block Anthropic traffic from your websites",
+   "link": "https://github.com/LEXUGE/robotic",
+   "summary": "Article URL: https://github.com/LEXUGE/robotic Comments URL: https://news.ycombinator.com/item?id=50976255 Points: 1495 # Comments: 613",
+   "published": "2026-12-20T12:37:23+00:00",
+   "source": "Hacker News 300+ points",
+   "kind": "curated",
+   "systems": [
+    "Claude"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "f6adc5280a1604da"
+  },
+  {
+   "title": "Goodbye, Anthropic",
+   "link": "https://verne.sh/goodbye-anthropic/",
+   "summary": "Article URL: https://verne.sh/goodbye-anthropic/ Comments URL: https://news.ycombinator.com/item?id=50983207 Points: 932 # Comments: 447",
+   "published": "2026-12-20T23:50:36+00:00",
+   "source": "Hacker News 300+ points",
+   "kind": "curated",
+   "systems": [
+    "Claude"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "bddc48a2f186b73d"
+  },
+  {
+   "title": "Anthropic's Endgame: AI Guardrails Enforced by Law, Verified by Cryptography",
+   "link": "https://danclark.org/blog/anthropic-verified-ai-guardrails",
+   "summary": "Article URL: https://danclark.org/blog/anthropic-verified-ai-guardrails Comments URL: https://news.ycombinator.com/item?id=50983657 Points: 453 # Comments: 149",
+   "published": "2026-12-21T00:41:17+00:00",
+   "source": "Hacker News 300+ points",
+   "kind": "curated",
+   "systems": [
+    "Claude"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "64c93f5a81cb3d4b"
+  },
+  {
+   "title": "Anthropic's developer backlash has officially broken a GitHub record",
+   "link": "https://twitter.com/hanoverr56/status/2134663585133412667",
+   "summary": "Article URL: https://twitter.com/hanoverr56/status/2134663585133412667 Comments URL: https://news.ycombinator.com/item?id=50983734 Points: 406 # Comments: 188",
+   "published": "2026-12-21T00:50:08+00:00",
+   "source": "Hacker News 300+ points",
+   "kind": "curated",
+   "systems": [
+    "Claude"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "29aa07db14e4a1bf"
+  },
+  {
+   "title": "Anthropic to block Claude from being used to pretrain new AI models",
+   "link": "https://www.cnbc.com/2026/12/20/anthropic-ai-claude.html",
+   "summary": "Article URL: https://www.cnbc.com/2026/12/20/anthropic-ai-claude.html Comments URL: https://news.ycombinator.com/item?id=50984048 Points: 334 # Comments: 61",
+   "published": "2026-12-21T01:30:52+00:00",
+   "source": "Hacker News 300+ points",
+   "kind": "curated",
+   "systems": [
+    "Claude"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "a6118e7328db7cc6"
+  },
+  {
+   "title": "r188",
+   "link": "https://github.com/mrdoob/three.js/releases/tag/r188",
+   "summary": "",
+   "published": "2026-12-21T04:44:54+00:00",
+   "source": "three.js releases",
+   "kind": "stack",
+   "systems": [
+    "three.js"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "91363513ea50b15a"
   },
   {
    "title": "[AINews] OpenAI’s Skydive makes for 10x-26x faster Realtime Computer Use",
