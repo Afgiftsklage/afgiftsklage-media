@@ -11,7 +11,7 @@ Self-contained: the PC can't read the project's memory, so every rule it needs i
 
 ## 2. Files
 Branch `claude/project-thread-ibi4os` of `afgiftsklage/afgiftsklage-media`. Commit: the one named in the hand-over message, or later on this branch. The branch already contains main up to 40f5545 (humans kit 71b6803+ with Mixamo clips, relaxed hands, living eyes).
-- `reels/klag-selv/blender/shots.py`: the build, the poses and the camera timeline (7 camera shots, ids below). `blender/tex/` holds every picture as PNG (slip, grid slips, glow, card, phone screens, the two scrolling site pages), drawn once in the cloud by `tools/make_tex.py`; Blender never draws text and never imports PIL.
+- `reels/klag-selv/blender/shots.py`: the build, the poses and the camera timeline (7 camera shots, ids below). `blender/tex/` holds every picture as PNG (slip, grid slips, glow, card, phone screens, the two scrolling site pages), drawn once in the cloud by `tools/make_tex.py` (the 253 grid slips: 6 printed variants with a FASTHOLDT or MEDHOLD stamp, real paper: 1 mm, slight curl, rough); Blender never draws text and never imports PIL.
 - `reels/klag-selv/remotion/src/timeline.json`: the clock (shots and cues from the voice). Don't edit it.
 - `reels/klag-selv/blender/segments.json`: frame span of each shot (render id). `blender/make_plate.py` joins the frames into `reels/klag-selv/remotion/public/plate.mp4`.
 - The people library `humans.blend` (16 people, 230,187,230 bytes, sha256 starts `a9115529`), not in git: it must be at `C:\Users\madso\afk-assets\humans\humans.blend` (`pc_check.py` must print `HUMANS OK 16 people`). Somewhere else: set `AFK_HUMANS=<full path>`. Missing or a different size: stop and report.

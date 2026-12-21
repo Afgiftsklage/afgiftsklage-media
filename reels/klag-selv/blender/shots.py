@@ -132,28 +132,47 @@ def build_grid():
     bpy.ops.mesh.primitive_plane_add(size=1); bd = bpy.context.object; bd.name = 'grid_backdrop'
     bd.scale = (60, 60, 1); bd.location = GO + Vector((0, 0.6, 0)); bd.rotation_euler = (math.radians(90), 0, 0)
     bd.data.materials.append(mat('grid_back', srgb('#06080c'), 0.85))
-    base = None
+    # 6 printed variants (company, amount, reason, stamp angle); real paper: 1 mm thick, a slight curl, rough, faint
+    # emission only so the dark space can dim the losers when the six light up (Mads 21 Dec: the flat slips looked weird)
+    bases = {}
+    def paperize(o):
+        sd = o.modifiers.new('curl', 'SIMPLE_DEFORM'); sd.deform_method = 'BEND'; sd.deform_axis = 'X'; sd.angle = math.radians(9)
+        so = o.modifiers.new('thick', 'SOLIDIFY'); so.thickness = 0.001; so.offset = -1.0
+        m = o.material_slots[0].material; b = m.node_tree.nodes.get('Principled BSDF'); nt = m.node_tree
+        b.inputs['Roughness'].default_value = 0.82
+        try: b.inputs['Specular IOR Level'].default_value = 0.35
+        except Exception: pass
+        nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 900.0
+        bm = nt.nodes.new('ShaderNodeBump'); bm.inputs['Strength'].default_value = 0.08
+        nt.links.new(nz.outputs['Fac'], bm.inputs['Height']); nt.links.new(bm.outputs['Normal'], b.inputs['Normal'])
+    def make_base(key, nm):
+        o = img_plane(nm, GW, GH, key, None, (0, 0, 0), (math.radians(90), 0, 0), strength=0.3)
+        import bmesh
+        bm = bmesh.new(); bm.from_mesh(o.data); bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=6, use_grid_fill=True)
+        bm.to_mesh(o.data); bm.free(); o.data.update()
+        paperize(o)
+        if 'tex' in o: del o['tex']
+        return o
+    G['lose_mats'] = []
     for r in range(ROWS):
         for c in range(COLS):
             win = (c, r) in WINS
-            if base is None:
-                base = img_plane('g_slip', GW, GH, 'gslip', None, (0, 0, 0), (math.radians(90), 0, 0), strength=0.5)
-                o = base
-            else:
-                o = base.copy(); bpy.context.collection.objects.link(o)
             rnd = random.Random(c * 97 + r * 13)
+            v = rnd.randrange(6)
+            if v not in bases:
+                bases[v] = o = make_base('gslip%d' % v, 'g_base%d' % v); G['lose_mats'].append(o.material_slots[0].material)
+            else:
+                o = bases[v].copy(); bpy.context.collection.objects.link(o)
             o.location = cell(c, r) + Vector((0, rnd.uniform(-0.02, 0.02), 0))
-            o.rotation_euler = (math.radians(90), rnd.uniform(-0.05, 0.05), rnd.uniform(-0.03, 0.03))
+            o.rotation_euler = (math.radians(90) + rnd.uniform(-0.04, 0.04), rnd.uniform(-0.05, 0.05), rnd.uniform(-0.03, 0.03))
             o.name = 'g_%02d_%02d' % (c, r)
-            if 'tex' in o: del o['tex']                       # one shared material, no layer copies
             G['slips'][(c, r)] = o
             if win:
-                w = img_plane('gw_%02d_%02d' % (c, r), GW, GH, 'gwin', None, o.location + Vector((0, -0.004, 0)), o.rotation_euler, strength=0.5)
-                if 'tex' in w: del w['tex']
+                if 'win' not in bases: bases['win'] = w = make_base('gwin', 'gw_base'); w.scale = TINY
+                w = bases['win'].copy(); bpy.context.collection.objects.link(w); w.name = 'gw_%02d_%02d' % (c, r)
+                w.location = o.location + Vector((0, -0.006, 0)); w.rotation_euler = o.rotation_euler
                 w.scale = TINY; G['wins'][(c, r)] = w
-    G['lose_mat'] = base.material_slots[0].material
-    G['win_mat'] = G['wins'][WINS[0]].material_slots[0].material
-    for o in G['wins'].values(): o.material_slots[0].material = G['win_mat']
+    G['win_mat'] = bases['win'].material_slots[0].material
     # glows behind the cases like hers and along her slip's row (alpha, parked)
     for (c, r) in set(NEAR) | {(c, 11) for c in range(COLS)} | set(WINS):
         g = decal_plane('gg_%02d_%02d' % (c, r), GW * 1.5, GH * 1.4, 'glow', cell(c, r) + Vector((0, 0.03, 0)), 1.6)
@@ -162,9 +181,9 @@ def build_grid():
     G['her'] = slip('g_her', 'slip', w=GW, h=GH)
     G['her'].location = HER_GRID; G['her'].rotation_euler = (math.radians(90), 0, 0)
     # light: a soft key from above the camera, a faint cool rim; the slips also glow a little (emission)
-    G['key'] = light('grid_key', 'AREA', GO + Vector((0.8, -7.0, 5.0)), 900, (1.0, 0.92, 0.82), size=6, shadow=True)
+    G['key'] = light('grid_key', 'AREA', GO + Vector((0.8, -7.0, 5.0)), 1400, (1.0, 0.92, 0.82), size=6, shadow=True)
     kit.aim(G['key'], GO)
-    G['herl'] = light('grid_herl', 'POINT', HER_GRID + Vector((0.2, -0.6, 0.3)), 6, (1.0, 0.85, 0.5), shadow=False, shadow_soft_size=0.2)
+    G['herl'] = light('grid_herl', 'POINT', HER_GRID + Vector((0.2, -0.6, 0.3)), 2, (1.0, 0.85, 0.5), shadow=False, shadow_soft_size=0.2)
     return G
 
 def decal_plane(name, w, h, key, loc, strength=1.0):
@@ -453,8 +472,8 @@ def grid_scene(t, sid):
     env('dark')
     G = S['grid']
     six = eo(rm(t, C['six'], C['six'] + 0.45)) if sid == 'grid' else 1.0
-    node_es(G['lose_mat'], lerp(0.45, 0.16, six))
-    node_es(G['win_mat'], lerp(0.5, 3.0, six))
+    for m_ in G['lose_mats']: node_es(m_, lerp(0.30, 0.10, six))
+    node_es(G['win_mat'], lerp(0.35, 2.2, six))
     for k, o in G['wins'].items():
         i = WINS.index(k); s = eb(rm(t, C['six'] + 0.06 * i, C['six'] + 0.06 * i + 0.3)) if sid == 'grid' else 1.0
         o.scale = (max(1e-4, s),) * 3
@@ -566,6 +585,7 @@ def pose(scene, *args):
             else: face.life(you, tp, look_at=eye_pt(S['insp']))
             face.life(S['insp'], tp, look_at=you['card'].matrix_world.translation if tp < C['slipToYou'] else eye_pt(you))
         _F['f'] = fk
+    node_es(S['grid']['her'].material_slots[0].material, 0.30 if pl == 'grid' else 0.9)   # her slip: less glow in the dark grid (AgX bleached the yellow)
     if pl == 'grid': grid_scene(t, sid)        # cheap: the slips, glows and her slip move on every sub-render
     if pl == 'phone':
         phone_screens(t, sid); c_ = pov_cam(t, sid)
