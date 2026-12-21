@@ -1,0 +1,689 @@
+{
+ "file": "vo.mp3",
+ "voice": "ElevenLabs Isabella gIfqD5jrnhkFu8ENVbXC, eleven_v4, one take 21 Dec 2026",
+ "tempo": 1.0,
+ "duration": 32.874,
+ "note": "Times are in the edited audio (pauses and tempo set by tools/edit_vo.py from tools/chunks.py). Word times come from faster-whisper on the raw take, mapped through the edit.",
+ "lines": [
+  {
+   "n": 1,
+   "key": "hook1",
+   "start": 0.03,
+   "end": 1.135,
+   "shown": "Scanneren bipper rødt.",
+   "spoken": "Scanneren bipper rødt."
+  },
+  {
+   "n": 2,
+   "key": "hook2",
+   "start": 1.338,
+   "end": 2.186,
+   "shown": "1.000 kr.",
+   "spoken": "Tusind kroner."
+  },
+  {
+   "n": 3,
+   "key": "ask",
+   "start": 2.723,
+   "end": 3.922,
+   "shown": "Kan jeg ikke bare klage selv?",
+   "spoken": "Kan jeg ikke bare klage selv?"
+  },
+  {
+   "n": 4,
+   "key": "jo",
+   "start": 4.408,
+   "end": 5.482,
+   "shown": "Jo, gratis.",
+   "spoken": "Jo, gratis."
+  },
+  {
+   "n": 5,
+   "key": "men",
+   "start": 5.916,
+   "end": 8.264,
+   "shown": "Men den første klage er din bedste chance.",
+   "spoken": "Men den første klage er din bedste chance."
+  },
+  {
+   "n": 6,
+   "key": "grid",
+   "start": 8.898,
+   "end": 12.606,
+   "shown": "Hos Ankenævnet fik kun 6 af 253 medhold.",
+   "spoken": "Hos Ankenævnet fik kun seks af to hundrede og treoghalvtreds medhold."
+  },
+  {
+   "n": 7,
+   "key": "what",
+   "start": 13.194,
+   "end": 14.227,
+   "shown": "Så hvad skal der stå i den?",
+   "spoken": "Så hvad skal der stå i den?"
+  },
+  {
+   "n": 8,
+   "key": "site1",
+   "start": 14.661,
+   "end": 16.434,
+   "shown": "På afgiftsklage.dk",
+   "spoken": "På afgiftsklage.dk"
+  },
+  {
+   "n": 9,
+   "key": "site2",
+   "start": 16.818,
+   "end": 18.572,
+   "shown": "holder vi din sag op mod dem alle.",
+   "spoken": "holder vi din sag op mod dem alle."
+  },
+  {
+   "n": 10,
+   "key": "free",
+   "start": 19.109,
+   "end": 21.344,
+   "shown": "Gratis. Også når svaret er nej.",
+   "spoken": "Gratis. Også når svaret er nej."
+  },
+  {
+   "n": 11,
+   "key": "buy",
+   "start": 21.927,
+   "end": 24.973,
+   "shown": "Er den værd at klage over, får du brevet for 49 kr.",
+   "spoken": "Er den værd at klage over, får du brevet for niogfyrre kroner."
+  },
+  {
+   "n": 12,
+   "key": "rules",
+   "start": 25.356,
+   "end": 27.833,
+   "shown": "Med de regler, der passer, og klar til formularen.",
+   "spoken": "Med de regler, der passer, og klar til formularen."
+  },
+  {
+   "n": 13,
+   "key": "send",
+   "start": 28.467,
+   "end": 30.218,
+   "shown": "Send den til en, der lige har fået en.",
+   "spoken": "Send den til en, der lige har fået en."
+  }
+ ],
+ "words": [
+  {
+   "line": 1,
+   "key": "hook1",
+   "w": "Scanneren",
+   "s": 0.0,
+   "e": 0.551
+  },
+  {
+   "line": 1,
+   "key": "hook1",
+   "w": "bipper",
+   "s": 0.551,
+   "e": 0.991
+  },
+  {
+   "line": 1,
+   "key": "hook1",
+   "w": "rødt.",
+   "s": 0.991,
+   "e": 1.188
+  },
+  {
+   "line": 2,
+   "key": "hook2",
+   "w": "1.000",
+   "s": 1.438,
+   "e": 1.798
+  },
+  {
+   "line": 2,
+   "key": "hook2",
+   "w": "kr.",
+   "s": 1.798,
+   "e": 2.138
+  },
+  {
+   "line": 3,
+   "key": "ask",
+   "w": "Kan",
+   "s": 2.701,
+   "e": 2.921
+  },
+  {
+   "line": 3,
+   "key": "ask",
+   "w": "jeg",
+   "s": 2.921,
+   "e": 3.021
+  },
+  {
+   "line": 3,
+   "key": "ask",
+   "w": "ikke",
+   "s": 3.021,
+   "e": 3.141
+  },
+  {
+   "line": 3,
+   "key": "ask",
+   "w": "bare",
+   "s": 3.141,
+   "e": 3.361
+  },
+  {
+   "line": 3,
+   "key": "ask",
+   "w": "klage",
+   "s": 3.361,
+   "e": 3.641
+  },
+  {
+   "line": 3,
+   "key": "ask",
+   "w": "selv?",
+   "s": 3.641,
+   "e": 3.978
+  },
+  {
+   "line": 4,
+   "key": "jo",
+   "w": "Jo,",
+   "s": 4.469,
+   "e": 4.809
+  },
+  {
+   "line": 4,
+   "key": "jo",
+   "w": "gratis.",
+   "s": 5.069,
+   "e": 5.536
+  },
+  {
+   "line": 5,
+   "key": "men",
+   "w": "Men",
+   "s": 5.928,
+   "e": 6.088
+  },
+  {
+   "line": 5,
+   "key": "men",
+   "w": "den",
+   "s": 6.088,
+   "e": 6.348
+  },
+  {
+   "line": 5,
+   "key": "men",
+   "w": "første",
+   "s": 6.348,
+   "e": 6.768
+  },
+  {
+   "line": 5,
+   "key": "men",
+   "w": "klage",
+   "s": 6.768,
+   "e": 7.068
+  },
+  {
+   "line": 5,
+   "key": "men",
+   "w": "er",
+   "s": 7.068,
+   "e": 7.268
+  },
+  {
+   "line": 5,
+   "key": "men",
+   "w": "din",
+   "s": 7.268,
+   "e": 7.448
+  },
+  {
+   "line": 5,
+   "key": "men",
+   "w": "bedste",
+   "s": 7.448,
+   "e": 7.868
+  },
+  {
+   "line": 5,
+   "key": "men",
+   "w": "chance.",
+   "s": 7.868,
+   "e": 8.308
+  },
+  {
+   "line": 6,
+   "key": "grid",
+   "w": "Hos",
+   "s": 8.927,
+   "e": 9.127
+  },
+  {
+   "line": 6,
+   "key": "grid",
+   "w": "Ankenævnet",
+   "s": 9.127,
+   "e": 9.747
+  },
+  {
+   "line": 6,
+   "key": "grid",
+   "w": "fik",
+   "s": 9.747,
+   "e": 9.947
+  },
+  {
+   "line": 6,
+   "key": "grid",
+   "w": "kun",
+   "s": 9.947,
+   "e": 10.267
+  },
+  {
+   "line": 6,
+   "key": "grid",
+   "w": "6",
+   "s": 10.267,
+   "e": 10.667
+  },
+  {
+   "line": 6,
+   "key": "grid",
+   "w": "af",
+   "s": 10.667,
+   "e": 10.907
+  },
+  {
+   "line": 6,
+   "key": "grid",
+   "w": "253",
+   "s": 10.907,
+   "e": 12.227
+  },
+  {
+   "line": 6,
+   "key": "grid",
+   "w": "medhold.",
+   "s": 12.227,
+   "e": 12.664
+  },
+  {
+   "line": 7,
+   "key": "what",
+   "w": "Så",
+   "s": 13.173,
+   "e": 13.373
+  },
+  {
+   "line": 7,
+   "key": "what",
+   "w": "hvad",
+   "s": 13.373,
+   "e": 13.493
+  },
+  {
+   "line": 7,
+   "key": "what",
+   "w": "skal",
+   "s": 13.493,
+   "e": 13.653
+  },
+  {
+   "line": 7,
+   "key": "what",
+   "w": "der",
+   "s": 13.653,
+   "e": 13.813
+  },
+  {
+   "line": 7,
+   "key": "what",
+   "w": "stå",
+   "s": 13.813,
+   "e": 13.993
+  },
+  {
+   "line": 7,
+   "key": "what",
+   "w": "i",
+   "s": 13.993,
+   "e": 14.153
+  },
+  {
+   "line": 7,
+   "key": "what",
+   "w": "den?",
+   "s": 14.153,
+   "e": 14.273
+  },
+  {
+   "line": 8,
+   "key": "site1",
+   "w": "På",
+   "s": 14.66,
+   "e": 14.8
+  },
+  {
+   "line": 8,
+   "key": "site1",
+   "w": "afgiftsklage.dk",
+   "s": 14.8,
+   "e": 16.488
+  },
+  {
+   "line": 9,
+   "key": "site2",
+   "w": "holder",
+   "s": 16.791,
+   "e": 17.011
+  },
+  {
+   "line": 9,
+   "key": "site2",
+   "w": "vi",
+   "s": 17.011,
+   "e": 17.191
+  },
+  {
+   "line": 9,
+   "key": "site2",
+   "w": "din",
+   "s": 17.191,
+   "e": 17.391
+  },
+  {
+   "line": 9,
+   "key": "site2",
+   "w": "sag",
+   "s": 17.391,
+   "e": 17.591
+  },
+  {
+   "line": 9,
+   "key": "site2",
+   "w": "op",
+   "s": 17.591,
+   "e": 17.891
+  },
+  {
+   "line": 9,
+   "key": "site2",
+   "w": "mod",
+   "s": 17.891,
+   "e": 18.011
+  },
+  {
+   "line": 9,
+   "key": "site2",
+   "w": "dem",
+   "s": 18.011,
+   "e": 18.231
+  },
+  {
+   "line": 9,
+   "key": "site2",
+   "w": "alle.",
+   "s": 18.231,
+   "e": 18.629
+  },
+  {
+   "line": 10,
+   "key": "free",
+   "w": "Gratis.",
+   "s": 19.464,
+   "e": 19.964
+  },
+  {
+   "line": 10,
+   "key": "free",
+   "w": "Også",
+   "s": 20.124,
+   "e": 20.504
+  },
+  {
+   "line": 10,
+   "key": "free",
+   "w": "når",
+   "s": 20.504,
+   "e": 20.684
+  },
+  {
+   "line": 10,
+   "key": "free",
+   "w": "svaret",
+   "s": 20.684,
+   "e": 21.004
+  },
+  {
+   "line": 10,
+   "key": "free",
+   "w": "er",
+   "s": 21.004,
+   "e": 21.244
+  },
+  {
+   "line": 10,
+   "key": "free",
+   "w": "nej.",
+   "s": 21.244,
+   "e": 21.397
+  },
+  {
+   "line": 11,
+   "key": "buy",
+   "w": "Er",
+   "s": 21.939,
+   "e": 22.059
+  },
+  {
+   "line": 11,
+   "key": "buy",
+   "w": "den",
+   "s": 22.059,
+   "e": 22.239
+  },
+  {
+   "line": 11,
+   "key": "buy",
+   "w": "værd",
+   "s": 22.239,
+   "e": 22.419
+  },
+  {
+   "line": 11,
+   "key": "buy",
+   "w": "at",
+   "s": 22.419,
+   "e": 22.559
+  },
+  {
+   "line": 11,
+   "key": "buy",
+   "w": "klage",
+   "s": 22.559,
+   "e": 22.799
+  },
+  {
+   "line": 11,
+   "key": "buy",
+   "w": "over,",
+   "s": 22.799,
+   "e": 23.099
+  },
+  {
+   "line": 11,
+   "key": "buy",
+   "w": "får",
+   "s": 23.319,
+   "e": 23.419
+  },
+  {
+   "line": 11,
+   "key": "buy",
+   "w": "du",
+   "s": 23.419,
+   "e": 23.599
+  },
+  {
+   "line": 11,
+   "key": "buy",
+   "w": "brevet",
+   "s": 23.599,
+   "e": 23.859
+  },
+  {
+   "line": 11,
+   "key": "buy",
+   "w": "for",
+   "s": 23.859,
+   "e": 24.039
+  },
+  {
+   "line": 11,
+   "key": "buy",
+   "w": "49",
+   "s": 24.039,
+   "e": 24.519
+  },
+  {
+   "line": 11,
+   "key": "buy",
+   "w": "kr.",
+   "s": 24.519,
+   "e": 24.939
+  },
+  {
+   "line": 12,
+   "key": "rules",
+   "w": "Med",
+   "s": 25.326,
+   "e": 25.529
+  },
+  {
+   "line": 12,
+   "key": "rules",
+   "w": "de",
+   "s": 25.529,
+   "e": 25.749
+  },
+  {
+   "line": 12,
+   "key": "rules",
+   "w": "regler,",
+   "s": 25.749,
+   "e": 25.989
+  },
+  {
+   "line": 12,
+   "key": "rules",
+   "w": "der",
+   "s": 25.989,
+   "e": 26.189
+  },
+  {
+   "line": 12,
+   "key": "rules",
+   "w": "passer,",
+   "s": 26.189,
+   "e": 26.529
+  },
+  {
+   "line": 12,
+   "key": "rules",
+   "w": "og",
+   "s": 26.789,
+   "e": 26.969
+  },
+  {
+   "line": 12,
+   "key": "rules",
+   "w": "klar",
+   "s": 26.969,
+   "e": 27.129
+  },
+  {
+   "line": 12,
+   "key": "rules",
+   "w": "til",
+   "s": 27.129,
+   "e": 27.289
+  },
+  {
+   "line": 12,
+   "key": "rules",
+   "w": "formularen.",
+   "s": 27.289,
+   "e": 27.887
+  },
+  {
+   "line": 13,
+   "key": "send",
+   "w": "Send",
+   "s": 28.437,
+   "e": 28.712
+  },
+  {
+   "line": 13,
+   "key": "send",
+   "w": "den",
+   "s": 28.712,
+   "e": 28.872
+  },
+  {
+   "line": 13,
+   "key": "send",
+   "w": "til",
+   "s": 28.872,
+   "e": 29.052
+  },
+  {
+   "line": 13,
+   "key": "send",
+   "w": "en,",
+   "s": 29.052,
+   "e": 29.232
+  },
+  {
+   "line": 13,
+   "key": "send",
+   "w": "der",
+   "s": 29.272,
+   "e": 29.392
+  },
+  {
+   "line": 13,
+   "key": "send",
+   "w": "lige",
+   "s": 29.392,
+   "e": 29.632
+  },
+  {
+   "line": 13,
+   "key": "send",
+   "w": "har",
+   "s": 29.632,
+   "e": 29.832
+  },
+  {
+   "line": 13,
+   "key": "send",
+   "w": "fået",
+   "s": 29.832,
+   "e": 30.092
+  },
+  {
+   "line": 13,
+   "key": "send",
+   "w": "en.",
+   "s": 30.092,
+   "e": 30.272
+  }
+ ]
+}
