@@ -1961,6 +1961,59 @@ def hide_head(P, on=True):
             o.hide_render = on; o.hide_viewport = on
 
 # ---------- Reel 25 (train): door, wave, whistle, handheld, run (10 Dec 2026) ----------
+# ---- a light that follows the face (22 Dec 2026, Blender process review). Sets are lit for the set: in the bus the light
+# comes from the ceiling, at a desk from a lamp, and look.hero_light() stands at one world point. So a face in a close-up
+# had dark sockets and flat cheeks whenever the person was anywhere else. face_light() gives each figure two small
+# lamps of its own, placed from the camera every frame:
+#   key   a soft disc 35 degrees off the lens axis and 20 degrees above the eye line, on the side the face is turned to
+#   eye   a weak disc just beside the lens: a catch light in the eyes and a little fill under the brows
+# Both light ONLY this figure (Cycles light linking to the figure's collection), so they do not show on the set, in the
+# bus glass or on another face, and both are hidden from the camera. Energies are given for a face 1.8 m from the
+# lens and scale with the square of the real distance, so the face is lit the same in a wide shot and a close-up.
+FACE_LIGHT = dict(key=5.0, eye=2.2, key_deg=35.0, up_deg=20.0, dist=1.2, key_size=0.5, eye_size=0.35,
+                  key_col=(1.0, 0.93, 0.84), eye_col=(1.0, 0.96, 0.9))
+def face_light(P, cam, k=1.0, side=None, key=None, eye=None):
+    """call every frame after the figure and the camera are posed. k scales both lamps (0 switches them off; a night
+    exterior wants about 0.5, a bright day 1.5); side = +1 / -1 forces the key to the camera's right / left (default:
+    the side the face is turned to, so the near cheek falls away into shade); key / eye override the two energies (W
+    at 1.8 m). Returns the two lamp objects."""
+    F = FACE_LIGHT
+    L = P.get('face_light')
+    if L is None:
+        sc = bpy.context.scene; L = []
+        for nm, size, col in (('key', F['key_size'], F['key_col']), ('eye', F['eye_size'], F['eye_col'])):
+            d = bpy.data.lights.new(P['root'].name + '_fl_' + nm, 'AREA'); d.shape = 'DISK'; d.size = size; d.color = col
+            o = bpy.data.objects.new(d.name, d); sc.collection.objects.link(o)
+            o.visible_camera = False
+            try: o.light_linking.receiver_collection = P['col']
+            except Exception: pass                                        # no light linking (old Blender): it lights the set too
+            L.append(o)
+        P['face_light'] = L
+    arm = P['arm']; pb = arm.pose.bones; mw = arm.matrix_world
+    if 'eye_l' in pb: mid = (mw @ pb['eye_l'].head + mw @ pb['eye_r'].head) * 0.5
+    else: mid = eye_world(P)
+    camp = cam.matrix_world.translation
+    to_cam = camp - mid; dist = max(to_cam.length, 0.2); d0 = to_cam / dist
+    hf = mid - mw @ pb['head'].head; hf.z = 0.0
+    hf = hf.normalized() if hf.length > 1e-6 else d0
+    flat = Vector((d0.x, d0.y, 0.0)); flat = flat.normalized() if flat.length > 1e-6 else Vector((1, 0, 0))
+    if side is None:
+        turn = flat.x * hf.y - flat.y * hf.x                  # > 0: the face is turned to the camera's left
+        side = -1.0 if turn > 0.05 else 1.0
+    a = R(F['key_deg']) * (-side)                             # rotate the lens direction about the world's up axis
+    kd = Vector((flat.x * math.cos(a) - flat.y * math.sin(a), flat.x * math.sin(a) + flat.y * math.cos(a), 0.0))
+    kd = (kd * math.cos(R(F['up_deg'])) + Vector((0, 0, math.sin(R(F['up_deg']))))).normalized()
+    scale = k * (dist / 1.8) ** 2
+    keyo, eyeo = L
+    keyo.location = mid + kd * F['dist']
+    keyo.rotation_euler = (mid - keyo.location).to_track_quat('-Z', 'Y').to_euler()
+    keyo.data.energy = (F['key'] if key is None else key) * k * (F['dist'] / 1.2) ** 2
+    right = cam.matrix_world.to_3x3().col[0].normalized(); upc = cam.matrix_world.to_3x3().col[1].normalized()
+    eyeo.location = camp + right * (0.25 * side) + upc * 0.22
+    eyeo.rotation_euler = (mid - eyeo.location).to_track_quat('-Z', 'Y').to_euler()
+    eyeo.data.energy = (F['eye'] if eye is None else eye) * scale
+    return keyo, eyeo
+
 def eye_world(P):
     """world position of the eyes (put a POV camera here; hide_head(P) first)"""
     return _body_mw(P) @ eye(P)

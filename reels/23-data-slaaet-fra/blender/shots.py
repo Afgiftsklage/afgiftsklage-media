@@ -82,6 +82,7 @@ VOID = DO + Vector((0.0, -6.0, 0.0))
 D_LET = Vector((-0.62, 0.02, 0.004)); D_SLIP = Vector((-0.02, -0.08, 0.006)); D_TERMS = Vector((0.62, 0.0, 0.008))
 
 FIGS = []
+if HUM: lkit.FIGURES = FIGS   # main's shared runner (RUNNER.md): steady mode and the still-mode FACE check read the real people
 def fig(name, m, **kw):
     P = hfig(name, phone=kw.get('phone', False)) if HUM else figure(name, m, **kw)
     FIGS.append(P); return P
