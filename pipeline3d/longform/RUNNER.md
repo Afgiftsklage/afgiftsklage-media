@@ -44,6 +44,9 @@ and pole positions). Their threads compare before they switch; until then they k
 ## The order before the PC
 
 1. `check all` and `clip all` (as before), `steady all` (0 hits), `textfit.py` on the video's `tex/*.png`.
+   If `steady` finds a finger of a holding hand tipping between two answers, keep ONE grip in a file instead of
+   fitting every frame: `human.kept_grip` (HUMANS.md, "One kept grip per hold"). The SETTINGS line then prints
+   `grips=<id>`; put it in `LKIT_EXPECT`.
 2. Stills of every shot with a face: every `FACE` line says `eyes OK` and `lens OK` (or `lens BACK TO THE LENS` for a figure seen from behind, which is not judged), or the brief says why not.
 3. `preview.py` (below): Mads approves story, pace and camera on the full-length preview.
 4. In the PC brief: `LKIT_EXPECT` with the values the checks ran with, then `sentinel <size> <samples> all`, a look
