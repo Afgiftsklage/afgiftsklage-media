@@ -1,48 +1,155 @@
 {
- "date": "2026-12-21",
- "generated_utc": "2026-12-21T06:11:15+00:00",
+ "date": "2026-12-22",
+ "generated_utc": "2026-12-22T05:59:04+00:00",
  "counts": {
   "rules": 1,
-  "disruption": 0,
-  "other": 1,
-  "fetched": 464
+  "disruption": 2,
+  "other": 7,
+  "fetched": 465
  },
  "rules": [
   {
-   "title": "Rejsekort beklager: Nu er pengene på vej",
-   "link": "https://ekstrabladet.dk/nyheder/samfund/rejsekort-beklager-nu-er-pengene-paa-vej/11389056",
-   "summary": "- Har man penge til gode, skal man have dem. Når kunder har ventet i månedsvis og måttet rykke flere gange uden at få klar besked, er det ikke godt nok, og det beklager vi, udtaler Jens Willards, ...",
-   "published": "2026-12-20T10:50:00+00:00",
-   "source": "ekstrabladet.dk",
+   "title": "Busser og lejebiler hitter op til jul efter et svært år for DSB",
+   "link": "https://www.dr.dk/nyheder/indland/busser-og-lejebiler-hitter-op-til-jul-efter-et-svaert-aar-dsb",
+   "summary": "DSB oplyser til DR, at salget af pladsbilletter i juleferien ligger \"lidt under niveau\" sammenlignet med sidste år. 2025 var dog et rekordår for DSB, der ikke stiller op til interview i dag, og som ...",
+   "published": "2026-12-21T16:00:00+00:00",
+   "source": "dr.dk",
    "about": [
-    "Rejsekort"
+    "DSB"
    ],
    "why": [
-    "klage",
-    "rejsekort"
+    "pladsbillet"
    ],
    "bucket": "rules",
-   "key": "647c43224f33b0d5"
+   "key": "5929db35795e7d85"
   }
  ],
- "disruption": [],
+ "disruption": [
+  {
+   "title": "Tog mod Aarhus aflyst - togbusser indsættes",
+   "link": "https://www.tv2ostjylland.dk/aarhus/tog-mod-aarhus-aflyst-togbusser-indsaettes-4b1df",
+   "summary": "Tog 5810 mellem Struer Station og Aarhus H med afgang klokken 22.12, er aflyst. Det oplyser DSB. Der indsættes bus, som køres af Breum Turist. Bussen kører fra Struer Station klokken 22.12. Aflysninge ...",
+   "published": "2026-12-21T11:02:00+00:00",
+   "source": "tv2ostjylland.dk",
+   "about": [
+    "DSB"
+   ],
+   "why": [
+    "aflys",
+    "togbus"
+   ],
+   "bucket": "disruption",
+   "key": "81d71a15b07b790b"
+  },
+  {
+   "title": "Mareridtsrekord for DSB: Hver anden passager var forsinket",
+   "link": "https://www.bt.dk/samfund/mareridtsrekord-for-dsb-hver-anden-passager-var-forsinket",
+   "summary": "For DSB har det svært. Aflysninger og forsinkelser er efterhånden blevet en del af dagligdagen, når man skal med tog i Danmark. Men i november blev der slået en kedelig rekord i ringe punktlighed. Det ...",
+   "published": "2026-12-21T05:28:00+00:00",
+   "source": "bt.dk",
+   "about": [
+    "DSB"
+   ],
+   "why": [
+    "aflys",
+    "forsinke"
+   ],
+   "bucket": "disruption",
+   "key": "5dd9f816c7e1afa9"
+  }
+ ],
  "other": [
   {
-   "title": "DSB står for det Danske SammenBrud",
-   "link": "https://www.information.dk/nyhedsbrev/lykkebergs-information/2026/12/dsb-staar-danske-sammenbrud",
-   "summary": "Vi elsker tog, vi fejrer Anders Søgaard, vi hylder de gode budskaber, vi glæder os over det smukkeste politiske overfald, og så redder vi juledagen med Anna, Emma og Frederik ...",
-   "published": "2026-12-20T01:01:00+00:00",
-   "source": "information.dk",
+   "title": "Håbløst: Nyt lavpunkt i togtrafikken",
+   "link": "https://ekstrabladet.dk/nyheder/samfund/haabloest-nyt-lavpunkt-i-togtrafikken/11391894",
+   "summary": "DSB og Banedanmark leverede chok-punktlighed i november - samtidig er fremtidsudsigterne dystre",
+   "published": "2026-12-22T06:54:04+01:00",
+   "source": "Ekstra Bladet",
    "about": [
     "DSB"
    ],
    "why": [],
    "bucket": "other",
-   "key": "6b6d2355f00a967b"
+   "key": "af93f4825793f8d0"
+  },
+  {
+   "title": "DSB sender jule-SMS til rejsende",
+   "link": "https://www.tv2fyn.dk/fyn/dsb-sender-jule-sms-til-rejsende-470a0",
+   "summary": "Når julen står for døren, betyder det også travlhed på skinnerne. Derfor har DSB i år valgt at sende SMS-beskeder til kunder, der skal med travle afgange jule-dagene. I beskeden opfordrer DSB til, at ...",
+   "published": "2026-12-21T12:30:00+00:00",
+   "source": "tv2fyn.dk",
+   "about": [
+    "DSB"
+   ],
+   "why": [],
+   "bucket": "other",
+   "key": "950745a2debb275e"
+  },
+  {
+   "title": "Leif sidder fast, når DSB svigter: - Jeg kan bare se de andre tage trappen",
+   "link": "https://www.tv2nord.dk/nordjylland/jeg-kan-bare-se-de-andre-tage-trappen-5608c",
+   "summary": "- Det er jo frustrerende, siger Leif Bach Sørensen. Som kørestolsbruger har han brug for en lift til at komme af og på toget. Og for at komme til og fra perronen, skal han med elevator. Men sådan er d ...",
+   "published": "2026-12-21T12:00:00+00:00",
+   "source": "tv2nord.dk",
+   "about": [
+    "DSB"
+   ],
+   "why": [],
+   "bucket": "other",
+   "key": "960c8d9da38b826f"
+  },
+  {
+   "title": "Mange skal hjem til jul - men stoler de på DSB?",
+   "link": "https://www.tv2ostjylland.dk/mange-skal-hjem-til-jul-men-stoler-de-paa-dsb",
+   "summary": "Vi indsamler information for at huske indstillinger, forbedre sikkerheden, analysere statistik samt og vise dig funktioner til sociale medier. Vi sporer dig ikke systematisk på vores hjemmeside eller ...",
+   "published": "2026-12-21T06:57:00+00:00",
+   "source": "tv2ostjylland.dk",
+   "about": [
+    "DSB"
+   ],
+   "why": [],
+   "bucket": "other",
+   "key": "a3d8e199210f4ef6"
+  },
+  {
+   "title": "Chokerende DSB-mareridt: Hver anden ramt",
+   "link": "https://presse-fotos.dk/chokerende-dsb-mareridt-hver-anden-ramt/",
+   "summary": "De fleste danskere har i løbet af deres liv gjort erfaringer med DSB. Derfor kan de færreste nok også frasige sig at have en mening om selskabet, der både ...",
+   "published": "2026-12-21T06:43:00+00:00",
+   "source": "presse-fotos.dk",
+   "about": [
+    "DSB"
+   ],
+   "why": [],
+   "bucket": "other",
+   "key": "fe1097587e9e4b0d"
+  },
+  {
+   "title": "Kemp og Lauritzen finder ny finansdirektør ved DSB",
+   "link": "https://www.altinget.dk/transport/artikel/kemp-og-lauritzen-finder-ny-finansdirektoer-ved-dsb",
+   "summary": "Pernille Damm Nielsen bliver den nye finansdirektør for Kemp og Lauritzen. Hun kommer fra en stilling som finansdirektør i DSB.",
+   "published": "2026-12-21T06:30:00+00:00",
+   "source": "Altinget Transport",
+   "about": [
+    "DSB"
+   ],
+   "why": [],
+   "bucket": "other",
+   "key": "f54f2e1a6b37f7f4"
+  },
+  {
+   "title": "Public transport to Copenhagen Airport set to become more expensive from January",
+   "link": "https://www.thelocal.dk/20261221/public-transport-to-copenhagen-airport-set-to-become-more-expensive-from-january",
+   "summary": "Passengers travelling to or from Copenhagen Airport via bus, metro or train will have to pay an extra 20 kroner from January 17th, as a new 'airport fee' is set to come into effect.",
+   "published": "2026-12-21T05:05:00+00:00",
+   "source": "thelocal.dk",
+   "about": [
+    "Metro"
+   ],
+   "why": [],
+   "bucket": "other",
+   "key": "0717210302e4ac68"
   }
  ],
- "errors": [
-  "bing 'Metro Service': not well-formed (invalid token): line 1, column 41",
-  "bing 'billetkontrol': not well-formed (invalid token): line 1, column 41"
- ]
+ "errors": []
 }
