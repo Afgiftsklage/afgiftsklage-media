@@ -640,7 +640,15 @@ def pose(scene, *args):
                 people._apply_hold(P)
             else: pose_pawn(P, loc, face, bob, 0.0, 1.0, sq)
             k = eio(rm(t, tap - 0.45, tap - 0.05)) * (1 - eio(rm(t, tap + 0.65, tap + 1.05)))   # the card rests on the ring until the beep has sounded
-            tap_to(P, I['rA'], k); pose_arm(P, reach=k, lift=0.55 * k); phone_state(P, 'phone.idleBus', None, t); card_in_hand(P, True); P['plight'].data.energy = 0
+            # the card only for the tap (as in won4): a card carried on a walk or a sit is fitted every frame (tap_flat) and its
+            # little finger flipped (steady 56 hits); outside it the phone, low in her hand, up to read once she sits
+            card = tap - 1.0 < t < t_go
+            if card: tap_to(P, I['rA'], k)
+            card_in_hand(P, card)
+            if card: pose_arm(P, reach=k, lift=0.55 * k)
+            else: m = eio(rm(t, t_sit - 0.2, t_sit + 0.6)); pose_arm(P, reach=-0.4 * (1 - m), lift=0.22 * m)
+            phone_state(P, 'phone.idleBus', None, t); card_in_hand(P, card)
+            if card: P['plight'].data.energy = 0
             P['seated'] = 0.0      # sit() leaves its k here; people.pose_pawn would make her sit in the next shot
             if tap - 1.1 < t < tap + 0.3: people._gaze(P, reader_screen(I['rA']) or pad_of(I['rA']))   # eyes on the reader before the hand goes
             # the man behind her: on through the same door, waits a step behind, taps when she has gone, goes forward
@@ -650,16 +658,20 @@ def pose(scene, *args):
             elif t < q0 + 0.84:
                 lq, bq, sqq, _ = board(t, q0, p_in, p_door, 0.12, 0.2)
                 fq = smooth_angle(math.atan2(p_in.y - w_q[1].y, p_in.x - w_q[1].x), math.radians(90), eio(rm(t, q0 - 0.1, q0 + 0.35)))
-            elif t < tq - 1.15:
+            elif t < tq - 1.7:
                 lq, fq, bq, tlq, mvq = walk([p_door, p_q], t, q0 + 0.84, 0.9, face0=math.radians(90)); sqq = 0.0
                 fq = smooth_angle(fq, math.pi, eio(rm(t, q0 + 1.1, q0 + 1.8)))
-            elif t < tq + 1.2:
-                lq, fq, bq, tlq, mvq = walk([p_q, p_rd], t, tq - 1.15, 0.8, face0=math.pi); sqq = 0.0
+            elif t < tq + 1.35:
+                lq, fq, bq, tlq, mvq = walk([p_q, p_rd], t, tq - 1.7, 0.8, face0=math.pi); sqq = 0.0
             else:
-                lq, fq, bq, tlq, mvq = walk([p_rd, Vector((-0.1, -0.2, FL)), Vector((0.75, 0.05, FL)), Vector((1.6, 0.1, FL))], t, tq + 1.2, 1.1, face0=math.pi); sqq = 0.0
+                lq, fq, bq, tlq, mvq = walk([p_rd, Vector((-0.1, -0.2, FL)), Vector((0.75, 0.05, FL)), Vector((1.6, 0.1, FL))], t, tq + 1.35, 1.1, face0=math.pi); sqq = 0.0
             pose_pawn(Q, lq, fq, bq, 0.0, 1.0, sqq)
-            kq = eio(rm(t, tq - 0.45, tq - 0.05)) * (1 - eio(rm(t, tq + 0.6, tq + 1.0)))     # his card in his hand all along (no swap)
-            tap_to(Q, I['rA'], kq); pose_arm(Q, reach=kq, lift=0.55 * kq); phone_state(Q, 'phone.idleBus', None, t); card_in_hand(Q, True); Q['plight'].data.energy = 0
+            kq = eio(rm(t, tq - 0.45, tq - 0.05)) * (1 - eio(rm(t, tq + 0.6, tq + 1.0)))
+            cq = tq - 0.95 < t < tq + 1.3                     # his card out only at the reader (standing), the phone low otherwise
+            if cq: tap_to(Q, I['rA'], kq)
+            card_in_hand(Q, cq)
+            pose_arm(Q, reach=kq if cq else -0.4, lift=0.55 * kq if cq else 0.0); phone_state(Q, 'phone.idleBus', None, t); card_in_hand(Q, cq)
+            if cq: Q['plight'].data.energy = 0
             if tq - 1.1 < t < tq + 0.3: people._gaze(Q, reader_screen(I['rA']) or pad_of(I['rA']))
             # the woman who already sits there, reading her phone; the seated passengers alive
             Ws = S['in_sit']; stand(Ws, Vector((0.56, 0.82, 0.87)), 0.0, t, 3.0); pose_arm(Ws, lift=0.2); phone_state(Ws, 'phone.idleBus', None, t)
@@ -683,11 +695,15 @@ def pose(scene, *args):
                     pose_pawn(P, loc, md['face'], bob, 0.0, 1.0, sq)
                 else: pose_pawn(P, loc, face, bob, tilt)
             reach = 0.85 * eio(rm(t, tap - 0.45, tap - 0.05)) * (1 - eio(rm(t, tap + 0.45, tap + 0.8)))
-            card = t < tap + 0.9
+            # the card only at the reader (22 Dec, ch4 swarm): carried on the walk it was fitted every frame and her ring finger
+            # flipped 53 mm (steady: 304 hits, all hers, 138.8-141.9 s); before it the phone hangs low in her hand
+            card = tap - 0.7 < t < tap + 0.9            # she stands at the reader from tap - 0.77
             if card: tap_to(P, S['m_reader'], reach / 0.85)
             card_in_hand(P, card)
             if card: pose_arm(P, reach=reach, lift=max(0.55 * reach, 0.25 * eio(rm(t, tap + 0.5, tap + 0.9)))); phone_state(P, 'phone.idleMetro', None, t); P['plight'].data.energy = 0
+            elif t < tap: pose_arm(P, reach=-0.4); phone_state(P, 'phone.idleMetro', None, t)
             else: pose_arm(P, lift=0.25); phone_state(P, 'phone.idleMetro', None, t)
+            card_in_hand(P, card)
             show(S['m_rscr'], 'reader.ok' if t >= tap else 'reader.idle')
             # 22 Dec (ch4 swarm): the platform was empty (the three waiting people stood out of the pane, the train stood
             # there from the first frame). Now the train rolls in and stops while the bus half is still speaking, the doors
