@@ -182,3 +182,15 @@ Mads said yes (22 Dec 2026, via the coordinator): every Reel opens on a person i
 3. Fast settings as in step 5 (`SEQMB_PNGCOMP=0`, `SPEED_LIGHTTREE=0`, `SPEED_DENOISE_GPU=1`, `SEQMB_SUB=2`) plus `AFK_HUMANS`; R21_STEADY and the opening framing are defaults in the code (no other env vars). Then `blender -b --python shots.py -- seqmb 100 256 platform wallet` (detached, hidden window). It writes `out\platform\00000.jpg`..`00132.jpg` and `out\wallet\00133.jpg`..`00191.jpg`. `log_seqmb.json` must show `look.speed` with `use_light_tree: False` and `denoising_use_gpu: True`, else stop and report. Expect about 1.5-3 h (the hand-over to the wallet is a fast move).
 4. Check the frames: `framediff.py` on `out\platform` + `out\wallet` together (one sequence). Look at frame 0 (she must be in frame, left of centre), ~80 (she stops by the train), 120-135 (the camera hands over to her wallet) and 180-191 (into the card).
 5. Copy the 192 JPGs to `OneDrive\Afgiftsklage\Video\reel-21-pro\opening-v3\` (one folder, names unchanged) and stage the same files to `/mnt/project-files/social/gap-reels-2026-12/reel-21/pro/opening-v3/`. Tell the Reel 21 thread. No plate, overlay or mp4 on the PC for this step.
+
+### 12b. Redo of the 192 opening frames on 975c014 (22 Dec 2026, after the smoke stills)
+
+Your smoke stills found the trousers poking through the sweater hem, the tight frame losing the station sign and passengers, and a hand-over frame of only legs. Commit **975c014** fixes all three: trousers drawn in under the sweater, v1's wide platform frame back (sign, passengers, train; she starts near the centre and walks 1.6 m), and the hand-over keeps the aim on her hand (peak turn 126°/s, under the 150 limit). Cloud checks: camcheck 0 whips, check 0, handcheck 0, limits 0, clip 0. Her grip and the card at 6.2 s were looked at again and stay as they are.
+
+The fix touches every one of the 192 frames (camera and clothes), so all of them are rendered again. Let the running render on e90aa4f finish first (no stop needed).
+
+1. When the e90aa4f run is done: rename `blender\out\platform` to `blender\out_e90\platform` and `blender\out\wallet` to `blender\out_e90\wallet` (never delete; `out_v1` stays as it is).
+2. In the r21 worktree: `git fetch origin claude/project-thread-q11nak` and `git checkout --detach 975c014`.
+3. Same fast settings and command as step 3 above: `seqmb 100 256 platform wallet`. Check `look.speed` in the log as before.
+4. Check as step 4. Frame 0: she is just left of centre, facing the train, with the station sign and the other passengers in view. Frames ~110-150: the camera pushes in on her and her hand the whole way (no frame of only her legs or the floor). Her hip in frames ~60-130: the sweater's hem is unbroken, no black trousers above it.
+5. Stage as step 5, to a NEW folder: `OneDrive\...\reel-21-pro\opening-v3b\` and `/mnt/project-files/social/gap-reels-2026-12/reel-21/pro/opening-v3b/`. Tell the Reel 21 thread. The e90aa4f frames may still be staged to `opening-v3\` for comparison, but they will not be used.
