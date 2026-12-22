@@ -299,19 +299,137 @@ def arc(t, a, b, p0, p1):
 def station_env():
     env('metro'); bpy.context.scene.view_settings.exposure = 0.45
 
+# ---- the opening's people (swarm A, 22 Dec 2026). The hook frame showed one of the five; the others stood frozen in
+# the same hanging-arm pose with their heads straight ahead, and the first ticket floated out of the tray by itself.
+# Now she stands at the machine and takes the first ticket with her hand on "took"; her four friends play Mixamo
+# idles (each their own clip, phase and speed: never twins) and look at something real (the screen, her, the door),
+# then ease into the plain stance just before they walk, so the walk starts without a pop. Shared QUEUE /
+# five_at_machine stay as they are (r6_five and r1_buy use them).
+A_HER = (-3.1, 4.42)                 # at the machine (QUEUE[0] was 1 m from the tray: too far to reach); the walk-order
+A_HER_F = math.pi / 2 + 0.18         # simulation still gives >= 0.83 m between everyone (tools: 2D lf.walk sim)
+A_IDLE = {1: ('mx_idle_shift', 3.4, 0.95), 2: ('mx_idle_breath', 1.2, 1.0), 3: ('mx_idle_shift', 9.1, 0.9), 4: ('mx_idle_breath', 6.3, 1.06)}
+
+def a_head_to(P, loc, face, pt, k=1.0, max_yaw=1.0):
+    """turn the head towards a world point (yaw within +-max_yaw of the body, pitch from the eye height) and aim the
+    eyes at it; k fades the head turn (the eyes stay on the point)"""
+    import human, face as hface
+    eye = Vector(loc) + Vector((0, 0, hum_en.eye_z(P)))
+    d = Vector(pt) - eye
+    yaw = math.atan2(d.y, d.x) - face; yaw = (yaw + math.pi) % (2 * math.pi) - math.pi
+    yaw = max(-max_yaw, min(max_yaw, yaw)); pitch = math.atan2(-d.z, max(0.05, d.xy.length))
+    human.look(P, pitch * 0.8 * k, yaw * 0.85 * k)
+    bpy.context.view_layer.update()
+    hface.life(P, t=_cur_t(), look_at=Vector(pt))
+
+def _cur_t(): return bpy.context.scene.frame_current / kit.FPS
+
+def a_idle(P, loc, face, t, name, t0, speed, k=1.0):
+    """a standing person on a Mixamo idle loop (k 0..1 from the plain stance)"""
+    import human
+    k = max(0.0, min(1.0, k))       # 1 - eio(u) can come out at -2e-16: quat.slerp refuses it (check, frame 153)
+    human.clip(P, Vector(loc), face, t, name, k=k, t0=t0, speed=speed)
+    hum_en._phone_off(P)
+
+def a_reach(P, side, point, normal, along, k):
+    """human.hand_on, but blended from the arm the pose gave (as clip_arm does), so k = 0 is exactly the hanging FK
+    arm: no pop when the reach starts or ends (hand_on blends from a fixed IK hang)"""
+    import human
+    if k <= 0.002: return
+    bpy.context.view_layer.update()
+    pb = P['arm'].pose.bones; Mb = P['body'].matrix_world.inverted() @ P['arm'].matrix_world
+    h0 = Mb @ pb['hand_' + side].matrix; el0 = (Mb @ pb['lowerarm_' + side].matrix).translation
+    sh0 = (Mb @ pb['upperarm_' + side].matrix).translation
+    p_ = human._to_body(P, point=point); n = human._to_body(P, vec=normal); a = human._to_body(P, vec=along)
+    r1 = human._frame(a, -n); L = human._knuckle_len(P, side)
+    w1 = p_ + n * 0.004 - r1 @ Vector((0.0, 0.70 * L, human.PALM_SKIN * L)); r1 = r1 @ human._palm_off(P, side)
+    u = human._ss(k)
+    w = h0.translation.lerp(w1, u); r = h0.to_quaternion().slerp(r1.to_quaternion(), u).to_matrix()
+    mid = (sh0 + h0.translation) * 0.5
+    pole0 = el0 + (el0 - mid).normalized() * 0.35 if (el0 - mid).length > 1e-4 else el0 + Vector((-0.3, 0, -0.2))
+    sgn = 1 if side == 'l' else -1; sh = human._torso(P, P['rest']['upperarm_' + side])
+    pole = pole0.lerp(Vector((-0.35, sgn * 0.6, sh.z - 0.45)), u)
+    human._arm_to(P, side, w, r, pole)
+
+def a_take(t):
+    """she reaches into the tray on 'took', picks up the first ticket and keeps it in her hand"""
+    P = PW[0]; t_took = Wd(2, 'took'); tw = FIVE_GO + FIVE_BOARD[0][0] - 0.35
+    loc = ls(*A_HER); f = A_HER_F
+    reach = eio(rm(t, t_took - 0.55, t_took + 0.05)) * (1 - eio(rm(t, t_took + 0.3, t_took + 0.95)))     # down to the tray and up
+    arm = max(reach, 0.4 * eio(rm(t, t_took + 0.3, t_took + 0.95)) * (1 - eio(rm(t, tw - 0.55, tw - 0.05))))   # holds it at her waist, then lets the arm hang
+    idle = 1 - eio(rm(t, tw - 0.9, tw - 0.1))       # her weight shift eases out before the walk (the walk starts from the plain stance)
+    import human
+    human.pose(P, loc, f, t, 0.0, arms='still', bend=0.3 * reach, idle=idle)
+    hum_en._hips(P); hum_en._phone_off(P)
+    t0 = lf.ticket_rest(0)[0]
+    tk_w = mw(t0); palm = mw(t0 + Vector((0.0, 0.085, 0.045)))      # palm over the tray's outer half: the fingertips reach the ticket, not the machine's face
+    inward = (mw(Vector((0, 0, 0.7))) - mw(Vector((0, 1, 0.7)))).normalized()
+    a_reach(P, 'l', palm, Vector((0, 0, 1)), inward, arm)
+    scr = mw(hum_en.remap('scr', (0, 0.31, 1.36)))
+    look_pt = scr.lerp(tk_w, eio(rm(t, t_took - 0.8, t_took - 0.4))).lerp(ls(-0.3, 0.6, 1.4), eio(rm(t, t_took + 0.6, t_took + 1.1)))
+    a_head_to(P, loc, f, look_pt, k=1 - eio(rm(t, tw - 0.3, tw - 0.02)))      # she looks to the door till she turns to go
+    return t_took + 0.05          # the hand is on the ticket from here
+
+def a_ticket_in_hand(P, t, t_on, side='l'):
+    """the first ticket slides into her fingers (0.25 s from contact) and stays between thumb and fingers, also
+    while she walks"""
+    tk = lf.MC['tickets'][0]
+    bpy.context.view_layer.update()
+    M0 = tk.matrix_world.copy()
+    A = P['arm'].matrix_world; pb = P['arm'].pose.bones
+    th = A @ pb['thumb_03_' + side].head; ix = A @ pb['index_02_' + side].head; md = A @ pb['middle_02_' + side].head
+    hd = A @ pb['hand_' + side].head
+    c = th.lerp((ix + md) * 0.5, 0.55)
+    y = ((ix + md) * 0.5 - hd).normalized(); z = (ix - hd).cross(md - hd if side == 'r' else hd - md)
+    z = (z - y * z.dot(y)).normalized() if z.length > 1e-6 else Vector((0, 0, 1)); x = y.cross(z)
+    from mathutils import Matrix
+    M3 = Matrix((x, y, z)).transposed()
+    l0, q0, s = M0.decompose(); u = clamp(eio(rm(t, t_on, t_on + 0.25)))
+    tk.matrix_world = Matrix.LocRotScale(l0.lerp(c, u), q0.slerp(M3.to_quaternion(), u), s)
+
+def a_five(t):
+    import human
+    t_hold = a_take(t) if t < FIVE_GO + FIVE_BOARD[0][0] - 0.35 else None
+    if t_hold is None:                  # she walks to the door with the ticket in her hand
+        old = human.IDLE; human.IDLE = 0.0
+        try: walker(PW[0], t, FIVE_GO + FIVE_BOARD[0][0], board_metro(A_HER, 0.0, FIVE_BOARD[0][1], aisle=True), speed=1.7, face0=A_HER_F, face1=math.pi / 2)
+        finally: human.IDLE = old
+    for i in range(1, 5):
+        P = PW[i]; q = ls(*QUEUE[i]); f = face_to(q, MPOS) + (0.35 if i == 1 else 0.0); t0, spot = FIVE_BOARD[i]; tw = FIVE_GO + t0 - 0.35   # he stands open to the camera, turned to her
+        if t > tw:
+            old = human.IDLE; human.IDLE = 0.0       # the clip faded to the plain stance; the walk starts from it
+            try: walker(P, t, FIVE_GO + t0, board_metro(QUEUE[i], 0.0, spot, aisle=True), speed=1.7, face0=f, face1=math.pi / 2)
+            finally: human.IDLE = old
+            continue
+        if not hum_en.is_h(P): stand(P, q, f, t, i); continue
+        name, ph, sp = A_IDLE[i]
+        k = 1 - eio(rm(t, tw - 0.75, tw - 0.05))
+        a_idle(P, q, f, t, name, -ph, sp, k=k)
+        her = ls(*A_HER) + Vector((0, 0, 1.55)); scr = mw(hum_en.remap('scr', (0, 0.31, 1.36))); door = ls(0.0, 0.4, 1.5)
+        oldf = ls(*QUEUE[2]) + Vector((0, 0, 1.5)); him = ls(*QUEUE[3]) + Vector((0, 0, 1.6))
+        if i == 3:        # he chats to the older woman while the tickets print (one arm from Mixamo's talk, before its laugh)
+            import human
+            kt = eio(rm(t, 0.1, 0.6)) * (1 - eio(rm(t, 2.5, 3.1))) * k
+            if kt > 0.002: human.clip_arm(P, t, 'mx_talk', 'r', k=min(1.0, 0.8 * kt), t0=0.3, upright=0.3)
+        pt = {1: her, 2: scr.lerp(him, eio(rm(t, 0.7, 1.1)) * (1 - eio(rm(t, 2.2, 2.7)))),
+              3: oldf.lerp(her, eio(rm(t, 2.6, 3.0))).lerp(door, eio(rm(t, tw - 1.0, tw - 0.5))),
+              4: scr.lerp(her, eio(rm(t, 1.6, 2.3)))}[i]
+        a_head_to(P, q, f, pt, k=k, max_yaw=0.9)
+
 def sh_c_five(t):
     station_env(); lf.pose_train(0.0, 1.0)
+    if t < 7.15 and hum_en.on():      # A-C, posed as one scene (the camera plan makes it one move, camplan_segs 0.0)
+        a_five(t); tickets_printing(t, 1.0)
+        if t >= Wd(2, 'took') + 0.05: a_ticket_in_hand(PW[0], t, Wd(2, 'took') + 0.05)
     if t < 3.9:          # A: five at the machine, the screen prints
-        five_at_machine(t); tickets_printing(t, 1.0, t_take=Wd(2, 'took') + 0.05)
+        if not hum_en.on(): five_at_machine(t); tickets_printing(t, 1.0, t_take=Wd(2, 'took') + 0.05)
         c = arc(t, 0, 3.9, ls(-4.75, 1.45, 1.5), ls(-4.35, 1.85, 1.42))
         shoot(c, ls(-3.1, 4.8, 1.18), 30, 2.4, ls(-3.0, 4.5, 1.1), t, 0.5)
     elif t < 5.25:       # B: the tray, she takes the first ticket, four stay behind
-        five_at_machine(t, walk=True); tickets_printing(t, 1.0, t_take=Wd(2, 'took') + 0.05)
+        if not hum_en.on(): five_at_machine(t, walk=True); tickets_printing(t, 1.0, t_take=Wd(2, 'took') + 0.05)
         tr = mw(hum_en.remap('tray', (0, 0.45, 0.78))); k = eo(rm(t, 3.9, 5.25))
         shoot(tr + Vector((-0.5 + 0.08 * k, -0.68 + 0.1 * k, 0.4)) * hum_en.mk('tray'), tr, 45, 2.0 / hum_en.mk('tray'), tr, t, 0.3)
     elif t < 7.15:       # C: they get on, one after another, each with the step up
-        tickets_printing(t, 1.0, t_take=Wd(2, 'took') + 0.05)
-        five_at_machine(t, walk=True)
+        if not hum_en.on(): tickets_printing(t, 1.0, t_take=Wd(2, 'took') + 0.05); five_at_machine(t, walk=True)
         c = arc(t, 5.25, 7.15, ls(5.2, 2.9, 1.65), ls(4.6, 2.5, 1.55))
         shoot(c, ls(-0.4, 0.4, 1.05), 32, 4.0, ls(0.0, 0.6, 1.0), t, 0.5)
     else:                # D: four slips land, the last one on "750"
@@ -346,7 +464,18 @@ def sh_i_board(t):
     fw = Vector((math.cos(w['face']), math.sin(w['face']), 0)); rt = Vector((math.sin(w['face']), -math.cos(w['face']), 0))
     if 'case_a' in F: hum_en.pull_case(F['case_a'], w, 'l')      # real people: she pulls it by the handle
     else: F['case'].location = w['loc'] + rt * 0.56 - fw * 0.15 + Vector((0, 0, 0.32 + w['bob'] * 0.3)); F['case'].rotation_euler = (0, 0, w['face'])   # beside her, standing on the floor (was half under it, 9 cm into her)
-    for i, P2 in enumerate(PW[1:3]): stand(P2, ls(-5.5 - i * 1.2, 3.4 + i * 0.8), -0.4, t, i)
+    if hum_en.on() and t < 15.0:      # swarm A: the two stood 15 m behind the camera, so her platform read empty.
+        # Now a man waits mid-ground right (her depth, right third; 1.4 m or more from her path), turned 3/4 to the
+        # camera, and turns his head to watch her and the case go by; a woman waits at the next door in the
+        # background. Mixamo idles, own phases (no twins). (A first try at 7.55, 4.75 put his back big in the frame.)
+        q1 = ls(6.4, 3.3); f1 = 0.1
+        a_idle(PW[1], q1, f1, t, 'mx_idle_breath', -2.2, 0.97)
+        a_head_to(PW[1], q1, f1, w['loc'] + Vector((0, 0, 1.25)), max_yaw=1.0)
+        q2 = ls(2.35, 1.9); f2 = -math.pi / 2 + 0.5
+        a_idle(PW[2], q2, f2, t, 'mx_idle_shift', -7.7, 1.04)
+        a_head_to(PW[2], q2, f2, ls(0.0, -0.3, 1.5), max_yaw=0.8)
+    else:
+        for i, P2 in enumerate(PW[1:3]): stand(P2, ls(-5.5 - i * 1.2, 3.4 + i * 0.8), -0.4, t, i)
     if t < 15.0:
         c = arc(t, 12.67, 15.0, ls(10.5, 6.8, 1.7), ls(9.4, 5.6, 1.6))
         shoot(c, w['loc'] + Vector((-0.6, -0.5, 0.9)), 34, 3.5, w['loc'] + Vector((0, 0, 0.9)), t, 0.5)

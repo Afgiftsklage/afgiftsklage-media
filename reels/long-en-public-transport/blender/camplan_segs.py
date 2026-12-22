@@ -134,13 +134,17 @@ def _open_station(seg, L, oner, cam, a, b, enter, exit_):
     """five at the machine, the tickets print -> the camera eases back and up, turning with them to the train door:
     one move (was three shots). The tray close-up is left to the 'why' scene (9.8 s), where the four tickets are the
     reveal; flying into the tray here meant a near-whip turn (frame check: tickets popping at 4.1 s)."""
-    import numpy as np
-    C = cam.F(ls(-6.3, 1.1, 2.33), ls(-0.6, 0.5, 0.9), 32, 4.0, ls(-0.9, 0.7, 1.0), 0.4)
-    A = L(0.0)
-    d = np.array(C.loc) - np.array(A.loc); d = d / np.linalg.norm(d)
-    A1 = A.moved(loc=tuple(np.array(A.loc) + 0.35 * d))       # a slow drift back while the tickets print
-    keys = [(0.0, A), (3.5, A1), (b - 1 / 30, C)]
-    return seg('station', a, b, oner(keys, even=0.5), enter=enter, exit=exit_, name='station open')
+    # 22 Dec 2026 (swarm A, the hook frame): the old first framing (L(0), 30 mm from the platform edge into the
+    # machine) had one of the five in frame and two cut by the right edge, and the pan left the tray before she took
+    # the ticket. Now: all five and the machine in one 3/4 frame (machine left third, the nearest friend as the soft
+    # foreground), a slow drift while the tickets print and she takes the first one (4.0 s), then ONE follow move:
+    # pan right and crane up with them to the open door, ending on her with the ticket and the door (meaning:
+    # follow = we are with them as they get on). Pan ~25 deg over 2.8 s.
+    A = cam.F(ls(-6.2, 1.6, 1.6), ls(-2.6, 3.75, 1.02), 32, 4.0, ls(-3.0, 4.2, 1.1), 0.4)
+    A1 = cam.F(ls(-6.12, 1.45, 1.66), ls(-2.55, 3.65, 1.0), 32, 4.0, ls(-3.1, 4.4, 1.0), 0.4)   # drift: a little parallax
+    C = cam.F(ls(-6.0, 1.0, 2.1), ls(-1.55, 2.1, 0.95), 32, 4.5, ls(-1.8, 2.7, 1.0), 0.4)
+    keys = [(0.0, A), (5.1, A1), (b - 1 / 30, C)]
+    return seg('station', a, b, oner(keys, even=0.2), enter=enter, exit=exit_, name='station open')
 
 
 def _props():
@@ -180,7 +184,9 @@ def _phone_board(seg, L, oner, cam, a, b, enter, exit_):
     P = L(44.6)
     d = np.array(P.tgt) - np.array(P.loc); d = d / np.linalg.norm(d)
     E1 = P.moved(loc=tuple(np.array(P.loc) + 0.03 * d))
-    E2 = cam.F(ls(-1.1, 1.9, 1.75), ls(0.2, -1.0, 1.05), 34, 3.5, ls(0.1, -0.6, 1.0), 0.4)   # eases back and up as she walks off to the right
+    # swarm A 22 Dec: E2 was 0.8 m behind her head, so the walk-off frames (46-47 s) were the back of her head filling
+    # the left third; now the camera eases further back and up, and she steps in through the door as a whole figure
+    E2 = cam.F(ls(-1.55, 2.6, 1.95), ls(0.15, -0.75, 1.0), 32, 3.5, ls(0.2, -0.8, 1.0), 0.4)   # eases back and up as she walks off to the right
     keys = [(a, L(a)), (44.6, P), (45.55, E1), (b - 1 / 30, E2)]
     return seg('station:phone', a, b, oner(keys, even=0.15), enter=enter, exit=exit_, name='station phone board')
 
