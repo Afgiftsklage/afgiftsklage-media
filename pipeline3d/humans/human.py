@@ -96,9 +96,75 @@ def build(name, char, style='real', tints=None, parent=None):
     _rig(P, name)
     style_apply(P, style, tints or {})
     if PRO: pro_materials(P)
+    if CUFFS: fill_openings(P)
     if FACE:
         import face; face.setup(P)
     return P
+
+# ---- skin inside the cuffs (22 Dec 2026). The library hides every bit of skin that lies under a garment, so skin never
+# pokes through cloth. It hides it right up to the edge of the sleeve, though, and a cuff is wider than a wrist: a camera
+# that looks along a raised forearm (the card-in-hand shot every Reel opens on) sees a black hole between cuff and
+# wrist. fill_openings() shows a band of forearm skin inside each sleeve again and pulls it in by a few millimetres so
+# it stays clear of the cloth. Opt-in: human.CUFFS = True or AFK_HUMAN_CUFFS=1 (the waiting videos were approved without).
+CUFFS = os.environ.get('AFK_HUMAN_CUFFS', '0') == '1'
+def fill_openings(P, wrist=0.07, pull=0.004):
+    """un-hide the forearm skin within `wrist` metres (along the surface) of the visible hand and wrist, on both arms,
+    except where a sleeve is tighter than the arm (cloth beneath the skin in the rest pose: those stay hidden).
+    Returns the number of skin vertices shown again (also in P['cuff_skin']). checks.cuff_poke(P) tests a pose."""
+    import heapq
+    from mathutils.bvhtree import BVHTree
+    o = P.get('skin')
+    if o is None: return 0
+    me = o.data; gi = {g.name: g.index for g in o.vertex_groups}
+    dels = [g for g in o.vertex_groups if g.name.startswith('Delete.')]; di = {g.index for g in dels}
+    arm_g = {gi[n] for n in ('lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r') if n in gi}; bones = {b.name for b in P['arm'].data.bones}
+    bone_g = {i for n, i in gi.items() if n in bones}
+    hidden = set(); fore = set()
+    for v in me.vertices:
+        best = (0.0, -1)
+        for g in v.groups:
+            if g.group in di and g.weight > 0.0: hidden.add(v.index)
+            if g.group in bone_g and g.weight > best[0]: best = (g.weight, g.group)
+        if best[1] in arm_g: fore.add(v.index)                  # skin that follows a forearm or a hand
+    # the body as built (its shape keys applied, no modifiers) and the garments around it, in the rest pose
+    saved = [(m, m.show_viewport) for m in o.modifiers]
+    for m, _ in saved: m.show_viewport = False
+    dg = bpy.context.evaluated_depsgraph_get(); dg.update(); ev = o.evaluated_get(dg); em = ev.to_mesh(); mw = o.matrix_world.copy(); n3 = mw.to_3x3()
+    co = [mw @ v.co for v in em.vertices]; nr = [(n3 @ v.normal).normalized() for v in em.vertices]; ev.to_mesh_clear()
+    for m, sv in saved: m.show_viewport = sv
+    if len(co) != len(me.vertices): P['cuff_skin'] = 0; return 0
+    dg = bpy.context.evaluated_depsgraph_get(); dg.update(); trees = []
+    for g in P['own']:
+        if g is o or _kind(g) != 'garment': continue
+        e = g.evaluated_get(dg); gm = e.to_mesh(); gw = g.matrix_world
+        trees.append(BVHTree.FromPolygons([gw @ v.co for v in gm.vertices], [tuple(q.vertices) for q in gm.polygons])); e.to_mesh_clear()
+    nb = {}
+    for e in me.edges:
+        a, b = e.vertices; L = (co[a] - co[b]).length
+        nb.setdefault(a, []).append((b, L)); nb.setdefault(b, []).append((a, L))
+    dist = {i: 0.0 for i in fore if i not in hidden}; heap = [(0.0, i) for i in dist]; heapq.heapify(heap)
+    while heap:
+        d, i = heapq.heappop(heap)
+        if d > dist.get(i, 1e9): continue
+        for j, L in nb.get(i, ()):
+            if j not in fore or j not in hidden: continue
+            nd = d + L
+            if nd <= wrist and nd < dist.get(j, 1e9): dist[j] = nd; heapq.heappush(heap, (nd, j))
+    def under_cloth(i):      # once pulled in, is there still cloth beneath this bit of skin?
+        k = pull * min(1.0, dist[i] / 0.015); q = co[i] - nr[i] * k
+        return any(t.ray_cast(q + nr[i] * 0.002, -nr[i], 0.02)[0] is not None for t in trees)
+    tight = {i for i, d in dist.items() if d > 0.0 and under_cloth(i)}
+    tight |= {j for i in tight for j, _ in nb.get(i, ())}       # and the ring around them: the cloth crosses between vertices
+    show = [i for i, d in dist.items() if d > 0.0 and i not in tight]
+    if not show: P['cuff_skin'] = 0; return 0
+    for g in dels: g.remove(show)
+    vg = o.vertex_groups.get('afk_cuff_skin') or o.vertex_groups.new(name='afk_cuff_skin')
+    for i in show: vg.add([i], min(1.0, dist[i] / 0.015), 'REPLACE')      # eases in over the first 15 mm inside the cuff
+    md = o.modifiers.get('afk_cuff_skin') or o.modifiers.new('afk_cuff_skin', 'DISPLACE')
+    md.direction = 'NORMAL'; md.mid_level = 0.0; md.strength = -pull; md.vertex_group = 'afk_cuff_skin'
+    k = next((i for i, m in enumerate(o.modifiers) if m.type == 'ARMATURE'), -1)
+    o.modifiers.move(o.modifiers.find(md.name), k + 1)       # right after the armature, before the masks and the subdivision
+    P['cuff_skin'] = len(show); return len(show)
 
 # ---- material pass for people (22 Dec 2026). look.py skips every figure material (afk_pro), so what MPFB ships is what
 # renders. Three of its defaults show badly under the pro look; pro_materials() repairs them at build():

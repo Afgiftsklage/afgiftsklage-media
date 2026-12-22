@@ -16,3 +16,4 @@ reels/**/remotion/public/kit/
 reels/**/remotion/src/kit.tsx
 **/blender/preview/
 **/progress_*.json
+**/blender/bake/check/

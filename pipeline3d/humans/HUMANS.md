@@ -548,6 +548,30 @@ off). In a test room that was already bright, 14 W and more washed the face flat
 Texts in textures have their own check: `pipeline3d/props/textfit.py` (see PROPS.md).
 Test: `humans/test/checks_test.py` (`mode=steady | gap | eye`). Stills: `/mnt/project-files/blender-review-2026-12-22/stills/checks/`.
 
+## Skin inside the cuffs (22 Dec 2026, opt-in)
+The library hides all skin that lies under a garment, so skin never pokes through cloth. It hides it right up to the
+edge of every sleeve, and a cuff is wider than a wrist. A camera that looks along a raised forearm, which is the
+card-in-hand shot every Reel now opens on, saw a black hole with a jagged skin edge between cuff and wrist.
+
+`human.fill_openings(P)` shows the forearm skin within 7 cm of the visible wrist again (measured along the surface, on
+both arms), pulls it 4 mm inwards so it keeps clear of the cloth, and leaves it hidden where a sleeve is tighter than
+the arm. `build()` calls it when `human.CUFFS = True` (set it in the video's `shots.py`, so the cloud and the PC
+agree) or `AFK_HUMAN_CUFFS=1`. It is off by default because the waiting videos were approved without it. It changes no
+pose and no hand position. The runner's `SETTINGS` line prints `cuffs=`.
+
+- Ten of the sixteen cast members wear long sleeves and get 195 to 296 skin points back; the six in short sleeves are
+  untouched.
+- `checks.cuff_poke(P)` counts shown skin points that have cloth beneath them in the current pose;
+  `checks.cuff_poke(P, cam=camera)` returns `(all, seen)`, where `seen` are the ones the camera has a clear line to.
+  The runner's `steady` mode runs it on every sixth frame and fails when three or more points of one figure are in
+  view (forearm skin through a sleeve). Points out of view are a bent wrist pressing on the cuff's lining inside the
+  sleeve; they are listed, not failed.
+- Measured on Reel 20's `paid` and `sit` shots (138 frames, ten figures): no figure over the limit; one background
+  figure had a single point in view in three frames. Render time on the card-in-hand still: 55.0 s without, 56.5 s with
+  (cloud CPU, 540 x 960, 48 samples).
+- Not done: collars and trouser hems (no hole was seen there), and no other video's shots have been checked.
+- Test: `humans/test/cuff_test.py`. Stills: `/mnt/project-files/blender-review-2026-12-22/stills/cuffs/`.
+
 ## Inspectors (generic Danish look, no logos)
 Researched from photos of DSB, Metro and Movia staff (Dec 2026): Movia bus controllers wear black padded or softshell
 jackets, black trousers, a light-blue shirt, a yellow ID card on the chest and a body camera with a yellow tag, carry a
