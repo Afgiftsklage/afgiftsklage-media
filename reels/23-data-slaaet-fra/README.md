@@ -1,8 +1,8 @@
 # Reel 23: Data slået fra
 
-Gap Reel for Sun 27 Dec 2026, 19:00 (Instagram, Facebook, YouTube). About 36.6 s, 1080x1920, 30 fps.
+Gap Reel (Instagram, Facebook, YouTube; slot not set). About 37.9 s, 1080x1920, 30 fps.
 
-**Case:** Ankenævnet for Bus, Tog og Metro, afgørelse 25-0350 (17 Dec 2025, unanimous). Metro, 750 kr.
+**Case:** Ankenævnet for Bus, Tog og Metro, afgørelse 25-0350 (17 Dec 2025, upheld). Metro, 750 kr.
 On 22 Aug 2025 a passenger travelled from Havneholmen to Nordhavn with two colleagues. The battery was low. He swiped
 check-in in the Rejsekort app while the colleagues watched, then turned off mobile data and GPS "for at spare på
 strømmen". Without data and location the app could not follow the trip and checked him out automatically, with no
@@ -21,7 +21,7 @@ Built from Reel 17's code (`reels/17-*`, PR 12) and the asset kit (`pipeline3d/a
 Read `reels/16-fem-billetter/METHOD.md` first: the method is the same.
 
 1. `tools/lines.py` holds the 15 lines (shown and spoken text).
-2. Voice: ElevenLabs Isabella (gIfqD5jrnhkFu8ENVbXC), eleven_v4, ONE take (house rule), 3 Dec 2026 -> `vo/vo_raw.mp3`.
+2. Voice: ElevenLabs Isabella (gIfqD5jrnhkFu8ENVbXC), eleven_v4, one take 3 Dec 2026 -> `vo/vo_raw.mp3`; lines 1 and 11 re-voiced in one take on 22 Dec 2026 (Mads yes: new opening, "Ankenævnet") -> `vo/take2_raw.mp3` + `vo/words_take2.json`, spliced by edit_vo.py.
    The ElevenLabs word alignment of the take is in `vo/words_el.json`. `tools/words.py` (faster-whisper) was run as the
    check that every line was read as written (`vo/heard_raw.json`).
 3. `python3 tools/edit_vo.py` cuts the take at the silences, sets the pause after each line by hand (0.45 s after

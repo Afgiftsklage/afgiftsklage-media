@@ -132,10 +132,13 @@ def on_blip(t, g=0.3): put(hits, bell(((587, 0.5), (1174, 0.12)), 0.16, 0.05), t
 
 # ---- the cues ---------------------------------------------------------------------------------------------
 S = lambda k: SH[k]['start']; E = lambda k: SH[k]['end']
-# hook, in the dark: the phone, battery red; the weight of 750 kr. on frame 0; Mobildata goes off on its word
-bedput(drone(E('para') + 0.2, (55.0, 82.41)), 0.0, E('para'), 0.8, 0.03, 0.3)
-put(hits, boom(46, 1.0, 0.3), 0.0, 0.8)
+# hook (22 Dec 2026: on the platform, new line 1): station air low under his phone, the battery's low tone on
+# "Lavt batteri", Mobildata goes off on its word, and the weight of 750 kr. lands on its word (the music dips just before)
+station(0.0, E('para'), 0.55)
+bedput(drone(E('para') + 0.2, (55.0, 82.41)), 0.0, E('para'), 0.5, 0.03, 0.3)
+put(hits, bell(((587, 0.5), (440, 0.4)), 0.35, 0.1), CUE['battLow'], 0.22)   # a softer, lower cousin of the batt shot's tone
 tap(CUE['dataOff0']); off_blip(CUE['dataOff0'] + 0.03, 0.35)
+put(hits, boom(46, 1.0, 0.3), CUE['stake'], 0.8)
 # para: the green check-in, then the rewind
 sig(CUE['appIn'], 1.0, 0.45)
 put(hits, rewind(0.38), CUE['rewind'], 0.8)

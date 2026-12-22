@@ -17,28 +17,28 @@
  "seed": 23,
  "cuts": [
   {
-   "at": "F:140",
+   "at": "S:crew",
    "t": "cut",
    "sound": false,
    "why": "the rewind: the one whip in this Reel (camera-made)"
   },
   {
-   "at": "F:465",
+   "at": "S:lost",
    "t": "cut",
    "why": "platform -> the route map (rack focus)"
   },
   {
-   "at": "F:527",
+   "at": "S:out",
    "t": "cut",
    "why": "into the carriage: THE moment (rack focus); the music stops here"
   },
   {
-   "at": "F:662",
+   "at": "S:klage",
    "t": "cut",
    "why": "through the white slip to the complaint letter"
   },
   {
-   "at": "F:886",
+   "at": "S:tip",
    "t": "cut",
    "why": "the tip, back on the platform (rack focus)"
   }
@@ -56,7 +56,7 @@
   "sections": [
    {
     "from": 0,
-    "to": "F:140",
+    "to": "S:crew",
     "kind": "sparse",
     "chords": [
      "Dm"
@@ -65,8 +65,8 @@
     "motif": "plain"
    },
    {
-    "from": "F:140",
-    "to": "F:527",
+    "from": "S:crew",
+    "to": "S:out",
     "kind": "break",
     "chords": [
      "Dm",
@@ -101,7 +101,7 @@
     "motif": "frag"
    },
    {
-    "from": "F:886",
+    "from": "S:tip",
     "to": "S:send",
     "kind": "break",
     "chords": [
@@ -129,7 +129,11 @@
   ],
   "stops": [
    [
-    "F:527",
+    "@stake-0.25",
+    "@stake"
+   ],
+   [
+    "S:out",
     "@noMsg+0.6"
    ],
    [

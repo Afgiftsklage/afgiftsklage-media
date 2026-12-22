@@ -23,22 +23,26 @@ const hue = (key: string, w: string) => {
   return '#fff';
 };
 const Word: React.FC<{ t: number; w: { key: string; w: string; s: number } }> = ({ t, w }) => {
-  const k = w.key === 'hook1' ? 1 : seg(t, w.s - 0.04, w.s + 0.05);   // the whole hook line is up on frame 0: the cover frame, and most people start muted
+  const k = seg(t, w.s - 0.04, w.s + 0.05);
   return <span style={{ display: 'inline-block', opacity: k, translate: `0 ${(1 - E.out(k)) * 14}px`, color: hue(w.key, w.w), marginRight: '0.24em', whiteSpace: 'nowrap' }}>{w.w}</span>;
 };
 const Captions: React.FC<{ t: number }> = ({ t }) => {
   const i = LINES.findIndex((l, n) => t >= l.start - 0.05 && t < (LINES[n + 1]?.start ?? 999) - 0.05);
   if (i < 0) return null;
   const line = LINES[i]; const next = LINES[i + 1];
-  const to = Math.min((next?.start ?? 999) - 0.05, line.end + 0.95);
+  // 22 Dec review: the inspector line leaves before the camera pushes into the slip, so no caption sits on the slip's heading
+  const to = Math.min((next?.start ?? 999) - 0.05, line.end + (line.key === 'check' ? 0.25 : 0.95));
   const o = clamp((to - t) / 0.1);
   const words = WORDS.filter((w) => w.key === line.key);
   if (line.key === 'hook1') {
-    /* the stake, on frame 0: 750 kr. as big as the frame allows, the rest of the line under it */
+    /* the hook (new line 1, Mads yes 22 Dec 2026): "Lavt batteri." is up on frame 0 (cover frame, muted start),
+       "Du slår mobildata fra." comes word by word, then 750 kr. lands big on its word (CUE.stake) */
+    const k = E.out5(seg(t, CUE.stake - 0.02, CUE.stake + 0.2));
     return (
-      <div style={{ ...abs, left: 70, top: 300, width: 940, fontWeight: 800, fontStretch: '106%', lineHeight: 1.04, letterSpacing: '-.018em', textShadow: SHADOW, opacity: o }}>
-        <div style={{ fontSize: 196, fontWeight: 900, fontStretch: '110%', letterSpacing: '-.045em', lineHeight: 0.92 }}>{words.slice(0, 2).map((w, n) => <Word key={n} t={t} w={w} />)}</div>
-        <div style={{ fontSize: 68, marginTop: 10, whiteSpace: 'nowrap' }}>{words.slice(2).map((w, n) => <Word key={n} t={t} w={w} />)}</div>
+      <div style={{ ...abs, left: 76, top: 318, width: 930, fontWeight: 800, fontStretch: '106%', lineHeight: 1.1, letterSpacing: '-.018em', textShadow: SHADOW, opacity: o }}>
+        <div style={{ fontSize: 74 }}>{words.slice(0, 2).map((w, n) => <span key={n} style={{ display: 'inline-block', marginRight: '0.24em', whiteSpace: 'nowrap' }}>{w.w}</span>)}</div>
+        <div style={{ marginTop: 10, fontSize: 74, whiteSpace: 'nowrap' }}>{words.slice(2, 6).map((w, n) => <Word key={n} t={t} w={w} />)}</div>
+        <div style={{ marginTop: 6, fontSize: 196, fontWeight: 900, fontStretch: '110%', letterSpacing: '-.045em', lineHeight: 0.92, color: C.signal, opacity: k, scale: String(lerp(0.94, 1, k)), transformOrigin: '0% 60%', whiteSpace: 'nowrap' }}>750 kr.</div>
       </div>
     );
   }
@@ -49,7 +53,7 @@ const Captions: React.FC<{ t: number }> = ({ t }) => {
 /* ---------------------------------------------------------------- small pieces */
 const Tag: React.FC<{ t: number }> = ({ t }) => (
   <div style={{ ...abs, left: 76, top: 252, opacity: 1 - seg(t, S.tip.start - 0.1, S.tip.start + 0.1) }}>
-    <div style={{ display: 'inline-block', fontSize: 29, fontWeight: 750 as any, letterSpacing: '.14em', textTransform: 'uppercase', color: '#11161b', background: C.signal, padding: '8px 16px 7px', borderRadius: 6 }}>Ægte sag fra klagenævnet</div>
+    <div style={{ display: 'inline-block', fontSize: 29, fontWeight: 750 as any, letterSpacing: '.14em', textTransform: 'uppercase', color: '#11161b', background: C.signal, padding: '8px 16px 7px', borderRadius: 6 }}>Ægte sag fra Ankenævnet</div>
   </div>
 );
 /* our own running number (Mads 7 Dec 2026): small, low contrast, from 3.0 s, never "Sag"/"nr." */
@@ -68,11 +72,11 @@ const Chips: React.FC<{ t: number }> = ({ t }) => {
   const fade = (end: number) => 1 - seg(t, end - 0.12, end);
   if (id === 'crew') { const a = pop(t, S.crew.start + 0.35); out.push(<Chip key="trip" x={76} y={1430} s={a} o={clamp(a * 2) * fade(S.crew.end)} size={32}><span>Havneholmen</span><span style={{ color: C.signal }}>→</span><span>Nordhavn</span><span style={{ color: C.muted }}>· fre. 22. aug. 2025</span></Chip>); }
   if (id === 'check') {
-    const a = pop(t, S.check.start + 0.2); out.push(<Chip key="ost" x={76} y={1350} s={a} o={clamp(a * 2) * fade(S.check.end)} size={32}><span style={{ color: C.muted }}>Kontrol efter</span><span>Østerport St.</span></Chip>);
-    const b = pop(t, CUE.slip + 0.05); out.push(<Chip key="fine" x={76} y={1430} s={b} o={clamp(b * 2) * fade(S.check.end)} size={36} border="rgba(234,75,60,.7)"><span>Kontrolafgift</span><span style={{ color: C.signal, fontWeight: 900 }}>750 kr.</span></Chip>);
+    // 22 Dec review: gone before the push into the slip; the old "Kontrolafgift 750 kr." chip (a 0.2 s flash over the slip's own 750 kr.) is dropped
+    const a = pop(t, S.check.start + 0.2); out.push(<Chip key="ost" x={76} y={1350} s={a} o={clamp(a * 2) * fade(CUE.slip + 0.15)} size={32}><span style={{ color: C.muted }}>Kontrol efter</span><span>Østerport St.</span></Chip>);
   }
-  if (id === 'klage') { const a = pop(t, CUE.letter + 0.6); out.push(<Chip key="kn" x={76} y={1430} s={a} o={clamp(a * 2) * fade(S.klage.end)} size={29}><span style={{ color: C.muted }}>Klagenævnet =</span><span>Ankenævnet for Bus, Tog og Metro</span></Chip>); }
-  if (id === 'lose') { const a = pop(t, CUE.stamp + 0.2); out.push(<Chip key="src" x={76} y={1430} s={a} o={clamp(a * 2)} size={28}><span style={{ color: C.muted }}>Ankenævnet for Bus, Tog og Metro · sag 25-0350 · enstemmigt</span></Chip>); }
+  // 22 Dec: the voice now says "Ankenævnet for Bus, Tog og Metro", so the old "Klagenævnet = ..." chip is gone
+  if (id === 'lose') { const a = pop(t, CUE.stamp + 0.2); out.push(<Chip key="src" x={76} y={1430} s={a} o={clamp(a * 2)} size={28}><span style={{ color: C.muted }}>Ankenævnet for Bus, Tog og Metro · sag 25-0350</span></Chip>); }
   return <>{out}</>;
 };
 

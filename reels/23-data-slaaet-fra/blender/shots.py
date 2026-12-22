@@ -27,6 +27,12 @@ if HUM:
     sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'props'))
     import human, props   # props: the shared real-looking machines (Mads approved 10 Dec 2026); here only the scanner
     import face           # living eyes (media main c777381, PR 42): pose()/sit() blink + dart; gaze() aims them at a real point
+    # steady hands (22 Dec 2026, from Reels 20/21): with living fingers every frame and sub-frame re-ran the grip fit,
+    # which can flip a finger between two answers (Reel 20's twitch) and costs 25-30 s of Python per sub. R23_STEADY=1
+    # (default) = steady hand-set fingers, each grip fitted the same way every frame; the eyes keep living (blinks,
+    # darts, gaze targets). R23_STEADY=0 = the old living fingers.
+    STEADY = os.environ.get('R23_STEADY', '1') == '1'
+    if STEADY: human.ALIVE = 0.0
 # the lkit phone rig (screen 0.18 x 0.38, drawings, touch ring, knob, dialog) shrunk to a real phone screen
 # (6.8 x 14.3 cm) in a real hand; every POV camera distance is measured in that rig's units and shrinks with it
 PK = 0.143 / 0.38 if HUM else 1.0
@@ -52,7 +58,10 @@ C = _T['cues']
 lkit.PANE['reel'] = (1080, 1920)
 RENDERS = {sid: (sid, 'reel') for sid, a, b in TL['shot_list']}
 SH = {sid: (a, b) for sid, a, b in TL['shot_list']}
-SET = {'hook': 'void', 'para': 'void', 'crew': 'station', 'batt': 'station', 'swipe': 'station', 'off': 'station',
+# 22 Dec 2026 (Mads yes): the hook + para open on the platform (his phone POV, the colleagues soft behind it) instead of
+# the empty dark set; Reels that open inside the scene held viewers better. R23_HOOKSET=void gives the old dark set back.
+_HS = os.environ.get('R23_HOOKSET', 'station')
+SET = {'hook': _HS, 'para': _HS, 'crew': 'station', 'batt': 'station', 'swipe': 'station', 'off': 'station',
        'popup': 'station', 'lost': 'station', 'out': 'car', 'check': 'car', 'klage': 'desk', 'terms': 'desk',
        'lose': 'desk', 'tip': 'station', 'send': 'station'}
 
@@ -428,17 +437,25 @@ def park():
     pose_arm(S['you'])
 
 # ---------- the dark room: hook + para (one camera, no cut; the rewind is the Reel's one whip) ----------
-def void(t, sid, a, b):
-    env('dark'); you = S['you']
-    place(you, VOID, math.radians(90))
-    pose_arm(you, lift=0.35); hide_self(you, True)
+def void(t, sid, a, b, platform=False):
+    you = S['you']
+    if platform:   # on the platform: he stands in the little triangle (the moment of 'off', seen first); the colleagues talk to him
+        crew_stand(t); S['force_pov'] = True
+    else:
+        env('dark'); place(you, VOID, math.radians(90))
+    pose_arm(you, lift=float(os.environ.get('R23_HOOKLIFT', '0.7')) if platform else 0.35); hide_self(you, True)
+    if sid == 'hook':   # "Lavt batteri": the red battery glow pulses on its word
+        S['plight2'].data.color = (1, 0.2, 0.15); S['plight2'].data.energy = 0.25 + 1.0 * pulse_(t, C['battLow'], 0.5)
     phone_state(you, screen_at(t, sid))
     if sid == 'hook':   # the thumb on Mobildata, off it goes on its word
         k = rm(t, C['dataOff0'] - 0.35, C['dataOff0'] - 0.1) * (1 - rm(t, C['dataOff0'] + 0.1, C['dataOff0'] + 0.35))
         if k > 0.02: on_screen(S['touch'], *TILE_DATA); vis(S['touch'], True, 0.5 + 0.5 * k)
     e = eio(rm(t, 0, SH['para'][1]))
     # tgt_dz 0.01: the phone sits ~90 px lower than the other close POVs, under the tall 750 kr. hook block (Mads stills 10 Dec)
-    cam = pov_cam(you, 0.66 - 0.06 * e, 50, up=0.035, tgt_dz=0.01, fstop=2.2)
+    if platform:   # 22 Dec: phone a little further off and lower (under the taller hook block), deeper focus so the platform and the colleagues read behind it
+        _h = [float(x) for x in os.environ.get('R23_HOOKCAM', '1.1,0.12,5').split(',')]
+        cam = pov_cam(you, _h[0] - 0.06 * e, 50, up=0.035, tgt_dz=_h[1], fstop=_h[2])
+    else: cam = pov_cam(you, 0.66 - 0.06 * e, 50, up=0.035, tgt_dz=0.01, fstop=2.2)
     if sid == 'para':
         w = rm(t, C['rewind'], b); w = w * w
         if w > 0:   # the rewind whip: the camera swings up and away, motion blur does the rest
@@ -489,6 +506,7 @@ def station(t, sid, a, b):
     for lv, d, sg in S.get('psd', []): lv.location.x = d + sg * (0.4 + 0.78 * k)
     for i, w in enumerate(S['wait']): stand(w, MO + Vector((-5.5 - 2.4 * i, 2.4 + 0.8 * (i % 2), 0)), FACE_TRACK + math.radians(20 * i - 15), t, i)
     you = S['you']
+    if sid in ('hook', 'para'): return void(t, sid, a, b, platform=True)
     if sid == 'crew':
         # the three come in from the right, one after another, and stop at the edge
         for i, key in enumerate(('c2', 'you', 'c1')):
@@ -641,7 +659,7 @@ def carriage(t, sid, a, b):
     kf = rm(t, C['slip'] - 0.3, C['slip'])
     if kf > 0:
         sl = S['fslip']
-        p_air = sh_ @ Vector((INSP_END - 0.55, -0.15, 1.75)); p_on = sh_ @ Vector((-2.55, -0.1, 1.8))
+        p_air = sh_ @ Vector((INSP_END - 0.55, -0.15, 1.75)); p_on = sh_ @ Vector((-2.55, -0.1, 1.72))   # 22 Dec review: hangs lower (was 1.8), clear of the caption
         sl.location = p_air.lerp(p_on, kf * kf) + sh_.to_3x3() @ Vector((0, 0.0, 0.42 * math.sin(math.pi * kf)))   # a high arc over the seated heads
         q_on = (Vector(cam_check(t, sh_)[0]) - p_on).to_track_quat('Z', 'Y')
         sl.rotation_euler = Quaternion((0, 0, 1), 1.2).slerp(q_on, eo(kf)).to_euler()
@@ -660,7 +678,7 @@ def cam_terms(t):
     c = DO + D_TERMS + Vector((0.0, -0.02, 0))
     return (tuple(c + Vector((0.01, -0.5, 1.5)) + drift(t, 2.2, 0.003)), tuple(c + Vector((0, 0.03, 0))), 38, 5.0, tuple(c), 0.15)
 def cam_lose(t):
-    c = DO + D_TERMS + Vector((0.0, -0.08, 0))
+    c = DO + D_TERMS + Vector((0.0, -0.01, 0))   # 22 Dec review: paper top below "Du taber." (was -0.08)
     return (tuple(c + Vector((0.0, -0.45, 1.3)) + drift(t, 2.9, 0.003)), tuple(c + Vector((0, 0.02, 0))), 38, 5.0, tuple(c), 0.15)
 def desk(t, sid, a, b):
     env('dark')
@@ -678,7 +696,7 @@ def desk(t, sid, a, b):
         o.scale = (wm / 0.5 * max(m, 1e-3), 1, 1); o.location = (lx + wm * m / 2, y, 0.0035)
     st = rm(t, C['stamp'] - 0.1, C['stamp'])
     if st > 0:
-        sc_ = lerp(2.0, 1.0, eo(st)); S['stamp'].location = (0.0, -0.2, 0.004 + 0.2 * (1 - st)); S['stamp'].rotation_euler = (0, 0, 0.12); S['stamp'].scale = (sc_, sc_, sc_)
+        sc_ = lerp(2.0, 1.0, eo(st)); S['stamp'].location = (0.0, -0.235, 0.004 + 0.2 * (1 - st)); S['stamp'].rotation_euler = (0, 0, 0.12); S['stamp'].scale = (sc_, sc_, sc_)
         S['dk']['red'].data.energy = 160 * pulse_(t, C['stamp'], 0.6)
     else: S['stamp'].location = (0, 0, -100); S['dk']['red'].data.energy = 0
     # coming in from the slip (paper -> letter), then one camera along the desk

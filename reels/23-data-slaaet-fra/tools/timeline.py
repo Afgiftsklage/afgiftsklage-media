@@ -17,7 +17,7 @@ def we(key, word, n=0):
     return hits[n]['e']
 # cut a little BEFORE the line starts, so the picture leads the voice
 shots = [
-    ('hook',   0.00),                 # DARK. The phone in the dark, battery red: Mobildata flicks off. 750 kr. on frame 0
+    ('hook',   0.00),                 # his phone on the platform (22 Dec, was the dark set), battery red: Mobildata flicks off. 750 kr. lands on its word
     ('para',   s('hook2') - 0.08),    # the same phone: the green "Checket ind". Rewind at the end
     ('crew',   s('crew') - 0.12),     # the underground platform: you and two colleagues walk up
     ('batt',   s('batt') - 0.08),     # over the shoulder: the battery is low
@@ -38,6 +38,8 @@ for i, sh in enumerate(shots): sh['end'] = shots[i + 1]['start'] if i + 1 < len(
 S = {sh['id']: sh['start'] for sh in shots}
 cues = {
     'dataOff0': w('hook1', 'mobildata') + 0.05,     # hook: the Mobildata tile flips off on its word
+    'battLow': w('hook1', 'batteri') - 0.05,        # hook: the red battery pulses on 'Lavt batteri'
+    'stake': w('hook1', '750'),                     # hook: 750 kr. lands on its word (22 Dec new line 1)
     'appIn': w('hook2', 'checket') - 0.15,          # the green check-in comes up on "checket"
     'rewind': e('hook2') + 0.05,
     'walk': S['crew'] + 0.25,                       # the three walk up to the platform edge

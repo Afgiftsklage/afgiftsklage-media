@@ -37,7 +37,7 @@ const paper = (c: Ctx, w: number, h: number, tint = C.paper) => {
 };
 
 /* ---------------------------------------------------------------- the phone screens (408 x 876, the kit phone's panel)
-   A generic phone and a generic check-in app. No clock anywhere: the decision gives no time of day. */
+   A generic phone and a generic check-in app. No clock anywhere (the decision does give the time of the check, 17:52 after Østerport; a clock adds nothing here). */
 const PW = 408, PH = 876;
 /* the status bar: signal, the data badge (gone when data is off), the location arrow (gone when it is off), battery */
 const statusBar = (c: Ctx, data: boolean, gps: boolean, fg = '#e8f0f2') => {
@@ -121,7 +121,7 @@ const lowBattF = () => scr((c) => {
 /* the slip: generic, the company as plain text, the reason as the decision words it ("manglende check ind") */
 const slipF = () => make(600, 840, (c) => {
   paper(c, 600, 840);
-  text(c, 'KONTROLAFGIFT', 44, 104, 58, 900, C.ink, 'left', 2.5);
+  fit(c, 'KONTROLAFGIFT', 44, 104, 58, 500, 900, C.ink);   // fitted inside the paper (22 Dec review: the T ran off the texture edge)
   c.fillStyle = C.ink; c.fillRect(44, 128, 512, 7);
   text(c, 'Årsag', 44, 204, 32, 600, '#55606d');
   text(c, 'Manglende', 44, 252, 40, 800, C.lose);
@@ -131,17 +131,20 @@ const slipF = () => make(600, 840, (c) => {
   dotted(c, 44, 556, 436);
   text(c, 'BELØB', 44, 506, 34, 700, '#55606d', 'left', 4);
   text(c, '750 kr.', 40, 664, 140, 900, C.ink, 'left', -5);
-  greek(c, 44, 730, [420, 300], 14, 34);
+  text(c, '22.08.2025 kl. 17:52', 44, 736, 28, 600, '#55606d');   // the check, as the decision gives it
+  text(c, 'Efter Østerport St.', 44, 774, 28, 600, '#55606d');
 });
-/* the complaint: a title and grey lines (his own words are not quoted on screen) */
+/* the complaint: a title and four short lines in his words as the decision reports them (p. 1 and his mail to Metro:
+   checked in, the two colleagues saw it, the app checked him out with no message). A paraphrase, so no quotation
+   marks; real-looking print instead of grey bars (Mads 21 Dec 2026). */
 const letterF = () => make(700, 990, (c) => {
   paper(c, 700, 990, '#f6f3ec');
   text(c, 'Klage over', 60, 120, 54, 900, C.ink);
   text(c, 'kontrolafgift', 60, 182, 54, 900, C.ink);
   c.fillStyle = C.ink; c.fillRect(60, 214, 580, 6);
-  greek(c, 60, 280, [560, 520, 580, 300], 16, 40);
-  greek(c, 60, 480, [540, 580, 470, 560, 240], 16, 40);
-  greek(c, 60, 720, [500, 560, 380], 16, 40);
+  text(c, 'Metro · Havneholmen → Nordhavn · 750 kr.', 60, 272, 28, 600, '#55606d');
+  ['Jeg havde checket ind.', 'Mine to kollegaer så det.', 'Appen checkede mig ud', 'uden at give besked.'].forEach((l, i) => fit(c, l, 60, 372 + i * 62, 44, 580, 700, '#1d2733'));
+  text(c, 'Med venlig hilsen', 60, 700, 32, 600, '#55606d');
 });
 /* the app's terms. The sentence is quoted word for word from the decision (Vilkår for Rejsekort som app, as the
    decision quotes them). The marked part is what line 12 says. No section number on screen. */
@@ -151,9 +154,10 @@ const termsF = () => make(760, 1000, (c) => {
   text(c, 'Vilkår for', 60, 110, 48, 900, C.ink);
   text(c, 'Rejsekort som app', 60, 166, 48, 900, C.ink);
   c.fillStyle = C.ink; c.fillRect(60, 196, 640, 5);
-  greek(c, 60, 250, [600, 560, 620, 330], 14, 36, '#cfcabe');
+  text(c, 'Check ind og check ud', 60, 262, 30, 800, '#55606d');   // a section label, not a quote (the topic of the quoted rule)
+  greek(c, 60, 300, [600, 560, 330], 12, 34, '#dcd8ce');
   TERMS_LINES.forEach((l, i) => fit(c, l, 60, 470 + i * 52, 38, 640, 700, '#1d2733'));
-  greek(c, 60, 700, [610, 540, 600, 420], 14, 36, '#cfcabe');
+  greek(c, 60, 700, [610, 540, 380], 12, 34, '#dcd8ce');
 });
 /* where the highlighter goes on the terms texture (in texture pixels): "lokationsdata skal" + "være slået til under hele rejsen." */
 export const TERMS_MARK = [
