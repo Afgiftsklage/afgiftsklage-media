@@ -34,19 +34,21 @@ is from the decision.
 
 ## Script (spoken by Isabella, one take, edited to 35.5 s)
 
+Voice: the 3 Dec take with a 22 Dec retake (Mads yes): a faster opening and "Ankenævnet for Bus, Tog og Metro" in line 8. 32.9 s.
+
 | # | Time | Line | Picture |
 |---|---|---|---|
-| 1 | 0.0 | Du spørger en ansat i metroen, om din DSB-billet gælder. | Platform, you ask the steward; "Kontrolafgift 750 kr." from frame one |
-| 2 | 3.7 | Han siger ja. Så giver han dig 750 kr. i afgift. | JA bubble, then the slip slams onto the desk. Rewind |
-| 3 | 7.6 | I er fire, og togene fra lufthavnen er aflyst. | Airport hall, the board flips to AFLYST |
-| 4 | 10.6 | Jeres billet er en DSB Orange. Den gælder kun i toget. | The ticket on the phone, the footer turns red |
-| 5 | 14.2 | I spørger en ansat: Gælder DSB-billetter her? Ja, siger han. | The same moment from the group's side; they board |
-| 6 | 18.1 | Samme mand tjekker jeres billet i metroen. Orange gælder ikke her. | Inside the car, over his shoulder: scan, then red |
-| 7 | 21.8 | To af jer får 750 kr. hver. | Two 750 kr. pins |
-| 8 | 24.3 | I klager til klagenævnet for bus, tog og metro. | The complaint letter on the desk |
-| 9 | 27.1 | 3 mod 2: I skulle have sagt, at det var en Orange. I tabte. | Five pieces: three red, two white. Stamp FASTHOLDT, source |
-| 10 | 30.8 | Vis billetten, når du spørger. | The platform again, the phone held up this time |
-| 11 | 32.4 | Send den til den, der altid køber Orange-billetter. | The train leaves without them. End card |
+| 1 | 0.0 | Du spørger en ansat først. Han siger ja. | Platform, you ask the steward; "Kontrolafgift 750 kr." from frame one |
+| 2 | 2.3 | 750 kr. alligevel. | The slip slams onto the desk. Rewind |
+| 3 | 4.8 | I er fire, og togene fra lufthavnen er aflyst. | Airport hall, the board flips to AFLYST |
+| 4 | 7.8 | Jeres billet er en DSB Orange. Den gælder kun i toget. | The ticket on the phone, the footer turns red |
+| 5 | 11.4 | I spørger en ansat: Gælder DSB-billetter her? Ja, siger han. | The same moment from the group's side; they board |
+| 6 | 15.2 | Samme mand tjekker jeres billet i metroen. Orange gælder ikke her. | Inside the car: scan, then red |
+| 7 | 19.0 | To af jer får 750 kr. hver. | Two 750 kr. pins |
+| 8 | 21.5 | I klager til Ankenævnet for Bus, Tog og Metro. | The complaint letter on the desk |
+| 9 | 24.6 | 3 mod 2: I skulle have sagt, at det var en Orange. I tabte. | Five pieces: three red, two white. Stamp FASTHOLDT, source |
+| 10 | 28.3 | Vis billetten, når du spørger. | The platform again |
+| 11 | 29.8 | Send den til den, der altid køber Orange-billetter. | The train leaves without them. End card |
 
 ## Build it
 
@@ -56,6 +58,7 @@ pip install numpy scipy faster-whisper          # once
 (cd remotion && npm ci) && ../../pipeline3d/assets/install.sh remotion   # once
 
 python3 tools/words.py vo/vo_raw.mp3 vo/heard_raw.json
+python3 tools/words.py vo/vo_retake.mp3 vo/heard_retake.json   # 22 Dec retake: lines 1-3 + 13 (Mads yes)
 python3 tools/edit_vo.py                         # vo/vo.mp3, vo/vo.wav, vo/vo.json
 python3 tools/timeline.py                        # remotion/src/timeline.json + voice.ts
 

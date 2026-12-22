@@ -47,7 +47,7 @@ cues = {
     'red': w('notvalid', 'orange') + 0.02,   # everything goes red
     'slipA': w('two', '750') + 0.0, 'slipB': w('two', '750') + 0.22,
     'letter': S['klage'] + 0.12,
-    'chipNaevn': w('klage', 'klagenævnet') + 0.05,
+    'chipNaevn': w('klage', 'ankenævnet') + 0.05,
     'three': w('vote', '3') + 0.0, 'twoV': w('vote', '2') + 0.0,
     'stand': w('lost', 'tabte') + 0.03,      # stamp FASTHOLDT
     'show': w('tip', 'vis') + 0.02,          # the phone goes up

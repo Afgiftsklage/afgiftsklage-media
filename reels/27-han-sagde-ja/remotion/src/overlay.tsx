@@ -120,7 +120,7 @@ const Chips: React.FC<{ t: number }> = ({ t }) => {
     });
     void FINED;
   }
-  if (id === 'klage') { const a = pop(t, CUE.chipNaevn, 0.3); out.push(<Chip key="n" x={76} y={1430} s={a} o={clamp(a * 2)} size={31}><span style={{ color: C.muted }}>=</span><span>Ankenævnet for Bus, Tog og Metro</span></Chip>); }
+  if (id === 'klage') { const a = pop(t, CUE.chipNaevn, 0.3); out.push(<Chip key="n" x={76} y={1430} s={a} o={clamp(a * 2)} size={31}><span>Ankenævnet for Bus, Tog og Metro</span></Chip>); }
   if (id === 'vote') {
     const a = pop(t, CUE.three + 0.15, 0.3), b = pop(t, CUE.twoV + 0.15, 0.3), src = pop(t, CUE.stand + 0.25, 0.3);
     const [x3] = project([VOTE_X[2], 0.2, VOTE_Z], t);
