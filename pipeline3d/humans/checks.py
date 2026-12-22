@@ -274,3 +274,36 @@ def face_lens(P, cam, scene=None):
     big = inside and share > FACE_SHARE
     return {'share': round(share, 3), 'lens': round(lens, 1), 'above_deg': round(above, 1),
             'ok': not (big and (lens < LENS_MIN - 0.01 or above > ABOVE_DEG))}
+
+
+def cuff_poke(P, depth=0.008, cam=None, scene=None):
+    """skin that human.fill_openings() shows again inside the cuffs must stay under the cloth. Returns the number of
+    those skin vertices (current pose, modifiers applied) that have cloth of the figure's own garments lying beneath
+    them within `depth` metres: 0 is clean. With `cam`, returns (all, seen): `seen` counts only the ones the camera has
+    a clear line to, which is forearm skin showing through a sleeve in the picture; the rest sit inside the sleeve,
+    where a bent wrist presses against the cuff's lining."""
+    import human
+    from mathutils.bvhtree import BVHTree
+    o = P.get('skin')
+    if o is None or not P.get('cuff_skin') or o.vertex_groups.get('afk_cuff_skin') is None: return (0, 0) if cam else 0
+    gix = o.vertex_groups['afk_cuff_skin'].index; scene = scene or bpy.context.scene
+    dg = bpy.context.evaluated_depsgraph_get(); trees = []
+    for g in P['own']:
+        if g is o or human._kind(g) != 'garment' or g.hide_render: continue
+        e = g.evaluated_get(dg); me = e.to_mesh(); mw = e.matrix_world
+        trees.append(BVHTree.FromPolygons([mw @ v.co for v in me.vertices], [tuple(p.vertices) for p in me.polygons]))
+        e.to_mesh_clear()
+    ev = o.evaluated_get(dg); me = ev.to_mesh(); mw = ev.matrix_world; n3 = mw.to_3x3(); n = 0; seen = 0
+    eye = cam.matrix_world.translation if cam else None
+    for v in me.vertices:
+        if not any(g.group == gix and g.weight > 0.99 for g in v.groups): continue
+        p = mw @ v.co; nr = (n3 @ v.normal).normalized()
+        if not any(t.ray_cast(p + nr * 0.0003, -nr, depth)[0] is not None for t in trees): continue      # deeper hits are the far side of a thin wrist
+        n += 1
+        if cam:
+            d = p - eye; L = d.length
+            if L > 1e-6 and nr.dot(d) < 0.0:                      # faces the camera
+                hit = scene.ray_cast(dg, eye, d / L, distance=L + 0.01)
+                if hit[0] and (hit[1] - p).length < 0.0015: seen += 1
+    ev.to_mesh_clear()
+    return (n, seen) if cam else n

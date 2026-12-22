@@ -650,6 +650,7 @@ def settings_line(sc):
     try:
         import human
         S_['alive'] = '%g' % human.ALIVE; S_['pro'] = int(bool(getattr(human, 'PRO', False)))
+        S_['cuffs'] = int(bool(getattr(human, 'CUFFS', False)))
         lp = human.lib_path(); h = hashlib.sha256()
         with open(lp, 'rb') as fh:
             for blk in iter(lambda: fh.read(1 << 22), b''): h.update(blk)
@@ -800,20 +801,31 @@ def run_long(build, pose, renders, workdir):
         if mode == 'steady':      # dry run of EVERY frame: do the fingers of lkit.FIGURES jump from one frame to the next?
             bpy.app.handlers.frame_change_pre.clear()
             sys.path.insert(0, os.path.join(_LK, '..', 'humans')); import checks
-            ids_s = items if items and items != ['all'] else list(renders); tot = 0; LOG['steady'] = {}
+            ids_s = items if items and items != ['all'] else list(renders); tot = 0; LOG['steady'] = {}; cuffs = {}
             for rid in ids_s:
                 sid, lay = renders[rid]; CUR['id'] = rid; set_pane(lay); a, b = shot(sid); st = checks.Steady(fps=FPS)
                 a = max(a, float(os.environ.get('CHECK_T0', a))); b = min(b, float(os.environ.get('CHECK_T1', b)))
                 for f in range(int(round(a * FPS)), int(round(b * FPS))):
                     sc.frame_set(f); pose(sc); bpy.context.view_layer.update()
                     for P_ in FIGURES:
-                        if not P_['root'].hide_render and P_['root'].matrix_world.translation.z > -20: st.add(P_, f)
+                        if not P_['root'].hide_render and P_['root'].matrix_world.translation.z > -20:
+                            st.add(P_, f)
+                            # skin shown again inside the cuffs (human.CUFFS) must stay under the cloth: every 6th frame
+                            if P_.get('cuff_skin') and f % 6 == 0:
+                                n_, seen_ = checks.cuff_poke(P_, cam=sc.camera, scene=sc)
+                                if n_: LOG.setdefault('cuffs_touch', {}).setdefault('%s %s' % (rid, P_['root'].name), []).append([f, n_])
+                                if seen_ >= 3: cuffs.setdefault('%s %s' % (rid, P_['root'].name), []).append([f, seen_])      # 1 or 2 points are a pinprick
+                                elif seen_: LOG.setdefault('cuffs_pin', {}).setdefault('%s %s' % (rid, P_['root'].name), []).append([f, seen_])
                 r = st.report(); tot += r['hits']
                 LOG['steady'][rid] = {'hits': r['hits'], 'flips': r['flips'], 'frames': r['frames'], 'worst': r['worst'], 'max_mm': {'%s.%s' % k: v for k, v in r['max_mm'].items()}}
                 print('STEADY', rid, 'frames', r['frames'], 'hits', r['hits'], 'worst', r['worst'][:3])
             print('STEADY total hits', tot, 'figures', len(FIGURES))
             if not FIGURES: raise RuntimeError('steady: lkit.FIGURES is empty (append each human.build() figure to it)')
             if tot: LOG['FAIL'] = 'steady: %d finger jumps' % tot
+            if cuffs:
+                LOG['cuffs'] = cuffs; print('CUFFS skin through a sleeve:', {k: [len(v), v[0]] for k, v in cuffs.items()})
+                LOG['FAIL'] = (LOG.get('FAIL', '') + '; ' if LOG.get('FAIL') else '') + 'cuffs: forearm skin through a sleeve in %d figure-shots' % len(cuffs)
+            elif any(P_.get('cuff_skin') for P_ in FIGURES): print('CUFFS clean: no forearm skin shows through a sleeve (pressed against a cuff inside the sleeve, out of sight, in frames: %s; one or two points in view: %s)' % ({k: len(v) for k, v in LOG.get('cuffs_touch', {}).items()}, LOG.get('cuffs_pin', 'none')))
         if mode == 'motion':      # dry run of every frame: camera path + screen positions of every visible root/hand/phone/head
             from bpy_extras.object_utils import world_to_camera_view
             bpy.app.handlers.frame_change_pre.clear()
