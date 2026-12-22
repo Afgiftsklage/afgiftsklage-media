@@ -595,7 +595,12 @@ def kept_tap(P, hb, k, thumb_open=0.0):
     card (a graze of the kept grip at one frame). (ch4 swarm, 22 Dec)"""
     if not (HUMANS and P.get('human') and P.get('_card')): return
     tag = 'tap.' + P['card'].name; H = people.human
-    st = H._grip_store(); g = st.get('%s r %s' % (P['root'].name, tag)) if st else None
+    st = H._grip_store(); key = '%s r %s' % (P['root'].name, tag)
+    if st is not None and key not in st:
+        # the first time: fit the kept grip on the card at rest in the hand (as people._apply_hold's waist hold does),
+        # not mid-tap: fitted inside tap_flat it went through the card (check: 71 frames in won4)
+        with H.kept_grip(P, 'r', tag): H.hold_card(P, 0.0)
+    g = st.get(key) if st else None
     if g and 'loc' in g: P['card'].location = Vector(g['loc'])      # where the kept grip holds it (a per-frame fit may have moved it)
     with H.kept_grip(P, 'r', tag):
         P['tap_reach'] = people.tap_flat(P, pad_of(hb), pad_n(hb), clamp(k))
@@ -608,6 +613,10 @@ def kept_tap(P, hb, k, thumb_open=0.0):
             pb = P['arm'].pose.bones['thumb_02_r']; pb.rotation_mode = 'QUATERNION'
             pb.rotation_quaternion = pb.rotation_quaternion @ Quaternion(ax_l, -math.radians(thumb_open))
         bpy.context.view_layer.update()
+    # where the kept fingers graze the card at some arm pose (check: won4 157.5-158.3 s), the grip's own last step lifts
+    # them off it: every frame it starts from the same kept fingers, so it carries no history from frame to frame
+    import grasp
+    grasp.settle(P, 'r', grasp._meshes([P['card']])); bpy.context.view_layer.update()
     if k > 0.2: people._gaze(P, pad_of(hb))
 
 def pose(scene, *args):
