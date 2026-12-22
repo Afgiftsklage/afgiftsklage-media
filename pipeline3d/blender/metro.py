@@ -51,8 +51,11 @@ def build_station():
         light('st_lf', 'AREA', (x, 2.6, 4.5), 110, (0.86, 0.95, 1.0), st, size=4, size_y=1.0, shape='RECTANGLE', shadow=False)
     return st
 
+METROX_SKIP = ('RTrain',)         # metrox=1: names that stay the kit train (lkit.set_rail builds the regional train with build_train)
 def build_train(name, cars=2):
     """a generic driverless train of `cars` cars; returns dict with root and per-door leaf pairs. x = 0 puts car 1's centre at the station's x = 0"""
+    if K.get('metrox', 0) >= 1 and name not in METROX_SKIP:      # the better metro train (metrotrain.py, METROTRAIN.md), off by default
+        import metrotrain; return metrotrain.build_train(name, cars)
     T = {}
     root = empty(name, SO); T['root'] = root; T['doors'] = []
     for c in range(cars):
@@ -83,6 +86,8 @@ def pose_train(T, x, door=0.0):
 
 def build_carriage(IO):
     """a cut-open carriage far away at IO: floor, side seats along the walls, poles, a near wall cut low"""
+    if K.get('metrox', 0) >= 1:      # the better carriage (metrotrain.py), off by default
+        import metrotrain; return metrotrain.build_carriage(IO)
     C = {}
     root = empty('Carriage', IO); C['root'] = root
     sh = empty('CarShake', (0, 0, 0), root); C['shake'] = sh
