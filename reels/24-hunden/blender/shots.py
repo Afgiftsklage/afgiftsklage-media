@@ -134,7 +134,8 @@ def hook_time(t):
     T = t + (C['lift'] - C['hookLift'])
     T1 = C['land'] + 0.5; cap = C['flash'] - 0.35
     if T <= T1: return T
-    return T1 + (cap - T1) * (1 - math.exp(-(T - T1) / 1.0))
+    tau = cap - T1          # same speed on both sides of T1 (a 1.0 s constant halved the speed in one frame: the
+    return T1 + (cap - T1) * (1 - math.exp(-(T - T1) / tau))     # motion check's camera kink at 2.67 s)
 def actor_time(t):
     """the photo holds still from the flash until the slip starts printing"""
     return FLASH if FLASH <= t < SH['slip'][0] else t
@@ -536,13 +537,14 @@ def flap(parts, k):
     e0 = f['e0']; f.rotation_euler = (e0[0] - math.radians(70) * k, e0[1], e0[2])
 
 THUMB_MOVE = {}
-def thumb_open(P, sd, deg):
-    """turn thumb_01 about the hand's x axis by deg (the swing thumb_free found for the bag: (1, 0, 0), -25)"""
+def thumb_open(P, sd, deg, axis=(1, 0, 0)):
+    """turn thumb_01 about one of the hand's axes by deg (the swings thumb_free found: left on the bag (1, 0, 0) -25,
+    right on the dog's coat while stroking (0, 1, 0) +40)"""
     if abs(deg) < 0.05: return
     from mathutils import Quaternion
     pb = P['arm'].pose.bones; B_ = P['arm'].data.bones; n1 = 'thumb_01_' + sd
     Mh = B_['hand_' + sd].matrix_local.to_3x3(); q0 = grasp._q(pb[n1]); pb[n1].rotation_mode = 'QUATERNION'
-    ax = (B_[n1].matrix_local.to_3x3().inverted() @ (Mh @ Vector((1, 0, 0)))).normalized()
+    ax = (B_[n1].matrix_local.to_3x3().inverted() @ (Mh @ Vector(axis))).normalized()
     pb[n1].rotation_quaternion = q0 @ Quaternion(ax, math.radians(deg))
 
 def thumb_free(P, sd, objs):
@@ -588,6 +590,9 @@ def B(v):   # GLB point -> bus-body local
 GAZE_AFTER = os.environ.get('GAZE_AFTER') == '1'   # debugging: set the eyes after the scanner's grip fit (the kit's suggested order)
 GAZE = os.environ.get('GAZE', '1') != '0'   # living eyes aimed at real points (kit PR 42); 0 = the kit's own blinks + darts only
 STROKE_DZ = (0.03, -0.045)   # the stroke: his right hand slides down the dog's side from where hands_on rests it (m)
+grasp.GRIPS['flat_settle'] = dict(grasp.GRIPS['flat'], tight=False)   # a flat palm, no snug step: only fingers that would go in move
+R_CURL = float(os.environ.get('R_CURL', 1.4))     # the stroking hand's curl (human.relax k) once the fit is off
+
 def stroke_r(P, t, dp, dogc):
     """Mads 11 Dec ("animate the fingers ... when actually making the video"): once the dog is on his lap his right
     hand strokes it slowly down its side, from just above where it rests to its haunch: one pass while the inspector
@@ -607,7 +612,12 @@ def stroke_r(P, t, dp, dogc):
     w_side = cb + Vector((0, -0.135, 0)) - r_side.col[1] * (hl * 0.9) - r_side.col[2] * 0.02
     dz = b * lerp(STROKE_DZ[0], STROKE_DZ[1], k)
     wt = w_side + Vector((0, -lift, dz))
-    human._arm_to(P, 'r', wt, r_side, Vector((-0.4, -0.6, P['rest']['upperarm_r'].z - 0.45)))
+    el = Vector((-0.4, -0.6, P['rest']['upperarm_r'].z - 0.45))
+    if b < 1:      # ease out of hands_on's hold (its wrist, hand turn and elbow are on the IK targets now): the hand
+        T_ = P['T']; w0 = T_['hd_r'].location.copy(); q0 = T_['hd_r'].rotation_euler.to_quaternion(); e0 = T_['el_r'].location.copy()
+        wt = w0.lerp(wt, b); el = e0.lerp(el, b)       # turning to the stroke in one frame closed the fingers on the
+        r_side = q0.slerp(r_side.to_quaternion(), b).to_matrix()      # coat in one frame (finger-jump check, 15.07 s)
+    human._arm_to(P, 'r', wt, r_side, el)
     if CHECKMODE and os.environ.get('HCDBG'): print('STROKEDBG %.2f b %.2f k %.2f dz %.3f' % (t, b, k, dz))
     return 0.0
 
@@ -673,21 +683,45 @@ def inside(t0, sid):
             if REAL:    # over the bag's rim, not through its walls: just high enough for the fingertips to clear it (a fixed
                         # 26 cm hump put his hands up beside the dog's head, the "crazy wrists" Mads saw on 11 Dec)
                 rim = (bag.matrix_world @ Vector((0, 0, 0.29))).z
-                hc = hc + Vector((0, 0, max(0.0, rim + LIFT_CLEAR - hc.z) * (eio(rm(u, 0.0, 0.35)) if u < 1 else 0.0)))
+                # (22 Dec: the clearance used to end the moment the hands had the dog, u = 1; with the lower lift his right
+                # hand then dipped into the bag's rim at 14.7 s. It now holds until just before the dog lands)
+                clr = eio(rm(u, 0.0, 0.35)) * (1.0 - eio(rm(t, C['land'] - 0.2, C['land'] + 0.05)))
+                hc = hc + Vector((0, 0, max(0.0, rim + LIFT_CLEAR - hc.z) * clr))
             human.hands_on(you, hc, width=lerp(0.60, 0.27, u))
             if REAL and REALDOG: stroking = stroke_r(you, t, dp, dogc)
-        for sd in ('l', 'r'): human.relax(you, sd, 0.25)     # flat palms on the fabric / the coat (a 0.9 curl dug the fingers in)
+        human.relax(you, 'l', 0.25)     # flat palms on the fabric / the coat (a 0.9 curl dug the fingers in)
+        # the stroking hand curls softly round the dog's side (fingers a little bent, never flat on the coat)
+        human.relax(you, 'r', lerp(0.25, R_CURL, eio(rm(t, C['land'] + 0.1, C['land'] + 0.5))))
         # the wriggling bag pushed his left thumb into the fabric on some frames, and thumb_free then swung it out 25 deg
         # for one frame only (a flick the finger-jump check counted, 13.5-14.2 s). Open it out the same way, smoothly,
         # for the whole wriggle and lift, so the swing is rarely needed and never a flick
         thumb_open(you, 'l', -25.0 * eio(rm(t, C['wriggle'] - 0.4, C['wriggle'])) * (1 - eio(rm(t, C['land'], C['land'] + 0.5))))
-        # fit both hands to what they rest on: fingers stop at the fabric / the fur instead of sinking in
+        # the same on the coat: once the dog lands his right thumb opens along the coat as the stroke starts (thumb_free
+        # had swung it out 40 deg for one frame at 15.27 s)
+        thumb_open(you, 'r', 40.0 * eio(rm(t, C['lift'] - 0.35, C['lift'] + 0.1)), (0, 1, 0))     # (from the lift: the settle flicked it 33 deg at 14.5 s)
+        # fit both hands to what they rest on (fingers stop at the fabric instead of sinking in). On the bag: the kit's
+        # flat fit (it also snugs the fingers onto the fabric). From the lift on, on the moving, furry dog, that snug
+        # step closed and opened his fingers 30-80 deg from one frame to the next (finger-jump check, 22 Dec: 14.5-22 s
+        # and the hook's replay), so there only the settle runs (fingers that would go in open a few degrees) on top of
+        # the hand-set curl; the two fits are blended over 0.3 s at the lift
         bpy.context.view_layer.update()
         rest = [bp['shell'], dp['body'], dp['head']]
-        for sd in (('l', 'r') if GRIPFIT else ()):
-            st_ = 'wrap' if (sd == 'r' and stroking > 0.5) else 'flat'    # the stroking hand curls round its shoulder / back
-            grasp.grasp(you, sd, rest, st_, place_limit=0.0)
-            you.setdefault('held', {})[sd] = (rest, st_)
+        fitw = 1.0 - eio(rm(t, C['lift'] - 0.25, C['lift'] + 0.05))
+        for sd in ('l', 'r'):
+            you.setdefault('held', {})[sd] = (rest, 'flat')
+            if not GRIPFIT: continue
+            pbs = you['arm'].pose.bones
+            names = [n for n in pbs.keys() if n.endswith('_' + sd) and n.split('_')[0] in ('thumb', 'index', 'middle', 'ring', 'pinky')]
+            q_set = {n: grasp._q(pbs[n]) for n in names}
+            def fit_(style):
+                for n in names: pbs[n].rotation_mode = 'QUATERNION'; pbs[n].rotation_quaternion = q_set[n]
+                grasp.grasp(you, sd, rest, style, place_limit=0.0)
+                return {n: grasp._q(pbs[n]) for n in names}
+            q_flat = fit_('flat') if fitw > 0 else None
+            q_soft = fit_('flat_settle') if fitw < 1 else None
+            for n in names:
+                pbs[n].rotation_quaternion = q_flat[n] if q_soft is None else q_soft[n] if q_flat is None else q_soft[n].slerp(q_flat[n], fitw)
+            bpy.context.view_layer.update()
             thumb_free(you, sd, grasp._meshes(rest))
         insp_k = eio(rm(t, C['inspIn'] + 0.6, C['inspIn'] + 1.3))
         human.look(you, lerp(0.45, 0.05, insp_k) if not out else lerp(0.4, 0.1, insp_k), lerp(0.0, 0.25, insp_k))
