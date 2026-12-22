@@ -635,6 +635,7 @@ def pose_bus2(t, sid, act=None):
         pose_pawn(Q, sh_ @ ip, fi, bi, ti, 1.0)                                   # she stands at the front from the start (never pops in)
     # you hold the ticket up for her to read; on "16" it turns red
     sk = eio(rm(ta, c_show - 0.35, c_show + 0.15))
+    if P.get('human'): P['_lift_r'] = sk        # his wrist: one answer at rest, one held up, blended (no kink as it starts)
     pose_arm(P, reach=0.85 * sk, lift=0.35 * sk)
     red = ta >= c_red
     ticket_vis(P, True, 'ticket.red' if red else 'ticket.barn')
@@ -756,6 +757,8 @@ CAMS = [
 def pose(scene, *args):
     t = scene.frame_current_final / FPS; TNOW[0] = t
     sid = kit.shot_at(TL['shot_list'], t)[0]
+    for P_, k_ in ((S.get('you'), '_lift_r'), (S.get('insp'), '_lift_l')):
+        if isinstance(P_, dict): P_.pop(k_, None)       # set again only by the shots that raise a held paper
     park()
     if sid == 'hook':       # the check, on its own clock; the bus clock stands 1.2 s after she stops (her idle has eased in)
         pose_bus2(bus2_arrive() + 1.2 + t, sid, act=(t, C['hShow'] + 0.35, C['hAmount'], C['hAmount'] + 0.25))

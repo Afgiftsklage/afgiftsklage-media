@@ -5,36 +5,36 @@ Self-contained: the PC can't read the project's memory, so every rule it needs i
 
 ## 1. What this is and what's already decided
 - Gap Reel 26, slot Sat 2 Jan 2027 19:00 (IG, FB, YouTube). Bus, Movia, 1.000 kr. + 100 kr. rykkergebyr, Ankenævnet decision 25-0345 (upheld 3-2). The driver sold a 16-year-old a child ticket ("1 BARN"); the board said the passenger should have checked the ticket.
-- Mads approved the 16-line script on 3 Dec 2026. Cut 1 (cloud three.js, 3 Dec) was never booked. Mads, 10 Dec 2026: every video made before the recent method changes waits for a Blender rebuild in the PC queue. This brief is that rebuild.
-- Same script, same Isabella take, now at its natural speed (35.83 s instead of 34.3 s; Mads finds 33 s too fast). No spoken word changed.
-- The scene is already built, framed and checked in the cloud (`reels/26-boernebillet/blender/shots.py`) on the long-video kit (`pipeline3d/longform/lkit.py`), with Mads's own hand (`pipeline3d/longform/hand.py` v2.1) holding the paper ticket, and the camera presets from `pipeline3d/blender/cam.py` (PR 19). The PC job is: smoke test, checks, the final Cycles render, the plate, the Remotion overlay, the finished file and its checks.
-- ONE PICTURE: the paper ticket "1 BARN" is the case object. It lies beside the slip in frame one, prints from the driver's machine, is held up to the inspector (turns red), lies on the desk for the 25 days, lies in the middle of the board's table and gets the stamp FASTHOLDT 3-2, and in the tip it is read again (BARN becomes VOKSEN).
+- Mads approved the script on 3 Dec 2026. Cut 1 (cloud three.js, 3 Dec) was never booked. Mads, 10 Dec 2026: every video made before the recent method changes waits for a Blender rebuild in the PC queue. This brief is that rebuild.
+- 22 Dec 2026, Mads said yes to every change in the video review: a new opening ("Du viser din billet i kontrollen. Tusind kroner. Chaufføren solgte dig den selv.") over a new first shot in the second bus, and line 11 now says "Sagen ender i Ankenævnet for Bus, Tog og Metro." Both come from one new Isabella take, cut into the edit at natural speed: 17 lines, 36.23 s, 1,087 frames. See 6j.
+- The scene is already built, framed and checked in the cloud (`reels/26-boernebillet/blender/shots.py`) on the long-video kit (`pipeline3d/longform/lkit.py`) with the shared real people (`pipeline3d/humans`, see 6h) and the camera presets from `pipeline3d/blender/cam.py`. The PC job is: smoke test, checks, the final Cycles render, the plate, the Remotion overlay, the finished file and its checks.
+- ONE PICTURE: the paper ticket "1 BARN" is the case object. He holds it up to the inspector in frame one (it turns red on "1.000", she has the slip in her hand), prints from the driver's machine, is held up to the inspector (turns red), lies on the desk for the 25 days, lies in the middle of the board's table and gets the stamp FASTHOLDT 3-2, and in the tip it is read again (BARN becomes VOKSEN).
 - Runs only when the PC queue thread hands over the turn, in slot order (Reels 20-25 first), one Reel at a time. Weekdays only.
 
 ## 2. Files
-Branch `claude/project-thread-xudo17` of `afgiftsklage/afgiftsklage-media`. Commit: 79cb88f or later on this branch (10 Dec evening: camera fixes after Mads's preview stills, the paper-ticket hand 6g, real people + real machines 6h, video craft + joint limits + living eyes 6i).
+Branch `claude/project-thread-xudo17` of `afgiftsklage/afgiftsklage-media`. Commit: COMMITX or later on this branch (22 Dec: the new opening and line 11, the slip in the inspector's hand, the kit pinned to media main 84ec324; see 6j). Never render 79cb88f or anything older.
 - `reels/26-boernebillet/blender/shots.py`: the 13 render ids (8 camera shots). `tex/` holds the slip, the three ticket faces (barn, red, voksen), the two till screens, the stamp, the stop sign and the bus reader screen as PNGs (made in the cloud by `tools/make_tex.py`; the PC never runs it).
 - `reels/26-boernebillet/blender/make_plate.py`: joins the rendered frames into `remotion/public/plate.mp4` from one numbered, hard-linked image sequence read at `-framerate 30`.
 - `reels/26-boernebillet/remotion/`: composition `Reel26Plate` = the plate + captions (never more than 2 lines), chips, rewind, the tag "Ægte sag fra Ankenævnet", "Afgiftsklage · historie 26" from 3.0 s, the end card, the grade. (`Reel26Test` is a cloud check on a slideshow of test stills; ignore it.)
-- `reels/26-boernebillet/sound/mix.flac`: the finished mix (Isabella in front, ElevenLabs effects, a calm code-made music bed ducked to 32 % under the voice). Timings match the picture, so it is used as is. Voice-in-front check passed in the cloud (11 Dec rebuild: median 17.4 dB, lowest 10.9 dB; see 6i).
+- `reels/26-boernebillet/sound/mix.flac`: the finished mix (Isabella in front, ElevenLabs effects, a calm code-made music bed ducked to 32 % under the voice). Timings match the picture, so it is used as is. Voice-in-front check passed in the cloud (22 Dec rebuild: median 18.0 dB, lowest 11.2 dB; see 6j).
 - Assets: already on the PC in `C:\Users\madso\afk-assets` (never fetch them again). look.py finds them as `<repo>\..\afk-assets`, so the worktree must sit directly in `C:\Users\madso\` (or set `AFK_ASSETS=C:\Users\madso\afk-assets`). The Megascans pavement scan (`afk-assets\megascans\pave\`) is only on the PC.
 
-## 3. Shot list (30 fps, 1080x1920, 1,075 frames; frame ranges from `-- spans`)
+## 3. Shot list (30 fps, 1080x1920, 1,087 frames)
 | id | frames | time | picture |
 |---|---|---|---|
-| hook | 0-129 | 0.00-4.33 | dark desk, top-down: the slip slams down in the first frames, the ticket "1 BARN" beside it; one slow push onto the ticket |
-| board | 130-192 | 4.33-6.42 | the bus stop (Megascans pavement): he walks to the kerb and steps up into the bus; one push |
-| driver | 193-246 | 6.42-8.22 | in the bus from the aisle: he gives the coins, the driver behind his glass doesn't ask |
-| ticket | 247-287 | 8.22-9.60 | no cut: the camera hands over to the machine's slot; the till says "1 BARN 12,00 kr.", the ticket prints and he takes it |
-| change | 288-320 | 9.60-10.69 | the second bus, from inside at the rear: the middle door opens, he steps in |
-| check | 321-394 | 10.69-13.17 | same camera: the street races past (27 minutes), the inspector walks down from the front; the camera hands over to over his shoulder |
-| adult | 395-464 | 13.17-15.51 | beside him (his head out of frame, Mads 10 Dec): the ticket held up, it turns red on "16"; the slip comes out; the camera pushes into the slip |
-| late | 465-540 | 15.51-18.04 | out of the slip onto the desk: 25 tiles light (1-14 amber, 15-25 red) |
-| gone | 541-596 | 18.04-19.91 | same camera: the driver's small figure fades and sinks; push into the ticket on the desk |
-| naevn | 597-699 | 19.91-23.32 | out of the ticket onto the board's table: five figures behind it light up |
-| vote | 700-907 | 23.32-30.27 | same camera: two turn blue-white, three turn red; the camera hands over down to the ticket; the stamp FASTHOLDT 3-2 slams on it |
-| tip | 908-968 | 30.27-32.29 | the first bus again, over his right shoulder: he reads the ticket; BARN becomes VOKSEN (green), the till too |
-| send | 969-1074 | 32.29-35.83 | the stop from across the road: the bus pulls away; the end card comes up (overlay) |
+| hook | 0-138 | 0.00-4.63 | the second bus, over his right shoulder (his head out of frame): he holds the ticket up to the inspector, it turns red on "1.000", the slip in her hand; one slow push; the rewind |
+| board | 139-201 | 4.63-6.72 | the bus stop (Megascans pavement): he walks to the kerb and steps up into the bus; one push |
+| driver | 202-255 | 6.72-8.52 | in the bus from the aisle: he gives the coins, the driver behind his glass doesn't ask |
+| ticket | 256-296 | 8.52-9.90 | no cut: the camera hands over to the machine's slot; the till says "1 BARN 12,00 kr.", the ticket prints and he takes it |
+| change | 297-329 | 9.90-10.99 | the second bus, from inside at the rear: the middle door opens, he steps in |
+| check | 330-403 | 10.99-13.48 | same camera: the street races past (27 minutes), the inspector walks down from the front; the camera hands over to over his shoulder |
+| adult | 404-474 | 13.48-15.82 | over his shoulder: the ticket held up, it turns red on "16"; she raises the slip in her hand; the camera pushes into the slip |
+| late | 475-549 | 15.82-18.34 | out of the slip onto the desk: 25 tiles light (1-14 amber, 15-25 red) |
+| gone | 550-605 | 18.34-20.21 | same camera: the driver's small figure fades and sinks; push into the ticket on the desk |
+| naevn | 606-710 | 20.21-23.71 | out of the ticket onto the board's table: five figures behind it light up |
+| vote | 711-919 | 23.71-30.66 | same camera: two turn blue-white, three turn red; the camera hands over down to the ticket; the stamp FASTHOLDT 3-2 slams on it |
+| tip | 920-980 | 30.66-32.69 | the first bus again, over his right shoulder: he reads the ticket; BARN becomes VOKSEN (green), the till too |
+| send | 981-1086 | 32.69-36.23 | the stop from across the road: the bus pulls away; the end card comes up (overlay) |
 
 ## 4. Camera rule (Mads 7 + 8 Dec 2026, applies to every Reel)
 Each shot holds ONE subject and at most one camera move (only to reveal or follow), otherwise a barely visible drift. At most one whip (Reel 26 has none). No swings round a figure. When the next subject is in the same place, never cut: one eased hand-over. Cut only when the place or time changes. Transitions are made by the camera. Target: YDIF mean 3.3-4.6. `cam.check` in the cloud: "8 shots, 0 whip(s), OK". Don't add moves.
@@ -53,11 +53,11 @@ Each shot holds ONE subject and at most one camera move (only to reveal or follo
 ## 5. Steps and gates
 Use the PC's Blender (the same one the earlier Reel jobs used) as `blender -b --python shots.py -- <mode> ...`, run from `reels\26-boernebillet\blender`. look=1, mega=1 and city=0 are the defaults in shots.py. Close Wallpaper Engine and Medal while rendering (they take 11-25 % of the GPU).
 1. **Checkout.** New worktree, never switching the branch of the main repo: `cd C:\Users\madso\afgiftsklage-media`, `git fetch origin claude/project-thread-xudo17`, `git worktree add C:\Users\madso\afgiftsklage-media-r26 FETCH_HEAD`.
-2. **Smoke test** (5 stills at final settings): `blender -b --python shots.py -- still 100 256 hook@1.5 board@5.2 adult@14.2 vote@28.0 send@33.5`. Then open `log_still.json`: `look.device` must be OPTIX (or CUDA); no `look.missing`; no `EXC`; `look.mega` must list `pave:megascans\pave@...` (the kerb stays Poly Haven, so `mega_polyhaven: ['kerb']` is expected). Search the console output for `Error in bpy.app.handlers` (in still mode a pose error is only printed and the frame renders with the previous pose). Any of these: stop and report. Report seconds per still. Copy the stills to `OneDrive\Afgiftsklage\Video\reel-26-pro\tests\`.
-3. **Dry-run checks** (no rendering): `-- check 10 1 all` must print `CHECK 0 distinct errors`. `-- clip 10 1 all` must print `CLIP <id> 0` for all 13 ids (see 6e; results in `clip.json`). `-- motion 25 4 all`, then `python ..\..\..\pipeline3d\longform\motioncheck.py motion`: compare with the planned flags in 6c (the cloud run gave 189 flags, all planned). Anything new: stop and report.
-4. **Estimate** from step 2: 1,075 frames x seconds per frame (seqmb splits the 256 samples over 2-24 sub-frames, so expect roughly the still time per frame, more on fast frames). Earlier Reels ran 50-100 s/frame, so expect about 15-30 hours. Report the estimate before starting. Plan any pause at a shot boundary (frame ranges in section 3).
-5. **Final render**, detached with a hidden window (`Start-Process -WindowStyle Hidden`): `blender -b --python shots.py -- seqmb 100 256 all`. It writes `out\<id>\<frame>.jpg`, skips frames already on disk (a stopped run resumes when started again) and keeps `progress.json`. Pause cleanly by Friday 20:00 (stop between frames, rerun the same command to resume). Stopping a running render needs Mads's own yes: plan pauses at shot boundaries instead.
-6. **Plate:** `python make_plate.py` (set `FFMPEG`/`FFPROBE` to `C:\Users\madso\tools\ffmpeg\bin\...` if they're not on PATH). It must print `plate frames 1075 expected 1075`.
+2. **Smoke test** (stills at final settings, with the fast set from step 5 in the environment: `SEQMB_PNGCOMP=0 SPEED_LIGHTTREE=0 SPEED_DENOISE_GPU=1 SEQMB_SUB=2`): `blender -b --python shots.py -- still 100 256 hook@2.6 board@5.8 driver@7.4 ticket@9.4 check@12.6 adult@14.9 late@17.5 vote@28.5 tip@31.6 send@34.5`. That is every shot with a face and every bus interior (the kit's cabin light changed in PR 67, so look at the bus shots: say so if one is too dark). Then open `log_still.json`: `look.speed` must show `use_light_tree: False` and `denoising_use_gpu: True`; `look.device` must be OPTIX (or CUDA); no `look.missing`; no `EXC`; `look.mega` must list `pave:megascans\pave@...` (the kerb stays Poly Haven, so `mega_polyhaven: ['kerb']` is expected). Search the console output for `Error in bpy.app.handlers` (in still mode a pose error is only printed and the frame renders with the previous pose). Any of these: stop and report. Report seconds per still. Copy the stills to `OneDrive\Afgiftsklage\Video\reel-26-pro\tests\`.
+3. **Dry-run checks** (no rendering): `-- check 10 1 all` must print `CHECK 0 distinct errors`. `-- clip 10 1 all` must print `CLIP <id> 0` for all 13 ids (see 6e; results in `clip.json`). `-- motion 25 4 all`, then `python ..\..\..\pipeline3d\longform\motioncheck.py motion`: compare with the planned flags in 6c and 6j. Anything new: stop and report.
+4. **Estimate** from step 2: 1,087 frames x seconds per frame (seqmb splits the 256 samples over the sub-frames, so expect roughly the still time per frame, more on fast frames). With the fast set, earlier Reels ran about 3.5x faster than the 50-100 s/frame of the normal settings, so expect very roughly 5-10 hours; the smoke test decides. Report the estimate before starting. Plan any pause at a shot boundary (frame ranges in section 3).
+5. **Final render**, detached with a hidden window (`Start-Process -WindowStyle Hidden`), with the fast set in the environment (pipeline3d/blender/LOOK.md "Speed pass"; Mads saw no difference side by side): `SEQMB_PNGCOMP=0 SPEED_LIGHTTREE=0 SPEED_DENOISE_GPU=1 SEQMB_SUB=2`, then `blender -b --python shots.py -- seqmb 100 256 all`. The run log's `look.speed` must show `use_light_tree: False` and `denoising_use_gpu: True`; if it is empty, stop and report. `SEQMB_SUB=2` can show stepped copies of a fast edge inside the motion blur: look for it in the 6c strips at the camera moves. It writes `out\<id>\<frame>.jpg`, skips frames already on disk (a stopped run resumes when started again) and keeps `progress.json`. Pause cleanly by Friday 20:00 (stop between frames, rerun the same command to resume). Stopping a running render needs Mads's own yes: plan pauses at shot boundaries instead.
+6. **Plate:** `python make_plate.py` (set `FFMPEG`/`FFPROBE` to `C:\Users\madso\tools\ffmpeg\bin\...` if they're not on PATH). It must print `plate frames 1087 expected 1087`.
 7. **Overlay:** `cd ..\remotion`, `npm install`, `node render.mjs Reel26Plate out\Reel26Plate.mp4` (set `CHROME` to the installed Chrome if Remotion can't find one).
 8. **Sound + level:** from `reels\26-boernebillet` in Git Bash: `mkdir -p out && ffmpeg -y -i sound/mix.flac out/mix.wav`, then `bash tools/finish.sh remotion/out/Reel26Plate.mp4 out/reel-26-pro.mp4`. It levels to about -16 LUFS. Copy `reel-26-pro.mp4` to `OneDrive\Afgiftsklage\Video\reel-26-pro\` (version it: `reel-26-pro-v1.mp4`). Never overwrite an earlier version.
 9. **Checks on the finished file** (moving clips, not stills): 6c (frame to frame) and YDIF mean for the whole Reel and per shot (target 3.3-4.6 overall; flag any shot above 8), no still longer than 1.5 s, no text cut off at the frame edge, captions at most 2 lines and never on the ticket's or slip's text, the "historie 26" tag only from 3.0 s, the end card shows "Læs mere på afgiftsklage.dk" with "Flere rigtige sager om kontrolafgifter · @afgiftsklage" under it, the music bed audible between lines and well under the voice, every sound on its picture (coins, printer, door, stamp).
@@ -67,10 +67,10 @@ Use the PC's Blender (the same one the earlier Reel jobs used) as `blender -b --
 ## 6b. Progress file for Mads's queue progress bar (required)
 While any Reel 26 job runs, a small separate PowerShell loop beside it (never touching the render) writes `C:\Users\madso\OneDrive\Afgiftsklage\Video\render-status\current.json` every ~2 minutes (UTF-8, create the folder if missing, write to a temp file then rename):
 ```json
-{"job":"Reel 26 Børnebilletten","stage":"Rendering shots","frames_done":0,"frames_total":1075,"shots_done":0,"shots_total":13,"started":"2027-01-01T09:10:00+01:00","updated":"2027-01-01T09:12:00+01:00","eta":null,"note":"one short line"}
+{"job":"Reel 26 Børnebilletten","stage":"Rendering shots","frames_done":0,"frames_total":1087,"shots_done":0,"shots_total":13,"started":"2027-01-01T09:10:00+01:00","updated":"2027-01-01T09:12:00+01:00","eta":null,"note":"one short line"}
 ```
 - `stage`: Building shots | Look test | Rendering shots | Edit + sound | Done | Waiting for Mads's check.
-- `frames_done`: count the .jpg files under `reels\26-boernebillet\blender\out\*\` against 1075. `shots_done`: render ids whose folder has all its frames (ranges in section 3, or `-- spans`).
+- `frames_done`: count the .jpg files under `reels\26-boernebillet\blender\out\*\` against 1087. `shots_done`: render ids whose folder has all its frames (ranges in section 3, or `-- spans`).
 - `started`/`updated`/`eta` in ISO 8601 with +01:00; `eta` from the measured seconds per frame, null before the first frames.
 - When the job ends: a last update with stage "Waiting for Mads's check", then stop the loop.
 
@@ -78,7 +78,7 @@ While any Reel 26 job runs, a small separate PowerShell loop beside it (never to
 Mads, 6 Dec 2026: "you say it's checked frame by frame, but you're not comparing frames". For the raw frames and the final mp4:
 1. `python ..\..\..\pipeline3d\longform\framediff.py <mp4 or frame folder>` flags BROKEN, JUMP, FREEZE and BLACK frames, skips cuts, and writes strips (n-2 .. n+2 with changed cells outlined). Also look for things that vanish and come back, the bus doors not reaching their end pose, figures jittering, the hand or arm through the machine, the ticket or a seat.
 2. Look at every flagged strip (save them to `Video\reel-26-pro\framecheck\`), fix the cause, re-render only those frames (move them out of `out\` into `out\_old\`, never delete; rerun step 5, it renders only what's missing), and repeat until clean.
-3. Planned events (not errors): the slip slam at 0.1 s (a small camera jolt); the coins dropping at 6.8 s; the ticket printing in small steps at 8.3-8.8 s and taken at 9.4 s; the ticket turning red at 13.4 s; the slip coming out at 14.4-14.9 s; the push into the slip 15.0-15.5 s and out of the slip on the desk 15.5-16.2 s (the frames on both sides are paper close-ups on purpose); the tiles lighting 15.7-17.1 s; the driver's figure sinking at 18.2 s; the push into the desk ticket 19.3-19.9 s and out of the board's ticket 19.9-20.6 s; the figures hopping at 23.5 and 26.7 s; the stamp slam at 28.9 s (a small camera jolt); BARN -> VOKSEN at 31.4 s; the blur transitions round 4.3, 6.4, 9.6, 30.3 and 32.3 s; the bus pulling away from 32.6 s. Around 12.1-12.6 s his back passes close in front of the camera during the hand-over (a foreground wipe): look at it in motion and report if it reads as broken. The cloud motioncheck also flags the eased starts and stops of every camera move; those are expected.
+3. Planned events (not errors; times from the 22 Dec timeline): in the hook the ticket comes up at 0.2-0.7 s, turns red at 2.0 s and the slip rises in her hand at 1.7-2.3 s; the rewind from 4.4 s; the coins dropping at 7.1 s; the ticket printing in small steps at 8.6-9.1 s and taken at 9.7 s; the ticket turning red at 13.7 s; the slip rising in her hand at 14.3-14.9 s; the push into the slip 15.3-15.8 s and out of the slip on the desk 15.8-16.5 s (the frames on both sides are paper close-ups on purpose); the tiles lighting 16.0-17.4 s; the driver's figure sinking at 18.5 s; the push into the desk ticket 19.6-20.2 s and out of the board's ticket 20.2-20.9 s; the figures hopping at 23.8 and 27.1 s; the stamp slam at 29.3 s (a small camera jolt); BARN -> VOKSEN at 31.8 s; the blur transitions round 4.6, 6.7, 9.9, 30.7 and 32.7 s; the bus pulling away from 33.0 s. Around 12.4-12.9 s his back passes close in front of the camera during the hand-over (a foreground wipe): look at it in motion and report if it reads as broken. The cloud motioncheck also flags the eased starts and stops of every camera move; those are expected.
 4. Report frames compared, frames flagged, causes fixed and the final result. Only then is the cut "checked".
 
 ## 6d. End card and running number (Mads 7 Dec 2026, Reels 18-27)
@@ -110,7 +110,7 @@ Cloud re-checks on this commit: `-- clip` 0 hits on every bus and street id (the
 
 ## 6i. Video craft (Mads's account skill video-craft, 11 Dec 2026) and joint limits (PR 27)
 - Every camera move has one meaning; every other shot holds still:
-  - hook: the push onto the ticket says this matters;
+  - hook: the slow push towards the ticket and the slip says this matters (the stake, before the rewind);
   - board: the push follows him in, so we're with him;
   - ticket: the hand-over to the slot means the ticket is born;
   - check: the hand-over to over his shoulder means we stand with him as she arrives;
@@ -121,19 +121,27 @@ Cloud re-checks on this commit: `-- clip` 0 hits on every bus and street id (the
   - driver, change, late, tip and send are composed holds.
   - Cuts fall only on a new place or time (desk, stop, bus 1, bus 2, desk, board, bus 1, stop). Don't add moves.
 - Sound: `sound/mix.flac` was rebuilt in the cloud on 11 Dec with `tools/make_sound.py`.
-  - The ticket has one soft signature sound, a short paper rustle, slightly varied each time. It plays when the ticket comes up in the hook, is taken from the slot, is shown to the inspector, and is read again at the end.
+  - The ticket has one soft signature sound, a short paper rustle, slightly varied each time. It plays when he holds it up in the hook, is taken from the slot, is shown to the inspector, and is read again at the end.
   - One six-note motif plays twice: plain in D minor when the ticket comes up (the question), and the same shape in F major on BARN -> VOKSEN (the answer).
   - At the stake, the ticket turning red, the music, room tone and effects dip for a breath (0.4 s) instead of a riser. The stamp has the same dip.
   - Each place's room tone starts 0.4 s before its picture (J cut).
   - Mute test with the music off: voice + effects leave no silent quarter second, except one 0.25 s word gap inside a line at 12.25 s.
   - check-mix: voice over everything else, median 17.4 dB, lowest 10.9 dB (OK).
   - The PC uses mix.flac as is.
-- Figures are media main through PR 49 (06b4e83, the shoulder follows a raised or forward hand): joint limits, tighter grip, living fingers, ankles roll onto steps, living eyes (blinks, small darts), a standing weight shift and uneven breath. Living fingers stay ON for the render (human.ALIVE = 1). The boy's ticket pinch is the one hand held still, because a pinch on paper doesn't drift.
+- Figures are media main through PR 67 (84ec324, pinned for all waiting videos on 22 Dec; see 6j): joint limits, tighter grip, living fingers, ankles roll onto steps, living eyes (blinks, small darts), a standing weight shift and uneven breath. Living fingers stay ON for the render (human.ALIVE = 1). The boy's ticket pinch is the one hand held still, because a pinch on paper doesn't drift.
 - Eyes (PR 42, `gaze()` in shots.py): every eye has a real target after the holds. At the driver the boy watches the tray while the coins go down, then looks at the driver and takes the ticket without looking at it; the driver watches the coins, then the boy's face (he never asks his age). On bus 2 the boy looks up at the inspector (he blinks on the turn) and down at the ticket when it turns red. She reads the ticket while he shows it, then looks at him. One seated man looks up at her; the others don't. At the tip the boy reads the ticket (reading blinks). Blinks and darts run on the render (don't set alive=0). The wide 24 mm board and change shots keep their lenses: faces are small or turned away there (PR 42 rule 9). The inspector's standing weight shift eases in over a second after she stops (kit PR 43 fixed the one-frame knee drop; there is no R26_QIDLE switch any more). The boy shifts his weight at the stop too; since kit PR 46-47 his step walk (ground=) keeps the weight shift, so he starts walking and steps onto the bus with no pop or dip.
-- Joints: `limits.check(P)` over = 0 on every 2nd frame of the whole Reel for all six people (boy, inspector, driver, three passengers). The hand check of the boy's hand against his ticket = 0. Clip is 0 on every bus and street id.
+- Joints: `limits.check(P)` over = 0 on every 2nd frame of the whole Reel for all six people (boy, inspector, driver, three passengers). The hand check of the boy's hand against his ticket = 0, and of the inspector's left hand against her slip = 0 (cloud, 22 Dec: limits 0, hands 0; the hook and the bus 2 check re-run on every frame after the wrist blend, also 0). Clip is 0 on every bus and street id.
   - The driver now holds the wheel with his own grip (`wheel_hands`). The shared lap and both-hands poses needed a wrist search on every frame, and the elbows ended up through the window.
   - The boy takes the printed ticket 6 cm further out from the slot, so it never enters the machine (PR 49's forward shoulder needed 3 cm more).
 - Wrist answers: `blender/wristfix.json` (in the repo) holds each person's wrist fix per shot, solved once in the cloud (`-- wristfix`). The PC reads it and never runs the ~5 s per hand search, so frames render the same however a run is split or resumed. Don't set `R26_FIXNEW` on the PC. If the figures code changes, re-make the table in the cloud.
+
+## 6j. Changes of 22 Dec 2026 (Mads: yes to all changes in the video review)
+- Words: new opening (hook1-3) and "Ankenævnet for Bus, Tog og Metro" in line 11, from one new Isabella take (`vo/vo_raw2.mp3`, cut in by `tools/edit_vo.py`). Timings, captions, cues and `sound/mix.flac` are rebuilt from it. Whisper in the cloud hears every word of the new lines.
+- Picture: the hook is the check in the second bus as a flash-forward (`pose_bus2` on its own clock), no longer the dark desk. The desk set is still used by late and gone.
+- The slip is in the inspector's left hand now (shared `add_card`/`hold_card`), printed on both sides so the camera always reads "KONTROLAFGIFT 1.000 kr." Its hand has two wrist answers in `wristfix.json` (rest and held up), blended while she raises it. The boy's ticket hand works the same way in the hook, change, check and adult shots (the cloud motion check found a one-frame wrist kink as he lifted the ticket; the blend removed it). The slip shows the real dates from the decision (issued 30.06.2025, pay by 14.07.2025), no placeholder bars.
+- adult is framed so the inspector's face sits below the captions and the slip is fully in frame; the camera exit goes into the slip in her hand. The overlay uses a neutral dark scrim in the bus (not the sky's blue); the 25-days chips are inside the safe zone; the adult chip sits above the ticket.
+- Sound: the hook starts on the bus's room tone with the ticket rustle; on "1.000" a small blip and a dip, no boom. Fewer booms overall (the stamp keeps one). Mute test leaves two 0.25 s gaps (27.75 s inside "Tre siger: ...", 30.5 s after "Du taber."), both covered by the music.
+- Kit: media main 84ec324 (PR 67): lit eyes, cloth and hair shading, bus glass that lets light in, the cabin lit by its ceiling strips. Cloud checks on this commit: camcheck OK, `-- check` 0 errors, clip 0 on all 13 ids, limits 0, hand checks 0 (the boy's ticket, the inspector's slip), motion: no new pops; the flags left are the planned ones (coins and ticket printing in driver/ticket, the hook's blur exit at 4.1 s, the camera handovers in ticket and tip).
 
 ## 7. Rules (always)
 - Animated only, never AI-generated video or images. No AI label.
@@ -149,15 +157,17 @@ Cloud re-checks on this commit: `-- clip` 0 hits on every bus and street id (the
 | Cycles pro look, OPTIX, no look.missing, assets in afk-assets | 2, 5.2 |
 | Megascans pavement (mega=1), log shows look.mega | 2, 5.2 (street shots board + send) |
 | Camera presets + Cutroom from main (PR 19); same place = one eased move; cuts only on place/time; camera-made transitions are planned | 4, 6c.3 (shots.py uses cam.py; the music bed comes from Cutroom's score) |
-| Mads's hand (hand.py v2.1); per-frame hand/forearm vs object check | 1, 6e (the ticket is the hand's object; 0 hits in the cloud) |
+| Real people (pipeline3d/humans, pinned 84ec324); grip fits the object (paper pinch for the ticket, card hold for the slip); per-frame hand vs object check and limits.check = 0 | 6e, 6h, 6i, 6j |
 | Real-world look (dim screens, real glass) | the bus windows and cab glass are glass; the till is a small dim display |
 | End card + follow line, "historie 26" from 3.0 s, overlays; captions max 2 lines, never on the case paper's text | 2, 5.9, 6d |
 | Narrator in front | 2 (check-mix passed), 5.9 |
 | Calm music bed, ducked well under the voice | 2 (in sound/mix.flac, made in the cloud), 5.9 |
-| Plate from a numbered hard-linked sequence at -framerate 30, prints N/N | 2, 5.6 (1075/1075) |
+| Plate from a numbered hard-linked sequence at -framerate 30, prints N/N | 2, 5.6 (1087/1087) |
 | Smoke test (s/still + full estimate) and `-- check` 0 errors before the full render | 5.2-5.4 |
 | framediff + YDIF per shot with the strips looked at; Whisper speech check | 5.9, 6c, 5.11 |
 | Resumable; long renders detached and hidden; progress file every ~2 min | 5.5, 6b |
+| Fast set SEQMB_PNGCOMP=0 SPEED_LIGHTTREE=0 SPEED_DENOISE_GPU=1 SEQMB_SUB=2, `look.speed` checked in the log | 5.2, 5.5 |
+| Captions never over a face or the case paper's text; text inside y 250-1520 | 6j (adult re-framed; stills checked in the cloud) |
 | Never delete, no PIL, install nothing, sign in to nothing; worktree | 5.1, 7 |
 | One job at a time, Reels first, pause by Fri 20:00 | 1, 5.5, 7 |
 | Stopping a running render needs Mads's yes; pauses at shot boundaries | 5.4, 5.5 |
