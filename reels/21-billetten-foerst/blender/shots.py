@@ -431,6 +431,18 @@ def build(ids, mblur):
     if HUM:
         # her as a real person (pipeline3d/humans): coral sweater (the approved cut's colour), a real-size phone
         S['you'] = P = hfig('you', 'pax_f', {'sweater': '#d9573f', 'pants': '#283040', 'boots': '#2a2420'})
+        # 22 Dec 2026 (PC smoke stills of the platform opening): the trousers poked through the sweater's back hem at her
+        # hip when she stands turned to the train; the trousers are drawn in a little under the sweater (never seen)
+        for o_ in P['mesh']:
+            if o_.type == 'MESH' and 'pants' in o_.name:
+                d_ = o_.modifiers.new('r21_tuck', 'DISPLACE'); d_.direction = 'NORMAL'; d_.mid_level = 0.0
+                d_.strength = -float(os.environ.get('R21_TUCK', '0.010'))
+                i_ = o_.modifiers.find('r21_tuck')
+                while i_ > 1 and o_.modifiers[i_ - 1].type != 'ARMATURE':   # right after the armature, before mask + subsurf
+                    o_.modifiers.move(i_, i_ - 1); i_ -= 1
+            if o_.type == 'MESH' and 'sweater' in o_.name:   # and the sweater sits a hair further out (it dipped behind her hip)
+                for m_ in o_.modifiers:
+                    if m_.type == 'DISPLACE': m_.strength += float(os.environ.get('R21_SWOUT', '0.008'))
         human.add_phone(P)
         P['ph'].location.x += float(os.environ.get('R21_PHX', '0.0')); P['ph'].location.z += float(os.environ.get('R21_PHZ', '0.0'))   # the phone sits higher in her hand: the thumb rests low, by "Køb billet", not over the text
         P['ph_glass'] = P['screen']                                     # the kit's plain screen stays as the glass
@@ -636,7 +648,7 @@ def pose_rail(t, sid):
     if sid in ('platform', 'wallet'):
         # she walks onto the platform beside the train, stops, takes her wallet out and finds the wrong card
         a = SH['platform'][0]
-        L = max(0.6, min(float(os.environ.get('R21_WALKMAX', '2.4')), 1.3 * (C['walletOpen'] - 0.4 - (a - 0.2))))   # 22 Dec: the opening: she is walking in while the hook is spoken (was max 2.6 m)
+        L = max(0.6, min(float(os.environ.get('R21_WALKMAX', '1.6')), 1.3 * (C['walletOpen'] - 0.4 - (a - 0.2))))   # 22 Dec: the opening: she is walking in while the hook is spoken (was max 2.6 m)
         arr = a - 0.2 + L / 1.3
         loc, face, mv = walker(you, ((P_WALLET.x - L, P_WALLET.y - 0.35 * L / 2.6), (P_WALLET.x - 0.9 * L / 2.6, P_WALLET.y - 0.08 * L / 2.6), (P_WALLET.x, P_WALLET.y)), t, a - 0.2, 1.3)
         loc = R(loc.x, loc.y, 0); face = smooth_angle(face, FACE_TRACK, eio(rm(t, arr - 0.3, arr + 0.1)))
@@ -834,6 +846,22 @@ class creep_pull(CP.move):
             else:
                 f = CP.blend(C2, D, CP.e_io(CP.rm(t, tb, tb + db)))               # the quick push back to the card
         return f.moved(loc=f.loc + CP.drift(t, self.seed, self.amp))
+class aim_handover(CP.handover):
+    """22 Dec 2026 (PC smoke stills): the plain hand-over from the wide platform frame to over her shoulder pitched down
+    half-way and showed her legs mid-move. Here the aim POINT slides from her (on A's own line of sight, so A frames
+    exactly as before) to the card, so every frame of the move looks at her hand. Still one move (kind 'handover')."""
+    def __init__(self, A, B, on, **kw):
+        u = (A.tgt - A.loc) / np.linalg.norm(A.tgt - A.loc); d = float((CP.V(on) - A.loc) @ u)
+        super().__init__(A.moved(tgt=A.loc + u * d), B, **kw)
+    def __call__(self, t, a, b):
+        w0, w1 = self.window(a, b, self.t0, self.t1); k = self.ease(CP.rm(t, w0, w1)); A, B = self.A, self.B
+        loc = CP.lerp(A.loc, B.loc, k); tp = CP.lerp(A.tgt, B.tgt, k); up = (tp - loc) / np.linalg.norm(tp - loc)
+        sl = CP.blend(A, B, k); us = (sl.tgt - sl.loc) / np.linalg.norm(sl.tgt - sl.loc)
+        w = k ** float(os.environ.get('R21_HOW', '2.0'))   # early: aim at her hand; late: the even slerp turn (no fast swing at the end)
+        u = up * (1 - w) + us * w; u = u / np.linalg.norm(u)
+        f = CP.F(loc, loc + u * float(np.linalg.norm(tp - loc)), CP.lerp(A.lens, B.lens, k), CP.lerp(A.fstop, B.fstop, k),
+                 CP.lerp(A.focus, B.focus, k), CP.lerp(A.shake, B.shake, k))
+        return f.moved(loc=f.loc + CP.drift(t, self.seed, self.amp))
 def _make_cams(sc, have):
     sh = lambda sid: SH[sid]
     def at(t):   # pose the scene at time t (no camera) and update
@@ -867,8 +895,8 @@ def _make_cams(sc, have):
     lamp = R(TX + metro.CAR_L / 2 + 0.42, -0.85, 0.75)
     pw = R(*P_WALLET)
     A = F(R(5.2, -4.85, 1.7), R(-2.2, -1.9, 1.15), 32, 4.0, pw + Vector((0, 0, 1.2)))
-    if SH['platform'][0] <= 0.0:   # 22 Dec 2026: the opening frame: closer and tighter, so she is big from frame one, the train behind her
-        _a = [float(x) for x in os.environ.get('R21_OPENA', '3.6,-4.7,1.6,-0.8,-2.35,1.2,38').split(',')]
+    if SH['platform'][0] <= 0.0:   # 22 Dec 2026: the opening frame (v1's wide platform frame: station sign, other passengers, the train; she starts near the centre)
+        _a = [float(x) for x in os.environ.get('R21_OPENA', '5.2,-4.85,1.7,-2.2,-1.9,1.15,32').split(',')]
         A = F(R(*_a[0:3]), R(*_a[3:6]), _a[6], 4.0, pw + Vector((0, 0, 1.2)))
     if 'rail' in have:
         at(C['cardOut'] + 0.45); cardc = world_of(S['ycard']); cardn = normal_of(S['ycard'])
@@ -879,7 +907,8 @@ def _make_cams(sc, have):
         B = F(cardc + od * float(os.environ.get('R21_OTSD', '0.36')), cardc + Vector((0, 0, -0.01)), 45, 2.8, cardc)
     else:
         B = F(pw + Vector((0.66, -0.18, 1.48)), cardc + Vector((0, 0, -0.02)), 45, 2.4, cardc)
-    segs.append(CP.seg('platform', SH['platform'][0], SH['desk2'][0], CP.handover(A, B, t0=C['walletOpen'] - 0.55 - SH['platform'][0], t1=C['walletOpen'] + 0.3 - SH['platform'][0]),
+    _HO = (lambda A_, B_, **k_: aim_handover(A_, B_, tuple(pw + Vector((0, 0, 1.05))), **k_)) if SH['platform'][0] <= 0.0 and os.environ.get('R21_AIMHO', '1') == '1' else CP.handover
+    segs.append(CP.seg('platform', SH['platform'][0], SH['desk2'][0], _HO(A, B, t0=C['walletOpen'] - (float(os.environ.get('R21_HOT0', '0.9')) if SH['platform'][0] <= 0.0 else 0.55) - SH['platform'][0], t1=C['walletOpen'] + 0.3 - SH['platform'][0]),
                        enter=(None if SH['platform'][0] <= 0.0 else CP.blur_out(dur=0.5) if 'pushBack' in C else CP.light_out(tuple(lamp), dur=0.55, start_dist=0.3, normal=(1, 0, 0))),
                        exit=CP.through_in(tuple(cardc), tuple(cardn), dur=0.5), subject=tuple(pw + Vector((0, 0, 1.2))), name='platform (wallet)'))
     # 3 home, 8.11-9.91: out of the blue card on the desk, top down; it lies there; soft focus out
