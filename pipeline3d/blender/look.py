@@ -439,6 +439,24 @@ def plain(name, col, rough=0.5, metal=0.0, coat=0.0, emit=None, es=0.0, sss=0.0,
         mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs['Factor'].default_value = 0.85
         nt.links.new(t.outputs[0], mx.inputs['B']); mx.inputs['A'].default_value = (*col[:3], 1); nt.links.new(mx.outputs['Result'], b.inputs['Base Color'])
     return m
+def see_through(m, tint=(0.78, 0.82, 0.82)):
+    """let lamp, sun and sky light pass a glass material. enable() turns refractive caustics off (fireflies), and then a
+    transmission surface stops every shadow ray and diffuse ray: a cabin behind glass gets no light from outside at
+    all (22 Dec 2026: bus interiors were lit by the ceiling panel alone). Shadow and diffuse rays now see a tinted
+    Transparent shader; the camera and reflections still see the real glass."""
+    nt = m.node_tree
+    if nt is None or m.get('afk_see_through'): return m
+    out = next((n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL'), None)
+    if out is None or not out.inputs['Surface'].links: return m
+    src = out.inputs['Surface'].links[0].from_socket
+    tr = nt.nodes.new('ShaderNodeBsdfTransparent'); tr.inputs['Color'].default_value = (*tint[:3], 1)
+    lp = nt.nodes.new('ShaderNodeLightPath'); mx = nt.nodes.new('ShaderNodeMath'); mx.operation = 'MAXIMUM'
+    nt.links.new(lp.outputs['Is Shadow Ray'], mx.inputs[0]); nt.links.new(lp.outputs['Is Diffuse Ray'], mx.inputs[1])
+    ms = nt.nodes.new('ShaderNodeMixShader')
+    nt.links.new(mx.outputs[0], ms.inputs[0]); nt.links.new(src, ms.inputs[1]); nt.links.new(tr.outputs[0], ms.inputs[2])
+    nt.links.new(ms.outputs[0], out.inputs['Surface'])
+    m['afk_see_through'] = 1
+    return m
 def resurface(objs, overrides, default_rough=0.5):
     done = {}
     for o in objs:
@@ -486,7 +504,7 @@ def glb_bus(name):
     B = {'glb': True}
     root = kit.empty(name, (0, kit.LANE_Y, 0)); body = kit.empty(name + '_body', (0, 0, 0), root); B['root'], B['body'] = root, body
     g, parts, objs = import_glb('bus'); g.parent = body; g.location = (2.85 - GLB_FRONT, 0, 0)
-    glass = plain('bus_glass', (0.02, 0.025, 0.03), 0.0, trans=1.0, ior=1.5)
+    glass = see_through(plain('bus_glass', (0.02, 0.025, 0.03), 0.0, trans=1.0, ior=1.5))
     resurface(objs, {
         'paint': lambda c, ao: plain('bus_paint', c, 0.32, coat=1.0, ao=ao),
         'band': lambda c, ao: plain('bus_band', c, 0.4, coat=0.6, ao=ao),
@@ -516,7 +534,17 @@ def glb_bus(name):
         B['doors'].append((la, lb, dl, cx, w)); la['e0'] = list(la.rotation_euler); lb['e0'] = list(lb.rotation_euler)
     for sy in (-0.85, 0.85):
         kit.light('b_spot', 'SPOT', (5.35 + off, sy, 0.95), kit.K['spot'] * 0.65, (1.0, 0.92, 0.78), body, rot=(0, math.radians(-95), 0), spot_size=math.radians(55), spot_blend=0.6, shadow_soft_size=0.08)
-    kit.light('bus_cabin', 'AREA', (off, 0, 2.55), 900, (1.0, 0.88, 0.7), body, shape='RECTANGLE', size=9.0, size_y=1.6)
+    # cabin light. 'strips' (default from 22 Dec 2026): the two modelled ceiling strips are the lamps, so seats and people
+    # get a direction and a shadow, and daylight through the glass does the rest. cabin=0 is the old 900 W, 9 x 1.6 m
+    # ceiling wash (about six times the day sun on the seats: flat, shadowless).
+    if float(kit.K.get('cabin', 1)) < 0.5:
+        kit.light('bus_cabin', 'AREA', (off, 0, 2.55), 900, (1.0, 0.88, 0.7), body, shape='RECTANGLE', size=9.0, size_y=1.6)
+    else:
+        w = float(kit.K.get('cabin_w', 300))
+        for sy in (-0.62, 0.62):
+            kit.light('bus_strip', 'AREA', (-0.4 + off, sy, 2.90), w, (1.0, 0.93, 0.82), body, shape='RECTANGLE', size=8.6, size_y=0.10)
+        lc = bpy.data.materials.get('light_cabin')
+        if lc: lc.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = 14.0
     B['parts'] = parts
     return B
 def pose_glb_bus(B, x, wheel_dist, pitch=0.0, dz=0.0, door=0.0, door2=None):
@@ -539,7 +567,7 @@ def glb_stop():
     resurface(objs, {
         'steel': lambda c, ao: plain('stop_steel', (0.05, 0.06, 0.07), 0.35, metal=0.6, coat=0.4, ao=ao),
         'shelter_roof': lambda c, ao: plain('shelter_roof', (0.03, 0.035, 0.04), 0.4, metal=0.5, ao=ao),
-        'glass': lambda c, ao: plain('shelter_glass', (0.9, 0.95, 1.0), 0.02, trans=1.0, ior=1.5),
+        'glass': lambda c, ao: see_through(plain('shelter_glass', (0.9, 0.95, 1.0), 0.02, trans=1.0, ior=1.5), (0.9, 0.95, 1.0)),
         'wood': lambda c, ao: plain('wood', c, 0.6, coat=0.2, ao=ao),
         'bin': lambda c, ao: plain('bin', c, 0.45, coat=0.4, ao=ao),
         'poster': lambda c, ao: plain('poster_lit', (0.85, 0.87, 0.9), 0.3, emit=(0.85, 0.9, 1.0), es=2.2),

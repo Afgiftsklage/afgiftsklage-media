@@ -464,6 +464,61 @@ frames later (human.STAGGER), and the left hand's re-grips sit half a period aft
 9. Tension changes with the story: calm hands in the set-up, a tense or fiddling hand at the stake beat, relaxed
    again after the answer.
 
+## Gestures from Mixamo + the three-angle check sheet (18 Dec 2026)
+Mads (18 Dec): hands, standing and waving still miss small details. Gestures posed by code (wave_card, the plain
+stance) read stiff; Mixamo (Adobe, free, royalty-free for commercial videos, raw files may not be redistributed)
+has real motion-capture gestures. Only the converted direction data goes into git (`motions/mx_*.json`), never an FBX.
+- **Get a clip:** Mads's Adobe login in Chrome, mixamo.com, X Bot, Download: FBX Binary, 30 fps, no keyframe reduction.
+  `~/bpyenv/bin/python -I mixamo.py <clip.fbx> motions/mx_<name>.json [start_s end_s] [loop=1]` stores per frame the
+  segment directions (same format as the CMU walk), each palm's facing and each finger's curl.
+- **Play it:** `human.clip(P, loc, face, t, 'mx_wave', k=1.0, t0=start)` (instead of pose(); actions after it as
+  usual). k blends from the plain stance (ease it over ~0.4 s); a one-shot clip holds its last frame; `arms='r'` takes
+  only that arm from the clip. The feet stay planted on the stance's own spots (our legs bend to follow the actor's
+  hips), the body never rises above the stance, wrists are pulled back inside limits.py's range.
+- **Used vs hanging arm:** an arm the clip raises takes the actor's arm, palm and fingers; an arm that just hangs keeps
+  half our relaxed hang, our palm-to-thigh and our relaxed hand (the X Bot's idle hand is splayed and turned out).
+- **Palm turn:** `P['palm_turn'] = {'r': deg}` (or `"palm_turn"` in the clip's json) turns the clip's palm about the
+  forearm. mx_wave carries r 20: the raw clip turned the hand too far outward (Mads: "much better").
+- **Clips so far** (all 0 frames over joint range on pax_f, feet still):
+  | clip | from Mixamo | length | verdict |
+  |---|---|---|---|
+  | mx_wave | Waving (loop) | 0.57 s loop | good, palm turn r 20 |
+  | mx_wave_b | Waving Gesture | 1.5 s one-shot | good wave, hand up by the shoulder; use for the train-door wave |
+  | mx_shrug | Shrugging | 2.0 s | good |
+  | mx_idle_shift | Weight Shift Idle | 16.7 s loop | natural, a waiting passenger |
+  | mx_idle_breath | Breathing Idle | 10 s loop | natural, calmer than idle_shift |
+  | mx_talk | Talking (finding something funny) | 6 s | expressive; ends elbows out, hands on hips (laughing): cut before ~4.5 s |
+  | mx_point | Aj Pointing Gesture | 1.9 s | NOT usable whole: a big crouch, knees wide. Use `clip_arm` (arm only) or pick a calmer point |
+- **One arm on any pose:** `human.clip_arm(P, t, 'mx_wave_b', 'r', k, t0, upright=, lift=, out=)` after pose(),
+  lean_out(), sit() or a walk. It takes the actor's arm, palm and fingers relative to the actor's chest and solves
+  them on our IK arm (wrist fix + shoulder follow as usual). `upright` 0..1 keeps the clip's world-up direction
+  when our body leans (0 = the arm tilts down with a forward lean); `lift` (deg) raises the arm, `out` (deg) swings it
+  out to its own side. Both only act while the clip's arm is up, so the hang before and after stays put.
+  Train-door wave (test/lean_wave.py): lean_out side 'l' + clip_arm mx_wave_b 'r', upright 0.6, lift 25, out 20:
+  hand at head height, clear of her face (without them the hand stayed at chest height in front of her).
+- **Check sheet (sheet.py):** `sheet.render(P, pose_fn, times, out)` renders front, 3/4 and side at key frames into
+  one PNG and reports frames over joint range and planted-foot slide (mm/s). Look at it before any move goes to Mads:
+  numbers can't see a stiff stance or a robotic wave. `test/clip_sheet.py` (MOVE=stand | old_wave | mx_<clip>,
+  PALM=, FRAMES=1 for a 24 fps clip) is the ready-made run.
+
+## Eyes, cloth and hair under the pro look (22 Dec 2026)
+`look.py` skips every figure material, so what MPFB ships is what renders. `human.pro_materials(P)` runs at the end of
+`build()` and repairs three defaults (`human.PRO = False` or `AFK_HUMAN_PRO=0` gives the old materials for an A/B):
+- **Eyes were black in every Cycles render.** The eyeball sits inside a clear refractive shell, and with refractive
+  caustics off (look.enable) no light reaches the iris or the white. The shell is now Transparent plus a sharp glossy
+  highlight (Fresnel, IOR 1.376), so the eye is lit by every lamp whatever the render settings. Never fix black eyes by
+  turning refractive caustics on: it adds fireflies on all glass and makes the eyes depend on a render setting.
+- **One iris colour per cast member** (`human.EYES`: grey, blue, green, hazel, brown, dark; all 16 shipped the same
+  bright blue) and an off-white sclera (`human.SCLERA`). Add a line to `EYES` when the cast grows.
+- **Cloth**: roughness 0.85 for wool and knit, 0.8 for other cloth, a little sheen (0.15 / 0.08; more looks frosted
+  under a cabin light), shoes untouched. A normal-map image wired into a Bump node's Height (the fisherman sweater's
+  black speckle, pax_f and kid_10) goes through a Normal Map node.
+- **Hair**: roughness 0.5, anisotropy 0.7 and a strand bump from the hair texture. This does not cure the helmet shape.
+A Reel that swaps a figure's material after build (Klag selv's own eye shader) is not affected.
+Checked on all 16 people in both styles; face sheet: `/mnt/project-files/blender-review-2026-12-22/stills/kit-fixes/`.
+Shot rules that go with it: a face that must be read gets its own light (no light follows a figure by itself), and a
+close-up uses 35-50 mm from about eye height, not a wide lens from above.
+
 ## Inspectors (generic Danish look, no logos)
 Researched from photos of DSB, Metro and Movia staff (Dec 2026): Movia bus controllers wear black padded or softshell
 jackets, black trousers, a light-blue shirt, a yellow ID card on the chest and a body camera with a yellow tag, carry a
