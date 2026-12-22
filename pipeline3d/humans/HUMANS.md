@@ -519,6 +519,35 @@ Checked on all 16 people in both styles; face sheet: `/mnt/project-files/blender
 Shot rules that go with it: a face that must be read gets its own light (no light follows a figure by itself), and a
 close-up uses 35-50 mm from about eye height, not a wide lens from above.
 
+## Checks before the PC, a face light and the lens rule (22 Dec 2026)
+The process review of Reels 19-21 found that 61 % of their PC hours were re-renders, mostly for faults a pose-only pass or
+one cheap cloud still would have shown. `checks.py` measures four of them (bpy + numpy only, so it also runs on the PC):
+- **Finger steadiness**: `st = checks.Steady(fps=30)`; after posing each frame `st.add(P, frame)`; `st.report()`.
+  It follows the five finger tips in the frame of what the hand holds (or of the hand bone for a free hand) and counts
+  every one-frame move over 5 mm (`JUMP_MM`). Living fingers reach about 3.6 mm; Reel 20's flipping ring finger did 57.
+  Run it over every frame of every shot in the settings that will render (same `human.ALIVE`), with `limits.check`
+  and `hand_check`. `hits` must be 0.
+- **Floating hand**: `checks.rest_gap(P, side, [table])` or `(P, side, 'lap')` gives the gap in mm between the hand's
+  skin and what it should lie on. Over 5 mm (`GAP_MM`) reads as hovering in a close-up. `hand_check` only finds a hand
+  that goes through a prop, never one that hangs above it.
+- **Black eyes**: `checks.eye_material(P)` needs no render: False means the eyes will go black (a refractive eye
+  shell with refractive caustics off). `checks.eye_lum(P, cam, 'still.jpg')` measures a rendered still: it finds the
+  pixels that show the white of the eye by ray, compares them with the cheek and takes the skin tone out. Lit eyes read
+  0.20-0.58, the black-eye fault 0.03-0.18; `ok` is False under 0.19 (`EYE_MIN`). The margin is thin for dark skin
+  under top light, so read a value under 0.25 as "look at this still". Eyes that face away, are hidden or are under
+  about 6 px wide are reported as not seen, not as a pass.
+- **Lens rule**: `checks.face_lens(P, cam)` fails when the head is taller than 12 % of the picture and the lens is
+  under 35 mm or looks down on the eye line by more than 15 degrees (rule 9 above, now a number).
+
+`human.face_light(P, cam, k=1.0)`, called every frame after the figure and the camera are posed, gives a figure two
+small lamps of its own: a soft key 35 degrees off the lens axis and 20 degrees above the eye line, on the side the face
+is turned to, and a weak eye light beside the lens. Both light only that figure (light linking to its collection), are
+hidden from the camera and keep the same strength on the face at any camera distance. The default (5 W key, 2.2 W
+eye) is a gentle lift that suits a lit bus cabin or a room; `k` scales it (a face in real shade wants 2-3, `k=0` is
+off). In a test room that was already bright, 14 W and more washed the face flat, so raise it by eye, per shot.
+Texts in textures have their own check: `pipeline3d/props/textfit.py` (see PROPS.md).
+Test: `humans/test/checks_test.py` (`mode=steady | gap | eye`). Stills: `/mnt/project-files/blender-review-2026-12-22/stills/checks/`.
+
 ## Inspectors (generic Danish look, no logos)
 Researched from photos of DSB, Metro and Movia staff (Dec 2026): Movia bus controllers wear black padded or softshell
 jackets, black trousers, a light-blue shirt, a yellow ID card on the chest and a body camera with a yellow tag, carry a
