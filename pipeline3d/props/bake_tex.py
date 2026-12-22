@@ -5,6 +5,7 @@
 # its own tex/ folder and calls props.screen(prop, '<file>.png').
 import os, math
 from PIL import Image, ImageDraw, ImageFont
+import textfit       # measures every text against its image: a text that runs off its paper fails the bake
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, 'tex'); os.makedirs(OUT, exist_ok=True)
 FONT = os.path.join(HERE, '..', 'looktest', 'archivo.ttf')
 def F(px): return ImageFont.truetype(FONT, int(px))
@@ -30,7 +31,7 @@ def card_icon(d, cx, cy, s, col, waves=True):
 
 def reader_screen(name, band, title, sub, icon='card', w=400, h=300):
     """the small colour display on a check-in reader: a coloured status band, one big line, one small line"""
-    im = Image.new('RGB', (w, h), NAVY); d = ImageDraw.Draw(im)
+    im = Image.new('RGB', (w, h), NAVY); d = textfit.draw(im, name)
     if band: d.rectangle((0, 0, w, h * 0.30), fill=band)
     ctext(d, w / 2, h * 0.05, title, F(h * 0.17), WHITE)
     if icon == 'card': card_icon(d, w / 2, h * 0.60, w * 0.30, WHITE)
@@ -44,10 +45,10 @@ def reader_screen(name, band, title, sub, icon='card', w=400, h=300):
 
 def touch_screen(name, title, sub, band=None, w=480, h=800):
     """portrait touch screen of the newer slim check-in stand (one stand for check-in and check-out)"""
-    im = Image.new('RGB', (w, h), (12, 16, 22)); d = ImageDraw.Draw(im)
+    im = Image.new('RGB', (w, h), (12, 16, 22)); d = textfit.draw(im, name)
     if band: d.rectangle((0, 0, w, h * 0.16), fill=band)
     ctext(d, w / 2, h * 0.045, title, F(h * 0.06), WHITE)
-    card_icon(d, w / 2, h * 0.42, w * 0.46, WHITE)
+    card_icon(d, w / 2 - w * 0.46 * 0.30, h * 0.42, w * 0.46, WHITE)     # card + waves centred as one group (the waves ran off the right edge)
     ctext(d, w / 2, h * 0.62, sub, F(h * 0.04), GREY)
     for i, (lab, col) in enumerate((('Check ind', GREEN), ('Check ud', RED))):
         x0 = w * 0.08 + i * w * 0.44; d.rounded_rectangle((x0, h * 0.76, x0 + w * 0.40, h * 0.88), radius=18, fill=col)
@@ -56,13 +57,13 @@ def touch_screen(name, title, sub, band=None, w=480, h=800):
     save(im, name)
 
 def label(name, text, bg, fg=WHITE, w=512, h=128, size=0.56):
-    im = Image.new('RGB', (w, h), bg); d = ImageDraw.Draw(im)
+    im = Image.new('RGB', (w, h), bg); d = textfit.draw(im, name)
     f = F(h * size); tw = d.textlength(text, font=f); d.text(((w - tw) / 2, h * (0.5 - size * 0.62)), text, font=f, fill=fg)
     save(im, name)
 
 def machine_home():
     w, h = 1024, 768
-    im = Image.new('RGB', (w, h), (236, 239, 242)); d = ImageDraw.Draw(im)
+    im = Image.new('RGB', (w, h), (236, 239, 242)); d = textfit.draw(im, 'machine_home')
     d.rectangle((0, 0, w, 110), fill=NAVY); d.text((48, 26), 'Køb billet', font=F(58), fill=WHITE)
     d.text((w - 250, 40), '14:32', font=F(40), fill=GREY)
     items = [('Enkeltbillet', 'Voksen · 2 zoner'), ('Børnebillet', '0-15 år'), ('Pensionist', 'Med rabat'),
@@ -76,7 +77,7 @@ def machine_home():
 
 def machine_pay():
     w, h = 1024, 768
-    im = Image.new('RGB', (w, h), (236, 239, 242)); d = ImageDraw.Draw(im)
+    im = Image.new('RGB', (w, h), (236, 239, 242)); d = textfit.draw(im, 'machine_pay')
     d.rectangle((0, 0, w, 110), fill=NAVY); d.text((48, 26), 'Betal', font=F(58), fill=WHITE)
     d.text((48, 170), 'Enkeltbillet, voksen', font=F(52), fill=INK); d.text((48, 250), '2 zoner', font=F(36), fill=(96, 106, 118))
     d.text((w - 330, 190), '24,00 kr.', font=F(64), fill=INK)
@@ -88,7 +89,7 @@ def machine_pay():
 def machine_header():
     """the lit header strip: a ticket pictogram and one generic word, white on navy"""
     w, h = 1024, 200
-    im = Image.new('RGB', (w, h), NAVY); d = ImageDraw.Draw(im)
+    im = Image.new('RGB', (w, h), NAVY); d = textfit.draw(im, 'machine_header')
     x, y = 70, 50; d.rounded_rectangle((x, y, x + 150, y + 100), radius=12, outline=WHITE, width=8)
     for i in range(5): d.ellipse((x + 104, y + 10 + i * 18, x + 112, y + 18 + i * 18), fill=WHITE)
     d.line([(x + 24, y + 34), (x + 84, y + 34)], fill=WHITE, width=8)
@@ -98,13 +99,13 @@ def machine_header():
 
 def terminal_lcd():
     w, h = 256, 128
-    im = Image.new('RGB', (w, h), (150, 178, 130)); d = ImageDraw.Draw(im)
+    im = Image.new('RGB', (w, h), (150, 178, 130)); d = textfit.draw(im, 'terminal_lcd')
     d.text((14, 16), 'INDSÆT ELLER', font=F(30), fill=(28, 40, 26)); d.text((14, 62), 'HOLD KORT', font=F(30), fill=(28, 40, 26))
     save(im, 'terminal_lcd')
 
 def scanner_screen(name, band, title, lines):
     w, h = 360, 640
-    im = Image.new('RGB', (w, h), (240, 242, 245)); d = ImageDraw.Draw(im)
+    im = Image.new('RGB', (w, h), (240, 242, 245)); d = textfit.draw(im, name)
     d.rectangle((0, 0, w, 40), fill=(30, 34, 40)); d.text((14, 6), '09:41', font=F(24), fill=WHITE); d.text((w - 70, 6), '▮▮▮', font=F(22), fill=WHITE)
     d.rectangle((0, 40, w, 200), fill=band); ctext(d, w / 2, 82, title, F(64), WHITE)
     for i, (a, b) in enumerate(lines):
@@ -115,7 +116,7 @@ def scanner_screen(name, band, title, lines):
 
 def scanner_scan():
     w, h = 360, 640
-    im = Image.new('RGB', (w, h), (18, 22, 28)); d = ImageDraw.Draw(im)
+    im = Image.new('RGB', (w, h), (18, 22, 28)); d = textfit.draw(im, 'scanner_scan')
     d.rectangle((0, 0, w, 40), fill=(30, 34, 40)); d.text((14, 6), '09:41', font=F(24), fill=WHITE)
     ctext(d, w / 2, 90, 'Scan billet', F(46), WHITE)
     d.rounded_rectangle((60, 190, w - 60, 430), radius=16, outline=(90, 200, 255), width=6)
@@ -135,3 +136,8 @@ if __name__ == '__main__':
     scanner_scan()
     scanner_screen('scanner_ok', GREEN, 'Gyldig', [('Billet', 'Voksen, 2 zoner'), ('Gyldig til', '10:15'), ('Kontrolleret', '09:41')])
     scanner_screen('scanner_bad', RED, 'Ikke gyldig', [('Billet', 'Ingen gyldig billet'), ('Check ind', 'Ikke fundet'), ('Kontrolleret', '09:41')])
+    paths = sorted(os.path.join(OUT, f) for f in os.listdir(OUT) if f.endswith('.png'))
+    textfit.sheet(paths, os.path.join(HERE, 'test', 'tex_sheet.jpg'))
+    bad = textfit.report(strict=False)          # a text outside its image...
+    cut = textfit.check_files(paths, strict=False)   # ...or anything else cut off by an image edge fails the bake
+    if bad or cut: raise SystemExit(1)

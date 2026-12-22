@@ -32,6 +32,14 @@ if ON:
     STEADY = os.environ.get('DA_STEADY', '1') == '1'
     if STEADY: human.ALIVE = 0.0
     if os.environ.get('DA_ALIVE') is not None: human.ALIVE = float(os.environ['DA_ALIVE'])
+    # shared runner era (media main 3f5b588, 22 Dec 2026, Mads: the long videos get every kit improvement):
+    # ONE KEPT GRIP per simple hold (human.kept_grip): fitted once, kept in blender/grips.json (committed), so the cloud
+    # and the PC pose the same fingers and no finger can tip between two fits. Taps and the phone at the ear are still
+    # solved per frame. DA_KEEPGRIP=0 = fit every frame (A/B only).
+    if os.environ.get('DA_KEEPGRIP', '1') == '1': human.GRIP_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'grips.json')
+    # forearm skin inside the cuffs (main PR 75): no black hole between sleeve and wrist when a hand reaches out.
+    # DA_CUFFS=0 = off (A/B only).
+    human.CUFFS = os.environ.get('DA_CUFFS', '1') == '1'
 EYES_ALIVE = 0.0 if os.environ.get('DA_ALIVE') == '0' else 1.0      # gaze/blink life; off only for cloud dry runs
 
 # pawn material key -> (cast member, garment tints). One look per role across the whole video; no two people that
@@ -77,6 +85,7 @@ def person(name, m, scarf=False, phone=False, h=1.0, arm_m=None, char=None, tint
     key = _key_of(m)
     c0, t0 = CAST.get(key, ('pax_m', {}))
     P = human.build(name, char or c0, 'real', tints=t0 if tints is None else tints)
+    lkit.FIGURES.append(P)          # the runner's steady mode and the FACE lines of every still read this list
     human.tune_poles(P)
     P['h'] = h; P['key'] = key
     # a plain empty at her eyes under the body (the camera code reads it with wmat; the constraint-driven head empty
@@ -233,7 +242,8 @@ def _apply_hold(P):
         tp = P.get('tap')                                # (reader pad world point, k) set by the shot this frame
         if tp is not None and len(tp) > 2: P['tap_reach'] = tap_flat(P, tp[0], tp[2], clamp(tp[1]))
         elif tp is not None: P['tap_reach'] = human.tap_card(P, tp[0], clamp(tp[1]))
-        else: human.hold_card(P, clamp(lift / 0.35))     # resting at the waist, or shown (lift) to someone
+        else:
+            with human.kept_grip(P, 'r', 'card'): human.hold_card(P, clamp(lift / 0.35))     # resting at the waist, or shown (lift) to someone
         if tp is not None and clamp(tp[1]) > 0.2: _gaze(P, tp[0])      # her eyes on the reader as the card goes in
         return
     ph = P.pop('ph')       # human.py's phone helpers read P['ph'] as their own hand-parented phone; ours is an empty
@@ -242,10 +252,11 @@ def _apply_hold(P):
         if ear:
             human.phone_ear(P, 1.0)
         else:
-            human.hold_phone(P, lift, max(0.0, reach))
-            if reach < 0:
-                _low(P, -reach / 0.4)                       # its grip() resets the fingers: fit them again
-                human._fit(P, 'r', P.get('ph'), 'phone')
+            with human.kept_grip(P, 'r', 'phone'):          # the kept fingers go back on after _low too
+                human.hold_phone(P, lift, max(0.0, reach))
+                if reach < 0:
+                    _low(P, -reach / 0.4)                   # its grip() resets the fingers: fit them again
+                    human._fit(P, 'r', P.get('ph'), 'phone')
     finally:
         P['ph'] = ph
     sync_phone(P)

@@ -11,6 +11,7 @@ import os, sys
 _D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'longform'))
 sys.path.insert(0, _D)                      # camplan.py lives next to this file (Blender's --python doesn't add it)
+os.environ.setdefault('SEQMB_ONCE', 'caseC:2329')   # the runner on main defaults to none; caseC 2329 swaps 'Check ind' inside the shutter
 from lkit import *
 import lf
 import people                               # real people (pipeline3d/humans) behind the pawn calls; DA_HUMANS=0 = pawns

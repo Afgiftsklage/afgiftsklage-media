@@ -96,9 +96,75 @@ def build(name, char, style='real', tints=None, parent=None):
     _rig(P, name)
     style_apply(P, style, tints or {})
     if PRO: pro_materials(P)
+    if CUFFS: fill_openings(P)
     if FACE:
         import face; face.setup(P)
     return P
+
+# ---- skin inside the cuffs (22 Dec 2026). The library hides every bit of skin that lies under a garment, so skin never
+# pokes through cloth. It hides it right up to the edge of the sleeve, though, and a cuff is wider than a wrist: a camera
+# that looks along a raised forearm (the card-in-hand shot every Reel opens on) sees a black hole between cuff and
+# wrist. fill_openings() shows a band of forearm skin inside each sleeve again and pulls it in by a few millimetres so
+# it stays clear of the cloth. Opt-in: human.CUFFS = True or AFK_HUMAN_CUFFS=1 (the waiting videos were approved without).
+CUFFS = os.environ.get('AFK_HUMAN_CUFFS', '0') == '1'
+def fill_openings(P, wrist=0.07, pull=0.004):
+    """un-hide the forearm skin within `wrist` metres (along the surface) of the visible hand and wrist, on both arms,
+    except where a sleeve is tighter than the arm (cloth beneath the skin in the rest pose: those stay hidden).
+    Returns the number of skin vertices shown again (also in P['cuff_skin']). checks.cuff_poke(P) tests a pose."""
+    import heapq
+    from mathutils.bvhtree import BVHTree
+    o = P.get('skin')
+    if o is None: return 0
+    me = o.data; gi = {g.name: g.index for g in o.vertex_groups}
+    dels = [g for g in o.vertex_groups if g.name.startswith('Delete.')]; di = {g.index for g in dels}
+    arm_g = {gi[n] for n in ('lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r') if n in gi}; bones = {b.name for b in P['arm'].data.bones}
+    bone_g = {i for n, i in gi.items() if n in bones}
+    hidden = set(); fore = set()
+    for v in me.vertices:
+        best = (0.0, -1)
+        for g in v.groups:
+            if g.group in di and g.weight > 0.0: hidden.add(v.index)
+            if g.group in bone_g and g.weight > best[0]: best = (g.weight, g.group)
+        if best[1] in arm_g: fore.add(v.index)                  # skin that follows a forearm or a hand
+    # the body as built (its shape keys applied, no modifiers) and the garments around it, in the rest pose
+    saved = [(m, m.show_viewport) for m in o.modifiers]
+    for m, _ in saved: m.show_viewport = False
+    dg = bpy.context.evaluated_depsgraph_get(); dg.update(); ev = o.evaluated_get(dg); em = ev.to_mesh(); mw = o.matrix_world.copy(); n3 = mw.to_3x3()
+    co = [mw @ v.co for v in em.vertices]; nr = [(n3 @ v.normal).normalized() for v in em.vertices]; ev.to_mesh_clear()
+    for m, sv in saved: m.show_viewport = sv
+    if len(co) != len(me.vertices): P['cuff_skin'] = 0; return 0
+    dg = bpy.context.evaluated_depsgraph_get(); dg.update(); trees = []
+    for g in P['own']:
+        if g is o or _kind(g) != 'garment': continue
+        e = g.evaluated_get(dg); gm = e.to_mesh(); gw = g.matrix_world
+        trees.append(BVHTree.FromPolygons([gw @ v.co for v in gm.vertices], [tuple(q.vertices) for q in gm.polygons])); e.to_mesh_clear()
+    nb = {}
+    for e in me.edges:
+        a, b = e.vertices; L = (co[a] - co[b]).length
+        nb.setdefault(a, []).append((b, L)); nb.setdefault(b, []).append((a, L))
+    dist = {i: 0.0 for i in fore if i not in hidden}; heap = [(0.0, i) for i in dist]; heapq.heapify(heap)
+    while heap:
+        d, i = heapq.heappop(heap)
+        if d > dist.get(i, 1e9): continue
+        for j, L in nb.get(i, ()):
+            if j not in fore or j not in hidden: continue
+            nd = d + L
+            if nd <= wrist and nd < dist.get(j, 1e9): dist[j] = nd; heapq.heappush(heap, (nd, j))
+    def under_cloth(i):      # once pulled in, is there still cloth beneath this bit of skin?
+        k = pull * min(1.0, dist[i] / 0.015); q = co[i] - nr[i] * k
+        return any(t.ray_cast(q + nr[i] * 0.002, -nr[i], 0.02)[0] is not None for t in trees)
+    tight = {i for i, d in dist.items() if d > 0.0 and under_cloth(i)}
+    tight |= {j for i in tight for j, _ in nb.get(i, ())}       # and the ring around them: the cloth crosses between vertices
+    show = [i for i, d in dist.items() if d > 0.0 and i not in tight]
+    if not show: P['cuff_skin'] = 0; return 0
+    for g in dels: g.remove(show)
+    vg = o.vertex_groups.get('afk_cuff_skin') or o.vertex_groups.new(name='afk_cuff_skin')
+    for i in show: vg.add([i], min(1.0, dist[i] / 0.015), 'REPLACE')      # eases in over the first 15 mm inside the cuff
+    md = o.modifiers.get('afk_cuff_skin') or o.modifiers.new('afk_cuff_skin', 'DISPLACE')
+    md.direction = 'NORMAL'; md.mid_level = 0.0; md.strength = -pull; md.vertex_group = 'afk_cuff_skin'
+    k = next((i for i, m in enumerate(o.modifiers) if m.type == 'ARMATURE'), -1)
+    o.modifiers.move(o.modifiers.find(md.name), k + 1)       # right after the armature, before the masks and the subdivision
+    P['cuff_skin'] = len(show); return len(show)
 
 # ---- material pass for people (22 Dec 2026). look.py skips every figure material (afk_pro), so what MPFB ships is what
 # renders. Three of its defaults show badly under the pro look; pro_materials() repairs them at build():
@@ -837,6 +903,7 @@ def _fit(P, side, obj, style):
     if obj is None: return
     P.setdefault('held', {})[side] = ([obj], style)
     if not AUTO_GRASP: return
+    if P.get('_kept', {}).get(side): return     # inside `with kept_grip(...)` and the grip is on file: it is put on at the end
     import grasp
     if not grasp._meshes([obj]): return    # nothing of it shows (hidden props aren't evaluated, stale positions): skip
     if ALIVE and P.get('t') is not None and obj.name not in P.get('grasp_placed', ()):
@@ -855,6 +922,88 @@ def _fit(P, side, obj, style):
     grasp.grasp(P, side, obj, style)
     bpy.context.view_layer.update()         # the fitted fingers in the evaluated scene now (renders read it; Reel 23)
 
+# ---------- one kept grip per hold (22 Dec 2026) ----------
+# The grip fit is repeatable from a fresh start (Reel 23's phone grip came out the same from five different frames and
+# on a repeat), but inside one run it carries history: where the prop settled on the first frame it was posed, what is
+# cached, the living finger drift. So frame 300 of a full run and frame 300 posed alone can differ, a finger can tip
+# between two close answers from one frame to the next (Reel 20: 57 mm and back), and the cloud and the PC only agree
+# when they pose the same frames in the same order. Reel 20 (cardgrip.json) and Reel 23 (povgrip.json) each fixed that
+# by fitting once and keeping the answer in a file; kept_grip is that, for any hold:
+#     human.GRIP_FILE = os.path.join(HERE, 'grips.json')          # once, in shots.py; COMMIT the file
+#     with human.kept_grip(P, 'r', 'phone'): human.hold_phone(P, lift, reach)
+# The first time, the hold is fitted with still fingers and the finger rotations (and where the prop sits in the hand)
+# are written to the file under "<figure> <side> <tag>". From then on, on every frame and every machine, the hold only
+# poses the arm and the kept fingers are put on: no fit runs (faster), nothing can flip, and that hand has no living
+# finger drift (right for a card, a slip or a phone that is simply held). Use it only where the prop does not move in
+# the hand; a tap or a swipe is solved per frame, outside the `with`. A new tag is a new grip. To fit again, delete
+# the key and look at a still. With GRIP_FILE unset the `with` changes nothing. The runner prints grips=<id> in its
+# SETTINGS line, so LKIT_EXPECT in a PC brief stops a run whose file is missing or different.
+GRIP_FILE = None
+_GRIPS = {}
+
+def _grip_store():
+    if not GRIP_FILE: return None
+    if GRIP_FILE not in _GRIPS:
+        _GRIPS[GRIP_FILE] = json.load(open(GRIP_FILE)) if os.path.exists(GRIP_FILE) else {}
+    return _GRIPS[GRIP_FILE]
+
+def grips_id():
+    """'-' = no grip file set, '0' = set but nothing kept yet, else a 6-character fingerprint of the kept grips"""
+    st = _grip_store()
+    if st is None: return '-'
+    if not st: return '0'
+    import hashlib
+    return hashlib.sha256(json.dumps(st, sort_keys=True).encode()).hexdigest()[:6]
+
+def kept(P, side='r', tag='hold'):
+    """the kept finger rotations {bone: Quaternion} for this figure, side and tag, or None (for a video that blends
+    between two kept grips itself)"""
+    st = _grip_store(); g = st.get('%s %s %s' % (P['root'].name, side, tag)) if st else None
+    return {n: Quaternion(q) for n, q in g['q'].items()} if g else None
+
+class kept_grip:
+    """with human.kept_grip(P, side, tag): <the hold call(s) for that hand>   (see the note above)"""
+    def __init__(self, P, side='r', tag='hold'):
+        self.P = P; self.side = side; self.key = '%s %s %s' % (P['root'].name, side, tag); self.alive = None
+    def __enter__(self):
+        global ALIVE
+        st = _grip_store(); self.have = bool(st) and self.key in st
+        if st is None: return self
+        if self.have: self.P.setdefault('_kept', {})[self.side] = True      # _fit and _wrap_thumb stand down
+        else: self.alive = ALIVE; ALIVE = 0.0                               # the one fit is made on still fingers
+        return self
+    def __exit__(self, et, ev, tb):
+        global ALIVE
+        P = self.P; side = self.side; st = _grip_store()
+        P.get('_kept', {}).pop(side, None)
+        if self.alive is not None: ALIVE = self.alive
+        if st is None or et is not None: return False
+        import grasp
+        pb = P['arm'].pose.bones; names = grasp._bones(side)[1:]
+        h = P.get('held', {}).get(side); obj = h[0][0] if h and h[0] else None
+        in_hand = obj is not None and obj.parent == P['arm'] and obj.parent_type == 'BONE' and obj.parent_bone == 'hand_' + side
+        if not self.have:
+            if obj is None or not grasp._meshes([obj]): return False        # nothing held (or it is hidden) on this frame: fit later
+            bpy.context.view_layer.update()
+            g = {'prop': obj.name, 'q': {n: [round(c, 6) for c in pb[n].rotation_quaternion] for n in names}}
+            if in_hand: g['loc'] = [round(c, 6) for c in obj.location]
+            st[self.key] = g
+            if os.environ.get('AFK_GRIP_SAVE', '1') == '1':
+                with open(GRIP_FILE, 'w') as fh: json.dump(st, fh, indent=0, sort_keys=True)
+            print('GRIP kept', self.key, 'prop', obj.name, '->', GRIP_FILE, '(commit it; grips=%s)' % grips_id())
+            return False
+        g = st[self.key]
+        if obj is not None and g.get('prop') and obj.name != g['prop']:
+            raise RuntimeError('kept grip "%s" was fitted to %s, this hold has %s: use another tag' % (self.key, g['prop'], obj.name))
+        for n, q in g['q'].items():
+            pb[n].rotation_mode = 'QUATERNION'; pb[n].rotation_quaternion = Quaternion(q)
+        if in_hand and 'loc' in g:
+            obj.location = Vector(g['loc']); P.setdefault('grasp_placed', set()).add(obj.name)
+        if side in P.get('thumb_rest', {}):                                  # thumb_at starts from the resting thumb
+            P['thumb_rest'][side] = [Quaternion(g['q']['thumb_0%d_%s' % (j, side)]) for j in (1, 2, 3)]
+        bpy.context.view_layer.update()
+        return False
+
 THUMB_WRAP = True     # 11 Dec 2026 (Mads: "the thumb has to wrap around the device, otherwise nothing is really held"):
                       # phone and scanner holds end with the thumb over the near long edge, its pad on the front face
 WRAP = dict(inset=0.003, deep=0.014, lim=(95.0, 72.0, 86.0))   # touch 3-14 mm in from the edge; thumb joint turns (deg) kept
@@ -867,6 +1016,7 @@ def _wrap_thumb(P, side, obj, size, prm, taper=1.0, **band):
     free). taper: the width at the -y end as a share of the +y end (the scanner narrows to 0.85 towards its bottom).
     If the thumb can't get there without going into the object it keeps the fitted thumb."""
     if not (THUMB_WRAP and AUTO_GRASP) or obj is None: return None
+    if P.get('_kept', {}).get(side): return None          # the kept grip (kept_grip) already holds the wrapped thumb
     import grasp
     if not grasp._meshes([obj]): return None
     pb = P['arm'].pose.bones; names = ['thumb_0%d_%s' % (j, side) for j in (1, 2, 3)]
@@ -1961,6 +2111,59 @@ def hide_head(P, on=True):
             o.hide_render = on; o.hide_viewport = on
 
 # ---------- Reel 25 (train): door, wave, whistle, handheld, run (10 Dec 2026) ----------
+# ---- a light that follows the face (22 Dec 2026, Blender process review). Sets are lit for the set: in the bus the light
+# comes from the ceiling, at a desk from a lamp, and look.hero_light() stands at one world point. So a face in a close-up
+# had dark sockets and flat cheeks whenever the person was anywhere else. face_light() gives each figure two small
+# lamps of its own, placed from the camera every frame:
+#   key   a soft disc 35 degrees off the lens axis and 20 degrees above the eye line, on the side the face is turned to
+#   eye   a weak disc just beside the lens: a catch light in the eyes and a little fill under the brows
+# Both light ONLY this figure (Cycles light linking to the figure's collection), so they do not show on the set, in the
+# bus glass or on another face, and both are hidden from the camera. Energies are given for a face 1.8 m from the
+# lens and scale with the square of the real distance, so the face is lit the same in a wide shot and a close-up.
+FACE_LIGHT = dict(key=5.0, eye=2.2, key_deg=35.0, up_deg=20.0, dist=1.2, key_size=0.5, eye_size=0.35,
+                  key_col=(1.0, 0.93, 0.84), eye_col=(1.0, 0.96, 0.9))
+def face_light(P, cam, k=1.0, side=None, key=None, eye=None):
+    """call every frame after the figure and the camera are posed. k scales both lamps (0 switches them off; a night
+    exterior wants about 0.5, a bright day 1.5); side = +1 / -1 forces the key to the camera's right / left (default:
+    the side the face is turned to, so the near cheek falls away into shade); key / eye override the two energies (W
+    at 1.8 m). Returns the two lamp objects."""
+    F = FACE_LIGHT
+    L = P.get('face_light')
+    if L is None:
+        sc = bpy.context.scene; L = []
+        for nm, size, col in (('key', F['key_size'], F['key_col']), ('eye', F['eye_size'], F['eye_col'])):
+            d = bpy.data.lights.new(P['root'].name + '_fl_' + nm, 'AREA'); d.shape = 'DISK'; d.size = size; d.color = col
+            o = bpy.data.objects.new(d.name, d); sc.collection.objects.link(o)
+            o.visible_camera = False
+            try: o.light_linking.receiver_collection = P['col']
+            except Exception: pass                                        # no light linking (old Blender): it lights the set too
+            L.append(o)
+        P['face_light'] = L
+    arm = P['arm']; pb = arm.pose.bones; mw = arm.matrix_world
+    if 'eye_l' in pb: mid = (mw @ pb['eye_l'].head + mw @ pb['eye_r'].head) * 0.5
+    else: mid = eye_world(P)
+    camp = cam.matrix_world.translation
+    to_cam = camp - mid; dist = max(to_cam.length, 0.2); d0 = to_cam / dist
+    hf = mid - mw @ pb['head'].head; hf.z = 0.0
+    hf = hf.normalized() if hf.length > 1e-6 else d0
+    flat = Vector((d0.x, d0.y, 0.0)); flat = flat.normalized() if flat.length > 1e-6 else Vector((1, 0, 0))
+    if side is None:
+        turn = flat.x * hf.y - flat.y * hf.x                  # > 0: the face is turned to the camera's left
+        side = -1.0 if turn > 0.05 else 1.0
+    a = R(F['key_deg']) * (-side)                             # rotate the lens direction about the world's up axis
+    kd = Vector((flat.x * math.cos(a) - flat.y * math.sin(a), flat.x * math.sin(a) + flat.y * math.cos(a), 0.0))
+    kd = (kd * math.cos(R(F['up_deg'])) + Vector((0, 0, math.sin(R(F['up_deg']))))).normalized()
+    scale = k * (dist / 1.8) ** 2
+    keyo, eyeo = L
+    keyo.location = mid + kd * F['dist']
+    keyo.rotation_euler = (mid - keyo.location).to_track_quat('-Z', 'Y').to_euler()
+    keyo.data.energy = (F['key'] if key is None else key) * k * (F['dist'] / 1.2) ** 2
+    right = cam.matrix_world.to_3x3().col[0].normalized(); upc = cam.matrix_world.to_3x3().col[1].normalized()
+    eyeo.location = camp + right * (0.25 * side) + upc * 0.22
+    eyeo.rotation_euler = (mid - eyeo.location).to_track_quat('-Z', 'Y').to_euler()
+    eyeo.data.energy = (F['eye'] if eye is None else eye) * scale
+    return keyo, eyeo
+
 def eye_world(P):
     """world position of the eyes (put a POV camera here; hide_head(P) first)"""
     return _body_mw(P) @ eye(P)

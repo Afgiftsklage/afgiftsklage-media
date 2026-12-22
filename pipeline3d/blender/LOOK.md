@@ -72,12 +72,56 @@ PC final shows the new. A PC final must log `look.mega: ['pave:megascans\pave@3.
 | `scr` | 0.3 | kit phone screen (flat colour) strength |
 | `city` | 1 | 1 = the photo is the city (kit sky card, far-side blocks and far trees hidden); 0 keeps them |
 | `lglossy` | 1 | 0 = lights invisible in reflections (look-test setting) |
+| `cabin`, `cabin_w` | 1, 300 | GLB bus cabin light: 1 = the two ceiling strips are the lamps (watts each), 0 = the old 900 W ceiling panel |
+| `seats` | 0 | GLB bus cabin: 1 = modelled seats, fabric, worn floor and walls (`cabin.py`); 2 = also corner dirt and rounded edges in the shaders; 0 = the box seats |
 | `mega` | 0 (template: 1) | 1 = Megascans pavement where afk-assets/megascans exists (PC) |
 | `mega_road`, `mflip` | 0 | 1 = Megascans road too / green-flipped normals (looked identical) |
 | `ms_pave`, `mev` | 1.6, 0.45 | Megascans slab scale (1.6 = ~50 cm), how much the slab tones are evened out |
 | `mt_road`, `mt_pave`, `mt_kerb` | from scan | metres per texture repeat, overrides scan size x `ms_*` |
 
 Helpers for shots: `look.hero_light(target)` (product-shot warm key + cool rim), `look.force_world('day'|'night'|'dark'|None)`.
+
+## Glass lets light through, and the bus cabin has real lamps (22 Dec 2026)
+`enable()` turns refractive caustics off to keep fireflies down. With that setting a transmission surface stops every
+shadow ray and diffuse ray, so nothing behind glass was lit from outside: the bus cabin got no sun or sky light, only
+its ceiling panel. `look.see_through(material, tint)` fixes it: shadow and diffuse rays see a tinted Transparent
+shader, the camera and reflections still see the real glass. `glb_bus()` and `glb_stop()` apply it to the bus and
+shelter glass. Use it on any new glass that has something lit behind it (train and metro windows, doors).
+
+The GLB bus cabin was lit by one 900 W panel, 9 x 1.6 m, over the whole ceiling: about six times the day sun on the
+seats, with no direction and no shadow. The two modelled ceiling strips are now the lamps (`cabin_w`, 300 W each), so
+seat tops are lit and seat backs fall off, and daylight through the windows does the rest. On the Reel 20 seat framing
+the picture is about 18 % darker on average and rendered in half the time on the cloud CPU (55 s against 121 s; not
+measured on the PC). A shot tuned under the old panel needs a new still before its PC turn: raise `cabin_w`, add a
+key on the hero seat, or aim a low sun through the windows. `cabin=0` brings the old panel back for an A/B.
+
+## A better bus cabin, opt-in (`seats=1`, 22 Dec 2026)
+The 34 seats of the GLB bus are three chamfered boxes each in one flat colour, and they fill most of every interior
+frame. `seats=1` (`cabin.upgrade()`, called from `glb_bus()`) takes those boxes out of the joined interior mesh and
+puts one modelled seat in their place as linked copies: a dark shell, a padded cushion and back in a flecked fabric, a
+steel pedestal and a yellow grab loop on aisle seats. The floor, walls and trim get patchy roughness, grime and flecks,
+the poles the kit's yellow pole material, and there are three stop buttons and a yellow line at the middle door.
+`seats=2` adds corner dirt and rounded edges in the floor, wall and trim shaders (AO and Bevel nodes) for a hero
+close-up.
+
+- **Nothing moves.** Seat positions, the cushion top (0.49 m over the floor) and the back rest are where the boxes
+  were, so a seated person stays seated. On Reel 20's seat shot the clip check flags the same contacts as before, with
+  new names: clothes against `s_pad.*` and `s_bpad.*` where it said `interior`, plus the seat shell `s_base.*` for four
+  frames while she sits down. A video that lists accepted clip pairs by name has to rename them.
+- **Off by default.** The videos that wait for the PC were approved with the box seats and stay on the pinned kit. A
+  video switches with `seats=1` in its `shots.py` defaults, then makes new stills, since the cabin is darker: the
+  shells are near black where the boxes were bright teal.
+- **Moved seat rows.** A video that moved a row by editing the interior mesh (`seat_room` in Reel 22 and "Klag selv")
+  sets `cabin.SHIFT = {(x, y): dx}` before the bus is built, in `bus.py` coordinates (`cabin.ROWS` lists them).
+- **The grab loops are yellow** and can pull the eye from the case object. `cabin.NO_HANDLE = {(x, y), ...}` leaves
+  them off single aisle seats.
+- **Cost, cloud CPU only** (Reel 20 seat shot, 540 x 960, 48 samples, two frames): 47.6 and 39.5 s with the boxes,
+  66.3 and 56.0 s with `seats=1` (about 40 % more), 94.6 and 79.4 s with `seats=2` (about double, for a difference
+  that is hard to see at this size, so keep 2 for close-ups of a surface). On the timing test scene (`cabin_timing.py`
+  at the same size) 111.5 s against 127.4 s (14 % more). Single runs on a shared machine, so read them as rough. The
+  scene goes from 808 to 1,081 objects; the seat itself is 2,120 triangles stored once. Not measured on the PC's GPU:
+  runs E and F of `test/PC-BRIEF-cabin-timing.md` do that.
+- Stills: `/mnt/project-files/blender-review-2026-12-22/stills/cabin/` (project folder, not in git).
 
 ## Rules that came with it
 - Never import PIL in anything Blender runs on the PC (its Python has no Pillow). Sign and screen images are pre-drawn
@@ -89,3 +133,37 @@ Helpers for shots: `look.hero_light(target)` (product-shot warm key + cool rim),
   to bring back the kit buildings for that shot.
 - Licences and authors: `ASSETS.md`. Below the horizon the photo is replaced by a plain ground colour, so photographed
   pavement or graffiti never shows in a reflection.
+
+## Speed pass (Mads, 16 Dec 2026: every PC render from Reel 21 on)
+
+`look.finish()` calls `_speed_env(sc)` after the samples are set. Env vars, all optional; unset = the old render exactly.
+The values in force are logged in `LOG['speed']` (and so in the run log json).
+
+| var | effect |
+|---|---|
+| `SPEED_LIGHTTREE` | `1`/`0` sets `cycles.use_light_tree` |
+| `SPEED_DENOISE_GPU` | `1`/`0` sets `cycles.denoising_use_gpu` |
+| `SPEED_DENOISER` | e.g. `OPTIX` / `OPENIMAGEDENOISE` |
+| `SPEED_ADAPT` | `cycles.adaptive_threshold` (float) |
+| `SPEED_TBOUNCE` / `SPEED_MAXBOUNCE` | transmission / max bounces |
+| `SPEED_PERSIST` | `1`/`0` sets `render.use_persistent_data` |
+
+**Chosen fast set (combo-1)**, set at launch on the PC:
+
+```
+SEQMB_PNGCOMP=0  SPEED_LIGHTTREE=0  SPEED_DENOISE_GPU=1  SEQMB_SUB=2
+```
+
+Full "Låst op" plate, 420 frames: 10.0 s/frame vs 36.4 s/frame (3.65x), SSIM vs the normal render mean 0.9956, min 0.9903.
+Mads compared them side by side and saw no difference. Weak spot: `SEQMB_SUB=2` can show stepped copies of a fast edge
+inside the motion blur (Låst op frames 81-84): check seqmb frames on fast moves with the frame-diff strips.
+
+`SEQMB_SUB` is already read by `pipeline3d/longform/lkit.py` (seqmb mode). `SEQMB_PNGCOMP` needs one line in each
+branch's own `lkit.py` (lkit is not on main), right after the sub-render's `color_depth = '16'` line:
+
+```python
+if os.environ.get('SEQMB_PNGCOMP'): sc.render.image_settings.compression = int(os.environ['SEQMB_PNGCOMP'])
+```
+
+Before a PC turn, check the run log: `look.speed` should show `use_light_tree: False` and `denoising_use_gpu: True`.
+If it is empty while the env vars are set, the branch's look.py is older than this section: take look.py from main.
