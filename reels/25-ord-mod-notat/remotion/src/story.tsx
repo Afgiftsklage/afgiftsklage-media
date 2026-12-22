@@ -37,9 +37,9 @@ const HANDHELD_AT: V3 = [4.5, 1.24, -0.95];
 export const camAt = (t: number, v: Variant = 'main'): CamState => {
   const sh = shotAt(t); const k = seg(t, sh.start, sh.end); let c: CamState;
   switch (sh.id) {
-    case 'hook': {
+    case 'open': {
       c = mix(cs([0.0, 0.92, 0.2], [0.0, 0, -0.055], 30, 0.015), cs([0.0, 0.84, 0.18], [0.0, 0, -0.05], 30, 0), E.out(k));
-      const sk = ring(t, 0, 0.012, 11, 10) + ring(t, CUE.total, 0.008, 11, 11); c.p[1] += sk; c.roll += sk * 1.2; break;
+      const sk = ring(t, 0, 0.012, 11, 10) + ring(t, CUE.amount, 0.008, 11, 11); c.p[1] += sk; c.roll += sk * 1.2; break;
     }
     case 'thought': c = mix(cs([1.9, 1.95, 8.6], [-0.2, 0.92, 0.6], 30, 0.01), cs([1.7, 1.9, 7.8], [-0.2, 0.95, 0.6], 30, 0), E.out(k)); break;
     case 'note': {
@@ -69,7 +69,7 @@ export const camAt = (t: number, v: Variant = 'main'): CamState => {
     default: c = mix(READ_B, cs([-3.2, 1.78, 8.3], [-1.35, 1.02, 1.9], 32), E.out(k));   // 'send': same place as 'next', the next train comes in
   }
   const a = 0.008;   // hand-held life: tiny, slow, never the same on two axes
-  const desk = ['hook', 'note', 'complaint'].includes(sh.id) ? 0.12 : 1;
+  const desk = ['open', 'note', 'complaint'].includes(sh.id) ? 0.12 : 1;
   c.p = [c.p[0] + drift(t, 1, a * desk), c.p[1] + drift(t, 2, a * 0.7 * desk), c.p[2] + drift(t, 3, a * desk)];
   c.roll += drift(t, 4, 0.003);
   return c;
@@ -215,10 +215,10 @@ const StationShots: React.FC<{ tex: Tex; t: number; id: string; variant: Variant
 
 /* ---------------------------------------------------------------- the dark sets */
 const DeskShots: React.FC<{ tex: Tex; t: number; id: string }> = ({ tex, t, id }) => {
-  if (id === 'hook') {
+  if (id === 'open') {
     return (
-      <Desk red={pulse(t, CUE.total, 0.5) * 1.2}>
-        <Phone p={[0.0, 0.006, -0.06]} r={[-Math.PI / 2, 0, 0.05]} s={1.6} screen={tex.reminder} lit={0.95 + pulse(t, CUE.total, 0.4) * 0.25} />
+      <Desk red={pulse(t, CUE.amount, 0.5) * 1.2}>
+        <Phone p={[0.0, 0.006, -0.06]} r={[-Math.PI / 2, 0, 0.05]} s={1.6} screen={tex.reminder} lit={0.95 + pulse(t, CUE.amount, 0.4) * 0.25} />
         <TravelCard tex={tex} p={[0.13, 0.002, 0.02]} r={[-Math.PI / 2, 0, -0.35]} s={1.2} />
       </Desk>
     );
@@ -281,7 +281,7 @@ const Preload: React.FC = () => (
     <Person /><Person inspector /><RailCar kind="train" /><Platform /><Reader /><Phone />
   </group>
 );
-const SET: Record<string, 'desk' | 'stage' | 'station'> = { hook: 'desk', note: 'desk', complaint: 'desk', thought: 'stage', clock: 'stage', scale: 'stage' };
+const SET: Record<string, 'desk' | 'stage' | 'station'> = { open: 'desk', note: 'desk', complaint: 'desk', thought: 'stage', clock: 'stage', scale: 'stage' };
 export const Story: React.FC<{ tex: Tex; variant?: Variant }> = ({ tex, variant = 'main' }) => {
   const t = useCurrentFrame() / FPS;
   const id = shotAt(t).id; const set = SET[id] ?? 'station';

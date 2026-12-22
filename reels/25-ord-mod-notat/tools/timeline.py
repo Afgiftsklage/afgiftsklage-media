@@ -12,44 +12,46 @@ e = lambda n: L[n]['end']
 w = lambda line, word: next(x['s'] for x in vo['words'] if x['line'] == line and x['w'].strip('.,:').lower() == word.lower())
 # cut a little BEFORE the line starts, so the picture leads the voice
 shots = [
-    ('hook',      0.00),                 # dark desk: the reminder on a phone, 750 + 100 = 850 kr.
-    ('thought',   s(2) - 0.08),          # dark stage: the conductor in a spot, a bubble that turns into "Ja?"
-    ('note',      s(3) - 0.10),          # the conductor's handheld: "Notat kl. 16.44", lines blurred; rewind at the end
-    ('board',     s(4) - 0.10),          # daylight, Haslev: she walks to the train and steps in
-    ('remember',  s(5) - 0.08),          # in the doorway: she stops
-    ('reader',    w(5, 'Kortet') - 0.08),# her card up close, the card reader out on the platform, not touched
-    ('out',       s(6) - 0.08),          # she hops back out and waves the card
-    ('whistle',   s(7) - 0.08),          # down the platform: the conductor whistles and shouts, a bubble you can't read
-    ('hopon',     s(8) - 0.06),          # she runs to the conductor's door and jumps on
-    ('scan',      w(8, 'hopper') + 0.36),         # inside: the scanner, "ikke checket ind"
-    ('complaint', s(9) - 0.10),          # dark desk: her complaint, Ankenævnet
-    ('split',     s(10) - 0.10),         # THE MOMENT: the same second twice. Top: her account. Bottom: the note
-    ('clock',     s(11) - 0.10),         # dark: one clock, 16.37 to 16.44
-    ('scale',     s(12) - 0.10),         # dark: her word against the note; it tips on "vandt"
-    ('next',      s(14) - 0.10),         # daylight: same platform, this time she stays out and checks in; the train goes
-    ('send',      s(15) - 0.10),         # end card over the platform
+    ('open',      0.00),                 # 22 Dec (Mads yes): open on the moment, the platform; the conductor whistles,
+                                         # she is out with the card, not checked in; "850 kr." lands on the same shot
+    ('thought',   s(3) - 0.08),          # dark stage: the conductor in a spot, a bubble that turns into "Ja?"
+    ('note',      s(4) - 0.10),          # the conductor's handheld: "Notat kl. 16.44", lines blurred; rewind at the end
+    ('board',     s(5) - 0.10),          # daylight, Haslev: she walks to the train and steps in
+    ('remember',  s(6) - 0.08),          # in the doorway: she stops
+    ('reader',    w(6, 'Kortet') - 0.08),# her card up close, the card reader out on the platform, not touched
+    ('out',       s(7) - 0.08),          # she hops back out and waves the card
+    ('whistle',   s(8) - 0.08),          # down the platform: the conductor whistles and shouts, a bubble you can't read
+    ('hopon',     s(9) - 0.06),          # she runs to the conductor's door and jumps on
+    ('scan',      w(9, 'hopper') + 0.36),         # inside: the scanner, "ikke checket ind"
+    ('complaint', s(10) - 0.10),          # dark desk: her complaint, Ankenævnet
+    ('split',     s(11) - 0.10),         # THE MOMENT: the same second twice. Top: her account. Bottom: the note
+    ('clock',     s(12) - 0.10),         # dark: one clock, 16.37 to 16.44
+    ('scale',     s(13) - 0.10),         # dark: her word against the note; it tips on "vandt"
+    ('next',      s(15) - 0.10),         # daylight: same platform, this time she stays out and checks in; the train goes
+    ('send',      s(16) - 0.10),         # end card over the platform
 ]
 shots = [{'id': a, 'start': round(max(0, b), 3)} for a, b in shots]
 for i, sh in enumerate(shots): sh['end'] = shots[i + 1]['start'] if i + 1 < len(shots) else DUR
 S = {sh['id']: sh['start'] for sh in shots}
 w2 = lambda line, word: next(x['e'] for x in vo['words'] if x['line'] == line and x['w'].strip('.,:').lower() == word.lower())
 cues = {
-    'total': 0.55,                          # the total row on the phone flashes once
-    'bubble': S['thought'] + 0.15, 'ja': w(2, 'ja'),
+    'openWhistle': w(1, 'fløjter'),         # the whistle in the opening (line 1)
+    'amount': s(2),                         # "850 kr." caption lands on the opening shot
+    'bubble': S['thought'] + 0.15, 'ja': w(3, 'ja'),
     'noteIn': S['note'] + 0.05,
-    'rewind': e(3) + 0.05,
-    'walk': S['board'] + 0.15, 'stepIn': w(4, 'Haslev'),
-    'startle': w(5, 'husker'),
+    'rewind': e(4) + 0.05,
+    'walk': S['board'] + 0.15, 'stepIn': w(5, 'Haslev'),
+    'startle': w(6, 'husker'),
     'cardUp': S['reader'] + 0.05,
-    'hopOut': w(6, 'springer'), 'wave': w(6, 'vifter'),
-    'whistle': w(7, 'fløjter'), 'shout': w(7, 'råber'), 'doorsClose': w(7, 'høre'),
-    'run': w(8, 'ja') - 0.05, 'jump': w(8, 'hopper'), 'closeLast': w2(8, 'på') + 0.05,
+    'hopOut': w(7, 'springer'), 'wave': w(7, 'vifter'),
+    'whistle': w(8, 'fløjter'), 'shout': w(8, 'råber'), 'doorsClose': w(8, 'høre'),
+    'run': w(9, 'ja') - 0.05, 'jump': w(9, 'hopper'), 'closeLast': w2(9, 'på') + 0.05,
     'scanBeep': S['scan'] + 0.12,
     'letter': S['complaint'] + 0.08,
-    'noteDoor': w(10, 'døren'), 'goIn': w(10, 'går'),
-    'sweep': w(11, 'skrevet'),
-    'ord': w(12, 'ord'), 'notat': w(12, 'notatet'), 'tip': w(13, 'vandt'),
-    'depart': S['next'] + 0.35, 'tapOk': w(14, 'næste'),
+    'noteDoor': w(11, 'døren'), 'goIn': w(11, 'går'),
+    'sweep': w(12, 'skrevet'),
+    'ord': w(13, 'ord'), 'notat': w(13, 'notatet'), 'tip': w(14, 'vandt'),
+    'depart': S['next'] + 0.35, 'tapOk': w(15, 'næste'),
     'sendIn': S['send'] + 0.1,
 }
 cues = {k: round(v, 3) for k, v in cues.items()}

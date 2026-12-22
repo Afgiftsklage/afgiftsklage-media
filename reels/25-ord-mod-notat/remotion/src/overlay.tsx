@@ -15,9 +15,9 @@ const pop = (t: number, a: number, d = 0.3) => (t < a ? 0 : E.back(seg(t, a, a +
 /* ---------------------------------------------------------------- captions */
 const hue = (line: number, w: string) => {
   const bare = w.replace(/[.,:?]/g, '');
-  if ((line === 2 || line === 14) && bare === 'ja') return C.signal;   // the same yellow ja in the hook and in the answer
-  if (line === 13 && bare === 'notatet') return '#ff7a6b';
-  if (line === 14 && bare === 'næste') return '#7fe0a8';
+  if ((line === 3 || line === 15) && bare === 'ja') return C.signal;   // the same yellow ja in the hook and in the answer
+  if (line === 14 && bare === 'notatet') return '#ff7a6b';
+  if (line === 15 && bare === 'næste') return '#7fe0a8';
   if (/\d/.test(w) || w === 'kr.') return C.signal;
   return '#fff';
 };
@@ -26,11 +26,11 @@ const Word: React.FC<{ t: number; w: { line: number; w: string; s: number }; siz
   return <span style={{ display: 'inline-block', opacity: k, translate: `0 ${(1 - E.out(k)) * 14}px`, color: hue(w.line, w.w), fontSize: size, marginRight: '0.24em', whiteSpace: 'nowrap' }}>{w.w}</span>;
 };
 const Captions: React.FC<{ t: number }> = ({ t }) => {
-  /* line 1 ("850 kr.") stays up as a headline under line 2 */
-  if (t < (LINES[2]?.start ?? 99) - 0.05) {
-    const k = E.out5(seg(t, 0, 0.22));
-    const words2 = WORDS.filter((w) => w.line === 2);
-    const o = clamp(((LINES[2].start - 0.05) - t) / 0.1);
+  /* line 2 ("850 kr.") stays up as a headline under line 3 (line 1, the whistle, is an ordinary caption since 22 Dec) */
+  if (t >= LINES[1].start - 0.05 && t < (LINES[3]?.start ?? 99) - 0.05) {
+    const k = E.out5(seg(t, LINES[1].start - 0.05, LINES[1].start + 0.17));
+    const words2 = WORDS.filter((w) => w.line === 3);
+    const o = clamp(((LINES[3].start - 0.05) - t) / 0.1);
     return (
       <div style={{ ...abs, left: 76, top: 300, width: 930, fontWeight: 800, fontStretch: '106%', lineHeight: 1.1, letterSpacing: '-.018em', textShadow: SHADOW, opacity: o }}>
         <div style={{ fontSize: 200, fontWeight: 900, fontStretch: '110%', letterSpacing: '-.045em', lineHeight: 0.92, color: C.signal, scale: String(lerp(0.93, 1, k)), transformOrigin: '0% 60%', whiteSpace: 'nowrap', fontVariantNumeric: 'tabular-nums' }}>850 kr.</div>
@@ -45,7 +45,7 @@ const Captions: React.FC<{ t: number }> = ({ t }) => {
   const o = clamp((to - t) / 0.1);
   const words = WORDS.filter((w) => w.line === line.n);
   const split = shotAt(t).id === 'split';
-  const big = line.n === 13 || line.n === 15;
+  const big = line.n === 14 || line.n === 16;
   return <div style={{ ...abs, left: 76, top: split ? 300 : 322, width: 930, fontWeight: 800, fontStretch: '106%', lineHeight: 1.1, letterSpacing: '-.018em', textShadow: SHADOW, opacity: o, fontSize: big ? 82 : split ? 70 : 74 }}>{words.map((w, n) => <Word key={n} t={t} w={w} />)}</div>;
 };
 
@@ -122,7 +122,7 @@ const Extras: React.FC<{ t: number }> = ({ t }) => {
     out.push(<Bubble key="b" x={x + 6} y={y - 30} s={s * 0.8} flip><Scribble t={t} w={180} /></Bubble>);
   }
   if (id === 'complaint') {
-    const w = WORDS.find((x) => x.line === 9 && x.w.startsWith('klagenævnet'));
+    const w = WORDS.find((x) => x.line === 10 && x.w.toLowerCase().startsWith('ankenævnet'));
     const s = pop(t, (w?.s ?? S.complaint.start + 1) + 0.1, 0.3);
     if (s > 0) out.push(<Chip key="abtm" x={76} y={1380} s={s} o={clamp(s * 2)} size={36} border="rgba(246,196,25,.6)"><Dot c={C.signal} /><span>Ankenævnet for Bus, Tog og Metro</span></Chip>);
   }
@@ -194,7 +194,7 @@ const Rewind: React.FC<{ t: number }> = ({ t }) => {
 const Grade: React.FC<{ t: number; grain: string }> = ({ t, grain }) => {
   const f = Math.round(t * FPS);
   const id = shotAt(t).id;
-  const day = !['hook', 'thought', 'note', 'complaint', 'clock', 'scale'].includes(id);
+  const day = !['open', 'thought', 'note', 'complaint', 'clock', 'scale'].includes(id);
   return (
     <>
       {/* the caption scrim; heavier in daylight, where the sky is bright behind the captions */}

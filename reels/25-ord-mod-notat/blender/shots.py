@@ -8,7 +8,7 @@
 # Remotion draws the captions, chips, split labels, tag and end card on top of the plate.
 # Built on the long-video kit (pipeline3d/longform/lkit.py, branch claude/project-thread-rmifki until it reaches main):
 # the country halt with walk-in rail doors, the card reader, the dark desk and stage, Mads's hand (hand.py v2.1).
-#   KIT=<checkout>/pipeline3d/longform python shots.py -- still 50 48 hook@0.9 thought@3.0      (cloud: ~/bpyenv/bin/python)
+#   KIT=<checkout>/pipeline3d/longform python shots.py -- still 50 48 open@0.9 thought@5.0      (cloud: ~/bpyenv/bin/python)
 #   blender -b --python shots.py -- seq 100 256 all                                            (PC final, look=1 default)
 import os, sys, json
 _D = os.path.dirname(os.path.abspath(__file__))
@@ -101,7 +101,7 @@ def card_in_hand(P, on, extra=()):
 # ---------- build ----------
 def sets_for(rid):
     sid = RENDERS[rid][0]
-    if sid in ('hook', 'note', 'complaint'): return {'desk'}
+    if sid in ('note', 'complaint'): return {'desk'}
     if sid in ('thought', 'clock', 'scale'): return {'stage'}
     return {'rail'}
 
@@ -342,13 +342,14 @@ def pose(scene, *args):
             r = human.hand_check(P_); lc = limits.check(P_)
             hc['%s@%.2f' % (P_['arm'].name, t)] = [r.get('hits', 0), lc.get('over', 0) if isinstance(lc, dict) else lc] + ([lc.get('joints')] if isinstance(lc, dict) and lc.get('over') else [])
 
-# 1 the dark desk: the reminder in her digital post, 850 kr. (segment 1: slow push, phone turned to the camera with a
-# small natural tilt, focus on the screen; the screen is dimmed like real display glass)
-def s_hook(t, rid):
+# the dark desk (note, complaint): the phone turned to the camera with a small natural tilt, focus on the screen; the
+# screen is dimmed like real display glass. Until 22 Dec 2026 this was also the opening (the reminder, 850 kr.); the
+# opening is now the whistle on the platform (Mads yes 22 Dec), see s_whistle with the 'openWhistle' cue.
+def s_desk(t, rid):
     env('dark'); sky('dark'); dp = S['dphone']
     dp.location = DO + DESK_PHONE; dp.rotation_euler = (0, math.radians(90), math.radians(90 + 5))   # a small natural tilt
     show(S['dscreen'], 'phone.reminder')
-    e = eio(rm(t, 0.0, SH['hook'][1])); d = lerp(0.68, 0.6, e)
+    e = eio(rm(t, 0.0, SH['open'][1])); d = lerp(0.68, 0.6, e)
     c = DO + DESK_PHONE + Vector((0.008, -0.01, 0))
     a = math.radians(30)
     loc = c + Vector((0.0, -d * math.sin(a), d * math.cos(a)))
@@ -370,8 +371,8 @@ def show_scanner(P, to_eye):
     human.eye = lambda P_: pe
     try: human.hold_scanner(P, 1.0, target=P['root'].matrix_world.translation + Vector((0, 0, 4.0)))
     finally: human.eye = old
-def whistle_k(t):
-    w = C['whistle']
+def whistle_k(t, cue='whistle'):
+    w = C[cue]
     return eo(rm(t, w - 0.45, w - 0.15)) * (1 - eo(rm(t, w + 0.8, w + 1.1)))
 
 # 2 the dark stage: her and the conductor face to face, the thought bubble over her ("Ja?" is the overlay)
@@ -399,17 +400,17 @@ def s_reader(t, rid):
 
 # 5 (whistle) along the train: she is out on the platform waving the card; further down, the conductor at her door
 # blows the whistle (rack focus to her at "fløjter")
-def s_whistle(t, rid):
+def s_whistle(t, rid, cue='whistle'):
     env('rail'); sky('rail'); her, con = S['her'], S['con']; pose_train(S['rail']['train'], 0.0, 1.0); show(S['rscr'], 'reader.idle')
     hp = Vector(R(HER_DOOR - 0.5, -2.45)); cp = Vector(R(CON_DOOR + 1.0, -2.05))
     hpose(her, hp, math.radians(180 - 12), t, 'keep_r'); human.wave_card(her, t, 1.0, aim=math.radians(8), amp=0.8)
-    hpose(con, cp, math.radians(-8), t, 'keep'); con_hold(con, 0.0, whistle_k(t))
+    hpose(con, cp, math.radians(-8), t, 'keep'); con_hold(con, 0.0, whistle_k(t, cue))
     gaze(her, t, eye_of(con)); gaze(con, t, eye_of(her))
     waiting(t)
     d = (hp - cp).normalized(); side = Vector((d.y, -d.x, 0))
     loc = hp + d * 1.7 - side * 0.3 + Vector((0, 0, 1.95)) + drift(t, 0.9)
     tgt = cp + Vector((0, 0, 1.1)) - side * 0.35
-    rack = eio(rm(t, C['whistle'] - 0.2, C['whistle'] + 0.4))
+    rack = eio(rm(t, C[cue] - 0.2, C[cue] + 0.4))
     foc = Vector(R(HER_DOOR - 0.5, -2.45, 1.3)).lerp(Vector(R(CON_DOOR + 1.0, -2.05, 1.3)), rack)
     return tuple(loc), tuple(tgt), 45, 2.2, tuple(foc), 0.15
 
@@ -489,8 +490,8 @@ def s_next(t, rid):
 def waiting(t):
     for i, w in enumerate(S['wait']): hpose(w, R(HER_DOOR - 17.0 - 3.4 * i, -4.3 + 0.3 * i), math.radians(80 + 15 * i), t, 'still')
 
-SHOTS = dict(hook=s_hook, thought=s_thought, remember=s_reader, reader=s_reader, out=s_whistle, whistle=s_whistle,
+SHOTS = dict(open=lambda t, rid: s_whistle(t, rid, 'openWhistle'), thought=s_thought, remember=s_reader, reader=s_reader, out=s_whistle, whistle=s_whistle,
              hopon=s_whistle, scan=s_scan, split=s_split, clock=s_scale, scale=s_scale, next=s_next, send=s_next,
-             note=s_hook, complaint=s_hook, board=s_reader)
+             note=s_desk, complaint=s_desk, board=s_reader)
 
 run_long(build, pose, RENDERS, HERE)

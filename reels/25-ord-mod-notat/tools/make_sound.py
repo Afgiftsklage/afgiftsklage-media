@@ -118,9 +118,10 @@ def outdoors(d): return air(d, 700) * 0.8 + lp(noise(d), 120) * 0.25 + chirp_bir
 
 # ---- the cues ---------------------------------------------------------------------------------------------
 S = lambda k: SH[k]['start']; E = lambda k: SH[k]['end']
-# hook: the reminder; a boom under "850 kr." and the card tick
-put(hits, boom(46, 1.0, 0.3), 0.0, 0.7); put(hits, boom(44, 1.0, 0.32), CUE['total'], 0.8)
-put(hits, tick(1400), CUE['total'] + 0.12, 0.5)
+# open (22 Dec 2026): the whistle on the platform under line 1, then a boom under "850 kr." and the card tick
+put(hits, whistle(0.62), CUE['openWhistle'], 0.8); put(hits, whistle(0.32), CUE['openWhistle'] + 0.78, 0.6)
+put(hits, boom(44, 1.0, 0.32), CUE['amount'], 0.8)
+put(hits, tick(1400), CUE['amount'] + 0.12, 0.5)
 bedput(drone(E('note') + 0.3, (49.0, 73.42, 98.0)), 0.0, E('note') + 0.1, 0.5, 0.05, 0.25)
 # thought: the bubble pops in, "Ja?" a small hopeful note
 put(hits, tick(1900), CUE['bubble'], 0.4); put(hits, swish(0.22, 1200, 3600), CUE['bubble'] - 0.05, 0.3)

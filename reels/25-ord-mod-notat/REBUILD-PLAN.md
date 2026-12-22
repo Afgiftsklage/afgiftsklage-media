@@ -123,10 +123,18 @@ with a small natural tilt, focus on the screen.
   itself leaves the card hand free; 0.55 put spine_01 over its 30 deg). R25_HCHECK=1 logs hand_check + limits.check per
   posed figure: all 0/0 on the 9 still plates. R25_ALIVE=0 for cloud dry runs only. Still to do in the full build: the
   props swap (stander + upgrade_scanner), cam.py segments, the run + jump on, the lean animated 1 -> 0 on "gik ind".
-- Review 22 Dec ("Improve the videos waiting to render", /mnt/project-files/video-review-2026-12-22/reel-25.md). Waiting
-  for Mads: a new first line "Toget fløjter. Du er ikke checket ind." before "850 kr." (opens on the whistle framing,
-  drops the dark-desk hook), new caption opener + YouTube title, and the 45 MB asset download. Do NOT change words or
-  voice before his yes. For the build regardless: in the split, keep the note's handheld above the y 1520 safe line
+- Review 22 Dec ("Improve the videos waiting to render", /mnt/project-files/video-review-2026-12-22/reel-25.md).
+  DONE 22 Dec (Mads 04:17 CET "yes to all changes"): new first line "Toget fløjter. Du er ikke checket ind." before
+  "850 kr." (one take vo/vo_line0.mp3, spliced; voice cut 38.0 s; every later line number +1). The first shot is now
+  'open' = s_whistle with the 'openWhistle' cue (the whistle framing on the platform); the dark-desk hook is gone (s_hook
+  is now s_desk, still used by note + complaint). In the cam.py build: one platform shot carries line 1, "850 kr." (card)
+  and line 3's "sagde ja" (bubble over the conductor, rack focus to her), so the dark thought stage and one through-screen
+  move leave the opening; someone is on the platform in frame one and the first 6 s visit two places, not four. Keep the
+  NOTAT handheld insert for line 4. The whistle is the first sound (make_sound.py). Caption opener + YouTube title are in
+  reel-25-post.txt. The 45 MB asset download (tools/fetch_assets_r25.py) is APPROVED (Mads 22 Dec 04:21 CET: "anything you recommend is a
+  go"); it runs only at Reel 25's PC turn, through the PC queue thread. Still open for Mads: a new slot. Kit: hold the
+  main merge until the "Make better Blender videos and humans" thread names one pinned kit commit for all waiting
+  videos (its request, 22 Dec). For the build regardless: in the split, keep the note's handheld above the y 1520 safe line
   and make her bigger in the note half (she was ~150 px tall); replace wave_card with human.clip_arm('mx_wave_b', ...)
   (main 71b6803, test/lean_wave.py) in s_whistle and the her-POV half; overlay gets the "historie 25" tag and the new
   end-card line (no old badge); the PC brief gets the fast settings and a steady grip from the start (Reel 21's

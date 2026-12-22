@@ -1,7 +1,7 @@
 # Reel 25: Ord mod notat (train, DSB, 750 + 100 kr.)
 
 She jumps off the train to check in, can't hear what the conductor shouts, takes it as a yes and jumps back on.
-The conductor's note says she never stepped off. Her word against the note: the note won. 35.1 s, 1080 x 1920, 30 fps.
+The conductor's note says she never stepped off. Her word against the note: the note won. 38.0 s (voice cut, 22 Dec 2026), 1080 x 1920, 30 fps.
 
 - **Status:** made 3-4 Dec 2026 for the gap-Reel plan (slot Wed 30 Dec 2026 19:00, IG + FB + YouTube). Script approved
   by Mads 3 Dec 2026. The cut waits for Mads's yes; nothing is booked before that.
@@ -14,7 +14,7 @@ The conductor's note says she never stepped off. Her word against the note: the 
 | Fact | In the Reel |
 |---|---|
 | DSB, Haslev st. towards Næstved st., 27 Aug 2025 | Chip on the platform, the station board "Haslev" |
-| Kontrolafgift 750 kr. + one rykkergebyr of 100 kr. = 850 kr., nothing reduced | Line 1, the reminder on the phone |
+| Kontrolafgift 750 kr. + one rykkergebyr of 100 kr. = 850 kr., nothing reduced | Line 2, "850 kr." over the opening platform shot |
 | The reminder came by digital post, sent 3 Oct 2025 (the paper slip was blank) | The phone in the opening, dated 3. okt. 2025 |
 | Her account: she boarded, remembered she hadn't checked in, stepped off, waved the card and shouted; the conductor whistled and shouted something she couldn't hear; she took it as a yes and jumped on at the conductor's door | Lines 4-8, labelled "Hendes forklaring" |
 | Back-office data: no check-in before the check at 16:37 | The handheld "IKKE CHECKET IND kl. 16:37", chip "Kontrol kl. 16.37" |
@@ -37,21 +37,22 @@ colours, no uniform. The train is the kit train in plain teal and white.
 
 | # | Line | Picture |
 |---|---|---|
-| 1 | 850 kr. | The reminder on a phone, "850 kr." in yellow |
-| 2 | Fordi du troede, kontrolløren sagde ja. | The conductor and her, a thought bubble: "Ja?" |
-| 3 | Kontrolløren skrev noget andet. | The handheld: NOTAT kl. 16:44. Rewind |
-| 4 | Du stiger på toget i Haslev. | Daylight platform, she steps in |
-| 5 | Så husker du: Kortet er ikke checket ind. | "!" and the card reader out on the platform |
-| 6 | Du springer ud igen og vifter med kortet. | She hops out and waves the card |
-| 7 | Kontrolløren fløjter og råber noget, du ikke kan høre. | Along the train: the whistle, a scrambled bubble, her doors close |
-| 8 | Du tror, det er et ja, og hopper på. | She runs and jumps on at the conductor's door. The handheld: IKKE CHECKET IND |
-| 9 | Du klager til Ankenævnet for Bus, Tog og Metro. | Desk: her complaint |
-| 10 | Men i notatet står du i døren og går ind. | Split screen: her version above, the note below |
-| 11 | Det blev skrevet minutter efter. | A clock: 16.37 to 16.44 |
-| 12 | Dit ord mod notatet. | A scale: her word, the note |
-| 13 | I den her sag vandt notatet. | The scale tips to the note |
-| 14 | Hørte du ikke et ja? Så tag næste tog. | She stays out, the train leaves, she checks in (green) |
-| 15 | Send den til den, der altid når toget i sidste sekund. | The next train comes in. End card: Læs mere på afgiftsklage.dk |
+| 1 | Toget fløjter. Du er ikke checket ind. | On the platform: the conductor whistles at her door; she is out with the card, not checked in (new first line 22 Dec 2026) |
+| 2 | 850 kr. | "850 kr." lands in yellow on the same platform shot |
+| 3 | Fordi du troede, kontrolløren sagde ja. | The conductor and her, a thought bubble: "Ja?" |
+| 4 | Kontrolløren skrev noget andet. | The handheld: NOTAT kl. 16:44. Rewind |
+| 5 | Du stiger på toget i Haslev. | Daylight platform, she steps in |
+| 6 | Så husker du: Kortet er ikke checket ind. | "!" and the card reader out on the platform |
+| 7 | Du springer ud igen og vifter med kortet. | She hops out and waves the card |
+| 8 | Kontrolløren fløjter og råber noget, du ikke kan høre. | Along the train: the whistle, a scrambled bubble, her doors close |
+| 9 | Du tror, det er et ja, og hopper på. | She runs and jumps on at the conductor's door. The handheld: IKKE CHECKET IND |
+| 10 | Du klager til Ankenævnet for Bus, Tog og Metro. | Desk: her complaint |
+| 11 | Men i notatet står du i døren og går ind. | Split screen: her version above, the note below |
+| 12 | Det blev skrevet minutter efter. | A clock: 16.37 to 16.44 |
+| 13 | Dit ord mod notatet. | A scale: her word, the note |
+| 14 | I den her sag vandt notatet. | The scale tips to the note |
+| 15 | Hørte du ikke et ja? Så tag næste tog. | She stays out, the train leaves, she checks in (green) |
+| 16 | Send den til den, der altid når toget i sidste sekund. | The next train comes in. End card: Læs mere på afgiftsklage.dk |
 
 ## Build it
 
@@ -82,12 +83,15 @@ tools/finish.sh                                    # writes out/reel-25.mp4 at a
 
 ## Voice
 
-ElevenLabs, voice Isabella, one take (`vo/vo_raw.mp3`, 37.1 s), cut into lines and run 4 % faster (`vo/vo.mp3`, 35.1 s).
+ElevenLabs, voice Isabella, one take (`vo/vo_raw.mp3`, 37.1 s), cut into lines and run 4 % faster (`vo/vo.mp3`, 38.0 s with the new first line).
 Line 14 was rewritten on 8 Dec 2026 (Mads approved "Hørte du ikke et ja? Så tag næste tog." so the ending answers the
 hook's "kontrolløren sagde ja"). It is one new take of that line alone (`vo/vo_line12.mp3`, word times in
 `vo/el_words_line12.json`), levelled to the main take and spliced in by `tools/edit_vo.py`. Cut 1 (3 Dec) has the old line.
 Line 9 got one new take on 10 Dec 2026 (`vo/vo_line9.mp3`, +1.9 dB): the main take said "klagenævnet", the board's
 real name is "Ankenævnet for Bus, Tog og Metro" (Whisper heard the new take word for word).
+A new FIRST line came on 22 Dec 2026 (Mads, "yes to all changes" on the 22 Dec review): "Toget fløjter. Du er ikke
+checket ind." opens on the moment instead of the bare amount. One take (`vo/vo_line0.mp3`, -29.5 LUFS like the main take,
+word times `vo/el_words_line0.json`); Whisper heard it word for word. Every later line number moved up by one.
 Whisper misheard two words ("850" and "notatet"), so the cut uses ElevenLabs' own word timing (`vo/el_words.json`).
 
 ## Sound

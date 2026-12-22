@@ -11,6 +11,7 @@ PRE, POST = 0.025, 0.05   # keep a little air around each chunk so no consonant 
 TAIL = 0.6            # picture holds this long after the last word
 # raw start, raw end (ffmpeg silencedetect -38 dB), pause AFTER the chunk in the edit (seconds), shown text, spoken text
 CHUNKS = [
+    (0.000,  2.676, 0.30, 'Toget fløjter. Du er ikke checket ind.',    'Toget fløjter. Du er ikke checket ind.', 'line0'),
     (0.000,  1.637, 0.10, '850 kr.',                                   'Otte hundrede og halvtreds kroner.'),
     (2.281,  4.335, 0.28, 'Fordi du troede, kontrolløren sagde ja.',   'Fordi du troede, kontrolløren sagde ja.'),
     (4.853,  6.321, 0.42, 'Kontrolløren skrev noget andet.',           'Kontrolløren skrev noget andet.'),
@@ -27,16 +28,19 @@ CHUNKS = [
     (0.116,  2.515, 0.30, 'Hørte du ikke et ja? Så tag næste tog.',    'Hørte du ikke et ja? Så tag næste tog.', 'line12'),
     (33.811, 36.859, TAIL, 'Send den til den, der altid når toget i sidste sekund.', 'Send den til den, der altid når toget i sidste sekund.'),
 ]
-MERGE = {0: [[0, 1, 2, 3], [4]]}   # chunk 0: "Otte hundrede og halvtreds" is shown as "850"
+MERGE = {1: [[0, 1, 2, 3], [4]]}   # chunk 1: "Otte hundrede og halvtreds" is shown as "850"
 
 # Line 12 was rewritten on 8 Dec 2026 (Mads: "Hørte du ikke et ja? Så tag næste tog.", so the end answers the hook).
 # It is ONE new take of that line alone (vo/vo_line12.mp3, same voice and model), levelled to the main take.
 # Line 9 got the same treatment on 10 Dec 2026: the board's real name is "Ankenævnet for Bus, Tog og Metro" (the main
 # take said "klagenævnet"); one new take, vo/vo_line9.mp3.
+# A new FIRST line on 22 Dec 2026 (Mads, "yes to all changes" on the 22 Dec review): "Toget fløjter. Du er ikke checket
+# ind." opens on the moment instead of the bare amount; one take, vo/vo_line0.mp3 (Whisper: word for word).
 def load(f, gain_db=0.0):
     r = subprocess.run(['ffmpeg', '-v', 'error', '-i', f, '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
     return np.frombuffer(r, np.float32) * np.float32(10 ** (gain_db / 20))
 SRC = {'raw': (load('vo/vo_raw.mp3'), json.load(open('vo/el_words.json'))),
+       'line0': (load('vo/vo_line0.mp3'), json.load(open('vo/el_words_line0.json'))),             # -29.5 LUFS, as the main take
        'line12': (load('vo/vo_line12.mp3', -0.7), json.load(open('vo/el_words_line12.json'))),   # -0.7 dB: -28.3 -> -29.0 LUFS, as the old line 12
        'line9': (load('vo/vo_line9.mp3', 1.9), json.load(open('vo/el_words_line9.json')))}       # +1.9 dB: -31.4 -> -29.5 LUFS, as the old line 9
 out = []; lines = []; words = []; t = 0.0
@@ -60,7 +64,7 @@ for n, (s, e, gap, shown, spoken, *src) in enumerate(CHUNKS):
 x = np.concatenate(out)
 p = subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-af', f'atempo={TEMPO}', '-ar', '48000', '-c:a', 'libmp3lame', '-b:a', '192k', 'vo/vo.mp3'], input=x.tobytes(), check=True)
 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-af', f'atempo={TEMPO}', '-ar', '48000', 'vo/vo.wav'], input=x.tobytes(), check=True)
-json.dump({'file': 'vo.mp3', 'voice': 'ElevenLabs Isabella gIfqD5jrnhkFu8ENVbXC, eleven_v4, one take 3 Dec 2026; line 12 one new take 8 Dec 2026; line 9 one new take 10 Dec 2026 (Ankenævnet)', 'tempo': TEMPO, 'duration': round(t, 3),
+json.dump({'file': 'vo.mp3', 'voice': 'ElevenLabs Isabella gIfqD5jrnhkFu8ENVbXC, eleven_v4, one take 3 Dec 2026; line 12 one new take 8 Dec 2026; line 9 one new take 10 Dec 2026 (Ankenævnet); new first line one take 22 Dec 2026', 'tempo': TEMPO, 'duration': round(t, 3),
            'note': 'Times are in the edited audio (pauses set by tools/edit_vo.py). Word times come from the ElevenLabs alignment of the raw take, mapped through the edit.',
            'lines': lines, 'words': words}, open('vo/vo.json', 'w'), ensure_ascii=False, indent=1)
 for l in lines: print(f"{l['n']:2d} {l['start']:6.2f}-{l['end']:6.2f}  {l['shown']}")
