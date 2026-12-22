@@ -54,7 +54,7 @@ def build_station():
 METROX_SKIP = ('RTrain',)         # metrox=1: names that stay the kit train (lkit.set_rail builds the regional train with build_train)
 def build_train(name, cars=2):
     """a generic driverless train of `cars` cars; returns dict with root and per-door leaf pairs. x = 0 puts car 1's centre at the station's x = 0"""
-    if K.get('metrox', 0) >= 1 and name not in METROX_SKIP:      # the better metro train (metrotrain.py, METROTRAIN.md), off by default
+    if K.get('metrox', 0) >= 1 and name not in METROX_SKIP and not ('train' in M and M['train'].name.startswith('rtrain')):   # the better metro train (metrotrain.py), off by default; never the regional recolour of rail.py
         import metrotrain; return metrotrain.build_train(name, cars)
     T = {}
     root = empty(name, SO); T['root'] = root; T['doors'] = []

@@ -24,15 +24,15 @@ def Mv(x, y, z): return MO + Vector((x, y, z))
 def Iv(x, y, z): return MI + Vector((x, y, z))
 # view: (set, train x, door, camera, target, lens, people in frame?)
 VIEWS = {
-    'door_shut': ('st', 0.0, 0.0, Mv(DX + 0.5, PY - 2.0, 1.55), Mv(DX, PY + 0.2, 1.2), 24, True),
-    'door_half': ('st', 0.0, 0.45, Mv(DX + 0.5, PY - 2.0, 1.55), Mv(DX, PY + 0.2, 1.2), 24, True),
-    'door_open': ('st', 0.0, 1.0, Mv(DX + 0.5, PY - 2.0, 1.55), Mv(DX, PY + 0.2, 1.2), 24, True),
+    'door_shut': ('st', 0.0, 0.0, Mv(DX + 0.7, PY - 2.7, 1.55), Mv(DX - 0.35, PY + 0.2, 1.15), 24, True),
+    'door_half': ('st', 0.0, 0.45, Mv(DX + 0.7, PY - 2.7, 1.55), Mv(DX - 0.35, PY + 0.2, 1.15), 24, True),
+    'door_open': ('st', 0.0, 1.0, Mv(DX + 0.7, PY - 2.7, 1.55), Mv(DX - 0.35, PY + 0.2, 1.15), 24, True),
     'side':      ('st', 0.0, 0.0, Mv(-1.6, PY - 3.4, 1.6), Mv(2.6, PY + 0.2, 1.45), 22, False),
     'arrive':    ('st', -9.0, 0.0, Mv(9.5, PY - 1.3, 1.6), Mv(-3.0, -0.2, 1.5), 32, False),
     'front':     ('st', -3.0, 0.0, Mv(7.6, PY - 1.1, 1.5), Mv(3.4, 0.0, 1.4), 24, False),
     'gap':       ('st', 0.0, 0.0, Mv(-4.2, PY - 2.6, 1.6), Mv(-6.2, PY + 0.2, 1.5), 24, False),
     'leave':     ('st', 22.0, 0.0, Mv(-1.5, PY - 1.4, 1.6), Mv(3.6, -0.3, 1.4), 30, False),
-    'roof':      ('st', 0.0, 0.0, Mv(-10.0, PY - 4.6, 1.5), Mv(-2.0, 0.0, 2.9), 20, False),
+    'roof':      ('st', 0.0, 0.0, Mv(-12.5, PY - 3.2, 1.5), Mv(-4.0, 0.0, 2.7), 20, False),
     'in_stand':  ('car', 0.0, 0.0, Iv(-3.2, -0.55, FL + 1.62), Iv(1.0, 0.75, FL + 1.05), 20, True),
     'in_sit':    ('car', 0.0, 0.0, Iv(-0.9, -1.75, FL + 1.18), Iv(1.2, 0.9, FL + 0.95), 28, True),
     'in_door':   ('car', 0.0, 0.0, Iv(0.3, -2.3, FL + 1.5), Iv(2.4, 1.2, FL + 1.1), 24, False),
@@ -74,7 +74,7 @@ def pose(view):
     for i, dd in enumerate(C['tdash']): dd.location.x = 20 - ((t * 16 + i * 5.5) % 44)
     if PEOPLE:
         import human
-        human.pose(S['her'], Mv(DX - 0.25, PY - 0.75, 0.0), math.radians(80), t, 0.0, arms='still')
+        human.pose(S['her'], Mv(DX - 0.95, PY - 0.55, 0.0), math.radians(70), t, 0.0, arms='still')
         human.sit(S['sit'], Iv(1.2, 0.85, SEAT), math.radians(-90), t, FL, 1.0, hands='lap')
     aim_camera(S['cam'], tuple(cam), tuple(tgt), lens, 5.6, tuple(tgt), t, shake=0.0)
     bpy.context.view_layer.update()

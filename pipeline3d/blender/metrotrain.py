@@ -46,17 +46,17 @@ STYLE = dict(
     seat='#3b6f8f',               # seat cloth (metro.py's 'tseat')
     shell='#2a2e34',              # moulded seat shells, bench ends
     floor='#34373c',
-    contrast='#c9a637',           # the strip on the floor at the doors, sill edge
+    contrast='#b9962f',           # the strip on the floor at the doors, sill edge
     pole='#bfc4cb',               # poles and rails: brushed steel (metro.py's 'tpole')
     glass=(0.30, 0.36, 0.36),     # side window tint (what one pane lets through)
-    wind=(0.10, 0.12, 0.125),     # windscreen tint: dark
+    wind=(0.065, 0.08, 0.085),     # windscreen tint: dark
     light=(1.0, 0.9, 0.75),       # interior light colour
     light_w=110.0,                # one ceiling area light per car of the train (watt)
     strip=6.0,                    # ceiling strip glow
     head_w=30.0,                  # one spot light under the windscreen for the beam on the track (0 = none)
     grime=0.30,                   # brake dust low on the sides (0 = factory clean)
     pole_r=0.03,                  # carriage poles (the kit's were 0.035; people hold them)
-    car_w=330.0,                  # carriage: the light under the ceiling (watt)
+    car_w=250.0,                  # carriage: the light under the ceiling (watt)
     car_open_w=260.0,             # carriage: the soft light through the cut-away side (watt)
     car_fill_w=140.0,             # carriage: the kit's cool fill from the camera side (watt)
 )
@@ -89,7 +89,7 @@ def sp(x, u, w=0.0, side=-1):
 # ---------------------------------------------------------------- materials (procedural, all tagged afk_pro)
 def _grille(name):
     """a dark slotted vent panel"""
-    m = _speckle(name, (0.03, 0.032, 0.035), (0.05, 0.052, 0.055), 60.0, 0.5, 0.6, bump=0.9, stripes=70.0)
+    m = _speckle(name, (0.16, 0.165, 0.17), (0.24, 0.245, 0.25), 60.0, 0.45, 0.7, bump=1.0, stripes=110.0)
     return m
 def _concrete(name):
     m, nt, b = _new(name); L = nt.links.new; N = nt.nodes.new
@@ -135,7 +135,7 @@ def _materials(root, st, pre='mtr_'):
     lc = st['light']
     M['strip'] = _pbr(pre + 'lightstrip', (1, 1, 1), 0.4, emit=lc, es=st['strip'])
     M['status'] = _pbr(pre + 'doorlamp', (0.3, 0.2, 0.05), 0.3, emit=(1.0, 0.62, 0.18), es=1.6)
-    M['head_on'] = _pbr(pre + 'headlamp', (1, 1, 1), 0.2, emit=(1.0, 0.96, 0.9), es=26.0)
+    M['head_on'] = _pbr(pre + 'headlamp', (1, 1, 1), 0.2, emit=(1.0, 0.96, 0.9), es=45.0)
     M['head_off'] = _pbr(pre + 'headlamp_off', (0.55, 0.56, 0.58), 0.08, 0.6, 1.0)
     M['tail_on'] = _pbr(pre + 'taillamp', (0.5, 0.02, 0.02), 0.25, emit=(1.0, 0.05, 0.03), es=9.0)
     M['tail_off'] = _pbr(pre + 'taillamp_off', (0.22, 0.012, 0.012), 0.12, 0.0, 1.0)
@@ -224,7 +224,6 @@ def _leaf(M, sgn, P=sp):
         mb.hexa((Q(a, c, e), Q(b, c, e), Q(b, d, e), Q(a, d, e), Q(a, c, f), Q(b, c, f), Q(b, d, f), Q(a, d, f)), m)
     sb(-h, -h + 0.02, u0, u1, 0.004, 0.058, M['rubber'])                    # the rubber meeting edge
     sb(x0, x1, 0.20, 0.204, w0, w0 + 0.0015, M['seam'])                     # kick panel seam
-    sb(-h + 0.05, -h + 0.075, 0.95, 1.25, w0, w0 + 0.012, M['trim'])        # a slim pull handle at the meeting edge
     return mb
 
 def _dframe(M):
@@ -248,9 +247,9 @@ def _sbox(mb):
 
 def _sill(M):
     """the door sill and gap filler towards the platform: tread plate with a contrast edge (named mtr_step: walked on)"""
-    mb = MB(); h = DOOR_A + 0.03; yi = -(HW - T_WALL); z = FLOOR_Z; ya, yb = PLAT_Y + 0.12, PLAT_Y + 0.082
-    sec = [(yi, 0.0), (yi, z), (ya, z), (yb, z - 0.003), (yb, z - 0.04), (-HW, z - 0.075), (-HW + 0.01, 0.0)]
-    for i, m in enumerate((M['tread'], M['tread'], M['contrast'], M['contrast'], M['seam'], M['seam'], M['seam'])):
+    mb = MB(); h = DOOR_A + 0.03; yi = -(HW - T_WALL); z = FLOOR_Z; ya, yb = PLAT_Y + 0.13, PLAT_Y + 0.082
+    sec = [(yi, 0.0), (yi, z), (ya, z), (yb, z - 0.002), (yb, z - 0.04), (-HW, z - 0.075), (-HW + 0.01, 0.0)]
+    for i, m in enumerate((M['tread'], M['tread'], M['contrast'], M['seam'], M['seam'], M['seam'], M['seam'])):
         a, b = sec[i], sec[(i + 1) % len(sec)]; mb.face(((-h, a[0], a[1]), (h, a[0], a[1]), (h, b[0], b[1]), (-h, b[0], b[1])), m)
     mb.face([(-h, p[0], p[1]) for p in sec], M['seam']); mb.face([(h, p[0], p[1]) for p in reversed(sec)], M['seam'])
     return mb
@@ -267,7 +266,7 @@ def _bench(M, n, pitch=0.44):
         mb.rbox((pitch - 0.07, 0.40, 0.05), (x, -0.345, 0.395), M['seat'], 0.02)                      # cloth pad: top at 0.42
         mb.rbox((pitch - 0.012, 0.055, 0.56), (x, -0.075, 0.62), M['shell'], 0.025, rot=R)            # back shell
         mb.rbox((pitch - 0.07, 0.045, 0.40), (x, -0.112, 0.64), M['seat'], 0.02, rot=R)               # back pad
-    for s in (-1, 1): mb.rbox((0.03, 0.54, 0.62), (s * (L / 2 + 0.017), -0.30, 0.33), M['shell'], 0.012)    # bench ends
+    for s in (-1, 1): mb.rbox((0.03, 0.54, 0.415), (s * (L / 2 + 0.017), -0.30, 0.2275), M['shell'], 0.012)   # bench ends, no higher than the seat (a sitter's arm may hang there)
     return mb
 
 def _screen(M, H):
@@ -316,7 +315,9 @@ def _ceilkit(M, x0, x1, ys, yv, z, seam_step=1.2, y0=None, y1=None):
         n = int((x1 - x0) / 1.2)
         for i in range(n):
             xa = x0 + (x1 - x0) * (i + 0.12) / n; xb = x0 + (x1 - x0) * (i + 0.88) / n
-            mb.box((xa, yv[0], z - 0.008), (xb, yv[1], z), M['grille'])
+            ym = (yv[0] + yv[1]) / 2
+            mb.box((xa, yv[0], z - 0.004), (xb, yv[1], z), M['liner2'])
+            for ya_, yb_ in ((yv[0] + 0.03, ym - 0.02), (ym + 0.02, yv[1] - 0.03)): mb.box((xa + 0.04, ya_, z - 0.007), (xb - 0.04, yb_, z - 0.003), M['grille'])
     if y0 is not None:
         n = int((x1 - x0) / seam_step)
         for i in range(1, n): mb.box((x0 + (x1 - x0) * i / n - 0.0015, y0, z - 0.0012), (x0 + (x1 - x0) * i / n + 0.0015, y1, z), M['seam'])
@@ -422,7 +423,7 @@ def _nose_depth(z):
     zt = FLOOR_Z + U_TOP * CA
     if z <= zt: return NOSE_D - 0.40 * (z - 1.0) / (zt - 1.0)
     t = min(1.0, (z - zt) / (ROOF_Z - zt)); return (NOSE_D - 0.40) * (1 - t) ** 0.7 + 0.04
-NOSE_N = 3.0; NOSE_A = 12
+NOSE_N = 3.0; NOSE_A = 20
 def _nose_pt(a, y, z):
     e = 2 / NOSE_N
     return Vector((X_N0 + _nose_depth(z) * math.sin(a) ** e, y * math.cos(a) ** e, z))
@@ -436,9 +437,9 @@ def _nose(M):
             for i in range(na):
                 a0, a1 = math.pi / 2 * i / na, math.pi / 2 * (i + 1) / na
                 q = [_nose_pt(a0, sgn * op[j][0], op[j][1]), _nose_pt(a1, sgn * op[j][0], op[j][1]), _nose_pt(a1, sgn * op[j + 1][0], op[j + 1][1]), _nose_pt(a0, sgn * op[j + 1][0], op[j + 1][1])]
-                if k in glass: m = M['wind'] if i >= 2 else M['band']
+                if k in glass: m = M['wind'] if i >= 3 else M['band']
                 elif k == 'stripe': m = M['stripe']
-                elif k == 'roof': m = M['roof'] if i < 2 else M['paint']
+                elif k == 'roof': m = M['roof'] if i < 3 else M['paint']
                 else: m = M['paint']
                 if (q[0] - q[1]).length < 1e-6 and (q[2] - q[3]).length < 1e-6: continue
                 mb.face(q, m, True)
@@ -471,7 +472,7 @@ def _lamps(M):
         p = Vector((p.x, sy * p.y, p.z)); nr = Vector((nr.x, sy * nr.y, nr.z)); ta = Vector((0, 0, 1)).cross(nr).normalized(); b = nr.cross(ta)
         R = Matrix((ta, b, nr)).transposed()
         mb.rbox((0.46, 0.10, 0.06), p - nr * 0.012, M['seam'], 0.025, 2, rot=R)
-        mb.rbox((0.22, 0.05, 0.012), p + ta * (sy * 0.10) + nr * 0.02, M['head_on'], 0.005, 1, rot=R)
+        mb.rbox((0.25, 0.06, 0.012), p + ta * (sy * 0.09) + nr * 0.02, M['head_on'], 0.005, 1, rot=R)
         mb.rbox((0.12, 0.05, 0.012), p + ta * (sy * -0.13) + nr * 0.02, M['tail_off'], 0.005, 1, rot=R)
         spots[sy] = p + ta * (sy * 0.10) + nr * 0.03
     return mb, spots
