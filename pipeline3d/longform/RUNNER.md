@@ -88,6 +88,46 @@ frames differ from the solved ones by 0.09 to 0.50 of 255 on average (under 0.8 
 the size of the solver's own repeat noise. `steady` over all 138 replayed frames took seconds instead of minutes. Not
 measured: the PC, where the render is on the graphics card and the solver's share of a frame is larger.
 
+## One render per frame with Cycles' own motion blur (`SEQMB_NATIVE=1`, a trial)
+
+```
+LKIT_REPLAY=1 SEQMB_NATIVE=1 shots.py -- sentinel 100 256 all     (or seqmb)
+```
+
+`seqmb` makes the blur by rendering each frame 2 to 24 times at points inside the shutter and averaging. It was built
+that way because the pose function must not run while Cycles renders. With a bake there is no solver to run: the
+replay stays attached as the frame handler and, while Cycles asks for the scene at the start, middle and end of the
+shutter, moves only object and bone transforms between the two stored states (`bake.Replay.movers`). Everything else
+(materials, visibility, lights, camera settings) stays at the frame's value. A transform that jumps inside the shutter
+instead of travelling (more than 0.5 m, a scale to nothing or by more than half, a turn of more than 60 degrees: a
+screen swapped by scaling a plane, a prop parked away) holds its frame value too, so it cannot render as a streak. A
+frame with a camera cut inside the shutter, or one named in `SEQMB_ONCE`, is rendered without blur as before. It needs
+`LKIT_REPLAY=1` and stops without it. The `SETTINGS` line prints `native=1`; `log_*.json` lists per frame how many
+transforms were held (third value under `subs`). Test of the hold rule: `test/native_test.py`.
+
+What it changes in the picture (Reel 20 `paid` and `sit`, six frames at half size, 64 samples, cloud CPU):
+- Same framing, no offset, the same amount of blur on a slow move; the pictures differ by 1.7 to 2.1 of 255 on
+  average, which is render noise: the sub-renders of `seqmb` share one noise pattern and each gets only its share of
+  the samples, the single render gets them all.
+- On the fast move at the end of `paid` the averaged frame shows two stepped copies of the seat (the sub-frame count
+  is picked from points on screen, and none was in view), the single render a smooth smear. Stills:
+  `/mnt/project-files/blender-review-2026-12-22/stills/native-blur/` (project folder).
+
+What it costs is **not known for the PC**. On the cloud CPU, both runs side by side: `paid` (calm, two sub-renders)
+213.9 s a frame against 167.1 s averaged, so 28 % slower; `sit` (one frame with 4 and one with 5 sub-renders) 140.5 s
+against 168.0 s, so 16 % faster. On the graphics card the fixed cost of every sub-render is larger and blurred
+geometry needs more video memory, so measure before using it for a final:
+
+```
+$env:LKIT_REPLAY='1'      # PowerShell, in the video's blender folder, with the fast settings of the final
+$env:LKIT_OUTDIR='out_ab_avg'; $env:LKIT_TAG='_ab_avg'; $env:SEQMB_NATIVE='';  blender -b --python shots.py -- sentinel 100 256 all
+$env:LKIT_OUTDIR='out_ab_one'; $env:LKIT_TAG='_ab_one'; $env:SEQMB_NATIVE='1'; blender -b --python shots.py -- sentinel 100 256 all
+```
+
+Three frames per shot each, into folders of their own (never `out/`). Compare the `SENTINEL` seconds per frame, the
+peak video memory, and the frames side by side. Until that has been done on the PC and Mads has seen the frames,
+finals use `seqmb` as before.
+
 ## What was tested (22 Dec 2026, cloud, CPU)
 
 Reel 20's `shots.py` from its branch, on this runner and main's kit: `list`, two stills (the face lines read 0.35 and

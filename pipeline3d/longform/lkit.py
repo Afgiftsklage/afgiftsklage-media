@@ -656,7 +656,7 @@ def settings_line(sc):
         S_['humans'] = h.hexdigest()[:8]
     except Exception: pass
     S_['sub'] = os.environ.get('SEQMB_SUB', '5'); S_['submax'] = os.environ.get('SEQMB_MAX', '24'); S_['px'] = os.environ.get('SEQMB_PX', '2.5')
-    S_['pngcomp'] = os.environ.get('SEQMB_PNGCOMP', '-'); S_['once'] = os.environ.get('SEQMB_ONCE', '-') or '-'
+    S_['pngcomp'] = os.environ.get('SEQMB_PNGCOMP', '-'); S_['once'] = os.environ.get('SEQMB_ONCE', '-') or '-'; S_['native'] = '1' if os.environ.get('SEQMB_NATIVE') else '0'
     lk = kit.LOG.get('look') or {}
     S_['device'] = lk.get('device', sc.render.engine); sp = lk.get('speed') or {}
     S_['lighttree'] = int(bool(sp.get('now_use_light_tree', -1))) if 'now_use_light_tree' in sp else '-'
@@ -698,6 +698,7 @@ def run_long(build, pose, renders, workdir):
     A run that fails prints its traceback and exits 1 (it used to exit 0 with the error only in the log file).
     env: LKIT_EXPECT="kit=<sha> alive=0 sub=2 device=OPTIX ..." stops with exit 2 when the run's settings differ;
          SEQMB_SUB / SEQMB_MAX / SEQMB_PX / SEQMB_PNGCOMP / SEQMB_ONCE=rid:frame,... / SEQMB_PLAN=1 (count sub-frames only);
+         SEQMB_NATIVE=1 with LKIT_REPLAY=1: one render per frame with Cycles' own motion blur (a trial, see RUNNER.md);
          CHECK_T0 / CHECK_T1 (seconds) and CHECK_STEP for the check mode; CLIP_OUT for the clip mode's file;
          LKIT_OUTDIR (frame folder, default out), LKIT_TAG (suffix on the log and progress files), SEQ_STEP (seq: every Nth frame).
     flags: nomb (no motion blur), noglare. build(ids, mblur) builds only what those renders need."""
@@ -1012,6 +1013,17 @@ def run_long(build, pose, renders, workdir):
             # sentinel: only the first, middle and last frame of each id. They are real final frames and stay in out/,
             # so the full seqmb run that follows skips them. A fault in a late shot shows in minutes, not after hours.
             SENT = mode == 'sentinel'; LOG['sentinel'] = {} if SENT else None
+            # SEQMB_NATIVE=1 (with LKIT_REPLAY=1): one render per frame with Cycles' own motion blur instead of the
+            # average of several. The replay stays attached as the frame handler, in a mode that only moves object
+            # and bone transforms between the frame and its shutter end (bake.Replay.movers), so no material or
+            # visibility changes while Cycles reads the scene. A frame with a camera cut inside the shutter, or one
+            # named in SEQMB_ONCE, is rendered without blur, as before.
+            NATIVE = bool(os.environ.get('SEQMB_NATIVE')); LOG['native'] = NATIVE
+            if NATIVE and not REPLAY: raise RuntimeError('SEQMB_NATIVE=1 needs LKIT_REPLAY=1 and a bake (shots.py -- bake 10 1 all): the solver must not run while Cycles renders')
+            def mblur(on):
+                for own, nm, v in ((sc.render, 'use_motion_blur', on), (sc.render, 'motion_blur_shutter', sh), (sc.render, 'motion_blur_position', 'START'), (sc.cycles, 'motion_blur_position', 'START')):
+                    try: setattr(own, nm, v)
+                    except Exception: pass
             for rid in ids:
                 sid, lay = renders[rid]; CUR['id'] = rid; set_pane(lay)
                 a, b = shot(sid); d = workdir + '/' + OUTD + '/' + rid; tmp = d + '/_sub'; os.makedirs(tmp, exist_ok=True)
@@ -1025,6 +1037,24 @@ def run_long(build, pose, renders, workdir):
                     if (rid, str(f)) in ONCE: nsub, dpx = 1, -2.0
                     LOG.setdefault('subs', {})['%s:%d' % (rid, f)] = [nsub, round(dpx, 1)]
                     if os.environ.get('SEQMB_PLAN'): n += 1; continue    # plan only: log the sub-frame count per frame, render nothing
+                    if NATIVE:
+                        if cyc0: sc.cycles.samples = cyc0
+                        bpy.app.handlers.frame_change_pre.clear(); bpy.app.handlers.frame_change_pre.append(pose)
+                        sc.frame_set(f, subframe=0.0)                 # the whole baked state of the frame, on the main thread
+                        if nsub > 1: RP.motion = True; mblur(True)    # from here on the handler only moves transforms
+                        else: bpy.app.handlers.frame_change_pre.clear()
+                        sc.render.image_settings.file_format = 'JPEG'; sc.render.image_settings.quality = 95; sc.render.image_settings.color_mode = 'RGB'
+                        sc.render.filepath = fp + '.part.jpg'
+                        try: bpy.ops.render.render(write_still=True)
+                        finally: RP.motion = False; bpy.app.handlers.frame_change_pre.clear(); mblur(False)
+                        if SENT:
+                            im = bpy.data.images.load(fp + '.part.jpg', check_existing=False); im.colorspace_settings.name = 'Non-Color'
+                            px = np.empty(len(im.pixels), dtype=np.float32); im.pixels.foreach_get(px); bpy.data.images.remove(im)
+                            mean = float(px.reshape(-1, 4)[:, :3].mean())
+                            if mean < 0.012: LOG.setdefault('dark', []).append('%s:%d mean %.4f' % (rid, f, mean))
+                        os.replace(fp + '.part.jpg', fp); n += 1
+                        LOG['subs']['%s:%d' % (rid, f)] = ['native' if nsub > 1 else 1, round(dpx, 1), RP.held.get('%s:%d' % (rid, f), 0)]
+                        continue
                     if cyc0: sc.cycles.samples = max(16, int(round(cyc0 / nsub)))
                     for k in range(nsub):
                         sub = sh * k / (nsub - 1) if nsub > 1 else 0.0

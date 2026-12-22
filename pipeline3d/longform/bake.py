@@ -18,12 +18,13 @@
 # Use (through the runner, see RUNNER.md):   shots.py -- bake 10 1 all          writes <video>/blender/bake/<id>.npz
 #                                            shots.py -- bakecheck 25 8 all     a few frames solved and replayed, compared
 #                                            LKIT_REPLAY=1 shots.py -- seqmb ...   (or steady, check, clip, sentinel, seq)
-import bpy, json, os, hashlib
+import bpy, json, os, hashlib, math
 import numpy as np
 from mathutils import Matrix
 
 F32 = np.float32
 
+JUMP_M = 0.5; JUMP_DEG = 60.0      # more than this inside one shutter is a jump (a swap, a parked prop), not travel
 def _m(v): return Matrix(np.asarray(v, dtype=float).reshape(4, 4).tolist())
 
 class Scene:
@@ -180,6 +181,7 @@ class Replay:
     def __init__(self, workdir, cur, sh, strict=True):
         self.S = Scene(); self.v0 = self.S.num(); self.d0 = self.S.disc(); self.dir = os.path.join(workdir, 'bake'); self.cur = cur; self.sh = sh
         self.files = {}; self.prev = np.empty(0, np.int64); self.prevd = set(); self.print = self.S.print_of(self.v0); self.strict = strict; self.solver = None
+        self.motion = False; self.held = {}
     @staticmethod
     def meta(workdir):
         ms = [json.loads(str(np.load(os.path.join(workdir, 'bake', f))['meta'])) for f in sorted(os.listdir(os.path.join(workdir, 'bake'))) if f.endswith('.npz')] if os.path.isdir(os.path.join(workdir, 'bake')) else []
@@ -199,8 +201,30 @@ class Replay:
     def has(self, rid, f):
         try: return f in self.load(rid)['frames']
         except RuntimeError: return False
+    def movers(self, rid, f):
+        """the items Cycles' own motion blur may move inside the shutter of frame f: object and bone transforms that
+        travel, not jump. A plane scaled to nothing for a screen swap, a prop parked far away or a figure that turns up
+        in one step would render as a streak, so those hold their frame value (the count is kept in self.held)."""
+        F = self.load(rid); key = (rid, f)
+        if key not in F.setdefault('movers', {}):
+            k = F['frames'][f]; va = self.v0.copy(); va[F['idx']] = F['A'][k]; vb = self.v0.copy(); vb[F['idx']] = F['B'][k]; mv = []; held = 0
+            for i in F['items']:
+                kind, r, a, b = self.S.items[int(i)]
+                if kind not in ('ob_mb', 'pb') or np.array_equal(va[a:b], vb[a:b]): continue
+                A = _m(va[a:b]); B = _m(vb[a:b]); sa = A.to_scale(); sb = B.to_scale()
+                jump = (A.translation - B.translation).length > JUMP_M or min(min(sa), min(sb)) < 1e-3 or max(max(sa[j], sb[j]) / max(min(sa[j], sb[j]), 1e-9) for j in range(3)) > 1.5 \
+                    or A.to_quaternion().rotation_difference(B.to_quaternion()).angle > math.radians(JUMP_DEG)
+                if jump: held += 1
+                else: mv.append(int(i))
+            F['movers'][key] = (mv, va, vb); self.held['%s:%d' % key] = held
+        return F['movers'][key]
     def __call__(self, sc, *_):
         rid = self.cur['id']; f = sc.frame_current; sub = sc.frame_subframe; F = self.load(rid)
+        if self.motion:      # called by Cycles at the motion steps of a blurred render: move the travelling transforms only
+            mv, va, vb = self.movers(rid, f); u = min(1.0, max(0.0, sub / self.sh))
+            if os.environ.get('BAKE_TRACE'): print('MOTION STEP', rid, f, round(sub, 4), 'u', round(u, 3), 'movers', len(mv), 'held', self.held.get('%s:%d' % (rid, f)))
+            for i in mv: self.S.put(i, va, vb, u)
+            return
         if f not in F['frames']:
             if self.solver is not None and not self.strict: self.dirty = True; return self.solver(sc)
             raise RuntimeError('frame %d of %s is not in the bake' % (f, rid))
