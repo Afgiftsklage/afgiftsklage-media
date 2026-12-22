@@ -14,12 +14,12 @@ PRE, POST = 0.03, 0.06    # a little air around each chunk
 TEMPI = {}                # per-chunk tempo, if one line was read slow
 # shown token -> spoken token groups where the caption writes digits ("500 kr." = "Fem hundrede kroner")
 GROUPS = {}   # none here: "1.000 kr." is spoken "tusind kroner", two tokens each
-TAKE_DATE = 'not recorded yet'   # set when the one take exists
+TAKE_DATE = '22 Dec 2026'
 
 norm = lambda w: re.sub(r'[^a-zæøå0-9]', '', w.lower())
 # 17 Dec 2026 (Basiskort fix, Mads yes): chunks with a 5th field come from a second take (SOURCES); each take is
 # aligned and cut on its own, then all chunks are joined in film order with the pauses of chunks.py.
-SOURCES = {1: ('vo/vo_raw.mp3', 'vo/heard_raw.json')}
+SOURCES = {1: ('vo/vo_raw.mp3', 'vo/align_raw.json')}   # word times from ElevenLabs's own alignment of this take (exact script words); vo/heard_raw.json = what Whisper HEARD, kept as the check
 src_of = lambda c: c[4] if len(c) > 4 else 1
 fade = int(0.008 * SR)
 def cut_source(src):
@@ -115,7 +115,7 @@ x = np.concatenate(out)
 for name, extra in (('vo/vo.mp3', ['-c:a', 'libmp3lame', '-b:a', '192k']), ('vo/vo.wav', [])):
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-ar', '48000', *extra, name], input=x.tobytes(), check=True)
 json.dump({'file': 'vo.mp3', 'voice': 'ElevenLabs Isabella gIfqD5jrnhkFu8ENVbXC, eleven_v4, one take ' + TAKE_DATE, 'tempo': TEMPO, 'duration': round(t, 3),
-           'note': 'Times are in the edited audio (pauses and tempo set by tools/edit_vo.py from tools/chunks.py). Word times come from faster-whisper on the raw take, mapped through the edit.',
+           'note': 'Times are in the edited audio (pauses and tempo set by tools/edit_vo.py from tools/chunks.py). Word times come from the ElevenLabs alignment of the raw take (vo/align_raw.json), mapped through the edit.',
            'lines': lines, 'words': words}, open('vo/vo.json', 'w'), ensure_ascii=False, indent=1)
 for l in lines: print(f"{l['n']:2d} {l['key']:6s} {l['start']:6.2f}-{l['end']:6.2f}  {l['shown']}")
 print('duration', round(t, 2), 's')

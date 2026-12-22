@@ -34,6 +34,7 @@ STEADY = os.environ.get('HMK_STEADY', '1') == '1'
 if STEADY: human.ALIVE = 0.0
 if os.environ.get('AFK_ALIVE'): human.ALIVE = float(os.environ['AFK_ALIVE'])
 HERE = _D
+human.GRIP_FILE = os.path.join(HERE, 'grips.json')     # one kept grip per hold (HUMANS.md): fitted once, committed, the same on every machine and frame
 for k_, v_ in dict(look=1, glbbus=1, glbstop=1, mega=1, seats=1).items(): kit.K.setdefault(k_, v_)
 
 # ---------- the clock ----------
@@ -67,10 +68,10 @@ CUSH = FLOOR + 0.49                                     # seat cushion top (cabi
 RD_POLE, RD_Z = 0.07, 1.25
 READER = (2.30, -0.62)                                  # the reader on its pole just behind the front door, screen to the front
 P_RD = bl(READER[0] + 0.30, READER[1] + 0.20, FLOOR)    # in front of the reader, on the aisle side (as Reel 22): where he taps
-P_MAN = bl(2.45, -0.14, FLOOR)                          # where he stands when the inspector has walked up: a step into the aisle
+P_MAN = bl(2.45, -0.06, FLOOR)                          # where he stands when the inspector has walked up: a step into the aisle
 FACE_RD = math.atan2(READER[1] - (P_RD.y - BY), READER[0] - P_RD.x)
 P_INSP = bl(1.12, 0.06, FLOOR)                          # the inspector in the aisle, facing the front: 1.4 m from him, they stand apart
-P_INSP_FAR = bl(-0.60, 0.0, FLOOR)                      # where he stands during the flashback (already on board)
+P_INSP_FAR = bl(-0.95, -0.08, FLOOR)                     # where he stands during the flashback (already on board)
 FACE_FRONT = 0.0; FACE_REAR = math.radians(180)
 def face_to(a, b): d = Vector(b) - Vector(a); return math.atan2(d.y, d.x)
 TINY = (1e-4, 1e-4, 1e-4)
@@ -256,8 +257,9 @@ def others(t, up=0.0):
 def insp_stand(t, raise_=1.0, target=None, loc=None, bend=0.06, idle=0.5, yaw=0.0, up=0.15):
     I = S['insp']; loc = P_INSP if loc is None else loc
     human.pose(I, loc, FACE_FRONT, t, walk_k=0.0, arms='keep_r', bend=bend, idle=idle)
-    if up is None: human.hold_scanner(I, raise_, target=target)
-    else: hold_term(I, raise_, target=target, up=up)
+    with human.kept_grip(I, 'r', 'term'):
+        if up is None: human.hold_scanner(I, raise_, target=target)
+        else: hold_term(I, raise_, target=target, up=up)
     human.look(I, 0.22, yaw)
 def hold_term(P, raise_=1.0, target=None, up=0.15, fwd=0.34, out=0.10):
     """human.hold_scanner with the raised point lifted to just under his line of sight: he reads the screen and
@@ -286,7 +288,7 @@ def hook_scene(t):
     phone_on(man, False); card_on(man, True)
     f = face_to(P_MAN, P_INSP)
     human.pose(man, P_MAN, f, t, walk_k=0.0, arms='keep_r', idle=0.7)
-    human.hold_card(man, 0.55, aim=0.0, height=-0.02)
+    with human.kept_grip(man, 'r', 'card'): human.hold_card(man, 0.55, aim=0.0, height=-0.02)
     human.relax(man, 'l')
     human.look(man, 0.04, 0.0)
     insp_stand(t, 1.0, target=tuple(P_MAN + Vector((0, 0, 0.95))))
@@ -301,7 +303,7 @@ def argue_scene(t):
     show(S['mscr'], 'form.0')
     f = face_to(P_MAN, P_INSP)
     human.pose(man, P_MAN, f, t, walk_k=0.0, arms='keep', idle=0.9)
-    human.hold_phone(man, lift=0.55, side='l', look=False)
+    with human.kept_grip(man, 'l', 'phone'): human.hold_phone(man, lift=0.55, side='l', look=False)
     human.clip_arm(man, t, 'mx_talk', 'r', k=1.0, t0=SPAN['argue'][0] - 1.2, fingers=False)   # the clip's own finger curls snap (35 mm in a frame)
     human.hand_shape(man, 'r', 'open', 0.8)
     human.look(man, 0.0, 0.06 * math.sin(t * 2.2))
@@ -318,10 +320,12 @@ def raise_finger(P, k, t):
     wrist = sh + Vector((0.26, 0.02, 0.10 + wob))
     r3 = H._frame(Vector((0.05, 0.0, 1.0)), Vector((0.25, 1.0, 0.0)))       # fingers up, palm to his own left
     T = P['T']; hd = T['hd_r']
-    r0 = hd.rotation_euler.to_matrix(); w0 = hd.location.copy()
+    # the start is a fixed hanging hand, not "wherever the IK target was left": the frame before must never decide
+    # this one (stills, the PC's sub-frames and a resumed render all enter at other frames)
+    w0 = sh + Vector((0.05, -0.05, -0.54)); r0 = H._frame(Vector((0.15, 0.0, -1.0)), Vector((0.0, 1.0, 0.0)))
     u = H._ss(k)
-    H._arm_to(P, 'r', w0.lerp(wrist, u), H._mix_r(r0, r3, u), Vector((0.0, -0.55, sh.z - 0.45)))
-    H.hand_shape(P, 'r', 'point', u)
+    H._arm_to(P, 'r', w0.lerp(wrist, u) + Vector((0.07, 0.0, 0.0)) * math.sin(math.pi * u), H._mix_r(r0, r3, u), Vector((0.0, -0.55, sh.z - 0.45)))
+    H.hand_shape(P, 'r', 'point', 1.0)      # the shape is set from the cut on: curling it during the half-second raise read as finger jumps (Steady, 20 mm a frame)
 def uncle_scene(t):
     env('inside'); pose_bus(S['bus'], 0.0, 0.0, door=0.0)
     U, I = S['unc'], S['insp']
@@ -363,7 +367,7 @@ def reader_scene(t):
     human.pose(man, P_RD, FACE_RD, t, walk_k=0.0, arms='keep_r', bend=0.06, idle=0.6 * (1 - tap))
     bpy.context.view_layer.update()
     nrm = (S['reader']['root'].matrix_world.to_3x3() @ Vector((1, 0, 0))).normalized()
-    tap_flat(man, props.tap(S['reader']), nrm, tap)
+    with human.kept_grip(man, 'r', 'tap'): tap_flat(man, props.tap(S['reader']), nrm, tap)
     human.relax(man, 'l')
     human.look(man, 0.15 + 0.3 * tap, 0.0)
     red = rm(t, C['red'], C['red'] + 0.12)
@@ -455,51 +459,67 @@ SEAT_T = TO + Vector((-0.28, 0.0, 0.47))               # his chair (out of frame
 LET_P = TO + Vector((0.30, 0.10, TAB_Z + 0.0012))      # the letter, a little to his left, square to him
 SLIP_P = TO + Vector((0.36, -0.20, TAB_Z + 0.0012))
 STEP_N = 7
+TKEYS = [(0.60, 0.88), (0.55, 0.90)]      # (u, v) on his phone screen: two keys his left thumb reaches without strain
+def thumb_q(P, i, up):
+    """the typing thumb is fitted ONCE per key and blended after that: a fresh fit every frame (and a fit for keys the
+    thumb can hardly reach) lands in different answers from one frame to the next, which read as jumps (Steady: up to
+    59 mm in one frame). up=False: the pad on the glass. up=True: hovering, halfway to the kit's lifted fit (the tip
+    travels about 1 cm between the two)"""
+    st = P.setdefault('hmk_thumb', {}); k = (max(0, i) % len(TKEYS), bool(up))
+    if k not in st:
+        pb = P['arm'].pose.bones; q = {}
+        for lift in (0.0, 0.25):                                # lift 1 = ~2 cm off the glass
+            human.thumb_at(P, TKEYS[k[0]][0], TKEYS[k[0]][1], lift=lift, side='l')
+            q[lift] = [pb['thumb_0%d_l' % j].rotation_quaternion.copy() for j in (1, 2, 3)]
+        st[(k[0], False)] = q[0.0]; st[(k[0], True)] = [a.slerp(b, 0.5) for a, b in zip(q[0.0], q[0.25])]
+    return st[k]
 def table_scene(t):
     env('dark')
     S['tkey'].data.energy = 200; S['trim'].data.energy = 18
     man = S['man']
     card_on(man, False); phone_on(man, True)
     human.sit(man, SEAT_T, FACE_FRONT, t, floor_z=0.0, hands='keep')
-    human.hold_phone(man, lift=0.42, side='l')
+    with human.kept_grip(man, 'l', 'phone'): human.hold_phone(man, lift=0.42, side='l')   # the little finger tipped 7 mm between two fits (Steady, 25 frames)
     human._lap_hand(man, 'r')
-    # the thumb types from "skriv": taps wander over the keyboard rows
-    ty = t - C['typeStart']
-    if ty > 0:
-        k = ty * 5.5; ph = k % 1.0; i = int(k)
-        u = 0.25 + 0.5 * ((i * 0.618) % 1.0); v = 0.80 + 0.12 * ((i * 0.37) % 1.0)   # the keyboard rows at the bottom of the form
-        human.thumb_at(man, u, v, lift=0.55 * (1 - math.sin(math.pi * ph)), side='l')   # lift 1 = ~2 cm off the glass, 0 = touching
-        n = min(STEP_N - 1, int(ty / 0.42))
-    else: n = 0
+    # the thumb types from "skriv": one tap every 0.42 s, each tap adds a step of text. It taps two keys in turn: press
+    # (down over 0.13 s, up over 0.13 s) on the key, then a glide to the other key with the pad off the glass
+    c = (t - C['typeStart']) / 0.42; i0 = math.floor(c); near = math.floor(c + 0.5)
+    down = 1.0 - eio(rm(abs(c - near), 0.0, 0.3)) if near >= 0 else 0.0
+    w = eio(rm(c - i0, 0.3, 0.7))
+    hov = [a.slerp(b, w) for a, b in zip(thumb_q(man, i0, True), thumb_q(man, i0 + 1, True))]
+    pb = man['arm'].pose.bones
+    for j, a, b in zip((1, 2, 3), hov, thumb_q(man, near, False)):
+        tb = pb['thumb_0%d_l' % j]; tb.rotation_mode = 'QUATERNION'; tb.rotation_quaternion = a.slerp(b, down)
+    n = min(STEP_N - 1, max(0, i0 + 1))
     show(S['mscr'], 'form.%d' % n)
     S['letter'].location = LET_P; S['letter'].rotation_euler = (0, 0, math.radians(-90 + 4)); S['letter'].scale = (1, 1, 1)
     S['slip'].location = SLIP_P; S['slip'].rotation_euler = (0, 0, math.radians(-90 - 14)); S['slip'].scale = (1, 1, 1)
 
 # ---------- camera ----------
 F = cam.F
-EYE_MAN = W(2.32, -0.09, 2.06)                           # his eyes where he stands in the aisle (from a still)
+EYE_MAN = W(2.32, -0.01, 2.06)                           # his eyes where he stands in the aisle (from a still)
 TERM_A = W(1.51, -0.04, 1.86)                            # about where the raised terminal is (tuned on stills)
 # hook: over the inspector's right forearm, the terminal low in the frame, the man above it -> the man alone
-F_POV = F(W(1.05, -0.03, 2.08), W(2.30, -0.10, 1.84), 32, 5.6, TERM_A, 0.15)
-F_MAN = F(W(1.46, -0.16, 2.06), W(2.32, -0.09, 1.98), 40, 2.8, EYE_MAN, 0.15)
+F_POV = F(W(1.05, -0.03, 2.08), W(2.30, -0.06, 1.84), 32, 5.6, TERM_A, 0.15)
+F_MAN = F(W(1.46, -0.10, 2.06), W(2.32, -0.01, 1.98), 40, 2.8, EYE_MAN, 0.15)
 # reader: from the door side, the reader's screen and his card; the inspector soft in the aisle behind
 RD_SCR = W(READER[0] - RD_POLE + 0.124, READER[1], FLOOR + RD_Z + 0.072)
 RD_AIM = tuple(Vector(RD_SCR) + Vector((0, 0, -0.10)))
-F_RD_A = F(W(2.95, -1.05, 1.86), RD_AIM, 30, 2.8, RD_SCR, 0.12)
-F_RD_B = F(W(2.86, -0.98, 1.80), RD_AIM, 34, 2.8, RD_SCR, 0.12)
+F_RD_A = F(W(2.93, -0.96, 1.86), RD_AIM, 30, 2.8, RD_SCR, 0.12)
+F_RD_B = F(W(2.85, -0.90, 1.80), tuple(Vector(RD_SCR) + Vector((0, 0, -0.035))), 34, 2.8, RD_SCR, 0.12)   # ends with the red screen nearer the middle: the rules shot's terminal takes its place (eye-trace)
 # rules: straight down the aisle to the rear, the terminal and the things beside it
 RO_T = tuple(RO + Vector((0.0, -0.02, 0.03)))
 F_RU_A = F(tuple(RO + Vector((1.00, -0.02, 0.05))), RO_T, 50, 2.0, tuple(RO), 0.05)
 F_RU_B = F(tuple(RO + Vector((0.90, -0.02, 0.04))), RO_T, 50, 2.0, tuple(RO), 0.05)
 # argue: the two of them from the aisle behind the inspector's left shoulder -> the terminal with the amount
-F_ARG = F(W(0.62, -0.62, 2.02), W(2.00, -0.05, 1.86), 28, 4.0, EYE_MAN, 0.2)
+F_ARG = F(W(0.62, -0.62, 2.02), W(2.00, -0.05, 1.95), 28, 4.0, EYE_MAN, 0.2)
 F_AMT = F(W(1.12, -0.12, 2.08), TERM_A, 45, 4.0, TERM_A, 0.12)
 # table: the letter from above his left shoulder -> his phone
 F_LET = F(tuple(TO + Vector((0.12, 0.12, TAB_Z + 0.46))), tuple(LET_P + Vector((0.01, 0, 0))), 35, 4.0, tuple(LET_P), 0.05)
 PHN_P = tuple(TO + Vector((0.02, 0.07, 1.00)))            # his phone's screen when he holds it over the table edge (from a still)
 F_PHN = F(tuple(TO + Vector((-0.30, 0.03, 1.50))), PHN_P, 45, 4.0, PHN_P, 0.05)
 # uncle: the opening framing again, a slow push to the terminal
-F_UNC_A = F(W(1.30, -0.10, 2.08), W(2.32, -0.03, 2.00), 36, 2.8, EYE_MAN, 0.15)
+F_UNC_A = F(W(1.30, -0.06, 2.08), W(2.32, 0.01, 2.00), 36, 2.8, EYE_MAN, 0.15)
 F_UNC_B = F_POV                                          # ends on the opening framing: the last frame loops into the first
 def cams():
     L = []
@@ -557,6 +577,13 @@ def pose(scene, *args):
             mw = o.matrix_world; print('DBG', sid, nm, 'c', r_(mw.translation), 'n', tuple(round(x, 2) for x in (mw.to_3x3() @ Vector((0, 0, 1))).normalized()), 'up', tuple(round(x, 2) for x in (mw.to_3x3() @ Vector((0, 1, 0))).normalized()))
         for Q in FIGS:
             if Q['root'].location.z > -50: print('DBG', sid, Q['root'].name, 'eye', r_(eye_pt(Q)))
+        from mathutils.bvhtree import BVHTree
+        cp = S['cam'].matrix_world.translation; dg = bpy.context.evaluated_depsgraph_get()
+        for o in bpy.data.objects:
+            if o.type == 'MESH' and 'glass' in o.name and not o.hide_render:
+                tr = BVHTree.FromObject(o, dg); li = o.matrix_world.inverted() @ cp
+                loc_, nrm, idx, dist = tr.find_nearest(li)
+                if loc_ is not None and dist < 0.6: print('DBG', sid, 'cam', r_(cp), o.name, 'near', r_(o.matrix_world @ loc_), 'd', round(dist, 3), 'n', tuple(round(x, 2) for x in nrm))
     for P, k in ((man, 1.0), (U, 1.0)):
         if P['root'].location.z > -50 and sid != 'table': human.face_light(P, S['cam'], k)
         elif P.get('face_light'):
@@ -574,6 +601,11 @@ def pose(scene, *args):
 
 if 'camcheck' in kit.argv:
     print(cam.check(CAMS))
+    for s_ in CAMS:      # where each shot's subject sits on screen at its first and last frame (x, y in 0..1, y down)
+        r2 = lambda p: None if p is None else tuple(round(float(x), 2) for x in p[:2])
+        print('  subject %-7s first %s last %s' % (s_.name, r2(cam.project(s_(s_.a), s_.subject)), r2(cam.project(s_(s_.b - 1e-4), s_.subject))))
+        for nm, pt in (('term', TERM_A), ('man', EYE_MAN), ('letter', tuple(LET_P)), ('phone', PHN_P)):
+            if s_.name in ('argue', 'table', 'uncle', 'hook'): print('      %-6s first %s last %s' % (nm, r2(cam.project(s_(s_.a), pt)), r2(cam.project(s_(s_.b - 1e-4), pt))))
 else:
     run_long(build, pose, RENDERS, HERE)
     if kit.argv and kit.argv[0] == 'check':

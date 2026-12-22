@@ -24,7 +24,7 @@ Script (script A, Mads's yes 22 Dec 2026 19:55 CET): `tools/chunks.py`, 13 spoke
 - **Loop:** the last frame is the opening framing (over the terminal, empty name field), the uncle where the man stood.
 - **Defaults avoided:** people acting out the rules, a police car or officer, a title card, a frozen hold, white plastic.
 
-## Shot list (times from the draft timeline; `tools/timeline.py` re-times them from the voice)
+## Shot list (40.0 s on the voice take of 22 Dec 2026; frames and cue times are in PC-BRIEF.md section 3)
 
 | id | place | what | camera |
 |---|---|---|---|
