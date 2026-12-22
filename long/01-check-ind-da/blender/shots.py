@@ -452,6 +452,77 @@ def pose_216(t, group=None, t_lit=None, t_red=None, special=None):
         o.color = col; o.location.z = z; o.scale = (s, s, s)
 
 # ---------- the shots ----------
+# ...... the triptych panes as lived places (swarm 22 Dec 2026, team ch5to8). Before: her point of view looked steeply
+# down at the kerb, so each pane was a phone over a grey floor, with nobody in it. Now the phone sits lower and the view
+# opens onto the vehicle's open door, and the people there do their own thing at their own time: someone steps off the
+# bus through the front door, someone steps off the metro while another rider stands inside, someone walks along the
+# train platform past her (the regional train's body is solid, so nobody comes out of it). She acts the same moment in
+# all three panes (her thumb on the screen at the beat: the swipe that checks in, a tap), a few frames apart so the panes
+# never move in lockstep. Who does what changes from shot to shot (TRI_LIFE), so no two panes or shots are twins.
+TRI_POV = dict(fill=0.30, shift=0.27, lift=0.55, aim=0.04)     # phone 30 % of the pane height, low; the place above it
+TRI_LIFE = {   # pane -> (figure, start of its walk relative to the shot start); train: (figure, start, direction +1/-1)
+    'tri1':  {'bus': ('st_teen', -1.2), 'train': ('r_w0', -2.2, 1), 'metro': ('m_w1', -0.4), 'rider': 'm_w2'},
+    'tri5':  {'bus': ('st_man', -1.5), 'train': ('r_w1', -2.0, -1), 'metro': ('m_w2', -0.9), 'rider': 'm_w1'},
+    'tri6':  {'bus': ('st_run', -0.7), 'train': ('r_w0', -2.4, -1), 'metro': ('m_w1', -1.3), 'rider': 'm_w2'},
+    'tri7':  {'bus': ('st_teen', -0.4), 'train': ('r_w1', -2.6, 1), 'metro': ('m_w2', -0.2), 'rider': 'm_w1'},
+    'tri8':  {'bus': ('st_man', -0.2), 'train': ('r_w0', -1.6, 1), 'metro': ('m_w1', 0.1), 'rider': 'm_w2'},
+    'tri10': {'bus': ('st_run', -1.0), 'train': ('r_w1', -2.2, -1), 'metro': ('m_w2', -0.7), 'rider': 'm_w1'},
+    'tri11': {'bus': ('st_teen', 0.3), 'train': ('r_w0', -0.6, -1), 'metro': ('m_w1', 0.6), 'rider': 'm_w2'},
+}
+PANE_LAG = {'bus': 0.0, 'train': 0.1, 'metro': 0.2}     # her same gesture, a few frames apart pane to pane
+def _fig_by_root(name):
+    for P_ in FIGS:
+        if P_['root'].name == name: return P_
+    return None
+def thumb_lift(P, k):
+    """her thumb lifts off the glass (k 0..1, ~1.5 cm at 1) about its base, straight up out of the screen, and comes
+    back to the same spot: a tap you can see from her eyes. Only the thumb moves (the kept grip of the other fingers
+    stays) and it moves away from the phone, so it can never go into it"""
+    if not P.get('human') or k <= 1e-4: return
+    pb = P['arm'].pose.bones.get('thumb_01_r'); tip = P['arm'].pose.bones.get('thumb_03_r')
+    if pb is None or tip is None: return
+    bpy.context.view_layer.update()
+    A = P['arm'].matrix_world; Ai = A.inverted()
+    R = wmat(P['ph']).to_3x3().normalized(); n = (Ai.to_3x3() @ (R @ Vector((-1, 0, 0)))).normalized()   # screen normal, armature space
+    td = (tip.tail - pb.head); td = td - n * td.dot(n)
+    if td.length < 1e-6: return
+    ax = td.normalized().cross(n).normalized()
+    rot = Matrix.Rotation(math.radians(15.0) * k, 4, ax)
+    h = pb.head.copy()
+    pb.matrix = Matrix.Translation(h) @ rot @ Matrix.Translation(-h) @ pb.matrix
+def taps(t, at, n=1, gap=0.42):
+    """0..1 thumb lift for n taps starting at `at` (up 0.2 s, down 0.22 s: under 4 mm a frame, steady-check safe)"""
+    k = 0.0
+    for i in range(n):
+        t0 = at + i * gap; k = max(k, eio(rm(t, t0, t0 + 0.2)) * (1.0 - eio(rm(t, t0 + 0.2, t0 + 0.42))))
+    return k
+def _alight(F, path, t, t0, ground=None, speed=1.2):
+    """a passenger who stands in the door, steps off at t0 and walks away along path"""
+    if F is None: return
+    if ground is not None: loc, face, bob, tilt, mv = people.walk_steps(path, t, t0, speed, ground) if HUMANS else walk(path, t, t0, speed)
+    else: loc, face, bob, tilt, mv = walk(path, t, t0, speed)
+    pose_pawn(F, loc, face, bob, tilt)
+def tri_life(t, mode, sid, a, x=0.0):
+    L = TRI_LIFE.get(sid)
+    if L is None: return
+    e = L[mode]; F = _fig_by_root(e[0]); t0 = a + e[1]
+    if mode == 'bus':        # out of the front door's vestibule, down the step, away along the kerb to her right
+        g = people.door_ground(KERB, INBUS, 0.2, 0.32) if HUMANS else None
+        _alight(F, [Vector((2.97, -1.9, 0.15)), Vector((2.95, -3.3, 0.15)), Vector((3.8, -3.85, 0.15)), Vector((7.5, -4.4, 0.15))], t, t0, g)
+    elif mode == 'train':    # along the platform between her and the train, past her phone
+        d = e[2]; y = RO.y - 2.2
+        _alight(F, [Vector((RO.x + 3.4 - 4.2 * d, y, 0)), Vector((RO.x + 3.4 + 4.2 * d, y - 0.05, 0))], t, t0, None, 1.3)
+    else:                    # one rider steps off the metro and goes left; another stays inside by the door
+        md = MODES['metro']; g = people.door_ground(md['edge'], md['inside'], md['step'], md['floor']) if HUMANS else None
+        _alight(F, [MO + Vector((0.15, -1.35, 0)), MO + Vector((0.12, 0.35, 0)), MO + Vector((0.95, 1.05, 0)), MO + Vector((5.5, 1.7, 0))], t, t0, g)
+        R_ = _fig_by_root(L['rider'])
+        if R_ is not None: stand(R_, MO + Vector((-0.6 + x, -1.8, 0.06)), math.radians(15), t, 3.0)   # rides away with the train
+TRI_BEAT = {   # her thumb on the screen in each shot: (cue time, number of taps)
+    'tri1': lambda: (C['triSwipe'] - 0.15, 1), 'tri11': lambda: (C['endSwipe'] - 0.15, 1),
+    'tri5': lambda: (W('c5_2', 'modtaget') - 0.2, 1), 'tri6': lambda: (W('c6_2', 'også') - 0.1, 2),
+    'tri7': lambda: (shot('tri7')[0] + 0.4, 1), 'tri8': lambda: (W('c8_2', 'kopi') - 0.25, 1),
+    'tri10': lambda: (W('c10_3', 'Ankenævnet') - 0.25, 1),
+}
 def tri_pane(t, mode, a, b, screen0, screen1=None, t_ok=None, t_hop=None, t_go=None, glow1='ok'):
     """one triptych pane: you wait with the phone, it turns green (t_ok), you step on (t_hop), the vehicle leaves (t_go)"""
     md = MODES[mode]; env(ENVOF[mode]); u = rm(t, a, b)
@@ -464,8 +535,12 @@ def tri_pane(t, mode, a, b, screen0, screen1=None, t_ok=None, t_hop=None, t_go=N
     else:
         stand(P, md['wait'], md['face'], t, 1.0)
     on = t_ok is not None and t >= t_ok
-    pose_arm(P, reach=0.0, lift=0.25 + 0.1 * math.sin(rm(t, (t_ok or 0) - 0.1, (t_ok or 0) + 0.3) * math.pi) if on else 0.25)
+    lift0 = TRI_POV['lift'] if POV else 0.25
+    pose_arm(P, reach=0.0, lift=lift0 + 0.1 * math.sin(rm(t, (t_ok or 0) - 0.1, (t_ok or 0) + 0.3) * math.pi) if on else lift0)
     phone_state(P, screen1 if (on and screen1) else screen0, glow1 if on else None, t)
+    bt = TRI_BEAT.get(CURSID[0])
+    if bt is not None:
+        t_b, n_b = bt(); thumb_lift(P, taps(t, t_b + PANE_LAG[mode], n_b))
     close = board_done(t_hop) + 0.3 if t_hop is not None else None
     if mode == 'bus':
         x = pose_street_bus(t, go=t_go, close=close if t_go else None)
@@ -474,18 +549,25 @@ def tri_pane(t, mode, a, b, screen0, screen1=None, t_ok=None, t_hop=None, t_go=N
         x = 0.0 if (t_go is None or t < t_go) else 0.5 * 2.2 * (t - t_go) ** 2
         door = 1.0 if close is None else doors_for(t, close)
         pose_train(S['rail']['train'], x, door)
-        for i, w in enumerate(S['r_wait']): stand(w, RO + Vector((-5.5 - 3 * i, -3.6 + 0.8 * i, 0)), math.radians(80), t, i)
+        mover = TRI_LIFE.get(CURSID[0], {}).get('train', ('',))[0]
+        for i, w in enumerate(S['r_wait']):
+            if w['root'].name != mover: stand(w, RO + Vector((-5.5 - 3 * i, -3.6 + 0.8 * i, 0)), math.radians(80), t, i)
     else:
         x = 0.0 if (t_go is None or t < t_go) else 0.5 * 2.6 * (t - t_go) ** 2
         door = 1.0 if close is None else doors_for(t, close)
         lf.pose_train(MO.x * 0 + x, door)
-        for i, w in enumerate(S['m_wait']): stand(w, MO + Vector((-4.0 - 2.6 * i, 2.4 + 0.9 * (i % 2), 0)), math.radians(-90 + 25 * i), t, i)
+        busy = set(v for k_, v in TRI_LIFE.get(CURSID[0], {}).items() if k_ == 'rider') | {TRI_LIFE.get(CURSID[0], {}).get('metro', ('',))[0]}
+        for i, w in enumerate(S['m_wait']):
+            if w['root'].name not in busy: stand(w, MO + Vector((-4.0 - 2.6 * i, 2.4 + 0.9 * (i % 2), 0)), math.radians(-90 + 25 * i), t, i)
+    tri_life(t, mode, CURSID[0], a, x)      # the people at the door (they are off and away before the doors close)
     if t_hop is not None and t >= board_done(t_hop) and x:   # on board: she rides away with it
         P['root'].location.x += x
     # her point of view while she checks in and steps on (the screen readable all the way); once she is aboard, a focus
     # blur (camplan INCUTS, tri1) hands over to the platform view behind her, so the vehicle leaving is seen from outside
     tsw = round((board_done(t_hop) + 0.3) * FPS) / FPS if t_hop is not None else 1e9
-    if POV and t < tsw: return pov(P, u, fill=0.36, push=0.0 if t_hop is not None else 0.08, shift=0.09)   # boarding is the pane's one move
+    if POV and t < tsw:      # boarding is the pane's one move; else one slow push
+        c = pov(P, u, fill=TRI_POV['fill'], push=0.0 if t_hop is not None else 0.08, shift=TRI_POV['shift'])
+        return (c[0], tuple(Vector(c[1]) + Vector((0, 0, TRI_POV['aim'])))) + c[2:]
     return ots_far(md, u)
 
 def bus_inside_ots(t, P, loc_local, face, a, b, screen0, screen1=None, t_ok=None, moving=True, dist=0.0, glow1='ok', h=1.0):
@@ -498,6 +580,16 @@ def bus_inside_ots(t, P, loc_local, face, a, b, screen0, screen1=None, t_ok=None
     cam = ots(inbus(loc_local), face, rm(t, a, b), h=h)
     return cam
 
+def dead_panic(P, t, die, lift0, shake_at=1.05, sigh=True):
+    """the phone dies in her hand, a small panic seen from her eyes: two taps on the black screen (nothing), a short
+    shake of the phone, then a sigh (the hand sinks a little and stays). The camera (her eyes) was already placed from
+    the calm hold, so only the phone moves in the picture; it stays square to her and readable (the battery icon)"""
+    if not P.get('human'): return
+    k_sh = math.sin(math.pi * rm(t, die + shake_at, die + shake_at + 0.7))            # 2.6 Hz, under two cycles
+    w = math.sin(2 * math.pi * 2.6 * (t - die - shake_at)) * k_sh
+    sg = eio(rm(t, die + shake_at + 0.85, die + shake_at + 1.45)) if sigh else 0.0
+    if k_sh > 0 or sg > 0: pose_arm(P, reach=0.04 * k_sh * (1.0 + w / max(k_sh, 1e-6) * 0.6), lift=lift0 + 0.09 * w - 0.12 * sg)
+    thumb_lift(P, taps(t, die + 0.35, 2, 0.38))
 def drive_dist(t, go):
     return bus_go_x(t, go) if t > go else 0.0
 
@@ -659,7 +751,10 @@ def pose(scene, *args):
         stand(P, md['wait'], md['face'], t); pose_arm(P, lift=0.3)
         phone_state(P, 'phone.idleTog' if sid == 'tr1' else 'phone.lock', None, t)
         pose_train(S['rail']['train'], 0.0, 1.0)
-        for i, w in enumerate(S['r_wait']): stand(w, RO + Vector((-5.5 - 3 * i, -3.6 + 0.8 * i, 0)), math.radians(80), t, i)
+        for i, w in enumerate(S['r_wait']):
+            if sid == 'glemt8' and i == 0:     # the platform lives: a commuter walks past between her and the train
+                _alight(w, [RO + Vector((3.4 + 4.5, -2.1, 0)), RO + Vector((3.4 - 4.5, -2.15, 0))], t, a + 1.2, None, 1.25)
+            else: stand(w, RO + Vector((-5.5 - 3 * i, -3.6 + 0.8 * i, 0)), math.radians(80), t, i)
         cam = ots(md['wait'], md['face'], u, back=0.75, side=0.36, up=0.32, lens=34)
     elif sid == 'me1':
         env('metro'); P = S['m_you']; md = MODES['metro']
@@ -844,6 +939,7 @@ def pose(scene, *args):
             loc, face, bob, tilt, sq, ub = go_board(t, t_on, 'bus'); pose_pawn(P, loc, face, bob, tilt, 1.0, sq)
         else: stand(P, STOP, math.radians(90), t)
         pose_arm(P, lift=0.3); phone_state(P, scr, glow, t)
+        thumb_lift(P, taps(t, (C['buy5'] if sid == 'buy5' else C['press5']) - 0.3))     # her thumb on 'Køb' as the voice says it
         if t_on and t >= t_on - 0.2: cam = (lerp3((7.0, -10.4, 2.0), (6.6, -9.9, 1.95), rm(t, t_on, b)), (2.4, -3.3, 1.3), 30, 2.4, (2.8, -3.4, 1.1), 0.6)
         else: cam = ots(STOP, math.radians(90), rm(t, a, t_on or b), back=0.6, side=0.28, up=0.3, lens=40)
     # ---------------- 6 Telefonen døde
@@ -851,7 +947,7 @@ def pose(scene, *args):
         P = S['in_you']; die = C['die6']
         if t < die + 2.6:
             cam = bus_inside_ots(t, P, Vector((0.3, -0.35, FL)), math.radians(170), a, die + 2.6, 'phone.ticket', 'phone.dead', die, True, (t - a) * 7, glow1=None)
-            if t >= die: P['plight'].data.energy = 0.0
+            if t >= die: P['plight'].data.energy = 0.0; dead_panic(P, t, die, 0.3, sigh=True)
             flash(t, [die])
         else:
             env('inside'); I = S['in']; pose_bus_inside(I, t, (t - a) * 7, True)
@@ -871,7 +967,7 @@ def pose(scene, *args):
         die = C['fyn6'] + 0.6; paid = C['paid6']
         if t < paid - 1.6:
             P = S['in_you']; cam = bus_inside_ots(t, P, Vector((0.3, -0.35, FL)), math.radians(170), a, paid - 1.6, 'phone.ticket', 'phone.dead', die, True, (t - a) * 7, glow1=None)
-            if t >= die: P['plight'].data.energy = 0
+            if t >= die: P['plight'].data.energy = 0; dead_panic(P, t, die, 0.3, shake_at=1.2, sigh=False)   # settled 1 s before the match cut
         else:
             env('dark'); o = S['dk_phone']; o.location = DO + Vector((-0.28, 0, 0.012)); o.rotation_euler = (0, 0, 0.0)
             show(S['dk_scr'], 'phone.paid' if t >= paid else 'phone.dead'); S['dk_pl'].data.energy = 10 if t >= paid else 0
@@ -884,6 +980,7 @@ def pose(scene, *args):
         stand(P, loc, face, t); pose_arm(P, lift=0.3)
         if sid == 'zone7': phone_state(P, 'phone.zones', None, t)
         else: phone_state(P, 'phone.ticket' if t >= C['add7'] + 0.7 else ('phone.buying' if t >= C['add7'] - 0.4 else 'phone.zones'), 'ok' if t >= C['add7'] + 0.7 else None, t)
+        if sid == 'add7': thumb_lift(P, taps(t, C['add7'] - 0.6))     # she taps the add-on just before it starts buying
         if sid == 'zone7': cam = (tuple(RI + Vector(lerp3((3.6, -4.8, 3.6), (3.0, -4.3, 3.2), eio(u)))), tuple(RI + Vector((-0.2, 0.4, 1.2))), 30, 3.0, tuple(RI + Vector((0.4, -0.4, 1.3))), 0.5)
         else: cam = ots(RI + loc, face, u, back=0.6, side=0.3, up=0.3, lens=38)
     # ---------------- 8 Pendlerkort
