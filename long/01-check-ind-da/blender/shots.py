@@ -561,6 +561,86 @@ def cam_only(rid2, t2):
     CUR['id'], T_OVR[0], DRY[0] = rid2, t2, True
     try: return pose(bpy.context.scene)
     finally: CUR['id'], T_OVR[0], DRY[0] = save
+# ---------- team ch12 (chapters 1-2: the street, the stop, boarding; swarm 22 Dec 2026) ----------
+# HUMANS.md rule 8 (background people never the same clip at the same phase, no twins, they react differently) and
+# "Gestures from Mixamo": the people waiting at the stop play the Mixamo idles (weight shift / breathing) instead of the
+# plain stance, each with its own offset and speed; one of them can follow something with her eyes and head.
+def ch12_look(P, t, face, pt, k):
+    """eyes on a world point now, head and neck after them by k (0..1, eased by the caller). The head turn is set for
+    this frame only (look_py is popped, so no other shot inherits it); a soft limit (tanh) instead of a hard clamp."""
+    if k <= 0.0 or pt is None: return
+    H = people.human; pt = Vector(pt)
+    d = pt - wmat(P['head']).translation; yaw = math.atan2(d.y, d.x) - face
+    yaw = (yaw + math.pi) % (2 * math.pi) - math.pi
+    yaw = 1.15 * math.tanh(yaw / 1.15)                       # head + neck take up to ~66 deg, the eyes the rest
+    pitch = -math.atan2(d.z, max(0.2, Vector((d.x, d.y)).length)) * 0.6
+    H.look(P, pitch * k, yaw * k); P.pop('look_py', None)
+    import face as _fc
+    _fc.life(P, t, look_at=pt, alive=people.EYES_ALIVE)
+def ch12_idle(P, loc, face, t, clip='mx_idle_shift', t0=0.0, speed=1.0, look_at=None, look_k=0.0):
+    """a waiting passenger on a Mixamo idle loop (pawns: the old stand())"""
+    if not (HUMANS and P.get('human')): return stand(P, loc, face, t)
+    people.reset()
+    people.human.clip(P, Vector(loc), face, t, clip, k=1.0, t0=t0, speed=speed)
+    ch12_look(P, t, face, look_at, look_k)
+# the two at the shelter (S['st_wait']): same spots and facings as before, two different idles, offset and speed
+CH12_WAIT = [(Vector((-3.4, -5.65, 0.15)), math.radians(70), 'mx_idle_shift', -3.1, 0.94),
+             (Vector((-5.0, -5.5, 0.15)), math.radians(90), 'mx_idle_breath', -6.4, 1.06)]
+def ch12_waiters(t, watch=None):
+    """watch = (index, world point, k): that one follows the point with eyes and head; the other keeps to herself"""
+    for i, (w, (loc, fa, cl, t0, sp)) in enumerate(zip(S['st_wait'], CH12_WAIT)):
+        if watch is not None and watch[0] == i: ch12_idle(w, loc, fa, t, cl, t0, sp, watch[1], watch[2])
+        else: ch12_idle(w, loc, fa, t, cl, t0, sp)
+def ch12_path_at(pts, d):
+    """point and heading at distance d along a polyline (already rounded)"""
+    for i in range(len(pts) - 1):
+        p0, p1 = pts[i], pts[i + 1]; L = (p1 - p0).length
+        if L < 1e-9: continue
+        if d <= L or i == len(pts) - 2:
+            u = max(0.0, min(1.0, d / L)); dv = p1 - p0
+            return p0.lerp(p1, u), math.atan2(dv.y, dv.x)
+        d -= L
+    return pts[-1].copy(), 0.0
+def ch12_run_d(t, t_arr, D, v, s_dec):
+    """distance along a path of length D for a runner who cruises at v and slows at a constant rate over the last
+    s_dec metres, standing still at D from t_arr: (distance, speed)"""
+    a = v * v / (2.0 * s_dec); T_dec = v / a; dt = t_arr - t
+    if dt <= 0: return D, 0.0
+    if dt < T_dec: return D - 0.5 * a * dt * dt, a * dt
+    return max(0.0, D - s_dec - v * (dt - T_dec)), v
+def ch12_case1(t, a, b):
+    """the man of case 25-0411 runs (the motion-capture run, CMU 35_17, not the walk played 3.4 times too fast) to the
+    bus on "løb hen til bussen", slows over the last metres and his last strides carry him up the door step and the
+    floor; the doors close behind him, the bus leaves. The woman at the shelter turns her head after him."""
+    go1 = C['hGo'] + 0.75
+    args = (t, a, b, 'run', C['hRun'], go1 - 1.4, go1, C['hStop'] + 0.75, 'phone.idle4', 'phone.done4')
+    t_on = min(go1 - 1.4, go1 - 1.3); cut = max(go1 + 0.45, t_on + 1.2)      # story_case's own cut (same camera)
+    if not HUMANS or t >= cut: return story_case(*args, run_from=-1.6)
+    import lkit as _lkm
+    env('day'); P = S['st_run']
+    path = (Vector((-4.5, -4.45, 0.15)), Vector((2.3, -4.3, 0.15)), KERB, INBUS)
+    pts = _lkm._rounded(tuple(tuple(p) for p in path)); D = sum((pts[i + 1] - pts[i]).length for i in range(len(pts) - 1))
+    V, SDEC = 3.6, 1.8                                        # braking at ~3.6 m/s2 over the last 1.8 m
+    t_kerb = W('c1_3b', 'bussen') + 0.05                    # his foot reaches the kerb on "bussen"
+    s_in = (INBUS - KERB).length; acc = V * V / (2 * SDEC); t_in = t_kerb + math.sqrt(2 * s_in / acc)
+    x = pose_street_bus(t, go=go1, close=t_in + 0.06)
+    d, v = ch12_run_d(t, t_in, D, V, SDEC)
+    loc, fa = ch12_path_at(pts, d)
+    g = people.door_ground(KERB, INBUS, 0.2, 0.32)
+    k = eio(min(1.0, v / 1.7))                                # full run until the last half metre, then he stands
+    loc = Vector((loc.x + x, loc.y, 0.15)); gx = (lambda X, Y: g(X - x, Y)) if x else g
+    people.reset()
+    people.human.pose(P, loc, fa, t=t, walk_k=k, speed=max(v, 0.5), dist=d, gait='run', arms='keep_r', ground=gx)
+    pose_arm(P); phone_state(P, 'phone.idle4', None, t)
+    # she hears him run past (he is already beyond her when the shot opens): her eyes go to him, the head turns after
+    # (eased over 0.55 s); once the bus has gone she turns most of the way back
+    hd = wmat(P['head']).translation if P['root'].location.z > -50 else None
+    kw = eio(rm(t, a + 0.2, a + 0.75)) * (1.0 - eio(rm(t, go1 + 0.1, go1 + 0.6)) * 0.6)
+    ch12_waiters(t, (0, hd, kw) if hd is not None else None)
+    u = rm(t, a, cut); follow = min(x, 18.0)
+    cl = lerp3((9.6, -12.2, 2.4), (8.8, -11.2, 2.25), eio(u)); tgt = (2.2 + follow * 0.55, -3.4, 1.35)
+    return cl, tgt, 30, 2.6, (2.6 + follow * 0.5, -3.6, 1.2), 0.8
+
 def pose(scene, *args):
     t = scene.frame_current_final / FPS if T_OVR[0] is None else T_OVR[0]
     rid = CUR['id'] or 'hook'
@@ -642,7 +722,7 @@ def pose(scene, *args):
                 loc, face, bob, tilt, sq, ub = go_board(t, on - 0.8, 'bus')
                 pose_pawn(P, loc, face, bob, tilt, 1.0, sq)
             pose_arm(P); phone_state(P, 'phone.idleBus', None, t)
-            for i, w in enumerate(S['st_wait']): stand(w, Vector((-3.4 - 1.6 * i, -5.65 + 0.15 * i, 0.15)), math.radians(70 + 20 * i), t, i)
+            ch12_waiters(t)
             uu = rm(t, 0, 2.35)
             cam = (lerp3((7.4, -10.8, 2.1), (6.8, -10.0, 2.0), eio(uu)), (2.3, -3.4, 1.3), 30, 2.4, (2.8, -3.6, 1.1), 0.6)
         elif t < sl + 0.07:     # match cut on the case object (camplan INCUTS 'hook'): into her screen, out of the slip
@@ -652,8 +732,7 @@ def pose(scene, *args):
             flash(t, [sl + 0.07]); cam = desk_cam(t, sl + 0.07, b, [sl + 0.07])
     elif sid == 'case1':
         # he runs in on "løb hen til bussen", steps on, the doors shut, the bus leaves; his check-in lands after that
-        go1 = C['hGo'] + 0.75
-        cam = story_case(t, a, b, 'run', C['hRun'], go1 - 1.4, go1, C['hStop'] + 0.75, 'phone.idle4', 'phone.done4', run_from=-1.6)
+        cam = ch12_case1(t, a, b)
     elif sid in ('tr1', 'glemt8'):
         env('rail'); P = S['r_you']; md = MODES['train']
         stand(P, md['wait'], md['face'], t); pose_arm(P, lift=0.3)
@@ -669,24 +748,37 @@ def pose(scene, *args):
         cam = ots(md['wait'], md['face'], u, back=0.75, side=0.36, up=0.32, lens=34)
     # ---------------- 2 Hvad tæller som "før"
     elif sid == 'rule2':
-        env('day'); P = S['st_you']; t_ok = W('c2_2', 'gennemført'); t_on = W('c2_2', 'påstigning') - 0.5
+        # ch12: "Checket ind" lands on "er", 0.2 s ahead of "gennemført": the focus blur into the cut starts at 28.90,
+        # so on the word itself (29.17) the green was already half out of focus
+        env('day'); P = S['st_you']; t_ok = W('c2_2', 'gennemført') - 0.22; t_cam = W('c2_2', 'påstigning') - 0.5
+        # ch12: her point of view holds still until the cut (camplan INCUTS rule2, 29.40); she sets off on the cut, so her
+        # foot is on the door step on "påstigning" (before: 0.2 s after the cut, the step after the word); seen from the
+        # street she lowers the phone to her side once it says "gennemført" and walks on with it, eyes on the door
+        tc = camplan.INCUTS['rule2'][0][0]; t_on = tc + 0.02
         pose_street_bus(t, close=board_done(t_on) + 0.4)
         if t < t_on: stand(P, STOP, math.radians(90), t)
         else:
             loc, face, bob, tilt, sq, ub = go_board(t, t_on, 'bus'); pose_pawn(P, loc, face, bob, tilt, 1.0, sq)
-        pose_arm(P, lift=0.3); phone_state(P, 'phone.done' if t >= t_ok else 'phone.idleBus', 'ok' if t >= t_ok else None, t)
-        for i, w in enumerate(S['st_wait']): stand(w, Vector((-3.4 - 1.6 * i, -5.65 + 0.15 * i, 0.15)), math.radians(70 + 20 * i), t, i)
-        if t < t_on - 0.2: cam = ots(STOP, math.radians(90), rm(t, a, t_on), back=0.8, side=0.34, up=0.34, lens=34)
-        else: cam = (lerp3((7.0, -10.4, 2.0), (6.6, -9.9, 1.95), rm(t, t_on, b)), (2.4, -3.3, 1.3), 30, 2.4, (2.8, -3.4, 1.1), 0.6)
+        kl = eio(rm(t, tc + 0.05, tc + 0.6))
+        pose_arm(P, lift=0.3 * (1.0 - kl), reach=-0.4 * kl); phone_state(P, 'phone.done' if t >= t_ok else 'phone.idleBus', 'ok' if t >= t_ok else None, t)
+        ch12_waiters(t)
+        if t < t_cam - 0.2: cam = ots(STOP, math.radians(90), rm(t, a, t_cam), back=0.8, side=0.34, up=0.34, lens=34)
+        else: cam = (lerp3((7.0, -10.4, 2.0), (6.6, -9.9, 1.95), eio(rm(t, tc, b))), (2.4, -3.3, 1.3), 30, 2.4, (2.8, -3.4, 1.1), 0.6)
     elif sid == 'no2a':
         env('inside'); I = S['in']; pose_bus_inside(I, t, (t - a) * 8, True)
         P = S['in_sit']; loc = Vector((0.75, 0.72, 0.9)); stand(P, loc, math.radians(-90), t) if not HUMANS else stand(P, Vector((0.56, 0.82, 0.87)), 0.0, t)
-        k = eo(rm(t, a + 0.25, a + 0.7)); pose_arm(P, lift=0.2 * k, reach=-0.3 * (1 - k)); phone_state(P, 'phone.idleBus', None, t)
+        # ch12: eased in and out over 0.6 s (was ease-out over 0.45 s: the first frame of the lift moved her fingers
+        # 5-6 mm in one frame, steady hits 5 at 31.20 s)
+        k = eio(rm(t, a + 0.15, a + 0.75)); pose_arm(P, lift=0.2 * k, reach=-0.3 * (1 - k)); phone_state(P, 'phone.idleBus', None, t)
         cam = (tuple(inbus(lerp3((2.3, -1.5, 2.05), (2.1, -1.3, 2.0), eio(u)))), tuple(inbus((0.65, 0.55, 1.55))), 28, 2.4, tuple(inbus((0.6, 0.5, 1.5))), 0.4)
     elif sid == 'no2b':
         env('day'); x = 2.0 + 9.0 * (t - a) + 0.0
         pose_bus(S['bus'], x - 6.0, x, pitch=0.0, dz=0.004 * math.sin(t * 9), door=0.0)
-        cam = ((x - 6.0 + 4.0, -11.5, 2.0), (x - 6.0 + 1.0, -1.8, 1.6), 30, 3.0, (x - 6.0, -2.4, 1.5), 0.7)
+        # ch12: the camera trucks along at 60 % of the bus's speed instead of being locked to it (a hard-clamped
+        # follow, against the house rules): the bus pulls ahead through the frame, centre-left to centre-right, so the
+        # picture says "it is driving away" on "Ikke mens bussen kører". One constant move matched to a moving subject.
+        ax = -1.1 + 5.44 * (t - a)
+        cam = ((ax + 3.0, -11.5, 2.0), (ax, -1.8, 1.6), 30, 3.0, (x - 6.0, -2.4, 1.5), 0.7)
     elif sid == 'yes2':
         env('day'); P = S['st_you']; pose_street_bus(t)
         stand(P, STOP, math.radians(90), t); ok = t >= C['ok2']
@@ -702,8 +794,10 @@ def pose(scene, *args):
             env('day'); go = l2 + 0.1; x = pose_street_bus(t, go=go, close=go - 0.45)
             cam = (lerp3((-2.0, -11.0, 2.2), (-1.4, -10.6, 2.1), rm(t, l2 - 0.2, l3)), (1.0 + min(x, 14) * 0.6, -1.9, 1.6), 30, 3.0, (2.0 + min(x, 14) * 0.5, -2.0, 1.4), 0.6)
         elif t < ll - 0.35:  # the inspector logs when he gets on
-            env('day'); pose_street_bus(t, close=l3 + 1.9)
-            P = S['st_insp']; t_on = l3 - 0.55
+            # ch12: he waits, then steps on so his foot is on the door step on "steg på" (before: 1.5 s ahead of the
+            # words, inside before "registrerer" was said); the doors stay open until after the cut
+            P = S['st_insp']; t_on = W('c2_9', 'steg') - 0.9
+            env('day'); pose_street_bus(t, close=t_on + 1.75)
             if t < t_on: stand(P, STOP, math.radians(90), t)
             else:
                 loc, face, bob, tilt, sq, ub = go_board(t, t_on, 'bus'); pose_pawn(P, loc, face, bob, tilt, 1.0, sq)
