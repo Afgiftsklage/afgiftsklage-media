@@ -15,9 +15,9 @@
 17-sekundmaaleren            age  228.3h  views 1531 | reach 1230 | avg watch 14.9s | skip3s 54% | shares 0 (0.00% of reach) | saves 1
 18-bestilt-ungdomskort       age  204.4h  views 248 | reach 192 | avg watch 7.8s | skip3s 70% | shares 0 (0.00% of reach) | saves 0
 19-plus-en                   age  156.4h  views 284 | reach 231 | avg watch 9.7s | skip3s 62% | shares 0 (0.00% of reach) | saves 1
-20-auto-DhOFf5TNit0          age   12.3h  views 434 | reach 373 | avg watch 8.7s | skip3s 50% | shares 6 (1.61% of reach) | saves 0
 launch-01-saadan-annonce     age  132.5h  views 1338 | reach 1084 | avg watch 7.5s | skip3s 51% | shares 4 (0.37% of reach) | saves 3
 launch-02-aaben              age   43.5h  views 226 | reach 180 | avg watch 4.9s | skip3s 66% | shares 3 (1.67% of reach) | saves 0
+launch-03-saadan             age   12.3h  views 434 | reach 373 | avg watch 8.7s | skip3s 50% | shares 6 (1.61% of reach) | saves 0
 
 == Same-age comparison (nearest snapshot within +-25 % of target age) ==
 -- ~15 h --
@@ -34,8 +34,8 @@ launch-02-aaben              age   43.5h  views 226 | reach 180 | avg watch 4.9s
   16-fem-billetter             @ 11.6h  views 477 | reach 380 | avg watch 9.1s | skip3s 66% | shares 0 (0.00% of reach) | saves 1
   17-sekundmaaleren            @ 11.7h  views 1230 | reach 994 | avg watch 14.6s | skip3s 55% | shares 0 (0.00% of reach) | saves 0
   19-plus-en                   @ 11.8h  views 209 | reach 176 | avg watch 7.8s | skip3s 68% | shares 0 (0.00% of reach) | saves 0
-  20-auto-DhOFf5TNit0          @ 12.3h  views 434 | reach 373 | avg watch 8.7s | skip3s 50% | shares 6 (1.61% of reach) | saves 0
   launch-01-saadan-annonce     @ 15.2h  views 1180 | reach 953 | avg watch 7.5s | skip3s 50% | shares 4 (0.42% of reach) | saves 3
+  launch-03-saadan             @ 12.3h  views 434 | reach 373 | avg watch 8.7s | skip3s 50% | shares 6 (1.61% of reach) | saves 0
 -- ~28 h --
   01-kender-du-det-3d          @ 27.6h  views 7421 | reach 5852 | avg watch 21.7s | skip3s 34% | shares 41 (0.70% of reach) | saves 17
   03-kortlaeseren-3d           @ 25.8h  views 5369 | reach 4399 | avg watch 19.8s | skip3s 35% | shares 10 (0.23% of reach) | saves 17

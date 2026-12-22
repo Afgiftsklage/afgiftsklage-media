@@ -4,8 +4,8 @@ Newest first. `[seen]` = in our numbers (n = Reels), `[hypothesis]` = a guess to
 Rule: one Reel is an anecdote; a change in how we make Reels needs a pattern in at least 3 Reels or a clear cause, and Mads's yes.
 
 ## 22 Dec 2026, 07:34 CET: daily (from script report)
-Data: script pull 22 Dec 06:27 UTC, 26 rows, IG via Windsor. YouTube failed this morning (HTTP 400), last YT rows 21 Dec evening. No entry was written 21 Dec.
-`20-auto-DhOFf5TNit0` needs a proper name: by the posting plan it is the launch showcase "Sådan virker det" (Mon 21 Dec, ~41.9 s), NOT Reel 20 "Før 9", which is booked for tonight 19:00. Not renamed here.
+Data: script pull 22 Dec 06:27 UTC, 26 rows, IG via Windsor. YouTube failed this morning (HTTP 400; a retry the same morning said Windsor's shared daily YouTube quota is used up, resets 09:00 CET), last YT rows 21 Dec evening. No entry was written 21 Dec.
+`launch-03-saadan` (first logged as `20-auto-DhOFf5TNit0`, renamed 22 Dec) is the launch showcase "Sådan virker det" (Mon 21 Dec, 41.9 s), confirmed from its Instagram caption. It is not Reel 20 "Før 9", which is booked for tonight 19:00.
 
 - **Showcase starts slowly [seen, n=1]:** 434 views at 12 h, 0.3x the median 1,612 of 14 earlier Reels at 11-15 h (Reel 13: 4,687; Reel 19: 209). Skip 50 %, avg watch 8.7 s (~21 % of length).
 - **But it is sent on [seen, n=1, tiny count]:** 6 sends on 373 reach = 16 per 1,000. All 3 launch videos together: 13 on 1,637 = 7.9 per 1,000; best case Reel is Reel 1 at 7.5, most others under 2. [hypothesis: their "lige har fået en" send line names a clear receiver; topic differs too.]
