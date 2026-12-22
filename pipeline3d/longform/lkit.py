@@ -661,6 +661,7 @@ def settings_line(sc):
     S_['device'] = lk.get('device', sc.render.engine); sp = lk.get('speed') or {}
     S_['lighttree'] = int(bool(sp.get('now_use_light_tree', -1))) if 'now_use_light_tree' in sp else '-'
     S_['denoise_gpu'] = int(bool(sp.get('now_denoising_use_gpu'))) if 'now_denoising_use_gpu' in sp else '-'
+    S_['replay'] = int(bool(os.environ.get('LKIT_REPLAY')))
     S_['look'] = '%g' % K.get('look', 0); S_['cabin'] = '%g' % K.get('cabin', 1)
     S_['pct'] = sc.render.resolution_percentage      # (the picture size is set per render id, so only the percentage here)
     try: S_['samples'] = sc.cycles.samples if sc.render.engine == 'CYCLES' else sc.eevee.taa_render_samples
@@ -691,6 +692,9 @@ def run_long(build, pose, renders, workdir):
     blender -b --python shots.py -- steady 10 1 <render_id>|all                    poses EVERY frame, finger steadiness of
                                                                                    lkit.FIGURES (checks.Steady); exit 1 on a hit
     blender -b --python shots.py -- framecheck 10 1 <render_id>|all                frame-to-frame scene check (framecheck.py)
+    blender -b --python shots.py -- bake 10 1 <render_id>|all                      solve every frame once, store it in bake/
+    blender -b --python shots.py -- bakecheck 25 8 <render_id>|all                 replayed against solved, state and picture
+    LKIT_REPLAY=1 with any mode but bake: frames come from bake/ and the people are not solved again (bake.py).
     A run that fails prints its traceback and exits 1 (it used to exit 0 with the error only in the log file).
     env: LKIT_EXPECT="kit=<sha> alive=0 sub=2 device=OPTIX ..." stops with exit 2 when the run's settings differ;
          SEQMB_SUB / SEQMB_MAX / SEQMB_PX / SEQMB_PNGCOMP / SEQMB_ONCE=rid:frame,... / SEQMB_PLAN=1 (count sub-frames only);
@@ -714,10 +718,20 @@ def run_long(build, pose, renders, workdir):
         sc = bpy.context.scene
         items = argv[3:]
         ids = [x.split('@')[0] for x in items]
-        if mode in ('anim', 'check', 'seq', 'seqmb', 'sentinel', 'steady', 'motion', 'framecheck', 'clip') and items == ['all']: ids = list(renders)
-        t0 = time.time(); build(sorted(set(ids)), mblur); LOG['build_s'] = round(time.time() - t0, 2); LOG['objects'] = len(bpy.data.objects)
+        if mode in ('anim', 'check', 'seq', 'seqmb', 'sentinel', 'steady', 'motion', 'framecheck', 'clip', 'bake', 'bakecheck') and items == ['all']: ids = list(renders)
+        # LKIT_REPLAY=1: the people are not solved again; every frame is put back from <workdir>/bake/ (see bake.py).
+        # The scene must be the one the bake saw, so the ids the bake built are built here too.
+        REPLAY = bool(os.environ.get('LKIT_REPLAY')) and mode not in ('bake',); build_ids = sorted(set(ids))
+        if REPLAY or mode == 'bakecheck':
+            sys.path.insert(0, _LK); import bake as BK
+            bm = BK.Replay.meta(workdir); build_ids = bm['ids']; LOG['baked_with'] = bm.get('settings')
+            print('BAKED WITH ' + ' '.join('%s=%s' % kv for kv in (bm.get('settings') or {}).items()))
+        t0 = time.time(); build(build_ids, mblur); LOG['build_s'] = round(time.time() - t0, 2); LOG['objects'] = len(bpy.data.objects)
         LOG['preloaded'] = preload()
         sc.render.use_lock_interface = True
+        try: SH_ = sc.render.motion_blur_shutter
+        except Exception: SH_ = 0.35
+        solve = pose
         bpy.app.handlers.frame_change_pre.clear(); bpy.app.handlers.frame_change_pre.append(pose)
         sc.render.resolution_percentage = int(argv[1]); sc.eevee.taa_render_samples = int(argv[2])
         if glare: kit.setup_glare()
@@ -728,6 +742,44 @@ def run_long(build, pose, renders, workdir):
         if bad:
             LOG['EXPECT'] = bad; print('SETTINGS DIFFER FROM THE BRIEF (nothing rendered):'); print('\n'.join('  ' + b for b in bad))
             json.dump(LOG, open(workdir + '/log_%s%s.json' % (mode, TAG_), 'w'), indent=1); sys.exit(2)
+        if REPLAY and mode != 'bakecheck':      # from here on "pose" puts a stored frame back (same point of the setup as the baker's first look)
+            bpy.context.view_layer.update(); RP = BK.Replay(workdir, CUR, SH_, strict=mode != 'still'); RP.solver = solve; pose = RP
+            bpy.app.handlers.frame_change_pre.clear(); bpy.app.handlers.frame_change_pre.append(pose)
+        if mode == 'bake':        # solve every frame once (at the frame and at the end of its shutter) and store it: bake.py
+            bpy.app.handlers.frame_change_pre.clear(); bpy.context.view_layer.update()
+            sys.path.insert(0, _LK); import bake as BK
+            BKR = BK.Baker(workdir, {'ids': sorted(set(ids)), 'settings': LOG['settings'], 'sh': SH_, 'fps': FPS}); LOG['bake'] = {}
+            for rid in ids:
+                sid, lay = renders[rid]; CUR['id'] = rid; set_pane(lay); a, b = shot(sid); t1 = time.time()
+                a = max(a, float(os.environ.get('CHECK_T0', a))); b = min(b, float(os.environ.get('CHECK_T1', b)))
+                for f in range(int(round(a * FPS)), int(round(b * FPS))):
+                    for end, sub in ((0, 0.0), (1, SH_)):
+                        bpy.app.handlers.frame_change_pre.append(pose); sc.frame_set(f, subframe=sub); bpy.app.handlers.frame_change_pre.clear()
+                        BKR.add(f, end)
+                LOG['bake'][rid] = dict(BKR.save(rid), s=round(time.time() - t1, 1)); print('BAKE', rid, LOG['bake'][rid])
+                json.dump(LOG, open(workdir + '/progress%s.json' % TAG_, 'w'), indent=1)
+        if mode == 'bakecheck':   # is a replayed frame the solved frame? first, middle and last baked frame of each id:
+            # the scene state compared number by number, and the two pictures compared (the net for anything a pose
+            # function touches that a snapshot does not hold). The same pose solved twice differs a little by itself.
+            bpy.app.handlers.frame_change_pre.clear(); bpy.context.view_layer.update(); import numpy as np
+            RP = BK.Replay(workdir, CUR, SH_); LOG['bakecheck'] = {}; fails = []
+            sc.render.image_settings.file_format = 'PNG'; os.makedirs(workdir + '/bake/check', exist_ok=True)
+            MEAN = float(os.environ.get('BAKECHECK_MEAN', '0.6')); PCT = float(os.environ.get('BAKECHECK_PCT', '4.0'))
+            def shot_of(fn, f, tag):
+                bpy.app.handlers.frame_change_pre.append(fn); sc.frame_set(f); bpy.app.handlers.frame_change_pre.clear(); bpy.context.view_layer.update()
+                v = RP.S.num(); sc.render.filepath = workdir + '/bake/check/%s_%05d_%s.png' % (CUR['id'], f, tag); bpy.ops.render.render(write_still=True)
+                im = bpy.data.images.load(sc.render.filepath, check_existing=False); px = np.empty(len(im.pixels), dtype=np.float32); im.pixels.foreach_get(px)
+                bpy.data.images.remove(im); return v, px.reshape(-1, 4)[:, :3] * 255.0
+            for rid in ids:
+                sid, lay = renders[rid]; CUR['id'] = rid; set_pane(lay); fr = sorted(RP.load(rid)['frames'])
+                for f in sorted({fr[0], fr[len(fr) // 2], fr[-1]}):
+                    vr, pr = shot_of(RP, f, 'replay'); vs, ps = shot_of(solve, f, 'solve'); RP.dirty = True
+                    kinds, worst = BK.compare(RP.S, vr, vs); d = np.abs(pr - ps)
+                    r = {'state_max': kinds, 'worst': worst, 'px_mean': round(float(d.mean()), 3), 'px_pct_over_4': round(float((d.max(axis=1) > 4).mean() * 100), 2)}
+                    r['ok'] = r['px_mean'] <= MEAN and r['px_pct_over_4'] <= PCT; LOG['bakecheck']['%s:%d' % (rid, f)] = r
+                    print('BAKECHECK', rid, f, 'OK' if r['ok'] else 'DIFFERS', 'picture mean %.3f of 255, %.2f %% of pixels over 4' % (r['px_mean'], r['px_pct_over_4']), '| state', kinds, worst[:2])
+                    if not r['ok']: fails.append('%s:%d' % (rid, f))
+            if fails: LOG['FAIL'] = 'bakecheck: replay differs from the solver at ' + ', '.join(fails)
         if mode == 'check':       # dry run: pose every 2nd frame of every render id, list the errors (no rendering)
             bpy.app.handlers.frame_change_pre.clear()
             errs = {}; ids_c = items if items and items != ['all'] else list(renders)
