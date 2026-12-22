@@ -37,7 +37,6 @@ WALKS = {'plain': [('35_01', 0.0, 2.97), ('35_02', 0.0, 3.4), ('104_19w', 0.0, 2
 STARTS = [dict(take='83_37', cut=(0.0, 3.5), out=(1.7, 3.3)), dict(take='83_36', cut=(0.5, 4.1), out=(1.7, 3.4)),
           dict(take='82_08', cut=(0.0, 5.0), out=(2.0, 4.5)), dict(take='104_19', cut=(0.6, 5.0), out=(1.9, 4.2))]
 STOPS = [dict(take='16_33', cut=(0.0, 2.38), win=(0.15, 1.3)), dict(take='16_34', cut=(0.0, 2.9), win=(0.15, 1.6)),
-         dict(take='83_37', cut=(5.6, 7.98), win=(0.15, 1.5)), dict(take='83_36', cut=(6.0, 8.85), win=(0.15, 1.4)),
          dict(take='104_19', cut=(3.6, 7.68), win=(0.15, 1.5))]
 # corners: sign = the way the take turns (+1 left); mirrored they serve the other way
 CORNERS = {'sharp': [dict(take='69_24', cut=(0.0, 3.55), sign=1, win=(0.15, 0.85), out=(2.1, 3.35)),
@@ -58,7 +57,7 @@ def _src(name):
     try: m = act.load(name + '_tv')
     except FileNotFoundError:
         m = act.load(name); m = m.cut(*RAW_CUT[name]) if name in RAW_CUT else m
-    m.name = name; return m
+    m = m.calm_head(); m.name = name; return m
 
 def bake():
     """save the takes this module uses into motions/takes as <id>_tv.npz (run once with ACT_TAKES pointing at the full

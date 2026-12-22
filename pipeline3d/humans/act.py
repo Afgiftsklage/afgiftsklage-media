@@ -217,6 +217,17 @@ class Motion:
             else: m.d[b] = qrot(q, m.d[b])
         return m
 
+    def calm_head(self, yaw=0.5, pitch=0.5, roll=0.4, level=0.0):
+        """the head looks where the body goes: the actor's own glances (they look for the edge of the capture floor) kept
+        to these shares, its small bob kept. A Gaze put on top decides where they look."""
+        m = self.copy(); hz = qyaw(self.heading())
+        for b in ('neck_01', 'head'):
+            r = qmul(qinv(hz), self.q[b]); f = qrot(r, np.array([1.0, 0, 0])); y = np.arctan2(f[:, 1], f[:, 0])
+            p = np.arcsin(np.clip(f[:, 2], -1, 1)); r2 = qmul(qaxis((0, 1, 0), p), qmul(qinv(qyaw(y)), r)); a = 2 * np.arctan2(r2[:, 1], r2[:, 0]); a = (a + math.pi) % (2 * math.pi) - math.pi
+            y, p, a = y * yaw, (p - np.radians(level)) * pitch + np.radians(level), a * roll
+            m.q[b] = qfix(qmul(hz, qmul(qyaw(y), qmul(qaxis((0, 1, 0), -p), qaxis((1, 0, 0), a)))))
+        return m
+
 # ---------------------------------------------------------------- joining takes
 def _feat(m, i, h):
     """pose + velocity at frame i in the frame of its own heading (metres / leg): what must match at a cut"""
@@ -416,6 +427,37 @@ def save(m, name):
     for k, v in m.con.items(): D['c_' + k] = v.astype(np.uint8)
     np.savez_compressed(os.path.join(TAKES, name + '.npz'), marks=json.dumps(m.marks), **D)
 
+def quiet(m, z=0.93, v=0.15):
+    """frames (bool) in which the actor simply stands: both feet flat, hips up and still"""
+    p = m.pos['pelvis']; sp = np.linalg.norm(np.gradient(smooth(p, 3.0), axis=0), axis=1) * FPS
+    return (sp < v) & (m.con['l'].min(1) > 0) & (m.con['r'].min(1) > 0) & (p[:, 2] > z)
+
+FWD = 0.045                                                              # leg lengths: how far people's hips stand in front of their ankles
+def upright(m, up=6.0):
+    """take out what belongs to the capture's skeleton, not to the movement: hips carried up to 15 cm in front of the
+    ankles (our figure would lean as if falling), legs measured a little short (it would stand with soft knees), and a
+    head that tips back further than `up` degrees"""
+    m = m.copy(); h = m.heading(); hz = qinv(qyaw(h)); p = m.pos['pelvis']; st = quiet(m)
+    f = 0.5 * sum(qrot(hz, p - m.pos['ank_' + s])[:, 0] for s in SIDES); hi = p[:, 2] > 0.93
+    sp = np.linalg.norm(np.gradient(smooth(p[:, :2], 3.0), axis=0), axis=1) * FPS; go = hi & (sp > 0.4)
+    # standing and walking are measured apart (a step forward stands differently than it walks) and faded into each other
+    ws = smooth(st.astype(float)[:, None], 14.0)[:, 0]; ws = np.clip(ws / max(ws.max(), 1e-6), 0, 1) if st.sum() > 12 else 0 * ws
+    if go.sum() <= 60: ws = np.ones(m.n)
+    fs = float(np.median(f[st])) if st.sum() > 12 else (float(f[hi].mean()) + 0.01 if hi.sum() > 60 else FWD)
+    fw = float(f[go].mean()) + 0.01 if go.sum() > 60 else fs
+    cap = lambda x: -max(0.0, min(0.14, x - FWD))
+    off = ws * cap(fs) + (1 - ws) * cap(fw); p += off[:, None] * np.stack([np.cos(h), np.sin(h), 0 * h], 1)
+    con = (m.con['l'].min(1) > 0) | (m.con['r'].min(1) > 0)
+    e = np.max([np.linalg.norm(p - m.pos['ank_' + s], axis=1) * np.where(m.con[s].min(1) > 0, 1.0, 0.0) for s in SIDES], 0)
+    lift = lambda pick, pc: max(0.0, min(0.05, 1.0 - float(np.percentile(e[pick], pc)))) if pick.sum() > 12 else 0.0
+    p[:, 2] += (ws * lift(st if st.sum() > 12 else con & hi, 50 if st.sum() > 12 else 95) + (1 - ws) * lift(con & go, 90)) * ss((p[:, 2] - 0.7) / 0.22)
+    d = qrot(m.q['head'], np.array([1.0, 0, 0])); a = np.degrees(np.arcsin(np.clip(d[:, 2], -1, 1))); over = np.maximum(0, a - up)
+    if over.max() > 0:
+        cut = smooth((over - 6.0 * np.tanh(over / 6.0))[:, None], 4.0)[:, 0]      # soft: at most `up` + 6 degrees
+        side = qrot(qyaw(yaw_of(m.q['head'])), np.array([0, 1.0, 0]))
+        for b, k in (('neck_01', 0.5), ('head', 1.0)): m.q[b] = qfix(qmul(qaxis(side, np.radians(cut * k)), m.q[b]))
+    return m
+
 _CACHE = {}
 def load(name):
     """a stored take (motions/takes/<name>.npz)"""
@@ -424,7 +466,7 @@ def load(name):
         if not f: raise FileNotFoundError('act: no take %r in %s' % (name, TAKES))
         z = np.load(f[0]); g = lambda p: {k[2:]: z[k].astype(float) for k in z.files if k.startswith(p)}
         m = Motion(g('p_'), {k: _n(v) for k, v in g('q_').items()}, {k: _n(v) for k, v in g('d_').items()}, g('c_'), name)
-        m.marks = json.loads(str(z['marks'])); _CACHE[name] = m
+        m.marks = json.loads(str(z['marks'])); _CACHE[name] = upright(m)
     return _CACHE[name].copy()
 
 # ---------------------------------------------------------------- our figure's feet and legs
@@ -542,8 +584,9 @@ class Performance:
                 z[s] = np.interp(np.arange(n), idx, z[s][idx]) if len(idx) else np.zeros(n)
             base = smooth((0.5 * (z['l'] + z['r']))[:, None], 9.0)[:, 0]; pel[:, 2] += base
         need = np.zeros(n); pq = self.m.q['pelvis']
+        still = smooth(quiet(self.m).astype(float)[:, None], 10.0)[:, 0]                 # who stands, stands on straight legs
         for s in SIDES:
-            hip = pel + qrot(pq, G.hipoff[s]); v = hip - self.ank[s]; lim = reach * (G.thigh[s] + G.calf[s])
+            hip = pel + qrot(pq, G.hipoff[s]); v = hip - self.ank[s]; lim = (reach + (max(reach, 0.999) - reach) * still) * (G.thigh[s] + G.calf[s])
             hor = np.minimum(np.linalg.norm(v[:, :2], axis=1), lim * 0.999)
             need = np.maximum(need, v[:, 2] - np.sqrt(lim * lim - hor * hor))
         if need.max() > 0:
@@ -812,6 +855,18 @@ class Gaze:
         if e is None: e = W @ (human.eye(P) + (base.to_quaternion() @ Vector((4, 0, -0.35))))
         face.life(P, t, look_at=Vector(e), blinks=[k_[0] + 0.05 for k_ in self.keys if k_[0] > 0.3][::2])
 
+# a hand at the end of a hanging arm: fingers together, curled deeper towards the little finger (the kit's relaxed hand is
+# made for a hand that rests or gestures and stands a little open; at the thigh it reads as spread)
+HANG = dict(curl={'index': (20, 27, 13), 'middle': (24, 33, 16), 'ring': (28, 36, 18), 'pinky': (31, 37, 18)},
+            spread={'index': 10.0, 'middle': 0.0, 'ring': -9.0, 'pinky': -12.0}, thumb=dict(swing=12.0, flat=-26.0, j2=12.0, j3=16.0))
+def _hang(P, side, k, tense=None):
+    import human
+    A = human.RELAX
+    if k <= 0.01: return human.relax(P, side, tense=tense)
+    mix = lambda a, b: {n: tuple(x + (y - x) * k for x, y in zip(a[n], b[n])) if isinstance(a[n], tuple) else a[n] + (b[n] - a[n]) * k for n in a}
+    try: human.RELAX = dict(A, **{n: mix(A[n], HANG[n]) for n in HANG}); human.relax(P, side, tense=tense)
+    finally: human.RELAX = A
+
 def apply(P, fr, t, base=(0, 0, 0), eyes=True, hands=True, tense=None):
     import human
     from mathutils import Matrix, Vector, Quaternion
@@ -831,6 +886,7 @@ def apply(P, fr, t, base=(0, 0, 0), eyes=True, hands=True, tense=None):
         rel = M0[b] if p is None else M0[p].inverted() @ M0[b]; bs = Matrix.Identity(4) if p is None else M[p]
         pb[b].matrix_basis = rel.inverted() @ bs.inverted() @ M[b]
     def prop3(b): p = par[b]; return (M[p] @ M0[p].inverted() @ M0[b]).to_3x3()
+    hang = {s: float(ss((-fr['d']['lowerarm_' + s][2] - 0.72) / 0.16) * ss((-fr['d']['upperarm_' + s][2] - 0.75) / 0.15)) for s in SIDES}     # an arm that simply hangs
     # pelvis: turned about the point between the hips, which the body empty then carries to its height
     Rp = loc(Q['pelvis'])
     for b in P['order']:
@@ -841,6 +897,7 @@ def apply(P, fr, t, base=(0, 0, 0), eyes=True, hands=True, tense=None):
         elif nb in ('upperarm', 'lowerarm', 'hand') and s in 'lr':
             r = prop3(b); tgt = vec(fr['d'][b]); r = r.col[1].normalized().rotation_difference(tgt).to_matrix() @ r
             pw = vec(fr['d']['palm_' + s])
+            if hang[s] > 0: pw = (pw * (1 - 0.6 * hang[s]) + Vector((-0.35, -1.0 if s == 'l' else 1.0, 0.0)).normalized() * 0.6 * hang[s]).normalized()      # the palm faces the thigh
             if nb == 'lowerarm':                                      # half the turn of the palm in the forearm, half in the wrist
                 hp = (Matrix(r) @ M0[b].to_3x3().inverted() @ M0['hand_' + s].to_3x3())
                 hp = hp.col[1].normalized().rotation_difference(vec(fr['d']['hand_' + s])).to_matrix() @ hp
@@ -862,7 +919,7 @@ def apply(P, fr, t, base=(0, 0, 0), eyes=True, hands=True, tense=None):
     P['_legM'] = M; human._clav_mark(P, M)
     P['act'] = fr
     if hands:
-        for s in SIDES: human.relax(P, s, tense=tense)
+        for s in SIDES: _hang(P, s, hang[s], tense)
     import bpy
     bpy.context.view_layer.update()
     for s in SIDES: _keep_wrist(P, s)                                 # the actor's wrist can bend past ours

@@ -16,7 +16,7 @@ def main(argv):
     S = bench.setup(shot, var); fps = bench.FPS; sc = bpy.context.scene; n = int(round(S.dur * fps))
     a = int(float(o['a']) * fps); b = min(n, int(float(o['b']) * fps)) if o['b'] else n
     if o['score'] == '1':
-        rec = motion_score.Recorder(S.figs, fps, props=S.props, mesh=o['mesh'] == '1')
+        rec = motion_score.Recorder(S.figs, fps, props=S.props, mesh=o['mesh'] == '1', ground=getattr(S, 'ground', None))
         for f in range(a, b): S.pose(f / fps); bpy.context.view_layer.update(); rec.add(f / fps)
         r = rec.report(); print('SCORE', shot, var, 'fails:', ', '.join('%s=%s' % (k, _v(r, k)) for k in r['fail']) or 'none')
     out = os.path.join(bench.OUT, 'quick'); os.makedirs(out, exist_ok=True); tmp = os.path.join(out, 'f_%s_%s%s' % (shot, var, o['tag'])); os.makedirs(tmp, exist_ok=True)

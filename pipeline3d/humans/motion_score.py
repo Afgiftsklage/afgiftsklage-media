@@ -644,7 +644,8 @@ class Recorder:
     """rec = Recorder({'her': P, ...}, fps, props={'card': [objs]}); rec.add(t) after each posed frame (view layer
     updated); rec.report(). Only reads: evaluated pose bones (body, fingers, eyes), prop matrices, and the kit's checks.
     mesh=True also runs human.hand_check every frame and checks.rest_gap every <gap_every> frames (slow: skin BVH)."""
-    def __init__(self, figs, fps=FPS, props=None, mesh=True, gap_every=6):
+    def __init__(self, figs, fps=FPS, props=None, mesh=True, gap_every=6, ground=None):
+        self.ground = ground                               # f(x, y) -> floor height, for steps (else the height the root stands on)
         self.figs = dict(figs); self.fps = float(fps); self.props = {k: list(v if isinstance(v, (list, tuple)) else [v]) for k, v in (props or {}).items()}
         self.mesh = mesh; self.gap_every = gap_every; self.t = []
         self.pos = {f: {j: [] for j in JOINTS} for f in self.figs}; self.rot = {f: {b: [] for b in BONES} for f in self.figs}
@@ -669,7 +670,7 @@ class Recorder:
             self.fing[name].append([np.array(pb[b].matrix_basis.to_quaternion()) for b in pb.keys() if b.split('_')[0] in ('thumb', 'index', 'middle', 'ring', 'pinky')])
             self.floor[name].append(float(P['root'].matrix_world.translation.z))
             if P.get('contacts'):                              # heel, ball and toe of both soles, as the kit knows them
-                Wm = P['arm'].matrix_world; self.sole.setdefault(name, []).append([float((Wm @ pb[b].matrix @ l).z) for b, l in P['contacts']])
+                Wm = P['arm'].matrix_world; self.sole.setdefault(name, []).append([float(v.z - (self.ground(v.x, v.y) if self.ground else 0.0)) for v in (Wm @ pb[b].matrix @ l for b, l in P['contacts'])])
             k = self.kit[name]
             c = limits.check(P)
             if c['over']: k['over'] += 1; k['over_joints'].update(c['joints'])
@@ -697,7 +698,7 @@ class Recorder:
         post = posture(tr); _, _, contact = feet(tr, post)
         z = self.sole.get(name)
         if z is not None and len(z) == len(fl):                # the sole itself (a high heel's ball joint is no sole)
-            z = np.array(z) - fl[:, None]; sink = float(-z.min()) * 1000.0
+            z = np.array(z) - (0.0 if self.ground else fl[:, None]); sink = float(-z.min()) * 1000.0
             for s, c in (('l', slice(0, 3)), ('r', slice(3, 6))):
                 st = contact[s]['stance'] & ~post['on_seat']
                 if st.any(): flt = max(flt, float(z[st][:, c].min(1).max()) * 1000.0)

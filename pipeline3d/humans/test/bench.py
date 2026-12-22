@@ -225,7 +225,7 @@ def run(shot, variant, render=True, mesh=True, alive=None, frames=None):
     t0 = time.time(); S = setup(shot, variant, alive); sc = bpy.context.scene
     d, fr = _dirs(shot, variant)
     n = int(round(S.dur * FPS)); a, b = frames or (0, n)
-    rec = motion_score.Recorder(S.figs, FPS, props=S.props, mesh=mesh)
+    rec = motion_score.Recorder(S.figs, FPS, props=S.props, mesh=mesh, ground=getattr(S, 'ground', None))
     t_pose = t_rend = t_rec = 0.0; t_build = time.time() - t0
     if render:
         for f in glob.glob(os.path.join(fr, 'f*.jpg')): os.remove(f)
