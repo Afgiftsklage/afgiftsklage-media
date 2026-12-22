@@ -832,7 +832,8 @@ def pose(scene, *args):
             # the inspector comes down the aisle from the front, stops at him, writes the note
             ip, fi, bi, ti, mv = walk(AISLE_IN + [Vector((-1.3, -0.25, FL))], t, on + 1.2, 1.3, face0=math.pi)
             fi = smooth_angle(fi, math.atan2(seat.y - ip.y, seat.x - ip.x), eio(rm(t, on + 4.6, on + 5.3)))
-            pose_pawn(Pi, ip, fi, bi, ti, 1.0 if t > on + 1.0 else 0.0)
+            # not on the bus yet: he stays parked (posed at scale ~0 his hands flipped in the steady check, 400 hits)
+            if t > on + 1.0: pose_pawn(Pi, ip, fi, bi, ti, 1.0)
             if HUMANS:
                 ihead = lambda tt: wmat(Pi['head']).translation
                 # his head: out of the far window while he sits (his own window is where the camera stands); up to the inspector once he stands over him; down at "Afgiften
