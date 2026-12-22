@@ -14,3 +14,6 @@ __pycache__/
 # the asset kit is copied into a Reel by pipeline3d/assets/install.sh; its home is pipeline3d/assets/
 reels/**/remotion/public/kit/
 reels/**/remotion/src/kit.tsx
+**/blender/preview/
+**/progress_*.json
+**/blender/bake/check/
