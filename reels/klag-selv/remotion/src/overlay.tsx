@@ -59,7 +59,8 @@ const Captions: React.FC<{ t: number }> = ({ t }) => {
   const to = line.n === 1 ? LINES[2].start - 0.05 : Math.min((next?.start ?? 999) - 0.05, line.end + 0.95);
   const o = clamp((to - t) / 0.1);
   const words = WORDS.filter((w) => w.line === line.n);
-  const top = CAP_Y[shotAt(t).id] ?? 322;
+  const id = shotAt(t).id;
+  const top = id === 'scan' && line.n >= 3 ? 1180 : CAP_Y[id] ?? 322;
   const base: React.CSSProperties = { ...abs, left: 76, top, width: 930, fontWeight: 800, fontStretch: '106%', lineHeight: 1.1, letterSpacing: '-.018em', textShadow: SHADOW, opacity: o };
   if (line.n === 1) return <div style={{ ...base, fontSize: 70, whiteSpace: 'nowrap' }}>{words.map((w, n) => <span key={n} style={{ display: 'inline-block', marginRight: '0.24em', whiteSpace: 'nowrap', color: hue(1, w.w) }}>{w.w}</span>)}</div>;
   const pages = paginate(words, 44);   // at most 2 lines on screen: a long line is shown in pages, each as it is spoken
@@ -70,8 +71,9 @@ const Captions: React.FC<{ t: number }> = ({ t }) => {
 /* ---------------------------------------------------------------- the amount at the hook */
 const Amount: React.FC<{ t: number }> = ({ t }) => {
   const a = LINES[1].start - 0.03;                       // lands on the spoken "tusind"
-  if (t < a || t >= S.form.start) return null;
-  const k = pop(t, a, 0.28); const out = 1 - seg(t, S.form.start - 0.15, S.form.start);
+  const b = LINES[2].start - 0.05;                       // gives way to the question, which takes its place
+  if (t < a || t >= b) return null;
+  const k = pop(t, a, 0.28); const out = 1 - seg(t, b - 0.12, b);
   return (
     <div style={{ ...abs, left: 76, top: 1170, display: 'inline-flex', alignItems: 'baseline', padding: '6px 30px 14px', borderRadius: 20, background: 'rgba(8,14,19,.9)', border: '2px solid rgba(234,75,60,.75)', boxShadow: '0 16px 40px rgba(2,6,10,.6)', whiteSpace: 'nowrap', opacity: clamp(k * 2) * out, scale: String(lerp(0.9, 1, clamp(k))), transformOrigin: '0% 60%' }}>
       <span style={{ fontSize: 168, fontWeight: 900, fontStretch: '110%', letterSpacing: '-.045em', lineHeight: 1, color: C.signal, fontVariantNumeric: 'tabular-nums' }}>1.000 kr.</span>
