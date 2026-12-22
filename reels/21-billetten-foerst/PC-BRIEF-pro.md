@@ -194,3 +194,33 @@ The fix touches every one of the 192 frames (camera and clothes), so all of them
 3. Same fast settings and command as step 3 above: `seqmb 100 256 platform wallet`. Check `look.speed` in the log as before.
 4. Check as step 4. Frame 0: she is just left of centre, facing the train, with the station sign and the other passengers in view. Frames ~110-150: the camera pushes in on her and her hand the whole way (no frame of only her legs or the floor). Her hip in frames ~60-130: the sweater's hem is unbroken, no black trousers above it.
 5. Stage as step 5, to a NEW folder: `OneDrive\...\reel-21-pro\opening-v3b\` and `/mnt/project-files/social/gap-reels-2026-12/reel-21/pro/opening-v3b/`. Tell the Reel 21 thread. The e90aa4f frames may still be staged to `opening-v3\` for comparison, but they will not be used.
+
+## 13. New train (22 Dec 2026)
+
+Mads asked for a better-looking train. The white box with slab doors is replaced by a new code-built train (`pipeline3d/blender/train.py`): a regional train with a real walk-in vestibule behind every door, plug-sliding doors with windows, tinted side glass with lit seats behind it, a cab end, bellows between the two cars, bogies and roof gear. It stays generic: no logo, no operator name, no numbers, no readable text, and not DSB's look (same approved palette: pale grey body, dark window band, slim wine stripe, grey doors). No texture files, no downloads, so the PC needs nothing new.
+
+- **Switch:** `R21_TRAIN` (default `1` = new train; `R21_TRAIN=0` = the old train, the scene exactly as before). No other env var changes.
+- **What changed:** only the train. People, cameras, timing, sound and overlay are untouched. Cloud checks with the new train on the seven shots below: camcheck `0 whip(s), OK`, `CHECK 0 distinct errors`, clip 0 flags, handcheck `total hits 0`, limits `total over 0`.
+- **What to render again:** every shot with the train in it, 543 frames in all:
+  - `platform` + `wallet`: frames 0-191
+  - `queue` + `board`: frames 246-320
+  - `rule` + `first` + `send`: frames 799-1074
+
+  Nothing else is rendered again: `desk2` (192-245) and the desk shots (413-798) have no train, and `app` + `kontrol` (321-412) are inside the carriage, which is a separate set 280 m from the platform train. Cloud stills of `app@11.5` and `kontrol@13.0` with the old and the new train differ only by render noise (at most 13/255 in any pixel).
+
+1. In `C:\Users\madso\afgiftsklage-media-r21`: `git fetch origin` the branch named in the hand-over and `git checkout --detach <commit named in the hand-over>`. Never touch `C:\Users\madso\afgiftsklage-media`.
+2. Smoke stills first, before any long render: `blender -b --python shots.py -- still 100 256 platform@1.0 wallet@4.5 board@10.1 rule@28.5 first@32.1 send@34.6` (fast settings as in step 5, plus `AFK_HUMANS`). They must show:
+   - `platform@1.0`: a long pale grey train with a dark window band, a slim wine stripe, two-leaf grey doors with tall windows and a yellow sill, seats visible through the glass, dark pods on the roof. No white box. No text or logo on the train. She and the waiting passengers are lit as before.
+   - `wallet@4.5`: her hand and wallet as before; the grey door and yellow sill out of focus behind.
+   - `board@10.1`: the doors have slid apart along the outside of the body and she walks into a lit vestibule with a floor, grab poles and seats behind glass screens. Her feet are on the floor, not in it, and no part of her passes through a door leaf.
+   - `rule@28.5`: the phone as before; behind it the open doorway (dark floor, yellow sill) and the red line on the platform.
+   - `first@32.1`: she steps in over the sill; her boots do not cut through the sill or the door frame.
+   - `send@34.6`: the train moving off, seats and headrests behind the windows, the stripe unbroken along the side. The green glow low on the side is the platform line's light and was there before.
+
+   If the train is missing, the old white train is there as well, a door stands open at the wrong time, or the inside of the train is black, stop and report with the stills.
+3. Move the old frames aside (never delete): make `blender\out_oldtrain\` and rename `out\platform`, `out\wallet`, `out\queue`, `out\board`, `out\rule`, `out\first` and `out\send` into it. Leave every other `out\` folder as it is.
+4. Fast settings as in step 5 (`SEQMB_PNGCOMP=0`, `SPEED_LIGHTTREE=0`, `SPEED_DENOISE_GPU=1`, `SEQMB_SUB=2`) plus `AFK_HUMANS`. Then `blender -b --python shots.py -- seqmb 100 256 platform wallet queue board rule first send` (detached, hidden window). `log_seqmb.json` must show `look.speed` with `use_light_tree: False` and `denoising_use_gpu: True`, else stop and report.
+5. Check the frames with `framediff.py` per run of frames (0-191, 246-320, 799-1074) and look at frames 30, 135, 303, 855, 963 and 1038 (the times of the smoke stills).
+6. Copy the 543 JPGs to `OneDrive\Afgiftsklage\Video\reel-21-pro\train-v1\` (one folder, names unchanged) and stage the same files to `/mnt/project-files/social/gap-reels-2026-12/reel-21/pro/train-v1/`. Tell the Reel 21 thread. No plate, overlay or mp4 on the PC for this step.
+
+Not measured: the render time on the PC. In a cloud test scene (CPU, 540x960, 32 samples) a still with the new train took about as long as with the old one (new 30-42 s, old 35-38 s), with 135,000 triangles in place of 5,000. The interior light level was set without the PC's HDRI; if the inside of the train looks too dark or too bright on the PC stills, say so (it is one number, `light_w` in `train.STYLE`). Before/after stills from the cloud: `/mnt/project-files/social/gap-reels-2026-12/reel-21/train-2026-12-22/`.

@@ -31,6 +31,11 @@ EYES_ALIVE = 1.0 if (STEADY or human.ALIVE) and os.environ.get('R21_ALIVE', '1')
 if os.environ.get('R21_SHOULDER') == '0': human.SHOULDER = None   # kit PR 49 shoulder lift off (old shoulders)
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', '..', 'pipeline3d', 'props')); import props
 HUM = int(os.environ.get('R21_HUMANS', '1'))   # real human figures (Mads picked them 10 Dec 2026); 0 = the vinyl pawns
+# 22 Dec 2026 (Mads: "The train isnt really that great either"): R21_TRAIN=1 (default) = the new regional train
+# (pipeline3d/blender/train.py: real glass, a lit saloon, plug doors, vestibules, bogies, a cab); R21_TRAIN=0 = the
+# kit's box train exactly as before (metro.build_train + open_rail_doors + the recolour).
+NEW_TRAIN = os.environ.get('R21_TRAIN', '1') == '1'
+if NEW_TRAIN: import train
 import cam as CP
 import numpy as np
 V = Vector
@@ -59,7 +64,7 @@ def W(n, w, k=0):
 # ---------- places (far apart, so lights never meet) ----------
 HO = Vector((0, 800, 0))          # home: the desk with the Rejsekort, morning light through the window
 #  RO (lkit) = the station platform with the train;  RI = the train's carriage;  DO = the dark desk
-TX = -metro.DOORS_X[1]            # train x: car 1's +x door sits at x = 0 (RO-relative)
+TX = -(train.DOORS_X[1] if NEW_TRAIN else metro.DOORS_X[1])   # train x: car 1's +x door sits at x = 0 (RO-relative)
 DOOR = Vector((0.0, metro.PLAT_Y, 0.0))      # the door we use: on the platform edge (y = -1.55)
 CF = 0.45                         # carriage floor top (RI-relative)
 CARD_HOME = Vector((0.06, -0.04, 0.762))     # the blue Rejsekort on the home desk (HO-relative, real size)
@@ -320,14 +325,22 @@ def build_rail():
     platform, a canopy with the station name, the ticket machine) with the train, and our own carriage at RI"""
     R_ = set_rail(); S['rail'] = R_; T = R_['train']; S['train'] = T
     R_['car']['root'].location.z -= 500    # the kit's own rail carriage sits at RI too: ours (build_car) replaces it
-    open_rail_doors(T)
-    # generic intercity colours (no operator livery): pale grey body, dark window band, a muted wine stripe
-    for key, col, rough in (('train', '#dfe3e6', 0.32), ('trainstripe', '#7e2e3a', 0.4), ('tdoor', '#c9ced2', 0.35)):
-        b = _bs(M[key]); b.inputs['Base Color'].default_value = (*srgb(col), 1); b.inputs['Roughness'].default_value = rough
-        try: b.inputs['Coat Weight'].default_value = 0.6
-        except Exception: pass
-        b.inputs['Emission Strength'].default_value = 0.0
-    M['twin'] = M['twin']   # windows: dark glass with the lit car behind (kept)
+    if NEW_TRAIN:
+        # the kit's box train steps far aside (like its carriage) and is switched off; the new train stands at RO in the
+        # same generic colours (train.STYLE: pale grey body, dark window band, a muted wine stripe), with its own
+        # vestibules behind every door, so no open_rail_doors and no recolour
+        T['root'].location.z -= 500
+        for o_ in T['root'].children: o_.hide_render = True
+        T = train.build_train('RTrain21', RO, cars=2); S['train'] = T
+    else:
+        open_rail_doors(T)
+        # generic intercity colours (no operator livery): pale grey body, dark window band, a muted wine stripe
+        for key, col, rough in (('train', '#dfe3e6', 0.32), ('trainstripe', '#7e2e3a', 0.4), ('tdoor', '#c9ced2', 0.35)):
+            b = _bs(M[key]); b.inputs['Base Color'].default_value = (*srgb(col), 1); b.inputs['Roughness'].default_value = rough
+            try: b.inputs['Coat Weight'].default_value = 0.6
+            except Exception: pass
+            b.inputs['Emission Strength'].default_value = 0.0
+        M['twin'] = M['twin']   # windows: dark glass with the lit car behind (kept)
     st = R_['halt']
     for o in st.children:
         if o.name.startswith('h_plat'): o.data.materials.clear(); o.data.materials.append(M['pave'])   # Megascans on the PC
@@ -640,7 +653,7 @@ def train_x(t, sid):
     return TX, door
 
 def pose_rail(t, sid):
-    x, door = train_x(t, sid); pose_train(S['train'], x, door)
+    x, door = train_x(t, sid); (train.pose_train if NEW_TRAIN else pose_train)(S['train'], x, door)
     you = S['you']
     # people waiting further down the platform
     for i, (P, (px, py), f) in enumerate(zip(S['wait'], ((-8.5, -3.2), (-10.2, -3.6), (6.5, -3.4)), (90, 70, 110))):
@@ -892,7 +905,7 @@ def _make_cams(sc, have):
         segs.append(CP.seg('home', 0.0, SH['platform'][0], CP.push(A, B), exit=CP.into_light(tuple(win), dur=0.5, end_dist=0.55), subject=tuple(c), name='home (hook)'))
     # 2 platform, 4.21-8.11: out of the train's headlamp to the platform; she walks in; hand-over to her wallet;
     #   into the wrong card (it becomes the right one on the desk)
-    lamp = R(TX + metro.CAR_L / 2 + 0.42, -0.85, 0.75)
+    lamp = R(TX + train.LAMP[0], train.LAMP[1], train.LAMP[2]) if NEW_TRAIN else R(TX + metro.CAR_L / 2 + 0.42, -0.85, 0.75)
     pw = R(*P_WALLET)
     A = F(R(5.2, -4.85, 1.7), R(-2.2, -1.9, 1.15), 32, 4.0, pw + Vector((0, 0, 1.2)))
     if SH['platform'][0] <= 0.0:   # 22 Dec 2026: the opening frame (v1's wide platform frame: station sign, other passengers, the train; she starts near the centre)
