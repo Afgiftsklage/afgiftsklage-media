@@ -13,6 +13,10 @@ Runs on its own (one Blender process, Workbench for motion; never two at once on
     options: --every N (strip), --side (camera square from the side), --fur X, --res WxH, --frames a:b
 and as a plugin of bench.py (auto-loaded): shots dog_walk / dog_idle / dog_lift / dog_trot, variant 'dog':
     ~/bpyenv/bin/python -I bench.py clip dog_walk dog
+Person + dog shots (doghand.py; bench.py only): dog_pickup / dog_lap / dog_lead, variants 'act' (captured motion,
+hands solved onto the coat) and 'old' (human.pose / sit + hands_on, for comparison); dog_lead also 'travel' (a walk made
+by travel.py). DOG_FUR=1.0 in the environment builds the dog with its full coat (for a Cycles still).
+    ~/bpyenv/bin/python -I bench.py measure dog_pickup act --fast
 """
 import sys, os, math, json, glob, subprocess, time
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -221,7 +225,7 @@ if 'bench' in sys.modules and __name__ != '__main__':
         @bench.stage(name)
         def _stage(S, name=name):
             P, carry, dur, info = SHOTS[name](); P.bake()
-            S.dog = dog.build('dog', fur=0.0); S.plan, S.carry = P, carry; S.dur = dur
+            S.dog = dog.build('dog', fur=float(os.environ.get('DOG_FUR', 0.0))); S.plan, S.carry = P, carry; S.dur = dur
             def ctr(t):
                 St = dog.state(t, P, carry); c = np.array(St['hip']) + dog.rz(St['yaw']) @ np.array([0.10, 0, 0]); c[2] = max(c[2] - 0.05, 0.17); return c
             S.cam = dict(loc=lambda t: tuple(ctr(t) + np.array([0.75, -1.4, 0.22])), look=lambda t: tuple(ctr(t)), lens=50)   # follows the dog, low
@@ -230,6 +234,80 @@ if 'bench' in sys.modules and __name__ != '__main__':
             def pose(t): dog.pose(S.dog, t, S.plan, S.carry)
             return pose
     for _n in SHOTS: _reg(_n)
+
+    # ---- a person and the dog (doghand.py): variant 'act' = captured motion + hands solved onto the posed dog
+    TINT = {'sweater': '#f6c419', 'pants': '#283040'}
+    def _dogcam(S, pts, yaw, lens=45):
+        S.cam = bench.cam34(pts, yaw=yaw, lens=lens)
+    @bench.stage('dog_pickup')
+    def _pickup_stage(S):
+        """she stands by her standing dog, squats, lifts it with one hand under the chest and one under the rump, stands"""
+        S.cast('her', 'pax_f', TINT); S.dog = dog.build('dog', fur=float(os.environ.get('DOG_FUR', 0.0))); S.mark = dict(at=(0.0, 0.0), face=0.0)
+        S.dur = 7.0; _dogcam(S, [(-0.4, -0.5, 0.0), (0.7, 0.5, 1.75)], 50)
+    @bench.register('dog_pickup', 'act')
+    def _pickup_act(S):
+        import doghand
+        S.act = doghand.Pickup(S.figs['her'], S.dog, S.mark['at'], S.mark['face']); S.dur = min(7.0, S.act.dur); return S.act.pose
+
+    @bench.stage('dog_lap')
+    def _lap_stage(S):
+        """she sits on a bus seat with the dog on her lap, strokes it, looks out of the window"""
+        S.cast('her', 'pax_f', TINT); S.dog = dog.build('dog', fur=float(os.environ.get('DOG_FUR', 0.0))); S.mark = dict(seat=S.seat((0.0, 0.0), face=0.0), face=0.0, window=(1.2, 3.0, 1.35))
+        S.dur = 10.0; _dogcam(S, [(-0.45, -0.45, 0.0), (0.75, 0.45, 1.45)], -40, 50)
+    @bench.register('dog_lap', 'act')
+    def _lap_act(S):
+        import doghand
+        S.act = doghand.Lap(S.figs['her'], S.dog, S.mark['seat'], S.mark['face'], window=S.mark['window']); S.dur = min(10.0, S.act.dur); return S.act.pose
+
+    @bench.stage('dog_lead')
+    def _lead_stage(S):
+        """she walks with the dog on a lead, stops; the dog stops a moment later and sits"""
+        S.cast('her', 'pax_f', TINT); S.dog = dog.build('dog', fur=float(os.environ.get('DOG_FUR', 0.0)), lead=True, lead_len=1.05); S.mark = dict(start=(-3.0, 0.0), face=0.0)
+        S.dur = 8.0; S.cam = bench.cam_follow(S, 'her', (0.2, 0.2), yaw=40, dist=5.0, lead=(0.2, 0.2), z=0.75)
+    @bench.register('dog_lead', 'act')
+    def _lead_act(S):
+        import doghand
+        S.act = doghand.Lead(S.figs['her'], S.dog, S.mark['start'], S.mark['face']); S.dur = min(8.0, S.act.dur); return S.act.pose
+    # ---- the kit as it was (no captured motion): human.pose / sit + human.hands_on, the dog moved by hand
+    def _e(a, b, t): return dog.sstep5((t - a) / (b - a))
+    @bench.register('dog_pickup', 'old')
+    def _pickup_old(S):
+        import human, bpy
+        P = S.figs['her']; D = S.dog; plan = dog.Plan(loc=(0.40, 0.0), face=math.pi / 2).stand(S.dur + 1).bake()
+        def ctr(t): return np.array([0.40, 0.0, 0.20]) + _e(2.2, 3.6, t) * np.array([-0.16, 0.0, 0.76])
+        def carry(t): return dict(chest=ctr(t) + np.array([0, 0.05, 0.03]), k=_e(2.1, 2.4, t), face=math.pi / 2, pitch=0.0, roll=0.0, support=1.0, tuck=0.5, drape=0.0, surface=None, settle=None, dangle=True)
+        def pose(t):
+            human.pose(P, (0.0, 0.0, 0.0), 0.0, t, arms='keep', bend=0.95 * (_e(0.8, 2.0, t) - _e(2.3, 3.6, t)))
+            dog.pose(D, t, plan, carry); human.hands_on(P, tuple(ctr(t)), width=0.15, k=_e(1.2, 2.0, t))
+        return pose
+    @bench.register('dog_lap', 'old')
+    def _lap_old(S):
+        import human
+        P = S.figs['her']; D = S.dog; plan = dog.Plan(loc=(0.3, 0.0), face=math.pi / 2).lie(S.dur + 1).bake(); st = np.array(S.mark['seat'])
+        c = np.array([st[0] + 0.30, st[1] + 0.05, st[2] + 0.24])
+        def carry(t): return dict(chest=c, k=1.0, face=math.pi / 2, pitch=0.0, roll=0.0, support=1.0, tuck=0.8, drape=0.0, surface=float(st[2] + 0.13), settle=1.0, dangle=False)
+        def pose(t):
+            human.sit(P, S.mark['seat'], S.mark['face'], t, hands='lap'); dog.pose(D, t, plan, carry)
+            human.hands_on(P, (c[0], c[1] - 0.07, c[2] + 0.01), width=0.15)
+        return pose
+    @bench.register('dog_lead', 'old')
+    def _lead_old(S):
+        import human, bpy
+        P = S.figs['her']; D = S.dog; x0, y0 = S.mark['start']; tt = np.arange(0, S.dur + 1, 1 / 24.0); wk = np.array([_e(0.3, 1.0, t) - _e(3.4, 4.2, t) for t in tt])
+        ss = np.cumsum(1.2 * wk) / 24.0; plan = dog.Plan(loc=(x0 + 0.5, y0 + 0.4), face=0.0)
+        j = int(4.3 * 24); ts = tt[:j] + 0.3; ts[0] = 0.0; plan.follow(ts, ss[:j]); plan.stand(0.9).sit(4.0); plan.bake()
+        def pose(t):
+            i = min(int(t * 24), len(tt) - 1); human.pose(P, (x0 + ss[i], y0, 0.0), 0.0, t, walk_k=float(wk[i]), speed=1.2, dist=float(ss[i]), arms='carry_l')
+            dog.pose(D, t, plan, None); bpy.context.view_layer.update()
+            dog.lead(D, np.array(P['arm'].matrix_world @ P['arm'].pose.bones['hand_l'].tail))
+        return pose
+
+    @bench.register('dog_lead', 'travel')
+    def _lead_travel(S):
+        """the same with a walk made by travel.py (any length)"""
+        import doghand, travel
+        w = travel.go(S.figs['her'], [S.mark['start'], (S.mark['start'][0] + 4.2, 0.0)], seed=3)
+        S.act = doghand.Lead(S.figs['her'], S.dog, S.mark['start'], S.mark['face'], perf=w); S.dur = min(9.0, S.act.dur); return S.act.pose
 
 if __name__ == '__main__':
     a = sys.argv[1:]; opt = {}

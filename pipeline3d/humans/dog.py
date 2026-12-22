@@ -19,8 +19,14 @@
 # perk, sniff, pant, wag, shake. carry=: lifted under the chest (paws let go one by one when they can no longer
 # reach, the rump sags, limbs lag behind the hand like pendulums), held (support, tuck, drape), settling on a lap
 # (surface=), leaning into a stroke. Tests and numbers: test/bench_dog.py (clip / measure / still).
-# Known limits: skin is linear-blend, so the armpits and the folded hind leg crease (the coat hides most of it); the
-# eyes do not turn; walk <-> trot changes phase over about a second with up to ~12 mm of toe slip on one fore paw.
+# The eyes turn to what it looks at (S['eye'], up to 28 degrees; a little white shows at the corner), the head turns at
+# most HEAD_MAX degrees from the chest (less in someone's arms) and tips back ~17 degrees at most; knee and elbow fold
+# no further than the passive limits (LIMITS); a stance paw that runs out of reach lifts its heel instead of sliding.
+# Plan.follow(ts, ss) walks a given distance-over-time (a dog beside a person); Plan.look(at=fn(t)) follows a moving
+# point; surface(D, origin, direction) = a point on the posed coat for a hand.
+# Known limits: skin is linear-blend, so the armpits and the folded hind leg crease and the legs read as soft tubes
+# (the coat hides most of it); sitting and lying fold the hip (24 degrees) and shoulder (24) past the passive limits;
+# walk <-> trot still slips one fore paw ~2 mm; the head's quick turns move the nose up to ~5 cm in one frame.
 #
 # STATELESS: Plan.bake() precomputes tables once (distance, gait phase per leg); pose() only reads them. A planted paw
 # is a function of (leg, step number), so it cannot slide and frames may be posed out of order. The held dog's dangle
@@ -151,6 +157,7 @@ PAW_Z = 0.018                                       # height of the paw joint (M
 LEGB = {'LF': ['scapula.L', 'humerus.L', 'radius.L', 'metacarpus.L', 'paw_f.L'], 'RF': ['scapula.R', 'humerus.R', 'radius.R', 'metacarpus.R', 'paw_f.R'],
         'LH': [None, 'femur.L', 'tibia.L', 'metatarsus.L', 'paw_h.L'], 'RH': [None, 'femur.R', 'tibia.R', 'metatarsus.R', 'paw_h.R']}
 # passive joint limits in degrees (flexion, extension), see header
+HEAD_MAX = 72.0                                     # degrees the head may turn away from the chest's own direction (more when it sniffs the ground)
 LIMITS = {'shoulder': (51, 160), 'elbow': (51, 174), 'carpus': (32, 204), 'hip': (58, 181), 'stifle': (58, 172), 'tarsus': (40, 188)}
 
 def _two_bone(a, c, l1, l2, pole, amin=45.0, amax=172.0):
@@ -221,7 +228,7 @@ def solve(S):
         l1, l2, l3 = BLEN[names[1]], BLEN[names[2]], BLEN[names[3]]
         meta = unit(L['meta']); p = np.asarray(L['p'], float)
         c = p - meta * l3
-        b, c2 = _two_bone(a, c, l1, l2, L['pole'], 48.0 if FRONT[leg] else 44.0, 170.0 if FRONT[leg] else 168.0)
+        b, c2 = _two_bone(a, c, l1, l2, L['pole'], 51.0 if FRONT[leg] else 58.0, 170.0 if FRONT[leg] else 168.0)
         p = p + (c2 - c)
         side = np.cross(L['pole'], c2 - a)
         if np.dot(side, left) < 0: side = -side
@@ -269,10 +276,10 @@ POST = {
                   h=dict(x=-0.108, y=0.047, z=PAW_Z, meta=(0.147, 0, -0.989), pole=(1, 0.12, 0.15), paw=(0.949, 0, -0.316))),
     'sit': dict(hip_z=0.078, hip_dx=-0.040, pitch=R_(50), spine=(R_(-5), R_(-4), R_(-3), R_(-2)), neck=R_(6),
                 f=dict(x=0.020, y=0.036, z=PAW_Z, meta=(0.20, 0, -0.98), pole=(-1, 0, 0.1), paw=(0.949, 0, -0.316)),
-                h=dict(x=-0.030, y=0.064, z=0.015, meta=(0.99, 0.08, -0.06), pole=(0.8, 0.38, 0.6), paw=(0.97, 0.12, -0.2))),
+                h=dict(x=-0.010, y=0.064, z=0.015, meta=(0.99, 0.08, -0.06), pole=(0.8, 0.38, 0.6), paw=(0.97, 0.12, -0.2))),
     'lie': dict(hip_z=0.071, hip_dx=-0.02, pitch=R_(10), spine=(R_(2), 0, 0, R_(-2)), neck=R_(10),
                 f=dict(x=0.225, y=0.046, z=0.014, meta=(1, 0, -0.04), pole=(-1, 0.25, -0.35), paw=(0.99, 0, -0.12)),
-                h=dict(x=-0.040, y=0.078, z=0.015, meta=(0.98, 0.14, -0.05), pole=(0.75, 0.5, 0.5), paw=(0.97, 0.14, -0.2))),
+                h=dict(x=0.020, y=0.078, z=0.015, meta=(0.98, 0.14, -0.05), pole=(0.75, 0.5, 0.5), paw=(0.97, 0.14, -0.2))),
 }
 PNAMES = ('stand', 'sit', 'lie')
 
@@ -312,12 +319,27 @@ class Plan:
         dur = dist / speed + (ta + td) / 2
         return self._seg('walk', dur, post='stand', trans=trans, dist=dist, speed=speed, turn=turn, gait=gait, ta=ta, td=td)
     def trot(self, dist=2.0, speed=1.5, turn=0.0): return self.walk(dist, speed, turn, gait='trot')
+    def follow(self, ts, ss, gait=None, turn=0.0):
+        """go as somebody else goes: ss[i] = metres along the path at second ts[i] after the cursor (a person's own
+        walk with its start and its stop: doghand.Lead). The dog stands until the distance starts to grow and after it
+        stops; the step rate follows the speed. gait: 'walk' / 'trot' (default: by the speed)."""
+        ts = np.asarray(ts, float); ss = np.asarray(ss, float); ss = np.maximum.accumulate(ss - ss[0])
+        mv = np.flatnonzero(np.gradient(ss, ts) > 0.04)
+        if len(mv) < 2: return self.stand(float(ts[-1] - ts[0]))
+        a, b = max(mv[0] - 1, 0), min(mv[-1] + 1, len(ts) - 1)
+        if ts[a] - ts[0] > 0.02: self.stand(float(ts[a] - ts[0]))
+        dur = float(ts[b] - ts[a]); dist = float(ss[b] - ss[a]); sp = float(np.median(np.gradient(ss, ts)[mv]))
+        gait = gait or ('trot' if sp > 1.0 else 'walk')
+        self._seg('walk', dur, post='stand', trans=0.7, dist=dist, speed=sp, turn=turn, gait=gait, ta=0.4, td=0.45, prof=(ts[a:b + 1] - ts[a], ss[a:b + 1] - ss[a]))
+        if ts[-1] - ts[b] > 0.02: self.stand(float(ts[-1] - ts[b]))
+        return self
 
     # ---- overlays
     def _t(self, t): return self.t if t is None else float(t)
     def look(self, at=None, yaw=0.0, pitch=0.0, t=None, hold=1.5, tilt=0.0):
-        """turn the head: at = world point to look at (tracked), else yaw / pitch relative to the body (rad)"""
-        self.ev['look'].append(dict(t=self._t(t), hold=hold, at=None if at is None else v3(*at), yaw=yaw, pitch=pitch, tilt=tilt)); self._baked = False; return self
+        """turn the head: at = world point to look at (tracked; or a function t -> point, e.g. the owner's face as she
+        bends down), else yaw / pitch relative to the body (rad)"""
+        self.ev['look'].append(dict(t=self._t(t), hold=hold, at=None if at is None else (at if callable(at) else v3(*at)), yaw=yaw, pitch=pitch, tilt=tilt)); self._baked = False; return self
     def wag(self, dur=2.0, amp=1.0, t=None): self.ev['wag'].append(dict(t=self._t(t), dur=dur, amp=amp)); return self
     def shake(self, dur=1.1, t=None): self.ev['shake'].append(dict(t=self._t(t), dur=dur)); return self
     def pant(self, dur=3.0, t=None): self.ev['pant'].append(dict(t=self._t(t), dur=dur)); return self
@@ -329,7 +351,7 @@ class Plan:
         if not self.segs: self.stand(1.0)
         DT = self.DT; T = self.t + 3.0; N = int(T / DT) + 2
         self.N = N; tt = np.arange(N) * DT
-        s = np.zeros(N); v = np.zeros(N); cad = np.zeros(N); gait = np.zeros(N); duty = np.full(N, 0.63)
+        s = np.zeros(N); v = np.zeros(N); cad = np.zeros(N); gait = np.zeros(N); duty = np.full((4, N), 0.63)
         W = {n: np.zeros(N) for n in PNAMES}; W['stand'][:] = 1.0
         tgt = np.zeros(N, dtype=int)                 # index into PNAMES: the posture the paws are stepping to
         runs = []                                    # (k0, k1, f, order {leg: delay as a fraction of a cycle})
@@ -339,12 +361,18 @@ class Plan:
             k0, k1 = int(round(sg['t0'] / DT)), int(round(sg['t1'] / DT))
             if sg['kind'] == 'walk':
                 sp, ta, td = sg['speed'], sg['ta'], sg['td']; dur = sg['t1'] - sg['t0']
-                for k in range(k0, min(k1, N)):
-                    tl = tt[k] - sg['t0']
-                    v[k] = sp * sstep(0, ta, tl) * (1 - sstep(dur - td, dur, tl))
+                fa = None
+                if sg.get('prof') is not None:                    # a given distance over time (follow)
+                    pt_, ps_ = sg['prof']; kk = np.arange(k0, min(k1, N)); sm = np.interp(tt[kk] - sg['t0'] + DT / 2, pt_, ps_) - np.interp(tt[kk] - sg['t0'] - DT / 2, pt_, ps_)
+                    vv = np.convolve(np.pad(sm / DT, 12, mode='constant'), np.ones(25) / 25.0, mode='valid'); v[kk] = vv
+                    fa = np.maximum(vv, 0.25) / (0.30 * np.sqrt(np.maximum(vv, 0.25) / 0.7))      # the step rate goes with the speed (stride_len)
+                else:
+                    for k in range(k0, min(k1, N)):
+                        tl = tt[k] - sg['t0']
+                        v[k] = sp * sstep(0, ta, tl) * (1 - sstep(dur - td, dur, tl))
                 f = sp / stride_len(sp)
                 g = GAIT[sg['gait']]
-                runs.append(dict(k0=k0, k1=k1, f=f, off=g['off'], duty=g['duty'], sync=True))
+                runs.append(dict(k0=k0, k1=k1, f=f, off=g['off'], duty=g['duty'], sync=True, fa=fa))
                 gait[k0:] = 1.0 if sg['gait'] == 'trot' else 0.0
                 hs.append(s0 + sg['dist']); hh.append(hh[-1] + sg['turn']); s0 += sg['dist']
             if sg['post'] != prev_post:
@@ -373,7 +401,7 @@ class Plan:
         self.ps, self.px, self.py, self.ph = sg_, px, py, hd
         # per-leg phase: integer part = step number, fraction < duty = stance (see header: STATELESS)
         phi = np.zeros((4, N)); frozen = np.ones((4, N), dtype=bool)
-        cur = [0.0] * 4; adv = [False] * 4; start_at = [-1] * 4; rate = [0.0] * 4; dcur = [0.63] * 4
+        cur = [0.0] * 4; adv = [False] * 4; start_at = [-1] * 4; rate = [0.0] * 4; dcur = [0.63] * 4; dnext = [None] * 4
         run_at = {r['k0']: r for r in runs}; active = None
         for k in range(N):
             if k in run_at:
@@ -383,23 +411,24 @@ class Plan:
                     if not adv[i]:
                         cur[i] = math.floor(cur[i] + 1e-9) + active['duty']       # end of stance: lifts as soon as its turn comes
                         start_at[i] = k + int(dly / active['f'] / DT)
-                    dcur[i] = active['duty']
+                        dcur[i] = active['duty']
+                    else: dnext[i] = active['duty']                                # mid-step: the new duty counts from its next touchdown (a paw in stance must not be thrown into swing)
             if active is not None and k >= active['k1']: active = None
             for i in range(4):
                 if active is not None and not adv[i] and start_at[i] >= 0 and k >= start_at[i]:
                     adv[i] = True; start_at[i] = -1
                 if adv[i]:
                     if active is not None:
-                        rate[i] = active['f']
+                        rate[i] = active['f'] if active.get('fa') is None else float(active['fa'][min(k - active['k0'], len(active['fa']) - 1)])
                         if active['sync'] and i > 0 and adv[0]:                     # hold the gait's phase lag behind the left hind
                             err = (cur[0] - cur[i] - active['off'][i] + 0.5) % 1.0 - 0.5
                             rate[i] *= 1.0 + 0.25 * clamp(err / 0.05, -1, 1)
                     nxt = cur[i] + rate[i] * DT
                     if active is None and math.floor(nxt) > math.floor(cur[i]) :   # after the run: finish the step, then stand
                         nxt = float(math.floor(nxt)); adv[i] = False
+                    if dnext[i] is not None and math.floor(nxt) > math.floor(cur[i]): dcur[i] = dnext[i]; dnext[i] = None
                     cur[i] = nxt
-                phi[i, k] = cur[i]; frozen[i, k] = not adv[i]
-            for i in range(4): duty[k] = dcur[0]
+                phi[i, k] = cur[i]; frozen[i, k] = not adv[i]; duty[i, k] = dcur[i]
         self.phi, self.frozen, self.duty = phi, frozen, duty
         nf = np.zeros((4, N), dtype=int)             # next index at or after k where the leg stands still
         for i in range(4):
@@ -452,12 +481,12 @@ class Plan:
         """world position of leg i's paw joint during step n"""
         ph = self.phi[i]; N = self.N
         ktd = int(np.searchsorted(ph, n - 1e-9)); ktd = min(ktd, N - 1)
-        kmid = int(np.searchsorted(ph, n + self.duty[ktd] * 0.5)); kmid = min(kmid, N - 1)
+        kmid = int(np.searchsorted(ph, n + self.duty[i, ktd] * 0.5)); kmid = min(kmid, N - 1)
         return self.neutral(LEGS[i], min(kmid, self.nf[i, ktd]))
     def paw(self, i, t):
         """(position, swing 0..1 or -1 in stance, step length) of leg i at time t"""
         ph = self._arr(self.phi[i], t); n = math.floor(ph + 1e-9); u = ph - n
-        k = int(self._k(t)); d = self.duty[k]
+        k = int(self._k(t)); d = self.duty[i, k]
         P0 = self.plant(i, n)
         if u <= d or self.frozen[i, k] and u < 1e-6: return P0[:3], -1.0, 0.0, float(P0[3])
         w = (u - d) / (1 - d); P1 = self.plant(i, n + 1)
@@ -479,11 +508,11 @@ def _pendulum(carry, t, f=1.5, zeta=0.32, span=1.4, n=42):
     (f Hz; a 15 cm limb swings at ~1.3-1.6 Hz). Pure function of t: carry(t) is sampled over the last `span` seconds."""
     dt = span / n; w0 = 2 * math.pi * f; wd = w0 * math.sqrt(1 - zeta * zeta); acc = np.zeros(3)
     def pt(tq):
-        c = carry(tq); return None if c is None or c.get('chest') is None else np.asarray(c['chest'], float) * _carry_get(c, 'k', 1.0)
+        c = carry(tq); return None if c is None or c.get('chest') is None else (np.asarray(c['chest'], float), _carry_get(c, 'k', 1.0))
     for j in range(n):
         tau = (j + 0.5) * dt; p0, p1, p2 = pt(t - tau - dt), pt(t - tau), pt(t - tau + dt)
         if p0 is None or p1 is None or p2 is None: continue
-        a = (p0 - 2 * p1 + p2) / (dt * dt)
+        a = (p0[0] - 2 * p1[0] + p2[0]) / (dt * dt) * p1[1]          # (the weight k scales the pull, not the place: the dog need not stand at the origin)
         acc -= a * (math.exp(-zeta * w0 * tau) * math.sin(wd * tau) / wd) * dt
     return np.clip(acc, -0.06, 0.06)
 
@@ -493,7 +522,7 @@ def state(t, plan, carry=None, **over):
     P = plan; k = int(P._k(t)); G0 = P.ground
     w = {n: float(P._arr(P.W[n], t)) for n in PNAMES}
     s = float(P._arr(P.s, t)); v = float(P._arr(P.v, t)); gk = clamp(v / 0.45); trot = float(P.gait[k]) * gk
-    d = float(P.duty[k])
+    d = float(P.duty[0, k]); dF = float(P.duty[1, k])
     shake, tsh = _ev(P.ev['shake'], t, 0.18); pant, _ = _ev(P.ev['pant'], t, 0.4); sniff, tsn = _ev(P.ev['sniff'], t, 0.45)
     wag, _ = _ev(P.ev['wag'], t, 0.3); perk, _ = _ev(P.ev['perk'], t, 0.12)
     pant = max(pant, over.get('pant', 0.0)); wag = max(wag, over.get('wag', 0.0))
@@ -509,7 +538,7 @@ def state(t, plan, carry=None, **over):
     # gait: hips highest at mid-stance of each hind leg, shoulders at mid-stance of each fore leg; the pelvis
     # swings with the hind legs (left hip forward at left touchdown) and the chest counter-swings
     A = lerp(0.0045, 0.008, trot) * gk
-    dzh = A * math.cos(4 * math.pi * (uL - d / 2)); dzs = A * math.cos(4 * math.pi * (uF - d / 2))
+    dzh = A * math.cos(4 * math.pi * (uL - d / 2)); dzs = A * math.cos(4 * math.pi * (uF - dF / 2))
     pyaw = -R_(lerp(6.0, 3.0, trot)) * gk * math.cos(2 * math.pi * uL)
     proll = R_(3.2) * gk * math.sin(2 * math.pi * uL)
     sway = 0.004 * gk * math.sin(2 * math.pi * (uL - 0.1))          # weight over the standing hind leg
@@ -585,11 +614,30 @@ def state(t, plan, carry=None, **over):
             fl = clamp(-lean / 0.12, -0.5, 1.0) * (R_(7) if fr else R_(16)) * up
         # heel-off: late in stance the dog rolls onto its toes (the toe tip stays put, the paw joint rises);
         # this is what lets a short leg take a full stride. It carries on into the start of the swing.
-        ho = sstep(0.045, 0.125, -lean) * up * (1 - ck); th = ho * R_(58); Lp = BLEN[LEGB[leg][4]]
+        ho = sstep(0.045, 0.125, -lean) * up * (1 - ck); Lp = BLEN[LEGB[leg][4]]
         a0 = 0.3217                                          # the resting paw points 18 degrees down to the toe tip
-        p = p + v3(0, 0, lift) + fwp * (Lp * (math.cos(a0) - math.cos(a0 + th))) + v3(0, 0, Lp * (math.sin(a0 + th) - math.sin(a0)))
-        meta = Rh @ (ry(fl) @ meta)                          # ry(+) turns a down-pointing bone backwards
-        meta = unit(lerp(meta, unit(p - base), 0.55 * ho))
+        p0_ = p; meta0_ = Rh @ (ry(fl) @ meta)               # ry(+) turns a down-pointing bone backwards
+        def heel(ho_):
+            th_ = ho_ * R_(58)
+            q_ = p0_ + v3(0, 0, lift) + fwp * (Lp * (math.cos(a0) - math.cos(a0 + th_))) + v3(0, 0, Lp * (math.sin(a0 + th_) - math.sin(a0)))
+            return q_, unit(lerp(meta0_, unit(q_ - base), min(0.55 * ho_, 0.8))), th_
+        if sw < 0 and ck == 0 and up > 0.5 and -lean > 0.03:
+            # a planted paw the leg can no longer reach (a long stance while the gait changes, the outer legs in a
+            # turn): the heel comes up further instead of the toe being dragged along the floor
+            nm_ = LEGB[leg]; l1_, l2_, l3_ = BLEN[nm_[1]], BLEN[nm_[2]], BLEN[nm_[3]]; am_ = R_(170.0 if fr else 168.0)
+            lim_ = 0.945 * math.sqrt(l1_ * l1_ + l2_ * l2_ - 2 * l1_ * l2_ * math.cos(am_))
+            a_ = (hc + Gc @ (RH[nm_[0]] - RH['spine4']) + (Gc @ ry(clamp(-lean / 0.30, -0.3, 0.3))) @ (RT[nm_[0]] - RH[nm_[0]])) if fr else base
+            def over_(ho_):
+                q_, m_, _ = heel(ho_); return float(np.linalg.norm(q_ - m_ * l3_ - a_)) - lim_
+            if over_(ho) > 0:
+                lo_, hi_ = ho, 1.5
+                if over_(hi_) < 0:
+                    for _ in range(14):
+                        mid_ = 0.5 * (lo_ + hi_)
+                        if over_(mid_) > 0: lo_ = mid_
+                        else: hi_ = mid_
+                ho = hi_
+        p, meta, th = heel(ho)
         pawd = Rpw @ (ry((fl * 0.4 if sw >= 0 else 0.0) + pd + th) @ pawd)
         pole = Rh @ pole
         scap = clamp(-lean / 0.30, -0.3, 0.3) if fr else 0.0
@@ -633,8 +681,8 @@ def state(t, plan, carry=None, **over):
     j = int(np.searchsorted(P.fxt, t, side='right')) - 1; j = max(j, 0)
     def aim(f, hp):
         if f['at'] is not None:
-            dv = f['at'] - hp; pt = math.atan2(dv[2], math.hypot(dv[0], dv[1]))
-            pt = clamp(pt, -R_(50), R_(16)) + 0.25 * clamp(pt - R_(16), 0.0, R_(40))     # looking up: the head tips back ~26 degrees at most, the eyes do the rest
+            dv = np.asarray(f['at'](t) if callable(f['at']) else f['at'], float) - hp; pt = math.atan2(dv[2], math.hypot(dv[0], dv[1]))
+            pt = clamp(pt, -R_(50), R_(9)) + 0.14 * clamp(pt - R_(9), 0.0, R_(60))      # looking up: the head tips back ~17 degrees at most (26 looked like a howl), the eyes do the rest
             return (math.atan2(dv[1], dv[0]) - yaw + math.pi) % (2 * math.pi) - math.pi, pt, f['tilt']
         q = lerp(1.0, 0.35, gk) if f['idle'] else 1.0       # walking: mostly ahead
         return f['yaw'] * q, f['pitch'] * q, f['tilt']
@@ -655,7 +703,20 @@ def state(t, plan, carry=None, **over):
     if stroke > 0:
         sd_ = over.get('stroke_side', _carry_get(cdict, 'stroke_side', 0.0))
         hpit += R_(9) * stroke * (0.7 + 0.3 * math.sin(2 * math.pi * 0.55 * t)); hroll += R_(11) * stroke * sd_; hy *= (1 - 0.6 * stroke)
-    head_R = ypr(yaw + hy, clamp(hpit, -R_(70), R_(60)), hroll)
+    head_R = ypr(yaw + hy, clamp(hpit, -R_(70), R_(24) + R_(30) * sstep(0.2, 0.8, w['sit'])), hroll)      # (a sitting dog's whole front is tipped up: its head may follow)
+    # the head turns only so far from the chest (held against a person it used to twist right round and the neck
+    # stretched): past ~40 degrees it gives less and less, never more than HEAD_MAX; the eyes do the rest
+    rv = rlog(Gc.T @ head_R); ra = float(np.linalg.norm(rv))
+    kh_ = clamp(float(_carry_get(cdict, 'k', 0.0))); r0_ = R_(40 - 14 * kh_)          # (in someone's arms it cranes less: the face it looks at is close)
+    if ra > r0_:
+        lim = R_(HEAD_MAX + 45 * sn - 24 * kh_) - r0_; ra2 = r0_ + lim * math.tanh((ra - r0_) / lim); head_R = Gc @ rexp(rv * (ra2 / ra))
+    # eyes: they go to the target at once (the head follows), up to ~28 degrees to the side and ~20 up or down
+    def eye_at(f):
+        if f['at'] is None: return 0.0, 0.0
+        dv = head_R.T @ unit(np.asarray(f['at'](t) if callable(f['at']) else f['at'], float) - hp0)
+        return clamp(math.atan2(dv[1], dv[0]), -R_(28), R_(28)), clamp(math.atan2(dv[2], math.hypot(dv[0], dv[1])), -R_(20), R_(20))
+    ey1, ep1 = eye_at(P.fx[j]); ey0, ep0 = eye_at(P.fx[j - 1]) if j > 0 else (ey1, ep1)
+    ee = sstep5((t - P.fx[j]['t']) / 0.07); eye = (lerp(ey0, ey1, ee) * (1 - shake), lerp(ep0, ep1, ee) * (1 - shake))
     neck_pitch = -R_(10) * gk * up - R_(62) * sn - R_(4) * shake + (R_(2.2) * (dzs / A) * gk if A > 0 else 0.0)   # the neck gives with each fore step
     # ---- ears, jaw, eyes, tail
     ears = {}
@@ -684,7 +745,7 @@ def state(t, plan, carry=None, **over):
     if wag > 0:                                            # a big wag moves the whole rear end
         R_pel = R_pel @ rz(wag * R_(2.2) * math.sin(2 * math.pi * wf * t + 0.6) * (1 - gk))
     S = dict(hip=hip, R_pel=R_pel, spine=spine, head_R=head_R, neck_pitch=neck_pitch, jaw=jaw, ears=ears, tail=tail, legs=legs,
-             blink=blink, pant=pant, chest_s=chest_s, yaw=yaw, held=held, t=t, ground=G0, w=w, speed=v)
+             blink=blink, eye=eye, pant=pant, chest_s=chest_s, yaw=yaw, held=held, t=t, ground=G0, w=w, speed=v)
     return S
 
 # ================================================================ Blender side
@@ -999,7 +1060,8 @@ def build(name='dog', fur=None, lead=False, lead_len=1.3, collar='#7c2a24', seed
         m2 = bpy.data.meshes.new(nm); b2.to_mesh(m2); b2.free()
         for p in m2.polygons: p.use_smooth = True
         m2.materials.append(mat); return _link(bpy.data.objects.new(nm, m2), root)
-    eye_m = _mat(name + '_eye', '#120a06', 0.03, coat=1.0); lid_m = _mat(name + '_lid', '#7a4f2a', 0.75)
+    eye_m = _mat(name + '_eye', '#1c0f07', 0.03, coat=1.0); lid_m = _mat(name + '_lid', '#7a4f2a', 0.75)
+    pup_m = _mat(name + '_pupil', '#050404', 0.03, coat=1.0); wht_m = _mat(name + '_eyewhite', '#b9ada0', 0.25, coat=0.6)
     glint_m = _mat(name + '_glint', '#ffffff', 0.2, emit=3.0)
     nose_m = _mat(name + '_nose', '#141111', 0.38, coat=0.35); tong_m = _mat(name + '_tongue', '#c9616b', 0.35, coat=0.3)
     D['rigid'] = []                                      # (object, bone, rest matrix 4x4)
@@ -1010,7 +1072,11 @@ def build(name='dog', fur=None, lead=False, lead_len=1.3, collar='#7c2a24', seed
     for s in (1, -1):
         hit = bvh.ray_cast(Vector((0.5, 0.020 * s, 0.349)), Vector((-1, 0, 0)))[0]
         c = (np.array(hit) if hit is not None else v3(0.222, 0.02 * s, 0.349)) + v3(-0.0045, 0, 0)
-        D['eyes'].append(rigid(sphere(name + '_eye' + ('L' if s > 0 else 'R'), 0.0085, eye_m, 24), 'head', Matrix.Translation(c)))
+        eo = sphere(name + '_eye' + ('L' if s > 0 else 'R'), 0.0085, eye_m, 24)
+        eo.data.materials.append(pup_m); eo.data.materials.append(wht_m)         # dark iris, black pupil, a little white behind: it shows at the corner when the eye turns
+        for pl in eo.data.polygons:
+            ang_ = math.degrees(math.acos(max(-1.0, min(1.0, pl.center.normalized().x)))); pl.material_index = 1 if ang_ < 24 else (0 if ang_ < 74 else 2)
+        D['eyes'].append(rigid(eo, 'head', Matrix.Translation(c)))
         lid = sphere(name + '_lid' + ('L' if s > 0 else 'R'), 0.0094, lid_m, 20, half=True)
         D['lids'].append((rigid(lid, 'head', Matrix.Translation(c)), c))
         gl = sphere(name + '_glint' + ('L' if s > 0 else 'R'), 0.0013, glint_m, 8)
@@ -1063,6 +1129,9 @@ def _apply(D, S, out):
         Bm = Li[nme] @ (M[nme] if par is None else np.linalg.inv(M[par]) @ M[nme]) @ L[nme]
         arm.pose.bones[nme].matrix_basis = Matrix(Bm)
     for o, bone, M0 in D['rigid']: o.matrix_world = Matrix(M[bone] @ M0)
+    ey_, ep_ = S.get('eye', (0.0, 0.0)); Re = np.eye(4); Re[:3, :3] = rz(ey_) @ ry(-ep_)     # the eyes turn to what it looks at
+    for eo in D['eyes']:
+        M0 = next(m for (o, bn, m) in D['rigid'] if o is eo); eo.matrix_world = Matrix(M['head'] @ M0 @ Re)
     # eyelids: a half shell that turns down over the eye
     b = S.get('blink', 0.0)
     for (lid, c) in D['lids']:
@@ -1124,6 +1193,12 @@ def contacts(D, fur=0.006):
     C['collar'] = (D['last'].get('ring', (M['neck1'] @ np.append(D['_ring'], 1.0))[:3]), unit(M['neck1'][:3, :3] @ v3(1, 0, 0)))
     C['paws'] = {leg: D['last']['S']['legs'][leg]['_joints'][3] for leg in LEGS}
     return C
+
+def surface(D, origin, direction, fur=0.006):
+    """after pose(): (point, normal) on the posed coat where a ray given in the REST dog's frame (x forward, y left, z up;
+    standing square at the origin) first meets the body, e.g. surface(D, (0.05, 0.02, -0.2), (0, 0, 1)) = under the chest,
+    2 cm to its left. `fur` metres over the skin."""
+    p, n = _skin(D, np.array([_surf(D, v3(*origin), v3(*direction))])); return p[0] + n[0] * fur, n[0]
 
 def stroke_path(D, n=16, side=0.0, fur=0.006, start=0.0, end=1.0):
     """points and normals for a stroking hand: from between the ears, down the neck, along the back to the tail's root.

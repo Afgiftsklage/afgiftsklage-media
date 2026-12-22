@@ -1,0 +1,482 @@
+"""pipeline3d/humans/hands.py: hand actions on top of act.py (22 Dec 2026, opt-in: nothing here runs unless called).
+
+A person who takes a card out of a pocket does not move one arm from pose A to pose B. The weight goes to the other
+leg, the shoulder drops, the hand goes to the hip with the wrist bent and the fingers in, comes out with the card, the
+eyes are on the place before the hand is, the fingers open on the way and close on contact. Here that is built from the
+parts the kit already has: a captured standing take underneath (act.Performance), the kit's grips as the END poses
+(human.hold_card / hold_phone / tap_card, their finger fit made once and kept), act.set_arm for the way between them,
+and one prop object that is carried by whatever holds it at that moment (pocket, tray, hand) and never jumps.
+
+    import human, act, hands
+    P = human.build('her', 'pax_f'); human.tune_poles(P); human.add_card(P, 'r')
+    a = hands.card_from_pocket(P, at=(0, 0), face=0.0, show_to=(1.1, 0, 1.5), t0=0.6)    # an Actor
+    def pose(t): a.pose(t)                         # every frame, any order (stateless)
+    a.marks                                        # {'reach': s, 'grab': s, 'out': s, 'shown': s, ...}
+
+Ready actions (each returns an Actor; all times in seconds of the shot):
+    card_from_pocket(P, at, face, show_to, t0)     card out of the trouser pocket, up, shown to a person
+    phone_check(P, at, face, t0, taps)             phone out of the pocket, read, thumb taps, back in the pocket
+    take_ticket(P, at, face, ticket, t0)           a slip lying in a machine's tray: reach down, pinch, up, look at it
+    tap_reader(P, reader, a, b, t_tap)             walk up, tap the card on a reader, walk on (captured walk-stop-walk)
+The parts, for a new action: stand() (a captured standing take placed on a spot), body() (weight shift, lean, turn on
+top of it), Actor (performance + arms + props + gaze posed in the right order), Arm (a time line of arm poses with
+pre-shaped fingers), Kept (a kit hold with its finger fit made once), Prop (the one object), pocket() (the hand at / in
+a trouser pocket), act.Gaze for the eyes.
+"""
+import math
+import numpy as np
+import act
+
+R = math.radians
+SG = {'l': 1.0, 'r': -1.0}                      # the side's own outward direction along body y
+
+# ---------------------------------------------------------------- small helpers
+def _upd():
+    import bpy
+    bpy.context.view_layer.update()
+
+def ss(u):
+    u = min(max(u, 0.0), 1.0); return u * u * u * (u * (u * 6 - 15) + 10)
+
+def _soft(u): return 0.5 * (u + u * u * (3 - 2 * u))                 # fingers: between a straight ramp and an eased one
+
+def ramp(t, a, b): return 0.0 if t <= a else 1.0 if t >= b else (t - a) / (b - a)
+
+def env(t, t0, rise, hold, fall):
+    """0 -> 1 over rise from t0, stays hold, back to 0 over fall (smooth)"""
+    return ss((t - t0) / rise) * (1.0 - ss((t - t0 - rise - hold) / fall))
+
+def fingers(P, side):
+    """{bone: rotation} of this hand's fingers now"""
+    return {b.name: b.matrix_basis.to_quaternion() for b in P['arm'].pose.bones['hand_' + side].children_recursive}
+
+def set_fingers(P, side, q, k=1.0):
+    pb = P['arm'].pose.bones
+    for n, v in q.items():
+        pb[n].rotation_mode = 'QUATERNION'; pb[n].rotation_quaternion = v.copy() if k >= 1.0 else pb[n].rotation_quaternion.slerp(v, k)
+
+def shape(P, side, name):
+    """the fingers of a free-hand shape of the kit ('open', 'relaxed', 'tense', 'fist', 'point'), still, read once"""
+    import human
+    C = P.setdefault('_hx_shape', {})
+    if (side, name) not in C:
+        keep = fingers(P, side); old = human.ALIVE; human.ALIVE = 0.0
+        try: human.hand_shape(P, side, name)
+        finally: human.ALIVE = old
+        C[(side, name)] = fingers(P, side); set_fingers(P, side, keep)
+    return C[(side, name)]
+
+def to_body(P, p):
+    """a world point in the figure's body space (the space of the kit's holds), from the root as it is posed now"""
+    import human
+    from mathutils import Vector
+    return human._body_mw(P).inverted() @ Vector(p)
+
+# ---------------------------------------------------------------- the body underneath
+def stand(P, at=(0, 0), face=0.0, take='113_21_stand', a=0.0, b=None, head=0.2):
+    """a captured standing take (weight shifts, sway, live arms) on a spot: Motion, second 0 = second a of the take.
+    Takes in motions/takes: '113_21_stand' (shifts weight every 2-3 s, knees soft, 10.4 s), '111_28_stand' (calm and
+    upright, 9.4 s). The captured head is calmed (head = share kept) so act.Gaze decides where she looks."""
+    L = act.Geom(P).leg
+    return calm_head(act.load(take).cut(a, b), head).place((at[0] / L, at[1] / L), face, at=0.0)
+
+def calm_head(m, k=0.2):
+    """keep only share k of what the captured head does against the chest: an actor who looks round the studio (113_21:
+    50 degrees to the side with a tilt) would fight every act.Gaze put on top"""
+    m = m.copy(); c = m.q['spine_03']
+    for b, kb in (('neck_01', k), ('head', k)):
+        rel = act.qmul(act.qinv(c), m.q[b]); m.q[b] = act.qfix(np.array([act.qmul(c[i], act._pow(rel[i], kb)) for i in range(m.n)]))
+    return m
+
+def body(m, P, t0, rise=0.5, hold=1.0, fall=0.7, turn=0.0, lean=0.0, tip=0.0, shift=(0.0, 0.0), drop=0.0):
+    """a body cue on top of a Motion (before act.Performance): from t0 it comes in over `rise`, stays `hold`, goes
+    over `fall`. turn / lean / tip = chest degrees (to its left / forward / towards its right shoulder; the spine
+    shares it), shift = pelvis metres (forward, to its left; the feet stay), drop = pelvis metres down.
+    Give the cue a start 0.1-0.3 s before the hand's: the trunk leads a reach."""
+    n = m.n; t = np.arange(n) / act.FPS; e = np.array([env(x, t0, rise, hold, fall) for x in t]); L = act.Geom(P).leg
+    for ax, deg in (((0, 0, 1), turn), ((0, 1, 0), lean), ((1, 0, 0), tip)):
+        if deg: m = m.add_turn('chest', ax, deg * e)
+    if shift[0] or shift[1] or drop:
+        m = m.copy(); h = m.heading(); c, s = np.cos(h), np.sin(h); p = m.pos['pelvis']
+        p[:, 0] += (c * shift[0] - s * shift[1]) * e / L; p[:, 1] += (s * shift[0] + c * shift[1]) * e / L; p[:, 2] -= drop * e / L
+    return m
+
+# ---------------------------------------------------------------- a kit hold, its finger fit made once
+class Kept:
+    """hold = Kept(P, 'r', lambda: human.hold_card(P, 1.0, aim=0.0), prop=P['card']); hold() poses the arm every frame
+    and puts the kept fingers on: the grip fit runs once (hold.fit(), on still fingers), so a frame costs the arm only
+    and the fingers can never tip between two answers. hold.q = the kept finger rotations."""
+    def __init__(self, P, side, fn, prop=None):
+        self.P = P; self.side = side; self.fn = fn; self.prop = prop; self.q = None
+
+    def fit(self):
+        import human
+        old = human.ALIVE; human.ALIVE = 0.0
+        try: self.fn()
+        finally: human.ALIVE = old
+        _upd(); self.q = fingers(self.P, self.side)
+        if self.prop is not None: self.P.setdefault('grasp_placed', set()).add(self.prop.name)
+        return self
+
+    def arm(self):
+        """the arm only (the fingers stay as they are)"""
+        k = self.P.setdefault('_kept', {}); k[self.side] = True
+        try: self.fn()
+        finally: k.pop(self.side, None)
+
+    def __call__(self):
+        if self.q is None: self.fit()
+        self.arm(); set_fingers(self.P, self.side, self.q)
+
+# ---------------------------------------------------------------- the trouser pocket
+POCKET = dict(fwd=0.035, out=0.050, down=-0.02, fy=(0.07, -0.60, 1.0), pz=(-0.57, -0.82, 0.0),           # in: wrist from the hip joint; fingers; palm (on the thigh's front)
+              fwd0=0.075, out0=0.105, down0=-0.14, fy0=(0.18, -0.12, 1.0), pz0=(-0.25, -0.97, 0.0),       # at the opening, hand out
+              elbow=(-0.50, 0.28, -0.30))
+def pocket(P, side='r', depth=1.0, o=None):
+    """the hand at its own side's trouser pocket: depth 1 = in (wrist at the hip side, bent, the fingers down inside the
+    cloth), 0 = out, a hand's length above it. Sizes are from the hip joint along the thigh, scaled with the leg."""
+    import human
+    from mathutils import Vector
+    o = dict(POCKET, **(o or {})); M = P['_M']; sg = SG[side]; k = P['leg'] / 0.71; u = ss(depth)
+    hip = M['thigh_' + side].translation; dn = (M['calf_' + side].translation - hip).normalized()
+    fw = Vector((1, 0, 0)); fw = (fw - dn * fw.dot(dn)).normalized(); out = dn.cross(fw) * -sg; out = out if out.y * sg > 0 else -out
+    mix = lambda a, b: a + (b - a) * u
+    def v3(c): return fw * c[0] + out * c[1] + dn * c[2]
+    w = hip + (fw * mix(o['fwd0'], o['fwd']) + out * mix(o['out0'], o['out']) + dn * mix(o['down0'], o['down'])) * k
+    r0 = human._frame(v3(o['fy0']), v3(o['pz0'])); r1 = human._frame(v3(o['fy']), v3(o['pz']))
+    sh = human._torso(P, P['rest']['upperarm_' + side]); e = o['elbow']
+    human._arm_to(P, side, w, human._mix_r(r0, r1, u), Vector((e[0], sg * e[1], sh.z + e[2])))
+
+def outside(P, obj, grow=0.0):
+    """share of a prop's corners that show outside the figure's own body and clothes (0 = hidden inside): a check for a
+    pocket pose, not for every frame"""
+    import bpy
+    from mathutils import Vector
+    dg = bpy.context.evaluated_depsgraph_get(); n = 0; pts = [obj.matrix_world @ Vector(c) for c in obj.bound_box]
+    for p in pts:
+        best = None
+        for o in P['own']:
+            oe = o.evaluated_get(dg); iw = oe.matrix_world.inverted(); ok, loc, nrm, _ = oe.closest_point_on_mesh(iw @ p)
+            if ok:
+                d = (iw @ p - loc); s = d.dot(nrm)
+                if best is None or d.length < best[0]: best = (d.length, s)
+        if best is None or best[1] > -grow: n += 1
+    return n / len(pts)
+
+# ---------------------------------------------------------------- the one prop
+class Prop:
+    """a prop the kit parented to a hand bone (add_card, add_phone), which can also rest somewhere else. plan = [(second,
+    where)], where = 'hand' | a function that poses the hand the way it holds the prop THERE (the prop rests where that
+    hold would have it: in the pocket before the hand comes, so the switch is exact) | a world Matrix (lying on a tray:
+    it stays still; the last millimetres between the tray and the grip that takes it are closed over `ease` seconds from
+    the moment of contact)."""
+    def __init__(self, P, obj, side, style='show', plan=(), ease=0.12):
+        self.P = P; self.obj = obj; self.side = side; self.style = style; self.plan = sorted(plan, key=lambda k: k[0]); self.ease = ease
+        self.basis = obj.matrix_basis.copy(); self.alt = None; self.turn = lambda t: 1.0
+
+    def keep(self): self.basis = self.obj.matrix_basis.copy()        # after the grip fit placed it in the hand
+    def regrip(self, alt, turn):
+        """a second way the prop sits in the hand (alt = its matrix in the hand bone, as obj.matrix_basis) and turn(t) ->
+        0 (alt) .. 1 (the kit's grip): a phone lies along the fingers in the pocket and is settled into the palm on the
+        way up. Resting places given as a hold are read with alt."""
+        self.alt = alt; self.turn = turn
+    def home(self): self.obj.matrix_basis = self.basis.copy()        # in the hand (the kit's holds read it there)
+
+    def where(self, t):
+        cur = 'hand'; t0 = -1e9; prev = 'hand'
+        for s, w in self.plan:
+            if s <= t: prev = cur; cur = w; t0 = s
+        return cur, prev, t0
+
+    def rest(self, t):
+        """before the arms are posed: the world matrix this frame's resting place gives (None = in the hand)"""
+        cur, prev, t0 = self.where(t); out = []; self.t = t
+        for w in (cur, prev if t - t0 < self.ease else None):
+            if w is None or isinstance(w, str): out.append(None)
+            elif callable(w):
+                if self.alt is not None: self.obj.matrix_basis = self.alt.copy()
+                w(); _upd(); out.append(self.obj.matrix_world.copy()); self.home()
+            else: out.append(w.copy())
+        return out, (t - t0) / self.ease if self.ease > 0 else 1.0
+
+    def place(self, rest):
+        """after the arms are posed"""
+        (cur, prev), u = rest; held = cur is None
+        H = self.P.setdefault('held', {})
+        if held: H[self.side] = ([self.obj], self.style)
+        else: H.pop(self.side, None)
+        k = 1.0 if self.alt is None else self.turn(self.t)
+        if k < 1.0: self.obj.matrix_basis = _mix4(self.alt, self.basis, k)          # how it sits in the hand now
+        if cur is None and (prev is None or u >= 1.0): return
+        _upd(); o = self.obj; par = o.matrix_world @ o.matrix_basis.inverted(); hand = o.matrix_world.copy()
+        a = hand if prev is None else prev; b = hand if cur is None else cur
+        W = b if u >= 1.0 else _mix4(a, b, ss(u))
+        o.matrix_basis = par.inverted() @ W
+
+def _mix4(a, b, k):
+    from mathutils import Matrix
+    return Matrix.Translation(a.translation.lerp(b.translation, k)) @ a.to_quaternion().slerp(b.to_quaternion(), k).to_matrix().to_4x4()
+
+# ---------------------------------------------------------------- an arm over time
+class Arm:
+    """a time line of arm poses for one arm. arm.to(t, dur, pose, ...): from second t the arm goes, over dur, from
+    wherever it is to `pose` (a function that poses this arm: a Kept hold, pocket, any kit hold; None = back to what
+    the body does). Moves may overlap (start the next before the last has arrived: no stop between them).
+    lift: the wrist's arc (m). open: 0..1 how far the fingers open on the way (most at 70 %, shut on arrival).
+    grip: (a, b) shares of the move between which the fingers go from the old shape to the new one.
+    curve: share of time -> share of the way (default act.bell: fastest at a third, long arrival)."""
+    def __init__(self, P, side): self.P = P; self.side = side; self.segs = []; self.base = None
+
+    def to(self, t, dur, pose=None, lift=0.03, elbow=None, open=0.0, grip=(0.0, 1.0), curve=None):
+        self.segs.append(dict(t=t, dur=dur, pose=pose, lift=lift, elbow=elbow, open=open, grip=grip, curve=curve or act.bell))
+        self.segs.sort(key=lambda g: g['t']); return self
+
+    def _state(self, fn):
+        if fn is None: return self.base
+        fn(); return act.arm_state(self.P, self.side)
+
+    def pose(self, t):
+        P = self.P; s = self.side
+        if self.base is None: self.base = act.arm_state(P, s)
+        on = [g for g in self.segs if t > g['t']]
+        if not on: return
+        done = [i for i, g in enumerate(on) if t >= g['t'] + g['dur']]; i0 = done[-1] if done else -1
+        cur = self._state(on[i0]['pose']) if i0 >= 0 else self.base; live = on[i0 + 1:]
+        if not live:
+            if on[i0]['pose'] is None: act.set_arm(P, cur, cur, 1.0)
+            return
+        for g in live:
+            B = self._state(g['pose']); u = (t - g['t']) / g['dur']; k = g['curve'](u); a, b = g['grip']
+            act.set_arm(P, cur, B, k, _soft(ramp(u, a, b)), g['lift'], g['elbow'])
+            if g['open'] > 0: set_fingers(P, s, shape(P, s, 'open'), g['open'] * math.sin(math.pi * min(1.0, u) ** 1.7) ** 2)
+            if g is not live[-1]: cur = act.arm_state(P, s)
+
+# ---------------------------------------------------------------- one figure, everything in the right order
+class Actor:
+    """the performance underneath, then the arms, the props, last the eyes: a.pose(t) for any frame in any order.
+    a.arm('r') -> Arm; a.props (list of Prop); a.gaze (act.Gaze or None); a.extra (functions f(t) run after the arms,
+    e.g. a thumb); a.marks {name: second}."""
+    def __init__(self, P, motion, **kw):
+        self.P = P; self.pf = act.Performance(P, motion, **kw); self.arms = {}; self.props = []; self.gaze = None; self.extra = []; self.marks = {}
+        self.pre = []                                              # functions f(t) run on the body's own pose, before the arms (e.g. fingers that carry a card)
+
+    def arm(self, side):
+        if side not in self.arms: self.arms[side] = Arm(self.P, side)
+        return self.arms[side]
+
+    @property
+    def seconds(self): return self.pf.seconds
+
+    def body_only(self, t):
+        for p in self.props: p.home()
+        self.pf.pose(self.P, t); _upd()
+
+    def pose(self, t):
+        P = self.P; self.body_only(t)
+        for f in self.pre: f(t)
+        for a in self.arms.values(): a.base = act.arm_state(P, a.side)
+        rest = [p.rest(t) for p in self.props]
+        for a in self.arms.values():
+            if rest: act.set_arm(P, a.base, a.base, 1.0)              # a prop's resting place was asked with this arm
+            a.pose(t)
+        for f in self.extra: f(t)
+        for p, r in zip(self.props, rest): p.place(r)
+        _upd()
+        if self.gaze is not None: self.gaze.pose(P, t)
+
+def at(obj):
+    """a gaze target that follows an object: lambda t -> its world position (as posed this frame)"""
+    return lambda t: tuple(obj.matrix_world.translation)
+
+# ---------------------------------------------------------------- ready actions
+def card_from_pocket(P, at=(0, 0), face=0.0, show_to=(1.1, 0.0, 1.5), t0=0.6, side='r', name='card', take='113_21_stand', a=0.0,
+                     seconds=6.0, glance=True, reach=0.72):
+    """she stands, takes her card out of the trouser pocket of `side` and shows it to someone at the world point show_to
+    (their eyes). t0 = when the body starts (weight to the other leg); the hand starts 0.15 s later, is in the pocket
+    0.75 s after that, out again at about t0 + 1.7 and the card is shown at about t0 + 2.6.
+
+        a = hands.card_from_pocket(P, (0, 0), 0.0, show_to=human.eye_world(insp), t0=0.6); a.pose(t); a.marks['shown']
+    """
+    import human
+    from mathutils import Vector
+    sg = SG[side]; m = stand(P, at, face, take, a, a + seconds)
+    m = body(m, P, t0, 0.45, 1.15, 0.8, tip=-4.0 * sg, turn=5.0 * sg, shift=(0.0, -0.022 * sg), lean=2.0)      # weight off the pocket leg, shoulder down
+    m = body(m, P, t0 + 1.9, 0.6, 9.0, 0.8, turn=-3.0 * sg, lean=2.5, shift=(0.012, 0.0))                    # into the showing
+    A = Actor(P, m); card = P[name]; A.body_only(0.0)
+    aim = lambda: math.atan2(to_body(P, show_to).y, to_body(P, show_to).x)
+    def held():                                               # shown, not frozen: the hand drifts a few millimetres
+        t = P.get('t') or 0.0; w = 0.5 * math.sin(1.7 * t) + 0.5 * math.sin(0.83 * t + 1.0)
+        human.hold_card(P, 1.0, aim=aim() + 0.03 * w, side=side, name=name, height=-0.02 + 0.006 * math.sin(1.1 * t + 2.0), reach=reach + 0.03 * w)
+    show = Kept(P, side, held, prop=card).fit()
+    pr = Prop(P, card, side, 'show'); pr.keep(); A.props.append(pr)
+    flat = {n: q.slerp(shape(P, side, 'open')[n], 0.45) for n, q in show.q.items()}
+    def inside(d, f=None): return lambda: (pocket(P, side, d), set_fingers(P, side, f or show.q))
+    def edge(): pocket(P, side, 0.0); set_fingers(P, side, show.q)
+    t1 = t0 + 0.15; T = dict(reach=t1, inp=t1 + 0.75, grab=t1 + 1.15, out=t1 + 1.55, shown=t1 + 2.45); A.marks = T
+    pr.plan = [(-1e9, inside(1.0)), (T['grab'], 'hand')]
+    arm = A.arm(side)
+    arm.to(t1, 0.75, inside(0.8, flat), lift=0.0, elbow=(-0.5, 0.25 * sg, 0.0), open=0.3, grip=(0.2, 0.9))         # to the hip, fingers flat, then in
+    arm.to(t1 + 0.75, 0.40, inside(1.0), lift=0.0, grip=(-0.3, 1.0))                                           # feels for it, closes on it
+    arm.to(T['grab'] + 0.05, 0.50, edge, lift=0.0, curve=lambda u: ss(u) ** 0.8)                               # out, straight up along the hip
+    arm.to(T['grab'] + 0.33, 1.05, show, lift=0.05)                                                           # up and out to him
+    K = [(0.0, show_to)]
+    if glance: K += [(t1 - 0.05, lambda t: tuple(human._body_mw(P) @ (P['_M']['thigh_' + side].translation + Vector((0.12, 0.10 * sg, 0.0))))),
+                     (T['grab'] + 0.25, globals()['at'](card))]
+    K += [(T['shown'] - 0.55, show_to)]
+    A.gaze = act.Gaze(K, head=0.55)
+    return A
+
+PHONE_POCKET = dict()
+PHONE_IN = (0.0, 0.03, 0.03, 15.0)      # in the pocket the phone lies along the fingers: shift in the hand bone (m), turn about the palm's normal (deg)
+def phone_check(P, at=(0, 0), face=0.0, t0=0.4, taps=(4.3, 4.78), away=5.7, side='r', take='111_28_stand', a=0.1, seconds=8.6, lift=0.45,
+                pocket_o=None, grip='corner', reach=0.5, head=0.62):
+    """he stands, takes the phone out of his trouser pocket, reads it (neck about 38 degrees down, phone about 35 cm from
+    the eyes, a small drift), taps with the thumb at the seconds in `taps` (a lift, a press of about 0.1 s, a lift), and
+    from `away` puts it back in the pocket. P needs human.add_phone(P, side).
+
+        a = hands.phone_check(P, (0, 0), 0.0, t0=0.4, taps=(4.3, 4.8), away=5.7); a.pose(t); a.marks['read']
+    """
+    import human
+    from mathutils import Vector
+    sg = SG[side]; ph = P['ph']; po = dict(PHONE_POCKET, **(pocket_o or {})); m = stand(P, at, face, take, a, a + seconds)
+    t1 = t0 + 0.15; T = dict(reach=t1, inp=t1 + 0.70, grab=t1 + 1.05, out=t1 + 1.5, read=t1 + 2.55, away=away, back=away + 1.25, let=away + 1.45, end=away + 2.4)
+    m = body(m, P, t0, 0.45, 1.1, 0.8, tip=-4.0 * sg, turn=5.0 * sg, shift=(0.0, -0.022 * sg), lean=2.0)       # weight off the pocket leg, shoulder down
+    m = body(m, P, T['out'] + 0.1, 0.8, away - T['out'] - 0.5, 0.9, lean=4.0, shift=(-0.012, 0.0))             # over the phone
+    m = body(m, P, away + 0.25, 0.5, 0.9, 0.8, tip=-4.0 * sg, turn=4.0 * sg, shift=(0.0, -0.02 * sg), lean=1.5)
+    A = Actor(P, m); A.marks = T; A.body_only(0.0)
+    def held():
+        t = P.get('t') or 0.0; w = 0.6 * math.sin(0.9 * t + 0.4) + 0.4 * math.sin(2.1 * t)
+        press = max([math.exp(-((t - x - 0.40) / 0.07) ** 2) for x in taps] + [0.0])                           # the phone gives a little under the thumb
+        human.hold_phone(P, lift=lift + 0.035 * w - 0.02 * press, reach=reach + 0.03 * math.sin(0.6 * t + 2.0), side=side)
+        hd = P['T']['hd_' + side]; sh = human._torso(P, P['rest']['upperarm_' + side])                         # the same hold, the elbow down at the side:
+        human._arm_to(P, side, hd.location.copy(), hd.rotation_euler.to_matrix(), Vector((-0.05, sg * 0.30, sh.z - 0.50)))   # act's steady solver, no watch-reading arm
+    loc0 = ph.location.copy()
+    if grip: human.phone_grip(P, grip, side)
+    read = Kept(P, side, held, prop=ph).fit(); pr = Prop(P, ph, side, 'phone'); pr.keep(); A.props.append(pr)
+    # the thumb: resting on the near edge (kept), on the glass (fitted once), and in the air over it
+    old = human.ALIVE; human.ALIVE = 0.0
+    try:
+        read.arm(); human.thumb(P, tap=1.0, side=side); _upd(); down = {n: q for n, q in fingers(P, side).items() if n.startswith('thumb')}
+        human._thumb_set(P, side, dict(swing=-40.0, flat=-26.0, j2=10.0, j3=12.0)); over = {n: down[n].slerp(q, 0.5) for n, q in fingers(P, side).items() if n.startswith('thumb')}
+    finally: human.ALIVE = old
+    rest = {n: q for n, q in read.q.items() if n.startswith('thumb')}
+    flat = {n: q.slerp(shape(P, side, 'open')[n], 0.45) for n, q in read.q.items()}
+    def inside(d, f=None): return lambda: (pocket(P, side, d, po), set_fingers(P, side, f or flat))
+    pr.plan = [(-1e9, inside(1.0)), (T['grab'], 'hand'), (T['let'], inside(1.0))]
+    from mathutils import Matrix, Euler
+    alt = Matrix.Translation(loc0 + Vector(PHONE_IN[:3])) @ Euler((0.0, 0.0, R(PHONE_IN[3] * -sg))).to_matrix().to_4x4()
+    pr.regrip(alt, lambda t: ss((t - T['out'] + 0.15) / 0.6) * (1.0 - ss((t - away - 0.1) / 0.6)))
+    arm = A.arm(side)
+    arm.to(t1, 0.70, inside(0.8, flat), lift=0.0, elbow=(-0.5, 0.25 * sg, 0.0), open=0.3, grip=(0.2, 0.9))
+    arm.to(t1 + 0.70, 0.35, inside(1.0), lift=0.0, grip=(-0.3, 1.0))
+    arm.to(T['grab'] + 0.05, 0.50, inside(0.0), lift=0.0, curve=lambda u: ss(u) ** 0.8)
+    arm.to(T['grab'] + 0.33, 1.15, read, lift=0.04, grip=(0.05, 0.95))
+    arm.to(away, 0.95, inside(0.0), lift=0.02, grip=(0.0, 0.95))                                            # down to the hip
+    arm.to(away + 0.70, 0.60, inside(1.0), lift=0.0)                                                        # in
+    arm.to(T['let'] + 0.05, 0.35, inside(0.75), lift=0.0)                             # lets go, hand out
+    arm.to(T['let'] + 0.30, 0.75, None, lift=0.0, elbow=(-0.4, 0.2 * sg, 0.0), grip=(0.3, 1.0))
+    def thumb(t):
+        if not (T['read'] - 0.2 < t < away + 0.3): return
+        k = 0.0; d = 0.0                                              # k: over the glass, d: on it
+        for x in taps:
+            k = max(k, ss((t - x) / 0.30) * (1 - ss((t - x - 0.58) / 0.32))); d = max(d, ss((t - x - 0.30) / 0.08) * (1 - ss((t - x - 0.47) / 0.10)))
+        for i, x in enumerate(taps[:-1]):                                 # between two close taps the thumb stays over the screen
+            if taps[i + 1] - x < 0.9 and x + 0.5 < t < taps[i + 1] + 0.1: k = 1.0
+        if k <= 0: return
+        pb = P['arm'].pose.bones
+        for n in rest: pb[n].rotation_quaternion = rest[n].slerp(over[n], k).slerp(down[n], d)
+    A.extra.append(thumb)
+    hip = lambda t: tuple(human._body_mw(P) @ (P['_M']['thigh_' + side].translation + Vector((0.12, 0.10 * sg, 0.0))))
+    spot = lambda t: human._body_mw(P) @ (human.eye(P) + Vector((0.22, 0.0, -0.30)))
+    def scr(t):                                                       # the screen; not followed down into the pocket
+        k = ss((t - away) / 0.3); return tuple(ph.matrix_world.translation.lerp(spot(t), k))
+    far = lambda t: tuple(human._body_mw(P) @ Vector((4.0, 0.6, 1.5)))
+    A.gaze = act.Gaze([(0.0, far), (T['grab'] + 0.45, scr), (away - 0.15, far)], head=head)
+    return A
+
+def hand_for(P, prop, side, world):
+    """the hand-bone matrix (body space) that puts a hand-parented prop at a world matrix, as it sits in the hand now"""
+    import human
+    from mathutils import Matrix
+    L = human._hand_len(P, side); loc = Matrix.Translation((0.0, L, 0.0)) @ prop.matrix_parent_inverse @ prop.matrix_basis
+    return human._body_mw(P).inverted() @ world @ loc.inverted()
+
+def take_ticket(P, at=(0, 0), face=0.0, ticket=None, t0=0.5, side='r', name='card', take='113_21_stand', a=0.0, seconds=6.5):
+    """she stands at a machine; a slip lies in its tray (ticket = its world Matrix there: print up, the edge she takes
+    towards her and free underneath, about 0.75-0.85 m up and within 0.5 m of her shoulder). She looks, reaches down with
+    the fingers opening, pinches the near edge (thumb on top), brings it up and reads it. The slip lies still until the
+    fingers close. P[name] = human.add_card(P, side, grip='edge', name=name) (the edge pinch: held at its lower edge).
+
+        a = hands.take_ticket(P, (0, 0), 0.0, ticket=tray_matrix, t0=0.5); a.pose(t); a.marks['grab']
+    """
+    import human
+    from mathutils import Vector, Matrix
+    sg = SG[side]; card = P[name]; m = stand(P, at, face, take, a, a + seconds)
+    t1 = t0 + 0.25; T = dict(look=t0, reach=t1, grab=t1 + 0.95, up=t1 + 1.15, read=t1 + 2.15); A = Actor(P, m); A.body_only(0.0)
+    d = (to_body(P, ticket.translation) - human._torso(P, P['rest']['upperarm_' + side])).length; far = max(0.0, min(1.0, (d - 0.36) / 0.2))
+    m = body(m, P, t0 + 0.05, 0.75, 0.45, 0.9, lean=5.0 + 11.0 * far, turn=-(3.0 + 6.0 * far) * sg, shift=(0.015 + 0.03 * far, 0.01 * sg), drop=0.035 * far)   # the trunk goes first and furthest
+    m = body(m, P, T['up'] + 0.2, 0.8, 9.0, 0.8, lean=3.0)
+    A = Actor(P, m); A.marks = T; A.body_only(0.0)
+    sh = lambda: human._torso(P, P['rest']['upperarm_' + side])
+    def fing(): human._card_grip(P, side); human._fit(P, side, card, 'pinch')
+    def at_tray(back=0.0, up=0.0):
+        def f():
+            H = hand_for(P, card, side, ticket); w = H.translation + H.to_3x3() @ Vector((0.0, -back, -up))
+            human._arm_to(P, side, w, H.to_3x3(), Vector((-0.25, sg * 0.35, sh().z - 0.45))); fing()
+        return f
+    def reading():
+        t = P.get('t') or 0.0; w = 0.6 * math.sin(1.3 * t) + 0.4 * math.sin(0.7 * t + 1.0); e = human.eye(P)
+        C = Vector((e.x + 0.235, sg * 0.10 + 0.004 * w, e.z - 0.27 + 0.006 * w)); z = (e - C).normalized()
+        r3 = human._hand_r(P, name, human._frame(Vector((0.0, -0.25 * sg, 1.0)), z))
+        human._arm_to(P, side, C - r3 @ human._card_off(P, name), r3, Vector((-0.1, sg * 0.32, sh().z - 0.5))); fing()
+    grab = Kept(P, side, at_tray(), prop=card).fit(); pr = Prop(P, card, side, 'pinch', ease=0.10); pr.keep(); A.props.append(pr)
+    near = Kept(P, side, at_tray(0.05, 0.012)); near.q = {n: q.slerp(shape(P, side, 'open')[n], 0.5) for n, q in grab.q.items()}
+    read = Kept(P, side, reading, prop=card); read.q = grab.q
+    pr.plan = [(-1e9, ticket.copy()), (T['grab'], 'hand')]
+    arm = A.arm(side)
+    arm.to(t1, 0.80, near, lift=0.035, open=0.35, grip=(0.1, 0.8))                 # down and out, the hand turning palm-up, fingers opening
+    arm.to(t1 + 0.72, 0.26, grab, lift=0.0, curve=ss, grip=(0.35, 1.0))            # under the edge; the fingers close on contact
+    arm.to(T['up'], 1.0, read, lift=0.03)
+    tk = globals()['at'](card); fwd = lambda t: tuple(human._body_mw(P) @ Vector((2.0, 0.0, 1.25)))
+    A.gaze = act.Gaze([(0.0, fwd), (T['grab'] - 0.52, tk)], head=0.75)
+    return A
+
+def walk_stop_walk():
+    """a calm walk up, a stop of about 1.2 s and a walk on, as one Motion: CMU 16_34 (slow walk, stop) into 82_08 (stand
+    still; casual walk forward), joined while both stand. Stored as the take 'walk_stop_walk'; marks 'stop' (both feet
+    down) and 'go' (the first step leaves)."""
+    try: return act.load('walk_stop_walk')
+    except FileNotFoundError: pass
+    a = act.load('16_34').cut(0.2); b = act.load('82_08').cut(0.0, 12.6)
+    m = act.join2(a, b, ta=2.45, tb=8.20, blend=0.5); m.marks = {'stop': 1.95, 'go': 3.15}
+    return m
+
+def tap_reader(P, reader, stop=(0, 0), face=0.0, side='r', name='card', touch=None, hold=0.35, motion=None):
+    """she walks up to a check-in pole, slows into a short stop, taps her card on the reader and walks on: captured
+    walking with a stop in it (walk_stop_walk(), or your own Motion with marks 'stop' and 'go'), feet planted.
+    reader = world point on the reader's screen; stop = where the pelvis stands, face = the way she walks. The card is
+    in her hand all the way (carried in the swinging hand); it touches the reader at `touch` (default: 0.15 s after
+    both feet are down) for `hold` seconds; the reach starts during the last step. Keep the reader within about 0.45 m
+    of that shoulder so the elbow stays bent: a.marks['reach_m'] says how far it is.
+
+        a = hands.tap_reader(P, reader_point, stop=(0, 0), face=0.0); a.pose(t); a.marks['touch'], a.marks['off']
+    """
+    import human
+    from mathutils import Vector
+    sg = SG[side]; L = act.Geom(P).leg; card = P[name]; m = motion or walk_stop_walk(); t_stop = m.marks['stop']; touch = t_stop + 0.15 if touch is None else touch
+    m = calm_head(m, 0.5).place((stop[0] / L, stop[1] / L), face, at=0.5 * (t_stop + m.marks['go']))
+    off = touch + hold; T = dict(reach=touch - 0.78, touch=touch, off=off, away=off + 0.95, stop=t_stop, go=m.marks['go'])
+    m = body(m, P, touch - 0.9, 0.6, hold + 0.35, 0.7, turn=7.0 * sg, lean=4.0, tip=-2.0 * sg)       # the chest turns the card side to the reader
+    A = Actor(P, m); A.marks = T; A.body_only(t_stop + 0.3)
+    tap = Kept(P, side, lambda: human.tap_card(P, reader, 1.0, side=side, name=name), prop=card).fit()
+    near = Kept(P, side, lambda: human.tap_card(P, reader, 0.86, side=side, name=name), prop=card); near.q = tap.q
+    A.marks['reach_m'] = round(float((to_body(P, reader) - human._torso(P, P['rest']['upperarm_' + side])).length), 3)
+    pr = Prop(P, card, side, 'show'); pr.keep(); A.props.append(pr)
+    A.pre.append(lambda t: set_fingers(P, side, tap.q))                                             # carried in the swinging hand
+    arm = A.arm(side)
+    arm.to(T['reach'], 0.72, near, lift=0.05, elbow=(-0.35, 0.5 * sg, -0.35))                      # the elbow swings out and back on the way, never through the body
+    arm.to(touch - 0.14, 0.16, tap, lift=0.0, curve=ss)
+    arm.to(off, 0.30, near, lift=0.0, curve=ss)
+    arm.to(off + 0.16, 0.80, None, lift=0.02, elbow=(-0.35, 0.5 * sg, -0.35), curve=lambda u: ss(u) ** 0.9)
+    A.gaze = act.Gaze([(0.0, None), (touch - 1.25, tuple(reader)), (off - 0.12, None)], head=0.7)
+    return A
