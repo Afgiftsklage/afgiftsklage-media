@@ -23,6 +23,7 @@ STEADY = os.environ.get('R25_STEADY', '1') == '1'
 if STEADY: human.ALIVE = 0.0
 human.CUFFS = True                   # no dark hole between a sleeve and the wrist (kit, off by default)
 HERE = _D
+human.GRIP_FILE = os.path.join(HERE, 'grips.json')        # one kept grip per hold (committed): the same fingers on every frame and machine
 for k_, v_ in dict(look=1, city=0.0).items(): kit.K.setdefault(k_, v_)
 
 # ---------- the clock: cut 1's timeline ----------
@@ -126,6 +127,17 @@ def build(ids, mblur):
     M['chrome'] = mat('chrome', (0.8, 0.82, 0.84), 0.2, 0.95)
     S['props'] = []
     sky_world()
+    if 'rail' in need:                       # the set before the people: every added object is slow once they stand in the scene
+        R = set_rail(); open_rail_doors(R['train']); S['rail'] = R
+        # the platform's check-in pole (kit prop, its screen to the back of the platform)
+        S['reader'] = props.stander(tuple(R_(READER[0], READER[1])), FACE_PLAT, 'in')
+        # the station name on one post, a board to each side (generic navy board, the name only): both long looks
+        # along the platform see it
+        brd = empty('r_board', RO + Vector((-0.9, metro.PLAT_Y - 3.35, 0)))
+        cyl('r_bpost', 0.05, 2.9, (0, 0, 1.45), M['fence'], brd)
+        box('r_bbox', (0.05, 1.75, 0.36), (0, 0, 2.62), M['fence'], brd, bevel=0.01)
+        for sx in (1, -1): img_plane('r_bsign%d' % sx, 1.7, 0.322, 'sign.haslev', brd, (sx * 0.028, 0, 2.62), (math.radians(90), 0, math.radians(90 * sx)), strength=0.6)
+        build_town()
     # her (you) and the conductor: one pair of figures, moved to whichever set the shot is in
     S['her'] = hfig('her', 'pax_f', {'sweater': '#f6c419', 'pants': '#283040'})
     human.add_card(S['her'], color='#dcd8cf')     # a plain light card: no Rejsekort look (Mads 17 Dec 2026)
@@ -135,6 +147,10 @@ def build(ids, mblur):
     sc_ = S['con']['scanner']; props.upgrade_scanner(S['con'], image='scanner_scan'); S['con']['scanner_screen'].hide_render = True
     # our own screen on the handheld (IKKE CHECKET IND kl. 16:37 / NOTAT kl. 16:44), top towards the scan window
     S['hscr'] = img_plane('con_hscr', 0.058, 0.084, 'hand.scan', sc_, (0, 0.012, human.SCANNER[2] / 2 + 0.0012), (0, 0, 0), strength=0.85)
+    if 'rail' in need: S['wait'] = [hfig('w0', 'pax_m', {}), hfig('w1', 'old_f', {})]
+    # what each hand holds, known from the start: a replayed run (LKIT_REPLAY=1) never calls the hold functions that record it
+    S['her']['held'] = {'r': ([S['card']], 'card')}
+    S['con']['held'] = {'r': ([sc_], 'scanner'), 'l': ([S['con']['whistle']], 'whistle')}
     if 'desk' in need:
         S['dk'] = set_desk(); void_walls(DO, 8.0)
         dp = empty('d_phone', (0, 0, -100)); S['dphone'] = dp
@@ -148,18 +164,6 @@ def build(ids, mblur):
         S['st'] = set_stage({}); void_walls(CO)
         S['stkey'] = look_hero(CO + Vector((0, 0.3, 0)))
         build_scale(); build_clock()
-    if 'rail' in need:
-        R = set_rail(); open_rail_doors(R['train']); S['rail'] = R
-        # the platform's check-in pole (kit prop, its screen to the back of the platform)
-        S['reader'] = props.stander(tuple(R_(READER[0], READER[1])), FACE_PLAT, 'in')
-        # the station name on one post, a board to each side (generic navy board, the name only): both long looks
-        # along the platform see it
-        brd = empty('r_board', RO + Vector((-0.9, metro.PLAT_Y - 3.35, 0)))
-        cyl('r_bpost', 0.05, 2.9, (0, 0, 1.45), M['fence'], brd)
-        box('r_bbox', (0.05, 1.75, 0.36), (0, 0, 2.62), M['fence'], brd, bevel=0.01)
-        for sx in (1, -1): img_plane('r_bsign%d' % sx, 1.7, 0.322, 'sign.haslev', brd, (sx * 0.028, 0, 2.62), (math.radians(90), 0, math.radians(90 * sx)), strength=0.6)
-        S['wait'] = [hfig('w0', 'pax_m', {}), hfig('w1', 'old_f', {})]
-        build_town()
 
 def R_(x, y, z=0.0): return RO + Vector((x, y, z))
 
@@ -279,11 +283,11 @@ def build_scale():
     for s in (-1, 1):
         p = empty('sc_pan%d' % s, (0, 0, 0), root)
         cyl('sc_dish', 0.33, 0.035, (0, 0, 0), M['brass'], p, verts=48, r2=0.29)
-        # a yoke: two rods up from the rim to a crossbar and a hook, so nothing cuts through what stands on the pan
+        # a yoke: two rods up from the rim to a crossbar wider than the handheld, and a hook, so nothing cuts through what stands on the pan
         for a in (-1, 1):
-            st = cyl('sc_rod', 1.0, 1.0, (0, 0, 0), M['brass'], p, verts=10); seg(st, (a * 0.31, 0, 0.01), (a * 0.05, 0, B['hang'] - 0.06), 0.008)
+            st = cyl('sc_rod', 1.0, 1.0, (0, 0, 0), M['brass'], p, verts=10); seg(st, (a * 0.31, 0, 0.01), (a * 0.24, 0, B['hang'] - 0.065), 0.008)
         st = cyl('sc_hook', 1.0, 1.0, (0, 0, 0), M['brass'], p, verts=10); seg(st, (0, 0, B['hang'] - 0.075), (0, 0, B['hang']), 0.012)
-        box('sc_cross', (0.13, 0.02, 0.02), (0, 0, B['hang'] - 0.065), M['brass'], p, bevel=0.006)
+        box('sc_cross', (0.50, 0.02, 0.02), (0, 0, B['hang'] - 0.065), M['brass'], p, bevel=0.006)
         B['pans'].append(p)
     mini = human.build('sc_her', 'pax_f', 'real', tints={'sweater': '#f6c419', 'pants': '#283040'}, parent=B['pans'][0])
     human.tune_poles(mini); B['mini'] = mini
@@ -378,39 +382,104 @@ def path_end(path, face0=None):
     return walk([tuple(p) for p in path], 1e6, 0.0, 1.0, face0)[1]
 
 CARD_UP = dict(aim=0.0, reach=0.6)           # the card in front of her, at the chest
+def card(P, lift, **kw):
+    with human.kept_grip(P, 'r', 'card'): human.hold_card(P, lift, **kw)
 WAVE_MID, WAVE_AMP, WAVE_S, WAVE_LIFT, WAVE_OUT = 21.0, 6.5, 1.0, 25, 20
+def arm_state(P, side):
+    """the arm as it stands (IK, wrist fix and clamp included), as plain joint turns"""
+    bpy.context.view_layer.update(); pb = P['arm'].pose.bones
+    return {b: P['arm'].convert_space(pose_bone=pb[b + side], matrix=pb[b + side].matrix, from_space='POSE', to_space='LOCAL') for b in ('clavicle_', 'upperarm_', 'lowerarm_', 'hand_')}
+def arm_mix(P, side, a, b, u):
+    """the arm between two solved states, joint by joint. Asking the IK for the halfway hand instead made the card hitch:
+    the wrist ran into its limit on the way and swung over in one frame"""
+    pb = P['arm'].pose.bones
+    pb['lowerarm_' + side].constraints['IK'].influence = 0.0; pb['hand_' + side].constraints['Copy Rotation'].influence = 0.0
+    for n in a:
+        qa, qb = a[n].to_quaternion(), b[n].to_quaternion()
+        if qa.dot(qb) < 0: qb.negate()
+        pb[n + side].matrix_basis = Matrix.LocRotScale(a[n].translation.lerp(b[n].translation, u), qa.slerp(qb, u), None)
+    bpy.context.view_layer.update()
 def wave(P, t, k, t0=0.0, lift=0.3):
     """she waves the card down the train: a real wave (Mixamo) on the arm, the card kept in the same grip. k 0 = the
     card held in front of her, 1 = the wave"""
-    human.hold_card(P, lift, **CARD_UP)
-    if k <= 0.0: return
+    if k <= 0.0: return card(P, lift, **CARD_UP)
     u = (WAVE_MID - WAVE_AMP * math.cos(2 * math.pi * (t - t0) / WAVE_S)) / 30.0     # to and fro inside the clip's raised part
-    human.clip_arm(P, u, 'mx_wave_b', 'r', k, 0.0, upright=0.6, lift=WAVE_LIFT, out=WAVE_OUT, fingers=False)
-    H._grip_card(P, 'r', 'card'); H._fit(P, 'r', P['card'], 'show')
+    with human.kept_grip(P, 'r', 'card'):
+        human.hold_card(P, lift, **CARD_UP)
+        a = arm_state(P, 'r') if k < 1.0 else None
+        kept_arm(P, 'r', ('wave',), 0.0, lambda: human.clip_arm(P, u, 'mx_wave_b', 'r', 1.0, 0.0, upright=0.6, lift=WAVE_LIFT, out=WAVE_OUT, fingers=False))
+        if a: arm_mix(P, 'r', a, arm_state(P, 'r'), H._ss(k))
+        H._grip_card(P, 'r', 'card'); H._fit(P, 'r', P['card'], 'show')
 
 POVC = dict(lift=0.72, height=0.48, reach=1.0, aim=math.radians(-7))
 def pov_card(P, t):
     """her own eyes: the card up in front of her, tilted so its light side shows, waved from side to side"""
     w = math.sin(2 * math.pi * t / WAVE_S)
-    human.hold_card(P, POVC['lift'], aim=POVC['aim'], height=POVC['height'], reach=POVC['reach'],
-                    wave=(Vector((0, 0.045 * w, 0.008 * abs(w))), Matrix.Rotation(0.16 * w, 3, Vector((1, 0, 0)))))
+    card(P, POVC['lift'], aim=POVC['aim'], height=POVC['height'], reach=POVC['reach'],
+         wave=(Vector((0, 0.045 * w, 0.008 * abs(w))), Matrix.Rotation(0.16 * w, 3, Vector((1, 0, 0)))))
+
+# One arm answer per hold (arms.json, committed). Left alone, limits.fix_wrist searches again on every frame, and for a
+# conductor who only breathes it hopped between two equally good elbows: the handheld jumped 13-20 px at 3.6, 6.5 and
+# 6.8 s (motion check, 22 Dec 2026). The search runs once per hold (elbow turn, forearm roll, pull, spin); every frame
+# then uses that answer, and the wrist is still clamped to its range.
+_ARMF = os.path.join(HERE, 'arms.json'); ARMS = json.load(open(_ARMF)) if os.path.isfile(_ARMF) else {}
+_ARM = [None]; _fix_searched = limits._fix
+def _fix_kept(P, side, free, report):
+    x = _ARM[0]
+    if x is None: return _fix_searched(P, side, free, report)
+    pb = P['arm'].pose.bones; hd = P['T']['hd_' + side]; el = P['T']['el_' + side]; sh = P['rest']['upperarm_' + side].copy(); wr = hd.location.copy()
+    q = pb['lowerarm_' + side].rotation_quaternion
+    P['_jl'] = dict(probe=(P.get('_jl') or {}).get('probe'), sh=sh, e0=el.location.copy(), axis=(wr - sh).normalized(), w0=wr, r0=hd.rotation_euler.to_matrix(),
+                    roll0=math.degrees(2.0 * math.atan2(q.y, q.w)) if abs(q.y) > 1e-6 else 0.0,
+                    free=(Vector(free[0]).normalized(), Vector(free[1]), free[2]) if free else None, soft=0.0)
+    limits._apply(P, side, tuple(x))
+    for _ in range(2):
+        q = limits._clamped_dev(P, side)
+        if q is None: break
+        limits._set_hand_world(P, side, q); limits._upd(P)
+limits._fix = _fix_kept
+def kept_arm(P, side, tags, k, hold):
+    """run hold() with the stored arm answer: tags = (rest,) or (rest, raised), blended by k. A tag that is not on file
+    is searched once, at its own end of k, and written (AFK_GRIP_SAVE=0: not written)"""
+    names = ['%s %s %s' % (P['root'].name, side, n) for n in tags]; at = names[0] if k <= 0.0 else names[-1] if k >= 1.0 else None
+    if at and at not in ARMS:
+        P.get('wrist_fix', {}).pop(side, None); hold(); ARMS[at] = list(P.get('wrist_fix', {}).get(side, (0.0,) * 4)[:4])
+        if os.environ.get('AFK_GRIP_SAVE') != '0': json.dump(ARMS, open(_ARMF, 'w'), indent=0, sort_keys=True)
+    if any(n not in ARMS for n in names): return hold()
+    a, b = ARMS[names[0]], ARMS[names[-1]]; u = H._ss(max(0.0, min(1.0, k))); _ARM[0] = [p + (q - p) * u for p, q in zip(a, b)]
+    try: hold()
+    finally: _ARM[0] = None
 
 def con_hold(con, raise_=0.0, whistle_k=0.0):
     """the conductor: handheld in the right hand, whistle in the left fist (arms 'keep' first)"""
-    human.hold_scanner(con, raise_); human.whistle(con, whistle_k)
+    with human.kept_grip(con, 'r', 'scanner'): kept_arm(con, 'r', ('scanner',), 0.0, lambda: human.hold_scanner(con, raise_))
+    con_whistle(con, whistle_k)
+def con_whistle(con, k):
+    with human.kept_grip(con, 'l', 'whistle'): kept_arm(con, 'l', ('whistle down', 'whistle up'), k, lambda: human.whistle(con, k))
+def con_read(con):
+    """the conductor reads the handheld, the whistle fist hangs"""
+    with human.kept_grip(con, 'r', 'read'): kept_arm(con, 'r', ('read',), 0.0, lambda: human.read_scanner(con, 1.0))
+    con_whistle(con, 0.0)
 def whistle_k(t, w):
     return eio(rm(t, w - 1.0, w - 0.35)) * (1 - eio(rm(t, w + 0.75, w + 1.25)))
 def tap_flat(P, reader, normal, k=1.0, side='r', name='card'):
-    """human.tap_card, but the card lies flat on the reader's ring wherever she stands (Reel 22)"""
+    with human.kept_grip(P, side, 'card'): return _tap_flat(P, reader, normal, k, side, name)
+# How she holds the card to the reader. Its thumb side can't face the reader (the wrist would have to turn 150 deg past its
+# range) and flat with the finger side the fingers go into it, so the card leans over its corner towards the ring: card
+# 13 mm and fingers 8 mm off (measured, 36 holds tried)
+TAP_OFF, TAP_SIDE, TAP_TURN, TAP_TILT = 0.041, 1, 0.0, (40.0, 40.0)
+def _tap_flat(P, reader, normal, k, side, name):
+    """human.tap_card, measured from the reader's own face, wherever she stands"""
     rest = P['rest']; sgn = 1 if side == 'l' else -1
     bi = H._body_mw(P).inverted()
     rb = bi @ Vector(reader); nb = (bi.to_3x3() @ Vector(normal)).normalized()
     sh = H._torso(P, rest['upperarm_' + side]); co = H._card_off(P, name)
-    z1 = -nb; r1 = H._hand_r(P, name, H._frame(Vector((0, 0, 1)) - z1 * 0.3, z1))
-    C1 = rb - z1 * 0.024                     # 24 mm off the ring (contactless range): the fingertips stay clear of the face
+    up = (Vector((0, 0, 1)) - nb * nb.z).normalized(); z1 = nb * TAP_SIDE
+    r1 = H._hand_r(P, name, H._frame(Matrix.Rotation(math.radians(TAP_TURN), 3, nb) @ up, z1) @ (Matrix.Rotation(math.radians(TAP_TILT[0]), 3, 'X') @ Matrix.Rotation(math.radians(TAP_TILT[1]), 3, 'Y')).inverted())
+    C1 = rb + nb * TAP_OFF                   # off the ring (contactless range): the fingertips stay clear of the face
     H.hold_card(P, 0.0, side=side, name=name)
     hd = P['T']['hd_' + side]; r0 = hd.rotation_euler.to_matrix(); w0 = hd.location.copy(); C0 = w0 + r0 @ co
-    u = H._ss(k); C_ = C0.lerp(C1, u) - z1 * 0.06 * math.sin(math.pi * min(1.0, u)); r3 = H._mix_r(r0, r1, u)
+    u = H._ss(k); C_ = C0.lerp(C1, u) + nb * 0.06 * math.sin(math.pi * min(1.0, u)); r3 = H._mix_r(r0, r1, u)
     H._arm_to(P, side, C_ - r3 @ co, r3, Vector((-0.2, sgn * 0.6, sh.z - 0.5)))
     H._grip_card(P, side, name); H._fit(P, side, P[name], 'show')
     return (rb - sh).length
@@ -448,7 +517,7 @@ def s_open(t, rid):
 CON_IN = (CON_DOOR + 0.1, -(metro.CAR_W / 2) + 1.02); FACE_IN = FACE_PLAT + math.radians(8)
 def con_reads(t, key):
     con = S['con']; human.pose(con, R(CON_IN[0], CON_IN[1], 0.05), FACE_IN, t, 0.0, arms='keep', idle=0.3)
-    human.read_scanner(con, 1.0); human.whistle(con, 0.0); show(S['hscr'], key); human.hide_head(con, True)
+    con_read(con); show(S['hscr'], key); human.hide_head(con, True)
 def s_note(t, rid):
     doors(S['rail']['train'], t, 0.0); con_reads(t, 'hand.note')
 
@@ -462,11 +531,11 @@ def s_board(t, rid):
     her = S['her']; doors(S['rail']['train'], t, 1.0, shut_at=C['doorsClose'], keep=CON_DOOR)
     d1 = walk_d(P_IN, 1e6, T_IN, V_IN); f1 = path_end(P_IN)
     if t < C['startle']:
-        go(her, P_IN, t, T_IN, V_IN); human.hold_card(her, 0.12, **CARD_UP)
+        go(her, P_IN, t, T_IN, V_IN); card(her, 0.12, **CARD_UP)
     elif t < T_OUT:                          # she stops, turns round in the doorway, the card comes up
         f = f1 + ((FACE_LOOK - f1) % (2 * math.pi)) * eio(rm(t, C['startle'], C['startle'] + 0.8))
         still(her, R(HER_DOOR, VEST_Y), f, t, 'keep_r', dist=d1)
-        human.hold_card(her, lerp(0.12, 0.5, eio(rm(t, C['startle'] + 0.3, C['cardUp'] + 0.25))), **CARD_UP)
+        card(her, lerp(0.12, 0.5, eio(rm(t, C['startle'] + 0.3, C['cardUp'] + 0.25))), **CARD_UP)
     elif t < C['run']:                       # out again, a few quick steps along the train, and she waves the card
         f0 = FACE_LOOK; L = walk_d(P_OUT, 1e6, T_OUT, V_OUT); T_arr = T_OUT + L / V_OUT
         fe = path_end(P_OUT, f0)
@@ -475,7 +544,7 @@ def s_board(t, rid):
         wave(her, t, eio(rm(t, C['wave'] - 0.1, C['wave'] + 0.45)) * (1 - eio(rm(t, C['run'] - 0.5, C['run'] - 0.02))), t0=C['wave'] - 0.1,
              lift=lerp(0.5, 0.3, eio(rm(t, T_OUT, T_OUT + 0.4))))
     else:                                    # she runs to the conductor's door and jumps on
-        go(her, P_RUN, t, T_RUN, V_RUN, FACE_CON, gait='run'); human.hold_card(her, 0.3, **CARD_UP)
+        go(her, P_RUN, t, T_RUN, V_RUN, FACE_CON, gait='run'); card(her, 0.3, **CARD_UP)
     conductor(t, C['whistle'])
 
 # line 9 -> 10: the doors are shut; the same handheld at the check: IKKE CHECKET IND kl. 16:37, her behind it
@@ -483,7 +552,7 @@ def s_scan(t, rid):
     doors(S['rail']['train'], t, 0.0); con_reads(t, 'hand.scan'); her = S['her']
     fv = Vector((math.cos(FACE_IN), math.sin(FACE_IN), 0)); hp = R(CON_IN[0], CON_IN[1]) + fv * 0.86
     human.pose(her, Vector((hp.x, hp.y, 0.05)), FACE_IN + math.pi, t, 0.0, arms='keep_r', idle=0.3)
-    human.hold_card(her, 0.0)
+    card(her, 0.0)
 
 # line 10: the dark desk: the reminder in her digital post (850 kr.), and her complaint lands beside it
 def s_desk(t, rid):
@@ -503,13 +572,13 @@ def s_split(t, rid):
         human.pose(her, R(*WAVE_AT), FACE_CON, t, 0.0, arms='keep_r', idle=0.4); pov_card(her, t); human.hide_head(her, True)
         cp = R(*CON_AT); human.pose(con, Vector(cp), FACE_HER, t, 0.0, arms='keep'); con_hold(con, 0.0, 1.0)
         return
-    k = 1 - eio(rm(t, C['goIn'] - 0.15, C['goIn'] + 0.45)); lean = 0.48   # spine_01 stays inside its 30 deg (limits.check)
+    k = max(0.02, 1 - eio(rm(t, C['goIn'] - 0.15, C['goIn'] + 0.45))); lean = 0.48   # spine_01 stays inside its 30 deg (limits.check); never quite 0: letting go of the frame snapped the fingers of her left hand two frames before the cut
     y = -(metro.CAR_W / 2) + 0.03 + 0.5 * (1 - k)          # leaning out of the door, then back in
-    human.pose(her, R(HER_DOOR + 0.05, y, 0.05), FACE_PLAT + math.radians(-25), t, 0.0, arms='keep_r' if k < 0.02 else 'keep', bend=lean * k)
-    if k >= 0.02: human.hand_on(her, 'l', R(HER_DOOR + 0.60, -(metro.CAR_W / 2) + 0.04, 1.3), (-1, 0, 0), along=(0, 0, 1), k=k)
-    human.look(her, -0.25 * lean * k, math.radians(-40) * k); human.hold_card(her, 0.0)
+    human.pose(her, R(HER_DOOR + 0.05, y, 0.05), FACE_PLAT + math.radians(-25), t, 0.0, arms='keep', bend=lean * k)
+    human.hand_on(her, 'l', R(HER_DOOR + 0.60, -(metro.CAR_W / 2) + 0.04, 1.3), (-1, 0, 0), along=(0, 0, 1), k=k)
+    human.look(her, -0.25 * lean * k, math.radians(-40) * k); card(her, 0.0)
     human.pose(con, R(*NOTE_AT), NOTE_FACE, t, 0.0, arms='keep', idle=0.3)
-    human.read_scanner(con, 1.0); human.whistle(con, 0.0); show(S['hscr'], 'hand.note'); human.hide_head(con, True)
+    con_read(con); show(S['hscr'], 'hand.note'); human.hide_head(con, True)
 
 # lines 12-14: the dark stage: the clock runs from the check to the note, then her word against the note; it tips
 def s_scale(t, rid):
@@ -534,7 +603,7 @@ def s_next(t, rid):
     go(late, P_LATE, t, t0, V_LATE, math.radians(5), arms='swing', gait='run')
 def reader_normal():
     bpy.context.view_layer.update()
-    return (S['reader']['root'].matrix_world.to_3x3() @ Vector((1, 0, 0))).normalized()
+    return (S['reader']['tap'].matrix_world.to_3x3() @ Vector((1, 0, 0))).normalized()      # the head leans back 22 deg: its own face, not the post's
 
 SCENES = dict(open=s_open, note=s_note, board=s_board, scan=s_scan, complaint=s_desk, split=s_split, scale=s_scale, next=s_next)
 
@@ -630,7 +699,8 @@ def segs(half='split.her'):
 CAMS = segs(); CAMS_NOTE = segs('split.note')
 
 # ---------- one frame ----------
-CHECK = 'check' in kit.argv or bool(os.environ.get('R25_HCHECK'))
+CHECK = bool(os.environ.get('R25_HCHECK'))      # stills: log hand and joint findings (`-- check` runs them itself, see below)
+INSIDE_EV = float(os.environ.get('R25_EV', '-1.3'))
 def pose(scene, *args):
     t = scene.frame_current_final / FPS
     rid = CUR['id'] or kit.shot_at(TL['shot_list'], t)[0]
@@ -638,6 +708,7 @@ def pose(scene, *args):
     sid = RENDERS[rid][0]
     kind = 'dark' if sid in ('complaint', 'scale') else 'rail'
     park(); env(kind); sky(kind)
+    if sid in ('note', 'scan'): bpy.context.scene.view_settings.exposure += INSIDE_EV      # the light vestibule washed the screen and the skin out
     SCENES[sid](t, rid); eyes(sid, rid, t)
     loc, tgt, lens, fs, foc, shk = cam.at(CAMS_NOTE if rid == 'split.note' else CAMS, t)
     if os.environ.get('R25_CAM'):              # layout tests only: "x,y,z,tx,ty,tz,lens"
@@ -657,11 +728,13 @@ def checks(rid, t):
     bpy.context.view_layer.update(); hc = LOG.setdefault('hcheck', {})
     for P in FIGS + ([S['scale']['mini']] if 'scale' in S else []):
         if P['root'].matrix_world.translation.z < -50: continue
-        r = human.hand_check(P) if P.get('held') else {'hits': 0}; lc = limits.check(P); nm = P['root'].name
-        if 'check' in kit.argv:
+        r = human.hand_check(P) if P.get('held') else {'hits': 0}; LOG['hands_checked'] = LOG.get('hands_checked', 0) + (len(P['held']) if P.get('held') else 0); lc = limits.check(P); nm = P['root'].name
+        if 'check' in kit.argv:                    # hands_checked in the log says how many holds were really measured
             if r['hits']: raise RuntimeError('HAND %s holds through %s' % (nm, ', '.join(sorted(k for k, v in r['per'].items() if v))))
             if lc['over']: raise RuntimeError('JOINT %s past range: %s' % (nm, ', '.join(sorted(lc['joints']))))
         elif r['hits'] or lc['over']: hc['%s@%.2f %s' % (rid, t, nm)] = [r['hits'], sorted(lc['joints']) if lc['over'] else 0]
+
+if 'check' in kit.argv: lkit.FRAME_CHECKS.append(checks)      # after every posed OR replayed frame
 
 def pins():
     """where the conductor's head is on screen, frame by frame, for the overlay's bubbles (remotion/src/pins.json)"""

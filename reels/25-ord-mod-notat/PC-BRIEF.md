@@ -11,7 +11,7 @@ against `pc-queue/BRIEF-CHECKLIST.md` in section 9.
 
 ## 2. Files
 Branch `claude/project-thread-stq4wz` of `afgiftsklage/afgiftsklage-media`. Commit: the one the hand-over message names. The old branch `claude/project-thread-yofdr3` has only a stills build: never render it. The kit inside is media main 3f5b588, merged on purpose; don't pull a newer main.
-- `blender/shots.py` (build, poses, cameras), `blender/tex/` (every readable word on a prop, drawn once), `blender/segments.json` (frame spans), `blender/make_plate.py` (joins the frames and stacks the two halves of the split screen).
+- `blender/shots.py` (build, poses, cameras), `blender/tex/` (every readable word on a prop, drawn once), `blender/segments.json` (frame spans), `blender/grips.json` and `blender/arms.json` (one kept grip and one kept arm answer per held object: without them the PC would search its own and the handheld could twitch; never delete or rewrite them), `blender/make_plate.py` (joins the frames and stacks the two halves of the split screen).
 - The people library `humans.blend` (sha256 starts `a9115529`) at `C:\Users\madso\afk-assets\humans\humans.blend`. Missing or another size: stop and report.
 - `remotion/`: composition `Reel25Plate` = the plate + captions, bubbles, chips, tag, end card, grade.
 - `sound/mix.flac`: the finished mix (voice, effects, a calm music bed, one motif). Use it as is.
@@ -38,8 +38,8 @@ Use the PC's Blender as `blender -b --python shots.py -- <mode> ...` from `reels
 1. **Checkout.** Never switch the branch of `C:\Users\madso\afgiftsklage-media`. There: `git fetch origin claude/project-thread-stq4wz`, `git worktree add C:\Users\madso\afgiftsklage-media-r25 <commit>`.
 1b. **Assets, once** (approved by Mads 22 Dec 04:21): `python reels\25-ord-mod-notat\tools\fetch_assets_r25.py C:\Users\madso\afk-assets 4k` (any Python 3, or Blender's own). It must end with `ALL 13 R25 FILES OK`. It skips files that are there and writes nothing else. Only these files; nothing is installed.
 2. **Settings**, in the PowerShell that starts Blender, kept for steps 2-6:
-   `$env:SEQMB_PNGCOMP='0'; $env:SPEED_LIGHTTREE='0'; $env:SPEED_DENOISE_GPU='1'; $env:SEQMB_SUB='2'; $env:SEQMB_ONCE='@@ONCE@@'`
-   `$env:LKIT_EXPECT='kit=<first 7 characters of the commit> alive=0 pro=1 cuffs=1 humans=a9115529 sub=2 device=OPTIX look=1 cabin=1'`
+   `$env:SEQMB_PNGCOMP='0'; $env:SPEED_LIGHTTREE='0'; $env:SPEED_DENOISE_GPU='1'; $env:SEQMB_SUB='2'` (no `SEQMB_ONCE`: no picture, material or screen changes inside a shutter in this Reel, checked frame by frame)
+   `$env:LKIT_EXPECT='kit=<first 7 characters of the commit> alive=0 pro=1 cuffs=1 grips=468f6d humans=a9115529 sub=2 device=OPTIX look=1 cabin=1'`
    The runner prints a `SETTINGS` line on every run and stops with exit code 2 before rendering if a value differs.
 3. **Smoke test:** `-- still 100 256 open@0.5 note@7.5 board@16.2 scan@20.4 split.her@24.8 split.note@24.8 scale@30.0 next@33.5`. `log_still.json`: `look.device` OPTIX, no `look.missing`, no `EXC`, `look.speed` shows `use_light_tree: False` and `denoising_use_gpu: True`. The console has no `Error in bpy.app.handlers`. FACE lines: @@FACE@@ Report seconds per still and peak GPU memory. Copy the stills to `OneDrive\Afgiftsklage\Video\reel-25-pro\tests\`.
 4. **Checks** (no rendering): `-- check 10 1 all` must print `CHECK 0 distinct errors` (it includes the hands-through-objects and the joint check for every person); `-- steady 10 1 all` must end with 0 hits; `-- clip 10 1 all` and `-- motion 25 4 all` + `python ..\..\..\pipeline3d\longform\motioncheck.py motion`: compare with the cloud's results in 6e. Anything new: stop and report.
