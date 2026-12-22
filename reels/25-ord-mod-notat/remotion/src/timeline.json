@@ -798,94 +798,55 @@
  "shots": [
   {
    "id": "open",
-   "start": 0,
-   "end": 4.587
-  },
-  {
-   "id": "thought",
-   "start": 4.587,
-   "end": 6.894
+   "start": 0.0,
+   "end": 6.895
   },
   {
    "id": "note",
-   "start": 6.894,
-   "end": 8.798
+   "start": 6.895,
+   "end": 8.528
   },
   {
    "id": "board",
-   "start": 8.798,
-   "end": 10.486
-  },
-  {
-   "id": "remember",
-   "start": 10.486,
-   "end": 11.479
-  },
-  {
-   "id": "reader",
-   "start": 11.479,
-   "end": 13.132
-  },
-  {
-   "id": "out",
-   "start": 13.132,
-   "end": 15.289
-  },
-  {
-   "id": "whistle",
-   "start": 15.289,
-   "end": 18.026
-  },
-  {
-   "id": "hopon",
-   "start": 18.026,
-   "end": 19.587
+   "start": 8.528,
+   "end": 19.695
   },
   {
    "id": "scan",
-   "start": 19.587,
-   "end": 20.261
+   "start": 19.695,
+   "end": 20.995
   },
   {
    "id": "complaint",
-   "start": 20.261,
-   "end": 23.632
+   "start": 20.995,
+   "end": 23.628
   },
   {
    "id": "split",
-   "start": 23.632,
-   "end": 26.297
-  },
-  {
-   "id": "clock",
-   "start": 26.297,
-   "end": 28.086
+   "start": 23.628,
+   "end": 26.295
   },
   {
    "id": "scale",
-   "start": 28.086,
-   "end": 31.622
+   "start": 26.295,
+   "end": 31.628
   },
   {
    "id": "next",
-   "start": 31.622,
-   "end": 34.3
-  },
-  {
-   "id": "send",
-   "start": 34.3,
+   "start": 31.628,
    "end": 37.96666666666667
   }
  ],
  "cues": {
   "openWhistle": 0.462,
   "amount": 2.945,
-  "bubble": 4.737,
+  "round": 3.417,
+  "bubble": 5.616,
   "ja": 6.474,
-  "noteIn": 6.944,
+  "noteIn": 6.945,
   "rewind": 8.456,
-  "walk": 8.948,
-  "stepIn": 9.921,
+  "walk": 8.528,
+  "stepIn": 9.767,
   "startle": 10.79,
   "cardUp": 11.529,
   "hopOut": 13.313,
@@ -893,19 +854,21 @@
   "whistle": 16.011,
   "shout": 16.627,
   "doorsClose": 17.627,
-  "run": 18.677,
-  "jump": 19.227,
-  "closeLast": 19.767,
-  "scanBeep": 19.707,
-  "letter": 20.341,
+  "run": 18.132,
+  "jump": 19.327,
+  "closeLast": 19.755,
+  "scanBeep": 20.045,
+  "letter": 21.732,
   "noteDoor": 25.267,
   "goIn": 25.818,
   "sweep": 26.64,
+  "sweepEnd": 27.563,
   "ord": 28.415,
   "notat": 28.992,
   "tip": 30.525,
-  "depart": 31.972,
+  "depart": 31.978,
   "tapOk": 33.418,
-  "sendIn": 34.4
+  "sendIn": 34.4,
+  "late": 35.851
  }
 }

@@ -1,25 +1,27 @@
 # reels/25-ord-mod-notat/blender/shots.py: Reel 25 "Ord mod notat" (DSB, 750 + 100 kr., decision 25-0462) as Blender
-# plates in the pro look (pipeline3d/blender/LOOK.md: Cycles, real materials, vinyl figures). Plan: ../REBUILD-PLAN.md.
-# STAGE 1 (10 Dec 2026): the key beats as preview stills, so Mads can ask for changes before the full build. The
-# cameras here are the framings of the plan's segments; the full build turns them into cam.py segments (one move per
-# place, camera transitions) and adds the timing between them.
-# The clock is cut 1's voice timeline (../remotion/src/timeline.json). Every readable word on a prop is cut 1's own
-# drawing (remotion/src/tex.ts, checked against the decision), baked to tex/*.png by ../tools/bake_tex.mjs.
+# plates in the pro look (pipeline3d/blender/LOOK.md: Cycles, real materials, real people). Plan: ../REBUILD-PLAN.md.
+# The full build (22 Dec 2026). The clock is the voice timeline (../remotion/src/timeline.json, written by
+# ../tools/timeline.py: one entry per camera shot + the cues). Every readable word on a prop is drawn in
+# remotion/src/tex.ts, checked against the decision and baked to tex/*.png by ../tools/bake_tex.mjs.
 # Remotion draws the captions, chips, split labels, tag and end card on top of the plate.
-# Built on the long-video kit (pipeline3d/longform/lkit.py, branch claude/project-thread-rmifki until it reaches main):
-# the country halt with walk-in rail doors, the card reader, the dark desk and stage, Mads's hand (hand.py v2.1).
-#   KIT=<checkout>/pipeline3d/longform python shots.py -- still 50 48 open@0.9 thought@5.0      (cloud: ~/bpyenv/bin/python)
-#   blender -b --python shots.py -- seq 100 256 all                                            (PC final, look=1 default)
+#   python shots.py -- still 50 48 open@0.9 scan@20.4       (cloud: ~/bpyenv/bin/python, AFK_HUMANS, AFK_ASSETS)
+#   python shots.py -- camcheck                             the camera rules (cam.check), no scene built
+#   python shots.py -- pins                                 the conductor's head on screen for the overlay (after any camera change)
+#   blender -b --python shots.py -- seqmb 100 256 all       (PC final)
 import os, sys, json
 _D = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.environ.get('KIT') or os.path.join(_D, '..', '..', '..', 'pipeline3d', 'longform'))
+_P = os.path.join(_D, '..', '..', '..', 'pipeline3d')
+sys.path.insert(0, os.path.join(_P, 'longform'))
 from lkit import *
-import lkit, lf, metro, hand
+import lkit, lf, metro, hand, cam
 from mathutils import Matrix, Vector
 # the real people (pipeline3d/humans, media main): her = pax_f, the conductor = insp_f (a woman, as in the case)
-sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'humans'))
-import human, limits, face as hface
-human.ALIVE = float(os.environ.get('R25_ALIVE', '1'))   # living fingers on for the PC render; 0 only for cloud dry runs
+sys.path.insert(0, os.path.join(_P, 'humans')); sys.path.insert(0, os.path.join(_P, 'props'))
+import human, limits, face as hface, props
+# steady hands (as Reels 21 and 22): hand-set fingers, each grip fitted once; eyes, blinks and the standing sway stay alive
+STEADY = os.environ.get('R25_STEADY', '1') == '1'
+if STEADY: human.ALIVE = 0.0
+human.CUFFS = True                   # no dark hole between a sleeve and the wrist (kit, off by default)
 HERE = _D
 for k_, v_ in dict(look=1, city=0.0).items(): kit.K.setdefault(k_, v_)
 
@@ -30,25 +32,34 @@ TL['shot_list'] = [(s['id'], s['start'], s['end']) for s in _T['shots']]
 kit.configure(dur=_T['duration'], workdir=HERE, seed=25)
 tex_dir(os.path.join(HERE, 'tex'))
 C = _T['cues']
+DUR = _T['duration']
 lkit.PANE['reel'] = (1080, 1920); lkit.PANE['half'] = (1080, 960)
 SH = {sid: (a, b) for sid, a, b in TL['shot_list']}
-# render ids: one per beat; the split is two half-height plates of the same second from the same camera
+# render ids: one per camera shot; the split is two half-height plates of the same seconds
 RENDERS = {sid: (sid, 'reel') for sid in SH}
 RENDERS.pop('split'); RENDERS['split.her'] = ('split', 'half'); RENDERS['split.note'] = ('split', 'half')
 TL['layout'] = {rid: lay for rid, (sid, lay) in RENDERS.items()}
+# the plate's frame spans, for make_plate.py (written each run; committed so the PC has it from the start)
+_SEGJ = {'fps': FPS, 'frames': int(round(DUR * FPS)), 'segments': [[sid, int(round(a * FPS)), int(round(b * FPS))] for sid, a, b in TL['shot_list']]}
+try:
+    _p = os.path.join(HERE, 'segments.json')
+    if not os.path.exists(_p) or json.load(open(_p)) != _SEGJ: json.dump(_SEGJ, open(_p, 'w'), indent=1)
+except Exception: pass
 
 # ---------- places (the halt at RO: train along x on y = 0, platform on y < -1.55, platform top z = 0) ----------
 HER_DOOR = 3.4                              # car 1, rear door: where she steps in and out
-CON_DOOR = -3.4                             # car 1, front door: the conductor's door (she jumps on there); close enough that her POV shows the passenger
+CON_DOOR = -3.4                             # car 1, the next door down: the conductor's door (she jumps on there)
 VEST_Y = -(metro.CAR_W / 2) + 0.62          # standing in a vestibule (it is 1.3 m deep), floor z 0.05
 FACE_TRAIN = math.radians(90); FACE_PLAT = math.radians(-90)
 READER = (HER_DOOR + 2.1, -2.75)            # the platform reader, screen towards the back of the platform
-TAP = Vector((READER[0], READER[1] - 0.98, 0))
+WAVE_AT = (0.6, -2.45)                      # where she stands with the card when the conductor whistles
+CON_AT = (CON_DOOR - 0.95, -2.0)            # the conductor on the platform, just past her door (the door stays free)
+TAP_AT = (READER[0], READER[1] - 0.52)      # at the reader (the last shot)
 DESK_PHONE = Vector((0.0, 0.0, 0.016))
 TINY = (1e-4, 1e-4, 1e-4)
 R25_SKY = 'kloofendal_48d_partly_cloudy_puresky.hdr'
 
-FIGS = []
+FIGS = []; lkit.FIGURES = FIGS                # shared runner: `steady` counts finger jumps, stills print FACE lines
 def fig(name, m, **kw):
     P = figure(name, m, **kw); FIGS.append(P); return P
 def hfig(name, char, tints):
@@ -101,9 +112,7 @@ def card_in_hand(P, on, extra=()):
 # ---------- build ----------
 def sets_for(rid):
     sid = RENDERS[rid][0]
-    if sid in ('note', 'complaint'): return {'desk'}
-    if sid in ('thought', 'clock', 'scale'): return {'stage'}
-    return {'rail'}
+    return {'complaint': {'desk'}, 'scale': {'stage'}}.get(sid, {'rail'})
 
 def build(ids, mblur):
     need = set()
@@ -113,7 +122,7 @@ def build(ids, mblur):
     lf.extra_materials(); metro.metro_materials()
     M['hhbody'] = mat('hhbody', srgb('#2a3036'), 0.45, 0.1)
     M['cardm'] = mat('cardm', srgb('#dcd8cf'), 0.4, 0.0)   # a plain light card: no Rejsekort look (it closed 29 Jun 2026; Mads 17 Dec)
-    M['brass'] = mat('brass', srgb('#c9a24a'), 0.28, 0.9)
+    M['brass'] = mat('brass', srgb('#c9a24a'), 0.38, 0.9)
     M['chrome'] = mat('chrome', (0.8, 0.82, 0.84), 0.2, 0.95)
     S['props'] = []
     sky_world()
@@ -123,32 +132,36 @@ def build(ids, mblur):
     S['card'] = S['her']['card']
     S['con'] = hfig('con', 'insp_f', {'suit': '#1d2a44', 'shoes': '#111114'}); human.dress_inspector(S['con'], 'train')
     human.add_scanner(S['con']); human.add_whistle(S['con'], side='l')
-    sc_ = S['con']['scanner']; S['con']['scanner_screen'].hide_render = True
+    sc_ = S['con']['scanner']; props.upgrade_scanner(S['con'], image='scanner_scan'); S['con']['scanner_screen'].hide_render = True
     # our own screen on the handheld (IKKE CHECKET IND kl. 16:37 / NOTAT kl. 16:44), top towards the scan window
-    S['hscr'] = img_plane('con_hscr', 0.058, 0.084, 'hand.scan', sc_, (0, 0.012, human.SCANNER[2] / 2 + 0.0008), (0, 0, 0), strength=0.85)
-    S['hh'] = sc_
+    S['hscr'] = img_plane('con_hscr', 0.058, 0.084, 'hand.scan', sc_, (0, 0.012, human.SCANNER[2] / 2 + 0.0012), (0, 0, 0), strength=0.85)
     if 'desk' in need:
         S['dk'] = set_desk(); void_walls(DO, 8.0)
         dp = empty('d_phone', (0, 0, -100)); S['dphone'] = dp
         box('d_ph_body', hand.PHONE, (0, 0, 0), M['phone'], dp, bevel=0.012)
         S['dscreen'] = img_plane('d_ph_scr', 0.18, 0.38, 'phone.reminder', dp, (-0.0145, 0, 0), (math.radians(90), 0, math.radians(-90)), strength=0.9)
-        S['props'] += [dp]
+        lt = empty('d_letter', (0, 0, -100)); S['letter'] = lt       # her complaint (A4 beside the phone's scale)
+        img_plane('d_let', 0.50, 0.643, 'letter', lt, (0, 0, 0.0012), strength=0.8)
+        box('d_letc', (0.50, 0.643, 0.002), (0, 0, 0), M['paper'], lt)
+        S['props'] += [dp, lt]
     if 'stage' in need:
         S['st'] = set_stage({}); void_walls(CO)
         S['stkey'] = look_hero(CO + Vector((0, 0.3, 0)))
-        S['bubble'] = decal('st_bubble', 0.62, 0.48, 'bubble', None, (0, 0, -100), (0, 0, 0), 1.1)
-        build_scale()
-        S['props'] += [S['bubble']]
+        build_scale(); build_clock()
     if 'rail' in need:
         R = set_rail(); open_rail_doors(R['train']); S['rail'] = R
-        rd = empty('r_reader_root', RO)
-        S['reader'], S['rscr'] = build_reader('r_rd', rd, READER[0], READER[1], FACE_PLAT, z0=0.0, pole=1.6)
-        # the station board on two posts at the back of the platform (generic navy board, the name only)
-        brd = empty('r_board', RO + Vector((HER_DOOR - 4.5, metro.PLAT_Y - 4.2, 0)))
-        for dx in (-1.3, 1.3): cyl('r_bpost', 0.05, 2.9, (dx, 0, 1.45), M['fence'], brd)
-        img_plane('r_bsign', 2.9, 0.55, 'sign.haslev', brd, (0, 0.03, 2.6), (math.radians(90), 0, math.radians(180)), strength=0.6)
+        # the platform's check-in pole (kit prop, its screen to the back of the platform)
+        S['reader'] = props.stander(tuple(R_(READER[0], READER[1])), FACE_PLAT, 'in')
+        # the station name on one post, a board to each side (generic navy board, the name only): both long looks
+        # along the platform see it
+        brd = empty('r_board', RO + Vector((-0.9, metro.PLAT_Y - 3.35, 0)))
+        cyl('r_bpost', 0.05, 2.9, (0, 0, 1.45), M['fence'], brd)
+        box('r_bbox', (0.05, 1.75, 0.36), (0, 0, 2.62), M['fence'], brd, bevel=0.01)
+        for sx in (1, -1): img_plane('r_bsign%d' % sx, 1.7, 0.322, 'sign.haslev', brd, (sx * 0.028, 0, 2.62), (math.radians(90), 0, math.radians(90 * sx)), strength=0.6)
         S['wait'] = [hfig('w0', 'pax_m', {}), hfig('w1', 'old_f', {})]
         build_town()
+
+def R_(x, y, z=0.0): return RO + Vector((x, y, z))
 
 def sky_world():
     """no city photo in this Reel: the country halt gets a plain summer sky (horizon to zenith), the desk and the stage
@@ -252,246 +265,422 @@ def rail_tree(name, loc, parent, rnd):
     return rail.tree(name, loc, parent, h=rnd.uniform(6, 11))
 
 def build_scale():
-    """the scale on the stage: pillar, beam, two pans (cut 1's Scale, real brass in Cycles)"""
+    """the scale on the stage: pillar, beam, two pans on yokes (real brass in Cycles). Left: her word (a small figure of
+    her under the speech bubble). Right: the conductor's handheld with NOTAT kl. 16:44."""
     B = {}; o = CO + Vector((0, 1.2, 0)); B['o'] = o
     root = empty('sc_root', (0, 0, 0)); B['root'] = root
-    B['half'] = 0.85; B['beamZ'] = 1.75; B['hang'] = 0.62
-    cyl('sc_base', 0.45, 0.08, Vector((0, 0, 0.04)), M['brass'], root, verts=48, r2=0.38)
-    cyl('sc_post', 0.05, B['beamZ'], Vector((0, 0, B['beamZ'] / 2)), M['brass'], root, verts=24, r2=0.035)
-    cyl('sc_tip', 0.07, 0.16, Vector((0, 0, B['beamZ'] + 0.08)), M['brass'], root, verts=24, r2=0.0)
+    B['half'] = 0.52; B['beamZ'] = 1.78; B['hang'] = 0.98
+    cyl('sc_base', 0.40, 0.08, Vector((0, 0, 0.04)), M['brass'], root, verts=48, r2=0.34)
+    cyl('sc_post', 0.045, B['beamZ'], Vector((0, 0, B['beamZ'] / 2)), M['brass'], root, verts=24, r2=0.032)
+    cyl('sc_tip', 0.06, 0.14, Vector((0, 0, B['beamZ'] + 0.07)), M['brass'], root, verts=24, r2=0.0)
     B['beam'] = empty('sc_beam', (0, 0, B['beamZ']), root)
-    box('sc_bar', (B['half'] * 2 + 0.08, 0.06, 0.05), (0, 0, 0), M['brass'], B['beam'], bevel=0.015)
+    box('sc_bar', (B['half'] * 2 + 0.08, 0.05, 0.045), (0, 0, 0), M['brass'], B['beam'], bevel=0.014)
     B['pans'] = []
     for s in (-1, 1):
         p = empty('sc_pan%d' % s, (0, 0, 0), root)
-        cyl('sc_dish', 0.34, 0.05, (0, 0, 0), M['brass'], p, verts=48, r2=0.28)
-        for a in (0, 2.09, 4.19):
-            st = cyl('sc_str', 0.005, 1.0, (0, 0, 0), M['chrome'], p, verts=6)
-            seg(st, (0.3 * math.cos(a), 0.3 * math.sin(a), 0.02), (0, 0, B['hang']), 0.005)
+        cyl('sc_dish', 0.33, 0.035, (0, 0, 0), M['brass'], p, verts=48, r2=0.29)
+        # a yoke: two rods up from the rim to a crossbar and a hook, so nothing cuts through what stands on the pan
+        for a in (-1, 1):
+            st = cyl('sc_rod', 1.0, 1.0, (0, 0, 0), M['brass'], p, verts=10); seg(st, (a * 0.31, 0, 0.01), (a * 0.05, 0, B['hang'] - 0.06), 0.008)
+        st = cyl('sc_hook', 1.0, 1.0, (0, 0, 0), M['brass'], p, verts=10); seg(st, (0, 0, B['hang'] - 0.075), (0, 0, B['hang']), 0.012)
+        box('sc_cross', (0.13, 0.02, 0.02), (0, 0, B['hang'] - 0.065), M['brass'], p, bevel=0.006)
         B['pans'].append(p)
-    # Mads 10 Dec 20:28: the first scale (her word as a bubble, the note as the handheld), with her on the pan too.
-    # Left pan: a small figure of her under the speech bubble. Right pan: the handheld with NOTAT kl. 16:44.
     mini = human.build('sc_her', 'pax_f', 'real', tints={'sweater': '#f6c419', 'pants': '#283040'}, parent=B['pans'][0])
     human.tune_poles(mini); B['mini'] = mini
-    B['word'] = decal('sc_word', 0.24, 0.185, 'bubble', B['pans'][0], (0.24, -0.16, 0.4), (math.radians(90), 0, 0), 1.0)
-    B['note'], B['nscr'] = handheld('sc_note', 'hand.note', B['pans'][1], (0, 0, 0.29))
-    B['note'].rotation_euler = (0, 0, math.radians(90)); B['note'].scale = (2.0, 2.0, 2.0)
-    B['glow'] = light('sc_glow', 'POINT', (0, 0, 0), 0, (1.0, 0.7, 0.3), root, shadow=False, shadow_soft_size=0.3)
+    B['word'] = decal('sc_word', 0.27, 0.21, 'bubble', B['pans'][0], (0.10, -0.12, 0.80), (math.radians(90), 0, 0), 0.75)
+    B['note'], B['nscr'] = handheld('sc_note', 'hand.note', B['pans'][1], (0, 0, 0.018 + 0.135 * NOTE_K))
+    B['note'].rotation_euler = (0, 0, math.radians(90)); B['note'].scale = (NOTE_K,) * 3
     S['scale'] = B
+NOTE_K = 2.6                                # the handheld on the pan, times its real size
+
+def glow_mat(name, col, strength):
+    """plain light in one colour, whatever the lamps do (the look's own pass would shade it)"""
+    m = bpy.data.materials.new(name)
+    try: m.use_nodes = True
+    except Exception: pass
+    nt = m.node_tree; nt.nodes.clear(); e = nt.nodes.new('ShaderNodeEmission'); o = nt.nodes.new('ShaderNodeOutputMaterial')
+    e.inputs[0].default_value = (*srgb(col)[:3], 1); e.inputs[1].default_value = strength; nt.links.new(e.outputs[0], o.inputs[0]); m['afk_pro'] = 1
+    return m
+DIAL = CO + Vector((0, 2.9, 2.95)); DIAL_R = 0.62
+def build_clock():
+    """the clock over the scale: 16:37 (the check) to 16:44 (the note). The minutes light up as the hand passes them."""
+    import bmesh
+    e = empty('ck_root', DIAL); S['clock'] = e
+    cyl('ck_rim', DIAL_R + 0.03, 0.09, (0, 0.05, 0), M['brass'], e, rot=(math.radians(90), 0, 0), verts=96)
+    decal('ck_face', 2 * DIAL_R, 2 * DIAL_R, 'dial', e, (0, -0.002, 0), (math.radians(90), 0, 0), 0.42)
+    M['ckhand'] = mat('ckhand', srgb('#141c24'), 0.4, 0.2); M['ckgold'] = glow_mat('ckgold', '#f6c419', 0.85)
+    S['hands'] = []
+    for nm, L, w, y in (('ck_h', 0.50, 0.050, -0.018), ('ck_m', 0.78, 0.034, -0.026)):
+        h = empty(nm, (0, y, 0), e); box(nm + '_b', (w, 0.006, L * DIAL_R + 0.08), (0, 0, L * DIAL_R / 2 - 0.04), M['ckhand'], h, bevel=0.002); S['hands'].append(h)
+    cyl('ck_cap', 0.035, 0.05, (0, -0.02, 0), M['brass'], e, rot=(math.radians(90), 0, 0), verts=32)
+    S['wedge'] = []; n = 28; r = 0.80 * DIAL_R
+    for i in range(n):                       # quarter-minute slices from 16:37 to 16:44
+        a0, a1 = [math.radians(6 * (37 + 7 * k / n)) for k in (i, i + 1)]
+        me = bpy.data.meshes.new('ck_w'); bm = bmesh.new()
+        bm.faces.new([bm.verts.new(v) for v in ((0, 0, 0), (r * math.sin(a0), 0, r * math.cos(a0)), (r * math.sin(a1), 0, r * math.cos(a1)))])
+        bm.to_mesh(me); bm.free(); o = link(bpy.data.objects.new('ck_w%d' % i, me)); o.data.materials.append(M['ckgold']); o.parent = e; o.location = (0, -0.009, 0)
+        S['wedge'].append(o)
+
+def pose_clock(u):
+    """u 0 = 16:37, 1 = 16:44 (rotation about +y turns +z towards +x: clockwise for a camera on the -y side)"""
+    m = 37 + 7 * u
+    S['hands'][0].rotation_euler = (0, math.radians(30 * (4 + m / 60)), 0); S['hands'][1].rotation_euler = (0, math.radians(6 * m), 0)
+    n = len(S['wedge'])
+    for i, o in enumerate(S['wedge']): o.scale = (1, 1, 1) if u * n >= i + 0.999 else TINY
 
 def look_hero(target):
     import look
-    return look.hero_light(tuple(target), key=900, rim=1400, side=1, name='st_hero')
+    return look.hero_light(tuple(target), key=620, rim=700, side=1, name='st_hero')
 
-def pose_scale(tilt, glow=0.0):
+def pose_scale(tilt):
     B = S['scale']; B['root'].location = B['o']; B['beam'].rotation_euler = (0, tilt, 0)
     for s, p in zip((-1, 1), B['pans']):
         end = B['beam'].location + Vector((s * B['half'] * math.cos(tilt), 0, -s * B['half'] * math.sin(tilt)))
         p.location = end - Vector((0, 0, B['hang']))
-    B['glow'].location = B['pans'][1].location + Vector((0, -0.4, 0.5)); B['glow'].data.energy = 120 * glow
 
-# ---------- helpers for poses ----------
-def stand(P, loc, face, t, seed=0.0):
-    b, tl = idle(t, seed); pose_pawn(P, loc, face, b, tl, 1.0)
+# ---------- helpers for the people ----------
+H = human
+R = R_
 def park():
-    for P in FIGS: P['root'].location = (0, 0, -100); P['root'].scale = (1, 1, 1)
+    for P in FIGS: P['root'].location = (0, 0, -100); P['root'].scale = (1, 1, 1); human.look(P, 0.0, 0.0); human.hide_head(P, False)
     for o in S.get('props', []): o.location = (0, 0, -100)
-    for P in FIGS:
-        if P.get('human'): human.hide_head(P, False)
-    S['card'].hide_render = False; S['con']['whistle'].hide_render = False
     if 'scale' in S: S['scale']['root'].location = (0, 0, -100)
-def hide_dress(P):
-    """POV from a uniformed figure: the cap, buttons, belt and collar sit on the body (not in P['mesh'])"""
-    keep = ('_arm', '_fore', '_hand', '_thb', '_elb_fore', '_shd_arm')
-    for o in P['body'].children:
-        if o.type == 'MESH' and not o.name.endswith(keep) and '_fng' not in o.name: o.hide_render = True
-def face_ph(P, eye, amount=1.0):
-    """tilt what the hand holds so its screen (-x of the phone pivot) turns towards an eye (POV shots), then let the
-    arm follow by the kit's IK again"""
-    import hand
-    bpy.context.view_layer.update()
-    ph = P['ph']; root = ph.parent
-    n = (root.matrix_world.inverted() @ Vector(eye) - ph.location).normalized()
-    cur = ph.rotation_euler.to_matrix()
-    x = (cur.col[0] * (1 - amount) + (-n) * amount).normalized()
-    z = Vector((0, 0, 1)); z = (z - x * z.dot(x)).normalized(); y = z.cross(x)
-    m = Matrix((x, y, z)).transposed(); ph.rotation_euler = m.to_euler()
-    H = hand.HAND; h = P['h']; side = -1
-    sh = Vector((0.02, side * abs(H['shY']), H['shZ'] * h))
-    wrist = ph.matrix_basis @ P['hand_wrist']
-    el = hand.elbow(sh, wrist, H, side)
-    P['shd'].location = sh; P['elb'].location = el
-    hand.place(P['arm'], sh, el); hand.place(P['fore'], el, wrist)
-def drift(t, a, amp=0.01):
-    return Vector((amp * math.sin(t * 0.9 + a), amp * 0.7 * math.sin(t * 0.7 + 2 * a), amp * 0.5 * math.sin(t * 0.5 + a)))
-def R(x, y, z=0.0): return RO + Vector((x, y, z))
-
-# ---------- the shots ----------
-def pose(scene, *args):
-    t = scene.frame_current_final / FPS
-    rid = CUR['id'] or kit.shot_at(TL['shot_list'], t)[0]
-    sid = RENDERS[rid][0] if rid in RENDERS else rid
-    park()
-    cam = SHOTS[sid](t, rid)
-    loc, tgt, lens, fs, foc = cam[:5]; shk = cam[5] if len(cam) > 5 else 0.2
-    aim(S['cam'], loc, tgt, lens, fs, foc, t, shake=shk)
-    if os.environ.get('R25_HCHECK'):   # the kit's checks for every posed figure: skin through held props, joints over range
-        bpy.context.view_layer.update(); hc = LOG.setdefault('hcheck', {})
-        for P_ in FIGS + ([S['scale']['mini']] if 'scale' in S else []):
-            if not P_.get('human') or P_['root'].matrix_world.translation.z < -50: continue
-            r = human.hand_check(P_); lc = limits.check(P_)
-            hc['%s@%.2f' % (P_['arm'].name, t)] = [r.get('hits', 0), lc.get('over', 0) if isinstance(lc, dict) else lc] + ([lc.get('joints')] if isinstance(lc, dict) and lc.get('over') else [])
-
-# the dark desk (note, complaint): the phone turned to the camera with a small natural tilt, focus on the screen; the
-# screen is dimmed like real display glass. Until 22 Dec 2026 this was also the opening (the reminder, 850 kr.); the
-# opening is now the whistle on the platform (Mads yes 22 Dec), see s_whistle with the 'openWhistle' cue.
-def s_desk(t, rid):
-    env('dark'); sky('dark'); dp = S['dphone']
-    dp.location = DO + DESK_PHONE; dp.rotation_euler = (0, math.radians(90), math.radians(90 + 5))   # a small natural tilt
-    show(S['dscreen'], 'phone.reminder')
-    e = eio(rm(t, 0.0, SH['open'][1])); d = lerp(0.68, 0.6, e)
-    c = DO + DESK_PHONE + Vector((0.008, -0.01, 0))
-    a = math.radians(30)
-    loc = c + Vector((0.0, -d * math.sin(a), d * math.cos(a)))
-    return tuple(loc), tuple(c), 40, 3.5, tuple(c), 0.1
-
-# ---------- the real people: small helpers ----------
-def hpose(P, loc, face, t, arms='still', **kw):
-    human.pose(P, Vector(loc), face, t, 0.0, arms=arms, **kw)
-def gaze(P, t, pt):
-    hface.life(P, t, look_at=Vector(pt), alive=1.0 if human.ALIVE else 0.0)
 def eye_of(P): return human.eye_world(P)
+def gaze(P, t, pt, **kw): hface.life(P, t, look_at=Vector(pt), **kw)
+GAP_Y = metro.PLAT_Y + 0.10                  # the platform edge: beyond it a foot lands on the train's floor
+def floor_z(x, y): return 0.05 if y - RO.y > GAP_Y else 0.0
+
+def walk_d(path, t, t0, speed):
+    """the distance walked along lkit.walk's rounded path at t (same speed profile), for the mocap phase"""
+    pts = lkit._rounded(tuple(tuple(p) for p in path))
+    total = sum((pts[i + 1] - pts[i]).length for i in range(len(pts) - 1))
+    acc = 0.5; T = total / speed; tt = clamp(t - t0, 0, T); ta = acc / speed * 2
+    if T > 2 * ta:
+        vc = total / (T - ta)
+        if tt < ta: return 0.5 * (vc / ta) * tt * tt
+        if tt > T - ta: return total - 0.5 * (vc / ta) * (T - tt) ** 2
+        return vc * (tt - ta / 2)
+    return total * eio(tt / T) if T > 0 else 0.0
+def go(P, path, t, t0, speed, face0=None, arms='keep_r', gait='walk', d0=0.0, face=None):
+    """walk or run P along path (lkit.walk's timing) with the mocap gait locked to the distance; feet on floor_z"""
+    pts = [tuple(p) for p in path]
+    loc, f_, bob, tilt, mv = walk(pts, t, t0, speed, face0)
+    v = (walk_d(path, t + 0.04, t0, speed) - walk_d(path, t - 0.04, t0, speed)) / 0.08
+    k = clamp(v / (0.75 if gait != 'run' else 2.0), 0.0, 1.0)
+    l_ = Vector(loc); l_.z = 0.0
+    human.pose(P, l_, f_ if face is None else face, t, walk_k=k, speed=speed, dist=d0 + walk_d(path, t, t0, speed), ground=floor_z, arms=arms, gait=gait)
+    return l_, f_, k
+def still(P, loc, face, t, arms='still', bend=0.0, dist=0.0, idle=None):
+    l_ = Vector(loc); l_.z = 0.0
+    human.pose(P, l_, face, t, 0.0, arms=arms, bend=bend, dist=dist, ground=floor_z, idle=idle)
+def path_end(path, face0=None):
+    """heading at the end of a path (what walk() returns once she stands)"""
+    return walk([tuple(p) for p in path], 1e6, 0.0, 1.0, face0)[1]
+
+CARD_UP = dict(aim=0.0, reach=0.6)           # the card in front of her, at the chest
+WAVE_MID, WAVE_AMP, WAVE_S, WAVE_LIFT, WAVE_OUT = 21.0, 6.5, 1.0, 25, 20
+def wave(P, t, k, t0=0.0, lift=0.3):
+    """she waves the card down the train: a real wave (Mixamo) on the arm, the card kept in the same grip. k 0 = the
+    card held in front of her, 1 = the wave"""
+    human.hold_card(P, lift, **CARD_UP)
+    if k <= 0.0: return
+    u = (WAVE_MID - WAVE_AMP * math.cos(2 * math.pi * (t - t0) / WAVE_S)) / 30.0     # to and fro inside the clip's raised part
+    human.clip_arm(P, u, 'mx_wave_b', 'r', k, 0.0, upright=0.6, lift=WAVE_LIFT, out=WAVE_OUT, fingers=False)
+    H._grip_card(P, 'r', 'card'); H._fit(P, 'r', P['card'], 'show')
+
+POVC = dict(lift=0.72, height=0.48, reach=1.0, aim=math.radians(-7))
+def pov_card(P, t):
+    """her own eyes: the card up in front of her, tilted so its light side shows, waved from side to side"""
+    w = math.sin(2 * math.pi * t / WAVE_S)
+    human.hold_card(P, POVC['lift'], aim=POVC['aim'], height=POVC['height'], reach=POVC['reach'],
+                    wave=(Vector((0, 0.045 * w, 0.008 * abs(w))), Matrix.Rotation(0.16 * w, 3, Vector((1, 0, 0)))))
+
 def con_hold(con, raise_=0.0, whistle_k=0.0):
     """the conductor: handheld in the right hand, whistle in the left fist (arms 'keep' first)"""
     human.hold_scanner(con, raise_); human.whistle(con, whistle_k)
-def show_scanner(P, to_eye):
-    """the conductor turns the handheld's screen to the passenger (hold_scanner aims the screen at P's own eyes:
-    here it aims at to_eye instead), top of the screen up"""
-    Mi = human._body_mw(P).inverted(); pe = Mi @ Vector(to_eye); old = human.eye
-    human.eye = lambda P_: pe
-    try: human.hold_scanner(P, 1.0, target=P['root'].matrix_world.translation + Vector((0, 0, 4.0)))
-    finally: human.eye = old
-def whistle_k(t, cue='whistle'):
-    w = C[cue]
-    return eo(rm(t, w - 0.45, w - 0.15)) * (1 - eo(rm(t, w + 0.8, w + 1.1)))
+def whistle_k(t, w):
+    return eio(rm(t, w - 1.0, w - 0.35)) * (1 - eio(rm(t, w + 0.75, w + 1.25)))
+def tap_flat(P, reader, normal, k=1.0, side='r', name='card'):
+    """human.tap_card, but the card lies flat on the reader's ring wherever she stands (Reel 22)"""
+    rest = P['rest']; sgn = 1 if side == 'l' else -1
+    bi = H._body_mw(P).inverted()
+    rb = bi @ Vector(reader); nb = (bi.to_3x3() @ Vector(normal)).normalized()
+    sh = H._torso(P, rest['upperarm_' + side]); co = H._card_off(P, name)
+    z1 = -nb; r1 = H._hand_r(P, name, H._frame(Vector((0, 0, 1)) - z1 * 0.3, z1))
+    C1 = rb - z1 * 0.024                     # 24 mm off the ring (contactless range): the fingertips stay clear of the face
+    H.hold_card(P, 0.0, side=side, name=name)
+    hd = P['T']['hd_' + side]; r0 = hd.rotation_euler.to_matrix(); w0 = hd.location.copy(); C0 = w0 + r0 @ co
+    u = H._ss(k); C_ = C0.lerp(C1, u) - z1 * 0.06 * math.sin(math.pi * min(1.0, u)); r3 = H._mix_r(r0, r1, u)
+    H._arm_to(P, side, C_ - r3 @ co, r3, Vector((-0.2, sgn * 0.6, sh.z - 0.5)))
+    H._grip_card(P, side, name); H._fit(P, side, P[name], 'show')
+    return (rb - sh).length
 
-# 2 the dark stage: her and the conductor face to face, the thought bubble over her ("Ja?" is the overlay)
-def s_thought(t, rid):
-    env('dark'); sky('dark'); her, con = S['her'], S['con']
-    hp = CO + Vector((-0.75, 0.2, 0)); cp = CO + Vector((0.8, 0.35, 0))
-    hpose(her, hp, math.radians(-8), t, 'keep_r'); human.hold_card(her, lift=0.55, aim=0.0, reach=0.6)
-    hpose(con, cp, math.radians(180 + 8), t, 'keep'); con_hold(con, 0.0, 0.0)
-    gaze(her, t, eye_of(con)); gaze(con, t, eye_of(her))
-    k = eo(rm(t, C['bubble'], C['bubble'] + 0.35))
-    b = S['bubble']; b.location = CO + Vector((-0.5, 0.1, 1.98 + 0.08 * k)); b.rotation_euler = (math.radians(90), 0, 0); b.scale = (k + 1e-4,) * 3
-    loc = CO + Vector((0.1, -3.7, 1.5)) + drift(t, 0.2)
-    return tuple(loc), tuple(CO + Vector((0.0, 0.3, 1.25))), 42, 2.8, tuple(CO + Vector((-0.2, 0.25, 1.2))), 0.15
+def doors(T, t, opened=1.0, shut_at=None, keep=None, shut_keep=None):
+    """the train's doors: all open by `opened`; from shut_at every pair but `keep` (a door's x) closes in 0.6 s"""
+    pose_train(T, 0.0, opened)
+    for (l, r, cx) in T['doors']:
+        s_ = shut_keep if keep is not None and abs(cx - keep) < 0.1 else shut_at
+        if s_ is None: continue
+        d = opened * (1 - eio(rm(t, s_, s_ + 0.6))); l.location.x = cx - 0.33 - d * 0.62; r.location.x = cx + 0.33 + d * 0.62
 
-# 4 (remember / reader) on the platform: she stands in the open door, card up; the reader she forgot waits outside
-def s_reader(t, rid):
-    env('rail'); sky('rail'); her = S['her']; pose_train(S['rail']['train'], 0.0, 1.0); show(S['rscr'], 'reader.idle')
-    hpose(her, R(HER_DOOR, VEST_Y, 0.05), FACE_PLAT + math.radians(-20), t, 'keep_r')
-    human.hold_card(her, lift=0.5, aim=0.0, reach=0.45)
-    gaze(her, t, S['rscr'].matrix_world.translation)
-    waiting(t)
-    loc = R(READER[0] + 0.55, READER[1] - 1.45, 1.35) + drift(t, 0.5)
-    tgt = R(HER_DOOR + 0.6, -1.4, 1.25)
-    return tuple(loc), tuple(tgt), 30, 3.5, tuple(R(HER_DOOR, VEST_Y, 1.3)), 0.2
+# ---------- the scenes ----------
+FACE_CON = math.radians(180 - 5)             # on the platform she faces the conductor down the train
+FACE_HER = math.radians(-5)                  # ... and the conductor faces her
+def conductor(t, w, look_k=1.0):
+    con = S['con']; cp = R(*CON_AT)
+    human.pose(con, Vector(cp), FACE_HER, t, 0.0, arms='keep'); con_hold(con, 0.0, whistle_k(t, w))
+def waiting(t, skip=()):
+    for i, w_ in enumerate(S['wait']):
+        if i in skip: continue
+        human.pose(w_, R(HER_DOOR - 17.0 - 3.4 * i, -4.3 + 0.3 * i), math.radians(80 + 15 * i), t, 0.0)
+        gaze(w_, t, R(HER_DOOR - 12.0, 0, 1.5))
 
-# 5 (whistle) along the train: she is out on the platform waving the card; further down, the conductor at her door
-# blows the whistle (rack focus to her at "fløjter")
-def s_whistle(t, rid, cue='whistle'):
-    env('rail'); sky('rail'); her, con = S['her'], S['con']; pose_train(S['rail']['train'], 0.0, 1.0); show(S['rscr'], 'reader.idle')
-    hp = Vector(R(HER_DOOR - 0.5, -2.45)); cp = Vector(R(CON_DOOR + 1.0, -2.05))
-    hpose(her, hp, math.radians(180 - 12), t, 'keep_r'); human.wave_card(her, t, 1.0, aim=math.radians(8), amp=0.8)
-    hpose(con, cp, math.radians(-8), t, 'keep'); con_hold(con, 0.0, whistle_k(t, cue))
-    gaze(her, t, eye_of(con)); gaze(con, t, eye_of(her))
-    waiting(t)
-    d = (hp - cp).normalized(); side = Vector((d.y, -d.x, 0))
-    loc = hp + d * 1.7 - side * 0.3 + Vector((0, 0, 1.95)) + drift(t, 0.9)
-    tgt = cp + Vector((0, 0, 1.1)) - side * 0.35
-    rack = eio(rm(t, C[cue] - 0.2, C[cue] + 0.4))
-    foc = Vector(R(HER_DOOR - 0.5, -2.45, 1.3)).lerp(Vector(R(CON_DOOR + 1.0, -2.05, 1.3)), rack)
-    return tuple(loc), tuple(tgt), 45, 2.2, tuple(foc), 0.15
+# lines 1-3: the moment. She is out on the platform with the card, the conductor whistles; then the camera goes past her
+# to the conductor ("fordi du troede, kontrolløren sagde ja": the overlay's "Ja?" bubble hangs over the conductor)
+def s_open(t, rid):
+    her = S['her']; doors(S['rail']['train'], t)
+    human.pose(her, R(*WAVE_AT), FACE_CON, t, 0.0, arms='keep_r')
+    k = 1 - eio(rm(t, C['round'] - 0.2, C['round'] + 0.9))      # she lowers the card and waits for an answer
+    wave(her, t, k, lift=0.45)
+    conductor(t, C['openWhistle'])
 
-# 5b (scan) inside the conductor's doorway: over the conductor's shoulder, the handheld says IKKE CHECKET IND kl. 16:37;
-# the passenger stands soft in front with her card
+# line 4: later, inside the closed train: the conductor's handheld, NOTAT kl. 16:44 (nobody else in the picture)
+CON_IN = (CON_DOOR + 0.1, -(metro.CAR_W / 2) + 1.02); FACE_IN = FACE_PLAT + math.radians(8)
+def con_reads(t, key):
+    con = S['con']; human.pose(con, R(CON_IN[0], CON_IN[1], 0.05), FACE_IN, t, 0.0, arms='keep', idle=0.3)
+    human.read_scanner(con, 1.0); human.whistle(con, 0.0); show(S['hscr'], key); human.hide_head(con, True)
+def s_note(t, rid):
+    doors(S['rail']['train'], t, 0.0); con_reads(t, 'hand.note')
+
+# lines 5-9: the start of the day, told in order in one camera move along the train
+P_IN = [R(4.9, -3.9), R(3.55, -2.5), R(HER_DOOR, VEST_Y)]; V_IN = 1.35
+T_IN = C['stepIn'] - 2.15                    # she is already walking when the rewind lands
+P_OUT = [R(HER_DOOR, VEST_Y), R(3.15, -2.15), R(*WAVE_AT)]; V_OUT = 2.6; T_OUT = C['hopOut'] - 0.12
+P_RUN = [R(*WAVE_AT), R(-2.75, -2.4), R(CON_DOOR, -1.55), R(CON_DOOR, VEST_Y)]; T_RUN = C['run']; V_RUN = 3.05
+FACE_LOOK = FACE_PLAT + math.radians(-20)    # in the doorway, looking out at the reader
+def s_board(t, rid):
+    her = S['her']; doors(S['rail']['train'], t, 1.0, shut_at=C['doorsClose'], keep=CON_DOOR)
+    d1 = walk_d(P_IN, 1e6, T_IN, V_IN); f1 = path_end(P_IN)
+    if t < C['startle']:
+        go(her, P_IN, t, T_IN, V_IN); human.hold_card(her, 0.12, **CARD_UP)
+    elif t < T_OUT:                          # she stops, turns round in the doorway, the card comes up
+        f = f1 + ((FACE_LOOK - f1) % (2 * math.pi)) * eio(rm(t, C['startle'], C['startle'] + 0.8))
+        still(her, R(HER_DOOR, VEST_Y), f, t, 'keep_r', dist=d1)
+        human.hold_card(her, lerp(0.12, 0.5, eio(rm(t, C['startle'] + 0.3, C['cardUp'] + 0.25))), **CARD_UP)
+    elif t < C['run']:                       # out again, a few quick steps along the train, and she waves the card
+        f0 = FACE_LOOK; L = walk_d(P_OUT, 1e6, T_OUT, V_OUT); T_arr = T_OUT + L / V_OUT
+        fe = path_end(P_OUT, f0)
+        if t < T_arr: go(her, P_OUT, t, T_OUT, V_OUT, f0, gait='walk', d0=d1)
+        else: still(her, R(*WAVE_AT), smooth_angle(fe, FACE_CON, eio(rm(t, T_arr, T_arr + 0.35))), t, 'keep_r', dist=d1 + L)
+        wave(her, t, eio(rm(t, C['wave'] - 0.1, C['wave'] + 0.45)) * (1 - eio(rm(t, C['run'] - 0.5, C['run'] - 0.02))), t0=C['wave'] - 0.1,
+             lift=lerp(0.5, 0.3, eio(rm(t, T_OUT, T_OUT + 0.4))))
+    else:                                    # she runs to the conductor's door and jumps on
+        go(her, P_RUN, t, T_RUN, V_RUN, FACE_CON, gait='run'); human.hold_card(her, 0.3, **CARD_UP)
+    conductor(t, C['whistle'])
+
+# line 9 -> 10: the doors are shut; the same handheld at the check: IKKE CHECKET IND kl. 16:37, her behind it
 def s_scan(t, rid):
-    env('rail'); sky('rail'); her, con = S['her'], S['con']; pose_train(S['rail']['train'], 0.0, 0.0)
-    f = FACE_PLAT + math.radians(8); fv = Vector((math.cos(f), math.sin(f), 0)); cp = R(CON_DOOR + 0.1, -(metro.CAR_W / 2) + 1.05, 0.05)
-    hpose(con, cp, f, t, 'keep'); human.read_scanner(con, 1.0); human.whistle(con, 0.0); show(S['hscr'], 'hand.scan')
-    hp = Vector(cp) + fv * 0.85; hpose(her, hp, f + math.pi, t, 'keep_r'); human.hold_card(her, lift=0.6, aim=0.0, reach=0.5)
-    bpy.context.view_layer.update()
-    c = S['hscr'].matrix_world.translation.copy(); e = eye_of(con)
-    gaze(con, t, c); gaze(her, t, e)
-    side = Vector((fv.y, -fv.x, 0))           # the conductor's right
-    loc = e - fv * 0.42 + side * 0.3 + Vector((0, 0, 0.14)) + drift(t, 1.4, 0.003)
-    return tuple(loc), tuple(c + Vector((0, 0, 0.12))), 40, 2.4, tuple(c), 0.08
+    doors(S['rail']['train'], t, 0.0); con_reads(t, 'hand.scan'); her = S['her']
+    fv = Vector((math.cos(FACE_IN), math.sin(FACE_IN), 0)); hp = R(CON_IN[0], CON_IN[1]) + fv * 0.86
+    human.pose(her, Vector((hp.x, hp.y, 0.05)), FACE_IN + math.pi, t, 0.0, arms='keep_r', idle=0.3)
+    human.hold_card(her, 0.0)
 
-# 7 the split: the same second, two points of view (Mads 10 Dec 20:28 + 21:04). Her version above (her eyes: the
-# card up, the conductor whistling down the train); the note's version below (the conductor's eyes: the NOTAT on the
-# handheld, and in her door she leans out, then goes in)
+# line 10: the dark desk: the reminder in her digital post (850 kr.), and her complaint lands beside it
+def s_desk(t, rid):
+    dp = S['dphone']; dp.location = DO + Vector((-0.17, 0.03, 0.016)); dp.rotation_euler = (0, math.radians(90), math.radians(90 + 6))
+    show(S['dscreen'], 'phone.reminder')
+    L0 = C['letter'] - 0.34; lt = S['letter']
+    loc, rot, u = drop(t, L0, DO + Vector((0.62, 0.38, 0.75)), DO + Vector((0.235, -0.02, 0.004)), rot_air=(0.35, -0.45, -0.7), rot_land=(0, 0, -0.07), dur=0.34)
+    lt.location = loc if t >= L0 - 0.4 else (0, 0, -100); lt.rotation_euler = rot
+
+# line 11, the split: the same seconds, two points of view (Mads 10 Dec). Her version above (her eyes: the card up, the
+# conductor whistling); the note's version below (the conductor's eyes: NOTAT on the handheld, and in her door she
+# leans out and then goes in)
+NOTE_AT = (-0.35, -2.12); NOTE_FACE = math.radians(4)
 def s_split(t, rid):
-    env('rail'); sky('rail'); her, con = S['her'], S['con']; pose_train(S['rail']['train'], 0.0, 1.0); show(S['rscr'], 'reader.idle')
-    hp = R(HER_DOOR - 0.5, -2.45); hf = math.radians(180 - 12)
-    cp = R(CON_DOOR + 1.0, -2.05)
-    waiting(t)
+    her, con = S['her'], S['con']; doors(S['rail']['train'], t)
     if rid == 'split.her':
-        hpose(her, hp, hf, t, 'keep_r'); human.wave_card(her, t, 1.0, aim=math.radians(8), amp=0.8); human.hide_head(her, True)
-        hpose(con, cp, math.radians(-8), t, 'keep'); con_hold(con, 0.0, 1.0); gaze(con, t, Vector(hp) + Vector((0, 0, 1.5)))
-        bpy.context.view_layer.update()
-        loc = eye_of(her); ct = Vector(cp) + Vector((0, 0, 1.15)); card = S['card'].matrix_world.translation
-        dv = ((ct - loc).normalized() * 0.6 + (card - loc).normalized() * 0.4).normalized()
-        return tuple(loc), tuple(loc + dv * 5.0), 32, 5.6, tuple(ct), 0.05
-    # the note: she stands in her door and leans out (hand on the door post), the card out of sight
-    # human.lean_out, with the right hand keeping the card at her side (lean_out leaves that arm free)
-    lk = 1.0; lean = 0.48   # spine_01 stays inside its 30 deg (limits.check)
-    human.pose(her, R(HER_DOOR + 0.05, -(metro.CAR_W / 2) + 0.03, 0.05), FACE_PLAT + math.radians(-25), t, 0.0, arms='keep', bend=lean * lk)
-    human.hand_on(her, 'l', R(HER_DOOR + 0.63, -(metro.CAR_W / 2) + 0.04, 1.3), (-1, 0, 0), along=(0, 0, 1), k=1.0)
-    human.look(her, -0.25 * lean * lk, math.radians(-40) * lk)
-    human.hold_card(her, lift=0.0, aim=0.0)
-    gaze(her, t, Vector(cp) + Vector((0, 0, 1.5)))
-    bpy.context.view_layer.update(); LOG['note_her_eye'] = [round(v, 2) for v in eye_of(her)]
-    cf = math.radians(4)
-    hpose(con, cp, cf, t, 'keep'); human.read_scanner(con, 1.0); human.whistle(con, 0.0); show(S['hscr'], 'hand.note')
-    human.hide_head(con, True)
-    bpy.context.view_layer.update()
-    loc = eye_of(con); hh = S['hscr'].matrix_world.translation
-    hpt = Vector(R(HER_DOOR, -1.6, 1.3))
-    dv = ((hpt - loc).normalized() * 0.56 + (hh - loc).normalized() * 0.44).normalized()
-    foc = loc + (hh - loc).normalized() * 0.95   # f/22 holds the screen and keeps her readable down the train
-    return tuple(loc), tuple(loc + dv * 5.0), 33, 22.0, tuple(foc), 0.05
+        human.pose(her, R(*WAVE_AT), FACE_CON, t, 0.0, arms='keep_r', idle=0.4); pov_card(her, t); human.hide_head(her, True)
+        cp = R(*CON_AT); human.pose(con, Vector(cp), FACE_HER, t, 0.0, arms='keep'); con_hold(con, 0.0, 1.0)
+        return
+    k = 1 - eio(rm(t, C['goIn'] - 0.15, C['goIn'] + 0.45)); lean = 0.48   # spine_01 stays inside its 30 deg (limits.check)
+    y = -(metro.CAR_W / 2) + 0.03 + 0.5 * (1 - k)          # leaning out of the door, then back in
+    human.pose(her, R(HER_DOOR + 0.05, y, 0.05), FACE_PLAT + math.radians(-25), t, 0.0, arms='keep_r' if k < 0.02 else 'keep', bend=lean * k)
+    if k >= 0.02: human.hand_on(her, 'l', R(HER_DOOR + 0.60, -(metro.CAR_W / 2) + 0.04, 1.3), (-1, 0, 0), along=(0, 0, 1), k=k)
+    human.look(her, -0.25 * lean * k, math.radians(-40) * k); human.hold_card(her, 0.0)
+    human.pose(con, R(*NOTE_AT), NOTE_FACE, t, 0.0, arms='keep', idle=0.3)
+    human.read_scanner(con, 1.0); human.whistle(con, 0.0); show(S['hscr'], 'hand.note'); human.hide_head(con, True)
 
-# 8 the dark stage: her word and the note on the scale; it tips to the note on "vandt"
+# lines 12-14: the dark stage: the clock runs from the check to the note, then her word against the note; it tips
 def s_scale(t, rid):
-    env('dark'); sky('dark')
-    tip = eo(rm(t, C['tip'], C['tip'] + 0.6))
-    tilt = lerp(0.0, math.radians(14), tip) + 0.015 * math.sin(t * 2.0) * (1 - tip)
-    pose_scale(tilt, tip)
-    human.pose(S['scale']['mini'], Vector((0, 0, 0.03)), math.radians(-90), t, 0.0, vis=0.3, arms='still')
-    o = S['scale']['o']
-    loc = o + Vector((0.05, -4.3, 1.3)) + drift(t, 1.7, 0.006)
-    return tuple(loc), tuple(o + Vector((0, 0, 1.05))), 33, 5.6, tuple(o + Vector((0, 0, 1.1))), 0.1
+    pose_clock(eio(rm(t, C['sweep'], C['sweepEnd'])))
+    tip = eo(rm(t, C['tip'], C['tip'] + 0.6)); over = 0.05 * math.exp(-(t - C['tip'] - 0.5) * 4) * math.sin((t - C['tip'] - 0.5) * 9) if t > C['tip'] + 0.5 else 0.0
+    pose_scale(lerp(0.0, math.radians(15), tip) + 0.014 * math.sin(t * 2.0) * (1 - tip) + over)
+    mini = S['scale']['mini']
+    human.pose(mini, Vector((-0.02, 0, 0.018)), math.radians(-90 + 12), t, 0.0, vis=0.41, arms='still')
 
-# 9 (next) she stays out; the train leaves behind her; she taps the platform reader (green)
+# lines 15-16: another day. She stays out and lets the train go, checks in at the pole; somebody comes running
+P_LATE = [R(-7.2, -3.7), R(-1.5, -3.2), R(2.35, -2.55)]; V_LATE = 3.2
 def s_next(t, rid):
-    env('rail'); sky('rail'); her = S['her']
-    x = 0.0 if t < C['depart'] else 0.5 * 1.6 * (t - C['depart']) ** 2
-    pose_train(S['rail']['train'], x, 0.0)
-    ok = t >= C['tapOk']; show(S['rscr'], 'reader.ok' if ok else 'reader.idle')
-    hpose(her, R(READER[0] + 0.05, READER[1] - 0.5), FACE_TRAIN, t, 'keep_r')
-    tap = math.sin(math.pi * rm(t, C['tapOk'] - 0.35, C['tapOk'] + 0.25)) if t < C['tapOk'] + 0.25 else 0.0
-    LOG['tap_dist'] = round(human.tap_card(her, S['rscr'].matrix_world.translation, 0.15 + 0.85 * tap), 3)
-    gaze(her, t, S['rscr'].matrix_world.translation)
-    waiting(t)
-    loc = R(READER[0] + 2.3, READER[1] - 2.1, 1.5) + drift(t, 2.2)
-    return tuple(loc), tuple(R(READER[0] - 0.6, READER[1] - 0.2, 1.15)), 30, 3.2, tuple(R(READER[0], READER[1] - 0.4, 1.25)), 0.15
+    her = S['her']; T = S['rail']['train']; doors(T, t, 0.0)
+    T['root'].location = RO + Vector((0.95 * max(0.0, t - C['depart']) ** 2, 0, 0))
+    tap = eio(rm(t, C['tapOk'] - 0.6, C['tapOk'] - 0.05)) * (1 - eio(rm(t, C['tapOk'] + 0.55, C['tapOk'] + 1.1)))
+    turn = eio(rm(t, C['late'] - 0.5, C['late'] + 0.3))         # then she turns to whoever comes running
+    human.pose(her, R(*TAP_AT), FACE_TRAIN + math.radians(38) * turn, t, 0.0, arms='keep_r', bend=0.06, idle=1 - tap)
+    ok = t >= C['tapOk']
+    props.state(S['reader'], 'in' if ok and t < C['tapOk'] + 2.2 else 'idle', eo(rm(t, C['tapOk'], C['tapOk'] + 0.15)) * (1 - rm(t, C['tapOk'] + 1.4, C['tapOk'] + 2.0)))
+    LOG['tap_dist'] = round(tap_flat(her, props.tap(S['reader']), reader_normal(), tap), 3)
+    late = S['wait'][0]; t0 = C['late'] - 1.35
+    go(late, P_LATE, t, t0, V_LATE, math.radians(5), arms='swing', gait='run')
+def reader_normal():
+    bpy.context.view_layer.update()
+    return (S['reader']['root'].matrix_world.to_3x3() @ Vector((1, 0, 0))).normalized()
 
-def waiting(t):
-    for i, w in enumerate(S['wait']): hpose(w, R(HER_DOOR - 17.0 - 3.4 * i, -4.3 + 0.3 * i), math.radians(80 + 15 * i), t, 'still')
+SCENES = dict(open=s_open, note=s_note, board=s_board, scan=s_scan, complaint=s_desk, split=s_split, scale=s_scale, next=s_next)
 
-SHOTS = dict(open=lambda t, rid: s_whistle(t, rid, 'openWhistle'), thought=s_thought, remember=s_reader, reader=s_reader, out=s_whistle, whistle=s_whistle,
-             hopon=s_whistle, scan=s_scan, split=s_split, clock=s_scale, scale=s_scale, next=s_next, send=s_next,
-             note=s_desk, complaint=s_desk, board=s_reader)
+def eyes(sid, rid, t):
+    """after the bodies: the eyes (and the heads that follow them) go to what matters in the beat"""
+    bpy.context.view_layer.update(); her, con = S['her'], S['con']
+    if sid in ('open', 'board') or rid == 'split.her':
+        ce = eye_of(con); he = eye_of(her)
+        if sid == 'board' and t < T_OUT: tg = props.tap(S['reader']) if t > C['startle'] + 0.45 else R(HER_DOOR, 1.0, 1.4)
+        else: tg = ce
+        if rid != 'split.her': gaze(her, t, tg, blinks=(C['startle'],) if sid == 'board' else ())
+        gaze(con, t, he)
+        waiting(t)
+    elif sid == 'scan': gaze(her, t, S['hscr'].matrix_world.translation if t < C['scanBeep'] + 0.25 else eye_of(con))
+    elif rid == 'split.note': gaze(her, t, eye_of(con)); 
+    elif sid == 'scale': gaze(S['scale']['mini'], t, CO + Vector((0.3, -3.5, 1.2)))
+    elif sid == 'next':
+        late = S['wait'][0]
+        gaze(her, t, props.tap(S['reader']) if t < C['tapOk'] + 0.9 else eye_of(late)); gaze(late, t, R(14.0, 0, 1.6))
+        waiting(t, skip=(0,))
 
-run_long(build, pose, RENDERS, HERE)
+# ---------- the camera (cam.py): one entry per shot; the same place is one eased move, never a cut ----------
+class keyed(cam.Preset):
+    """one flowing move through several framings: a smooth curve through keys (time, F), so the camera follows the
+    story along the train without ever stopping dead (and without a cut inside the place)"""
+    kind, move = 'path', True
+    def __init__(self, *keys, rest=False):
+        self.T = [k[0] for k in keys]; self.K = [k[1] for k in keys]
+        import numpy as np
+        self.X = np.array([[*f.loc, *f.tgt, f.lens, f.fstop, *f.focus, f.shake] for f in self.K]); n = len(self.T)
+        T = np.array(self.T); D = (self.X[1:] - self.X[:-1]) / (T[1:] - T[:-1])[:, None]; self.V = np.zeros_like(self.X)
+        for i in range(1, n - 1):               # time-weighted slope, so uneven key times stay smooth
+            h0, h1 = T[i] - T[i - 1], T[i + 1] - T[i]; self.V[i] = (h1 * D[i - 1] + h0 * D[i]) / (h0 + h1)
+        self.rest = rest
+        if not rest: self.V[0] = D[0]; self.V[-1] = D[-1]           # rest: starts from and settles into a hold
+    def __call__(self, t, a, b):
+        TT = t; t = min(max(t, self.T[0]), self.T[-1]); i = 0
+        while i < len(self.T) - 2 and t > self.T[i + 1]: i += 1
+        h = self.T[i + 1] - self.T[i]; u = (t - self.T[i]) / h
+        x = ((1 + 2 * u) * (1 - u) ** 2 * self.X[i] + u * (1 - u) ** 2 * h * self.V[i] + u * u * (3 - 2 * u) * self.X[i + 1] + u * u * (u - 1) * h * self.V[i + 1])
+        return cam.F(x[0:3] + (cam.drift(TT, 1.0, 0.004) if self.rest else 0), x[3:6], x[6], x[7], x[8:11], x[11])
+
+F = cam.F
+def Q(x, y, z=0.0): return (RO.x + x, RO.y + y, RO.z + z)
+def QC(x, y, z=0.0): return (CO.x + x, CO.y + y, CO.z + z)
+def QD(x, y, z=0.0): return (DO.x + x, DO.y + y, DO.z + z)
+HEAD_W = Q(WAVE_AT[0], WAVE_AT[1], 1.55); HEAD_C = Q(CON_AT[0], CON_AT[1], 1.5)
+F_OPEN_A = F(Q(2.32, -2.30, 1.95), Q(-4.32, -1.65, 1.1), 45, 2.2, HEAD_C, 0.15)     # over her shoulder, the conductor whistling
+F_OPEN_M = F(Q(0.75, -3.35, 1.80), Q(-4.35, -1.9, 1.35), 40, 2.4, HEAD_C, 0.15)     # past her left shoulder
+F_OPEN_B = F(Q(-1.65, -3.0, 1.58), Q(-4.35, -1.93, 1.52), 35, 2.6, HEAD_C, 0.15)     # the conductor alone, room for "Ja?" above
+SCR = Vector((-3.206, -0.698, 1.412)); SCR_N = Vector((-0.216, 0.715, 0.665))         # the handheld's screen while the conductor reads it (R25_PROBE)
+def pov(d, elev, lens, fs, az=-90 + 8, off=0.0):
+    """a camera d metres off that screen, straight in front of it, aimed elev degrees up/down"""
+    p = SCR + SCR_N * d; a, e = math.radians(az), math.radians(elev)
+    q = p + Vector((math.cos(a) * math.cos(e), math.sin(a) * math.cos(e), math.sin(e)))
+    return F(Q(*p), Q(*q), lens, fs, Q(*SCR), 0.06)
+F_NOTE_A = pov(0.36, -40, 46, 4.0, az=-75); F_NOTE_W = pov(0.38, -20, 50, 4.0, az=-90 + 70)
+F_SCAN_A = pov(0.33, -34, 32, 4.0, az=-78); F_SCAN_B = pov(0.31, -34.5, 32, 4.0, az=-78)
+F_HALF_HER = F(Q(0.50, -2.44, 1.46), Q(-4.30, -1.75, 1.28), 34, 8.0, HEAD_C, 0.06)
+F_HALF_NOTE = F(Q(-0.25, -1.98, 1.42), Q(3.65, -2.15, 0.70), 35, 16.0, Q(0.6, -1.95, 1.3), 0.06)
+F_DESK_A = F(QD(-0.165, -0.33, 0.56), QD(-0.165, 0.02, 0.0), 40, 4.0, QD(-0.165, 0.02, 0.016), 0.08)
+F_DESK_B = F(QD(0.085, -0.84, 1.50), QD(0.085, -0.03, 0.0), 39, 5.6, QD(0.08, 0.0, 0.01), 0.08)
+F_DIAL = F(QC(0.0, -0.1, 2.85), tuple(DIAL), 38, 4.0, tuple(DIAL), 0.08)
+F_SCALE = F(QC(0.0, -2.45, 1.45), QC(0, 1.2, 1.30), 38, 5.6, QC(0, 1.15, 1.2), 0.08)
+F_NEXT_A = F(Q(READER[0] + 2.3, READER[1] - 2.1, 1.5), Q(READER[0] - 0.55, READER[1] - 0.2, 1.15), 30, 3.2, Q(TAP_AT[0], TAP_AT[1], 1.3), 0.15)
+F_NEXT_B = F(Q(READER[0] + 2.9, READER[1] - 2.6, 1.6), Q(READER[0] - 1.4, READER[1] - 0.1, 2.02), 28, 4.0, Q(TAP_AT[0], TAP_AT[1], 1.3), 0.15)
+def K(t, loc, tgt, lens, foc, fs=3.2): return (t, F(Q(*loc), Q(*tgt), lens, fs, Q(*foc), 0.15))
+T0 = {s_: a_ for s_, (a_, b_) in SH.items()}; T1 = {s_: b_ for s_, (a_, b_) in SH.items()}
+BOARD = keyed(
+    K(T0['board'], (7.3, -4.9, 1.75), (3.5, -2.3, 1.15), 30, (4.2, -3.1, 1.3)),
+    K(C['stepIn'] + 0.3, (6.7, -4.65, 1.6), (3.7, -1.5, 1.2), 30, (3.4, -1.0, 1.4)),
+    K(C['cardUp'] + 0.3, (6.05, -4.25, 1.42), (4.0, -1.25, 1.22), 31, (3.4, -0.7, 1.4)),
+    K(C['hopOut'] - 0.35, (6.0, -4.3, 1.42), (4.0, -1.35, 1.2), 31, (3.4, -0.7, 1.4)),
+    K(C['hopOut'] + 0.35, (5.35, -4.15, 1.5), (2.7, -1.75, 1.2), 31, (2.9, -1.6, 1.4)),
+    K(C['wave'] + 0.5, (4.0, -3.9, 1.7), (-0.2, -2.25, 1.2), 33, (0.6, -2.45, 1.5)),
+    K(C['whistle'] + 0.1, (3.0, -3.35, 1.88), (-2.6, -2.05, 1.15), 40, (-4.35, -2.0, 1.4)),
+    K(C['run'] - 0.1, (2.65, -3.2, 1.86), (-3.0, -2.0, 1.12), 41, (-4.2, -2.0, 1.4)),
+    K(C['jump'] - 0.25, (1.1, -3.5, 1.65), (-3.0, -1.9, 1.12), 36, (-2.6, -2.2, 1.3)),
+    K(T1['board'], (0.1, -3.6, 1.55), (-3.3, -1.5, 1.12), 35, (-3.4, -1.1, 1.3)))
+OPEN = keyed((C['round'], F_OPEN_A), (C['round'] + 1.15, F_OPEN_M), (C['bubble'] + 0.1, F_OPEN_B), rest=True)
+def segs(half='split.her'):
+    S_ = lambda sid, body, **kw: cam.seg(kw.pop('place', 'halt'), T0[sid], T1[sid], body, name=sid, **kw)
+    return [
+        S_('open', OPEN),
+        S_('note', cam.whip(F_NOTE_A, F_NOTE_W, at=C['rewind'] - 0.02 - T0['note'], dur=0.26), place='vestibule'),
+        S_('board', BOARD, enter=None),
+        S_('scan', cam.push(F_SCAN_A, F_SCAN_B), place='vestibule'),
+        S_('complaint', cam.pull(F_DESK_A, F_DESK_B, t0=0.12, t1=C['letter'] + 0.35 - T0['complaint']), place='desk'),
+        S_('split', cam.hold(F_HALF_HER if half == 'split.her' else F_HALF_NOTE, amp=0.004), place='split'),
+        S_('scale', cam.handover(F_DIAL, F_SCALE, t0=C['sweepEnd'] - 0.05 - T0['scale'], t1=C['ord'] + 0.45 - T0['scale']), place='stage'),
+        S_('next', cam.pull(F_NEXT_A, F_NEXT_B, t0=C['tapOk'] + 0.8 - T0['next'], t1=C['late'] + 0.2 - T0['next'])),
+    ]
+CAMS = segs(); CAMS_NOTE = segs('split.note')
+
+# ---------- one frame ----------
+CHECK = 'check' in kit.argv or bool(os.environ.get('R25_HCHECK'))
+def pose(scene, *args):
+    t = scene.frame_current_final / FPS
+    rid = CUR['id'] or kit.shot_at(TL['shot_list'], t)[0]
+    if rid == 'split': rid = 'split.her'
+    sid = RENDERS[rid][0]
+    kind = 'dark' if sid in ('complaint', 'scale') else 'rail'
+    park(); env(kind); sky(kind)
+    SCENES[sid](t, rid); eyes(sid, rid, t)
+    loc, tgt, lens, fs, foc, shk = cam.at(CAMS_NOTE if rid == 'split.note' else CAMS, t)
+    if os.environ.get('R25_CAM'):              # layout tests only: "x,y,z,tx,ty,tz,lens"
+        v = [float(x) for x in os.environ['R25_CAM'].split(',')]; loc, tgt, lens, fs, foc, shk = tuple(v[:3]), tuple(v[3:6]), v[6], 16.0, tuple(v[3:6]), 0.0
+    aim(S['cam'], loc, tgt, lens, fs, foc, t, shake=shk)
+    if os.environ.get('R25_PROBE'): probe(rid, t)
+    if CHECK: checks(rid, t)
+
+def probe(rid, t):
+    """layout tool: where the eyes, the handheld's screen and the card are, for the point-of-view cameras"""
+    bpy.context.view_layer.update(); m = S['hscr'].matrix_world
+    out = {'con_eye': eye_of(S['con']), 'her_eye': eye_of(S['her']), 'scr': m.translation, 'scr_n': m.to_3x3().col[2].normalized(), 'scr_up': m.to_3x3().col[1].normalized(), 'card': S['card'].matrix_world.translation}
+    print('PROBE', rid, round(t, 2), {k: [round(v - (RO[i] if len(k) and not k.startswith('scr_') else 0), 3) for i, v in enumerate(x)] for k, x in out.items()}, flush=True)
+
+def checks(rid, t):
+    """the kit's checks for every posed figure: skin through held props, joints past their range. `-- check` stops on a hit"""
+    bpy.context.view_layer.update(); hc = LOG.setdefault('hcheck', {})
+    for P in FIGS + ([S['scale']['mini']] if 'scale' in S else []):
+        if P['root'].matrix_world.translation.z < -50: continue
+        r = human.hand_check(P) if P.get('held') else {'hits': 0}; lc = limits.check(P); nm = P['root'].name
+        if 'check' in kit.argv:
+            if r['hits']: raise RuntimeError('HAND %s holds through %s' % (nm, ', '.join(sorted(k for k, v in r['per'].items() if v))))
+            if lc['over']: raise RuntimeError('JOINT %s past range: %s' % (nm, ', '.join(sorted(lc['joints']))))
+        elif r['hits'] or lc['over']: hc['%s@%.2f %s' % (rid, t, nm)] = [r['hits'], sorted(lc['joints']) if lc['over'] else 0]
+
+def pins():
+    """where the conductor's head is on screen, frame by frame, for the overlay's bubbles (remotion/src/pins.json)"""
+    import numpy as np
+    def at(f, p, w, h):
+        fwd = f.tgt - f.loc; fwd /= np.linalg.norm(fwd); right = np.cross(fwd, (0, 0, 1)); right /= np.linalg.norm(right); up = np.cross(right, fwd)
+        d = np.array(p) - f.loc; z = d @ fwd
+        if z < 0.05: return None
+        k = max(w, h) * f.lens / 36.0 / z          # the 36 mm sensor spans the longer side
+        return [round(float(w / 2 + (d @ right) * k), 1), round(float(h / 2 - (d @ up) * k), 1)]
+    con = Q(CON_AT[0] + 0.1, CON_AT[1], 1.74); her = Q(HER_DOOR - 0.10, -1.62, 1.50); out = {}
+    for sid, cams, p, w, h in (('open', CAMS, con, 1080, 1920), ('board', CAMS, con, 1080, 1920), ('split.her', CAMS, con, 1080, 960), ('split.note', CAMS_NOTE, her, 1080, 960)):
+        a, b = SH[sid.split('.')[0]]
+        out[sid] = [at(cam.seg_at(cams, f / FPS)(f / FPS), p, w, h) for f in range(int(round(a * FPS)), int(round(b * FPS)))]
+    json.dump(out, open(os.path.join(HERE, '..', 'remotion', 'src', 'pins.json'), 'w'))
+    print('PINS', {k: (len(v), v[0], v[-1]) for k, v in out.items()})
+
+if 'pins' in kit.argv: pins()
+elif 'camcheck' in kit.argv:
+    print(cam.check(CAMS)); print(cam.check(CAMS_NOTE).splitlines()[5])
+else:
+    run_long(build, pose, RENDERS, HERE)

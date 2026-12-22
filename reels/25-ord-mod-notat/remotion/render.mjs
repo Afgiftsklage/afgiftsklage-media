@@ -6,7 +6,7 @@ import path from 'node:path';
 import fs from 'node:fs';
 const cloud = '/opt/pw-browsers/chromium_headless_shell';
 const exe = process.env.CHROME || (fs.existsSync(cloud) ? cloud : null);
-const comp = process.argv[2] || 'Reel25';
+const comp = process.argv[2] || 'Reel25Plate';
 const out = process.argv[3] || `out/${comp}.mp4`;
 const serveUrl = await bundle({ entryPoint: path.resolve('src/index.ts'), webpackOverride: (c) => c });
 const browser = await openBrowser('chrome', { browserExecutable: exe, chromiumOptions: { gl: process.env.GL || 'swangle' } });

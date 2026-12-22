@@ -1,4 +1,8 @@
 frames/
 out/
+preview/
 motion/
+bake/
 log_*.json
+clip*.json
+progress*.json
