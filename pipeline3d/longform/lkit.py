@@ -651,6 +651,7 @@ def settings_line(sc):
         import human
         S_['alive'] = '%g' % human.ALIVE; S_['pro'] = int(bool(getattr(human, 'PRO', False)))
         S_['cuffs'] = int(bool(getattr(human, 'CUFFS', False)))
+        S_['grips'] = human.grips_id() if hasattr(human, 'grips_id') else '-'
         lp = human.lib_path(); h = hashlib.sha256()
         with open(lp, 'rb') as fh:
             for blk in iter(lambda: fh.read(1 << 22), b''): h.update(blk)

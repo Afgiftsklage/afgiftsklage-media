@@ -553,6 +553,34 @@ off). In a test room that was already bright, 14 W and more washed the face flat
 Texts in textures have their own check: `pipeline3d/props/textfit.py` (see PROPS.md).
 Test: `humans/test/checks_test.py` (`mode=steady | gap | eye`). Stills: `/mnt/project-files/blender-review-2026-12-22/stills/checks/`.
 
+## One kept grip per hold (22 Dec 2026, opt-in)
+The grip fit gives the same answer from a fresh start (Reel 23's phone grip: the same from five different frames and on
+a repeat), but inside one run it carries history: where the prop settled on the first frame posed, what is cached,
+the living finger drift. So a frame posed alone and the same frame in a full run can differ, a finger can tip between
+two close answers from one frame to the next (Reel 20: 57 mm and back; Reel 23: thumb on the glass or under the phone),
+and the cloud and the PC only agree when they pose the same frames in the same order. Reel 20 (`cardgrip.json`) and
+Reel 23 (`povgrip.json`) each fixed that by fitting once and keeping the answer in a file. `human.kept_grip` is that
+for any hold:
+
+    human.GRIP_FILE = os.path.join(HERE, 'grips.json')        # once, in shots.py. Commit the file.
+    with human.kept_grip(P, 'r', 'phone'): human.hold_phone(P, lift, reach)
+
+- The first time, the hold is fitted with still fingers and the finger rotations, and where the prop sits in the hand,
+  are written to the file under `<figure> <side> <tag>` (it prints `GRIP kept ...`). After that the hold only poses
+  the arm and the kept fingers are put on: no fit runs, nothing can flip, and that hand has no living finger drift.
+- Use it where the prop does not move in the hand (a card, a slip, a phone that is simply held). A tap or a swipe is
+  solved per frame, outside the `with`. A second hand shape for the same prop is a second tag; `human.kept(P, side,
+  tag)` returns the rotations for a video that blends between two.
+- Look at a still after the first fit: the kept grip is whatever that one fit gave. To fit again, delete the key.
+- The runner prints `grips=<id>` in its SETTINGS line (`-` no file set, `0` nothing kept yet). Put the id in
+  `LKIT_EXPECT` in the PC brief, so a PC that lacks the file stops before rendering instead of fitting its own grip.
+- `hand_check` in the video's `check` run still tells you if a kept grip no longer fits (people library or prop changed).
+- With `GRIP_FILE` unset the `with` changes nothing, so no video changes until it sets the line.
+
+Test (`humans/test/grip_keep_test.py`, cloud CPU, a phone hold over 40 frames): live fit 0 finger hits, tips drift up to
+2.2 mm, 306 s of posing; kept grip 0.0 mm, nothing through the phone, and a second run from a clean start with the
+frames in reverse order gives the same fingers to 5e-7; 4 s of posing. Not tested: a card or a scanner, the PC.
+
 ## Skin inside the cuffs (22 Dec 2026, opt-in)
 The library hides all skin that lies under a garment, so skin never pokes through cloth. It hides it right up to the
 edge of every sleeve, and a cuff is wider than a wrist. A camera that looks along a raised forearm, which is the
