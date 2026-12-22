@@ -30,25 +30,41 @@ EYE_PX = 4           # an eye that shows fewer pixels of white than this is not 
 LENS_MIN = 35.0      # HUMANS.md rule 9: people are shot at 35-50 mm...
 FACE_SHARE = 0.12    # ...which matters once the head is taller than this share of the picture
 ABOVE_DEG = 15.0     # ...and the lens should not look down on the face by more than this
+AWAY = -0.34         # ...unless the head is turned more than ~110 degrees from the lens: no face in the picture to distort
 
 
 def _name(P):
     return P['root'].name
 
 
+def _held(P, side):
+    """what the hand holds NOW, or None. human._fit() records a prop in P['held'] and nothing clears it, so a slip that
+    is put away (hidden from the render, as hand_check already reads it via grasp._meshes, or scaled to nothing) would
+    otherwise still count: the free hand would be measured against an object that no longer follows it (Reel 22,
+    22 Dec 2026: about 1,090 false hits of 40-125 mm on a walking hand)."""
+    held = P.get('held', {}).get(side)
+    if not (held and held[0] and held[0][0] is not None): return None
+    import grasp
+    ob = held[0][0]
+    if not grasp._meshes(held[0]): return None                              # nothing of it shows in the render
+    if abs(ob.matrix_world.to_3x3().determinant()) < 1e-9: return None      # scaled to nothing
+    return ob
+
+
 class Steady:
     """finger tips over time. add(P, frame) after the figure is posed for that frame; report() lists one-frame jumps.
     A hand that holds something is measured in that object's own frame (so a card that moves with the hand reads
-    0 mm), a free hand in its hand bone's frame (so an arm swing reads 0 mm and only finger motion counts)."""
+    0 mm), a free hand in its hand bone's frame (so an arm swing reads 0 mm and only finger motion counts). A prop that
+    is hidden in this frame is not held (_held); the frame where it appears or goes is not compared."""
     def __init__(self, jump_mm=JUMP_MM, fps=30.0):
         self.jump = jump_mm * 30.0 / fps; self.rows = {}        # the limit is per frame at 30 fps (living fingers reach ~3.6 mm)
 
     def add(self, P, frame):
         arm = P['arm']; pb = arm.pose.bones; mw = arm.matrix_world
         for side in ('l', 'r'):
-            held = P.get('held', {}).get(side)
-            if held and held[0] and held[0][0] is not None:
-                ref = held[0][0].matrix_world; kind = held[0][0].name
+            ob = _held(P, side)
+            if ob is not None:
+                ref = ob.matrix_world; kind = ob.name
             else:
                 ref = mw @ pb['hand_' + side].matrix; kind = 'hand'
             Ri = ref.inverted()
@@ -260,20 +276,27 @@ def face_lens(P, cam, scene=None):
     is above (+) or below (-) the eye line, 'ok'}. A wide lens from above makes the forehead big and the body small
     (the "game camera" look), so a head taller than FACE_SHARE of the picture wants at least LENS_MIN mm and a camera
     within ABOVE_DEG of eye height. Smaller heads always pass. A point-of-view shot of a phone or a slip in the
-    figure's own hands is a different shot: do not run it there."""
+    figure's own hands is a different shot: do not run it there. 'facing' = how squarely the face looks at the lens
+    (1 = straight at it, 0 = profile, -1 = back of the head); under AWAY the camera sees no face to distort (an
+    over-the-shoulder foreground figure), so the rule does not apply: 'away' is True and 'ok' stays True."""
     scene = scene or bpy.context.scene
     arm = P['arm']; pb = arm.pose.bones; mw = arm.matrix_world
     mid = (mw @ pb['eye_l'].head + mw @ pb['eye_r'].head) * 0.5
     up = (mw.to_3x3() @ pb['head'].matrix.to_3x3().col[1]).normalized()
+    side = mw @ pb['eye_l'].head - mw @ pb['eye_r'].head                    # across the face
+    fwd = side.cross(up); fwd = fwd.normalized() if fwd.length > 1e-9 else Vector((0, 0, 0))
+    if fwd.dot(mid - mw @ pb['head'].head) < 0: fwd = -fwd                 # the eyes sit in front of the neck joint
     a = world_to_camera_view(scene, cam, mid + up * 0.11); b = world_to_camera_view(scene, cam, mid - up * 0.12)
     share = abs(a.y - b.y) if (a.z > 0 and b.z > 0) else 0.0
     inside = 0.0 <= (a.x + b.x) * 0.5 <= 1.0 and 0.0 <= (a.y + b.y) * 0.5 <= 1.0
     d = cam.matrix_world.translation - mid
     above = math.degrees(math.asin(max(-1.0, min(1.0, d.normalized().z)))) if d.length > 1e-6 else 0.0
     lens = cam.data.lens
-    big = inside and share > FACE_SHARE
-    return {'share': round(share, 3), 'lens': round(lens, 1), 'above_deg': round(above, 1),
-            'ok': not (big and (lens < LENS_MIN - 0.01 or above > ABOVE_DEG))}
+    facing = fwd.dot(d.normalized()) if d.length > 1e-6 else 1.0
+    away = facing < AWAY
+    big = inside and share > FACE_SHARE and not away
+    return {'share': round(share, 3), 'lens': round(lens, 1), 'above_deg': round(above, 1), 'facing': round(facing, 2),
+            'away': away, 'ok': not (big and (lens < LENS_MIN - 0.01 or above > ABOVE_DEG))}
 
 
 def cuff_poke(P, depth=0.008, cam=None, scene=None):
