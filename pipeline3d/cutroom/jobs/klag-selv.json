@@ -1,0 +1,388 @@
+{
+ "name": "klag-selv-pro",
+ "note": "Sales Reel 'Kan jeg ikke bare klage selv?' (Mads approved script v2, 21 Dec 2026). Blender plate from the PC (7 shots, camera-made transitions), so every cut is plain and silent. The slip's signature sound is the soft tick (her slip, the match, the end), slightly different pitch each time. Music: one motif, plain at the scan, minor under 'den første klage er din bedste chance' and the 253 wall, turning when the site opens, warm in F major from the 49 kr. tap to the end. No riser: music and room dip out just before the print and before the six lit slips.",
+ "fps": 30,
+ "size": [
+  1080,
+  1920
+ ],
+ "timeline": "../../../reels/klag-selv/remotion/src/timeline.json",
+ "picture": "../../../reels/klag-selv/remotion/public/plate.mp4",
+ "voice": {
+  "file": "../../../reels/klag-selv/vo/vo.mp3",
+  "json": "../../../reels/klag-selv/vo/vo.json",
+  "peak_db": -3.0
+ },
+ "out": "../../../reels/klag-selv/out/cutroom",
+ "seed": 33,
+ "cuts": [
+  {
+   "at": "S:form",
+   "t": "cut",
+   "sound": false,
+   "why": "the slip in her hand -> her phone over the shoulder"
+  },
+  {
+   "at": "S:grid",
+   "t": "cut",
+   "sound": false,
+   "why": "the form -> the wall of 253 slips"
+  },
+  {
+   "at": "S:site",
+   "t": "cut",
+   "sound": false,
+   "why": "back on the bus: the site on her phone"
+  },
+  {
+   "at": "S:match",
+   "t": "cut",
+   "sound": false,
+   "why": "her slip glides into the 253"
+  },
+  {
+   "at": "S:flow",
+   "t": "cut",
+   "sound": false,
+   "why": "the assessment and the letter on her phone"
+  },
+  {
+   "at": "S:end",
+   "t": "cut",
+   "sound": false,
+   "why": "she sits back with the slip"
+  }
+ ],
+ "j_lead": 0.25,
+ "l_tail": 0.3,
+ "places": [
+  {
+   "name": "bus",
+   "from": 0,
+   "to": "S:grid",
+   "beds": [
+    [
+     "bus",
+     -3.0
+    ]
+   ],
+   "room": "medium"
+  },
+  {
+   "name": "wall",
+   "from": "S:grid",
+   "to": "S:site",
+   "beds": [
+    [
+     "air",
+     -10.5,
+     {
+      "colour": 600
+     }
+    ],
+    [
+     "drone",
+     -6.0,
+     {
+      "notes": [
+       49.0,
+       73.42,
+       98.0
+      ]
+     }
+    ]
+   ],
+   "room": "hall",
+   "j": 0.0
+  },
+  {
+   "name": "bus2",
+   "from": "S:site",
+   "to": "S:match",
+   "beds": [
+    [
+     "bus",
+     -3.5
+    ]
+   ],
+   "room": "medium"
+  },
+  {
+   "name": "wall2",
+   "from": "S:match",
+   "to": "S:flow",
+   "beds": [
+    [
+     "air",
+     -10.5,
+     {
+      "colour": 600
+     }
+    ],
+    [
+     "drone",
+     -7.0,
+     {
+      "notes": [
+       49.0,
+       73.42,
+       98.0
+      ]
+     }
+    ]
+   ],
+   "room": "hall",
+   "j": 0.1
+  },
+  {
+   "name": "bus3",
+   "from": "S:flow",
+   "to": "E:end",
+   "beds": [
+    [
+     "bus",
+     -3.5
+    ]
+   ],
+   "room": "medium"
+  }
+ ],
+ "sfx": [
+  [
+   "blip",
+   "@red",
+   -9.0,
+   {
+    "f": 740,
+    "d": 0.11
+   }
+  ],
+  [
+   "blip",
+   "@red+0.16",
+   -9.0,
+   {
+    "f": 740,
+    "d": 0.11
+   }
+  ],
+  [
+   "printer",
+   "@print-0.05",
+   -17.0,
+   {
+    "d": 0.45
+   }
+  ],
+  [
+   "tick",
+   "@slipToYou",
+   -8.0,
+   {
+    "f": 1400
+   }
+  ],
+  [
+   "tap",
+   "@formTap",
+   -7.0
+  ],
+  [
+   "swish",
+   "S:grid+0.1",
+   -15.0,
+   {
+    "d": 0.9,
+    "f0": 400,
+    "f1": 1400
+   }
+  ],
+  [
+   "ticks",
+   "@six",
+   -11.0,
+   {
+    "n": 6,
+    "every": 0.09,
+    "f0": 1500,
+    "df": 40
+   }
+  ],
+  [
+   "tap",
+   "@tabTap",
+   -7.0
+  ],
+  [
+   "tap",
+   "@frontTap",
+   -7.0
+  ],
+  [
+   "swish",
+   "@glide",
+   -13.0,
+   {
+    "d": 0.6,
+    "f0": 1400,
+    "f1": 500
+   }
+  ],
+  [
+   "tick",
+   "@near",
+   -8.0,
+   {
+    "f": 1300
+   }
+  ],
+  [
+   "tap",
+   "@buyTap",
+   -7.0
+  ],
+  [
+   "ok",
+   "@buyTap+0.12",
+   -11.0
+  ],
+  [
+   "tap",
+   "@copyTap",
+   -7.0
+  ],
+  [
+   "tick",
+   "S:end+0.4",
+   -9.0,
+   {
+    "f": 1250
+   }
+  ]
+ ],
+ "music": {
+  "source": "calm code-made score on ONE motif (video-craft): plain at the scan, minor and fragmented under the first-complaint line and the 253 wall, warm F major from the 49 kr. tap",
+  "beat": 0.5,
+  "gain_db": -8,
+  "hits": [
+   "@red",
+   "@six",
+   "@buyTap"
+  ],
+  "motif": [
+   "A4",
+   "D5",
+   "E5",
+   "F5",
+   "E5",
+   "D5"
+  ],
+  "sections": [
+   {
+    "from": 0,
+    "to": "S:form",
+    "kind": "break",
+    "chords": [
+     "Dm"
+    ],
+    "v": 0.75,
+    "motif": {
+     "at": 5,
+     "v": 0.45,
+     "bright": 1500
+    }
+   },
+   {
+    "from": "S:form",
+    "to": "S:grid",
+    "kind": "sparse",
+    "chords": [
+     "Dm",
+     "Bb"
+    ],
+    "v": 0.65
+   },
+   {
+    "from": "S:grid",
+    "to": "S:site",
+    "kind": "sparse",
+    "chords": [
+     "Dm",
+     "Gm",
+     "Dm"
+    ],
+    "v": 0.65,
+    "motif": {
+     "at": 2,
+     "notes": 3,
+     "v": 0.3,
+     "bright": 1000,
+     "every": 2
+    }
+   },
+   {
+    "from": "S:site",
+    "to": "@buyTap",
+    "kind": "sparse",
+    "chords": [
+     "F",
+     "C",
+     "Dm",
+     "Bb"
+    ],
+    "v": 0.75
+   },
+   {
+    "from": "@buyTap",
+    "to": "E:end",
+    "kind": "break",
+    "chords": [
+     "F",
+     "C",
+     "Bb",
+     "F"
+    ],
+    "v": 0.9,
+    "motif": {
+     "at": 1,
+     "v": 0.5,
+     "bright": 1900,
+     "melody": [
+      "C5",
+      "F5",
+      "G5",
+      "A5",
+      "G5",
+      "F5"
+     ]
+    }
+   }
+  ],
+  "dips": [
+   [
+    "@print-0.3",
+    "@slipToYou",
+    -14
+   ],
+   [
+    "@six-0.3",
+    "@six"
+   ]
+  ]
+ },
+ "mix": {
+  "bed_under": 0.07,
+  "hit_under": 0.15,
+  "music_under": 0.32,
+  "ramp": 0.2,
+  "beds_db": -21,
+  "hits_db": -9,
+  "end_fade": 0.6
+ },
+ "finish": {
+  "picture": "../../../reels/klag-selv/remotion/out/KlagSelvPlate.mp4",
+  "out": "../../../reels/klag-selv/out/klag-selv-pro-v1.mp4",
+  "lufs": -16.0,
+  "crf": 19
+ }
+}

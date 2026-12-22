@@ -57,11 +57,32 @@ def padchord(names, d, octave=3, v=1.0, cutoff=1400, attack=0.4):
     return lp(L, cutoff) * env * 0.06 * v, lp(R, cutoff) * env * 0.06 * v
 
 # ---------------- the placeholder score ----------------
-def score(beats, sections, end):
-    """sections: list of {"from": s, "to": s, "kind": ..., "chords": ["Dm","Bb"], "v": 1.0}. Returns stereo (2, N)."""
+def note_hz(n):
+    """'A4', 'Bb3', 'F#5' -> Hz"""
+    return hz(n[:-1], int(n[-1]))
+
+def score(beats, sections, end, motif=None):
+    """sections: list of {"from": s, "to": s, "kind": ..., "chords": ["Dm","Bb"], "v": 1.0}. Returns stereo (2, N).
+    motif (video-craft, Mads 11 Dec 2026: one short motif for the whole video, re-coloured per beat, not new cues):
+    a list of notes ('A4', 'D5', ...). A section with "motif": {"shift": semitones, "notes": how many (a fragment),
+    "v": level, "bright": Hz, "at": beats in, "every": beats per note} plays it once, one note per beat, as a soft
+    solo pluck over the bed (plain at the hook, fragmented/minor at the stake, a whole step up and warm at the end)."""
     N = int((end + 2) * SR); L = np.zeros(N); R = np.zeros(N)
     def both(x, t, g=1.0, pan=0.0):
         put(L, x, t, g * (1 - max(0, pan))); put(R, x, t, g * (1 + min(0, pan)))
+    for s in sections:
+        mo = s.get('motif')
+        if not (motif and mo): continue
+        bb = [x for x in beats if s['from'] - 1e-6 <= x < s['to'] - 1e-6]
+        k0, ev = int(mo.get('at', 0)), max(1, int(mo.get('every', 1)))
+        mel = mo.get('melody', motif)            # the same contour in another key (major at the end) keeps it one motif
+        notes = mel[:int(mo.get('notes', len(mel)))]
+        for i, n in enumerate(notes):
+            j = k0 + i * ev
+            if j >= len(bb): break
+            f = note_hz(n) * 2 ** (mo.get('shift', 0) / 12)
+            d = (bb[j + ev] - bb[j]) * 1.6 if j + ev < len(bb) else 1.2
+            both(pluck(f, max(0.5, d), mo.get('v', 0.5), mo.get('bright', 1600)), bb[j], pan=0.1)
     for s in sections:
         a, b, kind, v = s['from'], s['to'], s['kind'], s.get('v', 1.0)
         chords = s.get('chords', ['Dm']); bb = [x for x in beats if a - 1e-6 <= x < b - 1e-6]

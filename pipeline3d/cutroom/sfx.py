@@ -119,6 +119,11 @@ def train_leave(d=3.2):
     t = tt(d); k = t / d; f = 85 + 230 * k ** 1.4; ph = 2 * np.pi * np.cumsum(f) / SR
     whine = (np.sin(ph) + 0.5 * np.sin(2 * ph) + 0.25 * np.sin(3 * ph)) * 0.35
     return fade((whine + lp(noise(d), 220) * 1.2) * np.minimum(1, k / 0.15) * (1 - k) ** 1.3, 0.05, 0.2)
+def bus(d):                                # inside a city bus: diesel idle/drive hum, low road rumble, the odd body rattle (no rail joints)
+    t = tt(d); x = bp(noise(d), 40, 240) * 2.0 * (0.85 + 0.15 * np.sin(2 * np.pi * 0.4 * t))
+    x += (np.sin(2 * np.pi * 31 * t) + 0.5 * np.sin(2 * np.pi * 62 * t + 1) + 0.25 * np.sin(2 * np.pi * 93 * t + 2)) * 0.05
+    for k in np.arange(0.7, d - 0.2, 1.9): put(x, bp(noise(0.12), 900, 3000) * dec(0.12, 0.03) * 0.12, k + 0.3 * np.sin(k * 5))
+    return x * 0.3
 def pad(d, notes=(174.61, 220.0, 261.63, 349.23)):
     t = tt(d); x = sum(np.sin(2 * np.pi * f * t) + 0.3 * np.sin(2 * np.pi * 2 * f * t) for f in notes)
     return x * np.minimum(1, t / 0.5) * np.minimum(1, (d - t) / 0.5) * 0.1
@@ -127,7 +132,7 @@ def silence(d): return np.zeros(int(d * SR))
 HITS = {k: v for k, v in globals().items() if k in (
     'slap boom tick bell ok blip swish rewind printer step steps hiss thunk squeak pop unpop tap zipp ticks '
     'whoosh riser shimmer sub_drop arrive train_leave').split()}
-BEDS = {'drone': drone, 'air': air, 'hall': hall, 'ride': ride, 'pad': pad, 'silence': silence}
+BEDS = {'drone': drone, 'air': air, 'hall': hall, 'ride': ride, 'bus': bus, 'pad': pad, 'silence': silence}
 
 # rooms: a short impulse response per kind of place (reverb on the hits that happen there)
 def room_ir(size='small'):
