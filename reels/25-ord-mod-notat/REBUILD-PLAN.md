@@ -1,3 +1,5 @@
+> **Done 22 Dec 2026.** The full build follows this plan; what renders is in `blender/shots.py` and [PC-BRIEF.md](PC-BRIEF.md). Kept for the reasons behind the choices.
+
 # Reel 25: Blender pro-look rebuild plan (10 Dec 2026)
 
 Mads, 10 Dec 2026: every video made before the recent video changes waits for its Blender pro-look version in the PC
