@@ -200,6 +200,7 @@ The fix touches every one of the 192 frames (camera and clothes), so all of them
 Mads asked for a better-looking train. The white box with slab doors is replaced by a new code-built train (`pipeline3d/blender/train.py`): a regional train with a real walk-in vestibule behind every door, plug-sliding doors with windows, tinted side glass with lit seats behind it, a cab end, bellows between the two cars, bogies and roof gear. It stays generic: no logo, no operator name, no numbers, no readable text, and not DSB's look (same approved palette: pale grey body, dark window band, slim wine stripe, grey doors). No texture files, no downloads, so the PC needs nothing new.
 
 - **Switch:** `R21_TRAIN` (default `1` = new train; `R21_TRAIN=0` = the old train, the scene exactly as before). No other env var changes.
+- **Seats (23 Dec, after the checker's pass):** the train's seats are the carriage shots' blue (`seat='#2e4f7a', headrest='#24405f'` in `build_rail`), so the cut from the open door (10.1 s) to the carriage (10.7 s) matches. Through the windows and the open door the PC stills must show blue seats, not slate seats with wine headrests.
 - **What changed:** only the train. People, cameras, timing, sound and overlay are untouched. Cloud checks with the new train on the seven shots below: camcheck `0 whip(s), OK`, `CHECK 0 distinct errors`, clip 0 flags, handcheck `total hits 0`, limits `total over 0`.
 - **What to render again:** every shot with the train in it, 543 frames in all:
   - `platform` + `wallet`: frames 0-191

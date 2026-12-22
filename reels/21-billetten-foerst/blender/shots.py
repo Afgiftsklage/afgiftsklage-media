@@ -331,7 +331,7 @@ def build_rail():
         # vestibules behind every door, so no open_rail_doors and no recolour
         T['root'].location.z -= 500
         for o_ in T['root'].children: o_.hide_render = True
-        T = train.build_train('RTrain21', RO, cars=2); S['train'] = T
+        T = train.build_train('RTrain21', RO, cars=2, seat='#2e4f7a', headrest='#24405f'); S['train'] = T   # the carriage shots' blue seats, so the cut from the door to the carriage matches
     else:
         open_rail_doors(T)
         # generic intercity colours (no operator livery): pale grey body, dark window band, a muted wine stripe
