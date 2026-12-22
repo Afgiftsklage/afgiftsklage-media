@@ -625,12 +625,81 @@ def sh_r1_open(t):
 def machine_screen(key):
     lf.set_image(lf.MC['scr_mat'], SETS['mch'][key])
 
+#   B-rules12 (22 Dec 2026): her finger on the machine's touch screen, and people waiting on the platform
+def _scr_pt(u, v, d=0.0):
+    """world point on the real machine's screen (u 0..1 left to right, v 0..1 top to bottom, as the picture), d m out
+    of the glass, and the glass normal"""
+    s = lf.MC['props']['screen']; Mw = s.matrix_world
+    n = (Mw.to_3x3() @ Vector((1, 0, 0))).normalized()
+    return Mw @ Vector((0, (u - 0.5) * 0.46, (0.5 - v) * 0.345)) + n * d, n
+
+def _finger_to(P, tip_w, n_w, k, side='r'):
+    """index finger out, the tip on tip_w (world), the finger running into the glass (normal n_w); k 0..1 blends from
+    the hanging arm. Two passes: the second moves the wrist by the tip's measured miss (no finger through the glass)."""
+    import human
+    u = human._ss(k)
+    if u <= 0.001: return
+    sgn = 1 if side == 'l' else -1
+    tip = human._to_body(P, point=tip_w); n = human._to_body(P, vec=n_w)
+    inward = Vector((0, -sgn, 0))                       # towards her middle
+    y = (-n + Vector((0, 0, -0.35)) + 0.15 * inward).normalized()       # the finger points into the glass, a little down
+    z = (Vector((0, 0, -1)) + 0.8 * inward).normalized()               # palm down and turned in (3/4, not a paddle)
+    r1 = human._frame(y, z) @ human._palm_off(P, side)
+    w0, r0 = human._hang(P, side); r3 = human._mix_r(r0, r1, u)
+    sh = human._torso(P, P['rest']['upperarm_' + side]); el = Vector((-0.3, sgn * 0.6, sh.z - 0.45))
+    human.hand_shape(P, side, 'point', u)
+    B = P['arm'].data.bones
+    off = B['hand_' + side].matrix_local.inverted() @ B['index_03_' + side].tail_local
+    w1 = tip - r3 @ off
+    human._arm_to(P, side, w0.lerp(w1, u), r3, el)
+    human.hand_shape(P, side, 'point', u)
+    if u > 0.5:
+        bpy.context.view_layer.update()
+        got = human._to_body(P, point=P['arm'].matrix_world @ P['arm'].pose.bones['index_03_' + side].tail)
+        human._arm_to(P, side, w0.lerp(w1, u) + (tip - got), r3, el)
+        human.hand_shape(P, side, 'point', u)
+
+def _idle(P, loc, face, t, clip='mx_idle_shift', t0=0.0, speed=1.0, pitch=0.0, yaw=0.0):
+    """a waiting passenger: a Mixamo idle (weight shift or breathing), never two in the same phase"""
+    if not hum_en.is_h(P): return stand(P, loc, face, t)
+    import human
+    human.clip(P, Vector(loc), face, t, clip, k=1.0, t0=t0, speed=speed)
+    human.look(P, pitch, yaw); hum_en._phone_off(P)
+
+def _glance(P, t, target, a, b):
+    """after pose_close_phone: she looks up from the phone at <target> (world) between a and b and back down. The eyes
+    lead the head by 3 frames, a blink rides on the turn, the head takes 80 % of the turn and the eyes the rest."""
+    if not hum_en.is_h(P) or P['ph'].hide_render: return
+    import human, face
+    def g(tt): return eio(rm(tt, a, a + 0.4)) * (1 - eio(rm(tt, b - 0.45, b)))
+    ge = g(t + 0.1); gh = g(t)
+    if ge <= 0 and gh <= 0: return
+    hd = P['root'].location + Vector((0, 0, hum_en.eye_z(P))); d = Vector(target) - hd
+    yaw = (math.atan2(d.y, d.x) - P['root'].rotation_euler.z + math.pi) % (2 * math.pi) - math.pi
+    yaw = max(-1.0, min(1.0, yaw)) * 0.8; pitch = -math.atan2(d.z, d.xy.length) * 0.8
+    human.look(P, math.radians(28) * (1 - gh) + pitch * gh, yaw * gh)
+    bpy.context.view_layer.update()
+    ph = P['ph'].matrix_world.translation.copy()
+    face.life(P, t, look_at=ph.lerp(Vector(target), ge), reading=ge < 0.5, blinks=(a - 0.05,))
+
 def sh_r1_buy(t):
     station_env(); lf.pose_train(0, 0)
     if t < 51.6:     # the machine: single ticket, then day pass
-        stand(PW[0], ls(*QUEUE[0]), math.pi / 2 + 0.25, t)
         lf.pose_machine(t, [0] * 5, light_k=0.0)
-        machine_screen('day' if t >= Wd(14, 'day') else 'single')
+        tday = Wd(14, 'day') - 0.05; tsg = Wd(14, 'single')
+        machine_screen('day' if t >= tday else 'single')
+        tapping = hum_en.on() and hum_en.props_on()
+        if tapping:      # she stands at the screen; her right hand comes into the frame, follows "single", taps "day"
+            spot = ls(-3.12, 4.30); f = face_to(spot, ls(-3.4, 4.84))
+            kit.pose_pawn(PW[0], spot, face=f)
+            ka = eio(rm(t, 47.95, tsg - 0.05)) * (1 - eio(rm(t, 50.75, 51.5)))
+            v = 0.31 + 0.255 * eio(rm(t, tsg + 0.4, tday - 0.16))
+            d = 0.03 - 0.03 * eo(rm(t, tday - 0.08, tday)) + 0.016 * eio(rm(t, tday + 0.1, tday + 0.38))   # in fast, holds, eases half back
+            d += 0.004 * math.sin(t * 2.3) * (1 - rm(t, tday - 0.3, tday - 0.08)) + 0.004   # tip pad on the glass, never in
+            tip, n = _scr_pt(0.71 + 0.006 * math.sin(t * 1.7), v, d)
+            _finger_to(PW[0], tip, n, ka)
+            import human; human.look(PW[0], math.radians(12), 0.0)
+        else: stand(PW[0], ls(*QUEUE[0]), math.pi / 2 + 0.25, t)
         sc = mw(hum_en.remap('scr', (0, 0.31, 1.36))); k = eio(rm(t, 47.86, 51.6))
         shoot(mw(hum_en.remap('scr', (0.35 - 0.2 * k, 1.35 - 0.25 * k, 1.42))), sc, 45, 2.6 / hum_en.mk('scr'), sc, t, 0.25)
     elif t < 53.74:  # or the app
@@ -643,6 +712,10 @@ def sh_r1_buy(t):
         w = walker(P, t, 53.6, [tuple(ls(-2.35, 4.25)), tuple(ls(-1.9, 3.2)), tuple(ls(-1.4, 2.1))], speed=0.85)
         pose_arm(P, 0.25, 0.1); phone_state(P, 'ph_ticket', 'ok', t)   # held low in front of her, out to her right
         lf.pose_machine(t, [0] * 5, light_k=0.7)
+        # the platform is not empty: two people who came down the stairs wait for the train, far behind her and left
+        # of her path (on the right they stood behind her shoulder: two silhouettes in one)
+        _idle(PW[1], ls(-1.6, 7.6), -math.pi / 2 + 0.3, t, 'mx_idle_shift', t0=40.3)
+        _idle(PW[4], ls(-0.45, 8.1), -math.pi / 2 + 0.4, t, 'mx_idle_breath', t0=47.9, speed=0.93, yaw=math.radians(-18))
         # seen from her right-front (council 3 Dec): the phone edge-on in front of her body, never a black slab facing us
         c = arc(t, 53.74, 56.1, ls(-4.7, 0.1, 1.3), ls(-4.5, 0.25, 1.3))
         shoot(c, w['loc'] + Vector((-0.3, 0.5, 0.85)), 32, 3.2, w['loc'] + Vector((0, 0, 1.0)), t, 0.4)
@@ -658,6 +731,8 @@ def sh_r1_checkin(t):
     loc, fc = walk_then_board(P, t, 61.45, tb - 0.2, STOP_P, stand_p, inside, f)
     scr = 'checkin' if t < tc + 0.25 else ('wait' if t < tf else 'ok')
     lf.pose_close_phone(loc, fc, 1 - rm(t, tb - 0.9, tb - 0.3), t, scr, press=rm(t, tc - 0.05, tc + 0.4))
+    # while the app works she looks up at the bus braking in beside her, then back down in time for "checked in"
+    _glance(P, t, Vector((3.5 - 14.0 * (1 - rm(t, 57.0, 60.9)) ** 2, -3.0, 1.7)), 59.45, 60.75)
     if t < 61.6:     # check in, wait for it, then it says yes
         eye, tg, ph = lf.close_rig(STOP_P, f)[:3]
         ots(eye, tg, ph, t, 56.3, tc, amt=0.7)
@@ -1029,10 +1104,17 @@ def bus_inside_her(t, phone_screen=None, press=0.0):
     who = BO + Vector((0.2, -0.35, 0.45)); f = math.pi - 0.2
     return who, f
 
+def _bus_rider(t):
+    """one seated passenger on the far side, looking out of the window (the bus is not empty around her)"""
+    if not hum_en.on(): return
+    import human
+    P = PW[2]; human.sit(P, BO + Vector((1.4, 0.82, 0.87)), 0.0, t, BO.z + 0.45, hands='lap')
+    human.look(P, math.radians(6), math.radians(50) + 0.06 * math.sin(t * 0.4))
+
 def sh_st_3sec(t):
     tl = Wd(21, 'left'); dep = 80.9; reg = dep + 3.0; t1000 = Wd(22, '1,000')
     if t < 79.6:          # she is already on the bus, phone in hand
-        env('inside'); P = F['you']; who, f = bus_inside_her(t)
+        env('inside'); P = F['you']; who, f = bus_inside_her(t); _bus_rider(t)
         b, tl_ = idle(t); kit.pose_pawn(P, who, face=f, bob=max(0, b), tilt=tl_); pose_arm(P, 0.0, 0.5); phone_state(P, 'ph_checkin', None, t)
         c = arc(t, 77.41, 79.6, BO + Vector((-2.6, 0.7, 1.9)), BO + Vector((-2.3, 0.6, 1.85)))
         shoot(c, who + Vector((0, 0, 1.0)), 30, 3.0, who + Vector((0, 0, 1.0)), t, 0.4)
@@ -1040,7 +1122,7 @@ def sh_st_3sec(t):
         env('day'); bus_arrive(t, 70.0, 75.0, door_t=None, leave_t=dep)
         shoot(arc(t, 79.6, 83.0, Vector((9.5, -9.8, 1.3)), Vector((10.5, -9.4, 1.35))), Vector((3.0, -2.0, 1.3)), 28, 5.0, Vector((2, -2, 1)), t, 0.5)
     elif t < 84.9:        # inside again: only now the app says checked in (3 s after)
-        env('inside'); P = F['you']; who, f = bus_inside_her(t); kit.pose_pawn(P, who, face=f); show_phone_parts(P, False)
+        env('inside'); P = F['you']; who, f = bus_inside_her(t); _bus_rider(t); kit.pose_pawn(P, who, face=f); show_phone_parts(P, False)
         eye, tg, ph = lf.pose_close_phone(who, f, 1.0, t, 'wait' if t < reg else 'ok')
         ots(eye, tg, ph, t, 83.0, 84.0, blur=0.25)
     else:                 # the fine stood
@@ -1056,6 +1138,7 @@ def sh_st_wait(t):
         bus_arrive(t, 84.0, 88.0, door_t=88.3)
         kit.pose_pawn(P, STOP_P, face=f); show_phone_parts(P, False)
         eye, tg, ph = lf.pose_close_phone(STOP_P, f, 1.0, t, 'error')
+        _glance(P, t, Vector((2.85, -3.2, 1.75)), 88.55, 89.9)      # up at the door that just opened, then back to the error
         ots(eye, tg, ph, t, 87.4, 88.6)
     elif t < 93.6:        # she stays on the pavement; the bus goes without her
         bus_arrive(t, 84.0, 88.0, door_t=88.3, leave_t=91.6)
@@ -1063,11 +1146,15 @@ def sh_st_wait(t):
         w['face'] = lf.ang_lerp(f, math.pi / 2 + 0.3, eio(rm(t, 89.3, 90.4)))   # she steps back still facing the bus (no 130 deg spin in 0.35 s)
         lf.pose_walker(P, w)
         show_phone_parts(P, False); lf.pose_close_phone(w['loc'], w['face'], 1.0, t, 'error')   # same phone as the close-up (one camera shot now)
+        _glance(P, t, Vector((2.85, -3.2, 1.75)), 88.55, 89.9)
+        bx = 30 * rm(t, 91.6, 96.6) ** 2      # her eyes follow the bus as it pulls away without her
+        _glance(P, t, Vector((3.5 + bx, -3.0, 1.6)), 91.75, 93.3)
         shoot(arc(t, 89.2, 93.6, Vector((8.8, -9.6, 1.25)), Vector((8.2, -9.2, 1.3))), Vector((1.5, -3.2, 1.3)), 30, 4.5, STOP2 + Vector((0, 0, 1)), t, 0.4)
     else:                 # the next departure (the bus is still pulling away: one camera shot now)
         bus_arrive(t, 84.0, 88.0, door_t=88.3, leave_t=91.6)
         b, tl_ = idle(t); kit.pose_pawn(P, STOP2, face=math.pi / 2 + 0.3, bob=max(0, b) * rm(t, 93.6, 94.4))
         show_phone_parts(P, False); lf.pose_close_phone(STOP2, math.pi / 2 + 0.3, 1.0, t, 'error')
+        _glance(P, t, Vector((4.6, -4.09, 2.25)), Wd(24, 'next') - 0.45, 97.0)   # and up at the departure sign: the next one
         k = eio(rm(t, 93.6, 95.55))
         shoot(Vector((4.2 + 0.1 * k, -5.6 + 0.25 * k, 2.15)), Vector((4.6, -4.09, 2.25)), 50, 2.0, Vector((4.6, -4.09, 2.25)), t, 0.25)
 
@@ -1097,13 +1184,16 @@ def sh_r2_spin(t):
         stand_p = Vector((2.85, -3.92, 0.15)); inside = Vector((2.85, -2.45, 0.15))
         loc, fc = walk_then_board(P, t, 104.9, tget - 0.55, STOP_P, stand_p, inside, f)
         lf.pose_close_phone(loc, fc, 1 - rm(t, tget - 1.25, tget - 0.65), t, 'ticket' if t >= trec else 'paying')
+        _glance(P, t, Vector((3.3, -3.0, 1.85)), Wd(26, 'purchase') - 0.1, Wd(26, 'enough') + 0.35)   # up at the driver waiting at the open door, then back to the spinner
         shoot(arc(t, 101.8, 106.92, Vector((6.8, -7.9, 1.4)), Vector((6.2, -7.3, 1.4))), Vector((2.85, -3.5, 1.15)), 32, 4.0, Vector((2.85, -3.8, 1.0)), t, 0.4)
 
 def sh_r2_slow(t):
     station_env(); P = PW[0]; who = ls(-1.2, 1.9); f = -math.pi / 2 + 0.5
     k = eo(rm(t, 107.0, 110.5)); lf.pose_train(-48 * (1 - k), rm(t, 110.6, 111.0))
     kit.pose_pawn(P, who, face=f)
-    eye, tg, ph = lf.pose_close_phone(who, f, 1.0, t, 'slow' if t < 109.7 else 'ticket')
+    tb_ = Wd(29, 'buy')       # she buys right there on the platform (thumb tap), and looks up as the train pulls in
+    eye, tg, ph = lf.pose_close_phone(who, f, 1.0, t, 'slow' if t < 109.7 else 'ticket', press=rm(t, tb_ - 0.15, tb_ + 0.3))
+    _glance(P, t, ls(0.0, -0.4, 1.5), Wd(29, 'not') + 0.2, 110.8)
     shoot(eye, tg, OTS_LENS, 2.4, ph, t, 0.2)
 
 def sh_r2_fwd(t):
