@@ -361,7 +361,7 @@ def hero(t, sid):
             w_ = eio5(rm(t, C['up'] - 0.1, C['up'] + 1.35))
             if w_ > 0: p = SHOWB[0].lerp(UPB[0], w_); q = SHOWB[1].slerp(UPB[1], w_)
             k = u; p = p + bob(t, k); q = q @ wob(t, k)
-        if sid == 'end' and os.environ.get('AFK_ENDOUT'): p = Vector((0.004, 0.075, TOP + 0.0006)); q = qe(0, 0, 7)      # ending B (Mads's choice): the card stays out on the worktop
+        if sid == 'end': p = Vector((0.004, 0.075, TOP + 0.0006)); q = qe(0, 0, 7)      # Mads 22 Dec 2026: the card stays out on the worktop, the drawer shuts without it
         o.location = KO + p; o.rotation_quaternion = q
     elif sid == 'cal':
         o.location = KO + CALP + bob(t); o.rotation_quaternion = UPB[1] @ wob(t)
