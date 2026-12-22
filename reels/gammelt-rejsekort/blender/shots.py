@@ -313,9 +313,10 @@ def build_map():
         bpy.ops.mesh.primitive_plane_add(size=1); q = bpy.context.object; q.name = key_
         for v in q.data.vertices: v.co.x *= pw * 0.00016; v.co.y *= ph_ * 0.00016
         q.data.materials.append(mt); q.location = MO_ + Vector((ox + x * H + dx, oy + y * H + dy, 0.046)); q.visible_shadow = False; G['labs'].append((k, q))
-    bpy.ops.mesh.primitive_plane_add(size=1); b = bpy.context.object; b.name = 'm_floor'; b.scale = (12, 12, 1); b.location = MO_ + Vector((0, 0, -0.03)); b.data.materials.append(flat('m_floor', '#0b1119', 0.4))
+    bpy.ops.mesh.primitive_plane_add(size=1); b = bpy.context.object; b.name = 'm_floor'; b.scale = (12, 12, 1); b.location = MO_ + Vector((0, 0, -0.03)); b.data.materials.append(flat('m_floor', '#1c4380', 0.55))
     a = light('m_key', 'AREA', tuple(MO_ + Vector((-0.9, 0.5, 1.0))), 11, (1.0, 0.92, 0.82), size=0.5); kit.aim(a, tuple(MO_)); G['key'] = a
     a = light('m_rim', 'AREA', tuple(MO_ + Vector((0.9, 1.0, 0.5))), 8, (0.5, 0.68, 1.0), size=0.6); kit.aim(a, tuple(MO_))
+    a = light('m_pool', 'AREA', tuple(MO_ + Vector((0.0, 0.0, 1.9))), 16, (0.62, 0.78, 1.0), shape='DISK', size=0.5); a.visible_glossy = False; kit.aim(a, tuple(MO_))      # a pool of light round the card: no black bands
     G['c'] = MO_ + Vector((ox, oy, 0)); return G
 
 # ---------- the bus shot: the cards fly in through the front door ----------
@@ -360,6 +361,7 @@ def hero(t, sid):
             w_ = eio5(rm(t, C['up'] - 0.1, C['up'] + 1.35))
             if w_ > 0: p = SHOWB[0].lerp(UPB[0], w_); q = SHOWB[1].slerp(UPB[1], w_)
             k = u; p = p + bob(t, k); q = q @ wob(t, k)
+        if sid == 'end' and os.environ.get('AFK_ENDOUT'): p = Vector((0.004, 0.075, TOP + 0.0006)); q = qe(0, 0, 7)      # ending B (Mads's choice): the card stays out on the worktop
         o.location = KO + p; o.rotation_quaternion = q
     elif sid == 'cal':
         o.location = KO + CALP + bob(t); o.rotation_quaternion = UPB[1] @ wob(t)
@@ -370,7 +372,7 @@ def hero(t, sid):
         q0, q1 = qe(-50, 40, -60), qe(13, 9, -14); q = q0.slerp(q1, eo(u)) @ qe(5 * math.sin(math.pi * 2 * s_) * (1 - s_), 0, 0)
         o.location = KO + p; o.rotation_quaternion = q
     elif sid == 'phone':
-        o.location = k3(0.004, 0.104, TOP + 0.0006); o.rotation_quaternion = qe(0, 0, 6)
+        o.location = k3(-0.004, 0.151, TOP + 0.0086); o.rotation_quaternion = qe(0, 0, 5) @ qe(15.8, 0, 0)      # leaning on the phone's bottom edge, below the button: both stay above the captions
 
 PHONE_KEYS = [(0.0, 'phone.f0'), (C['type'], 'phone.f1'), (C['type'] + 0.30, 'phone.f2'), (C['type'] + 0.62, 'phone.f3'), (C['send'], 'phone.f4')]
 def kitchen_scene(t, sid):
@@ -431,8 +433,8 @@ D_B = F(kt(0.010, -0.420, 1.120), kt(0.012, -0.200, 0.765), 34, 4.0, kt(CX, -0.2
 D_C = F(kt(0.0, -0.470, 1.290), kt(0.0, -0.215, 1.030), 42, 5.0, kt(0, -0.215, 1.04), SH)       # the card held up to us
 D_C2 = F(kt(0.0, -0.425, 1.245), kt(0.0, -0.215, 1.032), 42, 5.0, kt(0, -0.215, 1.04), SH)      # slowly closer while the map is read, so the camera follows the card without a stop
 D_D = F(kt(-0.01, -0.46, 1.60), kt(0.0, WALL, 1.540), 38, 18.0, kt(0.05, 0.02, 1.500), SH)       # card and calendar
-CAL_A = F(kt(0.0, -0.34, 1.60), kt(0.010, WALL, 1.530), 38, 8.0, kt(0, WALL, 1.6), SH)
-CAL_B = F(kt(0.012, -0.17, 1.59), kt(0.014, WALL, 1.520), 38, 8.0, kt(0, WALL, 1.6), SH)
+CAL_A = F(kt(0.014, -0.34, 1.60), kt(0.024, WALL, 1.530), 38, 8.0, kt(0, WALL, 1.6), SH)
+CAL_B = F(kt(0.028, -0.17, 1.59), kt(0.030, WALL, 1.520), 38, 8.0, kt(0, WALL, 1.6), SH)
 FA = F(tuple(FO + Vector((0.0, -0.95, 0.42))), tuple(FO + Vector((0, 0, 0.0))), 42, 4.0, tuple(FO), 0.05)
 FB = F(tuple(FO + Vector((0.0, -2.9, 3.1))), tuple(FO + Vector((0, 5.0, -0.2))), 30, 8.0, tuple(FO + Vector((0, 3, 0))), 0.05)
 BUS_A = F((1.15, -7.6, 1.75), (2.15, LANE_Y, 1.62), 30, 5.6, (2.5, LANE_Y - 1.3, 1.5), 0.15)
@@ -440,8 +442,8 @@ BUS_B = F((1.45, -6.9, 1.70), (2.30, LANE_Y, 1.62), 31, 5.6, (2.5, LANE_Y - 1.3,
 _b = Vector((1.75, -0.55, 0))
 BIN_A = F(kt(1.62, -1.02, 1.02), kt(1.75, -0.545, 0.33), 38, 5.6, kt(1.75, -0.55, 0.30), SH)
 BIN_B = F(kt(1.66, -0.94, 0.93), kt(1.75, -0.545, 0.33), 38, 5.6, kt(1.75, -0.55, 0.30), SH)
-PH_A = F(kt(0.0, 0.032, 1.290), kt(0.0, 0.176, TOP), 44, 8.0, kt(0.0, 0.2, TOP), SH)
-PH_B = F(kt(0.0, 0.052, 1.245), kt(0.0, 0.180, TOP), 44, 8.0, kt(0.0, 0.2, TOP), SH)
+PH_A = F(kt(0.0, 0.052, 1.300), kt(0.0, 0.196, TOP), 44, 8.0, kt(0.0, 0.2, TOP), SH)
+PH_B = F(kt(0.0, 0.072, 1.255), kt(0.0, 0.200, TOP), 44, 8.0, kt(0.0, 0.2, TOP), SH)
 _mc = MO_ + Vector(((MAPPOS[0] - 0.5) * CARD[0] * MK - 0.032, 0, 0))
 MAP_A = F(tuple(_mc + Vector((0.02, -0.56, 0.82))), tuple(_mc + Vector((0.0, -0.02, 0))), 38, 6.3, tuple(_mc), SH)
 MAP_B = F(tuple(_mc + Vector((0.0, -0.34, 1.02))), tuple(_mc + Vector((0.0, -0.01, 0))), 38, 6.3, tuple(_mc), SH)

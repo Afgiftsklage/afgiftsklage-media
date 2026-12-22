@@ -118,10 +118,10 @@ def receipt():
         d.text((36, y), n, font=f, fill='#444', anchor='ls'); d.text((384, y), '%d,%02d' % (R.randrange(8, 60), R.choice((0, 50, 95))), font=f, fill='#444', anchor='rs'); y += 58
     d.line([(36, y), (384, y)], fill='#777', width=3); d.text((36, y + 60), 'Tak for besøget', font=f, fill='#444', anchor='ls'); return im
 def menu():
-    im = grain(Image.new('RGB', (900, 1300), '#b8352a'), 6, 0.08); d = ImageDraw.Draw(im)
-    d.text((450, 220), 'PIZZA', font=arc(210, 900), fill='#fbe9c8', anchor='ms'); d.text((450, 310), 'Ring og bestil', font=inter(56, 'Medium'), fill='#fbe9c8', anchor='ms'); d.line([(90, 360), (810, 360)], fill='#fbe9c8', width=5)
+    im = grain(Image.new('RGB', (900, 1300), '#c3b595'), 6, 0.08); d = ImageDraw.Draw(im)
+    d.text((450, 220), 'PIZZA', font=arc(210, 900), fill='#5a4a38', anchor='ms'); d.text((450, 310), 'Ring og bestil', font=inter(56, 'Medium'), fill='#5a4a38', anchor='ms'); d.line([(90, 360), (810, 360)], fill='#5a4a38', width=5)
     for i, n in enumerate(('Margherita', 'Vesuvio', 'Hawaii', 'Capricciosa', 'Pepperoni', 'Vegetar', 'Calzone', 'Kebab', 'Durum', 'Salat')):
-        d.text((90, 460 + i * 80), '%d. %s' % (i + 1, n), font=inter(50, 'Medium'), fill='#fbe9c8', anchor='ls'); d.text((810, 460 + i * 80), str(65 + 5 * (i % 4)), font=inter(50, 'Medium'), fill='#fbe9c8', anchor='rs')
+        d.text((90, 460 + i * 80), '%d. %s' % (i + 1, n), font=inter(50, 'Medium'), fill='#5a4a38', anchor='ls'); d.text((810, 460 + i * 80), str(65 + 5 * (i % 4)), font=inter(50, 'Medium'), fill='#5a4a38', anchor='rs')
     return im
 def battery(col):
     im = Image.new('RGB', (600, 640), '#16181b'); d = ImageDraw.Draw(im); d.rectangle([0, 0, 600, 170], fill=col)
