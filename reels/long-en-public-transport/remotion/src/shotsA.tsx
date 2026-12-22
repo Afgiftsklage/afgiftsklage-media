@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { C, E, L, PLATES, S, W, clamp, hop, lerp, lerp3, pulse, ring, seg, tw } from './lib';
 import { useCurrentFrame } from 'remotion';
 import { BusSet, CarSet, DarkSet, Field, Glow, HAND, Held, HeroPhone, Hex, Machine, Person, Phone, PlatformSet, Sheet, T, Tourist, type CamState, type V3 } from './props';
-import { Big, Case, Chip, Dot, List, PopChip, SHADOW, abs, pop } from './ui';
+import { Big, Case, Chip, Dot, List, NOTE_Y2, Note, PopChip, SHADOW, abs, pop } from './ui';
 
 export type Def = { look: 'day' | 'dark'; cam: (t: number, k: number) => CamState; three: React.FC<{ t: number; c: CamState }>; flat?: React.FC<{ t: number }> };
 /* the 3 seconds as a stopwatch: the bus has left, then the check-in lands */
@@ -124,7 +124,7 @@ export const A: Record<string, Def> = {
     flat: ({ t }) => (
       <>
         <Big t={t} a={W('intro', 2, '6') - 0.1} b={L('intro', 3).start - 0.1} x={960} y={150} align="center" size={130}>6 rules</Big>
-        <List t={t} x={520} y={600} width={880} size={46} rows={[{ at: W('intro', 3, 'what') - 0.1, text: 'What an inspection looks like', mark: '+' }, { at: W('intro', 3, 'what', 1) - 0.1, text: 'What to do if you get a fine', mark: '+' }]} />
+        <List t={t} x={700} y={600} width={520} size={46} rows={[{ at: W('intro', 3, 'inspection') - 0.15, text: 'The inspection', mark: '+' }, { at: W('intro', 3, 'what', 1) - 0.1, text: 'If you get a fine', mark: '+' }]} />
       </>
     ),
   },
@@ -158,7 +158,7 @@ export const A: Record<string, Def> = {
         </PlatformSet>
       );
     },
-    flat: ({ t }) => <PopChip t={t} a={L('r1', 2).start - 0.05} x={56} y={150} size={40}><Dot c={C.signal} /><span>Often no gates</span></PopChip>,
+    flat: ({ t }) => <Note t={t} a={L('r1', 2).start - 0.05}><span>Often no gates</span></Note>,
   },
   r1_buy: {
     look: 'day',
@@ -187,7 +187,7 @@ export const A: Record<string, Def> = {
         </BusSet>
       );
     },
-    flat: ({ t }) => <PopChip t={t} a={W('r1', 6, 'finished') - 0.1} b={S.r1_checkin.end - 0.2} x={56} y={150} size={40} border={C.win}><Dot c={C.win} /><span>Checked in first. Then board.</span></PopChip>,
+    flat: ({ t }) => <Note t={t} a={W('r1', 6, 'check-in', 1) - 0.1} b={S.r1_checkin.end - 0.2} c={C.win}><span>Check in, then board</span></Note>,
   },
   /* ------------------------------------------------------------ the 253 decisions */
   st_field: {
@@ -219,8 +219,8 @@ export const A: Record<string, Def> = {
     flat: ({ t }) => (
       <>
         <Case t={t} a={L('stat', 3).start} no="26-0169" who="bus" />
-        <Late t={t} a={W('stat', 3, 'bus') - 0.1} b={W('stat', 4, 'stood') - 0.3} />
-        <Big t={t} a={W('stat', 4, 'stood') - 0.15} x={90} y={170} size={120} color="#ff7a6b" label="1,000 kr. for 3 seconds">Fine upheld</Big>
+        <Late t={t} a={W('stat', 3, '3') - 0.35} b={W('stat', 4, 'fine') + 0.05} />
+        <Big t={t} a={W('stat', 4, 'fine') - 0.1} x={90} y={170} size={140} color="#ff7a6b" label="for 3 seconds late">1,000 kr.</Big>
       </>
     ),
   },
@@ -253,11 +253,10 @@ export const A: Record<string, Def> = {
       );
     },
     flat: ({ t }) => {
-      const got = W('r2', 2, 'received') + 0.1;
       return (
         <>
-          <PopChip t={t} a={W('r2', 1, 'Starting')} b={got} x={56} y={150} size={40} border={C.lose}><Dot c={C.lose} /><span>Purchase started: not enough</span></PopChip>
-          <PopChip t={t} a={got} b={S.r2_spin.end - 0.2} x={56} y={150} size={40} border={C.win}><Dot c={C.win} /><span>Ticket received: now you can board</span></PopChip>
+          <Note t={t} a={W('r2', 1, 'Starting') - 0.05} b={W('r2', 2, 'received') - 0.1} c={C.lose}><span>Started: not enough</span></Note>
+          <Note t={t} a={W('r2', 2, 'received') - 0.1} b={S.r2_spin.end - 0.2} c={C.win}><span>Received: now board</span></Note>
         </>
       );
     },
@@ -267,10 +266,9 @@ export const A: Record<string, Def> = {
     cam: (t, k) => mix(cs([4.0, 1.8, 6.6], [-0.2, 1.2, 0.6], 30), cs([3.6, 1.75, 6.0], [-0.2, 1.2, 0.6], 30), E.out(k)),
     three: ({ t, c }) => <PlatformSet trainX={null}><Tourist x={0} z={1.5} turn={0.6} /><Hold c={c}><HeroPhone kind="spinner" t={t * 0.35} /></Hold></PlatformSet>,
     flat: ({ t }) => (
-      <PopChip t={t} a={S.r2_slow.start + 0.3} x={56} y={150} size={40}>
-        <span style={{ display: 'inline-flex', alignItems: 'flex-end', gap: 5, height: 34 }}>{[12, 19, 26, 33].map((h, i) => <span key={i} style={{ width: 9, height: h, borderRadius: 3, background: i === 0 ? C.signal : 'rgba(255,255,255,.25)' }} />)}</span>
-        <span>Slow connection? Buy on the platform</span>
-      </PopChip>
+      <Note t={t} a={W('r2', 4, 'buy') - 0.1} icon={<span style={{ display: 'inline-flex', alignItems: 'flex-end', gap: 5, height: 34 }}>{[12, 19, 26, 33].map((h, i) => <span key={i} style={{ width: 9, height: h, borderRadius: 3, background: i === 0 ? C.signal : 'rgba(255,255,255,.25)' }} />)}</span>}>
+        <span>Buy on the platform</span>
+      </Note>
     ),
   },
   r2_fwd: {
@@ -290,8 +288,8 @@ export const A: Record<string, Def> = {
     },
     flat: ({ t }) => (
       <>
-        <PopChip t={t} a={W('r2', 6, 'forward') + 0.1} b={L('r2', 7).start - 0.1} x={56} y={150} size={40} border={C.lose}><Dot c={C.lose} /><span>A forwarded ticket is not valid</span></PopChip>
-        <PopChip t={t} a={W('r2', 7, 'travel') - 0.1} x={56} y={150} size={40} border={C.win}><Dot c={C.win} /><span>The buyer travels with the group</span></PopChip>
+        <Note t={t} a={L('r2', 6).start - 0.1} b={L('r2', 7).start - 0.1} c={C.lose}><span>No forwarding</span></Note>
+        <Note t={t} a={W('r2', 7, 'group') - 0.1} c={C.win}><span>Buyer travels along</span></Note>
       </>
     ),
   },
@@ -319,8 +317,8 @@ export const A: Record<string, Def> = {
     },
     flat: ({ t }) => (
       <>
-        <PopChip t={t} a={W('r3', 1, 'priced') - 0.1} x={56} y={150} size={40} border={C.win}><Dot c={C.win} /><span>Your ticket: 2 zones</span></PopChip>
-        <PopChip t={t} a={W('r3', 2, 'farthest') - 0.1} x={56} y={236} size={40} border={C.lose}><Dot c={C.lose} /><span>Your trip: 3 zones</span></PopChip>
+        <Note t={t} a={W('r3', 1, 'priced') - 0.1} c={C.win}><span>Your ticket: 2 zones</span></Note>
+        <Note t={t} a={W('r3', 2, 'trip') - 0.1} y={NOTE_Y2} c={C.lose}><span>Your trip: 3 zones</span></Note>
       </>
     ),
   },
@@ -345,7 +343,7 @@ export const A: Record<string, Def> = {
         <>
           <PopChip t={t} a={W('r3', 7, 'Metro') - 0.2} right={56} y={46} size={30}><span style={{ color: C.muted }}>Source</span><span>the Metro's own guide, m.dk</span></PopChip>
           {/* 2027 airport surcharge (Mads yes 22 Dec; TV2 Kosmopol + m.dk: 20 kr., adults, bus/metro/train to and from the airport, from 17 Jan 2027). Re-check m.dk before the render. */}
-          <PopChip t={t} a={W('r3', 7, 'three-zone') + 0.6} right={56} y={112} size={30}><span style={{ color: C.muted }}>From 17 Jan 2027</span><span>+ 20 kr. airport surcharge for adults · m.dk</span></PopChip>
+          <PopChip t={t} a={W('r3', 7, 'three-zone') + 0.6} right={56} y={NOTE_Y2} size={28}><span style={{ color: C.muted }}>From 17 Jan 2027</span><span>+ 20 kr. airport surcharge for adults · m.dk</span></PopChip>
           {PLATES ? null : <svg width={1500} height={560} viewBox="0 0 1500 560" style={{ ...abs, left: 210, top: 250, opacity: seg(t, a1 - 0.5, a1 - 0.1), overflow: 'visible' }}>
             {Z.map((z, i) => {
               const on = E.out(seg(t, g3 + i * 0.14, g3 + i * 0.14 + 0.3)); const red = i === 2 ? bad : 0; const col = red > 0.5 ? C.lose : on > 0.5 ? C.win : '#8d99a3';
@@ -363,8 +361,8 @@ export const A: Record<string, Def> = {
             <g transform={`translate(${car[0]},${car[1]})`} opacity={seg(t, a2 + 0.3, a2 + 0.6)}><rect x={-40} y={-20} width={80} height={36} rx={9} fill="#f2f4f5" stroke="#11161b" strokeWidth={4} /><rect x={-40} y={2} width={80} height={8} fill="#1e9a8a" /></g>
             <text x={750} y={548} fontSize={24} fontWeight={600} fill="#8d99a3" textAnchor="middle">Simplified map, not to scale</text>
           </svg>}
-          <PopChip t={t} a={g3} b={short + 0.4} x={56} y={150} size={44} border={C.win}><Dot c={C.win} /><span>You need a 3-zone ticket</span></PopChip>
-          <PopChip t={t} a={short + 0.4} x={56} y={150} size={44} border={C.lose}><Dot c={C.lose} /><span>2-zone ticket: one zone short</span></PopChip>
+          <Note t={t} a={g3} b={short - 0.2} c={C.win}><span>3 zones needed</span></Note>
+          <Note t={t} a={short - 0.2} c={C.lose}><span>2 zones: one short</span></Note>
         </>
       );
     },
@@ -390,7 +388,7 @@ export const A: Record<string, Def> = {
         </CarSet>
       );
     },
-    flat: ({ t }) => <PopChip t={t} a={W('r4', 1, 'counts') - 0.1} x={56} y={150} size={40} border={C.lose}><Dot c={C.lose} /><span>Dead phone = no ticket</span></PopChip>,
+    flat: ({ t }) => <Note t={t} a={W('r4', 1, 'counts') - 0.1} c={C.lose}><span>Dead phone = no ticket</span></Note>,
   },
   r4_crack: {
     look: 'dark',
@@ -405,7 +403,7 @@ export const A: Record<string, Def> = {
         </CarSet>
       );
     },
-    flat: ({ t }) => <PopChip t={t} a={W('r4', 4, 'scanned') - 0.2} x={56} y={150} size={40} border={C.lose}><Dot c={C.lose} /><span>Can't be scanned</span></PopChip>,
+    flat: ({ t }) => <Note t={t} a={W('r4', 4, 'cracked') - 0.1} c={C.lose}><span>Cracked = no ticket</span></Note>,
   },
   /* ------------------------------------------------------------ rule 5: afterwards is too late */
   r5_later: {
@@ -421,7 +419,7 @@ export const A: Record<string, Def> = {
         </DarkSet>
       );
     },
-    flat: ({ t }) => <PopChip t={t} a={W('r5', 1, 'showing')} x={56} y={150} size={40}><Dot c={C.signal} /><span>Shown later: too late</span></PopChip>,
+    flat: ({ t }) => <Note t={t} a={W('r5', 1, 'showing') - 0.1}><span>Shown later: too late</span></Note>,
   },
   r5_copies: {
     look: 'dark',

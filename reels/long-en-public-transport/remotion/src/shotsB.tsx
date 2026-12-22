@@ -4,7 +4,7 @@ import { C, E, L, PLATES, S, W, clamp, lerp, pulse, ring, seg, tw } from './lib'
 import { Bus, BusSet, CarSet, DarkSet, Field, Glow, Held, HeroPhone, Machine, Person, PlatformSet, RailCar, Sheet, Suitcase, T, Tourist } from './props';
 import { Reader } from './kit';
 import { walk, metroIn } from './longform';
-import { Big, Case, Dot, List, Meter, PopChip, SHADOW, abs, pop } from './ui';
+import { Big, Case, Dot, List, Meter, NOTE_Y2, Note, PopChip, SHADOW, abs, pop } from './ui';
 import { Drop, Hold, Mark, Stamp, cs, go, mix, type Def } from './shotsA';
 
 const PLAT = cs([5.8, 1.9, 6.8], [-0.6, 1.2, -0.6], 30);
@@ -43,8 +43,8 @@ export const B: Record<string, Def> = {
     flat: ({ t }) => (
       <>
         <Case t={t} a={0.5} no="25-0459" who="metro" />
-        <PopChip t={t} a={W('cold', 0, 'paid')} b={W('cold', 2, '750') - 0.2} x={56} y={70} size={40} border={C.win}><Dot c={C.win} /><span>5 tickets paid</span></PopChip>
-        <Big t={t} a={W('cold', 2, '750') - 0.1} x={70} y={70} size={150} color="#ff7a6b" label="in fines. Every ticket was paid.">4 × 750 kr.</Big>
+        <Note t={t} a={W('cold', 0, 'paid') - 0.05} b={S.c_five.end - 0.2} c={C.win}><span>5 tickets paid</span></Note>
+        <Big t={t} a={W('cold', 2, '750') - 0.1} x={70} y={70} size={150} color="#ff7a6b" label="in fines">4 × 750 kr.</Big>
       </>
     ),
   },
@@ -52,7 +52,7 @@ export const B: Record<string, Def> = {
     look: 'day',
     cam: (t, k) => mix(cs([0.4, 2.0, 9.0], [-3.6, 1.1, 3.9], 30), cs([-0.6, 1.9, 8.0], [-4.2, 1.1, 3.9], 30), E.out(k)),
     three: ({ t }) => <PlatformSet trainX={null} machine tray={0.5 + 0.4 * Math.sin(t * 16)} />,
-    flat: ({ t }) => <Big t={t} a={W('cold', 3, 'Why?') - 0.1} x={90} y={150} size={200} color="#fff" label="We'll get there.">Why?</Big>,
+    flat: ({ t }) => <Big t={t} a={W('cold', 3, 'Why?') - 0.1} x={90} y={150} size={200} color="#fff">Why?</Big>,
   },
   /* ------------------------------------------------------------ rule 6: one ticket per person */
   r6_own: {
@@ -92,15 +92,15 @@ export const B: Record<string, Def> = {
       );
     },
     flat: ({ t }) => {
-      const each = W('r6', 4, '750') - 0.1, tot = W('r6', 5, '3,000') - 0.1, st = W('r6', 6, 'stand') - 0.15;
+      const each = W('r6', 4, '750') - 0.1, tot = W('r6', 5, '3,000') - 0.1, st = L('r6', 6).start - 0.05;   // the verdict lands with its line (2.5 s, was 1.0 s)
       return (
         <>
           <Case t={t} a={S.r6_five.start + 0.5} no="25-0459" who="metro" />
-          <PopChip t={t} a={W('r6', 1, 'paid')} b={L('r6', 3).start - 0.2} x={56} y={150} size={40} border={C.win}><Dot c={C.win} /><span>5 tickets paid</span></PopChip>
-          <PopChip t={t} a={L('r6', 3).start + 0.6} b={each} x={56} y={150} size={40} border={C.amber}><Dot c={C.amber} /><span>Machine log: all 5 printed</span></PopChip>
-          <Big t={t} a={each} b={st} x={90} y={150} size={120} color="#fff">4 × 750 kr.</Big>
-          <Big t={t} a={tot} b={st} x={90} y={290} size={150} color="#ff7a6b" label="every ticket was paid">= 3,000 kr.</Big>
-          <Big t={t} a={st} x={90} y={170} size={120} color="#ff7a6b" label="4 × 750 kr. = 3,000 kr.">All four fines stood</Big>
+          <Note t={t} a={W('r6', 1, 'paid') - 0.05} b={L('r6', 3).start - 0.2} c={C.win}><span>5 tickets paid</span></Note>
+          <Note t={t} a={W('r6', 3, 'log') - 0.1} b={each - 0.1} c={C.amber}><span>Log: all 5 printed</span></Note>
+          <Big t={t} a={each} x={90} y={150} size={120} color="#fff">4 × 750 kr.</Big>
+          <Big t={t} a={tot} x={90} y={290} size={150} color="#ff7a6b" label="every ticket was paid">= 3,000 kr.</Big>
+          <Note t={t} a={st} c={C.lose}><span>All 4 fines stood</span></Note>
         </>
       );
     },
@@ -122,7 +122,12 @@ export const B: Record<string, Def> = {
         </BusSet>
       );
     },
-    flat: ({ t }) => <PopChip t={t} a={W('r6', 8, 'free') - 0.1} x={56} y={150} size={40} border={C.win}><Dot c={C.win} /><span>2 children under 12: free with a paying adult</span></PopChip>,
+    flat: ({ t }) => (
+      <>
+        <Note t={t} a={W('r6', 8, 'children') - 0.1} b={W('r6', 9, 'third') - 0.1} c={C.win}><span>Under 12: 2 ride free</span></Note>
+        <Note t={t} a={W('r6', 9, 'third') - 0.1} c={C.amber}><span>3rd child needs a ticket</span></Note>
+      </>
+    ),
   },
   /* ------------------------------------------------------------ the inspection */
   in_car: {
@@ -152,7 +157,7 @@ export const B: Record<string, Def> = {
         </PlatformSet>
       );
     },
-    flat: ({ t }) => <PopChip t={t} a={W('insp', 2, 'until') - 0.1} x={56} y={150} size={40}><Dot c={C.signal} /><span>Until you've left the platform or the metro area</span></PopChip>,
+    flat: ({ t }) => <Note t={t} a={W('insp', 2, 'until') - 0.1}><span>On the platform too</span></Note>,
   },
   in_id: {
     look: 'dark',
@@ -170,7 +175,7 @@ export const B: Record<string, Def> = {
     },
     flat: ({ t }) => (
       <>
-        <PopChip t={t} a={W('insp', 4, 'like') - 0.1} x={56} y={150} size={40}><Dot c={C.signal} /><span>Driving licence or another official document</span></PopChip>
+        <Note t={t} a={W('insp', 4, 'ID') - 0.1}><span>Show official ID</span></Note>
         <div style={{ ...abs, inset: 0, background: '#fff', opacity: pulse(t, W('insp', 5, 'photo'), 0.22) * 0.55 }} />
       </>
     ),
@@ -189,7 +194,7 @@ export const B: Record<string, Def> = {
         </CarSet>
       );
     },
-    flat: ({ t }) => <PopChip t={t} a={W('insp', 7, 'ticket') - 0.1} x={56} y={150} size={40} border={C.win}><Dot c={C.win} /><span>The fine = your ticket for the rest of that trip</span></PopChip>,
+    flat: ({ t }) => <Note t={t} a={W('insp', 7, 'works') - 0.1} c={C.win}><span>Fine = your ticket</span><span style={{ color: C.muted }}>this trip</span></Note>,
   },
   /* ------------------------------------------------------------ what it costs */
   co_board: {
@@ -227,8 +232,9 @@ export const B: Record<string, Def> = {
     flat: ({ t }) => (
       <>
         {PLATES ? null : <Big t={t} a={W('nopay', 1, '14') - 0.1} b={W('nopay', 2, 'reminders') - 0.2} x={90} y={150} size={150} label="to pay, normally">14 days</Big>}
+        {PLATES ? null : <>
         <PopChip t={t} a={W('nopay', 2, 'fee') - 0.1} b={W('nopay', 3, 'passed') - 0.3} x={56} y={150} size={40} border={C.amber}><Dot c={C.amber} /><span>Reminders, often with a fee</span></PopChip>
-        <PopChip t={t} a={W('nopay', 3, 'adds') - 0.1} x={56} y={150} size={40} border={C.lose}><Dot c={C.lose} /><span>Passed on for collection, plus its own fee</span></PopChip>
+        <PopChip t={t} a={W('nopay', 3, 'adds') - 0.1} x={56} y={150} size={40} border={C.lose}><Dot c={C.lose} /><span>Passed on for collection, plus its own fee</span></PopChip></>}
       </>
     ),
   },
@@ -236,7 +242,8 @@ export const B: Record<string, Def> = {
     look: 'dark',
     cam: (t, k) => mix(cs([2.6, 1.3, 4.2], [0.3, 0.55, 0], 30), cs([2.2, 1.2, 3.7], [0.3, 0.55, 0], 30), E.out(k)),
     three: () => <DarkSet spot={[1, 6, 2]} power={140} warm={[-1.2, 0.8, 0.8]}><Suitcase p={[0, 0, 0]} turn={0.5} /><Sheet map={T.slip('750 kr.', 'Metro')} w={0.3} h={0.42} p={[0.75, 0.005, 0.25]} rz={0.4} /></DarkSet>,
-    flat: ({ t }) => <PopChip t={t} a={W('nopay', 5, "don't") - 0.1} x={56} y={150} size={40}><Dot c={C.signal} /><span>Back home? We don't know, so we won't guess</span></PopChip>,
+    /* the voice and the caption say it; the plate's question mark shows it (no chip over the picture with PLATES) */
+    flat: ({ t }) => PLATES ? null : <PopChip t={t} a={W('nopay', 5, "don't") - 0.1} x={56} y={150} size={40}><Dot c={C.signal} /><span>Back home? We don't know, so we won't guess</span></PopChip>,
   },
   /* ------------------------------------------------------------ if you get a fine anyway */
   sp_list: {
@@ -257,15 +264,15 @@ export const B: Record<string, Def> = {
     },
     flat: ({ t }) => (
       <>
-        <List t={t} x={1010} y={170} width={850} size={42} rows={[
-          { at: L('steps', 1).start - 0.05, text: 'Keep the slip. Note time and place' },
-          { at: L('steps', 2).start - 0.05, text: 'Complain in writing to the company' },
+        <List t={t} x={1010} y={170} width={640} size={42} rows={[
+          { at: L('steps', 1).start - 0.05, text: <>Keep the slip <span style={{ color: C.muted, fontWeight: 600 }}>· time, place</span></> },
+          { at: L('steps', 2).start - 0.05, text: <>Complain in writing</> },
           { at: L('steps', 4).start - 0.05, text: 'Attach proof' },
-          { at: L('steps', 6).start - 0.05, text: "Only write what you're sure of" },
+          { at: L('steps', 6).start - 0.05, text: "Only what you're sure of" },
         ]} />
-        <PopChip t={t} a={W('steps', 3, 'hold') - 0.3} b={L('steps', 4).start - 0.1} x={1010} y={500} size={36} border={C.signal}><Dot c={C.signal} /><span>Ask: put the payment deadline on hold</span></PopChip>
-        <PopChip t={t} a={W('steps', 7, 'logs') - 0.2} x={1010} y={500} size={36}><Dot c={C.cool} /><span>They have the app and machine logs</span></PopChip>
-        <PopChip t={t} a={S.sp_list.start + 1.4} x={1110} y={640} size={36} border={C.signal}><span style={{ color: C.muted }}>Free step-by-step guide</span><span style={{ color: C.signal }}>afgiftsklage.dk</span></PopChip>
+        <PopChip t={t} a={L('steps', 3).start - 0.1} b={L('steps', 4).start - 0.1} x={1010} y={500} size={36} border={C.signal}><Dot c={C.signal} /><span>Ask: deadline on hold</span></PopChip>
+        <PopChip t={t} a={L('steps', 7).start - 0.1} x={1010} y={500} size={36}><Dot c={C.cool} /><span>They have the logs</span></PopChip>
+        <PopChip t={t} a={W('steps', 2, 'complain') - 0.1} x={1010} y={640} size={36} border={C.signal}><span style={{ color: C.muted }}>Free step-by-step guide</span><span style={{ color: C.signal }}>afgiftsklage.dk</span></PopChip>
       </>
     ),
   },
@@ -285,8 +292,8 @@ export const B: Record<string, Def> = {
     },
     flat: ({ t }) => (
       <>
-        <PopChip t={t} a={W('works', 2, 'valid') - 0.1} x={150} y={150} size={40} border={C.win}><Dot c={C.win} /><span>A valid ticket you can prove</span></PopChip>
-        <PopChip t={t} a={W('works', 3, 'equipment') - 0.1} x={1050} y={150} size={40} border={C.win}><Dot c={C.win} /><span>Their equipment failed</span></PopChip>
+        <Note t={t} a={W('works', 2, 'valid') - 0.1} c={C.win}><span>Valid ticket + proof</span></Note>
+        <Note t={t} a={W('works', 3, 'equipment') - 0.1} y={NOTE_Y2} c={C.win}><span>Their equipment failed</span></Note>
       </>
     ),
   },
@@ -306,8 +313,10 @@ export const B: Record<string, Def> = {
     flat: ({ t }) => (
       <>
         <Case t={t} a={S.wk_card.start + 0.6} no="25-0119" who="metro" />
-        <PopChip t={t} a={W('works', 4, 'only') - 0.1} b={W('works', 6, '125') - 0.2} x={56} y={150} size={40} border={C.amber}><Dot c={C.amber} /><span>2 cards paid, 1 shown in the app</span></PopChip>
-        {PLATES ? <PopChip t={t} a={W('works', 6, '125') - 0.1} x={56} y={150} size={40} border={C.win}><Dot c={C.win} /><span>The board reduced the fine to 125 kr.</span></PopChip>
+        {/* both notes leave before the inspector shot (326.2): top right would sit on his face there */}
+        <Note t={t} a={W('works', 4, 'bought') - 0.1} b={W('works', 4, 'only') - 0.1} c={C.signal}><span>2 cards paid</span></Note>
+        <Note t={t} a={W('works', 4, 'only') - 0.1} b={L('works', 5).start - 0.1} c={C.amber}><span>Only 1 in the app</span></Note>
+        {PLATES ? <Note t={t} a={W('works', 6, 'cut') - 0.1} c={C.win}><span>Cut to 125 kr.</span></Note>
           : <Big t={t} a={W('works', 6, '125') - 0.1} x={90} y={150} size={130} color={C.win} label="the board reduced the fine">750 → 125 kr.</Big>}
       </>
     ),
@@ -340,8 +349,8 @@ export const B: Record<string, Def> = {
         {/* one company at a time, never side by side: the two numbers measure different things (council, 2 Dec 2026) */}
         {t < W('odds', 2, '64') - 0.7 ? <Meter t={t} a={W('odds', 1, '39') - 0.4} x={700} y={130} pct={39} color={C.signal} title="Movia" sub="of the complaints it answered in 2025: fine cancelled or reduced" r={150} /> : null}
         {t >= W('odds', 2, '64') - 0.7 && t < L('odds', 3).start - 0.15 ? <Meter t={t} a={W('odds', 2, '64') - 0.5} x={700} y={130} pct={64} color={C.cool} title="DSB" sub="of complaints about its own fines in 2025: cancelled or reduced. Many were forgotten commuter passes" r={150} /> : null}
-        <PopChip t={t} a={W('odds', 1, '39') + 0.6} b={L('odds', 3).start - 0.15} right={56} y={300} size={38} border={C.amber}><Dot c={C.amber} /><span>For those who complained. Not your chance.</span></PopChip>
-        <PopChip t={t} a={L('odds', 3).start - 0.05} x={56} y={150} size={34} border={C.amber}><Dot c={C.amber} /><span>All kinds of cases. Not your own odds.</span></PopChip>
+        <Note t={t} a={W('odds', 1, '39') + 0.6} b={L('odds', 3).start - 0.15} size={34} c={C.amber}><span>For those who complained. Not your chance.</span></Note>
+        <Note t={t} a={L('odds', 3).start - 0.05} size={34} c={C.amber}><span>All kinds of cases. Not your own odds.</span></Note>
       </>
     ),
   },
@@ -358,7 +367,7 @@ export const B: Record<string, Def> = {
         </DarkSet>
       );
     },
-    flat: ({ t }) => <PopChip t={t} a={W('odds', 6, '160') - 0.1} x={56} y={760} size={40}><Dot c={C.signal} /><span>160 kr. Refunded if you win fully or partly</span></PopChip>,
+    flat: ({ t }) => <Big t={t} a={W('odds', 6, '160') - 0.1} x={90} y={150} size={130} label="back if you win, fully or partly">160 kr.</Big>,
   },
   od_field: {
     look: 'dark',
@@ -370,7 +379,7 @@ export const B: Record<string, Def> = {
     flat: ({ t }) => (
       <>
         <PopChip t={t} a={S.od_field.start + 0.6} right={56} y={46} size={30}><span style={{ color: C.muted }}>Complaints board decisions</span><span>Aug 2025 to Oct 2026</span></PopChip>
-        <Big t={t} a={W('odds', 7, '6') - 0.05} x={90} y={150} size={170} color={C.win} label={<>decisions at the complaints board (Ankenævnet)<br />went the passenger&apos;s way, fully or partly</>}>6 of 253</Big>
+        <Big t={t} a={W('odds', 7, '6') - 0.05} x={90} y={150} size={170} color={C.win} label="won by the passenger, fully or partly">6 of 253</Big>
       </>
     ),
   },
@@ -390,7 +399,12 @@ export const B: Record<string, Def> = {
     },
     /* the five points as one card, not read aloud (council, 2 Dec 2026) */
     flat: ({ t }) => (
-      <List t={t} x={56} y={140} width={760} size={34} rows={['Buy or check in on the platform', 'Wait for the confirmation', 'All zones covered', 'Battery', 'One ticket per person'].map((text, i) => ({ at: S.su_plat.start + 0.5 + i * 0.13, text, mark: '✓', color: C.win }))} />
+      <>
+        <div style={{ ...abs, left: 56, top: 46, opacity: E.out5(seg(t, S.su_plat.start + 0.15, S.su_plat.start + 0.6)), textShadow: SHADOW }}>
+          <div style={{ display: 'inline-block', fontSize: 27, fontWeight: 850 as any, letterSpacing: '.12em', textTransform: 'uppercase', color: '#11161b', background: C.signal, padding: '6px 14px', borderRadius: 7, textShadow: 'none' }}>Before you board</div>
+        </div>
+        <List t={t} x={56} y={118} width={620} size={40} rows={['Buy or check in first', 'Wait for "it worked"', 'Cover every zone', 'Phone charged', 'One ticket each'].map((text, i) => ({ at: S.su_plat.start + 0.45 + i * 0.28, text, mark: '✓', color: C.win }))} />
+      </>
     ),
   },
   su_end: {
