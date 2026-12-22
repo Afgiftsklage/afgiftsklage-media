@@ -132,9 +132,9 @@ with a small natural tilt, focus on the screen.
   move leave the opening; someone is on the platform in frame one and the first 6 s visit two places, not four. Keep the
   NOTAT handheld insert for line 4. The whistle is the first sound (make_sound.py). Caption opener + YouTube title are in
   reel-25-post.txt. The 45 MB asset download (tools/fetch_assets_r25.py) is APPROVED (Mads 22 Dec 04:21 CET: "anything you recommend is a
-  go"); it runs only at Reel 25's PC turn, through the PC queue thread. Still open for Mads: a new slot. Kit: hold the
-  main merge until the "Make better Blender videos and humans" thread names one pinned kit commit for all waiting
-  videos (its request, 22 Dec). For the build regardless: in the split, keep the note's handheld above the y 1520 safe line
+  go"); it runs only at Reel 25's PC turn, through the PC queue thread. Still open for Mads: a new slot. KIT PINNED: media main 84ec324
+  (PR 67; lit eyes, cloth sheen, glass lets light through), merged into this branch 22 Dec; smoke stills of all 9 plates:
+  hand_check + limits 0/0 on 23 posed figures (stills/contact-sheet-kit84.jpg). Build on 84ec324, no newer main. For the build regardless: in the split, keep the note's handheld above the y 1520 safe line
   and make her bigger in the note half (she was ~150 px tall); replace wave_card with human.clip_arm('mx_wave_b', ...)
   (main 71b6803, test/lean_wave.py) in s_whistle and the her-POV half; overlay gets the "historie 25" tag and the new
   end-card line (no old badge); the PC brief gets the fast settings and a steady grip from the start (Reel 21's
