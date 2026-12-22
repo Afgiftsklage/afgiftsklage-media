@@ -14,7 +14,7 @@ def w(key, word, n=0):
     return hits[n]
 # cut a little BEFORE the line starts, so the picture leads the voice
 shots = [
-    ('hook',    0.00),               # DARK desk: the slip (Movia, 1.000 kr.) and the ticket "1 BARN"; push in on the ticket; rewind
+    ('hook',    0.00),               # the second bus, the check (a flash-forward, 22 Dec 2026): you show the ticket, she has the slip; push in on "1 BARN"; rewind
     ('board',   s('board') - 0.12),  # DAYLIGHT: the stop, you hop on the first bus
     ('driver',  s('driver') - 0.08), # inside, at the cab: coins on the tray, the driver does not ask
     ('ticket',  s('ticket') - 0.08), # the ticket prints "1 BARN", you pocket it without a look
@@ -32,11 +32,10 @@ shots = [{'id': a, 'start': round(max(0, b), 3)} for a, b in shots]
 for i, sh in enumerate(shots): sh['end'] = shots[i + 1]['start'] if i + 1 < len(shots) else DUR
 S = {sh['id']: sh['start'] for sh in shots}
 cues = {
-    'slam': 0.0,                               # slip and ticket are on the desk on frame 0
-    'hit': w('hook1', '1.000') + 0.02,         # the slip's light pulses with the amount
-    'ticketUp': w('hook2', 'billet') - 0.05,   # the ticket lifts and turns to camera
-    'driverWord': w('hook2', 'chaufføren'),    # its glow turns warm
-    'rewind': e('hook2') + 0.05,
+    'hShow': w('hook1', 'viser') - 0.05,       # hook (the check, flash-forward): the ticket comes up to her as he says "viser"
+    'hAmount': w('hook2', '1.000'),            # "1.000 kr.": the ticket turns red, the slip comes up in her hand
+    'hDriver': w('hook3', 'chaufføren'),       # "Chaufføren solgte dig den selv": the camera leans in to "1 BARN"
+    'rewind': e('hook3') + 0.05,
     'hopOn': w('board', 'stiger') + 0.02,
     'coins': S['driver'] + 0.35,               # coins on the tray
     'noAsk': w('driver', 'ikke'),              # the driver stays still (a small shake of nothing): no question
@@ -55,7 +54,7 @@ cues = {
     'days': S['late'] + 0.15,                  # 25 tiles, one by one
     'days25': w('late', '25') + 0.10,
     'drive': S['gone'] + 0.2,                  # the first bus leaves the stop
-    'panel': w('naevn', 'klagenævnet') - 0.05, # the five light up softly
+    'panel': w('naevn', 'ankenævnet') - 0.05, # the five light up softly
     'two': w('two', 'to') + 0.02,              # two light up
     'three': w('three', 'tre') + 0.02,         # three light up
     'stamp': w('three', 'billetten') + 0.20,   # FASTHOLDT 3-2

@@ -45,7 +45,8 @@ export const makeTextures = () => {
     dotted(c, 44, 556, 436);
     text(c, 'BELØB', 44, 506, 34, 700, '#55606d', 'left', 4);
     text(c, '1.000 kr.', 40, 664, 132, 900, C.ink, 'left', -5);
-    greek(c, 44, 730, [420, 300], 14, 34);
+    text(c, 'Udstedt 30.06.2025', 44, 736, 28, 600, '#55606d');
+    text(c, 'Betales senest 14.07.2025', 44, 776, 28, 600, '#55606d');
   });
   /* the cash ticket from the driver: a small thermal-paper strip. Facts from the decision: "1 Barn" in large type at the
      top, child price 12 kr., bought 14:13, valid to 15:28. Everything else on it is generic (no zones: not in the decision). */

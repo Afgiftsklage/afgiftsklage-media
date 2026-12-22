@@ -44,7 +44,7 @@ def slip():
     dotted(d, 44, 556, 340); text(d, 'Movia · bus', 44, 398, 34, 600, GREY); dotted(d, 44, 556, 436)
     text(d, 'BELØB', 44, 506, 34, 700, GREY, track=4)
     text(d, '1.000 kr.', 40, 664, fit('1.000 kr.', 132, 900, 500), 900, INK, track=-3)
-    greek(d, 44, 730, [420, 300], 14, 34)
+    text(d, 'Udstedt 30.06.2025', 44, 736, 28, 600, GREY); text(d, 'Betales senest 14.07.2025', 44, 776, 28, 600, GREY)   # real dates from the decision (no placeholder bars, Mads 21 Dec)
     im.save(os.path.join(OUT, 'slip.png'))
 
 def ticket(name, kind, price, bought, until, kcol=INK):

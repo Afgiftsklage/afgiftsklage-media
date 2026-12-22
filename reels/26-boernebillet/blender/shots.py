@@ -208,6 +208,9 @@ def _fix_cached(P, side, free=None, report=False):
     if pb['lowerarm_' + side].constraints['IK'].influence < 0.5 or pb['hand_' + side].constraints['Copy Rotation'].influence < 0.5:
         return None
     key = (P['arm'].name, side, str(kit.shot_at(TL['shot_list'], TNOW[0])[0]))
+    lift = P.get('_lift_' + side)      # a hand that raises a held slip: one answer at rest, one held up, blended by the lift
+    if lift is not None:
+        kr, ku = key + ('rest',), key + ('up',); key = kr if lift < 0.5 else ku
     if key not in _FIXC:
         P.setdefault('wrist_fix', {}).pop(side, None)
         r = _fix0(P, side, free, report)
@@ -220,7 +223,11 @@ def _fix_cached(P, side, free=None, report=False):
     axis = wr - sh; axis = axis.normalized() if axis.length > 1e-6 else None
     P['_jl'] = dict(sh=sh, e0=el.location.copy(), axis=axis, w0=wr, r0=hd.rotation_euler.to_matrix(),
                     free=(Vector(free[0]).normalized(), Vector(free[1]), free[2]) if free else None)
-    _lim._apply(P, side, tuple(float(v) for v in _FIXC[key]))
+    if lift is not None and kr in _FIXC and ku in _FIXC:
+        k = lift * lift * (3 - 2 * lift)
+        _lim._apply(P, side, tuple(float(a) + (float(b) - float(a)) * k for a, b in zip(_FIXC[kr], _FIXC[ku])))
+    else:
+        _lim._apply(P, side, tuple(float(v) for v in _FIXC[key]))
     for _ in range(2):
         q = _lim._clamped_dev(P, side)
         if q is None: break
@@ -306,9 +313,9 @@ def vis(o, on, s=1.0): o.scale = (s, s, s) if on and s > 1e-4 else TINY
 
 # ---------- build ----------
 def sets_for(rid):
-    if rid in ('hook', 'late', 'gone'): return {'desk'}
+    if rid in ('late', 'gone'): return {'desk'}
     if rid in ('naevn', 'vote'): return {'board'}
-    if rid in ('driver', 'ticket', 'change', 'check', 'adult', 'tip'): return {'busin'}
+    if rid in ('hook', 'driver', 'ticket', 'change', 'check', 'adult', 'tip'): return {'busin'}
     return {'street'}       # board (getting on), send
 
 def build(ids, mblur):
@@ -359,6 +366,13 @@ def build(ids, mblur):
         if HUM: S['insp'] = fig_h('insp', 'insp_b'); human.dress_inspector(S['insp'], 'bus')      # Movia look, no logos
         else: S['insp'] = fig('insp', M['uni']); dress_inspector(S['insp'])
         S['bslip'] = paper('b_slip', 'slip', 0.2, 0.28, 0.6); S['props'].append(S['bslip'])
+        if HUM:   # the slip in her left hand (pinched pad to pad), not floating beside her (review 22 Dec 2026)
+            human.add_card(S['insp'], 'l', size=SLIP_SZ, face_mat=alpha_mat('slip', 0.6), name='slip', grip='pinch', color='#f4f0e6')
+        # the print on both sides: the held slip turns in her hand (the wrist fit picks the turn), and the camera must
+        # always read "1.000 kr." (a printed slip seen from behind shows through anyway; nobody reads it mirrored)
+        _f = S['insp']['slip_face']; _b = _f.copy(); _b.data = _f.data; _b.name = _f.name + '_back'
+        S['insp']['col'].objects.link(_b); _b.parent = _f.parent
+        _b.location = (0, 0, -_f.location.z); _b.rotation_euler = (0, math.pi, 0)
         S['redl'] = light('red_glow', 'POINT', (0, 0, -100), 0, (1.0, 0.22, 0.15), None, shadow=False, shadow_soft_size=0.15)
         if HUM:
             # the driver: a real person at a real wheel (the kit's pawn driver is hidden), on a seat behind the cab panel
@@ -568,8 +582,15 @@ def pose_bus1(t, sid):
         gaze(P, t, tray if rc > 0.15 else eyes_at(D))
         gaze(D, t, tray if C['coins'] - 0.3 <= t < C['coins'] + 0.6 else eyes_at(P))
 
-def pose_bus2(t, sid):
-    """the second bus: you step in at the middle door, 27 minutes go by, the inspector comes, the ticket turns red"""
+def bus2_arrive():
+    """when the inspector stops in front of you (bus 2 time)"""
+    qpath = [Vector((3.2, -0.3, FL)), Vector((2.4, -0.12, FL)), INSP2]
+    return C['insp'] - 0.75 + sum((qpath[i + 1] - qpath[i]).length for i in range(2)) / 1.25
+def pose_bus2(t, sid, act=None):
+    """the second bus: you step in at the middle door, 27 minutes go by, the inspector comes, the ticket turns red.
+    act = (time, show, red, slip) runs the check on its own clock: the hook (a flash-forward, 22 Dec 2026) plays the
+    check while the bus time t stands after her arrival (she is already there, the street outside still runs)"""
+    ta, c_show, c_red, c_slip = act if act else (t, C['show'], C['red'], C['slip'])
     env('inside'); I = S['in']
     clock = rm(t, C['clock'], C['clockDone'])
     dist = 7.0 * (t - SH['change'][0]) + 140.0 * eio(clock)          # the 27 minutes: the street outside races past
@@ -613,16 +634,20 @@ def pose_bus2(t, sid):
         k_ = clamp((ip - INSP2).length / 0.35); bi *= k_; ti *= k_                # her step bob fades out as she arrives (no last-frame jump)
         pose_pawn(Q, sh_ @ ip, fi, bi, ti, 1.0)                                   # she stands at the front from the start (never pops in)
     # you hold the ticket up for her to read; on "16" it turns red
-    sk = eio(rm(t, C['show'] - 0.35, C['show'] + 0.15))
+    sk = eio(rm(ta, c_show - 0.35, c_show + 0.15))
     pose_arm(P, reach=0.85 * sk, lift=0.35 * sk)
-    red = t >= C['red']
+    red = ta >= c_red
     ticket_vis(P, True, 'ticket.red' if red else 'ticket.barn')
     if red:
         bpy.context.view_layer.update()
         S['redl'].location = P['ph'].matrix_world @ Vector((0.12, 0, 0.0))
-        S['redl'].data.energy = 9.0 * (0.6 + 0.4 * math.exp(-(t - C['red']) * 3.0))
-    # the slip: out of her hand, held up between you, still by the cut (the camera goes through it)
-    if t >= C['slip'] - 0.1:
+        S['redl'].data.energy = 9.0 * (0.6 + 0.4 * math.exp(-(ta - c_red) * 3.0))
+    # the slip: she has it in her left hand at her side as she comes; on "1.000" she holds it up between you, print
+    # to you, still by the cut (the camera goes through it)
+    if Q.get('human'):
+        lift = eio(rm(ta, c_slip - 0.5, c_slip + 0.1)); Q['_lift_l'] = lift
+        human.hold_card(Q, lift, aim=math.radians(SLIP_AIM), side='l', name='slip', height=SLIP_H * lift, reach=SLIP_REACH)
+    elif t >= C['slip'] - 0.1:
         k = eio(rm(t, C['slip'] - 0.1, C['slip'] + 0.35))
         a = sh_ @ (INSP2 + Vector((-0.3, -0.28, 1.0))); b = sh_ @ SLIP_HELD_L
         sl = S['bslip']; sl.location = a.lerp(b, k)
@@ -630,26 +655,18 @@ def pose_bus2(t, sid):
     if HUM:
         # eyes: he looks up at her as she comes (a blink on the turn), down at the ticket when it turns red; she reads
         # the ticket while he shows it, then looks at him; one seated man looks up at her, the others don't
-        if t >= C['red']: gaze(P, t, ticket_at(P))
+        if ta >= c_red: gaze(P, t, ticket_at(P))
         elif t >= C['insp'] - 0.6: gaze(P, t, eyes_at(Q), blinks=(C['insp'] - 0.6,))
-        if C['show'] - 0.2 <= t < C['slip'] - 0.1: gaze(Q, t, ticket_at(P), reading=True)
-        elif t >= C['insp'] - 0.3: gaze(Q, t, eyes_at(P), blinks=(C['slip'] - 0.1,))
+        if c_show - 0.2 <= ta < c_slip - 0.1: gaze(Q, t, ticket_at(P), reading=True)
+        elif t >= C['insp'] - 0.3: gaze(Q, t, eyes_at(P), blinks=(C['slip'] - 0.1,) if not act else (t - ta + c_slip - 0.1,))
         for P_, seat in S['seated']:
             if P_.get('char') == 'pax_m2' and t >= C['insp'] + 0.4: gaze(P_, t, eyes_at(Q))
 QIDLE = 1.0     # the inspector's standing weight shift (0 = the old still stance)
+SLIP_SZ = (0.10, 0.14, 0.0006); SLIP_AIM = 30.0; SLIP_H = 0.10; SLIP_REACH = 0.85   # her held slip (real people)
 SLIP_HELD_L = Vector((0.9, -0.42, 1.62))      # bus-local: where the slip hangs at the end of bus 2 (faces -x, you)
 
 def pose_desk(t, sid):
     env('dark'); D = S['dk']; sl, tk = S['dslip'], S['dtick']
-    if sid == 'hook':
-        # frame one: the slip lands; the ticket is already there beside it
-        loc, rot, _ = drop(t, 0.10 - 0.32, DO + D_SLIP + Vector((0.12, -0.35, 1.0)), DO + D_SLIP, (0.6, -0.4, 1.0), (0, 0, 0.06))
-        sl.location = loc; sl.rotation_euler = rot
-        tk.location = DO + D_TICK; tk.rotation_euler = (0, 0, -0.1)
-        D['red'].data.energy = 420 * pulse(t, [0.10])
-        # "chaufføren selv solgte dig": a warm light comes up on the ticket
-        D['key'].data.energy = 900 * (1 + 0.35 * eio(rm(t, C['driverWord'] - 0.2, C['driverWord'] + 0.4)))
-        return
     D['key'].data.energy = 900
     sl.location = DO + D_SLIP; sl.rotation_euler = (0, 0, 0.06)
     tk.location = DO + D_TICK; tk.rotation_euler = (0, 0, -0.1)
@@ -686,8 +703,6 @@ def pose_board(t, sid):
 
 # ---------- the camera timeline (cam.py): one shot per place, one move per shot ----------
 def _n(v): v = Vector(v); return tuple(v.normalized())
-A_HOOK0 = CK.F(DO + V3(0.04, -0.62, 1.55), DO + V3(0.02, 0.1, 0.0), 34, 4.0, DO + V3(0.02, 0.1, 0.0), 0.15)
-A_HOOK1 = CK.F(DO + V3(0.2, -0.16, 0.62), DO + D_TICK + V3(0.0, 0.0, 0.0), 40, 2.8, DO + D_TICK, 0.12)
 A_STOP0 = CK.F(V3(5.3, -7.4, 1.75), V3(2.6, -3.2, 1.25), 30, 2.8, STOP_W + V3(0, 0, 1.1), 0.3)
 A_STOP1 = CK.F(V3(3.35, -5.2, 1.7), V3(2.85, -2.6, 1.35), 34, 2.4, INBUS + V3(0, 0, 1.2), 0.25)
 BACK_STOP = INBUS + V3(0, -0.23, 1.17)                       # your back as you stand in the doorway (end of 'board')
@@ -697,6 +712,10 @@ A_BUS1b = CK.F(IB(3.08, -0.36, 1.1), IB(3.42, 0.08, 0.99), 40, 2.8, IB(3.42, 0.0
 A_BUS2a = CK.F(IB(-1.9, 0.25, 1.75), IB(0.6, -0.45, 1.15), 24, 3.2, IB(0.2, -0.3, 1.1), 0.2)    # from the rear aisle (clear of the seated extras)
 A_BUS2b = CK.F(IB(0.3, -0.75, 1.6), IB(0.95, -0.22, 1.5), 34, 2.6, IB(0.72, -0.28, 1.52), 0.15)   # beside you (your head out of frame, Mads 10 Dec): the ticket held out, the inspector behind it
 SLIP_BUS2 = IB(*SLIP_HELD_L)
+# the hook (22 Dec 2026): the check as a flash-forward, over his right shoulder like A_BUS2b; one slow push in to the
+# ticket in his hand ("1 BARN" turns red on "1.000"), the inspector and the slip behind it
+A_HOOK0 = CK.F(IB(0.0, -1.0, 1.7), IB(1.0, -0.2, 1.75), 26, 2.8, IB(0.75, -0.24, 1.62), 0.15)     # his head off the left edge; her face below the captions
+A_HOOK1 = CK.F(IB(0.04, -0.95, 1.68), IB(0.97, -0.21, 1.74), 27, 2.6, IB(0.75, -0.24, 1.6), 0.12)
 A_DESK0 = CK.F(DO + V3(0.05, -0.55, 1.6), DO + V3(0.02, -0.05, 0.0), 32, 4.5, DO + V3(0.02, -0.05, 0), 0.12)
 A_DESK1 = CK.F(DO + V3(0.08, -0.42, 1.32), DO + V3(0.04, 0.0, 0.0), 32, 4.5, DO + V3(0.04, 0, 0), 0.12)
 A_BOARD0 = CK.F(CO + V3(0.03, -1.25, 1.85), CO + V3(0.0, 0.08, 0.98), 24, 4.0, CO + B_TICK, 0.15)   # higher and closer: the ticket big in front, the five behind (Mads 10 Dec)
@@ -718,7 +737,7 @@ if HUM:   # real people (the pawns' heads were at 1.3 m) and the machine at 1.07
     A_TIP1 = CK.F(IB(3.82, -0.8, 2.17 + dz), IB(3.53, -0.2, 1.96 + dz), 46, 2.4, IB(3.53, -0.2, 1.96 + dz), 0.1)
 s_ = lambda k: SH[k][0]
 CAMS = [
-    CK.seg('desk', 0.0, s_('board'), CK.push(A_HOOK0, A_HOOK1, t0=0.15, t1=-0.3), exit=CK.blur_in(dur=0.5), name='hook'),
+    CK.seg('bus 2 (hook)', 0.0, s_('board'), CK.push(A_HOOK0, A_HOOK1, t0=0.0, t1=-0.25), exit=CK.blur_in(dur=0.5), name='hook'),
     CK.seg('stop', s_('board'), s_('driver'), CK.push(A_STOP0, A_STOP1, t0=0.2), enter=CK.blur_out(dur=0.5),
            exit=CK.blur_in(dur=0.45), name='board'),
     CK.seg('bus 1', s_('driver'), s_('change'), CK.handover(A_BUS1a, A_BUS1b, t0=C['print'] - 0.7 - s_('driver') - 0.6, t1=C['print'] - 0.05 - s_('driver') - 0.6),
@@ -738,15 +757,16 @@ def pose(scene, *args):
     t = scene.frame_current_final / FPS; TNOW[0] = t
     sid = kit.shot_at(TL['shot_list'], t)[0]
     park()
-    if sid in ('hook', 'late', 'gone'): pose_desk(t, sid)
+    if sid == 'hook':       # the check, on its own clock; the bus clock stands 1.2 s after she stops (her idle has eased in)
+        pose_bus2(bus2_arrive() + 1.2 + t, sid, act=(t, C['hShow'] + 0.35, C['hAmount'], C['hAmount'] + 0.25))
+    elif sid in ('late', 'gone'): pose_desk(t, sid)
     elif sid in ('naevn', 'vote'): pose_board(t, sid)
     elif sid in ('driver', 'ticket', 'tip'): pose_bus1(t, sid)
     elif sid in ('change', 'check', 'adult'): pose_bus2(t, sid)
     else: pose_street(t, sid)
     loc, tgt, lens, fs, foc, shk = CK.at(CAMS, t)
     jolt = None
-    if sid == 'hook': jolt = slam(t, [0.10], 0.03)
-    elif sid == 'vote': jolt = slam(t, [C['stamp']], 0.025)
+    if sid == 'vote': jolt = slam(t, [C['stamp']], 0.025)
     aim(S['cam'], loc, tgt, lens, fs, foc, t, shake=shk, jolt=jolt)
 
 if kit.argv and kit.argv[0] == 'camcheck':
@@ -755,6 +775,8 @@ elif kit.argv and kit.argv[0] == 'wristfix':   # cloud: solve each person's wris
     _FIXC.clear(); build(sorted(RENDERS), False); sc = bpy.context.scene
     for sid, a, b in TL['shot_list']:
         sc.frame_set(int(round(a * FPS))); pose(sc); bpy.context.view_layer.update()
+    for sid, a, b in TL['shot_list']:          # then the last frame: the inspector's held-up slip gets its own answer
+        sc.frame_set(int(round(b * FPS)) - 2); pose(sc); bpy.context.view_layer.update()
     json.dump({'|'.join(k): [round(float(x), 1) for x in v] for k, v in sorted(_FIXC.items())}, open(_FIXF, 'w'), indent=0)
     print('WRISTFIX', len(_FIXC), 'entries ->', _FIXF)
 elif kit.argv and kit.argv[0] == 'probe':      # cloud helper: world bbox centres of named objects at times t (no render)

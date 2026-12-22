@@ -98,8 +98,8 @@ const Days: React.FC<{ t: number }> = ({ t }) => {
   const d = pop(t, CUE.days + 0.9 * (CASE.deadline / CASE.days) * (CUE.days25 - CUE.days)), e = pop(t, CUE.days25);
   return (
     <>
-      <Chip x={76} y={1440} s={d} o={clamp(d * 2)} size={34}><span>Movias klagefrist: 14 dage</span></Chip>
-      <Chip x={76} y={1528} s={e} o={clamp(e * 2)} size={34} border="rgba(255,122,107,.7)"><Dot c={C.lose} /><span>Klagen kom efter 25 dage</span></Chip>
+      <Chip x={76} y={1350} s={d} o={clamp(d * 2)} size={34}><span>Movias klagefrist: 14 dage</span></Chip>
+      <Chip x={76} y={1440} s={e} o={clamp(e * 2)} size={34} border="rgba(255,122,107,.7)"><Dot c={C.lose} /><span>Klagen kom efter 25 dage</span></Chip>
     </>
   );
 };
