@@ -953,8 +953,8 @@ def run_long(build, pose, renders, workdir):
                             e = checks.eye_lum(P_, sc.camera, sc.render.filepath); ln = checks.face_lens(P_, sc.camera)
                             if not checks.eye_material(P_): e['ok'] = False; e['material'] = False
                             if e['seen'] or not ln['ok'] or not e['ok']:
-                                LOG.setdefault('faces', {}).setdefault(it, {})[P_['root'].name] = {'eye_ratio': e['ratio'], 'eye_ok': e['ok'], 'lens_ok': ln['ok'], 'lens': ln['lens'], 'head_share': ln['share'], 'above_deg': ln['above_deg']}
-                                print('FACE', it, P_['root'].name, 'eyes', 'OK' if e['ok'] else 'BLACK', e['ratio'], '| lens', 'OK' if ln['ok'] else 'WIDE OR FROM ABOVE', ln['lens'], ln['share'], ln['above_deg'])
+                                LOG.setdefault('faces', {}).setdefault(it, {})[P_['root'].name] = {'eye_ratio': e['ratio'], 'eye_ok': e['ok'], 'lens_ok': ln['ok'], 'lens': ln['lens'], 'head_share': ln['share'], 'above_deg': ln['above_deg'], 'away': ln['away']}
+                                print('FACE', it, P_['root'].name, 'eyes', 'OK' if e['ok'] else 'BLACK', e['ratio'], '| lens', 'BACK TO THE LENS' if ln['away'] else 'OK' if ln['ok'] else 'WIDE OR FROM ABOVE', ln['lens'], ln['share'], ln['above_deg'])
                     except Exception: LOG.setdefault('faces_err', []).append(traceback.format_exc().strip().splitlines()[-1])
         elif mode == 'seq':        # crash-safe animation: every frame posed on the main thread, rendered with no python
             # running, written as out/<render id>/<frame>.jpg; frames already on disk are skipped (a stopped run resumes)
