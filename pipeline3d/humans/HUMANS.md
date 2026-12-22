@@ -526,7 +526,10 @@ one cheap cloud still would have shown. `checks.py` measures four of them (bpy +
   It follows the five finger tips in the frame of what the hand holds (or of the hand bone for a free hand) and counts
   every one-frame move over 5 mm (`JUMP_MM`). Living fingers reach about 3.6 mm; Reel 20's flipping ring finger did 57.
   Run it over every frame of every shot in the settings that will render (same `human.ALIVE`), with `limits.check`
-  and `hand_check`. `hits` must be 0.
+  and `hand_check`. `hits` must be 0. A prop counts as held only while some part of it shows in the render: once a
+  slip is put away (`hide_render` on it and its children, or scaled to nothing) the hand is a free hand again, and the
+  frame where the prop appears or goes is not compared. (Before 22 Dec 2026 a hidden prop still counted, which gave
+  Reel 22 about 1,090 false hits on a walking hand.) A shot no longer needs to pop `P['held']` itself.
 - **Floating hand**: `checks.rest_gap(P, side, [table])` or `(P, side, 'lap')` gives the gap in mm between the hand's
   skin and what it should lie on. Over 5 mm (`GAP_MM`) reads as hovering in a close-up. `hand_check` only finds a hand
   that goes through a prop, never one that hangs above it.
@@ -537,7 +540,9 @@ one cheap cloud still would have shown. `checks.py` measures four of them (bpy +
   under top light, so read a value under 0.25 as "look at this still". Eyes that face away, are hidden or are under
   about 6 px wide are reported as not seen, not as a pass.
 - **Lens rule**: `checks.face_lens(P, cam)` fails when the head is taller than 12 % of the picture and the lens is
-  under 35 mm or looks down on the eye line by more than 15 degrees (rule 9 above, now a number).
+  under 35 mm or looks down on the eye line by more than 15 degrees (rule 9 above, now a number). A figure whose head
+  is turned more than about 110 degrees from the lens (`facing` under -0.34: an over-the-shoulder foreground figure)
+  shows no face to distort, so it passes and the result says `away`. A profile is still judged.
 
 `human.face_light(P, cam, k=1.0)`, called every frame after the figure and the camera are posed, gives a figure two
 small lamps of its own: a soft key 35 degrees off the lens axis and 20 degrees above the eye line, on the side the face

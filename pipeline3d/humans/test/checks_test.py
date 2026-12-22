@@ -1,5 +1,9 @@
 """pipeline3d/humans/test/checks_test.py: proof runs for checks.py and human.face_light (22 Dec 2026).
   mode=steady  a phone hand with living fingers (0 hits), then with a forced finger flip at frames 44, 45, 47 (hits)
+               then the phone is put away at frame 45 (hidden, parked) and she walks on: 0 hits, where the rule before
+               22 Dec 2026 (a hidden prop still counts as held) reports hundreds. Prints STEADY TEST OK or exits 1
+  mode=lens    no render: the lens rule from the front, in profile and from behind the shoulder at 22 mm (the last one
+               shows no face, so it passes). Prints LENS TEST OK or exits 1
   mode=gap     a table under the hand at four heights, then the lap
   mode=eye     one Cycles still + eye_lum, eye_material, face_lens. AFK_HUMAN_PRO=0 gives the old black eyes.
                view=face|bust|wide|back|side|mcu|mcu40  toplight=1 (bus ceiling strips only)  fl=<k> (face light)  block=1
@@ -33,6 +37,55 @@ if A['mode'] == 'steady':
             frame(f, flip); st.add(P, f)
         r = st.report()
         print('STEADY', label, '| hits', r['hits'], 'flips', r['flips'], 'max_mm', r['max_mm'], 'worst', r['worst'][:4])
+        res = locals().setdefault('res', {}); res[label] = r['hits']
+    # the phone is put away at frame 45: hidden from the render and parked, as a video's shots.py does with a slip
+    ph = P['ph']; kids = [ph] + list(ph.children_recursive); home = (ph.matrix_basis.copy(), ph.matrix_parent_inverse.copy())
+    def in_hand():
+        ph.parent = P['arm']; ph.parent_type = 'BONE'; ph.parent_bone = 'hand_r'
+        ph.matrix_parent_inverse = home[1]; ph.matrix_basis = home[0]
+        for o in kids: o.hide_render = False
+    def away(f):
+        t = f / 30.0
+        if f < 45:
+            human.pose(P, (0, 0, 0), 0.0, t=t, walk_k=0.0, arms='still'); human.hold_phone(P, lift=0.35, reach=0.1, side='r')
+        else:
+            if ph.parent is not None:
+                ph.parent = None; ph.matrix_world.translation = Vector((0.0, 0.0, -30.0))
+                for o in kids: o.hide_render = True
+            human.pose(P, ((f - 45) * 1.25 / 30.0, 0, 0), 0.0, t=t, walk_k=1.0, arms='swing')
+        bpy.context.view_layer.update()
+    new_rule = checks._held
+    def old_rule(P_, side):
+        h = P_.get('held', {}).get(side)
+        return h[0][0] if h and h[0] and h[0][0] is not None else None
+    for label, rule in (('put away, old rule', old_rule), ('put away', new_rule)):
+        checks._held = rule; st = checks.Steady(); in_hand()
+        for f in range(0, 90):
+            away(f); st.add(P, f)
+        r = st.report(); res[label] = r['hits']
+        print('STEADY', label, '| hits', r['hits'], 'max_mm', r['max_mm'], 'worst', r['worst'][:3])
+    checks._held = new_rule
+    good = res['living fingers'] == 0 and res['forced flip at 44, 45, 47'] > 0 and res['put away, old rule'] > 0 and res['put away'] == 0
+    print('STEADY TEST OK' if good else 'STEADY TEST FAILED', res)
+    if not good: sys.exit(1)
+elif A['mode'] == 'lens':
+    human.pose(P, (0, 0, 0), 0.0, t=1.3, walk_k=0.0, arms='still', idle=0.0); bpy.context.view_layer.update()
+    eye = human.eye_world(P); sc.render.resolution_x = 405; sc.render.resolution_y = 720
+    cd = bpy.data.cameras.new('cam'); cam = bpy.data.objects.new('cam', cd); sc.collection.objects.link(cam); sc.camera = cam; cd.sensor_fit = 'VERTICAL'
+    # view: camera from the eyes, what it looks at from the eyes, lens, the rule should pass
+    VW = (('bust 50 mm, front', (1.75, -0.55, 0.02), (0, 0, -0.17), 50, True),
+          ('close 22 mm, front from above', (0.55, -0.1, 0.30), (0, 0, -0.05), 22, False),
+          ('close 22 mm, profile', (0.05, -0.55, 0.02), (0, 0, -0.03), 22, False),
+          ('close 22 mm, three quarters from behind', (-0.30, -0.48, 0.03), (0, 0, -0.03), 22, True),
+          ('over the shoulder 22 mm, back to the lens', (-0.45, 0.18, 0.10), (3.0, -0.30, -0.10), 22, True))
+    good = True
+    for label, c, t_, lens, want in VW:
+        loc = eye + Vector(c); tgt = eye + Vector(t_); cd.lens = lens
+        cam.location = loc; cam.rotation_euler = (tgt - loc).to_track_quat('-Z', 'Y').to_euler(); bpy.context.view_layer.update()
+        r = checks.face_lens(P, cam); good = good and r['ok'] == want and r['share'] > checks.FACE_SHARE
+        print('LENS', label, '| want ok', want, '|', r)
+    print('LENS TEST OK' if good else 'LENS TEST FAILED')
+    if not good: sys.exit(1)
 elif A['mode'] == 'gap':
     bpy.ops.mesh.primitive_cube_add(size=1); tb = bpy.context.object; tb.name = 'table'; tb.scale = (0.6, 0.9, 0.02)
     human.pose(P, (0, 0, 0), 0.0, t=1.0, walk_k=0.0, arms='still', idle=0.0)
