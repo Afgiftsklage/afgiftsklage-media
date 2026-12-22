@@ -55,12 +55,12 @@ Moves only happen between composed holds inside one place; cuts only for a new p
 | 306.60-310.50 | station 306.60 | small move | near-static: the logs (hold) |
 | 310.50-316.67 | desk:kinds 310.50 | small move | near-static: the two kinds of cases (hold) |
 | 316.67-320.40 | bus 316.67 | push in | slow push on the broken reader: equipment failed |
-| 320.40-326.23 | station 320.40 | static (drift) | static: the couple and the one missing card (hold) |
+| 320.40-326.23 | station 320.40 | push in (ots, 323.3-324.9) | slow push onto the app on "only one showed up": the missing card, this matters |
 | 326.23-328.50 | station:help 326.23 | arc/pan +12 deg | small arc with them: on the way to get help |
 | 328.50-332.93 | desk:card 328.50 | small move | near-static: 750 cut to 125 (hold) |
 | 332.93-340.13 | desk:never 332.93 | small move | near-static: what never works (hold) |
 | 340.13-342.80 | desk:counts 340.13 | small move | near-static: the first complaint counts (hold) |
 | 342.80-362.17 | desk:first 342.80 | arc/pan -42 deg | arc across the two companies: one, then the other (never side by side) |
 | 362.17-372.13 | desk:odboard 362.17 | pull out | pull out from the company to the board: the next step up |
-| 372.13-378.30 | field 372.13 | push in | push in on 5 of 216: be realistic, this matters |
-| 378.30-403.00 | station end | pull out, arc/pan -117 deg, to a new subject (2.2 m) | pull out and turn to the platform: back where it started, before you get on |
+| 372.13-378.30 | field 372.13 | push in | push in on 6 of 253 (all six kept in frame, no jolt): be realistic, this matters |
+| 378.30-403.00 | station end | pull out, lift and turn, to a new subject | hold on the tick ("worked"), lift over the heads as they board, then ease out to the empty platform and the ticket machine: back where it started |

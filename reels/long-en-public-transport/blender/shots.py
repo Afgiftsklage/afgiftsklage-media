@@ -1296,7 +1296,7 @@ def build3():
     P3['first'] = alpha_plane('st_first', 0.42, 0.42, 'stamp_first', emit=0.25); P3['ok2'] = alpha_plane('st_ok2', 0.42, 0.42, 'stamp_ok', emit=0.25)
     P3['no'] = [alpha_plane('st_no3_%d' % i, 0.4, 0.4, 'stamp_no', emit=0.25) for i in range(3)]
     for k in ('slip_metro', 'slip_movia', 'slip_west'): P3[k] = S('s3_' + k, k)
-    P3['cut'] = S('s3_cut', 'slip_metro'); P3['fine'] = S('s3_fine', 'slip_metro')
+    P3['cut'] = S('s3_cut', 'slip_cut'); P3['fine'] = S('s3_fine', 'slip_metro')   # cut: the board's decision (show() can't swap slip_metro -> slip_cut: not one layer family)
     for k in ('lab_rail', 'lab_bus', 'lab_west', 'lab_company', 'lab_board'): P3[k] = S('c3_' + k, k, 0.64, 0.16)
     P3['cal'] = S('s3_cal', 'cal14', 0.7, 0.68)
     P3['x'] = [alpha_plane('xm%d' % i, 0.085, 0.085, 'xmark', emit=0.3) for i in range(14)]
@@ -1435,34 +1435,63 @@ def sh_wk_kinds(t):
         scr = BO + hum_en.remap('rd', (-0.775, -0.75, 1.695)); k = eio(rm(t, 316.65, 320.39))
         shoot(BO + hum_en.remap('rd', (-0.1 - 0.12 * k, -1.05 + 0.08 * k, 1.78)), scr, 50, 2.4 / hum_en.mk('rd'), scr, t, 0.25)
 
+# ...... F-ending (swarm 22 Dec 2026): the complaint desk and the ending. Desk sheets are laid, not dropped: they
+# glide in on a soft arc, fall the last bit (falls faster than it rises), land flat, slide on a centimetre and settle
+# with one small turn past their angle (video-craft 3.3-3.6). No camera jolts on the desk: paper doesn't shake a camera.
+def _lay(o, t, land, p, rz=0.0, frm=(0.2, -0.32, 0.5), tilt=(0.3, -0.2), spin=0.4, dur=0.5, slide=0.22):
+    a = land - dur
+    if t < a: o.location = Vector((0, 0, -100)); return
+    h = eo(rm(t, a, land + slide))                  # across the desk: in fast, slowing, still moving a little at the touch
+    u = rm(t, a, land); v = u * u                   # down: accelerating onto the desk
+    o.location = Vector(p) + Vector((frm[0] * (1 - h), frm[1] * (1 - h), frm[2] * (1 - v)))
+    k = 1 - eio(u); w = max(0.0, t - land)
+    settle = -0.03 * math.exp(-w * 6.0) * math.sin(w * 14.0) if t > land else 0.0     # 2.2 Hz, gone in ~0.6 s
+    o.rotation_euler = (tilt[0] * k, tilt[1] * k, rz + spin * (1 - h) + settle)
+
+def _coin(c, t, land, p, h=0.55, dur=0.34, seed=0.0, amp=0.1):
+    """a coin drops (gravity) a little tilted, hops once, then wobbles flat on its rim like a real coin (3.3 Hz, decaying)"""
+    a = land - dur
+    if t < a: c.location = Vector((0, 0, -100)); return
+    u = rm(t, a, land); w = max(0.0, t - land)
+    z = h * (1 - u * u) if t <= land else (0.005 * math.sin(math.pi * w / 0.12) if w < 0.12 else 0.0)
+    A = amp * math.exp(-w * 9.0); ph = w * 21.0 + seed
+    c.location = Vector(p) + Vector((0, 0, z + 0.08 * math.sin(A)))            # it rests on its rim: never into what it lands on
+    c.rotation_euler = (A * math.cos(ph), A * math.sin(ph), seed)
+
 def sh_wk_card(t):
-    tf = Wd(100, 'fine'); t750 = Wd(100, '750'); tcut = Wd(101, 'cut'); t125 = Wd(101, '125')
+    tf = Wd(100, 'fine'); t750 = Wd(100, '750'); tcut = Wd(101, 'cut'); t125 = Wd(101, '125'); tonly = Wd(99, 'only')
     if t < 326.21:     # two cards in one order, only one in the app
         station_env(); lf.pose_train(0, 0); P = PW[0]; who = ls(-1.2, 1.9); f = -math.pi / 2 + 0.5; kit.pose_pawn(P, who, face=f)
         b, tl_ = idle(t, 2); kit.pose_pawn(PW[1], ls(-0.35, 2.35), face=f - 0.3, bob=max(0, b), tilt=tl_)
-        eye, tg, ph = lf.pose_close_phone(who, f, 1.0, t, 'cards1'); shoot(eye, tg, OTS_LENS, 2.4, ph, t, 0.2)
+        eye, tg, ph = lf.pose_close_phone(who, f, 1.0, t, 'cards1')
+        ots(eye, tg, ph, t, tonly - 1.1, tonly + 0.5, amt=0.6)        # a slow push onto the app as she says "only one": this matters
     elif t < 328.5:    # on the way to get help, they are checked
         station_env(); lf.pose_train(0, 0)
         for i, P in enumerate(PW[:2]):
             walker(P, t, 326.2 + i * 0.15, [tuple(ls(-4.0 + i * 0.3, 2.3 + i * 0.85)), tuple(ls(0.2 + i * 0.3, 2.3 + i * 0.85))], speed=1.25, face1=0.0)     # 0.9 m apart (0.72 overlapped)
         stand(F['insp'], ls(1.3, 2.6), math.pi, t, 3)
         shoot(arc(t, 326.21, 328.5, ls(-1.0, 0.2, 1.4), ls(-0.4, 0.25, 1.4)), ls(0.2, 2.6, 1.0), 28, 4.0, ls(0.3, 2.6, 1.0), t, 0.4)
-    else:              # 750, cut to 125 by the board
-        env('dark'); o = P3['cut']; place(o, t, t750, DO + Vector((0, 0, 0.004)), 0.05); show(o, 'slip_cut' if t >= t125 - 0.05 else 'slip_metro')
-        desk_cam(t, 328.5, 332.93, (0.05, -1.2, 1.5), (0.05, -1.0, 1.3), (0, 0, 0), hits=[t750, t125])
+    else:              # the 750 fine is laid down; the board's decision (the same fine, cut to 125) lands on top of it
+        # right of centre, 90 %, the camera a little further back: the slips stay whole in frame and clear of the chip
+        # top left (the old framing put the chip's text over the slip's top corner and cut the slip at the bottom)
+        env('dark')
+        for o in (P3['fine'], P3['cut']): o.scale = (0.9, 0.9, 1)
+        _lay(P3['fine'], t, t750, DO + Vector((0.25, 0.02, 0.004)), 0.07)
+        _lay(P3['cut'], t, t125 - 0.12, DO + Vector((0.33, -0.05, 0.011)), -0.05, frm=(0.32, 0.2, 0.42), tilt=(-0.25, 0.2), spin=-0.35)
+        desk_cam(t, 328.5, 332.93, (0.15, -1.7, 1.7), (0.15, -1.5, 1.5), (0.1, 0.1, 0))
 
 def sh_wk_never(t):
     env('dark'); words = [Wd(102, 'bad'), Wd(102, 'hurry'), Wd(102, 'knowing')]
     for i, k in enumerate(('why_signal', 'why_hurry', 'why_rules')):
-        x = -0.55 + i * 0.55; place(P3[k], t, 333.25 + i * 0.18, DO + Vector((x, 0.0, 0.004)), 0.05 * (i - 1))
+        x = -0.55 + i * 0.55; _lay(P3[k], t, 333.3 + i * 0.16, DO + Vector((x, 0.0, 0.004)), 0.05 * (i - 1), frm=(0.12, -0.3, 0.45), spin=0.25)
         stamp_on(P3['no'][i], t, words[i] + 0.3, DO + Vector((x, -0.05, 0.012)), 0.2 - 0.12 * i)
-    desk_cam(t, 332.93, 340.14, (0.0, -1.5, 1.6), (0.0, -1.3, 1.4), (0.0, 0.0, 0), lens=34, hits=[333.25] + [w + 0.3 for w in words])
+    desk_cam(t, 332.93, 340.14, (0.0, -1.5, 1.6), (0.0, -1.3, 1.4), (0.0, 0.0, 0), lens=34)
 
 def sh_od_first(t):
     env('dark'); t39 = Wd(104, '39'); tch = Wd(107, 'chances')
     if t < 342.8:      # the first complaint is the one that counts
-        place(P3['letter'], t, 340.45, DO + Vector((0, 0, 0.004)), 0.04); stamp_on(P3['first'], t, Wd(103, 'counts'), DO + Vector((0.1, -0.2, 0.012)), 0.15)
-        desk_cam(t, 340.14, 342.8, (0.05, -1.2, 1.45), (0.05, -1.05, 1.3), (0, 0, 0), hits=[340.45, Wd(103, 'counts')])
+        _lay(P3['letter'], t, 340.5, DO + Vector((0, 0, 0.004)), 0.04); stamp_on(P3['first'], t, Wd(103, 'counts'), DO + Vector((0.1, -0.2, 0.012)), 0.15)
+        desk_cam(t, 340.14, 342.8, (0.05, -1.2, 1.45), (0.05, -1.05, 1.3), (0, 0, 0))
         return
     # the numbers come as one meter at a time in the overlay (never side by side: they measure different things);
     # underneath, a calm desk of complaint letters, some answered with a stamp
@@ -1476,44 +1505,96 @@ def sh_od_first(t):
     shoot(DO + Vector((0.9 - 1.6 * k, -1.9 + 0.2 * k, 1.1 + 0.3 * k)), DO + Vector((0.1 - 0.2 * k, 0.0, 0.1)), 34, 2.8, DO + Vector((0, 0, 0)), t, 0.3)
 
 def sh_od_board(t):
+    # F-ending: the two steps sit at +-0.55 m (at +-0.7 the chips ran off both frame edges until 366.5, measured through
+    # the plan camera), and the coins stay clear of the "160 kr." chip (bottom left): paid in by the board, back to you
     env('dark'); tco = Wd(108, 'company'); tbd = Wd(108, 'board'); t160 = Wd(109, '160'); tbk = Wd(109, 'back')
-    place(P3['lab_company'], t, 362.5, DO + Vector((-0.7, -0.5, 0.004)), 0.0); place(P3['lab_board'], t, tbd - 0.4, DO + Vector((0.7, -0.5, 0.004)), 0.0)
+    _lay(P3['lab_company'], t, 362.55, DO + Vector((-0.55, -0.45, 0.004)), 0.0, spin=0.2)
+    _lay(P3['lab_board'], t, tbd - 0.45, DO + Vector((0.55, -0.45, 0.004)), 0.0, frm=(-0.2, -0.32, 0.5), spin=-0.2)
     L = P3['letter']; L.scale = (0.7, 0.7, 1)
-    if t < tbd - 0.5: place(L, t, tco, DO + Vector((-0.7, 0.05, 0.006)), 0.05)
+    fa, fb = tbd - 0.75, tbd + 0.05            # the letter is lifted, carried over in an arc, banking, and set down by the board
+    if t < fa: _lay(L, t, tco, DO + Vector((-0.55, 0.1, 0.006)), 0.05)
     else:
-        u = eio(rm(t, tbd - 0.5, tbd)); L.location = DO + Vector((-0.7 + 1.4 * u, 0.05, 0.006 + 0.35 * math.sin(u * math.pi))); L.rotation_euler = (0, 0, 0.05 - 0.1 * u)
+        u = eio(rm(t, fa, fb)); w = max(0.0, t - fb)
+        L.location = DO + Vector((-0.55 + 1.1 * u, 0.1 + 0.05 * math.sin(u * math.pi), 0.006 + 0.28 * math.sin(u * math.pi)))
+        settle = -0.03 * math.exp(-w * 6.0) * math.sin(w * 14.0) if t > fb else 0.0
+        L.rotation_euler = (0.0, -0.22 * math.sin(u * math.pi), 0.05 - 0.1 * u + settle)
+    # 160 kr.: four coins drop one by one onto a stack by the board, each wobbling flat before the next lands (0.25 s apart,
+    # so no coin is still tilted when one lands on it); "back if you win": they hop off the top one at a time and restack
+    # in front of you (the top coin first: nothing passes through the stack)
+    home = DO + Vector((0.55, -0.85, 0.011)); back = DO + Vector((0.05, -1.3, 0.011)); hz = 0.022
     for i, c in enumerate(P3['coins']):
-        land = t160 + i * 0.1
-        if t < land - 0.3: continue
-        home = DO + Vector((0.45, -0.95, 0.011 + i * 0.022)); back = DO + Vector((-0.25, -1.25, 0.011 + i * 0.022))
-        p, rot, _ = drop(t, land - 0.3, home + Vector((0, 0, 0.9)), home, rot_land=(0, 0, 0), dur=0.3)
-        g = eio(rm(t, tbk - 0.1 + i * 0.06, tbk + 0.5 + i * 0.06)); c.location = p.lerp(back, g) + Vector((0, 0, 0.12 * math.sin(g * math.pi))); c.rotation_euler = (0, 0, 0)
-    if t < 366.9: desk_cam(t, 362.18, 366.9, (0.0, -1.7, 1.5), (0.0, -1.55, 1.4), (0.0, -0.2, 0), lens=34, hits=[tco, tbd])
-    else: desk_cam(t, 366.9, 372.12, (0.15, -2.55, 1.95), (0.0, -2.4, 1.85), (0.05, -0.6, 0), lens=34, hits=[t160])
+        n = 3 - i                              # leaving order: top first
+        g = eio(rm(t, tbk - 0.15 + n * 0.15, tbk + 0.4 + n * 0.15))
+        if g <= 0: _coin(c, t, t160 + i * 0.25, home + Vector((0.004 * i, -0.003 * i, i * hz)), h=0.55, seed=i * 1.7, amp=0.07 if i else 0.11)
+        else:
+            a_ = home + Vector((0.004 * i, -0.003 * i, i * hz)); b_ = back + Vector((-0.003 * n, 0.004 * n, n * hz))
+            c.location = a_.lerp(b_, g) + Vector((0, 0, (0.08 + 0.022 * i) * math.sin(g * math.pi))); c.rotation_euler = (0, 0, i * 1.7)
+    if t < 366.9: desk_cam(t, 362.18, 366.9, (0.0, -1.7, 1.5), (0.0, -1.55, 1.4), (0.0, -0.2, 0), lens=34)
+    else: desk_cam(t, 366.9, 372.12, (0.15, -2.55, 1.95), (0.0, -2.4, 1.85), (0.05, -0.6, 0), lens=34)
 
 def sh_od_field(t):
     env('dark'); G = SETS['field']; Fd = G['all']; t5 = Wd(110, '6'); t216 = Wd(110, '253')
     lit = light_wave(Fd, t5 - 0.2, 0.4, keys=SETS['k6'], seed=5) if t >= t5 - 0.3 else {}
     pose_field(Fd, t, lit); G['flash'].data.energy = 9000 * pulse(t, [t5, t216])
     k = eio(rm(t, 372.12, 378.3))
-    shoot(CO + Vector((-7 + 3 * k, -7 + 1.5 * k, 5.0 - 1.2 * k)), CO + Vector((0.5, 6, 0.4)), 30, 5.0, CO + Vector((0, 6, 0)), t, 0.4, jolt=slam(t, [t5, t216], 0.04))
+    # a calm push (no jolt: "be realistic"), aimed a little left so all six won cases stay in frame and clear of the
+    # "6 of 253" number top left (the push to (-4, -5.5, 3.8) lost the left one off the edge from 375.5 s; projected)
+    shoot(CO + Vector((-7 + 2 * k, -7 + 1.0 * k, 5.0 - 0.8 * k)), CO + Vector((-0.5, 6, 0.4)), 30, 5.0, CO + Vector((0, 6, 0)), t, 0.4)
+
+# the ending is one camera move from her phone to the empty platform (camplan _end_board), so su_plat and su_end pose
+# the same five people with the same code: nobody pops in or turns at the 384.81 shot change (they were parked in
+# su_plat and stood up facing the door in su_end; her phone and arm vanished on that frame)
+END_START = [(-1.2, 1.9), (-2.0, 2.7), (-0.4, 2.6), (-2.6, 3.3), (-1.5, 3.6)]
+END_TURN = [0.0, 0.25, -0.2, 0.3, -0.15]                          # waiting: roughly towards the door, nobody the same
+END_FACE1 = [math.pi / 2 + 0.3, math.pi / 2 - 0.25, math.pi / 2 + 0.15, math.pi / 2 - 0.4, math.pi / 2 + 0.35]   # on board
+END_LOOK = [None, (379.0, 0.06), (379.9, 0.1), (382.7, 0.04), (380.5, 0.12)]    # when each one turns to watch the door come in, head pitch
+HER_F = -math.pi / 2 + 0.5
+END_GO = 394.4         # the train leaves: doors shut 393.0-393.8 (everyone is past the door by 391.0, a 2D walk check); its tail is out of the last frame by ~399.7: the empty platform holds ~3 s
+def _train_x(t):
+    if t < 382.4:      # brakes in to a soft stop (speed and braking both fade to zero: no jerk at the stop)
+        return -22.0 * (1 - rm(t, 378.3, 382.4)) ** 2.5
+    s = max(0.0, t - END_GO); A = 1.4    # pulls away: the push builds over the first second, then a steady 1.4 m/s2
+    return A * s ** 3 / 6 if s < 1 else A * (1 / 6 + (s - 1) / 2 + (s - 1) ** 2 / 2)
+
+def _end_people(t):
+    import human, face as face_
+    tc = Wd(111, 'check'); tw = Wd(111, 'worked'); xo = _train_x(t); door = ls(xo, -0.25, 1.45)
+    out = None
+    for i, P in enumerate(PW):
+        t0, spot = END_BOARD[i]; st = END_START[i]
+        f0 = HER_F if i == 0 else face_to(st, (0.0, -0.25)) + END_TURN[i]
+        w = lf.walk(t, t0, board_metro(st, 0.0, spot, aisle=True), speed=1.2, face0=f0, face1=END_FACE1[i])
+        if w['k'] >= 1: w['loc'] = w['loc'] + Vector((xo, 0, 0))     # on board: they leave with the train
+        lf.pose_walker(P, w)
+        fade = 1 - eio(rm(t, t0 - 0.1, t0 + 0.5))                     # the walk's own straight-ahead look takes over
+        if i == 0:     # she checks in, waits for the confirmation, then walks on with the phone lowered, looking up
+            scr = 'checkin' if t < tc + 0.25 else ('wait' if t < tw - 0.15 else 'ok')
+            up = 1.0 - 0.85 * eio(rm(t, t0 - 0.25, t0 + 0.9))
+            out = lf.pose_close_phone(w['loc'], w['face'], up, t, scr, press=rm(t, tc - 0.05, tc + 0.4))
+            g = eio(rm(t, t0 - 0.25, t0 + 0.6))
+            if g > 0:
+                fw = Vector((math.cos(w['face']), math.sin(w['face']), 0))
+                human.look(P, math.radians(28 - 20 * g), 0.0); bpy.context.view_layer.update()
+                face_.life(P, t, look_at=(w['loc'] + fw * 3.0 + Vector((0, 0, 1.4))) if g > 0.5 else P['ph'].matrix_world.translation.copy(), reading=g < 0.5)
+        elif fade > 0:  # waiting: each one turns their head to the door as the train comes in (at their own moment)
+            ta, pit = END_LOOK[i]; k0 = eio(rm(t, ta, ta + 0.9)); k = k0 * fade
+            loc = w['loc']; a = math.atan2(door.y - loc.y, door.x - loc.x) - w['face']; a = (a + math.pi) % (2 * math.pi) - math.pi
+            human.look(P, pit * (0.4 + 0.6 * k0) * fade, max(-1.0, min(1.0, a)) * k); bpy.context.view_layer.update()
+            if k > 0.25: face_.life(P, t, look_at=door)
+    return out
 
 def sh_su_plat(t):
-    station_env(); tc = Wd(111, 'check'); tw = Wd(111, 'worked')
-    k = eo(rm(t, 378.3, 381.6)); lf.pose_train(-48 * (1 - k), rm(t, 382.0, 382.6))
-    P = PW[0]; who = ls(-1.2, 1.9); f = -math.pi / 2 + 0.5; kit.pose_pawn(P, who, face=f)
-    scr = 'checkin' if t < tc + 0.25 else ('wait' if t < tw - 0.15 else 'ok')
-    eye, tg, ph = lf.pose_close_phone(who, f, 1.0, t, scr, press=rm(t, tc - 0.05, tc + 0.4)); ots(eye, tg, ph, t, 378.6, tc, amt=0.85)
+    station_env(); tc = Wd(111, 'check')
+    lf.pose_train(_train_x(t), eio(rm(t, 382.6, 383.3)))
+    eye, tg, ph = _end_people(t); ots(eye, tg, ph, t, 378.6, tc, amt=0.85)
 
 def sh_su_end(t):
-    station_env(); go = 395.0; u = rm(t, go, go + 7.0); lf.pose_train(26 * u * u, 1.0 - rm(t, go - 1.4, go - 0.6))
-    starts = [(-1.2, 1.9), (-2.0, 2.7), (-0.4, 2.6), (-2.6, 3.3), (-1.5, 3.6)]
-    for i, P in enumerate(PW):
-        t0, spot = END_BOARD[i]; w = lf.walk(t, t0, board_metro(starts[i], 0.0, spot, aisle=True), speed=1.2, face1=math.pi / 2)
-        if w['k'] >= 1: w['loc'] = w['loc'] + Vector((26 * u * u, 0, 0))     # on board: they leave with the train (they used to stay standing on the track)
-        lf.pose_walker(P, w)
+    station_env(); lf.pose_train(_train_x(t), 1.0 - rm(t, END_GO - 1.4, END_GO - 0.6))
+    _end_people(t)
+    # the last framing (camplan's end key): the empty platform where they stood, the edge line leading in and the ticket
+    # machine where the film began on the right; the train slides out to the left (it used to end on the bare track)
     k = eio(rm(t, 384.81, 403.0))
-    shoot(ls(5.2 - 0.4 * k, 2.7 + 0.9 * k, 1.6 + 1.6 * k), ls(-0.8 + 1.6 * k, 0.4, 1.0), 26, 5.0, ls(0, 0.8, 1.0), t, 0.4)
+    shoot(ls(5.2 - 0.4 * k, 2.7 + 0.9 * k, 1.6 + 1.6 * k), ls(-0.8 - 0.4 * k, 0.4 + 1.4 * k, 1.0 - 0.1 * k), 26, 5.0, ls(-0.8, 1.2 + 0.6 * k, 1.0), t, 0.4)
 
 SHOT_FN3 = {'in_car': sh_in_car, 'in_off': sh_in_off, 'in_id': sh_in_id, 'in_slip': sh_in_slip, 'co_board': sh_co_board, 'np_remind': sh_np_remind,
             'np_home': sh_np_home, 'sp_list': sh_sp_list, 'wk_kinds': sh_wk_kinds, 'wk_card': sh_wk_card, 'wk_never': sh_wk_never,

@@ -35,7 +35,7 @@ PLACES = [
     (384.80, 'station'),
 ]
 DUR = 403.0
-FORCE = {10204}       # frames with a small legacy cut under the thresholds (340.13: wk_never -> od_first desk topic)
+FORCE = {9988, 10204}  # frames with a small legacy cut under the thresholds (332.93: wk_card's 750/125 desk -> wk_never, since its framing moved right; 340.13: wk_never -> od_first desk topic)
 FPS = 30
 
 def camera_shots(L, table_frames):
@@ -206,11 +206,15 @@ def _stop_ready(seg, L, oner, cam, a, b, enter, exit_):
 @scene(378.30)
 def _end_board(seg, L, oner, cam, a, b, enter, exit_):
     """check in on the platform over her shoulder -> the camera lifts over her head as she walks to the train, and on
-    up to the high wide as it leaves (one move; the auto version swept through her head at 386 s)"""
-    M1 = cam.F(ls(-1.7, 2.1, 2.75), ls(-0.6, 0.6, 0.9), 26, 5.0, ls(-0.8, 1.0, 1.0), 0.4)    # straight up off her shoulder, above the heads
+    up to the high wide as it leaves (one move; the auto version swept through her head at 386 s)
+    F-ending 22 Dec: it held her phone only to 383.9 and was already rising at 0.7 m/s when the tick came up (384.06);
+    the speed also dipped at M1 (0.99 -> 0.81 -> 1.18 m/s, a hitch). Now it creeps at ~0.2 m/s through "worked", lifts
+    from 384.55 with one smooth rise (peak 1.1 m/s at 387.2, no dip > 0.03 m/s) and dies away to the hold at 403
+    (keys searched on the speed curve: /tmp/F/camtry2.py)."""
+    M1 = cam.F(ls(-1.55, 2.2, 2.7), ls(-0.6, 0.6, 0.9), 26, 5.0, ls(-0.8, 1.0, 1.0), 0.4)    # up off her shoulder, above the heads
     M2 = cam.F(ls(1.2, 3.6, 2.9), ls(-0.4, 0.6, 1.0), 26, 5.0, ls(-0.3, 0.8, 1.0), 0.4)
-    keys = [(a, L(a)), (383.9, L(383.9)), (385.2, M1), (387.4, M2), (b - 1 / 30, L(b - 1 / 30))]
-    return seg('station', a, b, oner(keys, even=0.4), enter=enter, exit=exit_, name='station end')
+    keys = [(a, L(a)), (384.55, L(384.55)), (386.2, M1), (388.3, M2), (b - 1 / 30, L(b - 1 / 30))]
+    return seg('station', a, b, oner(keys, even=0.6), enter=enter, exit=exit_, name='station end')
 
 def build(seg, L, oner, cam, table_frames=None):
     shots = camera_shots(L, table_frames)
