@@ -510,9 +510,9 @@ def her_reader(t, t_on, start, t_tap, x_bus=0.0, press=None, hold=0.8, back=0.5,
     the reader's two-person button first (Basiskort: add the extra child before your own check-in)"""
     P = S['you']
     t_arr, f_in = board_done(t_on, start, IN_PATH_YOU)
-    # her fingers form the point from 1.0 s before the press and open again until 1.2 s after it, at an even speed
+    # her fingers form the point from 1.0 s before the press and open again until 1.4 s after it, at an even speed
     # (the runner's steady check: no finger tip moves more than 5 mm a frame against her hand)
-    fw = rm(t, press - 1.0, press - 0.1) * (1 - rm(t, press + 0.3, press + 1.2)) if press is not None else 0.0
+    fw = rm(t, press - 1.0, press - 0.1) * (1 - rm(t, press + 0.3, press + 1.4)) if press is not None else 0.0
     if t < t_arr:
         board_one(P, t, t_on, start, IN_PATH_YOU, x_bus=x_bus, arms='keep_r'); human.hold_card(P, 0.0)
         if fw > 0.0: point_fingers(P, 'l', fw); bpy.context.view_layer.update()
@@ -630,11 +630,10 @@ def bench_scene(t, sid):
         hs = 1.0 * eio(rm(t, C['slipToYou'] - 0.45, C['slipToYou'] + 0.1)) - 0.65 * eio(cu)     # up to read it (over the seat back in front), down to her lap as her card goes up
         def hold_slip(): human.hold_card(you, hs, aim=math.radians(18), side='l', name='slip', height=0.2 * hs, reach=0.75)
         F0 = finger_state(you, 'l')                               # her free left hand as seated() left it
-        if gv >= 1 and t < C['slipToYou'] + 0.65:                 # the fitted grip settles in over 0.5 s (it snapped in one frame)
-            hand_slip(False); hold_slip(); FA = finger_state(you, 'l')
-            hand_slip(True); hold_slip(); finger_mix(you, FA, finger_state(you, 'l'), rm(t, C['slipToYou'] + 0.15, C['slipToYou'] + 0.65))
-        else: hold_slip()
-        if gv < 1: finger_mix(you, F0, finger_state(you, 'l'), gv)               # the free hand shapes to the pinch as it reaches (it snapped at 21.87 s)
+        hand_slip(True); hold_slip()                              # the grip is fitted to the slip in her hand (shown for the fit) ...
+        if gv < 1:
+            finger_mix(you, F0, finger_state(you, 'l'), gv)       # ... and the free hand shapes to that grip as the slip reaches her, so the
+            hand_slip(False)                                      # fingers never snap (21.87 s) and are fitted when it shows (22.37 s)
         bpy.context.view_layer.update()
     heads = [head_top(P) for P in ppl]
     # he waits just behind the high count camera (out of its view, so the four tags stay clear), then steps in
