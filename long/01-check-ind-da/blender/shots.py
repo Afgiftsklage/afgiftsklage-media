@@ -864,14 +864,14 @@ def pose(scene, *args):
             bend = 0.3 * eio(rm(t, tb0 - 0.25, tb0 + 0.3)) * (1 - eio(rm(t, C['x4a'] + 0.5, C['x4a'] + 1.05)))
             kh = 1.0 - eio(rm(t, C['x4a'] + 0.55, C['x4a'] + 0.9))                  # her left hand on the bag's top
             people.human.pose(P, loc, face, t=t, walk_k=w['k'] if w else 0.0, speed=w['speed'] if w else 1.0, dist=w['d'] if w else None,
-                              arms='keep' if kh > 0.0 else 'keep_r', bend=bend)
+                              arms='keep', bend=bend)     # left arm stays on IK (hand_on k 0 = its hang): a switch to FK made its fingers jump 45 mm (steady)
         else: pose_pawn(P, loc, face, bob, tilt)
         bs = (0.6, 0.6, 0.9); hb = 0.19 * bs[2]; fz = Vector((math.cos(face + math.pi / 2), math.sin(face + math.pi / 2), 0.0))   # a tall tote; her left
         carry = Vector((loc.x, loc.y, FL + 0.80 - hb)) + fz * 0.29      # its top at her hanging palm, clear of her hip
         on_seat = Vector((0.70, 0.70, 0.87 + hb))                         # on the free seat's cushion (0.34..0.86 x 0.57..1.07)
         ub = eio(rm(t, tb0, tb1)); bag = carry.lerp(on_seat, ub) + Vector((0, 0, 0.05 * math.sin(math.pi * ub)))
         S['in_bag'].location = bag; S['in_bag'].rotation_euler = (0, 0, face); S['in_bag'].scale = bs
-        if HUMANS and kh > 0.0:
+        if HUMANS:
             sm = wmat(I['shake'])
             people.human.hand_on(P, 'l', sm @ (bag + Vector((0, 0, hb + 0.004))), sm.to_3x3() @ Vector((0, 0, 1)),
                                  sm.to_3x3() @ Vector((math.cos(face), math.sin(face), 0.0)), k=kh)
