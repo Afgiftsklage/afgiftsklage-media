@@ -743,7 +743,7 @@ def _lamps(M, bvh):
         pod(p, nr, 0.36, 0.15, ((sy * 0.085, 0.052, M['head_on']), (sy * -0.085, 0.044, M['tail_off'])))     # head lamp outboard, tail lamp inboard
     p, nr = hit(0.0, 2.955)
     if p is not None: pod(p, nr, 0.2, 0.1, ((0.0, 0.034, M['head_on']),))
-    mb.rbox((0.5, 1.9, 0.2), (NOSE_X - 0.42, 0, -0.68), M['under'], 0.05)       # obstacle deflector
+    mb.rbox((0.5, 1.9, 0.2), (NOSE_X - 0.42, 0, -0.60), M['under'], 0.05)       # obstacle deflector: 7 cm clear of the rail head (-0.77), its top inside the nose floor (-0.55)
     return mb, spots
 
 
