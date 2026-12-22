@@ -27,8 +27,8 @@ PLACES = [
     (169.30, 'desk:later'), (180.30, 'train'), (184.75, 'desk:pass'), (188.93, 'station'), (193.30, 'station:five'),
     (197.00, 'station:five'), (199.30, 'station:log'), (202.30, 'desk:five2'), (205.83, 'desk:five2'), (212.00, 'stop'),
     (217.30, 'stop:third'), (221.55, 'desk:kids'), (222.58, 'train'), (226.07, 'train'), (228.90, 'train'), (234.01, 'desk:id'),
-    (238.80, 'desk:id'), (241.66, 'desk:slip'), (247.20, 'desk:board'), (251.20, 'desk:board'), (255.00, 'desk:board'),
-    (260.90, 'desk:board'), (262.75, 'desk:remind'), (267.26, 'desk:remind'), (270.48, 'desk:remind'), (276.64, 'desk:home'),
+    (238.80, 'desk:id'), (241.66, 'desk:slip'), (247.20, 'desk:board'), (251.20, 'desk:board'), (256.40, 'desk:board'),
+    (262.75, 'desk:remind'), (267.26, 'desk:remind'), (270.48, 'desk:remind'), (276.64, 'desk:home'),
     (281.47, 'desk:list'), (288.87, 'desk:list'), (297.47, 'desk:list'), (306.60, 'station'), (310.49, 'desk:kinds'),
     (316.65, 'bus'), (320.39, 'station'), (326.21, 'station:help'), (328.50, 'desk:card'), (332.93, 'desk:never'), (340.14, 'desk:counts'),
     (342.80, 'desk:first'), (362.18, 'desk:odboard'), (366.90, 'desk:odboard'), (372.12, 'field'), (378.30, 'station'),
@@ -90,6 +90,38 @@ def scene_keys(L, shots):
         keys.append((m, L(m)))
     keys.append((b1, L(b1)))
     return keys
+
+# MATCH CUTS on the case object (Mads 17 Dec 2026, Reel 20's card -> desk cut): the outgoing scene ends pushing in until
+# the object fills the frame; the next scene opens on the same object, the same size and spot, and pulls out in one
+# decelerating move. cut time -> (time of the outgoing framing, time of a framing of the object in the next scene,
+# distance from the object at the cut (m), lens at the cut (mm), push-in s, pull-out s). The surface is the legacy
+# camera's focus point and the push runs along the legacy camera's own line, so both halves line up on screen.
+MATCH = {
+    # her phone: the trip planner at the station (r3_plan) -> the same phone in her hand on the train, battery low
+    # (r4_batt, new chapter). Same over-the-shoulder rig on both sides (camtable: D 0.89 m, 46 mm). Mads 6 Dec: the two
+    # phone close-ups ran into each other with no transition; this joins them through the phone.
+    149.93: (149.90, None, 0.25, 30.0, 0.7, 1.5),
+}
+# where the object sits on the far side: tB None = the same person in the same pose a frame later, standing somewhere
+# else (the station -> the train carriage), so the phone is mapped by her move: (who, face) before -> (who, face) after
+# (shots.py sh_r3_plan / sh_r4_batt). Exact, where a later framing of the phone would have her weight shifted.
+def _ls(x, y, z=0.0): return (x, 800.0 + y, z)          # the Reel 16 station (shots.py LS)
+RIG = {149.93: ((_ls(-1.2, 1.9), -math.pi / 2 + 0.5), (_ls(1.6, -1.55, 0.06), math.pi - 0.15))}
+def _rig_map(t_cut, p, vec=False):
+    (w0, f0), (w1, f1) = RIG[t_cut]; a = f1 - f0; c, s_ = math.cos(a), math.sin(a)
+    v = np.array(p, float) - (0 if vec else np.array(w0, float))
+    v = np.array([c * v[0] - s_ * v[1], s_ * v[0] + c * v[1], v[2]])
+    return tuple(v if vec else v + np.array(w1, float))
+def match_presets(L, cam, t_cut):
+    """(exit for the scene ending at t_cut, enter for the one starting there)"""
+    tA, tB, d, lens, din, dout = MATCH[t_cut]
+    def sn(t):
+        f = L(t); n = np.array(f.loc) - np.array(f.focus); return tuple(f.focus), tuple(n / np.linalg.norm(n))
+    sA, nA = sn(tA)
+    if tB is None: sB, nB = _rig_map(t_cut, sA), _rig_map(t_cut, nA, vec=True)
+    else: sB, nB = sn(tB)
+    return (cam.through_in(sA, nA, dur=din, end_dist=d, lens=lens),
+            cam.through_out(sB, nB, dur=dout, start_dist=d, lens=lens))
 
 OVERRIDE = {}          # scene start time -> function(seg, L, oner, cam, a, b, enter, exit) -> a segment (hand-directed)
 def ls(x, y, z=0.0): return (x, 800.0 + y, z)          # the Reel 16 station (shots.py LS)
@@ -193,6 +225,10 @@ def build(seg, L, oner, cam, table_frames=None):
         prevp = scenes[i - 1][0] if i else None; nextp = scenes[i + 1][0] if i + 1 < len(scenes) else None
         enter = cam.blur_out() if (prevp or '').startswith('desk') and p.startswith('desk') else None
         exit_ = cam.blur_in() if (nextp or '').startswith('desk') and p.startswith('desk') else None
+        mk = [k for k in MATCH if abs(k - a) < 0.05]
+        if mk: enter = match_presets(L, cam, mk[0])[1]
+        mk = [k for k in MATCH if abs(k - b) < 0.05]
+        if mk: exit_ = match_presets(L, cam, mk[0])[0]
         ov = [k for k in OVERRIDE if abs(k - a) < 0.05]
         if ov:
             segs.append(OVERRIDE[ov[0]](seg, L, oner, cam, a, b, enter, exit_)); continue

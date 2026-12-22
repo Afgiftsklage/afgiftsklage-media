@@ -197,15 +197,14 @@ export const B: Record<string, Def> = {
     cam: (t, k) => mix(cs([0, 4.8, 25], [0, 4.1, 0], 30), SHOW, E.out(k)),
     three: () => <Showroom />,
     flat: ({ t }) => {
-      const a = W('cost', 2, '750') - 0.1, b = W('cost', 3, '1,000') - 0.1, kid = L('cost', 4).start - 0.05;
-      const child = (x: number, s: string) => <PopChip t={t} a={kid} x={x} y={470} size={38}><span style={{ color: C.muted }}>Children</span><span style={{ color: C.signal }}>{s}</span></PopChip>;
+      const a = W('cost', 2, '750') - 0.1, b = W('cost', 3, '1,000') - 0.1, c = W('cost', 3, '1,100') - 0.1;
       return (
         <>
           <PopChip t={t} a={L('cost', 1).start - 0.1} right={56} y={46} size={30}><span style={{ color: C.muted }}>Adults</span><span>travel rules, section 2.7.2</span></PopChip>
           {PLATES ? null : <>
           <Big t={t} a={a} x={110} y={150} size={170} label={<>DSB trains · Copenhagen metro<br />Greater Copenhagen light rail</>}>750 kr.</Big>
-          <Big t={t} a={b} x={1060} y={150} size={170} label={<>Movia buses and the other<br />regional bus companies</>}>1,000 kr.</Big>
-          {child(110, '375 kr.')}{child(1060, '500 kr.')}</>}
+          <Big t={t} a={b} x={1060} y={150} size={170} label={<>Movia buses</>}>1,000 kr.</Big>
+          <Big t={t} a={c} x={1060} y={520} size={170} label={<>buses in Jutland and on Funen (from 1 Jan 2027)</>}>1,100 kr.</Big></>}
         </>
       );
     },
@@ -365,10 +364,15 @@ export const B: Record<string, Def> = {
     look: 'dark',
     cam: (t, k) => mix(cs([0, 12.5, 12.5], [0, 0, 2.2], 30), cs([0, 10.8, 11], [0, 0, 2.0], 30), E.out(k)),
     three: ({ t }) => {
-      const a = W('odds', 7, '5') - 0.1; const WIN = [4, 9, 13, 17, 21];
+      const a = W('odds', 7, '6') - 0.1; const WIN = [4, 9, 13, 17, 21, 25];
       return <DarkSet spot={[0, 14, 6]} power={520} warm={null}><Field color={C.win} lit={(i) => (WIN.includes(i) ? E.out(seg(t, a + WIN.indexOf(i) * 0.12, a + WIN.indexOf(i) * 0.12 + 0.3)) : 0)} hop={(i) => (WIN.includes(i) ? pulse(t, a + WIN.indexOf(i) * 0.12, 0.35) * 0.4 : 0)} /></DarkSet>;
     },
-    flat: ({ t }) => <Big t={t} a={W('odds', 7, '5') - 0.05} x={90} y={150} size={170} color={C.win} label={<>decisions at the complaints board (Ankenævnet)<br />went the passenger&apos;s way, fully or partly</>}>5 of 216</Big>,
+    flat: ({ t }) => (
+      <>
+        <PopChip t={t} a={S.od_field.start + 0.6} right={56} y={46} size={30}><span style={{ color: C.muted }}>Complaints board decisions</span><span>Aug 2025 to Oct 2026</span></PopChip>
+        <Big t={t} a={W('odds', 7, '6') - 0.05} x={90} y={150} size={170} color={C.win} label={<>decisions at the complaints board (Ankenævnet)<br />went the passenger&apos;s way, fully or partly</>}>6 of 253</Big>
+      </>
+    ),
   },
   /* ------------------------------------------------------------ summary and end card */
   su_plat: {
@@ -405,7 +409,7 @@ export const B: Record<string, Def> = {
           <div style={{ ...abs, left: 0, right: 0, top: 70, textAlign: 'center', opacity: k, translate: `0 ${(1 - k) * 26}px`, textShadow: SHADOW }}>
             <div style={{ fontSize: 40, fontWeight: 750 as any, color: C.signal }}>More plain-English guides at</div>
             <div style={{ marginTop: 4, fontSize: 132, fontWeight: 900, fontStretch: '108%', letterSpacing: '-.04em', lineHeight: 1 }}>afgiftsklage.dk</div>
-            <div style={{ margin: '20px auto 0', maxWidth: 1500, fontSize: 24, fontWeight: 600, color: 'rgba(255,255,255,.8)', lineHeight: 1.35 }}>Not legal advice. Sources: Danish joint travel rules (Fælles landsdækkende rejseregler), valid from 1 Sep 2026. Ankenævnet for Bus, Tog og Metro, decisions Aug 2025 to Sep 2026. DSB and Movia, access-to-documents replies, Oct 2026.</div>
+            <div style={{ margin: '20px auto 0', maxWidth: 1500, fontSize: 24, fontWeight: 600, color: 'rgba(255,255,255,.8)', lineHeight: 1.35 }}>Not legal advice. Sources: Danish joint travel rules (Fælles landsdækkende rejseregler), valid from 1 Sep 2026. Ankenævnet for Bus, Tog og Metro, decisions Aug 2025 to Oct 2026. DSB and Movia, access-to-documents replies, Oct 2026. 2027 fines: Midttrafik, 16 Nov 2026. Airport surcharge: m.dk.</div>
           </div>
         </>
       );

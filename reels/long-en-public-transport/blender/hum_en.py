@@ -424,6 +424,11 @@ def show_phone_parts(P, on_):
 def install():
     """route the pawn calls through here (only when humans are on)"""
     if not on(): return
+    # steady fingers (from Reel 21, 18 Dec 2026): hand-set finger shapes with no living drift, so each grip is fitted
+    # once and cached (posing a held-phone frame ~25 s -> ~7 s of Python) and no finger can flip between two fits
+    # (the twitch Mads saw in Reel 20). Eyes, breath and the standing weight shift stay alive. EN_STEADY=0 = old.
+    if os.environ.get('EN_STEADY', '1') == '1':
+        import human; human.ALIVE = 0.0
     kit.pose_pawn = pose_pawn
     if joint_check not in lkit.FRAME_CHECKS: lkit.FRAME_CHECKS.append(joint_check)
     lf.pose_walker = pose_walker

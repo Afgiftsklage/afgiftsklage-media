@@ -129,9 +129,9 @@ for l in T['lines']:
     ws = l['words']
     for q, w in enumerate(ws):
         m = num.match(w['w'])
-        if not m or m.group() == '2025' or (q and ws[q - 1]['w'].lower() in ('zone', 'under')): continue      # zone numbers, ages and years are not amounts
+        if not m or m.group() in ('2025', '2026', '2027') or (q and ws[q - 1]['w'].lower() in ('zone', 'under')): continue      # zone numbers, ages and years are not amounts
         v = int(m.group().replace(',', ''))
-        if v in (750, 1000, 3000, 216): drops.append(w['s'])     # the stake: subtract (bed, room and music dip), no hit
+        if v in (750, 1000, 1100, 3000, 253): drops.append(w['s'])     # the stake: subtract (bed, room and music dip), no hit
         # other numbers get nothing: a sound under every number was a hit on every line (video-craft: no bass drops)
 def sig(t, k=0):    # THE PHONE'S SIGNATURE (video-craft: the case object has one soft sound, varied a little each time):
     # a short near-sine two-note chime, played every time the app confirms (checked in, ticket received)

@@ -189,18 +189,18 @@ export const A: Record<string, Def> = {
     },
     flat: ({ t }) => <PopChip t={t} a={W('r1', 6, 'finished') - 0.1} b={S.r1_checkin.end - 0.2} x={56} y={150} size={40} border={C.win}><Dot c={C.win} /><span>Checked in first. Then board.</span></PopChip>,
   },
-  /* ------------------------------------------------------------ the 216 decisions */
+  /* ------------------------------------------------------------ the 253 decisions */
   st_field: {
     look: 'dark',
     cam: (t, k) => mix(cs([0, 12.5, 12.5], [0, 0, 2.2], 30), cs([0, 10.8, 11], [0, 0, 2.0], 30), E.out(k)),
     three: ({ t }) => {
-      const a = W('stat', 1, '63');
-      return <DarkSet spot={[0, 14, 6]} power={520} warm={null}><Field color={C.signal} lit={(i) => (i < 63 ? E.out(seg(t, a + i * 0.022, a + i * 0.022 + 0.3)) : 0)} hop={(i) => (i < 63 ? pulse(t, a + i * 0.022, 0.3) * 0.25 : 0)} /></DarkSet>;
+      const a = W('stat', 1, '81');
+      return <DarkSet spot={[0, 14, 6]} power={520} warm={null}><Field color={C.signal} lit={(i) => (i < 81 ? E.out(seg(t, a + i * 0.018, a + i * 0.018 + 0.3)) : 0)} hop={(i) => (i < 81 ? pulse(t, a + i * 0.018, 0.3) * 0.25 : 0)} /></DarkSet>;
     },
     flat: ({ t }) => (
       <>
-        <PopChip t={t} a={S.st_field.start + 1.2} right={56} y={46} size={30}><span style={{ color: C.muted }}>Complaints board decisions</span><span>Aug 2025 to Sep 2026</span></PopChip>
-        <Big t={t} a={W('stat', 1, '63') - 0.05} x={90} y={PLATES ? 175 : 120} size={140} label="checked in too late in the app">63 of 216</Big>
+        <PopChip t={t} a={S.st_field.start + 1.2} right={56} y={46} size={30}><span style={{ color: C.muted }}>Complaints board decisions</span><span>Aug 2025 to Oct 2026</span></PopChip>
+        <Big t={t} a={W('stat', 1, '81') - 0.05} x={90} y={PLATES ? 175 : 120} size={140} label="checked in too late in the app">81 of 253</Big>
       </>
     ),
   },
@@ -344,6 +344,8 @@ export const A: Record<string, Def> = {
       return (
         <>
           <PopChip t={t} a={W('r3', 7, 'Metro') - 0.2} right={56} y={46} size={30}><span style={{ color: C.muted }}>Source</span><span>the Metro's own guide, m.dk</span></PopChip>
+          {/* 2027 airport surcharge (Mads yes 22 Dec; TV2 Kosmopol + m.dk: 20 kr., adults, bus/metro/train to and from the airport, from 17 Jan 2027). Re-check m.dk before the render. */}
+          <PopChip t={t} a={W('r3', 7, 'three-zone') + 0.6} right={56} y={112} size={30}><span style={{ color: C.muted }}>From 17 Jan 2027</span><span>+ 20 kr. airport surcharge for adults · m.dk</span></PopChip>
           {PLATES ? null : <svg width={1500} height={560} viewBox="0 0 1500 560" style={{ ...abs, left: 210, top: 250, opacity: seg(t, a1 - 0.5, a1 - 0.1), overflow: 'visible' }}>
             {Z.map((z, i) => {
               const on = E.out(seg(t, g3 + i * 0.14, g3 + i * 0.14 + 0.3)); const red = i === 2 ? bad : 0; const col = red > 0.5 ? C.lose : on > 0.5 ? C.win : '#8d99a3';

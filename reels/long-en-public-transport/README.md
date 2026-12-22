@@ -10,6 +10,10 @@ burned-in English captions, chapters. Same method as `reels/16-fem-billetter/MET
 - **The voice is the only clock.** `tools/words.py` (Whisper) hears the take, `tools/edit_vo.py` cuts it per sentence and
   writes `vo/vo.json`, `tools/timeline.py` turns that plus its SHOTS list into `remotion/src/timeline.json`. Shots never
   carry seconds: every cue is a spoken word, `W('r1', 6, 'finished')`.
+- **2027 re-voice (Mads yes 22 Dec 2026).** Lines 19, 78 and 110 (81 of 253; 1,000/1,100 kr. fines; 6 of 253) come from one
+  new Isabella take `vo/raw_f.mp3`, and line 79 (children's fines) is cut. `tools/splice_vo.py` lays them into `vo.wav`
+  at the old places, so no other line moves; to rebuild the voice run `tools/edit_vo.py`, then `tools/splice_vo.py`,
+  then `tools/timeline.py` and `tools/make_sound.py`.
 - **One shot = one entry** in `remotion/src/shotsA.tsx` / `shotsB.tsx`: `look`, `cam(t, k)`, `three({t})`, `flat({t})`.
   Captions, the chapter badge and the "Section x" chip (top right, whenever the voice says a section) come by themselves from the timeline.
 - **"Section x.y." lines are silent** (Mads, 2 Dec 2026): they were recorded but are cut from the voice by `edit_vo.py`;
@@ -17,8 +21,9 @@ burned-in English captions, chapters. Same method as `reels/16-fem-billetter/MET
 - **Daylight shots stand in a town** (`Town` in `props.tsx`: sky dome, house fronts, trees), dark shots have pools of warm and cool light.
 - **Music**: an instrumental bed from ElevenLabs Music, about 19 dB under the voice. The file is not in this repo
   (`/mnt/project-files/youtube-long/music/bed-en-v1.mp3`, or `MUSIC=path`); `sound/mix.flac` is the finished mix.
-- **Sound** is synthesised by `tools/make_sound.py` from the same timeline: a bed per kind of room, a swish on every cut,
-  a boom and bell on chapter starts, a weight under every spoken amount.
+- **Sound** is synthesised by `tools/make_sound.py` (v2, video-craft, 11 Dec 2026) from the same timeline: a room-tone bed
+  per place that starts 0.5 s before the cut (J), silent cuts, a soft bell on chapter starts, a short dip of beds and
+  music under the stakes (750, 1,000, 3,000 kr. and 216), and a soft phone chime when a ticket arrives.
 
 ## Build
     ../../pipeline3d/assets/install.sh remotion        # the kit (git-ignored here)

@@ -85,7 +85,8 @@ def textures():
             d.rectangle((0, 0, 599, 839), fill=(250, 247, 238, 255)); d.rectangle((0, 0, 599, 120), fill=head + (255,))
             d.text((36, 22), 'KONTROLAFGIFT', font=F(50, 900), fill=(17, 22, 27, 255)); d.text((36, 80), 'Control fee', font=F(28, 650), fill=(17, 22, 27, 255))
             d.text((36, 170), where, font=F(46, 800), fill=(75, 85, 96, 255))
-            for i, y in enumerate((260, 320, 380)): d.rectangle((36, y, 36 + (420, 300, 360)[i], y + 18), fill=(205, 205, 198, 255))
+            for i, ln in enumerate(('Date  14.03.2026   08:42', 'No valid ticket shown', 'Inspector ID 0417')):   # small print (Mads 21 Dec: real-looking)
+                d.text((36, 252 + i * 54), ln, font=F(30, 600), fill=(88, 96, 104, 255))
             d.text((36, 480), 'AMOUNT', font=F(30, 800), fill=(75, 85, 96, 255)); d.text((36, 520), amount, font=F(150 if len(amount) <= 7 else 112, 900), fill=(17, 22, 27, 255))
             d.text((36, 740), 'Pay within 14 days', font=F(30, 650), fill=(75, 85, 96, 255))
         return lf.png(name, 600, 840, draw)
@@ -602,11 +603,7 @@ def textures2():
     T['crack'] = lf.png('ph_crack', 480, 1013, crack)
     lf.png('dep_next', 400, 150, lambda img, d, F: (d.rectangle((0, 0, 399, 149), fill=(10, 14, 18, 255)), d.text((24, 22), '5C', font=F(64, 900), fill=(246, 196, 25, 255)), d.text((140, 22), 'Next bus', font=F(40, 700), fill=(240, 236, 226, 255)), d.text((140, 76), 'in 6 min', font=F(46, 900), fill=(246, 196, 25, 255))))
     def stamp(name, text, col):
-        def draw(img, d, F):
-            d.ellipse((10, 10, 389, 389), outline=col + (235,), width=18); d.ellipse((44, 44, 355, 355), outline=col + (200,), width=6)
-            words = text.split(' ')
-            for j, w in enumerate(words): d.text((200, 200 + (j - (len(words) - 1) / 2) * 76), w, font=F(70, 900), fill=col + (235,), anchor='mm')
-        lf.png(name, 400, 400, draw)
+        lf.png(name, 400, 400, stamp_draw(text, col))
     stamp('stamp_stands', 'FINE STANDS', (224, 73, 61)); stamp('stamp_ok', 'ACCEPTED', (47, 174, 110)); stamp('stamp_no', 'NOT ACCEPTED', (224, 73, 61))
     def paper(name, w, h, draw):
         def dr(img, d, F):
@@ -630,7 +627,8 @@ def textures2():
     paper('card_copy', 600, 840, copy_)
     def receipt(d, F):
         d.text((40, 40), 'RECEIPT', font=F(56, 900), fill=(17, 22, 27, 255))
-        for i in range(8): d.rectangle((40, 160 + i * 60, 40 + (300, 420, 260, 380, 330, 400, 280, 360)[i], 180 + i * 60), fill=(205, 205, 198, 255))
+        for i, ln in enumerate(('Ticket machine · Central St.', '14.03.2026   08:31', '', 'Single ticket', '1 adult · 2 zones', 'Valid 90 minutes', '', 'Paid by card')):
+            d.text((40, 152 + i * 60), ln, font=F(34, 650), fill=(88, 96, 104, 255))
         d.text((40, 700), 'PAID', font=F(60, 900), fill=(47, 174, 110, 255))
     paper('card_receipt', 600, 840, receipt)
     for k in range(6):
@@ -673,12 +671,14 @@ ZBASE = {}
 def build2():
     T2 = textures2(); SETS['t2'] = T2
     lf.PH['screens'].update({k: T2[k] for k in ('error', 'paying', 'slow', 'planner', 'batt', 'off', 'crack')})
-    # the 216 decisions on the dark stage (Reel 1)
-    SETS['field'] = set_stage({'all': (18, 12, 216, (0, 0, 0), 1.05)})
+    # the 253 board decisions Aug 2025 - Oct 2026 on the dark stage (checked sheet 17 Dec: 81 app check-in too late, 6 won)
+    SETS['field'] = set_stage({'all': (23, 11, 253, (0, 0, 0), 0.9)})
     bd = mat('stage_bd', (0.004, 0.006, 0.012), 0.95)      # dark backdrop: the street must never show behind the field
     box('st_back', (220, 0.4, 70), (CO.x, CO.y + 42, 30), bd); box('st_l', (0.4, 140, 70), (CO.x - 48, CO.y, 30), bd); box('st_r', (0.4, 140, 70), (CO.x + 48, CO.y, 30), bd)
     import random as R; r = R.Random(63); keys = list(SETS['field']['all']['tok']); r.shuffle(keys)
-    SETS['k63'] = keys[:63]; SETS['k5'] = keys[100:105]
+    SETS['k81'] = keys[:81]
+    # the 6 won cases: spread over the part of the field the od_field camera sees (front and middle rows)
+    SETS['k6'] = [k for k in keys[81:] if 4 <= k[0] <= 17 and 1 <= k[1] <= 6][:6]
     SETS['bin'] = set_bus_inside()
     if hum_en.props_on(): hum_en.real_readers(SETS['bin'])
     # departure display on the stop pole
@@ -854,6 +854,24 @@ def place(o, t, land, p, rz=0.0, air=(0.25, -0.4, 1.4), dur=0.32):
     loc, rot, u = drop(t, land - dur, Vector(p) + Vector(air), p, rot_land=(0, 0, rz), dur=dur)
     o.location = loc if t >= land - dur else Vector((0, 0, -100)); o.rotation_euler = rot
 
+def stamp_draw(text, col, R=138.0):
+    """a round rubber stamp: two rings, the words centred and sized so every line sits inside the inner ring with a
+    margin (R px from the centre of the 400 px texture; the inner ring's inside edge is at ~152)"""
+    import math as _m
+    def draw(img, d, F):
+        d.ellipse((10, 10, 389, 389), outline=col + (235,), width=18); d.ellipse((44, 44, 355, 355), outline=col + (200,), width=6)
+        words = text.split(' ')
+        for size in range(72, 20, -2):
+            f = F(size, 900); lh = size * 1.06; ok = True
+            for j, w in enumerate(words):
+                x0, y0, x1, y1 = d.textbbox((200, 200 + (j - (len(words) - 1) / 2) * lh), w, font=f, anchor='mm')
+                for y in (y0, y1):
+                    dy = abs(y - 200)
+                    if dy >= R or max(abs(x0 - 200), abs(x1 - 200)) > _m.sqrt(R * R - dy * dy): ok = False
+            if ok: break
+        for j, w in enumerate(words): d.text((200, 200 + (j - (len(words) - 1) / 2) * lh), w, font=f, fill=col + (235,), anchor='mm')
+    return draw
+
 def stamp_on(o, t, at, p, rz=-0.2):
     """a stamp lands with a little overshoot"""
     if t < at - 0.12: o.location = Vector((0, 0, -100)); return
@@ -866,8 +884,8 @@ def desk_cam(t, a, b, p0, p1, tg, lens=38, fstop=3.5, hits=()):
 # ------------------------------------------------------------------ batch 2 shots
 def sh_st_field(t):
     env('dark'); G = SETS['field']; Fd = G['all']
-    t63 = Wd(19, '63'); t216 = Wd(19, '216')
-    lit = light_wave(Fd, t63, 1.5, keys=SETS['k63'], seed=3) if t >= t63 - 0.1 else {}
+    t63 = Wd(19, '81'); t216 = Wd(19, '253')
+    lit = light_wave(Fd, t63, 1.5, keys=SETS['k81'], seed=3) if t >= t63 - 0.1 else {}
     pose_field(Fd, t, lit)
     G['flash'].data.energy = 9000 * pulse(t, [t216])
     if t < 70.0:
@@ -1173,7 +1191,13 @@ def textures3():
     def chip(name, text, col=(246, 196, 25)):
         def dr(img, d, F):
             d.rounded_rectangle((0, 0, 799, 199), 30, fill=(14, 26, 40, 255)); d.rounded_rectangle((6, 6, 793, 193), 26, outline=col + (255,), width=6)
-            d.text((400, 100), text, font=F(62 if len(text) < 22 else 50, 850), fill=(240, 236, 226, 255), anchor='mm')
+            f = F(62 if len(text) < 22 else 50, 850)
+            if d.textlength(text, font=f) > 720 and ' · ' in text:     # a long label goes on two lines
+                a_, b_ = text.split(' · ', 1); sz = 50
+                while sz > 24 and max(d.textlength(a_ + ' ·', font=F(sz, 850)), d.textlength(b_, font=F(sz, 850))) > 720: sz -= 2
+                f = F(sz, 850)
+                d.text((400, 72), a_ + ' ·', font=f, fill=(240, 236, 226, 255), anchor='mm'); d.text((400, 128), b_, font=f, fill=(240, 236, 226, 255), anchor='mm')
+            else: d.text((400, 100), text, font=f, fill=(240, 236, 226, 255), anchor='mm')
         lf.png(name, 800, 200, dr)
     def idc(d, F):
         d.rectangle((0, 0, 855, 90), fill=(31, 120, 170, 255)); d.text((30, 18), 'DRIVING LICENCE', font=F(54, 900), fill=(255, 255, 255, 255))
@@ -1182,25 +1206,26 @@ def textures3():
             y = 140 + i * 105; d.text((330, y), a, font=F(30, 650), fill=(110, 120, 130, 255)); d.text((330, y + 36), b, font=F(50, 850), fill=(17, 22, 27, 255))
     paper('card_id', 856, 540, idc, bg=(236, 241, 246))
     def stamp(name, text, col):
-        def draw(img, d, F):
-            d.ellipse((10, 10, 389, 389), outline=col + (235,), width=18); d.ellipse((44, 44, 355, 355), outline=col + (200,), width=6)
-            words = text.split(' ')
-            for j, w in enumerate(words): d.text((200, 200 + (j - (len(words) - 1) / 2) * 76), w, font=F(70 if len(w) < 9 else 56, 900), fill=col + (235,), anchor='mm')
-        lf.png(name, 400, 400, draw)
+        lf.png(name, 400, 400, stamp_draw(text, col))
     stamp('stamp_valid', 'TICKET FOR THIS TRIP', (31, 160, 140)); stamp('stamp_hold', 'DEADLINE ON HOLD', (214, 150, 10)); stamp('stamp_first', 'FIRST COMPLAINT', (31, 160, 140))
     def slipimg(name, where, amount, head, old=None):
         def draw(img, d, F):
             d.rectangle((0, 0, 599, 839), fill=(250, 247, 238, 255)); d.rectangle((0, 0, 599, 120), fill=head + (255,))
             d.text((36, 22), 'KONTROLAFGIFT', font=F(50, 900), fill=(17, 22, 27, 255)); d.text((36, 80), 'Control fee', font=F(28, 650), fill=(17, 22, 27, 255))
-            d.text((36, 170), where, font=F(46, 800), fill=(75, 85, 96, 255))
-            for i, y in enumerate((260, 320, 380)): d.rectangle((36, y, 36 + (420, 300, 360)[i], y + 18), fill=(205, 205, 198, 255))
+            ws = 46
+            while ws > 30 and d.textlength(where, font=F(ws, 800)) > 528: ws -= 2
+            d.text((36, 170), where, font=F(ws, 800), fill=(75, 85, 96, 255))
+            for i, ln in enumerate(('Date  14.03.2026   08:42', 'No valid ticket shown', 'Inspector ID 0417')):   # small print (Mads 21 Dec: real-looking)
+                d.text((36, 252 + i * 54), ln, font=F(30, 600), fill=(88, 96, 104, 255))
             if old:
                 d.text((36, 430), old, font=F(60, 800), fill=(150, 150, 146, 255)); d.line((30, 466, 250, 466), fill=(224, 73, 61, 255), width=10)
             d.text((36, 500), 'AMOUNT', font=F(30, 800), fill=(75, 85, 96, 255)); d.text((36, 540), amount, font=F(150 if len(amount) <= 7 else 112, 900), fill=(17, 22, 27, 255))
             d.text((36, 760), 'Pay within 14 days', font=F(30, 650), fill=(75, 85, 96, 255))
         lf.png(name, 600, 840, draw)
-    slipimg('slip_c375', 'Metro · child', '375 kr.', (31, 181, 164)); slipimg('slip_cut', 'Metro', '125 kr.', (31, 181, 164), old='750 kr.')
-    chip('lab_rail', 'Trains · Metro · Light rail', (31, 181, 164)); chip('lab_bus', 'Buses', (246, 196, 25))
+    slipimg('slip_cut', 'Metro', '125 kr.', (31, 181, 164), old='750 kr.')
+    # 2027 fines (Mads yes 22 Dec): Movia 1,000 kr., West Denmark 1,100 kr. from 1 Jan 2027 (Midttrafik/Ritzau 16 Nov 2026)
+    slipimg('slip_movia', 'Movia bus', '1,000 kr.', (246, 196, 25)); slipimg('slip_west', 'Bus · Jutland · Funen', '1,100 kr.', (91, 141, 214))
+    chip('lab_rail', 'DSB trains · Copenhagen metro · Copenhagen light rail', (31, 181, 164)); chip('lab_bus', 'Movia buses', (246, 196, 25)); chip('lab_west', 'Buses in Jutland · Funen', (91, 141, 214))
     chip('lab_movia', 'Movia · 2025', (31, 181, 164)); chip('lab_dsb', 'DSB · its own fines', (246, 196, 25))
     chip('lab_company', 'The company', (31, 181, 164)); chip('lab_board', 'Complaints board', (246, 196, 25))
     def cal(d, F):
@@ -1227,9 +1252,11 @@ def textures3():
     paper('note', 600, 840, note, bg=(252, 250, 236))
     def letter(d, F):
         d.text((40, 40), 'COMPLAINT', font=F(56, 900), fill=(17, 22, 27, 255)); d.text((40, 110), 'To: the company named', font=F(34, 650), fill=(75, 85, 96, 255)); d.text((40, 150), 'on the fine', font=F(34, 650), fill=(75, 85, 96, 255))
-        for i in range(5): d.rectangle((40, 230 + i * 50, 40 + (500, 460, 520, 380, 480)[i], 248 + i * 50), fill=(205, 205, 198, 255))
+        for i, ln in enumerate(('I was given a control fee on', '14 March 2026 on the metro.', 'My ticket was bought before', 'I boarded: the receipt and', 'a screenshot are attached.')):
+            d.text((40, 222 + i * 50), ln, font=F(32, 600), fill=(88, 96, 104, 255))
         d.text((40, 520), 'Please put the payment', font=F(36, 800), fill=(17, 22, 27, 255)); d.text((40, 565), 'deadline on hold.', font=F(36, 800), fill=(17, 22, 27, 255))
-        for i in range(3): d.rectangle((40, 650 + i * 50, 40 + (420, 500, 300)[i], 668 + i * 50), fill=(205, 205, 198, 255))
+        for i, ln in enumerate(('Kind regards,', 'A. Traveller', 'Attached: receipt, screenshot')):
+            d.text((40, 642 + i * 50), ln, font=F(32, 600), fill=(88, 96, 104, 255))
     paper('letter', 600, 840, letter)
     def err(img, d, F):
         from PIL import Image
@@ -1268,9 +1295,9 @@ def build3():
     P3['valid'] = alpha_plane('st_valid', 0.46, 0.46, 'stamp_valid', emit=0.25); P3['hold'] = alpha_plane('st_hold', 0.42, 0.42, 'stamp_hold', emit=0.25)
     P3['first'] = alpha_plane('st_first', 0.42, 0.42, 'stamp_first', emit=0.25); P3['ok2'] = alpha_plane('st_ok2', 0.42, 0.42, 'stamp_ok', emit=0.25)
     P3['no'] = [alpha_plane('st_no3_%d' % i, 0.4, 0.4, 'stamp_no', emit=0.25) for i in range(3)]
-    for k in ('slip_metro', 'slip_bus', 'slip_c375', 'slip_child'): P3[k] = S('s3_' + k, k)
+    for k in ('slip_metro', 'slip_movia', 'slip_west'): P3[k] = S('s3_' + k, k)
     P3['cut'] = S('s3_cut', 'slip_metro'); P3['fine'] = S('s3_fine', 'slip_metro')
-    for k in ('lab_rail', 'lab_bus', 'lab_company', 'lab_board'): P3[k] = S('c3_' + k, k, 0.64, 0.16)
+    for k in ('lab_rail', 'lab_bus', 'lab_west', 'lab_company', 'lab_board'): P3[k] = S('c3_' + k, k, 0.64, 0.16)
     P3['cal'] = S('s3_cal', 'cal14', 0.7, 0.68)
     P3['x'] = [alpha_plane('xm%d' % i, 0.085, 0.085, 'xmark', emit=0.3) for i in range(14)]
     for k in ('env_rem', 'env_rem2', 'env_debt'): P3[k] = S('s3_' + k, k, 0.66, 0.44)
@@ -1341,18 +1368,20 @@ def sh_in_slip(t):
     desk_cam(t, 241.66, 247.2, (0.05, -1.25, 1.4), (0.05, -1.0, 1.2), (0, 0, 0), hits=[241.95, tt])
 
 def sh_co_board(t):
-    env('dark'); t750 = Wd(77, '750'); t1000 = Wd(78, '1,000'); tc = Wd(79, 'children'); th = Wd(79, 'half')
+    # three fines side by side (2027): metro/trains 750, Movia buses 1,000, buses in Jutland and on Funen 1,100.
+    # The camera walks left to right with the voice, then pulls back to all three (one move per hold, eased).
+    env('dark'); t750 = Wd(77, '750'); t1000 = Wd(78, '1,000'); t1100 = Wd(78, '1,100'); tj = Wd(78, 'Jutland')
     q = P3['q']; u = eo(rm(t, 247.3, 248.0)) * (1 - eio(rm(t, t750 - 0.5, t750 - 0.1)))
     q.location = DO + Vector((0, 0.1, 0.45 + 0.04 * math.sin(t * 2))); q.rotation_euler = (math.pi / 2, 0, 0.15 * math.sin(t)); q.scale = (max(u, 0.001),) * 3
-    place(P3['slip_metro'], t, t750, DO + Vector((-0.45, 0.15, 0.004)), 0.06); place(P3['lab_rail'], t, Wd(77, 'trains'), DO + Vector((-0.45, -0.42, 0.006)), 0.0)
-    place(P3['slip_bus'], t, t1000, DO + Vector((0.45, 0.15, 0.004)), -0.05); place(P3['lab_bus'], t, Wd(78, 'buses'), DO + Vector((0.45, -0.42, 0.006)), 0.0)
-    for k, x, land in (('slip_c375', -0.45, tc), ('slip_child', 0.45, th)):
-        o = P3[k]; place(o, t, land, DO + Vector((x, -0.88, 0.006)), 0.04); o.scale = (0.6, 0.6, 1)
-    hits = [t750, t1000, tc, th]
+    for (k, lab, x, land, tl, rz) in (('slip_metro', 'lab_rail', -0.62, t750, Wd(77, 'trains'), 0.06),
+                                      ('slip_movia', 'lab_bus', 0.0, t1000, Wd(78, 'Movia'), -0.03),
+                                      ('slip_west', 'lab_west', 0.62, t1100, tj, 0.05)):
+        o = P3[k]; place(o, t, land, DO + Vector((x, 0.15, 0.004)), rz); o.scale = (0.88, 0.88, 1)
+        c = P3[lab]; place(c, t, tl, DO + Vector((x, -0.38, 0.006)), 0.0); c.scale = (0.86, 0.86, 1)
+    hits = [t750, t1000, t1100]
     if t < 251.2: desk_cam(t, 247.2, 251.2, (0.0, -1.05, 0.85), (0.0, -0.95, 0.8), (0.0, 0.1, 0.42), lens=40)
-    elif t < 255.0: desk_cam(t, 251.2, 255.0, (-0.2, -1.6, 1.7), (-0.25, -1.4, 1.5), (-0.2, 0.0, 0), lens=36, hits=hits)
-    elif t < 260.9: desk_cam(t, 255.0, 260.9, (0.35, -1.5, 1.6), (0.3, -1.35, 1.5), (0.2, -0.05, 0), lens=36, hits=hits)
-    else: desk_cam(t, 260.9, 262.75, (0.0, -2.0, 1.3), (0.0, -1.85, 1.2), (0.0, -0.6, 0), lens=34, hits=hits)
+    elif t < 256.4: desk_cam(t, 251.2, 256.4, (-0.55, -1.45, 1.55), (-0.5, -1.3, 1.45), (-0.5, -0.05, 0), lens=36, hits=hits)
+    else: desk_cam(t, 256.4, 262.75, (0.3, -1.5, 1.6), (0.05, -1.85, 1.3), (0.08, -0.12, 0), lens=34, hits=hits)   # the bus fines, then back to all three
 
 def sh_np_remind(t):
     env('dark'); t14 = Wd(81, '14'); trem = Wd(82, 'reminders'); tfee = Wd(82, 'fee'); tag = Wd(83, 'Agency'); tfee2 = Wd(83, 'fee')
@@ -1463,8 +1492,8 @@ def sh_od_board(t):
     else: desk_cam(t, 366.9, 372.12, (0.15, -2.55, 1.95), (0.0, -2.4, 1.85), (0.05, -0.6, 0), lens=34, hits=[t160])
 
 def sh_od_field(t):
-    env('dark'); G = SETS['field']; Fd = G['all']; t5 = Wd(110, '5'); t216 = Wd(110, '216')
-    lit = light_wave(Fd, t5 - 0.2, 0.4, keys=SETS['k5'], seed=5) if t >= t5 - 0.3 else {}
+    env('dark'); G = SETS['field']; Fd = G['all']; t5 = Wd(110, '6'); t216 = Wd(110, '253')
+    lit = light_wave(Fd, t5 - 0.2, 0.4, keys=SETS['k6'], seed=5) if t >= t5 - 0.3 else {}
     pose_field(Fd, t, lit); G['flash'].data.energy = 9000 * pulse(t, [t5, t216])
     k = eio(rm(t, 372.12, 378.3))
     shoot(CO + Vector((-7 + 3 * k, -7 + 1.5 * k, 5.0 - 1.2 * k)), CO + Vector((0.5, 6, 0.4)), 30, 5.0, CO + Vector((0, 6, 0)), t, 0.4, jolt=slam(t, [t5, t216], 0.04))
