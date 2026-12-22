@@ -26,7 +26,7 @@ PLACES = [
     (153.40, 'train'), (156.60, 'train'), (159.00, 'desk:batt'), (161.00, 'train:crack'), (165.24, 'desk:later'),
     (169.30, 'desk:later'), (174.99, 'desk:copies'), (180.30, 'train'), (184.75, 'desk:pass'), (188.93, 'station'), (193.30, 'station:five'),
     (197.00, 'station:five'), (199.30, 'station:log'), (202.30, 'desk:five2'), (205.83, 'desk:five2'), (212.00, 'stop'),
-    (217.30, 'stop:third'), (221.55, 'desk:kids'), (222.58, 'train'), (226.07, 'train'), (228.90, 'train'), (234.01, 'desk:id'),
+    (217.30, 'stop'), (221.55, 'desk:kids'), (222.58, 'train'), (226.07, 'train'), (228.90, 'station:off'), (234.01, 'desk:id'),
     (238.80, 'desk:id'), (241.66, 'desk:slip'), (247.20, 'desk:board'), (251.20, 'desk:board'), (256.40, 'desk:board'),
     (262.75, 'desk:remind'), (267.26, 'desk:remind'), (270.48, 'desk:remind'), (276.64, 'desk:home'),
     (281.47, 'desk:list'), (288.87, 'desk:list'), (297.47, 'desk:list'), (306.60, 'station'), (310.49, 'desk:kinds'),

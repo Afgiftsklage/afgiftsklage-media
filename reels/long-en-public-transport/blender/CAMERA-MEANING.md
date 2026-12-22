@@ -42,10 +42,10 @@ Moves only happen between composed holds inside one place; cuts only for a new p
 | 193.30-199.30 | station:five 193.30 | push in, to a new subject (0.6 m) | push to the machine printing five: the opening story comes back |
 | 199.30-202.30 | station:log 199.30 | small move | near-static: the machine log (hold) |
 | 202.30-212.00 | desk:five2 202.30 | push in | slow push on the four slips: 3,000 kroner, the payoff of the opening |
-| 212.00-217.30 | stop 212.00 | small move | near-static: kids ride free (hold) |
-| 217.30-221.57 | stop:third 217.30 | small move | near-static: the third child (hold) |
+| 212.00-221.57 | stop 212.00 | arc/pan left, to a new subject (~3.5 m, one oner) | hand-over: from the two kids and the adult getting on (ride free) to the third child hurrying up (needs a ticket); same moment, so a move, not a cut (swarm D, 22 Dec) |
 | 221.57-222.57 | desk:kids 221.57 | small move | near-static insert (hold) |
-| 222.57-234.00 | train 222.57 | pull out, arc/pan +34 deg, to a new subject (1.4 m) | follow the inspector through the car: what a check looks like |
+| 222.57-228.90 | train 222.57 | push in + pan ~45 deg, 28 -> 35 mm (one eased move) | follow the inspector from the door down the aisle to the check: what a check looks like (swarm D, 22 Dec) |
+| 228.90-234.00 | station:off 228.90 | small move | near-static: another stop, after getting off (new time: a cut; the camera used to fly through the train wall) |
 | 234.00-241.67 | desk:id 234.00 | pull out, arc/pan +23 deg | pull out from the ID: the whole procedure in one frame |
 | 241.67-247.20 | desk:slip 241.67 | push in | slow push on the slip: the fine works as your ticket |
 | 247.20-262.73 | desk:board 247.20 | pull out, to a new subject (0.8 m) | pull out along the price board: what it costs, company by company |

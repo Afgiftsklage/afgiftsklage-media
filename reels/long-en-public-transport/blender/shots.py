@@ -1521,23 +1521,117 @@ def sh_r5_pass(t):
         stamp_on(P2['st_stands'], t, tst, DO + Vector((0.5, -0.25, 0.02))); stamp_on(P2['st_stands2'], t, tst + 0.18, DO + Vector((1.05, -0.25, 0.02)), 0.15)
         desk_cam(t, 184.75, 188.93, (0.15, -2.0, 2.0), (0.2, -1.85, 1.85), (0.15, 0.05, 0), lens=32, hits=[tst])
 
+# ---- swarm D (22 Dec 2026): people in r6 + the inspection are posed with these (real people only; pawns keep the old calls)
+def _d_look(P, face, pt, k=1.0, eyes=True, t=None, reading=False):
+    """head (k of the way) and eyes on a world point; the head takes the turn smoothly, the eyes hold the point"""
+    import human
+    head = P['root'].location + Vector((0, 0, hum_en.eye_z(P)))
+    v = Vector(pt) - head; yaw = (math.atan2(v.y, v.x) - face + math.pi) % (2 * math.pi) - math.pi
+    pitch = -math.atan2(v.z, max(0.05, math.hypot(v.x, v.y)))
+    human.look(P, pitch * k, yaw * k)
+    if eyes:
+        import face as face_
+        bpy.context.view_layer.update(); face_.life(P, hum_en._now() if t is None else t, look_at=Vector(pt), reading=reading)
+
+TK_S = 0.42          # the film's ticket card (0.21 x 0.117 m) at a real paper ticket's size in a hand (8.8 x 4.9 cm)
+def _d_ticket(P, tk, lift, aim, t, side='r', reach=0.85, height=0.0):
+    """a paper ticket held in the hand like human.hold_card's 'show' grip (palm behind it, thumb on the print), raised
+    from the waist (lift 0) to chest height towards aim (lift 1; radians from facing, + = the figure's left). The
+    ticket is not parented: it is placed where the hand holds it after the arm is solved (posing only), and the
+    fingers are fitted to it (grasp, never through: hand_check counts it)."""
+    import human
+    from mathutils import Matrix
+    sx = 1 if side == 'r' else -1; sgn = -1 if side == 'r' else 1
+    S_ = human.SHOW; L = human._hand_len(P, side)
+    loc = human._in_hand(P, side, sx * S_['x'], S_['y'] - 0.012, S_['z']); loc = Vector(loc); loc.z += 0.001
+    rot = S_['rot'] * sx; co = Vector((loc.x, loc.y + L, loc.z))
+    rest = P['rest']; sh = human._torso(P, rest['upperarm_' + side])
+    d = Vector((math.cos(aim), math.sin(aim), 0))
+    C1 = sh + Vector((0.14, 0, -0.16 + height)) + d * (0.30 * reach) * (P['leg'] / 0.9)
+    r1 = human._frame(Vector((0, 0, 1)) - d * 0.2, d)
+    C0 = Vector((0.24, sgn * 0.13, 0.5 * (rest['thigh_l'].z + rest['spine_01'].z) + 0.06))
+    r0 = human._frame(Vector((1, -sgn * 0.3, 0)), Vector((0.2, -sgn * 0.15, 1)))
+    u = human._ss(lift)
+    C = C0.lerp(C1, u) + Vector((0, 0, 0.04 * math.sin(math.pi * u)))
+    r3 = human._mix_r(r0, r1, u) @ Matrix.Rotation(rot, 3, 'Z').transposed()
+    human._arm_to(P, side, C - r3 @ co, r3, Vector((-0.3 + 0.2 * u, sgn * 0.55, sh.z - 0.55)), free=(r3 @ Vector((0, 0, 1)), C, 60.0 * u))
+    human._grip_card(P, side)
+    bpy.context.view_layer.update()
+    pb = P['arm'].pose.bones['hand_' + side]
+    tk.matrix_world = (P['arm'].matrix_world @ pb.matrix @ Matrix.Translation((0, L, 0)) @ Matrix.Translation(loc)
+                       @ Matrix.Rotation(rot, 4, 'Z') @ Matrix.Diagonal((TK_S, TK_S, 0.5, 1.0)))
+    P.setdefault('grasp_placed', set()).add(tk.name)      # the ticket never shifts in the hand: same fit on every frame
+    human._fit(P, side, tk, 'show')
+    hum_en.hand_check(P, t)
+    return tk.matrix_world.translation.copy()
+
 def sh_r6_own(t):
+    """'Every traveller needs their own ticket, in hand': five people waiting on the platform, each with their own
+    ticket in their own hand (it floated beside them before), raised one after another on 'own ticket', looked at,
+    not shown to us. She has hers on her phone. Camera unchanged (legacy)."""
     station_env(); lf.pose_train(0, 0)
+    town = Wd(55, 'own'); thand = Wd(55, 'hand')
+    # a loose group in depth (not a line-up): (x, y, face) in the station frame; nobody closer than 1.1 m
+    GRP = [(-1.85, 2.75, -1.25), (-0.15, 2.05, -1.75), (0.3, 3.7, -1.35), (2.15, 2.7, -1.95), (1.85, 4.65, -1.5)]
     for i, P in enumerate(PW):
-        q = ls(-3.0 + i * 1.3, 2.2 + (i % 2) * 0.3); f = -math.pi / 2 + 0.15 * (i - 2)
+        x, y, f = GRP[i]; q = ls(x, y)
         b, tl_ = idle(t, i); kit.pose_pawn(P, q, face=f, bob=max(0, b), tilt=tl_)
-        tk = P2['held'][i]; u = eb(rm(t, 190.0 + i * 0.22, 190.4 + i * 0.22))
-        fw = Vector((math.cos(f), math.sin(f), 0))
-        tk.location = q + fw * 0.45 + Vector((0, 0, 0.95 + 0.25 * u)); tk.rotation_euler = (math.pi / 2 - 0.2, 0, f - math.pi / 2 + math.pi); tk.scale = (max(u, 0.001) * 1.4,) * 3
+        if not hum_en.is_h(P):          # pawns: the old floating ticket
+            tk = P2['held'][i]; u = eb(rm(t, 190.0 + i * 0.22, 190.4 + i * 0.22)); fw = Vector((math.cos(f), math.sin(f), 0))
+            tk.location = q + fw * 0.45 + Vector((0, 0, 0.95 + 0.25 * u)); tk.rotation_euler = (math.pi / 2 - 0.2, 0, f + math.pi / 2); tk.scale = (max(u, 0.001) * 1.4,) * 3
+            continue
+        t_up = town - 0.55 + [0.0, 0.35, 0.15, 0.6, 0.45][i]          # never all at once (no twins)
+        lift = eio(rm(t, t_up, t_up + 0.7))
+        if i == 0:                      # her: the ticket is on her phone
+            pose_arm(P, 0.0, 0.15 + 0.35 * lift); phone_state(P, 'ph_ticket', None, t)
+            continue
+        tk = P2['held'][i]
+        aim = [0, -0.55, -0.35, -0.7, -0.45][i]
+        tp = _d_ticket(P, tk, 0.35 + 0.65 * lift, aim, t, reach=0.75)
+        # eyes: waiting people look up the platform for the train; two check their ticket as it comes up, then look
+        # up again (one beat each, offset: never the same move at the same time)
+        up_pl = ls(-9.0, -0.4 + 0.3 * i, 1.65)
+        if i in (2, 3):
+            back = thand + (0.0 if i == 2 else 0.4); g = eio(rm(t, back - 0.1, back + 0.45))
+            _d_look(P, f, tp.lerp(up_pl, g), k=0.55 + 0.15 * g, t=t, reading=g < 0.5)
+        else: _d_look(P, f, up_pl, k=0.65, t=t)
     shoot(arc(t, 188.93, 193.3, ls(-4.6, 0.3, 1.5), ls(-3.5, 0.25, 1.45)), ls(-0.6, 2.4, 1.05), 28, 4.0, ls(-0.4, 2.3, 1.0), t, 0.35)
+
+PAY = (-3.0, 4.42)        # she stands at the machine's payment terminal (right of the tray, clear of the screen)
+def _d_five_life(t, tpaid):
+    """'A group of five paid for five tickets at a machine': somebody has to pay. She stands at the terminal and taps
+    her phone on it on 'paid' (it was nobody at the machine, five people standing still); the other four watch the
+    tray or the screen, each their own way (real people only; five_at_machine stays as it is for c_five)."""
+    if not hum_en.on(): return
+    H = PW[0]; hp = ls(*PAY); term = mw((-0.20, 0.362, 0.98))     # props terminal (local y 0.20, its LCD) in lf's machine frame
+    n = Vector((0.0, -math.cos(math.radians(12)), math.sin(math.radians(12))))
+    f = face_to(hp, term)
+    b, tl_ = idle(t, 0); kit.pose_pawn(H, hp, face=f, bob=max(0, b), tilt=tl_)
+    eye = hp + Vector((0, 0, hum_en.eye_z(H)))
+    fw = Vector((math.cos(f), math.sin(f), 0)); rt = Vector((math.sin(f), -math.cos(f), 0))
+    rd = eye + fw * hum_en.PH_FW + rt * hum_en.PH_RT - Vector((0, 0, hum_en.PH_DN))
+    tap = eio(rm(t, tpaid - 0.45, tpaid - 0.05)) * (1 - eio(rm(t, tpaid + 0.45, tpaid + 0.95)))
+    ph = rd.lerp(term + n * 0.095, tap)                           # held just in front of the reader's privacy shield
+    phone_state(H, 'ph_ticket' if t > tpaid + 0.3 else 'ph_app', None, t)
+    hum_en.hold_at(H, ph, eye, 1.0)
+    tray = mw(hum_en.remap('tray', (0, 0.45, 0.78)))
+    g = eio(rm(t, tpaid + 0.6, tpaid + 1.1))                     # then she watches the tickets come out
+    _d_look(H, f, (term if tap > 0.05 else ph).lerp(tray, g) if t < tpaid + 0.6 else tray, k=0.6, t=t, reading=False)
+    for i, P in enumerate(PW[1:], 1):        # the others: tray, screen, tray, her (offset in time, never in step)
+        q = ls(*QUEUE[i]); fq = face_to(q, MPOS)
+        tgt = [None, tray, mw(hum_en.remap('scr', (0, 0.31, 1.36))), tray, eye][i]
+        k_ = eio(rm(t, tpaid - 0.2 + 0.3 * i, tpaid + 0.4 + 0.3 * i))
+        _d_look(P, fq, tgt, k=0.25 + 0.4 * k_, t=t)
 
 def sh_r6_five(t):
     tpaid = Wd(56, 'paid'); ttook = Wd(57, 'took'); tlog = Wd(58, 'log'); t750 = Wd(59, '750'); t3000 = Wd(60, '3,000'); tstand = Wd(61, 'stand')
     if t < 197.0:         # A: the machine prints five
         station_env(); lf.pose_train(0, 1.0); five_at_machine(t); tickets_printing(t, tpaid - 0.1)
+        _d_five_life(t, tpaid)
         c = arc(t, 193.3, 197.0, ls(-4.75, 1.45, 1.5), ls(-4.35, 1.85, 1.42)); shoot(c, ls(-3.1, 4.8, 1.18), 30, 2.4, ls(-3.0, 4.5, 1.1), t, 0.5)
     elif t < 199.3:       # B: she takes the first, four stay
         station_env(); five_at_machine(t); tickets_printing(t, tpaid - 0.1, t_take=ttook + 0.05)
+        _d_five_life(t, tpaid)
         tr = mw(hum_en.remap('tray', (0, 0.45, 0.78))); k = eo(rm(t, 197.0, 199.3)); shoot(tr + Vector((-0.5 + 0.08 * k, -0.68 + 0.1 * k, 0.4)) * hum_en.mk('tray'), tr, 45, 2.0 / hum_en.mk('tray'), tr, t, 0.3)
     elif t < 202.3:       # C: the machine's log: five prints, 18:22:40 to 18:22:54
         station_env(); lf.pose_machine(t, [1] * 5, taken=[1], light_k=0.4)
@@ -1557,9 +1651,53 @@ def sh_r6_five(t):
         if t < 205.8: desk_cam(t, 202.3, 205.8, (0.1, -1.55, 2.1), (0.1, -1.35, 1.9), (0.05, 0.1, 0), hits=[t750])
         else: desk_cam(t, 205.8, 212.0, (0.0, -1.2, 1.6), (0.05, -1.0, 1.4), (0.0, 0.05, 0), hits=[t3000, tstand])
 
+KNEEL = 0.08          # the bus kneels at the stop (lowers its door side, as Danish city buses do): the step from the
+                      # pavement is 0.255 m, not 0.335 m (a 0.335 m step bent the children's hips and knees past range)
+def _d_bus_floor(x, y):
+    """floor under (x, y) at the bus stop while the bus stands (x 0) and kneels: the doorway pocket behind the front
+    door (cut_bus_doors: x 2.3-3.4, y -3.2 to -1.65, floor top 0.485 - KNEEL) or the pavement (0.15)"""
+    return 0.485 - KNEEL if (2.3 <= x <= 3.4 and -3.2 <= y <= -1.65) else 0.15
+
+# who walks when and where (a 2D walk simulation, lf.walk pacing: every pair keeps 0.25 m or more between bodies the
+# whole way through the one door, and climb the step at about 1.1 m/s, not 1.4; the kids go first, the adult steps on at 'paying adult'; last: facing inside). Start times are seconds
+# from the word 'free' (Wd(63, 'free') = 215.6): the voice stays the clock
+KIDS_GO = {'k0': (-3.3, [(1.75, -4.45), (2.5, -4.0), (2.85, -3.5), (2.8, -2.9), (2.58, -2.05)], 0.8, 0.3),
+           'k1': (-2.95, [(1.05, -4.75), (2.3, -4.15), (2.85, -3.55), (2.92, -2.95), (3.13, -2.3)], 0.85, 0.1),
+           'A': (-2.25, [(0.35, -4.3), (1.9, -4.15), (2.85, -3.7), (2.85, -3.1), (2.75, -2.85)], 1.0, 0.2),
+           'k2': (-0.7, [(-1.6, -5.45), (1.2, -4.45), (2.62, -3.8)], 1.15, 1.0)}     # from out of frame
+
 def sh_r6_kids(t):
     env('day'); tfree = Wd(63, 'free'); tthird = Wd(64, 'third'); tfine = Wd(64, 'fine')
     bus_arrive(t, 205.0, 210.0, door_t=211.0)
+    if hum_en.on() and t < 221.55:
+        x_, door_ = bus_arrive(t, 205.0, 210.0, door_t=211.0); pose_bus(SETS['bus'], x_, x_ + 48, dz=-KNEEL, door=door_)  # knelt before the shot opens
+        # one continuous scene (Mads: kids get on one after another, nobody through anybody): the two children walk up
+        # and step on first ('ride free'), the adult last ('paying adult'), each in one walk onto the bus floor (feet on
+        # the step: human.pose ground=), to their own spot in the doorway pocket; the adult turns to look back out. Then
+        # the third child hurries up to the door and stops outside ('From the third child'); everyone looks at them.
+        who = {'k0': KIDS[0], 'k1': KIDS[1], 'A': PW[1], 'k2': KIDS[2]}
+        loc = {}
+        for key, P in who.items():
+            t0, pts, sp, f1 = KIDS_GO[key]; t0 += tfree
+            w = lf.walk(t, t0, [(x, y, 0.15) for x, y in pts], speed=sp)
+            w['face'] = lf.ang_lerp(w['face'], f1, eio(rm(t, w['t1'] - 0.2, w['t1'] + 0.9)))     # inside they face the driver (a slow turn, not lf.walk's 0.45 s)
+            if key == 'A': w['face'] = lf.ang_lerp(w['face'], -0.9, eio(rm(t, tthird - 0.25, tthird + 0.65)))   # he turns back to the third child
+            if key != 'k2' or t > t0 - 0.2:        # the third child is out of sight before (parked by park())
+                P['ground'] = _d_bus_floor; lf.pose_walker(P, w)
+            loc[key] = (w, P)
+        eye_of = lambda key: loc[key][0]['loc'] + Vector((0, 0, _d_bus_floor(*loc[key][0]['loc'][:2]) - 0.15 + hum_en.eye_z(loc[key][1])))
+        tk2 = tthird - 0.25                    # 'From the third child': heads turn to them, one after another
+        for key, dl in (('A', 0.0), ('k0', 0.35), ('k1', 0.6)):
+            w, P = loc[key]
+            if t > w['t1'] - 0.3:              # once in: the kids look at the adult, the adult looks back out of the door
+                g = eio(rm(t, tk2 + dl, tk2 + dl + 0.5)); kk = eio(rm(t, w['t1'] - 0.3, w['t1'] + 0.5))
+                first = eye_of('A') if key != 'A' else loc['A'][0]['loc'] + Vector((-1.2, -2.5, 1.3))
+                _d_look(P, w['face'], first.lerp(eye_of('k2'), g), k=kk * (0.55 + 0.25 * g), t=t)
+        w2, P2_ = loc['k2']
+        if t > w2['t1'] - 0.6: _d_look(P2_, w2['face'], eye_of('A'), k=0.7 * eio(rm(t, w2['t1'] - 0.6, w2['t1'] + 0.2)), t=t)   # and looks up at the adult
+        if t < 217.3: shoot(arc(t, 212.0, 217.3, Vector((6.6, -7.9, 1.3)), Vector((6.1, -7.4, 1.3))), Vector((2.6, -3.6, 0.9)), 32, 4.0, Vector((2.85, -3.9, 0.8)), t, 0.4)
+        else: shoot(arc(t, 217.3, 221.55, Vector((3.4, -9.4, 1.45)), Vector((3.1, -9.1, 1.4))), Vector((2.75, -4.2, 0.6)), 32, 4.5, Vector((2.6, -4.2, 0.6)), t, 0.4)
+        return
     A = PW[1]; stand_p = Vector((2.85, -3.92, 0.15)); inside = Vector((2.85, -2.45, 0.15))
     if t < 217.3:         # an adult with two children gets on: the children ride free
         # real people (clip check 10 Dec): 0.9 s between them so each reaches the door when the one before is up the
@@ -1735,35 +1873,132 @@ def build3():
     P3['coins'] = [cyl('coin%d' % i, 0.08, 0.022, (0, 0, -100), M['gYel']) for i in range(4)]; PARK.extend(P3['coins'])
 
 # ------------------------------------------------------------------ batch 3 shots
-def sh_in_car(t):
-    station_env(); ti = Wd(67, 'Inspectors')
-    I = F['insp']; door = 0.0
-    lf.pose_train(0.0, 1.0 - rm(t, 226.6, 227.2))
-    for i, (x, y, f) in enumerate(((-1.3, -1.9, 0.1), (-2.2, -1.25, 0.3), (-3.1, -1.95, -0.2))):   # clear of the benches (clip check)
+def _d_old_in_car(t):
+    """the pawn version (humans=0)"""
+    I = F['insp']; lf.pose_train(0.0, 1.0 - rm(t, 226.6, 227.2))
+    for i, (x, y, f) in enumerate(((-1.3, -1.9, 0.1), (-2.2, -1.25, 0.3), (-3.1, -1.95, -0.2))):
         b, tl_ = idle(t, i); kit.pose_pawn(PW[i + 1], ls(x, y, 0.06), face=f, bob=max(0, b), tilt=tl_)
-    # one camera shot now (10 Dec): one walk for the inspector, in through the door and on down the carriage, scanner
-    # in hand all the way (he used to jump from the door to the aisle at the old cut)
-    p1 = board_metro((-2.4, 2.6), 0.0, (0.35, -1.35))
-    w = lf.walk(t, 221.4, p1, speed=1.25)
+    p1 = board_metro((-2.4, 2.6), 0.0, (0.35, -1.35)); w = lf.walk(t, 221.4, p1, speed=1.25)
     if t < w['t1']: lf.pose_walker(I, w)
     else: w = walker(I, t, w['t1'], [p1[-1], tuple(ls(-0.35, -1.55, 0.06))], speed=0.8, face1=math.pi - 0.3)
-    if not hum_en.is_h(I):      # real people: the scanner is in his hand (human.add_scanner / hold_scanner)
-        sc = P2['scan']; fw = Vector((math.cos(w['face']), math.sin(w['face']), 0)); sc.location = w['loc'] + fw * 0.42 + Vector((0.0, -0.18, 1.0)); sc.rotation_euler = (math.radians(-60), 0, w['face'] - math.pi / 2)
-    if t < 226.07:      # the inspector steps in through the open door, with the step up
-        shoot(arc(t, 222.58, 226.07, ls(3.6, -1.55, 1.55), ls(3.3, -1.6, 1.5)), ls(0.0, -0.4, 1.15), 24, 3.5, ls(0, -0.6, 1.0), t, 0.35)
-    else:               # and walks the carriage, checking tickets
-        shoot(arc(t, 226.07, 228.91, ls(2.3, -2.2, 1.6), ls(2.1, -2.1, 1.55)), w['loc'] + Vector((-0.4, 0, 1.0)), 26, 3.2, w['loc'] + Vector((0, 0, 1.0)), t, 0.35)
+    sc = P2['scan']; fw = Vector((math.cos(w['face']), math.sin(w['face']), 0)); sc.location = w['loc'] + fw * 0.42 + Vector((0.0, -0.18, 1.0)); sc.rotation_euler = (math.radians(-60), 0, w['face'] - math.pi / 2)
 
-def sh_in_off(t):
-    station_env(); tg = Wd(68, 'get'); tl_ = Wd(68, 'left')
-    P = PW[0]; I = F['insp']
-    go = tl_ + 0.4; u = rm(t, go, go + 6.0); lf.pose_train(26 * u * u, 1.0 - rm(t, go - 0.8, go - 0.3))
+def _d_palm_down(I, k, t):
+    """calm authority (HUMANS.md: palm down = calming, never a finger at a person): his free left hand flat, palm down,
+    at waist height in front of him for a moment ('one moment' / 'may I see')"""
+    if k <= 0.001: return
+    import human
+    f = I['root'].rotation_euler.z; fw = Vector((math.cos(f), math.sin(f), 0)); lt = Vector((-math.sin(f), math.cos(f), 0))
+    z = I['root'].location.z + I['rest']['thigh_l'].z + 0.12
+    p = I['root'].location + fw * 0.34 + lt * 0.2; p.z = z
+    human.hand_on(I, 'l', p, (0, 0, 1), along=fw + lt * 0.25, k=k)
+
+def _d_her_phone(P, face, t, show, toward, key='ph_ticket'):
+    """her phone ticket in her right hand: show 0 = held to read (screen to her eyes), 1 = held out at chest height,
+    screen turned to <toward> (the inspector). One kept grip, the phone moves only with the hand (no pop between holds)."""
+    fw = Vector((math.cos(face), math.sin(face), 0)); rt = Vector((math.sin(face), -math.cos(face), 0))
+    eye = P['root'].location + Vector((0, 0, hum_en.eye_z(P)))
+    rd = eye + fw * hum_en.PH_FW + rt * hum_en.PH_RT - Vector((0, 0, hum_en.PH_DN))
+    to = Vector(toward) - eye; to.z = 0; to = to.normalized() if to.length > 1e-4 else fw
+    sh = eye + to * 0.34 + rt * 0.05 - Vector((0, 0, 0.36))
+    u = eio(clamp(show))
+    ph = rd.lerp(sh, u) + Vector((math.sin(t * 1.3) * 0.002, 0, math.sin(t * 1.7 + 1) * 0.002))
+    look = (eye + Vector((0, 0, 0.02))).lerp(Vector(toward), u)
+    phone_state(P, key, None, t)
+    hum_en.hold_at(P, ph, look, 1.0)
+    bpy.context.view_layer.update()
+    return P['ph'].matrix_world.translation.copy()
+
+INSP_IN = [(-1.2, 1.9, 0.0), (-0.3, 0.95, 0.0), (0.0, 0.3, 0.0), (0.0, -0.55, 0.06), (-0.55, -1.85, 0.06), (-1.6, -2.0, 0.06), (-2.2, -2.0, 0.06)]
+HER_CAR = (-2.05, -1.32)          # she stands on the platform side between the poles (x -1.0 / -3.6)
+def sh_in_car(t):
+    """'So what does an inspection look like? Inspectors can check your ticket during the whole trip.' One walk for the
+    inspector (no stop half-way): in through the door, down the aisle, he turns to her. As he arrives his free hand
+    goes palm down (calm, 'may I see'), she looks up and holds her phone ticket out, he raises the scanner to it on
+    'check', it reads on 'ticket', he lowers it and reads the result. The others react a little: one glances up,
+    one hand tightens. One camera move: from the door, as he steps in, along the aisle to the two of them."""
+    station_env(); ti = Wd(67, 'Inspectors'); tchk = Wd(67, 'check'); ttk = Wd(67, 'ticket'); twh = Wd(67, 'whole')
+    if not hum_en.on():
+        _d_old_in_car(t)
+        shoot(arc(t, 222.58, 228.91, ls(3.6, -1.55, 1.55), ls(3.3, -1.6, 1.5)), ls(0.0, -0.4, 1.15), 24, 3.5, ls(0, -0.6, 1.0), t, 0.35); return
+    import human
+    I = F['insp']; H = PW[0]
+    lf.pose_train(0.0, 1.0 - eio(rm(t, tchk - 3.3, tchk - 2.6)))          # the doors close behind him
+    # the others: background, each their own stance; one glances up as he passes, one hand tightens
+    OTH = [(PW[1], (-3.3, -1.95), 0.35), (PW[2], (-4.35, -1.55), 0.1), (PW[3], (-5.3, -2.0), 0.45)]
+    for i, (P, (x, y), f) in enumerate(OTH):
+        b, tl_ = idle(t, i + 1); kit.pose_pawn(P, ls(x, y, 0.06), face=f, bob=max(0, b), tilt=tl_)
+    # the inspector: one walk, then he turns to her (0.9 s, not a snap)
+    L_in = sum((Vector(b) - Vector(a)).length for a, b in zip(INSP_IN, INSP_IN[1:]))
+    w = lf.walk(t, tchk - 0.8 - (L_in / 1.0 + 0.25), [tuple(ls(*p)) for p in INSP_IN], speed=1.0)   # calm pace, arrives 0.8 s before 'check'; at the cut he is stepping in
+    hp = ls(HER_CAR[0], HER_CAR[1], 0.06)
+    f_to_her = face_to(w['loc'], hp) + 0.15       # squared up a little left of her: her phone comes out on his scanner (right) side
+    if t > w['t1'] - 0.3: w['face'] = lf.ang_lerp(w['face'], f_to_her, eio(rm(t, w['t1'] - 0.3, w['t1'] + 0.9)))
+    lf.pose_walker(I, w)
+    i_eye = w['loc'] + Vector((0, 0, hum_en.eye_z(I)))
+    # her: reads her phone; looks up as he comes down the aisle, holds the ticket out to him, then back to reading
+    hf = lf.ang_lerp(-1.3, face_to(hp, ls(-2.2, -2.0)), eio(rm(t, tchk - 1.8, tchk - 0.9)))   # turns towards him as he arrives (38 deg)
+    b, tl_ = idle(t, 0); kit.pose_pawn(H, hp, face=hf, bob=max(0, b), tilt=tl_)
+    show = rm(t, tchk - 0.75, tchk - 0.15) * (1 - rm(t, twh, twh + 0.6))
+    ph = _d_her_phone(H, hf, t, show, i_eye)
+    up = eio(rm(t, tchk - 1.6, tchk - 1.2))                                # a glance up at him, then the phone (eyes lead)
+    _d_look(H, hf, ph.lerp(i_eye, up * (1 - 0.7 * eio(rm(t, tchk - 0.3, tchk + 0.2))) * (1 - eio(rm(t, twh + 0.2, twh + 0.7)))), k=0.6, t=t, reading=up < 0.5)
+    # his scanner: at the waist on the walk, up to her phone on 'check', reads on 'ticket', down again to read the result
+    rs = eio(rm(t, tchk - 0.3, tchk + 0.25)) * (1 - eio(rm(t, twh - 0.1, twh + 0.5)))
+    if rs > 0.001: human.hold_scanner(I, rs, target=ph); hum_en.hand_check(I, t)
+    _d_palm_down(I, math.sin(math.pi * rm(t, tchk - 1.0, tchk - 0.1)) ** 2 if t < tchk else 0.0, t)
+    if t > w['t1'] - 1.0:              # his eyes: on her as he arrives, on her phone while scanning, then on his screen
+        g = eio(rm(t, twh - 0.05, twh + 0.45)); kk = 0.7 * eio(rm(t, w['t1'] - 1.0, w['t1'] - 0.2))
+        sc_ = I['scanner'].matrix_world.translation.copy(); h_eye = H['root'].location + Vector((0, 0, hum_en.eye_z(H)))
+        _d_look(I, w['face'], h_eye.lerp(ph, eio(rm(t, tchk - 0.3, tchk + 0.2))).lerp(sc_, g), k=kk, t=t)
+    # reactions: PW[1] glances up at him as he passes (then away), PW[2]'s free hand tightens, then lets go
+    P, (x, y), f = OTH[0]; g1 = eio(rm(t, tchk - 1.4, tchk - 0.9)) * (1 - eio(rm(t, tchk + 0.6, tchk + 1.2)))
+    _d_look(P, f, i_eye.lerp(ls(-6.0, -0.5, 1.5), 1 - g1) if g1 > 0 else ls(-6.0, -0.5, 1.5), k=0.3 + 0.35 * g1, t=t)
+    P, (x, y), f = OTH[1]; tn = eio(rm(t, tchk - 1.2, tchk - 0.4)) * (1 - eio(rm(t, twh - 0.2, twh + 0.6)))
+    human.relax(P, 'r', tense=0.85 * tn); human.relax(P, 'l', tense=0.3 * tn)
+    _d_look(P, f, i_eye, k=0.25 + 0.2 * tn, t=t)
+    # camera: ONE eased move: holds on the open door, then as he steps in it follows him down the aisle to the check
+    k = eio(rm(t, tchk - 3.9, tchk - 0.5))
+    loc = ls(3.55, -1.58, 1.56).lerp(ls(2.3, -2.02, 1.5), k) + Vector((-0.04 * rm(t, 222.58, 228.91), 0, 0))
+    tg = ls(0.05, -0.45, 1.15).lerp(ls(-2.05, -1.75, 1.22), k)
+    shoot(loc, tg, 28 + 7 * k, 3.5 - 0.7 * k, tg, t, 0.35)
+
+def _d_old_in_off(t):
+    P = PW[0]; I = F['insp']; tg = Wd(68, 'get')
     out = list(reversed(board_metro((-1.4, 2.1), 0.0, (0.5, -1.35))))
     w = walker(P, t, 229.0, out, speed=1.2, face1=math.pi * 0.75)
     iw = walker(I, t, tg + 0.2, [tuple(ls(2.6, 3.2)), tuple(ls(-0.6, 2.3))], speed=1.0, face1=face_to(ls(-0.6, 2.3), ls(-1.4, 2.1)))
-    if not hum_en.is_h(I):
-        sc = P2['scan']; fw = Vector((math.cos(iw['face']), math.sin(iw['face']), 0)); sc.location = iw['loc'] + fw * 0.42 + Vector((0, 0, 1.0)); sc.rotation_euler = (math.radians(-60), 0, iw['face'] - math.pi / 2)
+    sc = P2['scan']; fw = Vector((math.cos(iw['face']), math.sin(iw['face']), 0)); sc.location = iw['loc'] + fw * 0.42 + Vector((0, 0, 1.0)); sc.rotation_euler = (math.radians(-60), 0, iw['face'] - math.pi / 2)
+
+HER_OFF = [(0.5, -1.35, 0.06), (0.0, -0.55, 0.06), (0.0, 0.3, 0.0), (-0.9, 1.15, 0.0), (-1.3, 1.95, 0.0)]
+INSP_OFF = [(-0.75, 3.55, 0.0), (-1.15, 2.75, 0.0)]
+OFF_P3 = [(-4.3, -1.4, 0.06), (-4.6, -0.55, 0.06), (-4.6, 0.3, 0.0), (-3.5, 2.4, 0.0), (-1.7, 7.8, 0.0)]   # someone else leaving
+def sh_in_off(t):
+    """'...and also right after you get off, until you've left the platform or the metro area.' Another stop, a cut
+    (new time): she gets off and heads for the exit, another passenger leaves from the next door; an inspector waiting
+    on the platform steps into her way on 'left the platform', palm down, she stops and shows her phone ticket, he scans
+    it as the train pulls out. Camera unchanged (legacy)."""
+    station_env(); tg = Wd(68, 'get'); tl_ = Wd(68, 'left'); tpl = Wd(68, 'platform'); tma = Wd(68, 'metro')
+    go = tl_ + 0.4; u = rm(t, go, go + 6.0); lf.pose_train(26 * u * u, 1.0 - rm(t, go - 0.8, go - 0.3))
     shoot(arc(t, 228.91, 234.01, ls(5.0, 2.6, 1.6), ls(4.4, 2.3, 1.55)), ls(-0.4, 0.9, 1.0), 30, 4.0, ls(-0.5, 1.8, 1.0), t, 0.4)
+    if not hum_en.on(): _d_old_in_off(t); return
+    import human
+    H = PW[0]; I = F['insp']
+    w = lf.walk(t, tg - 1.37, [tuple(ls(*p)) for p in HER_OFF], speed=1.15, face1=face_to(ls(*HER_OFF[-1][:2]), ls(*INSP_OFF[-1][:2])))
+    lf.pose_walker(H, w)
+    iw = lf.walk(t, tl_ - 0.3, [tuple(ls(*p)) for p in INSP_OFF], speed=0.75, face0=-1.9, face1=face_to(ls(*INSP_OFF[-1][:2]), ls(*HER_OFF[-1][:2])))   # he watches the doors, then steps to her
+    lf.pose_walker(I, iw)
+    b3 = PW[3]; w3 = lf.walk(t, tg - 1.0, [tuple(ls(*p)) for p in OFF_P3], speed=1.3); lf.pose_walker(b3, w3)   # someone else leaves too
+    h_eye = w['loc'] + Vector((0, 0, hum_en.eye_z(H))); i_eye = iw['loc'] + Vector((0, 0, hum_en.eye_z(I)))
+    # she steps off reading her phone ticket, looks up at him on 'left', holds it out on 'metro'; he scans it
+    show = rm(t, tma - 0.45, tma + 0.15)
+    ph = _d_her_phone(H, w['face'], t, show, i_eye)
+    lk = eio(rm(t, tl_ - 0.4, tl_ + 0.1))
+    _d_look(H, w['face'], ph.lerp(i_eye, lk * (1 - 0.5 * eio(rm(t, tma, tma + 0.5)))), k=0.6, t=t, reading=lk < 0.5)
+    rs = eio(rm(t, tma + 0.1, tma + 0.6))
+    if rs > 0.001: human.hold_scanner(I, rs, target=ph); hum_en.hand_check(I, t)
+    _d_palm_down(I, math.sin(math.pi * rm(t, tpl - 0.15, tpl + 0.85)) ** 2, t)
+    if t > tl_ - 0.9: _d_look(I, iw['face'], h_eye.lerp(ph, rs), k=0.6 * eio(rm(t, tl_ - 0.9, tl_ - 0.3)), t=t)
 
 def sh_in_id(t):
     env('dark'); tid = Wd(70, 'ID'); tph = Wd(71, 'photo')
