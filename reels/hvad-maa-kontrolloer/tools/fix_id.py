@@ -18,14 +18,17 @@ def load(p):
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', p, '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
     return np.frombuffer(raw, np.float32).astype(np.float64)
 old = load('vo/vo_raw.mp3')
-V = os.environ.get('FIX_ID', 'A')
+V = os.environ.get('FIX_ID', 'C')
 #            "i": length x, gain dB (line 5, line 7)      "dé": length x, pitch x, gain dB
-SET = {'A': dict(i_len=1.7, i_gain=(6.0, 3.0), d_len=0.65, d_pitch=0.93, d_gain=-4.0),
-       'B': dict(i_len=1.9, i_gain=(7.0, 4.0), d_len=0.50, d_pitch=0.93, d_gain=-7.0)}[V]
+SET = {'A': dict(i_len=1.7, i_gain=(6.0, 3.0), d_len=0.65, d_pitch=0.93, d_gain=-4.0, burst=False),   # Mads 23 Dec 00:09: "you removed any d sound"
+       'B': dict(i_len=1.9, i_gain=(7.0, 4.0), d_len=0.50, d_pitch=0.93, d_gain=-7.0, burst=False),   # (the same)
+       # C and D leave the "d" itself (closure, burst, first 15 ms of the vowel) exactly as in the take and only ease the vowel after it
+       'C': dict(i_len=1.7, i_gain=(6.0, 3.0), d_len=0.80, d_pitch=0.95, d_gain=-2.5, burst=True),
+       'D': dict(i_len=1.7, i_gain=(6.0, 3.0), d_len=0.92, d_pitch=0.97, d_gain=-1.0, burst=True)}[V]
 # stretch put back (from, to: silent points), then the two syllables (from, to) in take seconds, read off 10 ms loudness curves
 JOBS = [
-    dict(span=(10.995, 11.450), i=(11.015, 11.108), d=(11.205, 11.380), n=0),    # line 5 "... kræve ID."
-    dict(span=(15.590, 16.310), i=(15.775, 15.866), d=(15.925, 16.192), n=1),    # line 7 "Dit ID og ..." (the stretch holds "Dit" and "og", untouched)
+    dict(span=(10.995, 11.450), i=(11.015, 11.108), d=(11.205, 11.380), v=(11.240, 11.380), n=0),    # line 5 "... kræve ID."   (v: the vowel of "dé" without the d)
+    dict(span=(15.590, 16.310), i=(15.775, 15.866), d=(15.925, 16.192), v=(15.970, 16.192), n=1),    # line 7 "Dit ID og ..." (the stretch holds "Dit" and "og", untouched)
 ]
 EPS = 0.004
 def quiet(t, r=0.012):
@@ -39,7 +42,7 @@ def reshape(job):
     snd = parselmouth.Sound(x, sampling_frequency=SR)
     man = call(snd, 'To Manipulation', 0.005, 120, 400)
     segs = [(job['i'][0] - a, job['i'][1] - a, SET['i_len'], 1.0, SET['i_gain'][job['n']]),
-            (job['d'][0] - a, job['d'][1] - a, SET['d_len'], SET['d_pitch'], SET['d_gain'])]
+            (job['v' if SET['burst'] else 'd'][0] - a, job['d'][1] - a, SET['d_len'], SET['d_pitch'], SET['d_gain'])]
     dt = call(man, 'Extract duration tier'); pts = [(0.0, 1.0)]
     for s, e, k, p, g in segs: pts += [(s - EPS, 1.0), (s, k), (e, k), (e + EPS, 1.0)]
     pts.append((len(x) / SR, 1.0))
