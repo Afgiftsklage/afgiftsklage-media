@@ -1219,39 +1219,119 @@ def sh_r2_fwd(t):
             t0, spot = board[i]; walker(P, t, t0, board_metro(starts[i], 0.0, spot, aisle=True), speed=1.3, face1=math.pi / 2)
         shoot(arc(t, 115.9, 120.0, ls(4.6, 3.4, 1.6), ls(4.0, 2.9, 1.55)), ls(-0.4, 0.4, 1.05), 30, 4.0, ls(0, 0.8, 1.0), t, 0.45)
 
+# ---- rule 3, the zone map (120.0 - 145.25): ONE camera move and one continuous map state across both shots
+# (swarm C, 22 Dec): the shot boundary at 130.97 popped (every glow, the dim and the route dots went off in one frame);
+# the tiles now land ring by ring with a small settle, the badges pop on "zones", a light wave runs out over the rings
+# on "priced by zones", each zone lights when the route reaches it, and the camera is one eased crane from the whole
+# map down to the trip west, on over Amager to the airport (a single move: camplan keeps it as the shot's own camera).
+C3_CAM = [  # (t0, t1, loc, aim) relative to ZO: each leg eases from the framing before; legs overlap, so it never stops
+    (None, None, (-1.9, -8.629, 17.077), (-1.9, -0.3, 0.0)),        # the whole map from high up while it rises
+    (120.8, 127.4, (-1.2, -4.76, 6.8), (-1.2, 0.0, 0.0)),           # push down to zone 1 and the trip west (3 zones in frame)
+    (126.8, 131.0, (-1.05, -4.5, 6.45), (-1.08, 0.05, 0.0)),        # slow push while the route draws (keeps it moving)
+    (130.2, 134.6, (0.5, -6.01, 6.8), (0.5, -1.25, 0.0)),           # on over Amager: centre to the airport in one frame
+    (134.0, 145.25, (0.55, -5.95, 6.5), (0.55, -1.4, 0.0)),         # near-hold (drift under 0.04 m/s) to the end
+]
+C3_LENS = 40.0
+def _c3_cam(t):
+    L = Vector(C3_CAM[0][2]); A = Vector(C3_CAM[0][3])
+    for i in range(1, len(C3_CAM)):
+        a, b, l1, a1 = C3_CAM[i]; k = eio(rm(t, a, b))
+        L += k * (Vector(l1) - Vector(C3_CAM[i - 1][2])); A += k * (Vector(a1) - Vector(C3_CAM[i - 1][3]))
+    return ZO + L, ZO + A
+
+C3_WEST = [(0.1, 0.1), (-0.8, 0.12), (-1.7, 0.1), (-2.5, 0.08)]      # the example trip west: zone 1, zone 2, 3 zones out
+C3_W3 = 'b3_4'                                                       # the light-blue sector straight west of the centre
+C3_AIR = [(2.0, -2.5)] + M2[::-1]                                      # the M2 run from the airport into the centre
+C3_PLANE = (2.02, -2.62)                                             # over zone 4, just south of the M2 end (was on the 3/4 border)
+C3_BADGES = []
+def _c3_badges():
+    if not C3_BADGES:
+        for o in bpy.data.objects:
+            if o.name.startswith('zbadge') and o.parent is not None:
+                C3_BADGES.append((math.hypot(o.location.x, o.location.y), o))     # badge spot on its tile (tiles sit at ZO)
+        C3_BADGES.sort(key=lambda d: d[0])
+    return C3_BADGES
+
+def _c3_frac(pts, test):
+    """fraction of the way along pts where test(x, y) first turns true (the route head entering a zone)"""
+    P = [Vector((p[0], p[1], 0)) for p in pts]; L = [(P[i + 1] - P[i]).length for i in range(len(P) - 1)]; tot = sum(L); d = 0.0
+    for i in range(len(L)):
+        for s in range(40):
+            q = P[i].lerp(P[i + 1], s / 40)
+            if test(q.x, q.y): return (d + L[i] * s / 40) / tot
+        d += L[i]
+    return 1.0
+
+def _c3_tiles(t, rise_t, glow, dim, off, wave_t=None):
+    """map_state with craft: tiles rise ring by ring (0.16 s per unit out from the centre) and settle with a small
+    overshoot; wave_t sends a soft light wave out over the rings (one ring after another, 0.12 s apart)"""
+    for z in ZT:
+        t0 = rise_t + 0.16 * z['d']; u = rm(t, t0, t0 + 0.6); g = glow.get(z['key'], 0.0)
+        w = math.sin(math.pi * rm(t, wave_t + 0.12 * z['d'], wave_t + 0.12 * z['d'] + 0.55)) if wave_t is not None else 0.0
+        z['w'] = w
+        if u <= 0: z['o'].location = ZO + Vector((0, 0, -1)); continue
+        z['o'].location = ZO + Vector((0, 0, -0.3 * (1 - eb(u)) + 0.045 * min(g, 1.0) + 0.02 * w))
+    look = {}
+    for key, c in ZM.items():
+        g = glow.get(key, 0.0); f = off.get(key, 0.0); dm = dim * (1 - min(g, 1.0)) * (1 - f)
+        look[key] = (tuple(c[i] * (1 - 0.75 * dm) * (1 - f) + 0.035 * f for i in range(3)), (0.1 + 0.6 * g) * (1 - 0.75 * dm) * (1 - 0.8 * f))
+    for z in ZT:
+        col, e = look[z['key']]; z['o'].color = (*col, e + 0.35 * z.get('w', 0.0) * (1 - dim))
+
+def _c3_route(t, t0, dur, pts, out_t=None, size=1.2):
+    """route dots: each pops in with a small overshoot as the head passes (the head dot a little bigger), and from
+    out_t they shrink away again in the same order (no dot vanishes in one frame)"""
+    P = [Vector((p[0], p[1], 0.0)) for p in pts]; L = [(P[i + 1] - P[i]).length for i in range(len(P) - 1)]; tot = sum(L); n = len(P2['dots'])
+    for i, d_ in enumerate(P2['dots']):
+        f = i / (n - 1) * tot; k = 0
+        while k < len(L) - 1 and f > L[k]: f -= L[k]; k += 1
+        p = P[k].lerp(P[k + 1], f / L[k] if L[k] else 0)
+        a = t0 + dur * i / (n - 1); u = rm(t, a, a + 0.28)
+        s = size * eb(u) * (1 + 0.35 * math.sin(math.pi * rm(t, a, a + 0.45)))
+        if out_t is not None: s *= 1 - eio(rm(t, out_t + 0.02 * i, out_t + 0.02 * i + 0.3))
+        d_.location = ZO + p + Vector((0, 0, 0.26)); d_.scale = (max(s, 0.001),) * 3
+
+def _c3_map(t):
+    """the whole map scene's state at time t (both shots call this, so nothing changes at their boundary)"""
+    tz = Wd(33, 'zones'); tpr = Wd(34, 'priced'); tc = Wd(35, 'cover'); tfar = Wd(35, 'farthest')
+    t4 = Wd(38, '4'); t1 = Wd(39, '1'); t3z = Wd(40, 'three-zone'); t2 = Wd(41, 'two'); tshort = Wd(41, 'short')
+    tout = 130.95                                    # the west example clears as "Here's a common one" starts
+    dW = 1.9; inside1 = lambda x, y: math.hypot(x, y) > 1.07; inside2 = lambda x, y: x < -2.2
+    g2 = tc + dW * _c3_frac(C3_WEST, inside1); g3 = tc + dW * _c3_frac(C3_WEST, inside2)
+    clear = 1 - eio(rm(t, tout, tout + 0.6))
+    glow = {'z1': eio(rm(t, tc - 0.1, tc + 0.3)) * clear, 'z2': eio(rm(t, g2 - 0.05, g2 + 0.3)) * clear,
+            C3_W3: (eio(rm(t, g3 - 0.05, g3 + 0.3)) + 0.8 * pulse(t, [tfar])) * clear}
+    # the airport trip: zone 4, then zone 1, then the M2 run lights zone 3 as it gets there
+    tr = t3z - 0.5; dA = 1.5; g3a = tr + dA * _c3_frac(C3_AIR, lambda x, y: y > -1.73)
+    gone = eio(rm(t, tshort - 0.3, tshort))
+    glow['z4'] = eio(rm(t, t4 - 0.3, t4 + 0.1)) * (1 + 0.6 * pulse(t, [t4])) * (1 - gone)
+    glow['z1'] = max(glow['z1'], eio(rm(t, t1 - 0.3, t1 + 0.1)) * (1 + 0.6 * pulse(t, [t1])))
+    glow['z3'] = eio(rm(t, g3a - 0.05, g3a + 0.3))
+    dim = 0.85 * eio(rm(t, tc - 0.45, tc + 0.25))
+    _c3_tiles(t, 120.15, glow, dim, {'z4': gone}, wave_t=tpr - 0.15)
+    for i, (d, o) in enumerate(_c3_badges()):          # ZONE badges pop on "zones", centre first
+        u = rm(t, tz - 0.25 + 0.06 * i, tz - 0.25 + 0.06 * i + 0.35); o.scale = (max(eb(u), 0.001),) * 3
+    if t < tout + 0.8 and t > tc - 0.05: _c3_route(t, tc, dW, C3_WEST, out_t=tout, size=1.0)
+    elif t > tr: _c3_route(t, tr, dA, C3_AIR, size=1.25)
+    pl = P2['plane']; u = eb(rm(t, t4 - 0.5, t4))
+    pl.location = ZO + Vector((C3_PLANE[0], C3_PLANE[1], 0.48 + 0.4 * (1 - eio(rm(t, t4 - 0.5, t4))) + 0.025 * math.sin(t * 2.2)))
+    pl.scale = (max(u, 0.001) * 0.9,) * 3; pl.rotation_euler = (0.1, 0, 0.75 + 0.04 * math.sin(t * 1.3))
+    cy = P2['city']; u = eb(rm(t, t1 - 0.5, t1)); cy.location = ZO + Vector((0.35, -0.45, 0.2)); cy.scale = (max(u, 0.001) * 0.8,) * 3
+    tk = P2['tick2']
+    if t > t2 - 0.5:                                 # the smallest ticket: 2 zones (tilted a little to the camera)
+        u = eo(rm(t, t2 - 0.5, t2 + 0.25)); tk.location = ZO + Vector((-0.95, -2.45 + 0.85 * u, 0.42 + 0.55 * (1 - u)))
+        tk.rotation_euler = (0.28 * u, 0, 0.06); tk.scale = (0.85,) * 3
+    if t > tshort - 0.15: stamp_on(P2['zx'], t, tshort, ZO + Vector((1.5, -2.5, 0.1)), rz=0.0)   # zone 4 is not on it
+    loc, aim_ = _c3_cam(t)
+    shoot(loc, aim_, C3_LENS, 8.0, aim_, t, 0.25, jolt=slam(t, [tshort], 0.015))
+
 def sh_r3_map(t):
     """the real zone map rises; then an example trip west: zone 1, zone 2, and the light-blue ring beyond = 3 zones"""
-    env('dark'); tz = Wd(33, 'zones'); tc = Wd(35, 'cover'); tfar = Wd(35, 'farthest')
-    W3 = 'b3_4'                                   # the light-blue sector straight west of the centre
-    glow = {}
-    if t > tc - 0.1:
-        glow = {'z1': rm(t, tc - 0.1, tc + 0.3), 'z2': rm(t, tc + 0.6, tc + 1.0), W3: rm(t, tc + 1.3, tc + 1.7)}
-    if t > tfar - 0.1: glow[W3] = 1.0 + 0.8 * pulse(t, [tfar])
-    map_state(t, 120.15, glow, dim=0.85 * rm(t, tc - 0.3, tc + 0.3))
-    if t > tc: route(t, tc, 1.9, [(0.1, 0.1), (-0.8, 0.12), (-1.7, 0.1), (-2.5, 0.08)])
-    k = eio(rm(t, 120.0, 130.97))
-    shoot(ZO + Vector((-1.8 + 0.65 * k, -8.6 + 1.9 * k, 12.5 - 4.9 * k)), ZO + Vector((-1.7 + 0.75 * k, 1.6 - 2.9 * k, 0)), 30, 8.0, ZO, t, 0.3, jolt=slam(t, [tz], 0.03))
+    env('dark'); _c3_map(t)
 
 def sh_r3_air(t):
-    """the real trip: Metro M2 from the centre (zone 1) over Amager (zone 3) to the airport (zone 4); it never enters zone 2"""
-    env('dark'); t4 = Wd(38, '4'); t1 = Wd(39, '1'); t3z = Wd(40, 'three-zone'); t2 = Wd(41, 'two'); tshort = Wd(41, 'short')
-    tr = t3z - 0.5                                # the M2 run
-    glow = {'z4': rm(t, t4 - 0.3, t4 + 0.1) * (1 + 0.6 * pulse(t, [t4])), 'z1': rm(t, t1 - 0.3, t1 + 0.1) * (1 + 0.6 * pulse(t, [t1]))}
-    if t > tr: glow['z3'] = rm(t, tr + 0.45, tr + 0.8)
-    if t > t2 - 0.3: glow = {'z1': 1.0, 'z3': 1.0, 'z4': 1.0 - rm(t, tshort - 0.3, tshort)}
-    map_state(t, 110.0, glow, dim=0.85 * rm(t, 131.0, 132.4), off={'z4': rm(t, tshort - 0.3, tshort)})
-    pl = P2['plane']; u = eb(rm(t, t4 - 0.5, t4)); pl.location = ZO + Vector((AIRPORT[0], AIRPORT[1], 0.75 + 0.5 * (1 - u) + 0.04 * math.sin(t * 2.2))); pl.scale = (max(u, 0.001) * 1.0,) * 3; pl.rotation_euler = (0.12, 0, 0.75)
-    cy = P2['city']; u = eb(rm(t, t1 - 0.5, t1)); cy.location = ZO + Vector((0.35, -0.45, 0.2)); cy.scale = (max(u, 0.001) * 0.7,) * 3
-    if t > tr: route(t, tr, 1.5, M2)
-    tk = P2['tick2']
-    if t > t2 - 0.5:                              # the smallest ticket: 2 zones
-        u = eo(rm(t, t2 - 0.5, t2 + 0.2)); tk.location = ZO + Vector((-0.95, -2.55 + 0.9 * u, 0.45 + 0.6 * (1 - u))); tk.rotation_euler = (0.0, 0, 0.08); tk.scale = (0.85,) * 3
-    if t > tshort - 0.15:                         # zone 4 is not on it
-        stamp_on(P2['zx'], t, tshort, ZO + Vector((1.4, -2.5, 0.1)), rz=0.0)
-    if t < 137.2:
-        k = eio(rm(t, 130.97, 133.6)); shoot(ZO + Vector((-1.15 + 2.25 * k, -6.7 + 0.1 * k, 7.6 - 1.7 * k)), ZO + Vector((-0.95 + 1.6 * k, -0.75 - 1.0 * k, 0)), 30, 8.0, ZO, t, 0.3)
-    else:
-        k = eio(rm(t, 137.2, 145.25)); shoot(ZO + Vector((1.1 - 0.1 * k, -6.6 + 0.3 * k, 5.9 - 0.3 * k)), ZO + Vector((0.65, -1.75, 0)), 30, 8.0, ZO, t, 0.3, jolt=slam(t, [tshort], 0.03))   # same aim as the end of the first move (no hitch at 137.2)
+    """the real trip: Metro M2 from the airport (zone 4) over Amager (zone 3) into the centre (zone 1); never zone 2"""
+    env('dark'); _c3_map(t)
 
 def sh_r3_plan(t):
     station_env(); lf.pose_train(0, 0); P = PW[0]; who = ls(-1.2, 1.9); f = -math.pi / 2 + 0.5; kit.pose_pawn(P, who, face=f)
@@ -1261,41 +1341,128 @@ def sh_r3_plan(t):
 def inside_train_env():
     station_env(); lf.pose_train(0.0, 0.0)
 
+C4_WHO = (1.6, -1.55, 0.06); C4_FACE = math.pi - 0.15        # her spot on the train (camplan_segs RIG: keep in sync)
+C4_STOP = (0.6, -1.84, 0.06)                                  # where the inspector stops in front of her (y -1.84: clear of poles and benches)
+C4_RACK = ((2.2, -0.85, 1.65), (0.735, -1.994, 1.255), (1.373, -1.445, 1.162), (0.6, -1.84, 1.45))   # rack: cam, aim, focus phone -> him
+def _c4_tense(P, k):
+    """her free hand tenses (human.relax tense) for this pose only: P['tense'] is put back right after"""
+    old = P.get('tense'); P['tense'] = k
+    return old
+def _c4_untense(P, old):
+    if old is None: P.pop('tense', None)
+    else: P['tense'] = old
+
+def _c4_insp(t, t0, arrive, stop, pts0, raise_at=None):
+    """the inspector walks in and stops at <stop> by <arrive>, turned to her; raises his scanner from raise_at"""
+    I = F['insp']; pts = [tuple(ls(*pts0)), tuple(ls(*stop))]
+    total = (Vector(pts[1]) - Vector(pts[0])).length
+    w = lf.walk(t, t0, pts, speed=total / max(0.5, arrive - 0.25 - t0), face1=face_to(ls(*stop), ls(*C4_WHO)))
+    old = I.get('scan_raise')
+    if raise_at is not None: I['scan_raise'] = eio(rm(t, raise_at, raise_at + 0.65))
+    lf.pose_walker(I, w)
+    if old is None: I.pop('scan_raise', None)
+    else: I['scan_raise'] = old
+    return w
+
+def _c4_look_up(P, t, at, target, pitch0=28.0, pitch1=4.0):
+    """eyes go to <target> at <at>, the head follows 2-3 frames later and eases up and round (blink on the turn)"""
+    import human, face
+    k = eio(rm(t, at + 0.08, at + 0.65))
+    if t < at: return
+    who = P['root'].location; f = P['root'].rotation_euler.z
+    d = Vector(target) - who; ang = (math.atan2(d.y, d.x) - f + math.pi) % (2 * math.pi) - math.pi
+    human.look(P, math.radians(pitch0 + (pitch1 - pitch0) * k), max(-0.7, min(0.7, ang)) * 0.8 * k)
+    bpy.context.view_layer.update()
+    face.life(P, t, look_at=Vector(target), blinks=(at + 0.04,))
+
 def sh_r4_batt(t):
-    inside_train_env(); tb = Wd(44, 'battery'); tfine = Wd(45, 'fined')
-    who = ls(1.6, -1.55, 0.06); f = math.pi - 0.15; P = PW[0]
-    I = F['insp']; w = lf.walk(t, 151.0, [tuple(ls(-7.0, -1.84, 0.06)), tuple(ls(0.5, -1.84, 0.06))], speed=0.7, face1=0.0); lf.pose_walker(I, w)     # y -1.84: between the poles (-1.3) and the benches (he walked through three poles at -1.6)
+    """rule 4 on the train: her phone dies (1 %, then black); she taps the dark screen twice, looks up as the inspector
+    arrives and stops in front of her on "no ticket", scanner coming up; her free hand tenses (swarm C, 22 Dec: she
+    used to read on, still, while he walked past in the background and never reached her)"""
+    inside_train_env(); tb = Wd(44, 'battery'); tfine = Wd(45, 'fined'); tno = Wd(44, 'no')
+    who = ls(*C4_WHO); f = C4_FACE; P = PW[0]
+    w = _c4_insp(t, 150.6, tno - 0.25, C4_STOP, (-5.6, -1.84, 0.06), raise_at=tno - 0.15)
     if t < 159.0:
+        old = _c4_tense(P, 0.8 * eio(rm(t, tb - 0.1, tb + 0.6)))
         kit.pose_pawn(P, who, face=f)
+        _c4_untense(P, old)
         scr = 'batt' if t < tb else 'off'
-        if t < 153.4:     # new chapter, new place (Mads 6 Dec: r3_plan's phone close-up ran straight into this one with no
-            # transition): a wide of the carriage first, her phone in hand, the inspector coming in at the far end
-            lf.pose_close_phone(who, f, 1.0, t, 'batt')
+        tap1 = rm(t, tb + 0.3, tb + 0.58); tap2 = rm(t, tb + 0.74, tb + 1.0)     # she taps the dark screen: nothing
+        eye, tg, ph = lf.pose_close_phone(who, f, 1.0, t, scr, press=tap1)
+        if t < 153.4:     # new chapter, new place (Mads 6 Dec): a wide of the carriage first, her phone in hand, the
+            # inspector coming in at the far end
             k = eio(rm(t, 149.93, 153.4))
             shoot(ls(4.1 - 0.5 * k, -0.95 - 0.1 * k, 1.7 - 0.08 * k), ls(-2.6 + 0.6 * k, -1.65, 1.15), 24 + 4 * k, 4.0, who + Vector((0, 0, 1.0)), t, 0.35)
             return
-        eye, tg, ph = lf.pose_close_phone(who, f, 1.0, t, scr)
+        if 0 < tap2 < 1: hum_en.thumb_press(P, tap2)
+        tup = tb + 1.05                                   # she looks up from the dead phone to him
+        dn = eio(rm(t, tup + 0.1, tup + 0.7))             # ... and the phone sinks a little and comes in (5 + 3 cm)
+        if dn > 0:
+            fw = Vector((math.cos(f), math.sin(f), 0)); _, _, _, head = hum_en.rig_h(P, who, f)
+            p2 = ph + Vector((math.sin(t * 1.3) * 0.003, 0, math.sin(t * 1.7 + 1) * 0.003)) - fw * 0.03 * dn - Vector((0, 0, 0.05 * dn))
+            hum_en.hold_at(P, p2, (head + Vector((0, 0, 0.02))).lerp(eye, 0.75), 1.0); hum_en.hand_check(P, t)
+        I = F['insp']; _c4_look_up(P, t, tup, I['root'].location + Vector((0, 0, hum_en.eye_z(I) if hum_en.is_h(I) else 1.6)))
         if t < 156.6: shoot(eye, tg, OTS_LENS, 2.4, ph, t, 0.2)
-        else: shoot(eye + Vector((0.05, 0.1, 0.02)), tg + Vector((-0.9, 0, 0.12)), 36, 2.6, ph, t, 0.2)   # rack: the inspector beyond the dead phone
+        else:             # rack: back and right off her shoulder, the dead phone low in frame and the inspector arriving
+            # beyond it; the focus pulls from the phone to him (swarm C, 22 Dec: the old rack lost the phone off the edge
+            # and cut her head in the corner; its focus never left the phone). Fixed world framing: camtable rows exact.
+            fk = eio(rm(t, 157.1, 158.9)); fcs = ls(*C4_RACK[2]).lerp(ls(*C4_RACK[3]), fk)
+            shoot(ls(*C4_RACK[0]), ls(*C4_RACK[1]), 40, 2.6, fcs, t, 0.2)
     else:
         env('dark'); place(DK['metro'], t, tfine, DO + Vector((0, 0, 0.004)), 0.06)
         desk_cam(t, 159.0, 161.0, (0.05, -1.2, 1.5), (0.05, -1.05, 1.38), (0, 0, 0), hits=[tfine])
 
+C4C_CAM = ((0.24, -2.43, 1.78), (1.42, -1.56, 1.36))       # over the inspector's right shoulder onto her and the phone
 def sh_r4_crack(t):
-    env('dark'); ts = Wd(47, 'scanned')
-    P2['phA'].location = DO + Vector((0.0, 0.0, 0)); P2['phA'].rotation_euler = (0, 0, 0.08); show(P2['phA_s'], 'ph_crack')
-    sc = P2['scan']; u = eio(rm(t, 161.6, 162.6)); sc.location = DO + Vector((0.42 - 0.12 * u, -0.42 + 0.12 * u, 0.3 - 0.02 * u)); sc.rotation_euler = (math.radians(-35), 0, 0.6)
-    red = rm(t, ts - 0.4, ts - 0.2)
-    bs = P2['scan_m'].node_tree.nodes.get('Principled BSDF'); bs.inputs['Emission Color'].default_value = ((1.0, 0.2, 0.15, 1) if red > 0 else (0.3, 0.6, 1.0, 1))
-    P2['scan_l'].data.energy = 40 * red * (0.6 + 0.4 * math.sin(t * 30))
-    desk_cam(t, 161.0, 165.24, (0.25, -1.05, 1.0), (0.15, -0.9, 0.95), (0.0, 0.0, 0.05), lens=40, fstop=2.8)
+    """the same goes for a cracked screen (swarm C, 22 Dec: on the train now, was a phone lying on the dark desk): she
+    holds her cracked phone out to the inspector's scanner; he tries to read it; on "scanned" his scanner says no (red
+    screen) and he shakes his head; she looks up at him, free hand tense, and lifts her other hand in a small shrug"""
+    inside_train_env(); ts = Wd(47, 'scanned'); tcant = Wd(47, "can't")
+    import human, face
+    P = PW[0]; I = F['insp']; who = ls(*C4_WHO); iw = ls(*C4_STOP)
+    f = face_to(who, iw); fi = face_to(iw, who)
+    fw = Vector((math.cos(f), math.sin(f), 0)); rt = Vector((math.sin(f), -math.cos(f), 0))
+    k_cam = eio(rm(t, 161.0, 164.6))
+    c0, a0 = ls(*C4C_CAM[0]), ls(*C4C_CAM[1])
+    cam_p = c0.lerp(a0, 0.13 * k_cam)                 # a slow push in (20 cm) towards her and the phone: the scan matters
+    # the inspector, scanner up and aimed at her phone
+    kit.pose_pawn(I, iw, face=fi)
+    if not hum_en.is_h(P):                            # pawns (humans=0): the old staging is enough for a test
+        shoot(cam_p, a0, 40, 2.8, a0, t, 0.25); return
+    reach = eo(rm(t, 161.0, 161.7))                   # she pushes the phone out to him, the last 5 cm
+    ez = hum_en.eye_z(P)
+    ph = who + fw * (0.31 + 0.05 * reach) + rt * 0.08 + Vector((0, 0, ez - 0.43)) + Vector((math.sin(t * 1.3) * 0.003, 0, math.sin(t * 1.7 + 1) * 0.003))
+    try_ = eio(rm(t, 161.9, 164.0)) * (1 - eio(rm(t, ts - 0.2, ts + 0.2)))
+    aim_ph = ph + Vector((0, 0, 0.025 * math.sin((t - 161.9) * 2.6) * try_))    # he moves the scanner a little, trying to get a read
+    human.hold_scanner(I, eio(rm(t, 161.15, 161.85)), target=aim_ph); hum_en.hand_check(I, t)
+    human.look(I, math.radians(30), human.shake_no(t, ts + 0.1, dur=0.8, n=1, amp=math.radians(9)))
+    bpy.context.view_layer.update(); face.life(I, t, look_at=ph if t < ts else ph + Vector((0, 0, 0.3)))
+    if 'props_scanner' in I:
+        import props; props.screen(I['props_scanner'], 'bad' if ts - 0.12 <= t < 165.05 else 'idle')   # back to idle before the cut (no state leaks into later shots)
+    # her: tense free hand, phone held out with the screen to the camera (and him), then a look up and a small shrug
+    old = _c4_tense(P, 0.45 + 0.4 * eio(rm(t, ts - 0.3, ts + 0.3)))
+    kit.pose_pawn(P, who, face=f)
+    _c4_untense(P, old)
+    ks = eio(rm(t, ts - 0.05, ts + 0.3))
+    if ks > 0: human.clip_arm(P, t, 'mx_shrug', 'l', ks * 0.8, t0=ts - 0.15)
+    lf.set_image(P['scrm'], lf.PH['screens']['crack'])
+    hum_en.hold_at(P, ph, cam_p, 1.0); hum_en.hand_check(P, t)
+    head = who + Vector((0, 0, ez))
+    if t < tcant:
+        human.look(P, math.radians(24), 0.0); bpy.context.view_layer.update()
+        face.life(P, t, look_at=I['props_scanner']['root'].matrix_world.translation.copy() if 'props_scanner' in I else ph)
+    else:
+        human.look(P, math.radians(24), 0.0)
+        _c4_look_up(P, t, tcant + 0.25, iw + Vector((0, 0, hum_en.eye_z(I))), pitch0=24.0, pitch1=2.0)
+    shoot(cam_p, a0, 40, 2.8, a0.lerp(ph, 0.4), t, 0.25)
 
 def sh_r5_later(t):
     env('dark'); ta = Wd(48, 'afterwards'); tl_ = Wd(49, 'later'); tc = Wd(49, 'cancel')
     place(DK['metro'], t, 167.95, DO + Vector((-0.25, 0.0, 0.004)), 0.06)   # lands after the rule title has shrunk
     P2['phA'].rotation_euler = (0, 0, -0.15)
-    if t > tl_ - 0.5:
-        u = eo(rm(t, tl_ - 0.5, tl_)); P2['phA'].location = DO + Vector((0.45, -0.5 * (1 - u), 0.004 + 0.3 * (1 - u))); show(P2['phA_s'], 'ph_ticket')
+    if t > tl_ - 0.6:     # the phone with the ticket is pushed in from the right, too late (it used to appear in mid-air, in frame)
+        u = rm(t, tl_ - 0.6, tl_ + 0.05); x = 0.45 + 1.25 * (1 - eo(u)) - 0.012 * math.sin(math.pi * rm(t, tl_ + 0.05, tl_ + 0.3))
+        P2['phA'].location = DO + Vector((x, 0.02, 0.004)); P2['phA'].rotation_euler = (0, 0, -0.15 + 0.25 * (1 - eo(u))); show(P2['phA_s'], 'ph_ticket')
     stamp_on(P2['st_stands'], t, tc, DO + Vector((-0.2, -0.12, 0.01)))
     if t < 169.3: desk_cam(t, 165.24, 169.3, (-0.45, -1.1, 1.4), (-0.4, -0.95, 1.3), (-0.45, 0, 0), hits=[167.95])
     else: desk_cam(t, 169.3, 174.99, (0.15, -1.55, 1.75), (0.1, -1.4, 1.6), (0.1, 0, 0), hits=[tc])
@@ -1307,16 +1474,46 @@ def sh_r5_copies(t):
         place(o, t, land, DO + Vector((x, 0.0, 0.004)), rz); o.scale = (0.85, 0.85, 1)
     stamp_on(P2['st_no'], t, ta, DO + Vector((-0.6, -0.05, 0.012))); stamp_on(P3['no'][0], t, ta + 0.15, DO + Vector((0.0, -0.05, 0.012)), 0.12)
     stamp_on(P2['st_ok'], t, tp + 0.4, DO + Vector((0.62, -0.1, 0.012)), 0.15)
-    desk_cam(t, 174.99, 180.31, (0.0, -1.45, 1.55), (0.0, -1.3, 1.45), (0.0, 0.02, 0), lens=34)
+    # its own desk topic (swarm C, 22 Dec): the camera differs enough from rule five's that camplan sees a cut and blurs
+    # out and in (PLACES desk:copies); in one camera shot the slip, the phone and the stamp vanished in one frame here
+    desk_cam(t, 174.99, 180.31, (0.0, -1.62, 1.72), (0.0, -1.44, 1.56), (0.0, 0.02, 0), lens=32)
 
+C5_T1 = (1.45, -1.95, 0.06); C5_T2 = (1.6, -1.25, 0.06)      # the two travellers, side by side for the camera (clear of the pole at 1.0, -1.3)
+C5_I = (0.3, -1.65, 0.06)                                     # the inspector, in front of them
 def sh_r5_pass(t):
-    tst = Wd(54, 'stood'); tsent = Wd(53, 'sent')
-    if t < 184.75:        # two travellers in the carriage, the inspector in front of them
+    tst = Wd(54, 'stood'); tsent = Wd(53, 'sent'); tfor = Wd(52, 'forgotten'); tphys = Wd(52, 'physical')
+    if t < 184.75:        # two travellers in the carriage, the inspector in front of them (swarm C, 22 Dec: over his
+        # shoulder onto their faces, was their backs from behind; one shrugs on "forgotten", the other searches, looks up)
         inside_train_env()
-        for i, P in enumerate(PW[1:3]):
-            q = ls(1.0 + i * 0.75, -1.9 + i * 0.25, 0.06); kit.pose_pawn(P, q, face=math.pi + 0.2, bob=0.02 * abs(math.sin(t * 6 + i)) if t > 182.5 else 0, tilt=0.05 * math.sin(t * 5 + i) if t > 182.5 else 0)
-        kit.pose_pawn(F['insp'], ls(-0.4, -1.6, 0.06), face=0.1)
-        shoot(arc(t, 180.31, 184.75, ls(3.6, -1.2, 1.6), ls(3.3, -1.25, 1.55)), ls(0.7, -1.8, 1.0), 28, 3.5, ls(0.7, -1.8, 1.0), t, 0.35)
+        T1, T2, IW = ls(*C5_T1), ls(*C5_T2), ls(*C5_I)
+        mid = (T1 + T2) * 0.5; fi = face_to(IW, mid); I = F['insp']
+        old = I.get('scan_raise'); I['scan_raise'] = 1.0
+        kit.pose_pawn(I, IW, face=fi)
+        if old is None: I.pop('scan_raise', None)
+        else: I['scan_raise'] = old
+        if 'props_scanner' in I:
+            import props; props.screen(I['props_scanner'], 'idle')
+        ih = IW + Vector((0, 0, hum_en.eye_z(I) if hum_en.is_h(I) else 1.6))
+        if hum_en.is_h(I):    # his eyes on the man he is talking to, a glance at his scanner on "City Pass"
+            import face; face.life(I, t, look_at=(T1 + Vector((0, 0, 1.62))) if not (tphys + 0.2 < t < tphys + 1.0) else I['scanner'].matrix_world.translation.copy())
+        for j, (P, q) in enumerate(((PW[1], T1), (PW[2], T2))):
+            old = _c4_tense(P, (0.35, 0.6)[j])
+            kit.pose_pawn(P, q, face=face_to(q, IW))
+            _c4_untense(P, old)
+            if not hum_en.is_h(P): continue
+            import human, face
+            if j == 0:        # he shrugs on "forgotten": both forearms out, palms up, the left arm 3 frames after the right
+                for sd, dt in (('r', 0.0), ('l', 0.1)):
+                    t0 = tfor - 0.3 + dt; k = eio(rm(t, t0, t0 + 0.3)) * (1 - eio(rm(t, t0 + 1.55, t0 + 2.0)))
+                    if k > 0: human.clip_arm(P, t, 'mx_shrug', sd, k * 0.85, t0=t0)
+                human.look(P, math.radians(6), 0.0); bpy.context.view_layer.update(); face.life(P, t, look_at=ih)
+            else:             # she looks down to her hands, searching, then up at him on "physical City Pass"
+                up = tphys - 0.25; k = eio(rm(t, 180.9, 181.5)) * (1 - eio(rm(t, up + 0.08, up + 0.6)))
+                human.look(P, math.radians(4 + 30 * k), -0.25 * k); bpy.context.view_layer.update()
+                face.life(P, t, look_at=ih if t >= up else None, gaze=(-8.0, 22.0), blinks=(up + 0.03,))
+        k = eio(rm(t, 180.31, 184.75)); fwi = Vector((math.cos(fi), math.sin(fi), 0)); rti = Vector((math.sin(fi), -math.cos(fi), 0))
+        c = IW + rti * 0.5 - fwi * 0.6 + Vector((0, 0, 1.68)); tg = mid + Vector((0, 0, 1.38))
+        shoot(c.lerp(tg, 0.08 * k), tg, 35, 3.2, tg, t, 0.3)      # a slow push (15 cm): two people about to be fined
     else:                 # a copy and the receipt, sent afterwards; both fines stand
         env('dark')
         place(P2['c_copy'], t, tsent + 0.2, DO + Vector((-0.75, 0.2, 0.004)), 0.1); place(P2['c_receipt'], t, tsent + 0.6, DO + Vector((-0.15, 0.3, 0.008)), -0.05)
