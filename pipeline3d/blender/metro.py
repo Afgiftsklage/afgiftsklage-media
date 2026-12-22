@@ -49,6 +49,8 @@ def build_station():
     for x in range(-30, 31, 10):
         light('st_l', 'AREA', (x, PLAT_Y - 2.4, 4.5), 260, (0.86, 0.95, 1.0), st, size=4, size_y=1.2, shape='RECTANGLE', shadow=True)
         light('st_lf', 'AREA', (x, 2.6, 4.5), 110, (0.86, 0.95, 1.0), st, size=4, size_y=1.0, shape='RECTANGLE', shadow=False)
+    if K.get('stationx', 0) >= 1:   # stations.py: the better metro hall (opt-in, STATIONS.md)
+        import stations; stations.upgrade_station(st)
     return st
 
 def build_train(name, cars=2):

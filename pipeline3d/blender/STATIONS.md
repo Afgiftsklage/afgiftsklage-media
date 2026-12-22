@@ -1,0 +1,121 @@
+# stations.py: better station surroundings (opt-in)
+
+Built 22 Dec 2026 after Mads asked for the train, bus, metro and "the environment" to look better. This module is
+the two places where rail passengers stand and wait: the open-air platform (`rail.build_halt()`) and the underground
+metro hall (`metro.build_station()`). The trains, the street, the bus stop and the machines are other modules.
+
+## Switches (both off by default)
+
+| switch | what it does |
+| --- | --- |
+| `haltx=1` | the open-air platform as a real Danish country halt (today's composition, upgraded) |
+| `haltx=2` | the same dressed as a town station: canopy, empty name-sign frame, clock, far platform, station building |
+| `stationx=1` | the metro hall as a real, modern underground station |
+
+Put the key on the command line like any other look key (`... look=1 haltx=1`) or set `kit.K['haltx'] = 1` before the
+set is built. Without the key `rail.py` and `metro.py` build exactly what they always built and `stations.py` is not
+imported. The switches are meant for `look=1` (Cycles); all materials are tagged `afk_pro`, so `look.py` leaves them alone.
+
+Hooks in shared files (two lines each, nothing else touched):
+
+    rail.py,  end of build_halt():     if K.get('haltx', 0) >= 1: import stations; stations.upgrade_halt(st)
+    metro.py, end of build_station():  if K.get('stationx', 0) >= 1: import stations; stations.upgrade_station(st)
+
+## How it works
+
+The kit's set is built first, then upgraded in place under the same root empty:
+
+- box parts that get a better stand-in are **hidden** (`hide_render` + `hide_viewport`), never deleted or renamed, so a
+  Reel that looks them up by name (`h_plat`, `h_tree...`, `st_...`) still finds them;
+- surfaces that stay (grass, fields, ramps, the white edge line, the hall's walls, ceiling and edge strip) get a
+  procedural material on the same mesh;
+- new parts are a handful of merged meshes named `hx_*` (halt) and `sx_*` (hall).
+
+The module has its own random generator, so the kit's global `random` stream (tree places, anything a Reel draws
+afterwards) is identical with the switch on and off.
+
+## What does not move
+
+Open-air platform (all relative to the halt's root, `PLAT_Y = -1.55`):
+
+- platform top z = 0 over the same footprint (x -30..30, y PLAT_Y-5..PLAT_Y), the edge at y = PLAT_Y (nothing sticks out
+  past it: the coping nose is flush and the wall under it steps 10 cm back), the kit's white line object (`h_edge`);
+- track centre y = 0, rail head z = -0.77, gauge +-0.72;
+- shelter: roof footprint 4.2 x 1.9 at (-6.5, PLAT_Y-3.9), top 2.6 m, posts on the back line, bench in the same place
+  with the seat top at z = 0.60 (new: a low back rest behind the seat, and two half-depth glass ends at x = -8.53 and -4.47);
+- lamp posts at x = -24, -12, 0, 12, 24, y = PLAT_Y-4.6; fence on y = PLAT_Y-4.95; hedge on the kit's line;
+- every kit tree keeps its root empty (same name and place); the new tree hangs under it, so `lkit.set_rail()`'s
+  "move the near trees 12 m back" still works.
+- New things on the platform stand behind y = PLAT_Y-4.05 (2.5 m free along the edge everywhere): a litter bin at
+  (-9.15, PLAT_Y-4.55) and, in town dress, the canopy columns on y = PLAT_Y-4.7 at x = -15, -9, -3, 3, 9, 15. The sign
+  frame and the clock hang above 2.4 m. Reel 21's marks (her path, the queue, the waiting people, the machine at
+  (-2.7, -5.6)) are clear of all of them: the column at x = -3 stands 0.28 m behind the machine's back.
+- Trees are left out where the new buildings stand and on the second track.
+
+Metro hall (relative to the station's root):
+
+- platform top z = 0 (x -40..40, y PLAT_Y-7..PLAT_Y), the edge at y = PLAT_Y (flush nose, a 45 cm refuge under it), the
+  kit's edge strip (`st_edge`); rail head z = -0.97; far ledge top z = 0; walls and ceiling where they were;
+- columns at x = -20, -10, 0, 10, 20, y = PLAT_Y-4.6: now round, radius 0.30, inside the kit's 0.6 m square;
+- benches at (x+2.2, PLAT_Y-6.3): same footprint 1.8 x 0.5, seat top z = 0.455;
+- **every kit light is untouched** (the people are lit as before). Added light is emissive only: the continuous light
+  lines give the same light per metre of hall as the kit's tubes did.
+- New things on the platform: bins by the back wall at (x-1.6, PLAT_Y-6.6), a help point at (-4.6, PLAT_Y-6.74), flat
+  poster frames and trims on the walls (under 4 cm). Hanging sign boxes at x = -14, 6, 26 (y PLAT_Y-3.6..-1.2) and the
+  clock at x = -4 start 2.62 m up. The hall now ends in walls at x = +-40 (with a way out and a service door) and
+  a portal over the track; the train passes through the portal (opening y PLAT_Y..1.7, up to z = 3.6).
+
+## Style keys
+
+`stations.HALT` and `stations.HALL` hold the defaults; change them before the set is built, or pass keywords to
+`upgrade_halt(st, ...)` / `upgrade_station(st, ...)` if you call them yourself.
+
+    import stations
+    stations.HALT['dress'] = 'town'         # 'country' (default) | 'town'; haltx=2 on the command line also means town
+    stations.HALT['far'] = 'verge'          # across the second track: 'verge' (fence, shrubs, fields) | 'platform' | None = by dress
+    stations.HALT['track2'] = 4.3           # centre of the second track; None = single track
+    stations.HALT['canopy'] = (-17, 17)     # canopy from x0 to x1; None = by dress
+    stations.HALT['sign'] = (-6.0, -2.45, 2.72)   # where the empty name-sign frame hangs
+    # colours: slab, slab2, grout, coping, tactile, line, steel, galv, wood, roof, soffit, brick, render, rooftile, leaf
+    stations.HALL['wall'] = '#2f5f63'       # the kit's teal and pale band are the defaults: wall, wall2
+    # floor, floor2, grout, coping, tactile, steel, dark, column, bench; tunnel = metres of tunnel beyond each end wall
+
+## Helpers a Reel can call
+
+- `stations.canopy(st, x0=-17, x1=17, col_y=PLAT_Y-4.7, front_y=PLAT_Y-0.8, back_y=PLAT_Y-5.05, z=3.15, rise=0.25, bay=6, power=0)`
+  builds the canopy on its own (columns on concrete bases, tapered cantilever beams, purlins, a pale panelled soffit
+  with flush light panels, a dark roof skin, fascia, rear gutter, down pipes). `power` > 0 adds one real area light per
+  bay (watts) for dusk and night. Returns `{'root', 'soffit_z', 'lamps', 'lights', 'columns'}`.
+- `stations.name_sign(st, loc=(-6.0, PLAT_Y-0.9, 2.72), w=2.2, h=0.35, top=None)` builds an empty sign frame (box, rim,
+  two hangers) and returns `{'loc', 'rot', 'size'}` for the Reel's own image plane with the station name. In town
+  dress one is already hung at `HALT['sign']` (`stations.X['sign']` holds its plane data). No text is ever built here.
+- `stations.clock(st, loc, r, top)` a clock with hour marks and hands, no digits.
+- `stations.dusk(st, k=1.0)` evening: lenses and light panels turn up, every platform lamp gets a real spot light, the
+  shelters and the canopy panels a small area light. Call it once after the set is built; by day nothing is lit by them.
+
+Adopting it in Reel 21 (which dresses the halt itself): run with `haltx=2`, drop the Reel's own canopy block
+(`h_cpost`, `h_canopy`, `h_cedge`, `h_clamp`, `st_signb`) and the `h_plat` material swap (the kit slab is hidden now),
+and keep `img_plane('st_sign', 2.2, 0.35, ...)` exactly where it is: it lands in the frame.
+
+## Limits and things to know
+
+- The day sky is still `look.py`'s city photo. Tree belts close the view across the tracks, but along the line a tall
+  block of the photo can stand over a "country" halt; turn the photo with `dhdri_rot=<degrees>` until open sky is there.
+- Trees are clusters of small leaf blobs with see-through edges, good from about 8 m; they are not close-up trees.
+- The far platform (`far='platform'`) is solid from y = 5.85: a camera placed across the tracks must stand on it
+  (z > 0) or between the tracks.
+- The hall's end walls are at x = +-40. A shot that parked the camera or a figure beyond that must move inside.
+- The kit's fence was a solid 1 m wall; the new one is a mesh you can see through (the hedge is behind it).
+- `stations.X` only remembers the last set built (lamp points for `dusk()`); call `dusk()` right after building.
+
+## Test scene
+
+    cd pipeline3d/blender/test
+    python stations_test.py -- halt on 50 32 <outdir> along across person back        # country halt
+    python stations_test.py -- halt on 50 32 <outdir> r21 along town people           # town dress, two people
+    python stations_test.py -- halt off 50 32 <outdir> r21 along town people          # Reel 21's own dressing, for comparison
+    python stations_test.py -- hall on 50 32 <outdir> along across person end people
+    python stations_test.py -- halt off 50 8 <outdir> audit                           # scene signature (no render)
+
+Views, flags and what it prints are in the header of `stations_test.py`. On the cloud box run it through
+`/home/user/tools/bl.sh`.
