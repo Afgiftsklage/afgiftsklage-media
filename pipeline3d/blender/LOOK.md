@@ -72,12 +72,27 @@ PC final shows the new. A PC final must log `look.mega: ['pave:megascans\pave@3.
 | `scr` | 0.3 | kit phone screen (flat colour) strength |
 | `city` | 1 | 1 = the photo is the city (kit sky card, far-side blocks and far trees hidden); 0 keeps them |
 | `lglossy` | 1 | 0 = lights invisible in reflections (look-test setting) |
+| `cabin`, `cabin_w` | 1, 300 | GLB bus cabin light: 1 = the two ceiling strips are the lamps (watts each), 0 = the old 900 W ceiling panel |
 | `mega` | 0 (template: 1) | 1 = Megascans pavement where afk-assets/megascans exists (PC) |
 | `mega_road`, `mflip` | 0 | 1 = Megascans road too / green-flipped normals (looked identical) |
 | `ms_pave`, `mev` | 1.6, 0.45 | Megascans slab scale (1.6 = ~50 cm), how much the slab tones are evened out |
 | `mt_road`, `mt_pave`, `mt_kerb` | from scan | metres per texture repeat, overrides scan size x `ms_*` |
 
 Helpers for shots: `look.hero_light(target)` (product-shot warm key + cool rim), `look.force_world('day'|'night'|'dark'|None)`.
+
+## Glass lets light through, and the bus cabin has real lamps (22 Dec 2026)
+`enable()` turns refractive caustics off to keep fireflies down. With that setting a transmission surface stops every
+shadow ray and diffuse ray, so nothing behind glass was lit from outside: the bus cabin got no sun or sky light, only
+its ceiling panel. `look.see_through(material, tint)` fixes it: shadow and diffuse rays see a tinted Transparent
+shader, the camera and reflections still see the real glass. `glb_bus()` and `glb_stop()` apply it to the bus and
+shelter glass. Use it on any new glass that has something lit behind it (train and metro windows, doors).
+
+The GLB bus cabin was lit by one 900 W panel, 9 x 1.6 m, over the whole ceiling: about six times the day sun on the
+seats, with no direction and no shadow. The two modelled ceiling strips are now the lamps (`cabin_w`, 300 W each), so
+seat tops are lit and seat backs fall off, and daylight through the windows does the rest. On the Reel 20 seat framing
+the picture is about 18 % darker on average and rendered in half the time on the cloud CPU (55 s against 121 s; not
+measured on the PC). A shot tuned under the old panel needs a new still before its PC turn: raise `cabin_w`, add a
+key on the hero seat, or aim a low sun through the windows. `cabin=0` brings the old panel back for an A/B.
 
 ## Rules that came with it
 - Never import PIL in anything Blender runs on the PC (its Python has no Pillow). Sign and screen images are pre-drawn
