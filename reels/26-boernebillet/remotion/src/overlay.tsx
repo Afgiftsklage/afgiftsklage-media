@@ -12,7 +12,7 @@ const pop = (t: number, a: number, d = 0.3) => (t < a ? 0 : E.back(seg(t, a, a +
 /* ---------------------------------------------------------------- captions */
 const hue = (key: string, w: string) => {
   const bare = w.replace(/[.,?:]/g, '').toLowerCase();
-  if (key === 'hook2' && bare === 'chaufføren') return C.signal;
+  if (key === 'hook3' && bare === 'chaufføren') return C.signal;
   if (key === 'ticket' && bare === 'børnebillet') return '#ff7a6b';
   if (key === 'adult' && bare === 'voksenbillet') return C.signal;
   if (key === 'gone' && bare === 'sent') return '#ff7a6b';
@@ -32,7 +32,7 @@ const Captions: React.FC<{ t: number }> = ({ t }) => {
   const to = Math.min((next?.start ?? 999) - 0.05, line.end + 0.95);
   const o = clamp((to - t) / 0.1);
   const words = WORDS.filter((w) => w.key === line.key);
-  const big = line.key === 'hook1' || line.key === 'hook2';
+  const big = line.key === 'hook1' || line.key === 'hook2' || line.key === 'hook3';
   /* the font size keeps every line within two rows */
   return <div style={{ ...abs, left: 76, top: 322, width: 930, fontWeight: 800, fontStretch: '106%', lineHeight: 1.1, letterSpacing: '-.018em', textShadow: SHADOW, opacity: o, fontSize: big ? (line.shown.length > 34 ? 74 : 86) : line.shown.length > 40 ? 60 : line.shown.length > 30 ? 66 : 74 }}>{words.map((w, n) => <Word key={n} t={t} w={w} />)}</div>;
 };
@@ -69,8 +69,8 @@ const Chips: React.FC<{ t: number }> = ({ t }) => {
     return <Chip x={76} y={1420} s={a} o={out(a)} size={44}><M>Billet {CASE.bought}</M><span style={{ color: k >= 1 ? '#ff7a6b' : '#fff' }}>· nu 14:{String(mins).padStart(2, '0')}</span></Chip>;
   }
   if (id === 'adult') {
-    const b = pop(t, CUE.slip + 0.2);
-    return <Chip x={76} y={1420} s={b} o={out(b)} border="rgba(255,122,107,.7)"><M>Kontrolafgift</M><span>1.000 kr.</span></Chip>;
+    const b = pop(t, CUE.slip + 0.2);   // above the ticket (22 Dec framing: the ticket's top edge is at about y 1460)
+    return <Chip x={76} y={1300} s={b} o={out(b)} border="rgba(255,122,107,.7)"><M>Kontrolafgift</M><span>1.000 kr.</span></Chip>;
   }
   if (id === 'gone') { const a = pop(t, S.gone.start + 0.3); return <Chip x={76} y={1420} s={a} o={out(a)}><M>Movias klagefrist</M><span>14 dage</span></Chip>; }
   if (id === 'naevn') { const a = pop(t, CUE.panel + 0.2); return <Chip x={76} y={1420} s={a} o={out(a)} size={32}><M>Ankenævnet for Bus, Tog og Metro</M></Chip>; }
@@ -136,12 +136,13 @@ const Rewind: React.FC<{ t: number }> = ({ t }) => {
 
 const Grade: React.FC<{ t: number; grain: string }> = ({ t, grain }) => {
   const f = Math.round(t * FPS);
-  const id = shotAt(t).id; const dark = id === 'hook' || id === 'late' || id === 'gone' || id === 'naevn' || id === 'vote';
+  const id = shotAt(t).id; const dark = id === 'late' || id === 'gone' || id === 'naevn' || id === 'vote';
+  const inside = id === 'hook' || id === 'driver' || id === 'ticket' || id === 'check' || id === 'adult' || id === 'tip';   // the bus interior: a neutral scrim, not the sky's blue (22 Dec review)
   const focus = 0;
   return (
     <>
       {/* the caption scrim: the sky goes deep blue behind the text. Lighter on the two dark sets. */}
-      <div style={{ ...abs, inset: 0, background: dark ? 'linear-gradient(to bottom, rgba(5,9,13,.86) 0%, rgba(5,9,13,.62) 20%, rgba(5,9,13,0) 36%)' : 'linear-gradient(to bottom, rgba(10,38,84,.72) 0%, rgba(10,38,84,.56) 20%, rgba(10,38,84,.2) 34%, rgba(10,38,84,0) 46%)' }} />
+      <div style={{ ...abs, inset: 0, background: dark ? 'linear-gradient(to bottom, rgba(5,9,13,.86) 0%, rgba(5,9,13,.62) 20%, rgba(5,9,13,0) 36%)' : inside ? 'linear-gradient(to bottom, rgba(8,12,16,.7) 0%, rgba(8,12,16,.5) 20%, rgba(8,12,16,0) 32%)' : 'linear-gradient(to bottom, rgba(10,38,84,.72) 0%, rgba(10,38,84,.56) 20%, rgba(10,38,84,.2) 34%, rgba(10,38,84,0) 46%)' }} />
       <div style={{ ...abs, inset: 0, background: dark ? 'linear-gradient(to top, rgba(5,9,13,.62) 0%, rgba(5,9,13,0) 24%)' : 'linear-gradient(to top, rgba(5,9,13,.4) 0%, rgba(5,9,13,0) 20%)' }} />
       <div style={{ ...abs, inset: 0, background: `radial-gradient(120% 80% at 50% 52%, rgba(0,0,0,0) 55%, rgba(0,0,0,${dark ? 0.4 : 0.2}) 100%)` }} />
       {focus > 0 ? <div style={{ ...abs, inset: 0, background: `radial-gradient(86% 52% at 50% 55%, rgba(3,6,10,0) 46%, rgba(3,6,10,${0.62 * focus}) 100%)` }} /> : null}

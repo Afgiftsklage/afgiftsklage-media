@@ -663,7 +663,7 @@ def pose_bus2(t, sid, act=None):
             if P_.get('char') == 'pax_m2' and t >= C['insp'] + 0.4: gaze(P_, t, eyes_at(Q))
 QIDLE = 1.0     # the inspector's standing weight shift (0 = the old still stance)
 SLIP_SZ = (0.10, 0.14, 0.0006); SLIP_AIM = 30.0; SLIP_H = 0.10; SLIP_REACH = 0.85   # her held slip (real people)
-SLIP_HELD_L = Vector((0.9, -0.42, 1.62))      # bus-local: where the slip hangs at the end of bus 2 (faces -x, you)
+SLIP_HELD_L = Vector((0.836, -0.427, 1.83))   # bus-local: the slip in her raised hand at the end of bus 2 (probed 22 Dec; the camera exit goes into it)
 
 def pose_desk(t, sid):
     env('dark'); D = S['dk']; sl, tk = S['dslip'], S['dtick']
@@ -732,7 +732,7 @@ if HUM:   # real people (the pawns' heads were at 1.3 m) and the machine at 1.07
     A_BUS1a = CK.F(IB(1.65, -0.3, 2.05 + dz * 0.5), IB(3.38, 0.05, 1.72 + dz * 0.5), 28, 3.2, IB(3.4, 0.0, 1.7 + dz * 0.5), 0.2)
     A_BUS1b = CK.F(IB(3.08, -0.36, 1.62), IB(3.42, 0.08, 1.5), 40, 2.8, IB(3.42, 0.08, 1.48), 0.12)
     A_BUS2a = CK.F(IB(-1.9, -0.5, 1.95 + dz * 0.5), IB(0.6, -0.1, 1.55 + dz * 0.5), 24, 3.2, IB(0.2, -0.25, 1.55 + dz * 0.5), 0.2)   # down the aisle on the door side: he comes in from the right
-    A_BUS2b = CK.F(IB(0.02, -0.6, 2.1 + dz), IB(0.95, -0.15, 1.84 + dz * 0.6), 34, 2.6, IB(0.6, -0.27, 1.82 + dz), 0.15)   # over his right shoulder: the ticket, the inspector behind it
+    A_BUS2b = CK.F(IB(0.1, -0.75, 1.6), IB(0.9, -0.2, 1.8), 30, 2.6, IB(0.84, -0.4, 1.8), 0.15)   # over his right shoulder: the ticket, the slip in her hand, her face below the captions (22 Dec review)
     A_TIP0 = CK.F(IB(3.86, -0.86, 2.2 + dz), IB(3.53, -0.2, 1.96 + dz), 36, 2.4, IB(3.53, -0.2, 1.96 + dz), 0.12)
     A_TIP1 = CK.F(IB(3.82, -0.8, 2.17 + dz), IB(3.53, -0.2, 1.96 + dz), 46, 2.4, IB(3.53, -0.2, 1.96 + dz), 0.1)
 s_ = lambda k: SH[k][0]

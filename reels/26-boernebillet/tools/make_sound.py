@@ -141,10 +141,12 @@ def motif(freqs, step=0.3, last=1.4):      # the one motif (video-craft 5.1-5.4)
 M_PLAIN = (440.0, 587.33, 523.25, 440.0, 349.23, 392.0)      # D minor, open on G: the question (hook, the ticket comes up)
 M_WARM = (523.25, 698.46, 659.26, 523.25, 440.0, 349.23)     # the same shape in F major, home on F: the answer (BARN -> VOKSEN)
 def coin(): d = 0.25; t = tt(d); return fade(sum(np.sin(2 * np.pi * f * t) * a for f, a in ((3150, 0.5), (4720, 0.3), (6200, 0.2))) * np.exp(-t / 0.05) + bp(noise(d), 4000, 9000) * dec(d, 0.01) * 0.4)
-# hook, in the dark: slip and ticket are on the desk; the amount lands; the camera leans in over the ticket; rewind
-bedput(drone(E('hook') + 0.2, (55.0, 82.41)), 0.0, E('hook'), 0.8, 0.03, 0.3)
-put(hits, slap(0.9, 1.5), CUE['slam'], 0.9); put(hits, boom(46, 1.0, 0.3), CUE['hit'], 0.75)
-put(hits, sig(1.0), CUE['ticketUp'] - 0.05, 0.4)
+# hook (22 Dec 2026): the check in the second bus, a flash-forward. The bus is heard from frame one; the ticket comes
+# up (its rustle); on "1.000" it turns red (a small blip, and the room dips for a moment: no boom); the slip in her
+# hand; rewind
+inside(0.0, E('hook'), 1.2)
+put(hits, sig(1.0), CUE['hShow'] + 0.05, 0.4)
+put(hits, blip(620, 0.12), CUE['hAmount'], 0.25); put(hits, sig(0.9), CUE['hAmount'] + 0.15, 0.3)
 put(hits, rewind(0.38), CUE['rewind'], 0.8)
 # the stop: you board the first bus
 street(S('board') - 0.4, E('board'))          # J: the street is heard just before we see it
@@ -166,21 +168,21 @@ ratchet(CUE['clock'], CUE['clockDone'], 27, 1300, 2000, 0.2)
 steps(CUE['insp'] - 0.75, CUE['insp'] + 0.75, 5, 0.4)
 # the ticket held up: "1 BARN" turns red; the slip
 put(hits, sig(1.03), CUE['show'] - 0.3, 0.36)
-put(hits, boom(50, 0.7, 0.2), CUE['red'], 0.6); put(hits, blip(620, 0.12), CUE['red'], 0.25)
+put(hits, blip(620, 0.12), CUE['red'], 0.25)      # no boom: the dip is the hit (review 22 Dec, B9)
 put(hits, printer(0.4), CUE['slip'] - 0.4, 0.45); put(hits, slap(1.1, 0.8), CUE['slip'] + 0.25, 0.5)
 # 25 days: one tick a tile, lower once past the 14-day line
 bedput(drone(E('gone') - S('late') + 0.2, (49.0, 73.42)), S('late'), E('gone'), 0.7, 0.2, 0.3)   # the desk, both shots
 for i in range(25):
     at = CUE['days'] + (i / 25) * (CUE['days25'] - CUE['days'])
     put(hits, bell(((1320 if i < 14 else 660, 0.5), (2640 if i < 14 else 990, 0.15)), 0.16, 0.04), at, 0.18)
-put(hits, boom(44, 0.8, 0.25), CUE['days25'], 0.55)
+put(hits, boom(44, 0.8, 0.25), CUE['days25'], 0.3)      # softer (review 22 Dec, B9)
 # still the desk (Blender cut): the driver's little figure fades and sinks; a bus pulls away, far off
 put(hits, LEAVE, CUE['drive'] - 0.05, 0.4)
 # the board: a low room, two soft notes for the two, three hard ones for the three, the stamp
 bedput(drone(E('vote') - S('naevn') + 0.2, (46.25, 69.3)), S('naevn'), E('vote'), 0.75, 0.3, 0.3)
 put(hits, swish(0.4, 500, 1800), CUE['panel'], 0.3)
 for i in range(2): put(hits, bell(((784, 0.5), (1175, 0.25)), 0.5, 0.15), CUE['two'] + i * 0.12, 0.4)
-for i in range(3): put(hits, boom(58, 0.45, 0.12), CUE['three'] + i * 0.12, 0.45); put(hits, thunk(), CUE['three'] + i * 0.12, 0.35)
+for i in range(3): put(hits, thunk(), CUE['three'] + i * 0.12, 0.35)      # thunks only; the stamp keeps the one boom (review 22 Dec, B9)
 stamp(CUE['stamp'], 1.1, 42)
 # the fix: at the cab again; the ticket comes up to your eye; BARN -> VOKSEN; then the bus leaves
 inside(S('tip') - 0.4, E('tip'), 1.0); street(S('send') - 0.4, DUR, 0.9)
@@ -206,7 +208,7 @@ for l in T['lines']:
     gb = np.minimum(gb, 1 - k * (1 - BED_UNDER)); gh = np.minimum(gh, 1 - k * (1 - HIT_UNDER))
 def dip(at, pre=0.4, depth=0.08, rel=0.25):   # video-craft 4.7: subtract for the hit, no riser
     return 1 - (1 - depth) * np.clip(np.minimum((t - (at - pre)) / 0.12, (at + rel - t) / rel), 0, 1) * (t < at + rel)
-gd = dip(CUE['red']) * dip(CUE['stamp'], 0.35)
+gd = dip(CUE['hAmount']) * dip(CUE['red']) * dip(CUE['stamp'], 0.35)
 gdh = np.where((t > CUE['red'] - 0.4) & (t < CUE['red'] - 0.02), 0.2, 1.0)          # hits too, except the hit itself
 bg = beds * db(-21) * gb * gd + hits * db(-6.5) * gh * np.minimum(1, gdh + (gd > 0.99))
 
@@ -229,8 +231,8 @@ mus = _music.score(beats, SEC, DUR)[:, :N]
 if mus.shape[1] < N: mus = np.pad(mus, ((0, 0), (0, N - mus.shape[1])))
 mus *= db(-10) / max(1e-9, np.sqrt(np.mean(mus ** 2)) / 0.1)           # level by RMS, calm
 i0, i1 = int((CUE['stamp'] - 0.35) * SR), int(CUE['stamp'] * SR); mus[:, i0:i1] = 0  # a breath of nothing before the stamp
-mot = np.zeros(N); put(mot, motif(M_PLAIN), CUE['ticketUp'], 1.0); put(mot, motif(M_WARM, 0.32, 1.8), CUE['swap'], 1.0)
-mus = mus * dip(CUE['red'])[None, :] + mot[None, :] * (np.sqrt(np.mean(mus ** 2)) / 0.03) * 0.35   # the motif rides with the bed
+mot = np.zeros(N); put(mot, motif(M_PLAIN), CUE['hShow'] + 0.1, 1.0); put(mot, motif(M_WARM, 0.32, 1.8), CUE['swap'], 1.0)
+mus = mus * (dip(CUE['hAmount']) * dip(CUE['red']))[None, :] + mot[None, :] * (np.sqrt(np.mean(mus ** 2)) / 0.03) * 0.35   # the motif rides with the bed
 gm = np.ones(N)
 for l in T['lines']:
     a_, b_ = l['start'], l['end']
