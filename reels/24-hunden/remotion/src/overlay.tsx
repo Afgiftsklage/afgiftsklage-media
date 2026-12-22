@@ -23,29 +23,35 @@ const hue = (key: string, w: string) => {
   return '#fff';
 };
 const Word: React.FC<{ t: number; w: { key: string; w: string; s: number } }> = ({ t, w }) => {
-  const k = w.key === 'hook1' ? 1 : seg(t, w.s - 0.04, w.s + 0.05);   // the whole hook line is up on frame 0: the cover frame, and most people start muted
+  const k = w.key === 'hook2' ? 1 : seg(t, w.s - 0.04, w.s + 0.05);   // the hook card "Du tager hunden op af tasken." is up on frame 0: the cover frame, and most people start muted (22 Dec, new opening)
   return <span style={{ display: 'inline-block', opacity: k, translate: `0 ${(1 - E.out(k)) * 14}px`, color: hue(w.key, w.w), marginRight: '0.24em', whiteSpace: 'nowrap' }}>{w.w}</span>;
 };
 /* lines shown together: a short line stays up under the next one when they belong together */
-const GROUP: Record<string, string> = { hook2: 'hook1', up: 'uneasy', notbag: 'sits', amount: 'child', claim: 'complain', also: 'rule' };
+const GROUP: Record<string, string> = { up: 'uneasy', notbag: 'sits', amount: 'child', claim: 'complain', also: 'rule' };
 const Captions: React.FC<{ t: number }> = ({ t }) => {
   const i = LINES.findIndex((l, n) => t >= l.start - 0.05 && t < (LINES[n + 1]?.start ?? 999) - 0.05);
-  if (i < 0) return null;
-  const line = LINES[i]; const next = LINES[i + 1];
+  if (i < 0 && t >= LINES[0].start) return null;
+  /* the new opening: while "Kontrollen kommer." is spoken the card already shows the next line (cover frame, muted autoplay) */
+  const line = i < 1 ? LINES[1] : LINES[i]; const next = i < 1 ? LINES[2] : LINES[i + 1];
   const head = GROUP[line.key] ? LINES.find((l) => l.key === GROUP[line.key])! : line;
   const keys = head === line ? [line.key] : [head.key, line.key];
   const nextJoins = next && GROUP[next.key] === line.key;
   const to = nextJoins ? 999 : Math.min((next?.start ?? 999) - 0.05, line.end + 0.95);
   const o = clamp((to - t) / 0.1);
   const words = WORDS.filter((w) => keys.includes(w.key));
-  const big = head.key === 'hook1';
+  const big = head.key === 'hook2' || head.key === 'hook3';
+  const id = shotAt(t).id;
+  /* his face sits under the usual caption block in these shots (faces check, blender/shots.py -- faces): the block goes lower */
+  const top = CAP_TOP[id] ?? 322;
   return (
-    <div style={{ ...abs, left: 76, top: 322, width: 930, fontWeight: 800, fontStretch: '106%', lineHeight: 1.1, letterSpacing: '-.018em', textShadow: SHADOW, opacity: o, fontSize: big ? 88 : line.key === 'send' ? 66 : line.key === 'board2' ? 66 : head.key === 'rule' ? 64 : 74 }}>
+    <div style={{ ...abs, left: 76, top, width: 930, fontWeight: 800, fontStretch: '106%', lineHeight: 1.1, letterSpacing: '-.018em', textShadow: SHADOW, opacity: o, fontSize: big ? 88 : line.key === 'send' ? 66 : line.key === 'board2' ? 66 : head.key === 'rule' ? 64 : 74 }}>
       {words.map((w, n) => <Word key={n} t={t} w={w} />)}
     </div>
   );
 };
 
+/* caption block lower where a face would be under it (filled in from the faces check) */
+const CAP_TOP: Record<string, number> = {};
 /* ---------------------------------------------------------------- small pieces */
 const Tag: React.FC<{ t: number }> = ({ t }) => (
   <div style={{ ...abs, left: 76, top: 252, opacity: 1 - seg(t, S.tip.start - 0.1, S.tip.start + 0.1) }}>
@@ -70,6 +76,15 @@ const ShotChip: React.FC<{ t: number; id: string; at: number; y?: number; childr
   if (shotAt(t).id !== id) return null;
   const a = pop(t, at, 0.28); const out = 1 - seg(t, S[id].end - 0.1, S[id].end);
   return <Chip x={76} y={y} s={a} o={clamp(a * 2) * out} size={size} border={border}>{children}</Chip>;
+};
+
+/* the bus story is what he told the board (decision 26-0186: "Klageren har oplyst"); Movia's side is the photo.
+   A small label from the boarding shot to the flash says so (Mads 22 Dec 2026, review A2) */
+const HisAccount: React.FC<{ t: number }> = ({ t }) => {
+  const a = S.board.start + 0.6, b = CUE.flash;
+  if (t < a || t >= b) return null;
+  const o = seg(t, a, a + 0.3) * (1 - seg(t, b - 0.25, b));
+  return <div style={{ ...abs, left: 76, top: 1376, opacity: o, display: 'inline-flex', alignItems: 'center', gap: 10, padding: '7px 16px', borderRadius: 10, background: 'rgba(8,14,19,.72)', border: '2px solid rgba(255,255,255,.18)', fontSize: 27, fontWeight: 700, color: 'rgba(255,255,255,.92)', whiteSpace: 'nowrap' }}>Hans forklaring</div>;
 };
 
 /* ---------------------------------------------------------------- the photo: the frozen frame gets a white border,
@@ -223,7 +238,7 @@ const Rewind: React.FC<{ t: number }> = ({ t }) => {
   );
 };
 
-const DARK = new Set(['hook', 'bagshot', 'complain', 'rule', 'route', 'lost']);
+const DARK = new Set(['complain', 'rule', 'route', 'lost']);
 const Grade: React.FC<{ t: number; grain: string }> = ({ t, grain }) => {
   const f = Math.round(t * FPS);
   const id = shotAt(t).id; const dark = DARK.has(id);
@@ -254,6 +269,7 @@ export const Overlay: React.FC<{ grain: string; clean?: boolean; plate?: boolean
         <>
           <PhotoFrame t={t} plate={plate} />
           <Rewind t={t} /><Tag t={t} /><StoryTag t={t} /><Captions t={t} />
+          <HisAccount t={t} />
           <ShotChip t={t} id="board" at={S.board.start + 0.35}><span>Movia</span><span style={{ color: C.signal }}>· linje 400S</span></ShotChip>
           <ShotChip t={t} id="free" at={CUE.ruleChip} border="rgba(53,194,122,.8)" size={34}><Tick size={38} /><span>Lille hund i taske</span><span style={{ color: '#5fe39a' }}>= gratis</span></ShotChip>
           <ShotChip t={t} id="check" at={S.check.start + 0.3}><span>Kontrollen stiger på</span><span style={{ color: C.signal }}>· Ishøj St. kl. 09.36</span></ShotChip>

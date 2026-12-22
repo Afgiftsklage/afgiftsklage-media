@@ -133,11 +133,16 @@ def inside(a, b, g=1.3): bedput(loop(INSIDE, b - a + 0.1), a, b, g, 0.15, 0.2)
 
 # ---- the cues ---------------------------------------------------------------------------------------------
 S = lambda k: SH[k]['start']; E = lambda k: SH[k]['end']
-# hook, on the dark desk: the slip lands, 500 kr.; "for en lille hund": one small yip from the bag; the bag lights up
-bedput(drone(E('bagshot') + 0.2, (55.0, 82.41)), 0.0, E('bagshot'), 0.8, 0.03, 0.3)
-slip_sig(0.04, 0.95, 0.75)
-put(hits, YIP, CUE['hound'], 0.7)
-put(hits, bell(((659.3, 0.5), (987.8, 0.3)), 0.8, 0.25), CUE['bagLit'], 0.35)
+# hook (new opening, 22 Dec 2026): the bus at the check, replayed (blender/shots.py hook_time: story time = hook time
+# + HOFF until the dog sits on his lap). Inside the bus, the inspector's steps, the whine, the zip, the hop; on "500 kr."
+# everything dips for a moment (the stake: subtract, no riser); then the rewind to the stop
+HOFF = CUE['lift'] - CUE['hookLift']
+inside(0.0, E('hook') + 0.05, 1.2)
+steps(max(0.0, CUE['inspIn'] + 0.75 - HOFF - 0.6), max(0.3, CUE['inspIn'] + 1.35 - HOFF), 2, 0.35)
+put(hits, WHINE, max(0.0, CUE['wriggle'] - 0.05 - HOFF), 0.6)
+put(hits, ZIP, CUE['flap'] - 0.05 - HOFF, 0.55)
+put(hits, HOP, CUE['land'] - 0.15 - HOFF, 0.55); put(hits, thunk(), CUE['land'] - HOFF, 0.22)
+dip(CUE['hookAmount'], 0.3, 0.5)
 put(hits, rewind(0.38), CUE['rewind'], 0.8)
 # you board the bus with the dog in its bag; the doors close
 street(S('board'), E('board') + 0.1)

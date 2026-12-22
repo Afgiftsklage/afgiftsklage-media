@@ -879,6 +879,7 @@ def run_long(build, pose, renders, workdir):
                         sc.frame_set(f, subframe=sub)
                         bpy.app.handlers.frame_change_pre.clear()
                         sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_depth = '16'
+                        if os.environ.get('SEQMB_PNGCOMP'): sc.render.image_settings.compression = int(os.environ['SEQMB_PNGCOMP'])   # speed lever (LOOK.md, PR 55)
                         sp = tmp + '/%d.png' % k; sc.render.filepath = sp; bpy.ops.render.render(write_still=True)
                         im = bpy.data.images.load(sp, check_existing=False)
                         im.colorspace_settings.name = 'Non-Color'    # raw display values: no second view transform

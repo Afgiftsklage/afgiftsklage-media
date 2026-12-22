@@ -1,6 +1,6 @@
 {
  "name": "reel-24-music",
- "note": "Reel 24 pro look: only the calm music bed (Mads 10 Dec: every video has calm music, no music is worse). The rooms and effects stay in reels/24-hunden/tools/make_sound.py, which mixes this music-raw.wav in under the voice (music ducks to 32 %). Cuts = the place changes of blender/shots.py.",
+ "note": "Reel 24 pro look: only the calm music bed (Mads 10 Dec: every video has calm music, no music is worse). The rooms and effects stay in reels/24-hunden/tools/make_sound.py, which mixes this music-raw.wav in under the voice (music ducks to 32 %). Cuts = the place changes of blender/shots.py, named by shot and cue (22 Dec 2026: no hand-typed frames, so a new voice timing moves them too).",
  "fps": 30,
  "size": [1080, 1920],
  "timeline": "../../../reels/24-hunden/remotion/src/timeline.json",
@@ -8,12 +8,12 @@
  "out": "../../../reels/24-hunden/out/cutroom-music",
  "seed": 24,
  "cuts": [
-  {"at": "F:149", "t": "cut", "sound": false, "why": "the rewind whip: desk -> the stop"},
-  {"at": "F:215", "t": "cut", "why": "into the bus"},
-  {"at": "F:466", "t": "cut", "why": "the flash: into the photo"},
-  {"at": "F:564", "t": "cut", "why": "out of the photo: the slip"},
-  {"at": "F:663", "t": "cut", "why": "through the paper to the desk: the complaint"},
-  {"at": "F:939", "t": "cut", "why": "the tip: another stop"}
+  {"at": "S:board", "t": "cut", "sound": false, "why": "the rewind whip: the bus hook -> the stop"},
+  {"at": "S:free", "t": "cut", "why": "into the bus"},
+  {"at": "@flash", "t": "cut", "why": "the flash: into the photo"},
+  {"at": "S:slip", "t": "cut", "why": "out of the photo: the slip"},
+  {"at": "S:complain", "t": "cut", "why": "through the paper to the desk: the complaint"},
+  {"at": "S:tip", "t": "cut", "why": "the tip: another stop"}
  ],
  "places": [],
  "sfx": [],
@@ -23,11 +23,11 @@
   "gain_db": -8,
   "hits": ["@flash", "@amount", "@stand"],
   "sections": [
-   {"from": 0, "to": "F:149", "kind": "break", "chords": ["Dm"], "v": 0.8},
-   {"from": "F:149", "to": "F:466", "kind": "sparse", "chords": ["F", "C", "Dm", "Bb"], "v": 0.75},
-   {"from": "F:466", "to": "@amount", "kind": "sparse", "chords": ["Dm"], "v": 0.6},
-   {"from": "@amount", "to": "F:939", "kind": "sparse", "chords": ["Dm", "Bb", "Gm", "Dm"], "v": 0.7},
-   {"from": "F:939", "to": "E:send", "kind": "break", "chords": ["F", "C", "Bb", "F"], "v": 0.9}
+   {"from": 0, "to": "S:board", "kind": "break", "chords": ["Dm"], "v": 0.8},
+   {"from": "S:board", "to": "@flash", "kind": "sparse", "chords": ["F", "C", "Dm", "Bb"], "v": 0.75},
+   {"from": "@flash", "to": "@amount", "kind": "sparse", "chords": ["Dm"], "v": 0.6},
+   {"from": "@amount", "to": "S:tip", "kind": "sparse", "chords": ["Dm", "Bb", "Gm", "Dm"], "v": 0.7},
+   {"from": "S:tip", "to": "E:send", "kind": "break", "chords": ["F", "C", "Bb", "F"], "v": 0.9}
   ],
   "stops": [["@amount-0.3", "@amount"], ["@stand-0.35", "@stand"]]
  },

@@ -14,8 +14,8 @@ def w(key, word, end=False):
     return x['e'] if end else x['s']
 # cut a little BEFORE the line starts, so the picture leads the voice
 shots = [
-    ('hook',     0.00),                  # DARK desk: the slip (Movia, 500 kr.) under the lamp, the dog bag beside it in the dark
-    ('bagshot',  s('bag') - 0.08),       # the light finds the bag: blanket, the hole for the head. Rewind
+    ('hook',     0.00),                  # (22 Dec, new opening) INSIDE the bus, close: the dog's head out of the bag, the inspector
+                                         # comes in past the lens, the dog comes out onto the lap; "500 kr." slams in. Rewind
     ('board',    s('board') - 0.12),     # DAYLIGHT: the stop, line 400S. You step on with the bag, the dog's head out of the hole
     ('free',     s('free') - 0.08),      # inside, on the seat, the bag on your lap. The rule: small dog in a bag rides free
     ('lap',      s('lap') - 0.08),       # close: the bag on the lap, the dog looks around. Line 400S
@@ -35,9 +35,9 @@ shots = [{'id': a, 'start': round(max(0, b), 3)} for a, b in shots]
 for i, sh in enumerate(shots): sh['end'] = shots[i + 1]['start'] if i + 1 < len(shots) else DUR
 S = {sh['id']: sh['start'] for sh in shots}
 cues = {
-    'hound': w('hook2', 'hund') ,           # a soft light picks out the bag in the dark on "hund"
-    'bagLit': w('bag', 'taske'),            # the flap's head hole and the blanket are lit
-    'rewind': e('bag') + 0.02,
+    'hookLift': w('hook2', 'op') - 0.12,    # the hook replays the bus: the dog comes out on "op" (Blender maps hook time to 'lift')
+    'hookAmount': w('hook3', '500') - 0.02, # "500 kr." slams in on the spoken amount
+    'rewind': e('hook3') + 0.10,
     'hopOn': w('board', 'stiger') + 0.02,
     'doors1': e('board') - 0.05,            # doors close behind you
     'ruleChip': w('free', 'gratis') - 0.05, # the rule chip with a green tick

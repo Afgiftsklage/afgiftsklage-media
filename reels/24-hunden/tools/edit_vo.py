@@ -5,14 +5,16 @@
 import json, subprocess
 import numpy as np
 SR = 44100
-TEMPO = 1.08             # single case, like Reel 16 (1.08, 32.5 s, approved). Reel 17 (dense, five cases) ran 1.05. This lands about 35.5 s.
+TEMPO = 1.00             # as recorded (Mads 22 Dec 2026: "yes to all changes" in the video review; was 1.08, the pickup 1.12)
 PRE, POST = 0.025, 0.05   # a little air around each chunk so no consonant is clipped
 TAIL = 1.05               # picture holds this long after the last word (the end card needs a moment)
 # key, raw start, raw end (ffmpeg silencedetect -38 dB), pause AFTER the chunk in the edit (s), shown text, spoken text, word groups (heard -> shown)
 RAW = {
-    'hook1':    (0.146,  2.058, 0.10, '500 kr. i kontrolafgift.',               'Fem hundrede kroner i kontrolafgift.', None),
-    'hook2':    (2.436,  3.403, 0.22, 'For en lille hund.',                     'For en lille hund.', None),
-    'bag':      (3.856,  5.434, 0.38, 'Og den havde sin egen taske med.',       'Og den havde sin egen taske med.', None),
+    # the new hook (Mads 22 Dec 2026, review A1): one new take of the three sentences, vo/hook_take.mp3 (see PICKUP);
+    # it replaces "500 kr. i kontrolafgift. For en lille hund. Og den havde sin egen taske med."
+    'hook1':    (0.0,    0.956, 0.30, 'Kontrollen kommer.',                     'Kontrollen kommer.', None),
+    'hook2':    (1.475,  2.742, 0.30, 'Du tager hunden op af tasken.',          'Du tager hunden op af tasken.', None),
+    'hook3':    (3.402,  5.034, 0.40, '500 kr. i kontrolafgift.',               'Fem hundrede kroner i kontrolafgift.', None),
     'board':    (6.035,  8.072, 0.22, 'Du stiger på bussen med hunden i tasken.', 'Du stiger på bussen med hunden i tasken.', None),
     'free':     (8.527, 10.557, 0.24, 'Små hunde i taske kører gratis.',        'Små hunde i taske kører gratis.', None),
     'lap':      (11.036, 12.376, 0.30, 'Tasken ligger på dit skød.',            'Tasken ligger på dit skød.', None),
@@ -39,8 +41,11 @@ TEMPI = {}
 # board2: the take said "Klagenævnet"; the board is "Ankenævnet for Bus, Tog og Metro" (Mads chose a new take of
 # this one line, 10 Dec 2026). The pickup is slower than the take, so the pause after "bus," is shortened
 # (cut = raw span removed), it runs at 1.12, and it is levelled to the old chunk's loudness. Later lines move ~0.25 s.
-PICKUP = {'board2': {'file': 'vo/pickup_board2.mp3', 'words': 'vo/pickup_board2.json', 'cut': (1.45, 1.575), 'tempo': 1.12,
-                     'match': (28.240, 30.418)}}
+PICKUP = {'board2': {'file': 'vo/pickup_board2.mp3', 'words': 'vo/pickup_board2.json', 'cut': (1.45, 1.575), 'tempo': 1.04,
+                     'match': (28.240, 30.418)}}       # 1.04 (22 Dec: at most 4 % faster, Mads); was 1.12
+# the hook take (22 Dec 2026): no cut, as recorded, levelled to the old hook chunk's loudness
+for k_ in ('hook1', 'hook2', 'hook3'):
+    PICKUP[k_] = {'file': 'vo/hook_take.mp3', 'words': 'vo/hook_take.json', 'cut': (0.0, 0.0), 'tempo': TEMPO, 'match': (0.146, 2.058)}
 
 raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', 'vo/vo_raw.mp3', '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
 a = np.frombuffer(raw, np.float32)
@@ -61,7 +66,8 @@ for n, key in enumerate(ORDER):
         src = np.frombuffer(pr, np.float32).copy(); c0, c1 = pk['cut']
         src = np.concatenate([src[:int(c0 * SR)], src[int(c1 * SR):]])
         cl = c1 - c0; mv = lambda x: x if x <= c0 else (c0 if x < c1 else x - cl)
-        hrd = [{'w': w['w'], 's': mv(w['s']), 'e': mv(w['e'])} for w in json.load(open(pk['words']))['words']]
+        wj = json.load(open(pk['words'])); wj = wj['words'] if isinstance(wj, dict) else wj
+        hrd = [{'w': w['w'], 's': mv(w['s']), 'e': mv(w['e'])} for w in wj]
         e = mv(e)
         m0, m1 = pk['match']; old = a[int(m0 * SR):int(m1 * SR)]
         rms = lambda x: float(np.sqrt(np.mean(x.astype(np.float64) ** 2)))
@@ -83,7 +89,7 @@ for n, key in enumerate(ORDER):
 x = np.concatenate(out)
 for name, extra in (('vo/vo.mp3', ['-c:a', 'libmp3lame', '-b:a', '192k']), ('vo/vo.wav', [])):
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-ar', '48000', *extra, name], input=x.tobytes(), check=True)
-json.dump({'file': 'vo.mp3', 'voice': 'ElevenLabs Isabella gIfqD5jrnhkFu8ENVbXC, eleven_v4, one take 3 Dec 2026 + pickup for line board2 10 Dec 2026', 'tempo': TEMPO, 'duration': round(t, 3), 'marks': marks,
+json.dump({'file': 'vo.mp3', 'voice': 'ElevenLabs Isabella gIfqD5jrnhkFu8ENVbXC, eleven_v4, one take 3 Dec 2026 + pickup for line board2 10 Dec 2026 + new hook take 22 Dec 2026', 'tempo': TEMPO, 'duration': round(t, 3), 'marks': marks,
            'note': 'Times are in the edited audio (order, pauses and tempo set by tools/edit_vo.py). Word times come from faster-whisper on the raw take, mapped through the edit.',
            'lines': lines, 'words': words}, open('vo/vo.json', 'w'), ensure_ascii=False, indent=1)
 for l in lines: print(f"{l['n']:2d} {l['key']:6s} {l['start']:6.2f}-{l['end']:6.2f}  {l['shown']}")

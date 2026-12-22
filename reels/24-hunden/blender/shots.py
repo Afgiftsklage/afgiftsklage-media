@@ -18,6 +18,7 @@
 #   blender -b --python shots.py -- check 10 1 all              (pose every 2nd frame: 0 errors before any render)
 #   blender -b --python shots.py -- clip 10 1 all               (figures vs solids, camera inside a solid)
 #   blender -b --python shots.py -- points 10 1 all             (screen points for the Remotion overlay -> points.json)
+#   blender -b --python shots.py -- faces 3                      (faces vs the caption block -> FACEHIT lines, faces.json)
 #   blender -b --python shots.py -- seqmb 100 256 all           (PC final: out/<shot>/<frame>.jpg, resumable)
 import os, sys, json
 _D = os.path.dirname(os.path.abspath(__file__))
@@ -42,11 +43,18 @@ HC = {'frames': 0, 'hits': 0, 'per': {}, 'lim_frames': 0, 'lim_over': 0, 'lim_jo
 GRIPFIT = os.environ.get('GRIPFIT', '1') != '0'
 human.AUTO_GRASP = GRIPFIT
 if os.environ.get('ALIVE'): human.ALIVE = float(os.environ['ALIVE'])
+# steady held props (22 Dec review; Reel 20's one-frame finger flips, Reel 21's R21_STEADY): the inspector's scanner hand
+# and the walker's hand on the bag handles keep hand-set fingers, so each grip is fitted once and cached. The seated man
+# keeps living fingers on the bag and the dog (Mads 11 Dec: animate the fingers); the check counts finger jumps
+# (FINGERJUMP). Eyes live for everyone. R24_STEADY=0 = living fingers for all three.
+STEADY = os.environ.get('R24_STEADY', '1') == '1'
+ALIVE_BASE = human.ALIVE
 if os.environ.get('SMOOTH0'): limits.SMOOTH = False      # debugging only: the wrist search before PR 36
 if os.environ.get('IDLE'): human.IDLE = float(os.environ['IDLE'])       # debugging only: standing weight shift (kit PR 42)
 if CHECKMODE:
     import atexit
     atexit.register(lambda: print('HAND_CHECK frames', HC['frames'], 'hits', HC['hits'], HC['per']))
+    atexit.register(lambda: print('FINGERJUMP', {k: v for k, v in FJ.items() if not k.endswith(':prev')}))
     atexit.register(lambda: print('LIMITS frames', HC['lim_frames'], 'over', HC['lim_over'], HC['lim_joints']))
 
 # ---------- the clock: cut 1's timeline ----------
@@ -79,7 +87,7 @@ if REAL:    # the seated man's thighs (human.sit, measured: thigh tops x -1.59, 
     LAP_Z = 1.072
     BAG_LAP = (-1.50, -0.52, LAP_Z + 0.02)
     DOG_LAP = (-1.48, -0.38, LAP_Z + 0.01)     # on his left thigh, aisle side: the dog comes out one way while the bag goes the other (to the window seat), so no hand goes through the bag
-LIFT_Z, LIFT_HUMP, BAG_T0 = 0.38, 0.26, 0.12
+LIFT_Z, LIFT_HUMP, BAG_T0 = float(os.environ.get('LIFT_Z', 0.18)), 0.26, 0.12   # 22 Dec review: 0.38 lifted the dog's head 10 cm over his neck, over his face for 0.4 s; 0.18 keeps it under his chin
 LIFT_CLEAR = 0.11                                  # hands over the rim: wrist this far above it (fingers hang ~8 cm below)   # real people's lift: dog up 38 cm, hands 26 cm over the bag's rim, the bag slides from 0.12 s after the lift starts (fingertips 4-13 cm clear of it; tuned 11 Dec against the hand check)
 INSP_AT = (-0.40, -0.60, 0.404)          # clear of the door poles (GLB x -0.72 / 0.92, y -0.95)          # the inspector, in front of you by the middle door
 MID_DOOR_X = 0.10                       # middle door centre (GLB x)
@@ -117,8 +125,16 @@ def bus_state(t, sid):
     return x, 0.0, d2, moving, brk
 
 FLASH = SNAP(C['flash'])
-INSIDE = {'free', 'lap', 'check', 'uneasy', 'photo', 'freeze', 'slip'}
-DESK = {'hook', 'bagshot', 'complain', 'rule', 'route', 'lost'}
+INSIDE = {'hook', 'free', 'lap', 'check', 'uneasy', 'photo', 'freeze', 'slip'}
+DESK = {'complain', 'rule', 'route', 'lost'}
+def hook_time(t):
+    """the new opening (Mads 22 Dec 2026, review A1) replays the bus at the check: hook time runs 1:1 with the story's
+    time so the dog comes out on the hook's "op" (cue hookLift -> lift); once it sits on his lap the replay slows into a
+    hold just before the photo (the flash stays the mid-Reel reveal, never in the hook)"""
+    T = t + (C['lift'] - C['hookLift'])
+    T1 = C['land'] + 0.5; cap = C['flash'] - 0.35
+    if T <= T1: return T
+    return T1 + (cap - T1) * (1 - math.exp(-(T - T1) / 1.0))
 def actor_time(t):
     """the photo holds still from the flash until the slip starts printing"""
     return FLASH if FLASH <= t < SH['slip'][0] else t
@@ -234,10 +250,28 @@ def path_dist(fn, a, t, step=1 / 30):
         u2 = min(t, u + step); q = fn(u2); d += (Vector((q.x, q.y, 0)) - Vector((p.x, p.y, 0))).length; p, u = q, u2
     return d
 
+FJ = {}     # finger jump check: per figure, the largest change of any finger bone's direction between checked frames
+def fingerjump(nm, P, sid, t):
+    """record each finger joint's direction; a change of more than 12 deg between two checked frames (2 frames
+    apart) in the same shot is a jump (living drift moves a few degrees a second). Printed at exit as FINGERJUMP."""
+    pb = P['arm'].pose.bones          # each finger joint's own turn (bone in its parent's frame): a moving hand or arm is not a jump
+    cur = {b.name: (b.parent.matrix.to_3x3().inverted() @ b.matrix.to_3x3()).col[1].normalized() for b in pb
+           if b.parent and b.name[:-2].endswith(('_01', '_02', '_03')) and b.name.split('_')[0] in ('thumb', 'index', 'middle', 'ring', 'pinky')}
+    prev = FJ.get(nm + ':prev')
+    if prev and prev[0] == sid and 0 < t - prev[1] < 0.08:
+        for k, v in cur.items():
+            if k in prev[2]:
+                a = math.degrees(v.angle(prev[2][k], 0.0))
+                r = FJ.setdefault(nm, [0.0, None, None, 0])
+                if a > r[0]: r[0], r[1], r[2] = round(a, 1), round(t, 2), k
+                if a > 12.0: r[3] += 1
+    FJ[nm + ':prev'] = (sid, t, cur)
+
 def fig_pose(P, loc, face, t, bob=0.0, sq=0.0, walk_k=0.0, dist=0.0, arms='still', ground=None, idle=None):
     """one call for both kinds of figure: a real person (mocap walk by distance, feet on ground(x, y) when given:
     loc.z is then the pavement base) or a pawn (bob + squash)"""
     if P.get('human'):
+        human.ALIVE = 0.0 if STEADY else ALIVE_BASE     # standing figures hold the scanner / the bag: steady fingers
         if ground is not None: loc = Vector((loc.x, loc.y, 0.0))
         human.pose(P, loc, face, t, walk_k=walk_k, dist=dist, arms=arms, ground=ground, idle=idle)
         if ground is not None: ankle_in_range(P)
@@ -408,9 +442,11 @@ def make_cams():
     global CAMS
     F = cam.F
     you = G(YOU_AT[0], YOU_AT[1], 1.15); lap = G(BAG_LAP[0], BAG_LAP[1], LAP_Z + 0.18)
-    # 1 desk (hook): the slip with 500 kr. and the empty bag in frame one; on "egen taske" the camera hands over to the bag
-    HOOK_A = F(W((0.0, -1.70, 1.80)), W((0.02, 0.02, 0.0)), 36, 4.0, W((0.0, -0.30, 0.0)), 0.12)
-    HOOK_B = F(W((0.06, -0.62, 1.05)), W((0.05, 0.42, 0.14)), 40, 2.8, W((0.05, 0.40, 0.18)), 0.10)
+    # 1 bus (hook, new opening 22 Dec): low and close from the aisle, past where the inspector stops: the dog's head in
+    # the bag on his lap, the inspector's dark jacket passes the lens edge, the dog comes out; a slow push (= this matters).
+    # Lower and tighter than '3 bus seat' (from 1.84 m at 28 mm), so the story never shows the same shot twice.
+    HOOK_A = F(G(0.34, 0.26, 1.40), G(-1.50, -0.54, 1.14), 40, 2.4, G(-1.50, -0.52, 1.16), 0.10)
+    HOOK_B = F(G(0.06, 0.16, 1.36), G(-1.50, -0.52, 1.16), 40, 2.4, G(-1.50, -0.52, 1.16), 0.06)
     # 2 street: the rewind whip lands on the stop; you get on with the dog in the bag (the action moves, the camera holds)
     SKY = F((5.2, -8.4, 1.9), (3.2, -3.8, 7.5), 30, 2.8, (3.0, -4.0, 1.2), 0.0)
     BOARD = F((6.4, -9.2, 1.62), (2.4, -3.1, 1.15), 34, 2.4, (2.85, -3.6, 1.0), 0.2)
@@ -434,8 +470,8 @@ def make_cams():
     TIP_B = F((2.6, -9.6, 1.55), (1.9, -4.4, 1.05), 30, 2.4, (1.8, -4.7, 1.0), 0.2)
     a1, a2, a3, a4, a5, a6, a7 = 0.0, SNAP(C['rewind']), SH['free'][0], FLASH, SH['slip'][0], SH['complain'][0], SH['tip'][0]
     CAMS = [
-        cam.seg('desk', a1, a2, cam.handover(HOOK_A, HOOK_B, t0=C['hound'] + 0.25 - a1, t1=C['bagLit'] + 0.25 - a1),
-                subject=W((0.42, 0.12, 0.15)), name='1 desk hook'),
+        cam.seg('bus', a1, a2, cam.push(HOOK_A, HOOK_B, t0=0.0, t1=a2 - a1),
+                subject=lap, name='1 bus hook'),
         cam.seg('stop', a2, a3, cam.whip(SKY, BOARD, at=0.17, dur=0.3), name='2 stop board'),
         cam.seg('bus', a3, a4, cam.handover(IN_WIDE, IN_CLOSE, t0=C['wriggle'] - 0.55 - a3, t1=C['lift'] + 0.2 - a3),
                 exit=cam.into_light(G(-1.46, -0.52, 1.25), dur=0.4, end_dist=0.55), subject=lap, name='3 bus seat'),
@@ -572,6 +608,10 @@ def inside(t0, sid):
     env('day')
     you, insp = S['you'], S['insp']
     lean = 0.0          # (a lean pushed the head into the bag and the legs into the seat: the clip check caught it)
+    if you.get('human'): human.ALIVE = ALIVE_BASE      # the seated man: living fingers
+    # hand tension follows the story (HUMANS.md hands rule 9): calm on the way in, a little tense from the moment the
+    # inspector steps in, calm again once the dog sits on his lap and his hand strokes it
+    you['tense'] = 0.35 * eio(rm(t, C['inspIn'], C['inspIn'] + 0.6)) * (1 - eio(rm(t, C['land'] + 0.6, C['land'] + 1.4)))
     if you.get('human'): human.sit(you, Vector((B(YOU_AT).x, B(YOU_AT).y, SEAT_TOP)), 0.0, t, floor_z=0.404, hands='keep')
     else: pose_pawn(you, B(YOU_AT), 0.0, 0.004 * math.sin(t * 2.0), lean)
     # the dog: in the bag on your lap; restless; on "op" the flap opens, it comes up and sits on your lap
@@ -767,14 +807,6 @@ def desk(t, sid):
     env('dark')
     for P in (S['you'], S['insp'], S['walker']): P['root'].location = (0, 0, -100)
     dbag, dbp = S['dbag'], S['dbagp']; flap(dbp, 0.0)
-    if sid in ('hook', 'bagshot'):
-        # the slip lands (moving in frame one) beside the empty bag; the bag warms up on "hund", its hole on "taske"
-        loc, rot, _ = drop(t, 0.10 - 0.32, D + DK_SLIP0 + Vector((0.12, -0.35, 1.0)), D + DK_SLIP0, (0.6, -0.4, 1.0), (0, 0, -0.06))
-        S['dslip'].location = loc; S['dslip'].rotation_euler = rot
-        dbag.location = D + DK_BAG0; dbag.rotation_euler = (0, 0, -0.3); dbag.scale = (BAG_S,) * 3
-        k = eo(rm(t, C['hound'] - 0.1, C['hound'] + 0.4)); h = eo(rm(t, C['bagLit'] - 0.1, C['bagLit'] + 0.3))
-        S['bagglow'].location = D + DK_BAG0 + Vector((0.0, -0.05, 0.62)); S['bagglow'].data.energy = 6 * k + 6 * h
-        return
     # complaint -> verdict: everything stays where it is; the camera hands over along the desk
     le = eo(rm(t, C['letter'] - 0.1, C['letter'] + 0.3))
     S['letter'].location = D + DK_LETTER + Vector((0, (1 - le) * 1.4, 0)); S['letter'].rotation_euler = (0, 0, 0.05 + (1 - le) * 0.4)
@@ -805,6 +837,7 @@ def pose(scene, *args):
     if CHECKWIN and not (CHECKWIN[0] <= t <= CHECKWIN[1]): return     # CHECKWIN=t0,t1: check only a time window (debugging)
     park()
     if sid in DESK: desk(t, sid)
+    elif sid == 'hook': inside(hook_time(t), 'hook')
     elif sid in INSIDE: inside(t, sid)
     else: street(t, sid)
     if not CAMS: return
@@ -814,7 +847,7 @@ def pose(scene, *args):
         bpy.context.view_layer.update(); mw = S['bus']['body'].matrix_world
         loc, tgt, foc = (tuple(mw @ B(v)) for v in (loc, tgt, foc))
     jolt = None
-    if sid in ('hook',): jolt = slam(t, [0.10], 0.03)
+    if sid == 'hook': jolt = slam(t, [C['hookAmount']], 0.015)     # a small jolt as "500 kr." lands (overlay)
     if sid == 'lost': jolt = slam(t, [C['stand']], 0.025)
     aim(S['cam'], loc, tgt, lens, fs, foc, t, shake=shk, jolt=jolt)
     if REAL and CHECKMODE:           # the hand check (BRIEF-CHECKLIST 11 Dec): no skin triangle of a hand inside what it holds
@@ -822,6 +855,11 @@ def pose(scene, *args):
         for nm in ('you', 'insp', 'walker'):
             P = S.get(nm)
             if not P or P['root'].matrix_world.translation.z < -50: continue
+            fingerjump(nm, P, sid, t)
+            if nm == 'you' and os.environ.get('LIFTDBG'):       # the lift: the dog's head must stay under his chin
+                hb = P['arm'].pose.bones.get('head'); hz = (P['arm'].matrix_world @ hb.head).z if hb else 0
+                dh = S['dogp']['head'].matrix_world.translation.z if S.get('dogp') else 0
+                print('LIFTDBG %.3f neck_top %.3f dog_head %.3f gap %.3f' % (t, hz, dh, hz - dh))
             lr = limits.check(P); HC['lim_frames'] += 1       # joints in human range (PR 27, Mads 11 Dec): 'over' must be 0
             if lr['over']:
                 HC['lim_over'] += lr['over']; bad.append(nm + ' joints')
@@ -866,11 +904,55 @@ def points_mode():
     json.dump(out, open(os.path.join(HERE, 'points.json'), 'w'))
     print('POINTS', len(out['frames']), 'frames')
 
+# ---------- captions vs faces (22 Dec review): where is each face on screen while a caption shows? ----------
+def faces_mode(step=3):
+    """projects each person's head (neck joint to the top of the head, plus the dog's head) every `step` frames and
+    prints FACEHIT when it overlaps the caption block (overlay.tsx Captions: left 76, top 322, width 930; two lines
+    of the big hook size reach about y 520) while a caption is on screen. Writes faces.json."""
+    from bpy_extras.object_utils import world_to_camera_view
+    build(list(RENDERS), False); lkit.set_pane('reel'); sc = bpy.context.scene
+    lines = _T['lines']; CAP = (76, 322, 1006, int(os.environ.get('CAP_BOTTOM', 520)))
+    def cap_on(t):
+        for n, l in enumerate(lines):
+            nxt = lines[n + 1]['start'] if n + 1 < len(lines) else 999
+            if l['start'] - 0.05 <= t < min(nxt - 0.05, l['end'] + 0.95): return l.get('key', n)
+        return None
+    def px(p):
+        v = world_to_camera_view(sc, sc.camera, p); return v.x * 1080, (1 - v.y) * 1920, v.z
+    out, hits = [], {}
+    for f in range(0, int(round(DUR * FPS)), step):
+        t = f / FPS; sid = kit.shot_at(TL['shot_list'], t)[0]; key = cap_on(t)
+        sc.frame_set(f); pose(sc); bpy.context.view_layer.update()
+        for nm in ('you', 'insp', 'walker', 'dog'):
+            if nm == 'dog':
+                dp = S.get('dogp')
+                if not dp: continue
+                c = dp['head'].matrix_world.translation; lo, hi = c - Vector((0, 0, 0.07)), c + Vector((0, 0, 0.09))
+            else:
+                P = S.get(nm)
+                if not P or P['root'].matrix_world.translation.z < -50: continue
+                hb = P['arm'].pose.bones.get('head')
+                if not hb: continue
+                mw = P['arm'].matrix_world; lo, hi = mw @ hb.head, mw @ hb.tail
+                hi = lo + (hi - lo).normalized() * 0.24
+            (x0, y0, z0), (x1, y1, z1) = px(lo), px(hi)
+            if min(z0, z1) <= 0: continue
+            hgt = abs(y1 - y0); bx = (min(x0, x1) - 0.4 * hgt, min(y0, y1), max(x0, x1) + 0.4 * hgt, max(y0, y1))
+            if bx[2] < 0 or bx[0] > 1080 or bx[3] < 0 or bx[1] > 1920: continue
+            ov = key is not None and not (bx[2] < CAP[0] or bx[0] > CAP[2] or bx[3] < CAP[1] or bx[1] > CAP[3])
+            out.append({'t': round(t, 2), 'shot': sid, 'who': nm, 'box': [round(v) for v in bx], 'cap': key, 'over': ov})
+            if ov: hits.setdefault((sid, nm), []).append(round(t, 2))
+    json.dump(out, open(os.path.join(HERE, 'faces.json'), 'w'))
+    for (sid, nm), ts in sorted(hits.items(), key=lambda kv: kv[1][0]): print('FACEHIT', sid, nm, ts[0], '-', ts[-1], len(ts))
+    print('FACES', len(out), 'boxes,', sum(len(v) for v in hits.values()), 'under a caption')
+
 if __name__ == '__main__' or True:
     argv = kit.argv
     if argv and argv[0] == 'camcheck':
         build(list(RENDERS), False); print(cam.check(CAMS))
     elif argv and argv[0] == 'points':
         points_mode()
+    elif argv and argv[0] == 'faces':
+        faces_mode(int(argv[1]) if len(argv) > 1 else 3)
     else:
         run_long(build, pose, RENDERS, HERE)

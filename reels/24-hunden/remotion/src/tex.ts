@@ -30,6 +30,12 @@ const paper = (c: Ctx, w: number, h: number, tint = C.paper) => {
   c.fillStyle = g; c.fillRect(0, 0, w, h);
 };
 
+/* the photo's label: says what it is, wherever it is seen (700x560 canvas) */
+export const photoLabel = (c: Ctx) => {
+  c.fillStyle = 'rgba(14,26,40,.82)'; rr(c, 452, 500, 228, 44, 10); c.fill();
+  c.fillStyle = '#ffffff'; c.font = '700 26px Archivo'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Tegnet af os', 566, 523);
+  c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+};
 export type Tex = ReturnType<typeof makeTextures>;
 export const makeTextures = () => {
   /* the fine slip: generic. Company and line as plain text; the reason is the one in the decision ("Ingen billet fremvist"),
@@ -47,7 +53,7 @@ export const makeTextures = () => {
     dotted(c, 44, 556, 470);
     text(c, 'BELØB', 44, 536, 34, 700, '#55606d', 'left', 4);
     text(c, '500 kr.', 40, 680, 140, 900, C.ink, 'left', -5);
-    greek(c, 44, 738, [420, 300], 14, 34);
+    text(c, '13. marts 2026 · kl. 09.40', 44, 752, 30, 600, '#55606d');   // date + time of the fine, as in decision 26-0186 (09:40:10)
   });
   /* the bus's line sign: amber dots on black, the line number only (no destination: that would be invented) */
   const lineSign = (n: string) => make(960, 128, (c) => {            // the shape of the sign panels on the kit bus
@@ -68,17 +74,16 @@ export const makeTextures = () => {
     c.fillStyle = '#17323a'; c.beginPath(); c.arc(90, 150, 8, 0, 7); c.arc(166, 150, 8, 0, 7); c.fill();
   });
   /* the complaint: a letter with one highlighted line, his own explanation (in the decision: he took the dog out
-     during the check to calm it and find its ID). Labelled as his explanation on screen. */
+     during the check to calm it and find its ID). Our short summary of it, so no quote marks;
+     no placeholder text bars (22 Dec review). */
   const letter = make(600, 840, (c) => {
     paper(c, 600, 840, '#f7f4ec');
     text(c, 'Klage', 44, 100, 56, 900, C.ink);
     text(c, 'Kontrolafgift 500 kr.', 44, 150, 30, 600, '#55606d');
-    greek(c, 44, 196, [480, 440, 500, 260], 13, 30);
     c.fillStyle = 'rgba(246,196,25,.55)'; rr(c, 34, 330, 532, 214, 12); c.fill();
-    text(c, '"Hunden var kun', 50, 384, 40, 800, C.ink);
+    text(c, 'Hunden var kun', 50, 384, 40, 800, C.ink);
     text(c, 'ude af tasken', 50, 434, 40, 800, C.ink);
-    text(c, 'under kontrollen."', 50, 484, 40, 800, C.ink);
-    greek(c, 44, 584, [500, 470, 380, 490, 210], 13, 30);
+    text(c, 'under kontrollen.', 50, 484, 40, 800, C.ink);
   });
   /* the photo, as WE draw it (never the real one): the seat, you, the dog on your lap, the empty bag beside you */
   const photo = make(700, 560, (c) => {
@@ -98,9 +103,7 @@ export const makeTextures = () => {
     c.fillStyle = '#f1e2c8'; c.beginPath(); c.ellipse(392, 306, 22, 16, 0, 0, 7); c.fill();
     c.fillStyle = '#1d1714'; c.beginPath(); c.arc(408, 300, 7, 0, 7); c.fill();
     c.fillStyle = '#d2453a'; c.fillRect(342, 322, 64, 10);
-    c.fillStyle = 'rgba(14,26,40,.82)'; rr(c, 452, 500, 228, 44, 10); c.fill();            // says what it is, wherever it is seen
-    c.fillStyle = '#ffffff'; c.font = '700 26px Archivo'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Tegnet af os', 566, 523);
-    c.textAlign = 'left'; c.textBaseline = 'alphabetic';
+    photoLabel(c);
   });
   const stampTex = (label: string, col: string) => make(900, 250, (c) => {
     c.clearRect(0, 0, 900, 250);
