@@ -1,0 +1,874 @@
+{
+ "fps": 30,
+ "duration": 37.96666666666667,
+ "lines": [
+  {
+   "n": 1,
+   "start": 0.024,
+   "end": 2.573,
+   "shown": "Toget fløjter. Du er ikke checket ind.",
+   "spoken": "Toget fløjter. Du er ikke checket ind."
+  },
+  {
+   "n": 2,
+   "start": 2.945,
+   "end": 4.495,
+   "shown": "850 kr.",
+   "spoken": "Otte hundrede og halvtreds kroner."
+  },
+  {
+   "n": 3,
+   "start": 4.667,
+   "end": 6.642,
+   "shown": "Fordi du troede, kontrolløren sagde ja.",
+   "spoken": "Fordi du troede, kontrolløren sagde ja."
+  },
+  {
+   "n": 4,
+   "start": 6.994,
+   "end": 8.406,
+   "shown": "Kontrolløren skrev noget andet.",
+   "spoken": "Kontrolløren skrev noget andet."
+  },
+  {
+   "n": 5,
+   "start": 8.898,
+   "end": 10.354,
+   "shown": "Du stiger på toget i Haslev.",
+   "spoken": "Du stiger på toget i Haslev."
+  },
+  {
+   "n": 6,
+   "start": 10.566,
+   "end": 12.979,
+   "shown": "Så husker du: Kortet er ikke checket ind.",
+   "spoken": "Så husker du: Kortet er ikke checket ind."
+  },
+  {
+   "n": 7,
+   "start": 13.212,
+   "end": 15.157,
+   "shown": "Du springer ud igen og vifter med kortet.",
+   "spoken": "Du springer ud igen og vifter med kortet."
+  },
+  {
+   "n": 8,
+   "start": 15.369,
+   "end": 17.874,
+   "shown": "Kontrolløren fløjter og råber noget, du ikke kan høre.",
+   "spoken": "Kontrolløren fløjter og råber noget, du ikke kan høre."
+  },
+  {
+   "n": 9,
+   "start": 18.086,
+   "end": 19.668,
+   "shown": "Du tror, det er et ja, og hopper på.",
+   "spoken": "Du tror, det er et ja, og hopper på."
+  },
+  {
+   "n": 10,
+   "start": 20.361,
+   "end": 23.36,
+   "shown": "Du klager til Ankenævnet for Bus, Tog og Metro.",
+   "spoken": "Du klager til Ankenævnet for Bus, Tog og Metro."
+  },
+  {
+   "n": 11,
+   "start": 23.732,
+   "end": 26.085,
+   "shown": "Men i notatet står du i døren og går ind.",
+   "spoken": "Men i notatet står du i døren og går ind."
+  },
+  {
+   "n": 12,
+   "start": 26.397,
+   "end": 27.814,
+   "shown": "Det blev skrevet minutter efter.",
+   "spoken": "Det blev skrevet minutter efter."
+  },
+  {
+   "n": 13,
+   "start": 28.186,
+   "end": 29.421,
+   "shown": "Dit ord mod notatet.",
+   "spoken": "Dit ord mod notatet."
+  },
+  {
+   "n": 14,
+   "start": 29.653,
+   "end": 31.289,
+   "shown": "I den her sag vandt notatet.",
+   "spoken": "I den her sag vandt notatet."
+  },
+  {
+   "n": 15,
+   "start": 31.722,
+   "end": 34.028,
+   "shown": "Hørte du ikke et ja? Så tag næste tog.",
+   "spoken": "Hørte du ikke et ja? Så tag næste tog."
+  },
+  {
+   "n": 16,
+   "start": 34.4,
+   "end": 37.331,
+   "shown": "Send den til den, der altid når toget i sidste sekund.",
+   "spoken": "Send den til den, der altid når toget i sidste sekund."
+  }
+ ],
+ "words": [
+  {
+   "line": 1,
+   "w": "Toget",
+   "s": 0.0,
+   "e": 0.385
+  },
+  {
+   "line": 1,
+   "w": "fløjter.",
+   "s": 0.462,
+   "e": 1.115
+  },
+  {
+   "line": 1,
+   "w": "Du",
+   "s": 1.308,
+   "e": 1.462
+  },
+  {
+   "line": 1,
+   "w": "er",
+   "s": 1.538,
+   "e": 1.615
+  },
+  {
+   "line": 1,
+   "w": "ikke",
+   "s": 1.692,
+   "e": 1.923
+  },
+  {
+   "line": 1,
+   "w": "checket",
+   "s": 2.0,
+   "e": 2.308
+  },
+  {
+   "line": 1,
+   "w": "ind.",
+   "s": 2.423,
+   "e": 2.621
+  },
+  {
+   "line": 2,
+   "w": "850",
+   "s": 2.921,
+   "e": 4.075
+  },
+  {
+   "line": 2,
+   "w": "kr.",
+   "s": 4.152,
+   "e": 4.543
+  },
+  {
+   "line": 3,
+   "w": "Fordi",
+   "s": 4.666,
+   "e": 4.859
+  },
+  {
+   "line": 3,
+   "w": "du",
+   "s": 4.936,
+   "e": 5.012
+  },
+  {
+   "line": 3,
+   "w": "troede,",
+   "s": 5.089,
+   "e": 5.551
+  },
+  {
+   "line": 3,
+   "w": "kontrolløren",
+   "s": 5.666,
+   "e": 6.166
+  },
+  {
+   "line": 3,
+   "w": "sagde",
+   "s": 6.205,
+   "e": 6.397
+  },
+  {
+   "line": 3,
+   "w": "ja.",
+   "s": 6.474,
+   "e": 6.69
+  },
+  {
+   "line": 4,
+   "w": "Kontrolløren",
+   "s": 6.982,
+   "e": 7.559
+  },
+  {
+   "line": 4,
+   "w": "skrev",
+   "s": 7.636,
+   "e": 7.867
+  },
+  {
+   "line": 4,
+   "w": "noget",
+   "s": 7.905,
+   "e": 8.097
+  },
+  {
+   "line": 4,
+   "w": "andet.",
+   "s": 8.174,
+   "e": 8.454
+  },
+  {
+   "line": 5,
+   "w": "Du",
+   "s": 8.883,
+   "e": 8.921
+  },
+  {
+   "line": 5,
+   "w": "stiger",
+   "s": 8.998,
+   "e": 9.229
+  },
+  {
+   "line": 5,
+   "w": "på",
+   "s": 9.28,
+   "e": 9.383
+  },
+  {
+   "line": 5,
+   "w": "toget",
+   "s": 9.46,
+   "e": 9.69
+  },
+  {
+   "line": 5,
+   "w": "i",
+   "s": 9.767,
+   "e": 9.844
+  },
+  {
+   "line": 5,
+   "w": "Haslev.",
+   "s": 9.921,
+   "e": 10.402
+  },
+  {
+   "line": 6,
+   "w": "Så",
+   "s": 10.598,
+   "e": 10.713
+  },
+  {
+   "line": 6,
+   "w": "husker",
+   "s": 10.79,
+   "e": 11.021
+  },
+  {
+   "line": 6,
+   "w": "du:",
+   "s": 11.098,
+   "e": 11.367
+  },
+  {
+   "line": 6,
+   "w": "Kortet",
+   "s": 11.559,
+   "e": 11.944
+  },
+  {
+   "line": 6,
+   "w": "er",
+   "s": 12.059,
+   "e": 12.175
+  },
+  {
+   "line": 6,
+   "w": "ikke",
+   "s": 12.252,
+   "e": 12.482
+  },
+  {
+   "line": 6,
+   "w": "checket",
+   "s": 12.598,
+   "e": 12.79
+  },
+  {
+   "line": 6,
+   "w": "ind.",
+   "s": 12.867,
+   "e": 13.027
+  },
+  {
+   "line": 7,
+   "w": "Du",
+   "s": 13.198,
+   "e": 13.237
+  },
+  {
+   "line": 7,
+   "w": "springer",
+   "s": 13.313,
+   "e": 13.621
+  },
+  {
+   "line": 7,
+   "w": "ud",
+   "s": 13.698,
+   "e": 13.775
+  },
+  {
+   "line": 7,
+   "w": "igen",
+   "s": 13.929,
+   "e": 14.083
+  },
+  {
+   "line": 7,
+   "w": "og",
+   "s": 14.16,
+   "e": 14.237
+  },
+  {
+   "line": 7,
+   "w": "vifter",
+   "s": 14.313,
+   "e": 14.621
+  },
+  {
+   "line": 7,
+   "w": "med",
+   "s": 14.698,
+   "e": 14.775
+  },
+  {
+   "line": 7,
+   "w": "kortet.",
+   "s": 14.813,
+   "e": 15.205
+  },
+  {
+   "line": 8,
+   "w": "Kontrolløren",
+   "s": 15.357,
+   "e": 15.934
+  },
+  {
+   "line": 8,
+   "w": "fløjter",
+   "s": 16.011,
+   "e": 16.396
+  },
+  {
+   "line": 8,
+   "w": "og",
+   "s": 16.473,
+   "e": 16.55
+  },
+  {
+   "line": 8,
+   "w": "råber",
+   "s": 16.627,
+   "e": 16.857
+  },
+  {
+   "line": 8,
+   "w": "noget,",
+   "s": 16.896,
+   "e": 17.088
+  },
+  {
+   "line": 8,
+   "w": "du",
+   "s": 17.165,
+   "e": 17.242
+  },
+  {
+   "line": 8,
+   "w": "ikke",
+   "s": 17.28,
+   "e": 17.396
+  },
+  {
+   "line": 8,
+   "w": "kan",
+   "s": 17.473,
+   "e": 17.55
+  },
+  {
+   "line": 8,
+   "w": "høre.",
+   "s": 17.627,
+   "e": 17.922
+  },
+  {
+   "line": 9,
+   "w": "Du",
+   "s": 18.112,
+   "e": 18.189
+  },
+  {
+   "line": 9,
+   "w": "tror,",
+   "s": 18.227,
+   "e": 18.445
+  },
+  {
+   "line": 9,
+   "w": "det",
+   "s": 18.47,
+   "e": 18.496
+  },
+  {
+   "line": 9,
+   "w": "er",
+   "s": 18.535,
+   "e": 18.573
+  },
+  {
+   "line": 9,
+   "w": "et",
+   "s": 18.612,
+   "e": 18.65
+  },
+  {
+   "line": 9,
+   "w": "ja,",
+   "s": 18.727,
+   "e": 19.112
+  },
+  {
+   "line": 9,
+   "w": "og",
+   "s": 19.15,
+   "e": 19.189
+  },
+  {
+   "line": 9,
+   "w": "hopper",
+   "s": 19.227,
+   "e": 19.496
+  },
+  {
+   "line": 9,
+   "w": "på.",
+   "s": 19.535,
+   "e": 19.717
+  },
+  {
+   "line": 10,
+   "w": "Du",
+   "s": 20.337,
+   "e": 20.424
+  },
+  {
+   "line": 10,
+   "w": "klager",
+   "s": 20.501,
+   "e": 20.809
+  },
+  {
+   "line": 10,
+   "w": "til",
+   "s": 20.886,
+   "e": 20.962
+  },
+  {
+   "line": 10,
+   "w": "Ankenævnet",
+   "s": 21.039,
+   "e": 21.655
+  },
+  {
+   "line": 10,
+   "w": "for",
+   "s": 21.732,
+   "e": 21.809
+  },
+  {
+   "line": 10,
+   "w": "Bus,",
+   "s": 21.886,
+   "e": 22.347
+  },
+  {
+   "line": 10,
+   "w": "Tog",
+   "s": 22.424,
+   "e": 22.655
+  },
+  {
+   "line": 10,
+   "w": "og",
+   "s": 22.809,
+   "e": 22.886
+  },
+  {
+   "line": 10,
+   "w": "Metro.",
+   "s": 22.962,
+   "e": 23.408
+  },
+  {
+   "line": 11,
+   "w": "Men",
+   "s": 23.767,
+   "e": 23.844
+  },
+  {
+   "line": 11,
+   "w": "i",
+   "s": 23.883,
+   "e": 23.921
+  },
+  {
+   "line": 11,
+   "w": "notatet",
+   "s": 24.037,
+   "e": 24.46
+  },
+  {
+   "line": 11,
+   "w": "står",
+   "s": 24.498,
+   "e": 24.767
+  },
+  {
+   "line": 11,
+   "w": "du",
+   "s": 24.998,
+   "e": 25.075
+  },
+  {
+   "line": 11,
+   "w": "i",
+   "s": 25.152,
+   "e": 25.229
+  },
+  {
+   "line": 11,
+   "w": "døren",
+   "s": 25.267,
+   "e": 25.613
+  },
+  {
+   "line": 11,
+   "w": "og",
+   "s": 25.69,
+   "e": 25.767
+  },
+  {
+   "line": 11,
+   "w": "går",
+   "s": 25.818,
+   "e": 25.921
+  },
+  {
+   "line": 11,
+   "w": "ind.",
+   "s": 26.037,
+   "e": 26.133
+  },
+  {
+   "line": 12,
+   "w": "Det",
+   "s": 26.373,
+   "e": 26.409
+  },
+  {
+   "line": 12,
+   "w": "blev",
+   "s": 26.486,
+   "e": 26.602
+  },
+  {
+   "line": 12,
+   "w": "skrevet",
+   "s": 26.64,
+   "e": 26.948
+  },
+  {
+   "line": 12,
+   "w": "minutter",
+   "s": 27.063,
+   "e": 27.486
+  },
+  {
+   "line": 12,
+   "w": "efter.",
+   "s": 27.563,
+   "e": 27.862
+  },
+  {
+   "line": 13,
+   "w": "Dit",
+   "s": 28.162,
+   "e": 28.338
+  },
+  {
+   "line": 13,
+   "w": "ord",
+   "s": 28.415,
+   "e": 28.646
+  },
+  {
+   "line": 13,
+   "w": "mod",
+   "s": 28.723,
+   "e": 28.877
+  },
+  {
+   "line": 13,
+   "w": "notatet.",
+   "s": 28.992,
+   "e": 29.469
+  },
+  {
+   "line": 14,
+   "w": "I",
+   "s": 29.679,
+   "e": 29.756
+  },
+  {
+   "line": 14,
+   "w": "den",
+   "s": 29.833,
+   "e": 29.91
+  },
+  {
+   "line": 14,
+   "w": "her",
+   "s": 29.987,
+   "e": 30.063
+  },
+  {
+   "line": 14,
+   "w": "sag",
+   "s": 30.14,
+   "e": 30.448
+  },
+  {
+   "line": 14,
+   "w": "vandt",
+   "s": 30.525,
+   "e": 30.794
+  },
+  {
+   "line": 14,
+   "w": "notatet.",
+   "s": 30.833,
+   "e": 31.338
+  },
+  {
+   "line": 15,
+   "w": "Hørte",
+   "s": 31.698,
+   "e": 31.918
+  },
+  {
+   "line": 15,
+   "w": "du",
+   "s": 31.995,
+   "e": 32.072
+  },
+  {
+   "line": 15,
+   "w": "ikke",
+   "s": 32.11,
+   "e": 32.199
+  },
+  {
+   "line": 15,
+   "w": "et",
+   "s": 32.251,
+   "e": 32.302
+  },
+  {
+   "line": 15,
+   "w": "ja?",
+   "s": 32.379,
+   "e": 32.995
+  },
+  {
+   "line": 15,
+   "w": "Så",
+   "s": 33.072,
+   "e": 33.148
+  },
+  {
+   "line": 15,
+   "w": "tag",
+   "s": 33.225,
+   "e": 33.379
+  },
+  {
+   "line": 15,
+   "w": "næste",
+   "s": 33.418,
+   "e": 33.687
+  },
+  {
+   "line": 15,
+   "w": "tog.",
+   "s": 33.764,
+   "e": 34.076
+  },
+  {
+   "line": 16,
+   "w": "Send",
+   "s": 34.544,
+   "e": 34.659
+  },
+  {
+   "line": 16,
+   "w": "den",
+   "s": 34.736,
+   "e": 34.813
+  },
+  {
+   "line": 16,
+   "w": "til",
+   "s": 34.89,
+   "e": 34.967
+  },
+  {
+   "line": 16,
+   "w": "den,",
+   "s": 35.044,
+   "e": 35.198
+  },
+  {
+   "line": 16,
+   "w": "der",
+   "s": 35.313,
+   "e": 35.428
+  },
+  {
+   "line": 16,
+   "w": "altid",
+   "s": 35.544,
+   "e": 35.813
+  },
+  {
+   "line": 16,
+   "w": "når",
+   "s": 35.851,
+   "e": 36.044
+  },
+  {
+   "line": 16,
+   "w": "toget",
+   "s": 36.159,
+   "e": 36.428
+  },
+  {
+   "line": 16,
+   "w": "i",
+   "s": 36.505,
+   "e": 36.582
+  },
+  {
+   "line": 16,
+   "w": "sidste",
+   "s": 36.659,
+   "e": 36.89
+  },
+  {
+   "line": 16,
+   "w": "sekund.",
+   "s": 36.967,
+   "e": 37.379
+  }
+ ],
+ "shots": [
+  {
+   "id": "open",
+   "start": 0.0,
+   "end": 6.895
+  },
+  {
+   "id": "note",
+   "start": 6.895,
+   "end": 8.528
+  },
+  {
+   "id": "board",
+   "start": 8.528,
+   "end": 19.695
+  },
+  {
+   "id": "scan",
+   "start": 19.695,
+   "end": 20.995
+  },
+  {
+   "id": "complaint",
+   "start": 20.995,
+   "end": 23.628
+  },
+  {
+   "id": "split",
+   "start": 23.628,
+   "end": 26.295
+  },
+  {
+   "id": "scale",
+   "start": 26.295,
+   "end": 31.628
+  },
+  {
+   "id": "next",
+   "start": 31.628,
+   "end": 37.96666666666667
+  }
+ ],
+ "cues": {
+  "openWhistle": 0.462,
+  "amount": 2.945,
+  "round": 3.417,
+  "bubble": 5.616,
+  "ja": 6.474,
+  "noteIn": 6.945,
+  "rewind": 8.456,
+  "walk": 8.528,
+  "stepIn": 9.767,
+  "startle": 10.79,
+  "cardUp": 11.529,
+  "hopOut": 13.313,
+  "wave": 14.313,
+  "whistle": 16.011,
+  "shout": 16.627,
+  "doorsClose": 17.627,
+  "run": 18.132,
+  "jump": 19.327,
+  "closeLast": 19.755,
+  "scanBeep": 20.045,
+  "letter": 21.732,
+  "noteDoor": 25.267,
+  "goIn": 25.818,
+  "sweep": 26.64,
+  "sweepEnd": 27.563,
+  "ord": 28.415,
+  "notat": 28.992,
+  "tip": 30.525,
+  "depart": 31.978,
+  "tapOk": 33.418,
+  "sendIn": 34.4,
+  "late": 35.851
+ }
+}
