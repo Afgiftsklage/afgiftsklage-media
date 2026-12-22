@@ -53,11 +53,16 @@ slab leaves are hidden (`hide_render`), not deleted; pose still turns the hidden
 
 Doors: the old slab leaves hinged at the jamb and folded in to 83 degrees. The new leaves glide: the post-side edge
 runs into the bus along the jamb, the meeting edge runs along the door line to the post, and the leaf ends flat
-against the jamb (88 degrees) with its inside face and hand rail towards the doorway. Open, each leaf stands where
-the old one stood or closer to the jamb (the old slab leaned 7 cm into the doorway at its inner end; the new leaf
-with its rail reaches 5.7 cm at most). On the way (door between 0 and 1) the meeting edges are in the doorway at the
-door line, where the old leaves' inner ends swung through the cabin instead: check a shot that puts a person in the
-doorway while the doors are still moving.
+against the jamb (90 degrees) with its inside face and hand rail towards the doorway. Open (door = 1) the doorway is
+at least as wide as before at every depth (measured with `chk=1`, front door, between the leaves: 1.144 m at the door
+line against 1.117 m, 1.074 m at the hand rails against 1.018 m at the old leaves' inner ends; middle door 1.304 /
+1.234 m against 1.277 / 1.159 m). On the way (door between 0 and 1) the leaves are in other places than the old ones:
+the meeting edges cross the doorway at the door line, where the old leaves' inner ends swung through the cabin
+instead. Check any shot that puts a person in the doorway while the doors are still moving.
+
+The outer box of the bus is inside the old one (mirrors, bumpers, roof pod; `chk=1` prints both). Proud of the old
+skin by a little: wheel arch lips 18 mm, the rub rail 12 mm, the drip rail over each door 22 mm (at 2.53 m), the door
+gaskets 6 mm.
 
 The sill: a 3.5 mm tread plate and yellow edge lie on the 0.40 m floor in each doorway (object `busx_step`; the name
 keeps lkit's clip check from flagging feet on it).

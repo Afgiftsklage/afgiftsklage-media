@@ -113,7 +113,7 @@ sc = bpy.context.scene
 sc.render.resolution_percentage = int(kit.K['res']); sc.eevee.taa_render_samples = SAMPLES
 kit.setup_glare()
 d1 = kit.K['door']; d2 = None if kit.K['door2'] < 0 else kit.K['door2']
-if kit.K['kneel'] > 0 and S['bus'].get('busx'):
+if kit.K['kneel'] > 0 and kit.K['busx'] >= 1:
     import busx; busx.kneel(S['bus'], kit.K['kneel'])
 pose_bus(S['bus'], 0.0, kit.K['roll'], door=d1, door2=d2)
 if 'her' in S:
@@ -122,6 +122,13 @@ bpy.context.view_layer.update()
 LOGD = {'tag': TAG, 'light': LIGHT, 'samples': SAMPLES, 'build_s': round(time.time() - t0, 1), 'K': {k: kit.K[k] for k in ('busx', 'box', 'seats', 'door', 'res')}, 'stills': {}}
 LOGD['bus_tris'], LOGD['bus_meshes'] = bus_tris(S['bus'])
 LOGD['lights_on'] = sorted((o.name, o.data.type, round(o.data.energy, 1)) for o in bpy.data.objects if o.type == 'LIGHT' and o.data.energy > 0 and not o.name.startswith('lp'))
+if kit.K['chk'] >= 1 and kit.K['box'] >= 1:
+    # the kit box bus: where its door-side and far-side lower edges are (to check busx.kneel on it)
+    B = S['bus']; sk = [o for o in B['body'].children if o.name.split('.')[0] == 'b_skirt'][0]; zs = {}
+    for v in sk.data.vertices:
+        p = sk.matrix_world @ v.co; key = 'door_side' if p.y < kit.LANE_Y else 'far_side'; zs[key] = round(min(zs.get(key, 9), p.z), 4)
+    R = {'skirt_bottom': zs, 'body_rot_x': round(B['body'].rotation_euler.x, 5), 'body_z': round(B['body'].location.z, 4), 'wheel_z': [round(w.matrix_world.translation.z, 4) for w in B['wheels']]}
+    json.dump(R, open(os.path.join(OUT, 'chk_%s_kneel%02d.json' % (TAG, int(round(kit.K['kneel'] * 100)))), 'w')); print('BUSX_CHK', json.dumps(R)); sys.exit(0)
 if kit.K['chk'] >= 1:
     # measure instead of render: the clear doorway with the leaves open (old slabs against new leaves), the bus's
     # outer box, the wheel places, the sill. Numbers are in the GLB's own coordinates (bus.py).

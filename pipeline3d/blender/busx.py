@@ -433,8 +433,8 @@ def _wipers(M):
     for sy in (-1, 1):
         piv = Vector((x, sy * 0.93, BAND0 + 0.01)); mid = Vector((x + 0.006, sy * 0.47, BAND0 + 0.085))
         mb.cyl(piv - Vector((0.02, 0, 0)), piv + Vector((0.012, 0, 0)), 0.022, M['plastic'], 12)
-        mb.tube([piv + Vector((0.008, 0, 0)), mid], 0.007, M['plastic'], 6)
-        mb.rbox((0.012, 0.70, 0.018), mid + Vector((-0.002, 0, 0)), M['rubber'], 0.004, 1)
+        mb.tube([piv + Vector((0.008, 0, 0)), mid], 0.009, M['plastic'], 8)
+        mb.rbox((0.014, 0.72, 0.024), mid + Vector((-0.002, 0, 0)), M['rubber'], 0.004, 1)
     return mb
 
 def _front(M):
@@ -575,7 +575,7 @@ def _step(M):
     for dx, dw in DOORS:
         x0, x1 = dx - dw / 2 + 0.002, dx + dw / 2 - 0.002
         mb.box((x0, YD - 0.010, FLOOR - 0.012), (x1, YD + 0.055, FLOOR + 0.0035), M['yellow'])
-        mb.box((x0, YD + 0.055, FLOOR - 0.004), (x1, YD + 0.21, FLOOR + 0.003), M['alu'])
+        mb.box((x0, YD + 0.055, FLOOR - 0.004), (x1, YD + 0.12, FLOOR + 0.003), M['alu'])       # ends before cabin.py's yellow line
         mb.box((x0, YD - 0.006, Z0 + 0.005), (x1, YD + 0.004, FLOOR - 0.012), M['rubber'])
     return mb
 
@@ -651,14 +651,14 @@ def _wheel(M):
 # ---------------------------------------------------------------- the upgrade
 def upgrade(B, **style):
     """B: the dict look.glb_bus() returns. Dresses the GLB bus in place and returns what pose() needs:
-    {'leaves': [...], 'kneel': 0.0, 'tris': triangles added, 'mats': materials, 'objects': the new objects}."""
+    {'leaves': [...], 'tris': triangles added, 'mats': materials, 'objects': the new objects, 'hidden': the old ones}."""
     st = dict(STYLE); st.update(style)
     parts = B['parts']; body = parts['body']; g = body.parent                       # the GLB's chassis: bus.py coordinates
     bpy.context.view_layer.update()
     kit_col, ao = _body_colour(body)
     col = kit_col if st['body'] is None else srgb(st['body'])
     M = _materials(g, st, col, ao)
-    X = {'leaves': [], 'kneel': 0.0, 'mats': M, 'style': st, 'objects': [], 'hidden': []}
+    X = {'leaves': [], 'mats': M, 'style': st, 'objects': [], 'hidden': []}
     # 1. the shell: loose old details off, the paint and the skirt get the grime shader (the baked occlusion stays)
     X['stripped'] = _strip_details(body)
     for s in body.material_slots:
@@ -703,21 +703,26 @@ def upgrade(B, **style):
 
 def kneel(B, amount):
     """lower the door side by `amount` metres (0..0.09; a city bus kneels about 0.07) from the next pose_bus() on.
-    The body rolls about the far-side wheels; wheels, the road and the far side stay where they are."""
-    B['busx']['kneel'] = max(0.0, min(KNEEL_MAX, float(amount)))
+    The body rolls about the far-side wheels; the wheels, the road and the far side stay where they are. Works on the
+    GLB bus with busx=1 and, with busx=1 on the command line, on the kit box bus too (its step is 0.335 m: 0.09 brings
+    it to about 0.25). People who stand in the bus are not moved: lower them by the same roll if they are in shot."""
+    import kit
+    if not B.get('busx') and not (float(kit.K.get('busx', 0)) >= 1 and not B.get('glb')): return
+    B['kneel'] = max(0.0, min(KNEEL_MAX, float(amount)))
 
 def pose(B, door=0.0, door2=None):
-    """called by look.pose_glb_bus() after it has set the body: the new leaves and the kneel.
+    """called by look.pose_glb_bus() (and by kit.pose_bus() for a kneeling box bus) after the body has been set: the
+    new leaves and the kneel.
     Inward gliding doors: the post-side edge of each leaf runs into the bus along the jamb while the meeting edge
     runs along the door line towards the post, so the leaf turns its inside face (and the hand rail) to the doorway
     and ends flat against the jamb, where the old slab leaf stood. Smooth in `door`, nothing jumps at 0 or 1."""
     X = B.get('busx')
-    if not X: return
-    for o, i, sx, hx, lw in X['leaves']:
+    for o, i, sx, hx, lw in (X['leaves'] if X else ()):
         d = door if (i == 0 or door2 is None) else door2
         phi = PHI * max(0.0, min(1.0, d))
         o.location = (hx, LEAF_Y + lw * math.sin(phi), 0.0); o.rotation_euler = (0.0, 0.0, sx * phi)
-    k = X.get('kneel', 0.0)
+    k = B.get('kneel', 0.0)
     if k > 0:
-        a = math.asin(k / (HW + 1.06)); body = B['body']
-        body.rotation_euler.x = a; body.location.z -= 1.06 * math.sin(a)
+        wy, hw = (1.06, HW) if B.get('glb') else (1.02, 1.20)        # far-side wheel line and half width: GLB bus, kit box bus
+        a = math.asin(k / (hw + wy)); body = B['body']
+        body.rotation_euler.x = a; body.location.z -= wy * math.sin(a)
