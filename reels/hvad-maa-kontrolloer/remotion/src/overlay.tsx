@@ -47,7 +47,8 @@ const Captions: React.FC<{ t: number }> = ({ t }) => {
   if (i < 0 && t > 0.5) return null;
   i = Math.max(0, i);
   const line = LINES[i]; const next = LINES[i + 1];
-  const to = Math.min((next?.start ?? 999) - 0.05, line.end + 0.95);
+  // a caption is gone by the cut of the shot its line ends in: it never fades over the next picture at another height
+  const to = Math.min((next?.start ?? 999) - 0.05, line.end + 0.95, shotAt(line.end).end, CUE.endCard + 0.1);
   const o = clamp((to - t) / 0.1);
   const words = WORDS.filter((w) => w.line === line.n);
   const id = shotAt(t).id;
@@ -85,9 +86,10 @@ const Extras: React.FC<{ t: number }> = ({ t }) => {
     tag('all', L(9).start + 0.4, S.rules.end, <span>Fælles landsdækkende rejseregler pkt. 2.7.4</span>);
   }
   if (id === 'uncle') {
+    // the end card sits above his head (hair top y 570-700 during the pull-back): never over the face, never over the terminal
     const a = CUE.endCard; const k = E.out(seg(t, a, a + 0.45));
     if (k > 0) out.push(
-      <div key="end" style={{ ...abs, left: 60, top: 700, width: 960, padding: '26px 30px 28px', borderRadius: 26, background: 'rgba(8,14,19,.84)', boxShadow: '0 18px 50px rgba(2,6,10,.6)', opacity: k, translate: `0 ${(1 - k) * 24}px` }}>
+      <div key="end" style={{ ...abs, left: 60, top: 236, width: 960, padding: '26px 30px 28px', borderRadius: 26, background: 'rgba(8,14,19,.84)', boxShadow: '0 18px 50px rgba(2,6,10,.6)', opacity: k, translate: `0 ${(1 - k) * 24}px` }}>
         <div style={{ fontSize: 52, fontWeight: 800, lineHeight: 1.15 }}>Tjek din sag <span style={{ color: C.win }}>gratis</span> på</div>
         <div style={{ marginTop: 4, fontSize: 104, fontWeight: 900, fontStretch: '108%', letterSpacing: '-.035em', lineHeight: 1, color: C.signal }}>afgiftsklage.dk</div>
         <div style={{ marginTop: 18, fontSize: 27, fontWeight: 600, color: 'rgba(255,255,255,.84)', lineHeight: 1.3 }}>Kilde: Ankenævnet for Bus, Tog og Metro, sag 25-0340,<br />og rejsereglerne pkt. 2.7.4. Vi er ikke tilknyttet Midttrafik.</div>
