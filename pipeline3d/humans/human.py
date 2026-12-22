@@ -254,7 +254,7 @@ def pose(P, loc, face=0.0, t=0.0, walk_k=0.0, speed=1.25, bob=None, tilt=0.0, vi
     off, M = walk_fk(P, phase, walk_k, arms=True, lean=lean, tilt=tilt, name=gait, bend=bend, breath=breath, arm_k=ak)
     _clav_mark(P, M)
     for s_ in ('l', 'r'):
-        if not ik[s_]: relax(P, s_)
+        if not ik[s_]: relax(P, s_, wrist=True)
     roll = 0.0; P['head_roll'] = 0.0
     ik_k = (IDLE if idle is None else idle) * _ss(1.0 - walk_k / 1.0)      # fades over the whole walk_k ramp: a short start or stop no longer pops (Reel 26)
     P['_kdir'] = None
@@ -277,6 +277,138 @@ def pose(P, loc, face=0.0, t=0.0, walk_k=0.0, speed=1.25, bob=None, tilt=0.0, vi
                 if sum(limits.clamp_ankle(P, s_) for s_ in ('l', 'r')) <= 0: break
                 _solve_legs(P)            # the legs follow the moved foot targets
             else: bpy.context.view_layer.update()
+
+# ---------- gesture clips from Mixamo (18 Dec 2026, Mads: "start with mixamo") ----------
+# A wave, a standing idle, a shrug ... posed by hand in code looked slightly off; Mixamo's clips are real motion
+# capture. mixamo.py turns a clip into motions/mx_<name>.json (directions only, no Adobe files in git); clip() plays
+# it like the walk (FK, same retarget), plus the clip's palm facing and finger curls.
+CLIP_CURL = (0.40, 0.40, 0.20)          # how a finger's total curl splits over its three joints
+
+def clip_frame(mo, t, t0=0.0, speed=1.0):
+    """(phase, interpolated raw frame) of clip <mo> at time t (seconds since the clip started at t0)"""
+    F = mo['frames']; n = len(F); u = max(0.0, t - t0) * speed * mo.get('fps', 30.0)
+    if mo.get('loop'): x = u % n
+    else: x = min(u, n - 1.0001)
+    i = int(x); j = (i + 1) % n if mo.get('loop') else min(i + 1, n - 1); w = x - i
+    fr = {k_: F[i][k_] * (1 - w) + F[j][k_] * w for k_ in F[i] if isinstance(F[i][k_], float)}
+    for s_ in ('l', 'r'):                 # how much this arm is "in use": 0 hanging .. 1 forearm up (a wave)
+        zs = sum(F[i][b + s_][2] * (1 - w) + F[j][b + s_][2] * w for b in ('upperarm_', 'lowerarm_'))
+        fr['active_' + s_] = _ss((zs + 1.7) / 1.1)
+    return x / n, fr
+
+def clip_len(name):
+    return motion(name)['seconds']
+
+def clip(P, loc, face, t, name, k=1.0, t0=0.0, speed=1.0, arms='lr', fingers=True):
+    """play gesture clip <name> (motions/<name>.json from mixamo.py): root at loc facing face, as pose(). t0 = when
+    the clip starts (time t0 shows its first frame; a one-shot clip holds its last frame afterwards). k 0..1 blends
+    from the plain stance (ease it in and out over ~0.3 s). arms: 'lr' both arms from the clip, 'l' / 'r' only that
+    arm (the other hangs, e.g. it holds a phone on IK after this call). fingers=False keeps the relaxed hand."""
+    P['root'].location = loc; P['root'].rotation_euler = (0, 0, face); P['root'].scale = (1, 1, 1)
+    _fk_setup(P)
+    mo = motion(name)
+    P['bend'] = 0.0; P['seated'] = 0.0; P['t'] = t
+    phase, cf = clip_frame(mo, t, t0, speed)
+    # an arm the clip uses (raised, gesturing) takes the actor's arm, palm and fingers; an arm that just hangs keeps
+    # half our own relaxed hang and our relaxed hand (the X Bot's idle hand is splayed open and turned out)
+    ak = {s_: (k * (0.5 + 0.5 * cf['active_' + s_]) if s_ in arms else 0.0) for s_ in ('l', 'r')}
+    fk_ = {s_: (k * cf['active_' + s_] if s_ in arms else 0.0) for s_ in ('l', 'r')}
+    _limbs_fk(P, legs=True, arms_l=True, arms_r=True)
+    off, M = walk_fk(P, phase, k, arms=True, lean=0.0, name=name, _table=True, arm_k=ak)
+    _clav_mark(P, M)
+    # feet stay planted where the plain stance puts them: the actor's hips and legs move the body, our legs bend to
+    # keep each foot on its spot (a clip's own stance width differs from ours; the first test slid 0.4 m/s)
+    pin = P.setdefault('_clip_pin', {})
+    if name not in pin:
+        o0, M0_ = walk_fk(P, phase, 0.0, arms=False, lean=0.0, name=name, _table=True)
+        pin[name] = {s_: ((o0 + M0_['foot_' + s_].translation).copy(), M0_['foot_' + s_].to_3x3().to_euler()) for s_ in ('l', 'r')}
+        pin[name]['z'] = o0.z
+        off, M = walk_fk(P, phase, k, arms=True, lean=0.0, name=name, _table=True, arm_k=ak)
+        _clav_mark(P, M)
+    T = P['T']; pbs = P['arm'].pose.bones
+    for s_ in ('l', 'r'):
+        q, qr = pin[name][s_]                # the stance's own flat foot: a Mixamo foot is pitched differently
+        T['ft_' + s_].location = q.copy()
+        T['ft_' + s_].rotation_euler = qr
+        pbs['calf_' + s_].constraints['IK'].influence = 0.0
+        pbs['foot_' + s_].constraints['Copy Rotation'].influence = 1.0
+    P['_kdir'] = {s_: Vector((1.0, 0.0, 0.0)) for s_ in ('l', 'r')}
+    for s_ in ('l', 'r'):
+        relax(P, s_, wrist=fk_[s_] <= 0.0)
+        if not fingers or fk_[s_] <= 0.0: continue
+        for f in ('index', 'middle', 'ring', 'pinky'):
+            key = 'curl_%s_%s' % (f, s_)
+            if key not in cf: continue
+            r0 = RELAX['curl'][f]; tot0 = math.radians(sum(r0))
+            tot = tot0 + (cf[key] - tot0) * fk_[s_]
+            for jn, part in zip((1, 2, 3), CLIP_CURL):
+                _curl(P, '%s_0%d_%s' % (f, jn, s_), tot * part, s_)
+    P['head_roll'] = 0.0
+    _apply_head(P)
+    off = Vector((off.x, off.y, min(off.z, pin[name]['z'])))     # never higher than the stance: feet stay down
+    P['body'].location = off
+    P['body'].rotation_euler = (0, 0, 0)
+    P['_legM'] = M; _solve_legs(P)
+    _auto_eyes(P, t)
+    import limits                          # the actor's wrist can bend past ours: pull it back inside the range
+    bpy.context.view_layer.update()
+    for s_ in ('l', 'r'):
+        q = limits._clamped_dev(P, s_)
+        if q is not None:
+            pb_ = P['arm'].pose.bones['hand_' + s_]; pb_.rotation_mode = 'QUATERNION'; pb_.rotation_quaternion = q
+    bpy.context.view_layer.update()
+
+def clip_arm(P, t, name, side='r', k=1.0, t0=0.0, speed=1.0, fingers=True, turn=None, upright=0.0, lift=0.0, out=0.0):
+    """one arm from a gesture clip on top of any pose (pose(), lean_out(), sit(), a walk): call after it. The actor's
+    upper arm, forearm, hand and palm are taken relative to the actor's chest and put on ours (so a wave still reads
+    when she leans out of a train door), then solved on IK with the usual wrist fix and shoulder follow. k 0..1
+    blends from the arm the pose gave. turn: palm turn about the forearm (deg), default the clip's own palm_turn.
+    upright 0..1: 0 = the arm follows our chest's tilt (a forward lean takes the wave down with it), 1 = the arm keeps
+    the clip's figure-space (world-up) direction, so a wave out of a train door stays up at head height.
+    lift (deg): raise the whole arm about the shoulder's side axis (hand higher, e.g. waving to someone far off).
+    out (deg): swing the whole arm out to its own side about the vertical (keeps a wave clear of her face)."""
+    mo = motion(name); F = mo['frames']; n = len(F)
+    u_ = max(0.0, t - t0) * speed * mo.get('fps', 30.0)
+    x = (u_ % n) if mo.get('loop') else min(u_, n - 1.0001)
+    i = int(x); j = (i + 1) % n if mo.get('loop') else min(i + 1, n - 1); w = x - i
+    fr = {key: (Vector(F[i][key]) * (1 - w) + Vector(F[j][key]) * w) for key in
+          ('upperarm_' + side, 'lowerarm_' + side, 'hand_' + side, 'palm_' + side, 'spine_03')}
+    cf = {key: F[i][key] * (1 - w) + F[j][key] * w for key in F[i] if key.startswith('curl_') and key.endswith('_' + side)}
+    bpy.context.view_layer.update()
+    pb = P['arm'].pose.bones; Mb = P['body'].matrix_world.inverted() @ P['arm'].matrix_world
+    def bm(b): return Mb @ pb[b].matrix                      # bone matrix in body (figure) space, as posed now
+    ch = bm('spine_03').to_3x3().col[1].normalized()
+    q = fr['spine_03'].normalized().rotation_difference(ch)  # the actor's chest onto ours
+    if upright: q = q.slerp(Quaternion(), max(0.0, min(1.0, upright)))
+    v = q @ (fr['upperarm_' + side] + fr['lowerarm_' + side])   # lift/out only while the clip's arm is up:
+    up_ = _ss((v.z / max(v.length, 1e-6) + 0.75) / 0.6)          # a hanging arm (before/after the wave) stays put
+    ax = v.cross(Vector((0, 0, 1)))
+    if lift and ax.length > 1e-4: q = Quaternion(ax.normalized(), math.radians(lift) * up_) @ q
+    if out: q = Quaternion(Vector((0, 0, 1)), math.radians(out) * up_ * (1 if side == 'l' else -1)) @ q
+    sh = bm('upperarm_' + side).translation
+    L1 = (P['rest']['lowerarm_' + side] - P['rest']['upperarm_' + side]).length
+    L2 = (P['rest']['hand_' + side] - P['rest']['lowerarm_' + side]).length
+    u0 = bm('upperarm_' + side).to_3x3().col[1].normalized(); l0 = bm('lowerarm_' + side).to_3x3().col[1].normalized()
+    h0 = bm('hand_' + side).to_3x3()
+    uk = _ss(k)
+    ud = u0.slerp((q @ fr['upperarm_' + side]).normalized(), uk) if u0.dot(q @ fr['upperarm_' + side]) > -0.999 else q @ fr['upperarm_' + side]
+    ld = l0.slerp((q @ fr['lowerarm_' + side]).normalized(), uk) if l0.dot(q @ fr['lowerarm_' + side]) > -0.999 else q @ fr['lowerarm_' + side]
+    el = sh + ud.normalized() * L1; wr = el + ld.normalized() * L2
+    hy = (q @ fr['hand_' + side]).normalized(); pz = (q @ fr['palm_' + side]).normalized()
+    tr = mo.get('palm_turn', {}).get(side, 0.0) if turn is None else turn
+    if tr: pz = Matrix.Rotation(math.radians(tr), 3, ld.normalized()) @ pz
+    pz = (pz - hy * pz.dot(hy)).normalized(); hx = hy.cross(pz)
+    r_clip = Matrix((hx, hy, pz)).transposed()
+    r3 = h0.to_quaternion().slerp(r_clip.to_quaternion(), uk).to_matrix()
+    mid = (sh + wr) * 0.5; pole = el + (el - mid).normalized() * 0.35 if (el - mid).length > 1e-4 else el + Vector((-0.3, 0, -0.2))
+    relax(P, side)
+    _arm_to(P, side, wr, r3, pole)
+    if fingers and cf and k > 0.0:
+        for f in ('index', 'middle', 'ring', 'pinky'):
+            key = 'curl_%s_%s' % (f, side)
+            if key not in cf: continue
+            tot0 = math.radians(sum(RELAX['curl'][f])); tot = tot0 + (cf[key] - tot0) * uk
+            for jn, part in zip((1, 2, 3), CLIP_CURL): _curl(P, '%s_0%d_%s' % (f, jn, side), tot * part, side)
 
 def _ftable(P, name, tilt, n=96):
     """per phase: each foot's position (body + FK, figure space) and whether it is planted (for stepping)"""
@@ -382,7 +514,7 @@ def motion(name='walk'):
             v = Vector((0, 0, 0))
             for f in F: v += Vector(f[k])
             return v.normalized()
-        d['mean'] = {k: mean(k) for k in F[0] if k != 'pelvis_off'}
+        d['mean'] = {k: mean(k) for k in F[0] if k != 'pelvis_off' and not isinstance(F[0][k], float)}
         _MOTIONS[name] = d
     return _MOTIONS[name]
 
@@ -439,6 +571,20 @@ def _blend(a, b, k):
     q = a.rotation_difference(b)
     return Quaternion().slerp(q, k) @ a
 
+PALM_TURN = {}                  # {'r': deg} turns a clip's palm about its forearm (+ = back towards the viewer for a raised right hand); a clip's json can carry its own 'palm_turn'; per figure: P['palm_turn'] wins
+def _palm_want(fr, side, k, turn=0.0):
+    """where the palm faces: the clip's own palm (Mixamo clips store it, so a wave shows its palm), else towards the
+    thigh as in the CMU walk; blended by the arm's k"""
+    pin = _palm_in(side); key = 'palm_' + side
+    if key not in fr or k <= 0.0: return pin
+    zs = fr['upperarm_' + side].normalized().z + fr['lowerarm_' + side].normalized().z
+    k = k * _ss((zs + 1.7) / 1.1)                       # a hanging arm keeps our palm-to-thigh (see clip())
+    if k <= 0.0: return pin
+    pc = Vector(fr[key]).normalized()
+    if turn:
+        pc = Matrix.Rotation(math.radians(turn), 3, fr['lowerarm_' + side].normalized()) @ pc
+    return pin.slerp(pc, min(k, 1.0)) if pin.dot(pc) > -0.999 else pc
+
 def walk_fk(P, phase, k, arms=True, lean=0.05, tilt=0.0, name='walk', _table=False, bend=0.0, breath=0.0, arm_k=None):
     """pose legs (and arms) from the mocap cycle at phase (0..1 = one full cycle), blended k from standing. Sets the
     bones' matrix_basis directly; returns (body offset x, y, z) in figure space."""
@@ -446,7 +592,9 @@ def walk_fk(P, phase, k, arms=True, lean=0.05, tilt=0.0, name='walk', _table=Fal
     if not _table: _ztable(P, name, tilt)                 # build the floor table first (it poses the rig itself)
     mo = motion(name); F = mo['frames']; n = len(F)
     x = (phase % 1.0) * n; i = int(x) % n; w = x - int(x); j = (i + 1) % n
-    fr = {key: (Vector(F[i][key]) * (1 - w) + Vector(F[j][key]) * w) for key in F[i]}
+    if mo.get('clip') and not mo.get('loop') and j == 0: j = i          # a one-shot clip holds its last frame
+    fr = {key: (F[i][key] * (1 - w) + F[j][key] * w) if isinstance(F[i][key], float) else
+               (Vector(F[i][key]) * (1 - w) + Vector(F[j][key]) * w) for key in F[i]}
     M0, par, pb = P['M0'], P['par'], P['arm'].pose.bones
     tgt = {}
     for b in LIMB:
@@ -490,9 +638,9 @@ def walk_fk(P, phase, k, arms=True, lean=0.05, tilt=0.0, name='walk', _table=Fal
                 hp = prop @ M0[b].inverted() @ M0['hand_' + sd]
                 hc = hp.to_3x3().col[1].normalized()
                 h3 = hc.rotation_difference(tgt['hand_' + sd]).to_matrix() @ hp.to_3x3()
-                prop = _twist(prop, 0.5 * _twist_angle(h3, _palm_in(sd)))
+                prop = _twist(prop, 0.5 * _twist_angle(h3, _palm_want(fr, sd, (arm_k or {}).get(sd, k), P.get('palm_turn', mo.get('palm_turn', PALM_TURN)).get(sd, 0.0))))
             elif b.startswith('hand_'):
-                prop = _twist(prop, _twist_angle(prop.to_3x3(), _palm_in(sd)))
+                prop = _twist(prop, _twist_angle(prop.to_3x3(), _palm_want(fr, sd, (arm_k or {}).get(sd, k), P.get('palm_turn', mo.get('palm_turn', PALM_TURN)).get(sd, 0.0))))
         M[b] = prop
         if b in tgt or b == 'pelvis':
             rel = M0[b] if p is None else M0[p].inverted() @ M0[b]
@@ -668,7 +816,8 @@ from mathutils import Quaternion
 # ---------- living fingers (Mads 11 Dec 2026: "animate the fingers when actually making the video") ----------
 ALIVE = 1.0        # finger life: 1 = default, 0 = frozen hand-set shapes (old behaviour); a shot can set 0.5 etc.
 ALIVE_DEG = {1: 5.0, 2: 6.0, 3: 4.0}       # slow drift amplitude per joint (deg); thumb uses 70 %
-ALIVE_REGRIP = (5.0, 9.0)                  # a small re-grip every 5-9 s: the fingers open ~8 deg and settle back
+ALIVE_REGRIP = (5.0, 9.0)                  # a small re-grip every ~7-11 s: the fingers open ~8 deg and settle back
+STAGGER = {'index': 0.0, 'middle': 0.035, 'ring': 0.07, 'pinky': 0.1, 'thumb': 0.05}   # s each finger's re-grip lags the index
 
 def _h01(s_):
     """a stable 0..1 number from a string (same figure + bone -> same motion every render)"""
@@ -696,12 +845,16 @@ def _alive(P, bone, side):
     v = 0.65 * wave(who + 'hand', t) + 0.35 * wave(who + own, t)
     if f == 'pinky': v += 0.15 * wave(who + 'pinky', t)
     amp = ALIVE_DEG.get(j, 4.0) * (0.7 if f == 'thumb' else 1.0)
-    # re-grip: a quick open-and-settle bump (0.7 s) at stable, irregular times
+    # re-grip: a quick open-and-settle bump (0.7 s) at stable, irregular times. The fingers follow one another
+    # (index first, little finger ~2.5 frames later: STAGGER) and the two hands never re-grip together: the left
+    # hand's times sit half a period after the right's, jitter +-1 s, so they stay >= 2.5 s apart (hands study)
     lo, hi = ALIVE_REGRIP
-    n = int(t // hi); rg = 0.0
+    ts = t - STAGGER.get(f, 0.0)
+    base = P['arm'].name; off = 0.5 * hi if side == 'l' else 0.0
+    n = int((ts - off) // hi); rg = 0.0
     for i in (n - 1, n, n + 1):
-        t0 = i * hi + (hi - lo) * _h01(who + 'rg' + str(i))
-        u = (t - t0) / 0.7
+        t0 = i * hi + off + 0.5 * (hi - lo) * _h01(base + side + 'rg' + str(i))
+        u = (ts - t0) / 0.7
         if 0.0 <= u <= 1.0: rg = max(rg, math.sin(math.pi * u) ** 2)
     return math.radians(ALIVE * (amp * v - 8.0 * rg * (1.0 if j > 1 else 0.6)))
 
@@ -737,11 +890,89 @@ def _thumb_set(P, side, prm, k=1.0):
     _curl(P, 'thumb_02_' + side, math.radians(prm['j2'] * k), side)
     _curl(P, 'thumb_03_' + side, math.radians(prm['j3'] * k), side)
 
-def relax(P, side, k=1.0):
-    """a hanging hand: fingers softly curled, more towards the little finger, thumb resting along the index"""
-    for i, f in enumerate(('index', 'middle', 'ring', 'pinky')):
-        for j, a in ((1, 14), (2, 26), (3, 18)): _curl(P, '%s_0%d_%s' % (f, j, side), math.radians(a * k * (1 + 0.12 * i)), side)
-    for j, a in ((1, 6), (2, 10), (3, 12)): _curl(P, 'thumb_0%d_%s' % (j, side), math.radians(a * k), side)
+# ---------- hands (12 Dec 2026, from the 50-tutorial hands study: see HUMANS.md "Hands") ----------
+# A relaxed hand is not evenly fanned: the middle and ring fingers stay together, the index and little finger sit a
+# little apart ("1-2-1"), each finger curls a bit more than its neighbour towards the little finger, the end joint
+# bends about half the middle joint (no claw), the curl starts at the knuckle, the fingers converge as they curl,
+# the thumb hangs a little in front of the index (not pressed flat along it) and the wrist breaks slightly so the
+# hand sits a step below the forearm line. A tense hand opens and fans (straighter, wider, thumb out).
+RELAX = dict(curl={'index': (12, 18, 9), 'middle': (15, 22, 11), 'ring': (18, 25, 12), 'pinky': (21, 27, 13)},
+             spread={'index': 7.0, 'middle': 0.0, 'ring': -6.0, 'pinky': -4.0},   # in-palm turn towards the middle finger (deg)
+             fan={'index': -4.0, 'middle': 0.0, 'ring': 3.0, 'pinky': 7.0},        # tense: away from the middle finger (deg)
+             thumb=dict(swing=6.0, flat=-18.0, j2=9.0, j3=13.0),                  # close in front of the index, tip soft
+             thumb_tense=dict(swing=-15.0, flat=15.0, j2=2.0, j3=4.0),             # out from the hand
+             wrist=(6.0, 4.0))                                                     # hanging hand: a little more flexion, ulnar (deg)
+TENSE = 0.0     # default hand tension for free hands (0 relaxed .. 1 tense); a shot sets P['tense'] (per figure) or this
+
+def _spread(P, side, f, ang):
+    """turn a finger's first bone in the palm plane by ang degrees, + towards the little finger"""
+    sx = 1 if side == 'r' else -1
+    _turn(P, '%s_01_%s' % (f, side), (0, 0, 1), math.radians(ang * sx), side)
+
+def _thumb_soft(P, side, prm, k=1.0):
+    """thumb from the rest pose: swing > 0 turns it across towards the fingers (opposition), flat < 0 brings it in
+    to the index's side (small web), > 0 out from the hand; j2 / j3 curl. The rest thumb already has its nail
+    turned to the side, not flat with the fingernails (the study's classic fake-hand mistake), so nothing rolls it."""
+    sx = 1 if side == 'r' else -1
+    _curl(P, 'thumb_01_' + side, 0.0, side)
+    _turn(P, 'thumb_01_' + side, (0, 0, 1), math.radians(-prm['swing'] * k * sx), side)
+    _turn(P, 'thumb_01_' + side, (1, 0, 0), math.radians(prm['flat'] * k), side)
+    _curl(P, 'thumb_02_' + side, math.radians(prm['j2'] * k), side)
+    _curl(P, 'thumb_03_' + side, math.radians(prm['j3'] * k), side)
+
+def _wrist_break(P, side, flex, ulnar):
+    """bend an FK (hanging) wrist a little more: flex > 0 towards the palm, ulnar > 0 towards the little finger
+    (degrees, on top of what the walk / stand pose gave it; the forearm-to-hand roll is kept)"""
+    sx = 1 if side == 'r' else -1
+    pb = P['arm'].pose.bones['hand_' + side]
+    q = pb.matrix_basis.to_quaternion()
+    pb.rotation_mode = 'QUATERNION'
+    pb.rotation_quaternion = q @ Quaternion((1, 0, 0), math.radians(flex)) @ Quaternion((0, 0, 1), math.radians(ulnar * sx))
+
+def relax(P, side, k=1.0, tense=None, wrist=False):
+    """a resting hand: fingers softly curled in a ladder towards the little finger, middle + ring together, thumb a
+    little in front of the index. tense (0..1, default P['tense'] or TENSE) opens and fans the hand. wrist=True also
+    breaks a hanging (FK) wrist a little (pose() / sit(hands='still')); IK holds keep their wrist."""
+    if tense is None: tense = P.get('tense', TENSE)
+    tense = min(max(tense, 0.0), 1.0)
+    a_ = _h01(P['arm'].name + side + 'relax')            # the two hands never twin: each figure + side gets its own
+    ck = k * (1.0 - 0.6 * tense) * (0.9 + 0.2 * a_)       # curl (+-10 %) and thumb (+-4 deg), the same every frame
+    for f, angs in RELAX['curl'].items():
+        for j, a in zip((1, 2, 3), angs): _curl(P, '%s_0%d_%s' % (f, j, side), math.radians(a * ck), side)
+        sp = RELAX['spread'][f] * (1.0 - tense) + RELAX['fan'][f] * tense
+        if sp: _spread(P, side, f, sp * k)
+    th = {n: RELAX['thumb'][n] * (1 - tense) + RELAX['thumb_tense'][n] * tense for n in RELAX['thumb']}
+    th['flat'] += 8.0 * (a_ - 0.5)
+    _thumb_soft(P, side, th, k)
+    if wrist:
+        fl, ul = RELAX['wrist']
+        _wrist_break(P, side, fl * k * (1.0 - tense), ul * k * (1.0 - tense))   # tense: the wrist straightens / lifts
+
+POINT = {'index': (10, 18, 12), 'middle': (72, 92, 44), 'ring': (76, 92, 44), 'pinky': (80, 92, 44)}
+POINT_T = dict(swing=35.0, flat=-75.0, j2=45.0, j3=40.0)   # thumb tucked onto the curled middle finger (18 Dec, Reel 22: the old thumb stood up beside the index)
+OPEN = {'index': (6, 8, 4), 'middle': (8, 10, 5), 'ring': (10, 12, 6), 'pinky': (12, 14, 7)}
+OPEN_FAN = {'index': -3.0, 'middle': 0.0, 'ring': 2.0, 'pinky': 5.0}
+FIST_CLOSE = {'index': 6.0, 'middle': 0.0, 'ring': -4.0, 'pinky': -7.0}       # a free fist: no gaps between the fingers
+FIST_FREE_T = dict(swing=5.0, flat=-55.0, j2=35.0, j3=32.0)                      # ...thumb across the middle phalanges (no prop to fit)
+def hand_shape(P, side, name, k=1.0):
+    """finger shape for a free hand (no prop): 'relaxed', 'tense', 'fist' (closed, no gaps), 'point' (index out,
+    the rest in a fist, thumb over the middle finger), 'open' (palm-up explaining hand: nearly straight, a soft
+    fan, thumb out). Shot rules (HUMANS.md "Hands"): point at things, never at a person; open palm up = offering /
+    explaining, palm down = calming / ordering."""
+    if name == 'relaxed': return relax(P, side, k, tense=0.0)
+    if name == 'tense': return relax(P, side, k, tense=1.0)
+    if name == 'fist':
+        fist(P, side, k)
+        for f, a in FIST_CLOSE.items(): _spread(P, side, f, a * k)
+        _thumb_soft(P, side, FIST_FREE_T, k)
+        return
+    table = {'point': POINT, 'open': OPEN}[name]
+    for f, angs in table.items():
+        for j, a in zip((1, 2, 3), angs): _curl(P, '%s_0%d_%s' % (f, j, side), math.radians(a * k), side)
+        if name == 'open' and OPEN_FAN[f]: _spread(P, side, f, OPEN_FAN[f] * k)
+        if name == 'point' and f != 'index': _spread(P, side, f, FIST_CLOSE[f] * k)
+    if name == 'point': _thumb_soft(P, side, POINT_T, k)
+    else: _thumb_soft(P, side, RELAX['thumb_tense'], k)
 
 def look(P, pitch=0.0, yaw=0.0):
     """turn the head: pitch > 0 looks down, yaw > 0 turns to the figure's left (radians); neck takes 40 %"""
@@ -1218,7 +1449,7 @@ def sit(P, seat, face=0.0, t=0.0, floor_z=0.0, k=1.0, hands='lap', breathe=1.0, 
     if hands == 'lap':
         for side in ('l', 'r'): _lap_hand(P, side, k)
     elif hands == 'still':
-        for side in ('l', 'r'): relax(P, side)
+        for side in ('l', 'r'): relax(P, side, wrist=True)
     P['head_roll'] = 0.0; _apply_head(P)
     _auto_eyes(P, t)
 
@@ -1331,7 +1562,7 @@ def _hand_r(P, name, r_card):
 def _card_off(P, name):
     o = P[name]; return Vector((o.location.x, o.location.y + _hand_len(P, P['card_side'][name]), o.location.z))   # from the wrist
 
-def hold_card(P, lift=1.0, aim=math.radians(90), side='r', name='card', height=0.0, reach=1.0):
+def hold_card(P, lift=1.0, aim=math.radians(90), side='r', name='card', height=0.0, reach=1.0, wave=None):
     """show a card: lift 0 = resting (on the lap when seated, at the waist when standing, print up), lift 1 = held
     out at chest height towards aim (radians from facing, + = the figure's left: across the aisle), print facing
     that way so the other person can read it. Animate lift 0 -> 1 over ~0.5 s to raise it. height shifts the held
@@ -1353,6 +1584,8 @@ def hold_card(P, lift=1.0, aim=math.radians(90), side='r', name='card', height=0
     C = C0.lerp(C1, u) + Vector((0, 0, 0.05 * math.sin(math.pi * u)))
     r3 = _hand_r(P, name, _mix_r(r0, r1, u))            # r0 / r1 are the card's frames
     wrist = C - r3 @ co
+    if wave is not None:                                # wave_card: (offset, turn) of the hand, set BEFORE the wrist fix
+        wrist = wrist + wave[0]; r3 = wave[1] @ r3; C = wrist + r3 @ co
     _arm_to(P, side, wrist, r3, Vector((-0.3 + 0.2 * u, sgn * 0.55, sh.z - 0.55)),
             free=(r3 @ Vector((0, 0, 1)), C, 90.0 * u))          # held out: the card may turn in its own plane
     _grip_card(P, side, name)
@@ -1774,12 +2007,15 @@ def hand_on(P, side, point, normal, along=(0, 0, 1), k=1.0):
         for j, a_ in ((1, 10), (2, 14), (3, 8)): _curl(P, '%s_0%d_%s' % (f, j, side), math.radians(a_ * u), side)
     for j, a_ in ((1, 4), (2, 6), (3, 6)): _curl(P, 'thumb_0%d_%s' % (j, side), math.radians(a_ * u), side)
 
+LEAN_OUT_MAX = 0.48
 def lean_out(P, loc, face, t, k, frame_pt, frame_normal, side='l', yaw=0.0, lean=0.42, frame_up=(0, 0, 1)):
     """lean out of an open train door to look along the platform, one hand on the door frame, and pull back in by
     animating k 1 -> 0. loc/face: where she stands in the doorway, facing out. frame_pt/frame_normal: world point on
     the door frame's inner face (the post beside her, at about shoulder height) and that face's normal (pointing
-    into the opening, towards her hand). yaw: look along the platform (radians, + = her left)."""
+    into the opening, towards her hand). yaw: look along the platform (radians, + = her left). lean is capped at
+    LEAN_OUT_MAX. Only the frame hand is posed: a card in the other hand needs hold_card(P, 0, side=...) after."""
     u = _ss(k)
+    lean = min(lean, LEAN_OUT_MAX)        # past ~0.48 spine_01 goes over its range (Reel 25: 0.55 gave 32 / 30 deg)
     pose(P, loc, face, t, 0.0, arms='keep_' + side, bend=lean * u)
     hand_on(P, side, frame_pt, frame_normal, along=frame_up, k=1.0)
     look(P, -0.25 * lean * u, yaw * u)
@@ -1787,13 +2023,14 @@ def lean_out(P, loc, face, t, k, frame_pt, frame_normal, side='l', yaw=0.0, lean
 def wave_card(P, t, k=1.0, aim=0.0, side='r', name='card', rate=1.8, amp=1.0, height=0.30):
     """hold a card up high and wave it at someone a few metres away (aim: radians from facing, + = her left).
     k 0..1 raises it (from hold_card's resting pose); rate = waves per second."""
-    hold_card(P, k, aim=aim, side=side, name=name, height=height * _ss(k), reach=1.05)
-    T = P['T']; hd = T['hd_' + side]
+    # 17 Dec 2026 (Reel 25): the wave used to move and roll the hand target AFTER hold_card's wrist fix, so the wrist
+    # twist went past its limit at the ends of the swing (pax_f, amp 0.8: -45..-46 deg). Now the wave goes into the
+    # hold's target and fix_wrist / the grip fit see it (the card may turn a little in its own plane to spare the wrist).
     w = amp * _ss(k) * math.sin(2 * math.pi * rate * t)
     lat = Vector((-math.sin(aim), math.cos(aim), 0))
-    hd.location = hd.location + lat * (0.07 * w) + Vector((0, 0, 0.015 * abs(w)))
-    r = Matrix.Rotation(0.30 * w, 3, Vector((math.cos(aim), math.sin(aim), 0))) @ hd.rotation_euler.to_matrix()
-    hd.rotation_euler = r.to_euler()
+    off = lat * (0.07 * w) + Vector((0, 0, 0.015 * abs(w)))
+    turn = Matrix.Rotation(0.30 * w, 3, Vector((math.cos(aim), math.sin(aim), 0)))
+    hold_card(P, k, aim=aim, side=side, name=name, height=height * _ss(k), reach=1.05, wave=(off, turn))
 
 WHISTLE = (0.052, 0.011)              # whistle length, radius
 

@@ -1,0 +1,26 @@
+{
+  "_note": "Daily Danish transit news scan. Bing News RSS (Danish market) per query + Danish outlet RSS feeds filtered by keywords. Google News has no Danish edition (it returns Norwegian results), so it is not used.",
+  "bing_queries": [
+    "DSB", "DSB tog", "S-tog", "Movia", "Movia bus", "Metroselskabet",
+    "metroen København", "Metro Service", "Rejsekort", "Rejsekort app",
+    "Basiskort", "Rejseplanen", "kontrolafgift", "billetkontrol",
+    "Ankenævnet for Bus, Tog og Metro", "rejseregler", "pendlerkort",
+    "togbusser", "Hovedstadens Letbane", "Banedanmark sporarbejde"
+  ],
+  "feeds": {
+    "DR Alle": "https://www.dr.dk/nyheder/service/feeds/allenyheder",
+    "DR Indland": "https://www.dr.dk/nyheder/service/feeds/indland",
+    "DR København": "https://www.dr.dk/nyheder/service/feeds/regionale/kbh",
+    "TV 2": "https://feeds.services.tv2.dk/api/feeds/nyheder/rss",
+    "TV 2 Lorry": "https://www.tv2lorry.dk/rss",
+    "Via Ritzau (pressemeddelelser)": "https://via.ritzau.dk/rss/releases/latest",
+    "Ingeniøren": "https://ing.dk/rss/nyheder",
+    "Politiken": "https://politiken.dk/rss/senestenyt.rss",
+    "Berlingske": "https://www.berlingske.dk/content/rss",
+    "B.T.": "https://www.bt.dk/bt/seneste/rss",
+    "Ekstra Bladet": "https://ekstrabladet.dk/rssfeed/all/",
+    "Altinget Transport": "https://www.altinget.dk/transport/rss",
+    "Avisen.dk": "https://www.avisen.dk/rss.aspx",
+    "Børsen": "https://borsen.dk/rss"
+  }
+}

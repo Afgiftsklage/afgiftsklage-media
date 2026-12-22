@@ -5,6 +5,8 @@ So the boarding/rewind rule from REMAKE-PLAN.md does not apply, and there is no 
 Everything else in REMAKE-PLAN.md and PIPELINE-3D.md applies: voice in front (check-mix.py), text inside the
 Instagram safe zone, no company logos or uniforms, no AI video, Mads listens before anything is posted.
 
+> **Numbers update (17 Dec 2026):** the checked sheet now has 253 decisions (Aug 2025 to 28 Oct 2026) and **6** went the passenger's way (new: 26-0203, Metro). Any rebuild or re-voice of Reel 12 must say "seks ud af to hundrede og treoghalvtreds" / "6 af 253 (aug. 2025-okt. 2026)" instead of 5 of 216, and the dot grid shows 253 dots with 6 lit. Source: /mnt/project-files/legal/Kontrolafgift_Decisions_checked_2026-12-17.xlsx. The posted Reel 12 stays as it is (its numbers were dated).
+
 ## Voice
 
 ElevenLabs voice "Mads" (`ugIthQUCwDXO4TNdQHxm`), Mads's own instant voice clone, model `eleven_v4`, 30 Nov 2026.

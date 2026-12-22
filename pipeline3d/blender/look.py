@@ -361,11 +361,30 @@ def _comp(sc):
     sc.compositing_node_group = ng
     try: sc.render.use_compositing = True
     except Exception: pass
+def _speed_env(sc):
+    """speed-pass levers from env vars; none set = the settings above, unchanged. Logged in LOG['speed']."""
+    cy = sc.cycles; e = os.environ; s = {}
+    def put(obj, attr, val):
+        try: setattr(obj, attr, val); s[attr] = val
+        except Exception as ex: s[attr] = 'ERR ' + str(ex)
+    if e.get('SPEED_DENOISE_GPU'): put(cy, 'denoising_use_gpu', e['SPEED_DENOISE_GPU'] == '1')
+    if e.get('SPEED_DENOISER'): put(cy, 'denoiser', e['SPEED_DENOISER'])
+    if e.get('SPEED_ADAPT'): put(cy, 'adaptive_threshold', float(e['SPEED_ADAPT']))
+    if e.get('SPEED_TBOUNCE'): put(cy, 'transmission_bounces', int(e['SPEED_TBOUNCE']))
+    if e.get('SPEED_MAXBOUNCE'): put(cy, 'max_bounces', int(e['SPEED_MAXBOUNCE']))
+    if e.get('SPEED_LIGHTTREE'): put(cy, 'use_light_tree', e['SPEED_LIGHTTREE'] == '1')
+    if e.get('SPEED_PERSIST'): put(sc.render, 'use_persistent_data', e['SPEED_PERSIST'] == '1')
+    for a in ('denoising_use_gpu', 'denoiser', 'adaptive_threshold', 'transmission_bounces', 'max_bounces', 'use_light_tree'):
+        try: s.setdefault('now_' + a, getattr(cy, a))
+        except Exception: pass
+    s['now_persistent'] = sc.render.use_persistent_data
+    LOG['speed'] = s
 def finish(sc=None):
     """called from kit.setup_glare(): after the build, with the samples already set by the runner"""
     sc = sc or bpy.context.scene
     if sc.render.engine != 'CYCLES': enable(sc)
     sc.cycles.samples = max(1, int(sc.eevee.taa_render_samples))
+    _speed_env(sc)
     upgrade_materials(); _lights(); _comp(sc)
     W['mode'] = None; sync(sc)
     import kit; kit.LOG['look'] = dict(LOG)
