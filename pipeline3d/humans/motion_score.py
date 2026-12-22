@@ -648,7 +648,7 @@ class Recorder:
         self.figs = dict(figs); self.fps = float(fps); self.props = {k: list(v if isinstance(v, (list, tuple)) else [v]) for k, v in (props or {}).items()}
         self.mesh = mesh; self.gap_every = gap_every; self.t = []
         self.pos = {f: {j: [] for j in JOINTS} for f in self.figs}; self.rot = {f: {b: [] for b in BONES} for f in self.figs}
-        self.gaze = {f: [] for f in self.figs}; self.fing = {f: [] for f in self.figs}; self.floor = {f: [] for f in self.figs}
+        self.gaze = {f: [] for f in self.figs}; self.fing = {f: [] for f in self.figs}; self.sole = {}; self.floor = {f: [] for f in self.figs}
         self.kit = {f: {'hits': 0, 'hit_frames': 0, 'over': 0, 'over_joints': {}, 'gap': 0.0} for f in self.figs}
         self.prop_rows = {k: [] for k in self.props}; self.steady = None
 
@@ -668,6 +668,8 @@ class Recorder:
                 self.gaze[name].append(g / max(np.linalg.norm(g), 1e-9))
             self.fing[name].append([np.array(pb[b].matrix_basis.to_quaternion()) for b in pb.keys() if b.split('_')[0] in ('thumb', 'index', 'middle', 'ring', 'pinky')])
             self.floor[name].append(float(P['root'].matrix_world.translation.z))
+            if P.get('contacts'):                              # heel, ball and toe of both soles, as the kit knows them
+                Wm = P['arm'].matrix_world; self.sole.setdefault(name, []).append([float((Wm @ pb[b].matrix @ l).z) for b, l in P['contacts']])
             k = self.kit[name]
             c = limits.check(P)
             if c['over']: k['over'] += 1; k['over_joints'].update(c['joints'])
@@ -693,6 +695,13 @@ class Recorder:
         weight-bearing foot hangs over it. Sole height = the ball joint's and the toe's height in the rest pose."""
         fl = np.array(self.floor[name]); sc = float(P['root'].scale[0]); sink = 0.0; flt = 0.0
         post = posture(tr); _, _, contact = feet(tr, post)
+        z = self.sole.get(name)
+        if z is not None and len(z) == len(fl):                # the sole itself (a high heel's ball joint is no sole)
+            z = np.array(z) - fl[:, None]; sink = float(-z.min()) * 1000.0
+            for s, c in (('l', slice(0, 3)), ('r', slice(3, 6))):
+                st = contact[s]['stance'] & ~post['on_seat']
+                if st.any(): flt = max(flt, float(z[st][:, c].min(1).max()) * 1000.0)
+            return {'foot_sink_mm': max(sink, 0.0), 'foot_float_mm': max(flt, 0.0)}
         for s in SIDES:
             hb = tr.pos['ball_' + s][:, 2] - fl - P['rest']['ball_' + s].z * sc
             ht = tr.pos['toe_' + s][:, 2] - fl - P['rest_tail']['ball_' + s].z * sc
