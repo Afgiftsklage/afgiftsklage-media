@@ -1,0 +1,81 @@
+# busx.py: a better-looking exterior for the GLB city bus (opt-in, 22 Dec 2026)
+
+`busx=1` on the command line (or `kit.K['busx'] = 1` before `build_bus()`), together with `look=1 glbbus=1` as today.
+Off by default: with `busx=0` nothing in this file is imported and every scene builds as before.
+
+## What it is
+The Reels' bus is `look.glb_bus()`: the shared model `assets/public/kit/bus.glb`, a hollow shell with a real cabin.
+From outside it read as a toy: slab doors with small dark panes that fold in like cupboard doors, windows punched into
+a painted band, flat white rectangles for lamps, stick mirrors, disc wheels, one box on the roof, a readable
+"7A Centrum" sign. `busx.upgrade(B)` keeps the shell and the whole cabin and dresses the outside:
+
+| where the camera looks | what is new |
+|---|---|
+| the doors | four leaves with tall glass in rubber gaskets, a steel kick strip, rubber meeting edges, a yellow hand rail on the inside face; they open as inward gliding doors; a tread plate with a yellow step edge, a gasket round the opening and a drip rail outside, a header with a light strip inside |
+| front | a windscreen sheet that wraps the corners, a black header with a dim amber dot display (scrambled blocks, no text), lamp clusters with round lenses that glow, day lamps, indicators, a bumper round the corners, a blank plate, wipers, mirrors on arms |
+| sides | flush dark panes bonded over the window band (pillars show black behind the glass), panel seams, a rub rail, a gutter, wheel arch lips, mud flaps, amber markers, a charging flap, road grime in the paint and the skirt, the side display |
+| wheels | a tyre with shoulders and three grooves, a dished rim with ten nuts and eight hand holes, a hub cap; same place, same roll |
+| rear | a rear window sheet round the corners, a high stop lamp, a small dot display, lamp clusters (red, amber, dim red), an engine hatch with louvres, a bumper, a blank plate, reflectors |
+| roof | an air-conditioning pod with two fan grilles, a battery / cooling pod, a hatch, an aerial |
+
+Generic on purpose: the kit's own yellow (read from the kit material), no logo, no line number, no operator name, no
+readable text. Code-built: bpy + bmesh and procedural shaders only, no texture files, no downloads, no `bpy.ops`.
+
+## Use
+```python
+kit.K['busx'] = 1                      # or busx=1 on the command line
+B = kit.build_bus('Bus')               # as today; B['busx'] holds the new objects, materials and leaves
+kit.pose_bus(B, x, wheel_dist, pitch, dz, door, door2)   # unchanged call; the new leaves follow door / door2
+busx.kneel(B, 0.07)                    # optional: the door side kneels 7 cm (0..0.09) from the next pose_bus() on
+```
+Style keys: set `busx.STYLE[...]` before `build_bus()` (the same way `cabin.SHIFT` works).
+
+| key | default | |
+|---|---|---|
+| `body` | `None` = the kit bus's paint (`#f4bf12`) | body colour |
+| `skirt` | `#22272b` | skirt and bumpers |
+| `frame` | `#0d0f11` | door leaf frames |
+| `pod` | `#d8d9d4` | roof pods |
+| `glass`, `glass_door`, `glass_front` | 0.29 / 0.52 / 0.54 grey-green | what one pane lets through (side, door, windscreen) |
+| `grime` | 0.30 | road dirt low on the sides, 0 = clean |
+| `head`, `tail` | 30, 9 | lamp glow (the kit's two spot lamps still do the lighting) |
+| `display` | 1.6 | brightness of the destination dots, 0 = dark |
+| `entry` | 6 | the light strip in the door header |
+
+## What does not move
+Position, length (10.4 m), width, height, floor (0.40 m), wheel places and radius (0.48 m), door centres (front 4.15,
+middle 0.10 in bus.py coordinates) and the clear openings (1.20 m and 1.36 m wide, 0.33 to 2.48 m), the cabin (seats,
+poles, driver, ceiling strips), the kit's lights (`b_spot`, `bus_strip` / `bus_cabin`, `d_light`), the `B` dict
+(`root`, `body`, `wheels`, `doors`, `parts`) and the arguments of `pose_bus` / `pose_glb_bus`. The shell mesh keeps
+every face of the hull, floor, walls and wheel housings; only its loose detail boxes (old lamps, mirrors, bumpers,
+sign boxes, roof unit) are deleted and its paint, skirt and band materials replaced. The old panes, sign planes and
+slab leaves are hidden (`hide_render`), not deleted; pose still turns the hidden leaves.
+
+Doors: the old slab leaves hinged at the jamb and folded in to 83 degrees. The new leaves glide: the post-side edge
+runs into the bus along the jamb, the meeting edge runs along the door line to the post, and the leaf ends flat
+against the jamb (88 degrees) with its inside face and hand rail towards the doorway. Open, each leaf stands where
+the old one stood or closer to the jamb (the old slab leaned 7 cm into the doorway at its inner end; the new leaf
+with its rail reaches 5.7 cm at most). On the way (door between 0 and 1) the meeting edges are in the doorway at the
+door line, where the old leaves' inner ends swung through the cabin instead: check a shot that puts a person in the
+doorway while the doors are still moving.
+
+The sill: a 3.5 mm tread plate and yellow edge lie on the 0.40 m floor in each doorway (object `busx_step`; the name
+keeps lkit's clip check from flagging feet on it).
+
+## Limits
+- GLB bus only. The kit box bus (`kit.build_bus` without `glbbus=1`, used by the long videos with
+  `lkit.open_bus_doors`) is not changed by `busx=1`.
+- The cabin is not this module's: the driver is still the kit's simple figure and the partition blocks by the front
+  door are the kit's. `seats=1` (cabin.py) works with `busx=1`.
+- Front wheels do not steer (the pose has no argument for it).
+- The destination display is a pattern, not text: it never shows a line or a place.
+- The lamps glow but light nothing themselves (`emission_sampling = NONE`); the kit's spot lamps do, as before.
+
+## Test scene
+```
+/home/user/tools/bl.sh pipeline3d/blender/test/busx_test.py -- <out dir> <views> <day|night> <samples> busx=1 [door=0.5 seats=1 kneel=0.07 ...]
+```
+Views: `front34, side, door2m, rear34, long, rearhigh, doorlow, wheel, front, mid, far, offside` (or `all`). One
+person stands at the front door for scale (`people=0`: none). `sig=1` writes a signature of the built scene instead of
+rendering (objects, world matrices, mesh hashes, materials, lights): run it with `busx=0` on this branch and on
+`origin/main` and compare the two files to see that the switch-off scene is unchanged.

@@ -7,14 +7,16 @@
 #          res=50     percent of 1080x1920            people=1  one woman at the front door (0: none)
 #          sig=1      no render: write <out>/sig_<tag>.json, a signature of the built scene (objects, meshes, materials,
 #                     lights) to prove that busx=0 builds the same scene as before the hook lines were added
-#          kneel=0..1 (busx=1 only) the body lowered at the door side
+#          chk=1      no render: write <out>/chk_<tag>.json: clear doorway width per 5 cm of depth at door 1 / 0.5 / 0
+#                     (run it with busx=0 and busx=1 and compare), the bus's outer box, wheel places, sill, triangles
+#          kneel=0..0.09 (busx=1 only) metres the door side is lowered (busx.kneel)   roll= metres rolled (wheels)
 # Writes <out>/<view>_<light>_<tag>.jpg and <out>/log_<light>_<tag>.json (seconds per still, bus triangles).
 import os, sys, math, json, time, hashlib
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..')); sys.path.insert(0, os.path.join(HERE, '..', '..', 'humans'))
 import kit
 from kit import *
-for k_, v_ in dict(look=1, glbbus=1, glbstop=1, busx=0, box=0, seats=0, door=1.0, door2=-1.0, res=50, people=1, sig=0, kneel=0.0, roll=0.0).items(): kit.K.setdefault(k_, v_)
+for k_, v_ in dict(look=1, glbbus=1, glbstop=1, busx=0, box=0, seats=0, door=1.0, door2=-1.0, res=50, people=1, sig=0, chk=0, kneel=0.0, roll=0.0).items(): kit.K.setdefault(k_, v_)
 if kit.K['box'] >= 1: kit.K['glbbus'] = 0
 A = kit.argv
 OUT = os.path.abspath(A[0]) if len(A) > 0 else os.path.join(HERE, 'busx_out')
@@ -72,7 +74,7 @@ def signature():
              'hide': [o.hide_render, o.hide_viewport], 'vis': [o.visible_camera, o.visible_shadow, o.visible_diffuse, o.visible_glossy, o.visible_transmission]}
         if o.type == 'MESH':
             me = o.evaluated_get(dg).data; h = hashlib.md5()
-            for v in me.vertices: h.update(('%.5f,%.5f,%.5f;' % tuple(v.co)).encode())
+            for v in me.vertices: h.update(('%.4f,%.4f,%.4f;' % tuple(round(c, 4) + 0.0 for c in v.co)).encode())   # + 0.0: no '-0.0000'
             for p in me.polygons: h.update(('%d,%d;' % (p.material_index, p.loop_total)).encode())
             d.update(verts=len(me.vertices), polys=len(me.polygons), hash=h.hexdigest(), mats=[s.material.name if s.material else None for s in o.material_slots])
         if o.type == 'LIGHT':
@@ -120,6 +122,43 @@ bpy.context.view_layer.update()
 LOGD = {'tag': TAG, 'light': LIGHT, 'samples': SAMPLES, 'build_s': round(time.time() - t0, 1), 'K': {k: kit.K[k] for k in ('busx', 'box', 'seats', 'door', 'res')}, 'stills': {}}
 LOGD['bus_tris'], LOGD['bus_meshes'] = bus_tris(S['bus'])
 LOGD['lights_on'] = sorted((o.name, o.data.type, round(o.data.energy, 1)) for o in bpy.data.objects if o.type == 'LIGHT' and o.data.energy > 0 and not o.name.startswith('lp'))
+if kit.K['chk'] >= 1:
+    # measure instead of render: the clear doorway with the leaves open (old slabs against new leaves), the bus's
+    # outer box, the wheel places, the sill. Numbers are in the GLB's own coordinates (bus.py).
+    B = S['bus']; g = B['parts']['body'].parent; inv = g.matrix_world.inverted(); dg = bpy.context.evaluated_depsgraph_get(); R = {}
+    def pts(objs):
+        out = []
+        for o in objs:
+            if o.type != 'MESH': continue
+            mw = inv @ o.matrix_world; out += [mw @ v.co for v in o.data.vertices]
+        return out
+    def clear(objs, dx, dw):
+        """clear width between the leaves, per 5 cm of depth from the door line (y -1.30) to 0.70 m inside"""
+        lo, hi = dx - dw / 2, dx + dw / 2; P_ = [p for p in pts(objs) if 0.45 < p.z < 2.40 and lo - 0.05 < p.x < hi + 0.05]; out = []
+        for k in range(14):
+            ya = -1.30 + 0.05 * k; xs = [p.x for p in P_ if ya <= p.y < ya + 0.05]
+            l = max([x for x in xs if x < dx] + [lo]); r = min([x for x in xs if x > dx] + [hi]); out.append(round(r - l, 3))
+        return out
+    for d in (1.0, 0.5, 0.0):
+        pose_bus(B, 0.0, 0.0, door=d); bpy.context.view_layer.update()
+        for i, (dx, dw) in enumerate(((4.15, 1.20), (0.10, 1.36))):
+            la, lb = B['doors'][i][0], B['doors'][i][1]
+            objs = [l[0] for l in B['busx']['leaves'] if l[1] == i] if B.get('busx') else [la, lb] + list(la.children) + list(lb.children)
+            R['clear_door%d_at_%.1f' % (i, d)] = clear(objs, dx, dw)
+    pose_bus(B, 0.0, 0.0, door=0.0); bpy.context.view_layer.update()
+    def kids(o):
+        out = [o]
+        for c in o.children: out += kids(c)
+        return out
+    vis = [o for o in kids(B['root']) if o.type == 'MESH' and not o.hide_render]
+    P = pts(vis); R['bus_box_min'] = [round(min(p[i] for p in P), 3) for i in range(3)]; R['bus_box_max'] = [round(max(p[i] for p in P), 3) for i in range(3)]
+    R['wheels'] = [[round(v, 4) for v in (inv @ o.matrix_world.translation)] for o, e0 in B['wheels']]
+    R['wheel_radius'] = round(max(max(abs(v.co.x), abs(v.co.z)) for v in B['wheels'][0][0].data.vertices), 4)
+    R['wheel_halfwidth'] = round(max(abs(v.co.y) for v in B['wheels'][0][0].data.vertices), 4)
+    st = bpy.data.objects.get('busx_step'); R['sill_top'] = round(max((inv @ st.matrix_world @ v.co).z for v in st.data.vertices), 4) if st else None
+    R['doors_tuple'] = [(la.name, lb.name, dl.name, round(cx, 3), w) for la, lb, dl, cx, w in B['doors']]
+    R['bus_tris'] = LOGD['bus_tris']; R['busx_tris'] = B['busx']['tris'] if B.get('busx') else 0; R['stripped'] = B['busx'].get('stripped') if B.get('busx') else None
+    json.dump(R, open(os.path.join(OUT, 'chk_%s.json' % TAG), 'w')); print('BUSX_CHK', json.dumps(R)); sys.exit(0)
 if kit.K['sig'] >= 1:
     json.dump(signature(), open(os.path.join(OUT, 'sig_%s.json' % TAG), 'w'), indent=0, sort_keys=True)
     print('BUSX_TEST sig written', TAG, 'tris', LOGD['bus_tris']); sys.exit(0)

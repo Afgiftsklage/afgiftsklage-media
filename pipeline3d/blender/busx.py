@@ -41,7 +41,7 @@ RC = 0.30                              # plan-view corner radius of the shell
 LEAF_Y = YD + 0.028                    # leaf centre plane (the old slabs: YD + 0.03)
 LEAF_T = 0.036
 LEAF_Z0, LEAF_Z1 = 0.409, 2.44
-PHI = math.radians(88.0)               # leaf angle when fully open
+PHI = math.radians(90.0)               # leaf angle when fully open: flat against the jamb
 KNEEL_MAX = 0.09
 
 STYLE = dict(
@@ -49,9 +49,9 @@ STYLE = dict(
     skirt='#22272b',                   # low skirt, bumpers
     frame='#0d0f11',                   # door leaf frames
     pod='#d8d9d4',                     # roof pods (the kit's cooling unit colour)
-    glass=(0.36, 0.42, 0.42),          # side panes: what one pane lets through
-    glass_door=(0.60, 0.66, 0.66),     # door panes (lighter: the entrance reads lit)
-    glass_front=(0.62, 0.68, 0.68),    # windscreen and rear window
+    glass=(0.29, 0.35, 0.36),          # side panes: what one pane lets through
+    glass_door=(0.52, 0.58, 0.58),     # door panes (lighter: the entrance reads lit)
+    glass_front=(0.54, 0.60, 0.60),    # windscreen and rear window (a darker sun band along the top)
     grime=0.30,                        # road dirt low on the sides (0 = factory clean)
     head=30.0, tail=9.0,               # lamp glow (the kit's two spot lamps still do the lighting)
     display=1.6,                       # destination dots (0 = dark)
@@ -250,11 +250,18 @@ def _paint(name, col, root, rough=0.3, coat=0.5, grime=0.3, z0=0.3, z1=1.25, dir
         cm = N('ShaderNodeMath'); cm.operation = 'MULTIPLY'; cm.inputs[1].default_value = coat; Ln(cw.outputs[0], cm.inputs[0]); Ln(cm.outputs[0], b.inputs['Coat Weight'])
     except Exception: pass
     return m
-def _glass(name, tint, rough=0.012, r0=0.075):
+def _glass(name, tint, rough=0.012, r0=0.075, top=None):
     """a pane as one thin sheet: it lets tinted light and shadow rays through and mirrors by angle (no refraction),
-    so the cabin light spills out through it and daylight gets in"""
+    so the cabin light spills out through it and daylight gets in. top = (z0, z1, k): a sun band, the tint falls to
+    k times itself between the heights z0 and z1 (object space)."""
     m, nt, b = _new(name); nt.nodes.clear(); Ln = nt.links.new; N = nt.nodes.new
     out = N('ShaderNodeOutputMaterial'); tr = N('ShaderNodeBsdfTransparent'); tr.inputs['Color'].default_value = (*tint[:3], 1)
+    if top:
+        tc = N('ShaderNodeTexCoord'); sx = N('ShaderNodeSeparateXYZ'); Ln(tc.outputs['Object'], sx.inputs[0])
+        mr = N('ShaderNodeMapRange'); mr.interpolation_type = 'SMOOTHSTEP'; mr.inputs['From Min'].default_value = top[0]; mr.inputs['From Max'].default_value = top[1]
+        mr.inputs['To Min'].default_value = 1.0; mr.inputs['To Max'].default_value = top[2]; Ln(sx.outputs['Z'], mr.inputs['Value'])
+        mc = N('ShaderNodeMix'); mc.data_type = 'RGBA'; mc.blend_type = 'MULTIPLY'; mc.inputs['Factor'].default_value = 1.0
+        mc.inputs['A'].default_value = (*tint[:3], 1); Ln(mr.outputs[0], mc.inputs['B']); Ln(mc.outputs['Result'], tr.inputs['Color'])
     gl = N('ShaderNodeBsdfGlossy'); gl.inputs['Color'].default_value = (1, 1, 1, 1); gl.inputs['Roughness'].default_value = rough
     lw = N('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = 0.5
     pw = N('ShaderNodeMath'); pw.operation = 'POWER'; pw.inputs[1].default_value = 5.0; Ln(lw.outputs['Facing'], pw.inputs[0])
@@ -326,9 +333,9 @@ def _materials(root, st, body_col, ao):
     M['yellow'] = _speckle('busx_yellow', srgb('#e2b012'), srgb('#c79a0e'), 60.0, 0.5)
     M['rail'] = _pbr('busx_handrail', srgb('#e9b21c'), 0.3, 0.0, 0.8)
     M['liner'] = _pbr('busx_liner', srgb('#b9b6ad'), 0.6)
-    M['glass'] = _glass('busx_glass', st['glass'])
+    M['glass'] = _glass('busx_glass', st['glass'], r0=0.09)
     M['glassd'] = _glass('busx_glass_door', st['glass_door'])
-    M['glassf'] = _glass('busx_glass_front', st['glass_front'], r0=0.06)
+    M['glassf'] = _glass('busx_glass_front', st['glass_front'], r0=0.08, top=(2.12, 2.42, 0.45))
     M['tyre'] = _speckle('busx_tyre', (0.014, 0.014, 0.015), (0.028, 0.027, 0.026), 55.0, 0.82, bump=0.2)
     M['rim'] = _speckle('busx_rim', (0.56, 0.57, 0.58), (0.40, 0.40, 0.40), 35.0, 0.38, 0.85)
     M['hub'] = _pbr('busx_hub', (0.06, 0.062, 0.066), 0.45, 0.6)
@@ -434,7 +441,7 @@ def _front(M):
     """bumper round the corners, the lamp mask with two round lenses a side, day lamps, indicators, a blank plate"""
     mb = MB(); xs = 4.76
     mb.wrapband(_outline(0.045, xs, 1), _outline(-0.002, xs, 1), 0.31, 0.61, M['skirt'], cham=0.05)
-    mb.wrapband(_outline(0.062, 4.95, 1), _outline(0.04, 4.95, 1), 0.325, 0.40, M['plastic'], cham=0.02)      # the lower lip
+    mb.wrapband(_outline(0.056, 4.95, 1), _outline(0.04, 4.95, 1), 0.325, 0.40, M['plastic'], cham=0.02)      # the lower lip
     mb.rbox((0.012, 0.52, 0.12), (XF + 0.05, 0, 0.485), M['plate'], 0.004, 1)
     mb.rbox((0.010, 0.55, 0.15), (XF + 0.046, 0, 0.485), M['plastic'], 0.004, 1)
     mb.rbox((0.03, 1.94, 0.30), (XF + 0.002, 0, 0.86), M['gloss'], 0.012, 2)                               # the dark panel the lamps sit in
@@ -499,8 +506,8 @@ def _sides(M):
         ya, yb = sorted((sy * HW, sy * (HW + 0.010))); mb.box((-4.88, ya, 2.838), (4.88, yb, 2.85), M['seam'])       # gutter
         # wheel arch lips and mud flaps
         for xw in (AX_F, AX_R):
-            ri, ro = 0.585, 0.645; zc = WR + 0.02; yo, yi, ys = sy * (HW + 0.020), sy * (HW - 0.05), sy * HW
-            def path(r, k=14): return [(xw + r, Z0 + 0.01)] + [(xw + r * math.cos(math.pi * i / k), zc + r * math.sin(math.pi * i / k)) for i in range(k + 1)] + [(xw - r, Z0 + 0.01)]
+            ri, ro = 0.585, 0.635; zc = WR + 0.02; yo, yi, ys = sy * (HW + 0.018), sy * (HW - 0.05), sy * HW
+            def path(r, k=28): return [(xw + r, Z0 + 0.01)] + [(xw + r * math.cos(math.pi * i / k), zc + r * math.sin(math.pi * i / k)) for i in range(k + 1)] + [(xw - r, Z0 + 0.01)]
             pi_, po_ = path(ri), path(ro)
             for i in range(len(pi_) - 1):
                 a, b, c, d = pi_[i], pi_[i + 1], po_[i + 1], po_[i]
@@ -538,23 +545,23 @@ def _sides(M):
 def _mirrors(M):
     mb = MB()
     for sy in (-1, 1):
-        pts = [Vector((5.0, sy * 1.16, 2.90)), Vector((5.26, sy * 1.30, 2.93)), Vector((5.44, sy * 1.42, 2.83)), Vector((5.45, sy * 1.43, 2.62))]
+        pts = [Vector((5.0, sy * 1.16, 2.90)), Vector((5.25, sy * 1.28, 2.93)), Vector((5.43, sy * 1.36, 2.83)), Vector((5.435, sy * 1.365, 2.62))]
         mb.tube(pts, 0.019, M['plastic'], 10)
         mb.rbox((0.10, 0.10, 0.05), (4.99, sy * 1.14, 2.895), M['plastic'], 0.02, 2)
-        mb.rbox((0.095, 0.21, 0.43), (5.45, sy * 1.43, 2.405), M['plastic'], 0.035, 3)
-        mb.face(((5.4015, sy * 1.43 - 0.085, 2.225), (5.4015, sy * 1.43 + 0.085, 2.225), (5.4015, sy * 1.43 + 0.085, 2.585), (5.4015, sy * 1.43 - 0.085, 2.585)), M['mirror'])
+        mb.rbox((0.095, 0.21, 0.43), (5.435, sy * 1.365, 2.405), M['plastic'], 0.035, 3)
+        mb.face(((5.3865, sy * 1.365 - 0.085, 2.225), (5.3865, sy * 1.365 + 0.085, 2.225), (5.3865, sy * 1.365 + 0.085, 2.585), (5.3865, sy * 1.365 - 0.085, 2.585)), M['mirror'])
     return mb
 
 def _roof(M):
     """an air-conditioning pod with two fan grilles, a battery / cooling pod at the back, a hatch, an aerial"""
     mb = MB()
-    mb.rbox((2.5, 1.62, 0.24), (-0.9, 0, Z1 + 0.10), M['pod'], 0.09, 3)
-    for sy in (-1, 1): mb.box((-1.95, sy * 0.815 - 0.004, Z1 + 0.06), (0.15, sy * 0.815 + 0.004, Z1 + 0.15), M['seam'])
+    mb.rbox((2.5, 1.62, 0.22), (-0.9, 0, Z1 + 0.075), M['pod'], 0.09, 3)
+    for sy in (-1, 1): mb.box((-1.95, sy * 0.815 - 0.004, Z1 + 0.045), (0.15, sy * 0.815 + 0.004, Z1 + 0.125), M['seam'])
     for x in (-1.5, -0.3):
-        mb.cyl((x, 0, Z1 + 0.215), (x, 0, Z1 + 0.224), 0.36, M['plastic'], 28); mb.cyl((x, 0, Z1 + 0.224), (x, 0, Z1 + 0.228), 0.31, M['seam'], 28)
+        mb.cyl((x, 0, Z1 + 0.18), (x, 0, Z1 + 0.189), 0.36, M['plastic'], 28); mb.cyl((x, 0, Z1 + 0.189), (x, 0, Z1 + 0.193), 0.31, M['seam'], 28)
         for a in range(4):
-            r = Matrix.Rotation(a * math.pi / 4, 3, 'Z'); mb.rbox((0.64, 0.022, 0.012), (x, 0, Z1 + 0.232), M['plastic'], 0.004, 1, rot=r)
-        mb.cyl((x, 0, Z1 + 0.228), (x, 0, Z1 + 0.242), 0.06, M['plastic'], 14)
+            r = Matrix.Rotation(a * math.pi / 4, 3, 'Z'); mb.rbox((0.64, 0.022, 0.012), (x, 0, Z1 + 0.197), M['plastic'], 0.004, 1, rot=r)
+        mb.cyl((x, 0, Z1 + 0.193), (x, 0, Z1 + 0.207), 0.06, M['plastic'], 14)
     mb.rbox((1.7, 1.56, 0.20), (-3.95, 0, Z1 + 0.08), M['pod'], 0.08, 3)
     for i in range(7): mb.rbox((0.05, 1.30, 0.02), (-4.55 + i * 0.2, 0, Z1 + 0.185), M['plastic'], 0.006, 1)
     mb.rbox((0.82, 0.82, 0.06), (2.6, 0, Z1 + 0.02), M['plastic'], 0.025, 2)
@@ -607,7 +614,7 @@ def _leaf(M, lw, sx):
     mb.face([P(u, z, 0.0) for u, z in lp], M['glassd'])
     def bx(ua, ub, za, zb, ya, yb, m):
         xa, xb = sorted((X(ua), X(ub))); mb.box((xa, ya, za), (xb, yb, zb), m)
-    bx(lw - 0.012, lw + 0.004, z0, z1, -t - 0.004, t + 0.006, M['rubber'])            # finger guard at the meeting edge
+    bx(lw - 0.012, lw + 0.004, z0, z1, -t - 0.004, t + 0.003, M['rubber'])            # finger guard at the meeting edge
     bx(-0.004, 0.012, z0, z1, -t - 0.002, t + 0.002, M['rubber'])                      # seal at the post
     bx(0.0, lw, z0 - 0.006, z0 + 0.012, -t - 0.003, t + 0.003, M['rubber'])            # bottom sweep
     bx(0.03, lw - 0.03, z0 + 0.03, z0 + 0.105, -t - 0.0025, -t, M['steel'])            # kick strip outside
@@ -617,8 +624,8 @@ def _leaf(M, lw, sx):
     for z in (1.02, 1.70): mb.cyl(P(ur, z, t - 0.002), P(ur, z, yr), 0.009, M['rail'], 8)
     mb.ball(P(ur, 0.98, yr), 0.013, M['rail'], 12); mb.ball(P(ur, 1.74, yr), 0.013, M['rail'], 12)
     # the carrier at the top: a small block that runs in the header
-    bx(lw - 0.10, lw - 0.02, z1, z1 + 0.03, -0.012, 0.012, M['steel'])
-    bx(0.02, 0.10, z1, z1 + 0.03, -0.012, 0.012, M['steel'])
+    bx(lw - 0.10, lw - 0.02, z1, z1 + 0.03, -0.012, 0.012, M['plastic'])
+    bx(0.02, 0.10, z1, z1 + 0.03, -0.012, 0.012, M['plastic'])
     return mb
 
 def _wheel(M):
