@@ -655,12 +655,11 @@ def pose(scene, *args):
             # the card only for the tap (as in won4): a card carried on a walk or a sit is fitted every frame (tap_flat) and its
             # little finger flipped (steady 56 hits); outside it the phone, low in her hand, up to read once she sits
             card = tap - 1.0 < t < t_go
-            if card: tap_to(P, I['rA'], k)
             card_in_hand(P, card)
             if card: pose_arm(P, reach=k, lift=0.55 * k)
             else: m = eio(rm(t, t_sit - 0.2, t_sit + 0.6)); pose_arm(P, reach=-0.4 * (1 - m), lift=0.22 * m)
             phone_state(P, 'phone.idleBus', None, t); card_in_hand(P, card)
-            if card: P['plight'].data.energy = 0
+            if card: kept_tap(P, I['rA'], k); P['plight'].data.energy = 0      # flat on the ring, the kept fingers round it
             P['seated'] = 0.0      # sit() leaves its k here; people.pose_pawn would make her sit in the next shot
             if tap - 1.1 < t < tap + 0.3: people._gaze(P, reader_screen(I['rA']) or pad_of(I['rA']))   # eyes on the reader before the hand goes
             # the man behind her: on through the same door, waits a step behind, taps when she has gone, goes forward
@@ -680,10 +679,9 @@ def pose(scene, *args):
             pose_pawn(Q, lq, fq, bq, 0.0, 1.0, sqq)
             kq = eio(rm(t, tq - 0.45, tq - 0.05)) * (1 - eio(rm(t, tq + 0.6, tq + 1.0)))
             cq = tq - 0.95 < t < tq + 1.3                     # his card out only at the reader (standing), the phone low otherwise
-            if cq: tap_to(Q, I['rA'], kq)
             card_in_hand(Q, cq)
             pose_arm(Q, reach=kq if cq else -0.4, lift=0.55 * kq if cq else 0.0); phone_state(Q, 'phone.idleBus', None, t); card_in_hand(Q, cq)
-            if cq: Q['plight'].data.energy = 0
+            if cq: kept_tap(Q, I['rA'], kq); Q['plight'].data.energy = 0      # his thumb tipped 5.4 mm a frame with the per-frame fit
             if tq - 1.1 < t < tq + 0.3: people._gaze(Q, reader_screen(I['rA']) or pad_of(I['rA']))
             # the woman who already sits there, reading her phone; the seated passengers alive
             Ws = S['in_sit']; stand(Ws, Vector((0.56, 0.82, 0.87)), 0.0, t, 3.0); pose_arm(Ws, lift=0.2); phone_state(Ws, 'phone.idleBus', None, t)
@@ -931,7 +929,6 @@ def pose(scene, *args):
             card = tap - 1.0 < t < tap + 1.5
         up_t = (C['app4'] - 0.3) if sid == 'won4' else ((C['tip3'] - 0.2) if sid == 'tips4' else None)
         wu = eio(rm(t, up_t - 0.3, up_t + 0.1)) if up_t is not None else 0.0     # the phone comes up, no snap
-        if card: tap_to(P, I['rB'] if sid == 'tips4' else I['rA'], tapk)
         card_in_hand(P, card)
         if card: pose_arm(P, reach=-0.4 + 1.4 * tapk, lift=0.55 * tapk)     # from the lowered arm (-0.4) up to the reader, no pop
         else: pose_arm(P, lift=0.3 * wu, reach=-0.4 * (1 - wu))
@@ -939,7 +936,8 @@ def pose(scene, *args):
         elif sid == 'tips4': phone_state(P, 'phone.note', None, t)
         else: phone_state(P, 'phone.idleBus', None, t)
         card_in_hand(P, card)       # after the screen is set, so a screen change can't show through the card
-        if card: P['plight'].data.energy = 0
+        if card: kept_tap(P, I['rB'] if sid == 'tips4' else I['rA'], tapk); P['plight'].data.energy = 0
+        # (kept_tap: the per-frame card fit tipped her index 12.6 mm and back between frames in won4, 158.5-159.1 s)
         wide = (tuple(inbus(lerp3((1.0, -2.9, 2.0), (0.7, -2.55, 1.9), eio(u)))), tuple(inbus((-0.5, -0.6, 1.4))), 30, 2.2, tuple(inbus((-0.6, -0.7, 1.4))), 0.5)
         if sid == 'tips4':
             wide = (tuple(inbus((0.4 + 0.5 * u, -3.2, 2.2))), tuple(inbus((0.6 + 0.6 * eio(rm(t, C['tip1'], C['tip2'] + 0.6)), -0.4, 1.3))), 28, 2.6, tuple(inbus((0.8, -0.4, 1.3))), 0.5)
