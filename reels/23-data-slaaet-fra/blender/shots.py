@@ -314,30 +314,89 @@ def walk(t, t0, pts, **kw):
 _pose_arm0 = pose_arm
 def pose_arm(P, reach=0.0, lift=0.0, **kw):
     if P.get('human'):
-        if 'ph' in P: human.hold_phone(P, lift=lift, reach=max(reach, -0.3)); pov_grip(P)
+        if 'ph' in P: human.hold_phone(P, lift=lift, reach=max(reach, -0.3)); P['_hold'] = (round(lift, 3), round(max(reach, -0.3), 3)); pov_grip(P)
         return
     _pose_arm0(P, reach=reach, lift=lift, **kw)
 GRIP = [float(v) for v in os.environ.get('R23_GRIP', '8,60,10,10,25,20').split(',')]
 KIT_GRIP = ((8, 84, 40), (10, 88, 40), (12, 90, 42), (14, 92, 44)); KIT_THUMB = (-6, 4, 4)   # human.grip's angles
 REST = float(os.environ.get('R23_REST', '0.2'))   # thumb at rest: the kit's tap pose 20 % of the way, so it lies on the lower right of the screen
-def pov_grip(P, side='r', tap=None, swipe=0.0, kit=0.0, on=None):
+POVGRIP_FILE = os.path.join(HERE, 'povgrip.json')
+POVGRIP = {} if os.environ.get('R23_POVGRIP_NEW') == '1' or not os.path.exists(POVGRIP_FILE) else json.load(open(POVGRIP_FILE))
+def _frozen_grip(P, side, k):
+    key = '%s kit%d' % (side, round(k))
+    if key not in POVGRIP:
+        import grasp
+        P['_solving'] = True
+        try: pov_grip(P, side, kit=k)
+        finally: P['_solving'] = False
+        pb_ = P['arm'].pose.bones; POVGRIP[key] = {n: list(pb_[n].rotation_quaternion) for n in grasp._bones(side)[1:]}
+        if os.environ.get('R23_POVGRIP_SAVE', '1') == '1': json.dump(POVGRIP, open(POVGRIP_FILE, 'w'), indent=0)
+        print('POVGRIP solved', key)
+    return POVGRIP[key]
+def pov_grip(P, side='r', tap=None, swipe=0.0, kit=0.0, on=None, span=None):
     """his phone hand seen from his own eyes: thumb resting on the lower right of the screen (the kit's tap pose
     REST of the way; tap/swipe press and slide it), fingertips peeking round the far edge. kit 0..1 blends the fingers
     to the kit's own wrap (right for the look-up view, where the hand is seen from further away and below). The grip
     fit (grasp.py, 11 Dec 2026) runs last: fingers and thumb touch the phone, never go through it. (Before the fit,
     the 'thumb' on the screen in the 10 Dec stills was really the index tip curled through the phone.)"""
     a1, a2, a3 = GRIP[:3]
+    # 22 Dec 2026 (steady check, main 9364425): the grip fit has two answers close together, and tiny frame-to-frame
+    # changes tipped the thumb and index between them (39-56 mm, on and off the screen, seen in neighbouring stills).
+    # With STEADY the phone grip is fitted ONCE (the resting grip, kit=0, and the kit's own wrap, kit=1; the phone
+    # sits in the hand the same way in every hold) and stored in povgrip.json (committed), so every frame and every
+    # machine uses the same fingers; a kit blend slerps between the two. Only the swipe thumb (on=) is solved per
+    # frame. The fit itself is chaotic (the same frame gave thumb-on-glass in one run and thumb-under in the next), so
+    # the stored kit0 is the one checked by eye at the cover (hook@4.0: thumb pad on the lower right of the glass, as in
+    # the approved hook stills); kit1 was fitted at swipe@11.2. Delete a key to re-solve it, then look at the stills.
+    if STEADY and 'ph' in P and tap is None and swipe == 0 and not P.get('_solving'):
+        A = _frozen_grip(P, side, 0.0); B = _frozen_grip(P, side, 1.0) if kit > 0 else None
+        pb_ = P['arm'].pose.bones
+        for n, q in A.items():
+            qa = Quaternion(q); qq = qa.slerp(Quaternion(B[n]), kit) if B else qa
+            pb_[n].rotation_mode = 'QUATERNION'; pb_[n].rotation_quaternion = qq
+        P.setdefault('held', {})[side] = ([P['ph']], 'phone'); bpy.context.view_layer.update()
+        if on is not None: thumb_to(P, side, on[0], on[1], on[2], span)
+        return
     human.thumb(P, tap=REST if tap is None else tap, swipe=swipe, side=side)
     for i, f in enumerate(('index', 'middle', 'ring', 'pinky')):
         for j, a in ((1, a1 + 2 * i), (2, a2 + 2 * i), (3, a3)): human._curl(P, '%s_0%d_%s' % (f, j, side), math.radians(lerp(a, KIT_GRIP[i][j - 1], kit)), side)
     if getattr(human, 'AUTO_GRASP', False): human._fit(P, side, P['ph'], 'phone')
-    if on is not None: thumb_to(P, side, on[0], on[1], on[2])
+    if on is not None: thumb_to(P, side, on[0], on[1], on[2], span)
 TH_PAD = float(os.environ.get('R23_THPAD', '0.019'))   # thumb bone tip to the pad's skin, in rig units (about 7 mm)
-def thumb_to(P, side, px, py, k):
+TT_HOVER = float(os.environ.get('R23_TTHOVER', '0.012'))   # the swipe thumb's way in: this far over the glass (rig units)
+TT_OUT = 0.55 if STEADY else 0.3   # the thumb's way back to rest after the swipe lands (s); 0.3 s moved it 11 mm a frame
+TT_LAND = 0.6                                                # share of the way in spent reaching the hover pose
+def thumb_to(P, side, px, py, k, span=None):
     """put the thumb pad on his screen at drawing pixel (px, py), k 0..1 of the way from the resting thumb: a small
     solve over the thumb's base turn (two axes) and the bend of its outer joints, then lifted a hair at a time until
     nothing crosses the phone. The swipe needs the thumb ON the knob, not hovering over it."""
     if k <= 0: return
+    if span:   # 22 Dec 2026 (steady check): the swipe solved the thumb afresh at every knob pixel and tipped between two
+        # answers (57 mm, frames 291/301), and the kit's settle threw it off the screen when the turn from rest crossed the
+        # glass. His thumb only reaches the right part of the slider (best of 50 start poses: 58 mm short of px 92), so
+        # with steady hands it comes in lifted, lands on the track at span[0], meets the knob there and pushes it to
+        # span[1]. Three poses, solved once each; the thumb turns between them, no settle.
+        pb = P['arm'].pose.bones; nm = ['thumb_0%d_%s' % (j, side) for j in (1, 2, 3)]
+        q0 = [pb[n].rotation_quaternion.copy() for n in nm]
+        if 'tt_path' not in P:   # the track solved at 5 points; each takes the pose nearest the last one that reaches its point (short path)
+            pts = [_thumb_solve(P, side, span[0], py)]; x_ = P.get('tt_x')
+            for i in range(1, 5):
+                pts.append(_thumb_solve(P, side, lerp(span[0], span[1], i / 4.0), py, near=x_)); x_ = P.get('tt_x')
+            qh = {e_: _thumb_solve(P, side, e_, py, lift0=TT_HOVER, near=P.get('tt_x')) for e_ in span}   # hover over each end: in over the start, out over the end
+            P['tt_path'] = (qh, pts)
+        qh, pts = P['tt_path']; qh = qh[span[1] if px >= span[1] else span[0]]
+        if qh is None or None in pts: return
+        sl = lambda A_, B_, u_: [a_.slerp(b_ if a_.dot(b_) >= 0 else -b_, u_) for a_, b_ in zip(A_, B_)]
+        u = max(0.0, min(1.0, (px - span[0]) / float(span[1] - span[0]))) * 4; i_ = min(3, int(u))
+        land = sl(pts[i_], pts[i_ + 1], u - i_)
+        if k < TT_LAND: q = sl(q0, qh, eio(k / TT_LAND))
+        else: q = sl(qh, land, eio((k - TT_LAND) / (1 - TT_LAND)))
+        for n, q_ in zip(nm, q): pb[n].rotation_quaternion = q_
+        bpy.context.view_layer.update(); return
+    q1 = _thumb_solve(P, side, px, py)
+    if q1 is None: return
+    _thumb_apply(P, side, q1, k)
+def _thumb_solve(P, side, px, py, lift0=0.0, x_start=None, near=None):
     pb = P['arm'].pose.bones; B = P['arm'].data.bones; nm = ['thumb_0%d_%s' % (j, side) for j in (1, 2, 3)]
     q0 = [pb[n].rotation_quaternion.copy() for n in nm]
     Mh = B['hand_' + side].matrix_local.to_3x3()
@@ -349,14 +408,37 @@ def thumb_to(P, side, px, py, k):
         for n, q, ax in zip(nm[1:], q0[1:], axc): pb[n].rotation_quaternion = q @ Quaternion(ax, x[2])
     def tip():
         bpy.context.view_layer.update(); return rig.matrix_world.inverted() @ (A.matrix_world @ pb[nm[2]].tail)
-    key = ('tt', side, round(px), round(py)) + tuple(round(c, 3) for q in q0 for c in q)
+    key = ('tt', side, round(px), round(py), lift0, tuple(x_start or ()), tuple(near or ())) + tuple(round(c, 3) for q in q0 for c in q)
     cache = P.setdefault('tt_cache', {})
     if key not in cache:
         tgt0 = scr(px, py, dx=-0.0172)
         def err(x, lift):
             put(x); l = tip(); tg = tgt0 + Vector((-(TH_PAD + lift), 0, 0)); return (l - tg).length
         x = [0.0, 0.0, 0.0]; best = None
-        for lift in (0.0, 0.004, 0.008, 0.012, 0.018, 0.026):
+        if x_start is not None: x = list(x_start)
+        elif STEADY:   # 22 Dec 2026: from [0,0,0] alone the search stuck 58 mm short of the knob's start (px 92) and changed
+            # branch half way along the slide; with steady hands it is solved only twice, so try a grid of starts
+            def _desc(x, lift):
+                e = err(x, lift); step = 0.25
+                while step > 0.004:
+                    moved = False
+                    for i in range(3):
+                        for sg in (1, -1):
+                            y = list(x); y[i] += sg * step; ey = err(y, lift)
+                            if ey < e: x, e, moved = y, ey, True
+                    if not moved: step *= 0.5
+                return x, e
+            cands = [_desc([a0, a1, a2], lift0) for a0 in (-0.9, -0.45, 0.0, 0.45, 0.9) for a1 in (-0.9, -0.45, 0.0, 0.45, 0.9) for a2 in (0.0, 0.5)]
+            def _clear(x_):   # no part of the thumb through the phone as it stands (so the kit's settle has nothing to move)
+                put(x_); bpy.context.view_layer.update(); return human.hand_check(P)['hits'] == 0
+            cands = [c for c in cands if _clear(c[0])] or cands
+            e_min = min(c[1] for c in cands)
+            if near is None: x = min(cands, key=lambda c: c[1])[0]
+            else:   # along a path: of the starts that reach the point (within 3 mm of the best), the one nearest the last pose
+                ok_ = [c for c in cands if c[1] <= max(0.003, e_min * 1.5)]
+                x = min(ok_, key=lambda c: sum((a_ - b_) ** 2 for a_, b_ in zip(c[0], near)))[0]
+            if os.environ.get('R23_TTDBG'): print('TTGRID', px, 'best err %.4f' % min(c[1] for c in cands), 'x', [round(v, 2) for v in x])
+        for lift in [l_ for l_ in (0.0, 0.004, 0.008, 0.012, 0.018, 0.026) if l_ >= lift0]:
             xs = list(x); e = err(x, lift); step = 0.25
             while step > 0.004:
                 moved = False
@@ -365,21 +447,29 @@ def thumb_to(P, side, px, py, k):
                         y = list(x); y[i] += sg * step; ey = err(y, lift)
                         if ey < e: x, e, moved = y, ey, True
                 if not moved: step *= 0.5
-            put(x); bpy.context.view_layer.update()
-            grasp.settle(P, side, grasp._meshes(P['held'][side][0]), None, max_iter=40)   # the kit's own fix: small thumb turns until nothing crosses
+            P['tt_x'] = list(x); put(x); bpy.context.view_layer.update()
+            if not (STEADY and human.hand_check(P)['hits'] == 0):   # (steady: a clear pose stays as solved; the settle lifted the pad off the glass)
+                grasp.settle(P, side, grasp._meshes(P['held'][side][0]), None, max_iter=40)   # the kit's own fix: small thumb turns until nothing crosses
             x = ('q', [pb[n].rotation_quaternion.copy() for n in nm])
             hc_ = human.hand_check(P)
             if os.environ.get('R23_TTDBG'): print('TT', px, py, 'lift', lift, 'err %.4f' % e, 'after', tuple(round(c, 3) for c in tip() - tgt0), 'hits', hc_['hits'], {k_: v_ for k_, v_ in hc_['per'].items() if v_})
             if hc_['hits'] == 0: best = x; break
             x = xs
         cache[key] = best
-    if cache[key] is None: return
-    for n, q_0, q_1 in zip(nm, q0, cache[key][1]):
+        for n, q in zip(nm, q0): pb[n].rotation_quaternion = q   # leave the thumb at rest: the caller turns it
+    return None if cache[key] is None else cache[key][1]
+def _thumb_apply(P, side, q1s, k):
+    import grasp
+    pb = P['arm'].pose.bones; nm = ['thumb_0%d_%s' % (j, side) for j in (1, 2, 3)]
+    q0 = [pb[n].rotation_quaternion.copy() for n in nm]
+    for n, q_0, q_1 in zip(nm, q0, q1s):
         if q_0.dot(q_1) < 0: q_1 = -q_1
         pb[n].rotation_quaternion = q_0.slerp(q_1, k)
     if 0 < k < 1:   # part way between rest and knob the thumb can cross the phone's edge: the kit's settle lifts it clear
         bpy.context.view_layer.update()
-        if human.hand_check(P)['hits']: grasp.settle(P, side, grasp._meshes(P['held'][side][0]), None, max_iter=40)
+        if human.hand_check(P)['hits']:
+            if os.environ.get('R23_TTDBG'): print('TTSETTLE k %.3f' % k)
+            grasp.settle(P, side, grasp._meshes(P['held'][side][0]), None, max_iter=40)
 _hide_self0 = hide_self
 def hide_self(P, on):
     if P.get('human'):
@@ -527,8 +617,8 @@ def station(t, sid, a, b):
             reach = 0.12 * eb(rm(t, a, a + 0.4))
         pose_arm(you, reach=reach, lift=lift)
         if HUM and sid == 'swipe':   # his thumb slides the knob across (it lands as the screen turns green)
-            kn = eio(rm(t, C['swipeDone'] - 0.45, C['swipeDone'])); dn = eio(rm(t, C['swipeDone'] - 0.75, C['swipeDone'] - 0.45)) * (1 - eio(rm(t, C['swipeDone'], C['swipeDone'] + 0.3)))
-            if dn > 0: pov_grip(you, on=(lerp(92, 316, kn), 656, dn))   # thumb pad on the knob, sliding it
+            kn = eio(rm(t, C['swipeDone'] - 0.45, C['swipeDone'])); dn = eio(rm(t, C['swipeDone'] - 0.75, C['swipeDone'] - 0.45)) * (1 - eio(rm(t, C['swipeDone'], C['swipeDone'] + TT_OUT)))
+            if dn > 0: pov_grip(you, on=(lerp(92, 316, kn), 656, dn), span=(240, 316) if STEADY and os.environ.get("R23_SPAN", "1") == "1" else None)   # thumb pad on the knob, sliding it
         phone_state(you, screen_at(t, sid), 'ok' if sid == 'swipe' and t >= C['swipeDone'] else None, t)
         screen_bits(t, sid)
         POV = pov_cam(you, 0.62, 50, up=0.03, fstop=1.8)
@@ -540,7 +630,9 @@ def station(t, sid, a, b):
         h2 = eio5(rm(t, SH['off'][0] - 0.3, SH['off'][0] + 0.35))
         if sid == 'swipe':
             h = eio5(rm(t, C['swipeDone'] + 0.02, C['swipeDone'] + 0.6))
-            if HUM and h > 0: pov_grip(you, kit=h * (1 - h2))
+            if HUM and h > 0:
+                dn_ = eio(rm(t, C['swipeDone'] - 0.75, C['swipeDone'] - 0.45)) * (1 - eio(rm(t, C['swipeDone'], C['swipeDone'] + TT_OUT)))   # (22 Dec: this call used to drop the thumb home in one frame)
+                pov_grip(you, kit=h * (1 - h2), on=(316, 656, dn_) if dn_ > 0 else None, span=(240, 316) if STEADY and dn_ > 0 else None)
             cam = blend_cam(POV, SW, h)
             return blend_cam(cam, POV, h2) if h2 > 0 else cam
         if sid == 'off' and h2 < 1:
