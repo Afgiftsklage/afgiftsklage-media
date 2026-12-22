@@ -536,7 +536,19 @@ def s_note(t, rid):
 P_IN = [R(4.9, -3.9), R(3.55, -2.5), R(HER_DOOR, VEST_Y)]; V_IN = 1.35
 T_IN = C['stepIn'] - 2.15                    # she is already walking when the rewind lands
 P_OUT = [R(HER_DOOR, VEST_Y), R(3.15, -2.15), R(*WAVE_AT)]; V_OUT = 2.6; T_OUT = C['hopOut'] - 0.12
-P_RUN = [R(*WAVE_AT), R(-2.75, -2.4), R(CON_DOOR, -1.55), R(CON_DOOR, VEST_Y)]; T_RUN = C['run']; V_RUN = 3.05
+# her complaint: "ser jeg hun står i toget. Alle døre er lukkede på nær hvor hun står": the conductor gets on after the shout and
+# turns round in the one open door, and that is the door she runs to (Mads 22 Dec: she ran towards the wrong door, when the
+# conductor stood on the platform beside it). She stands at the far side of the opening, where the camera sees her and there
+# is room to get past.
+P_CON = [R(*CON_AT), R(CON_DOOR - 0.20, -2.0), R(CON_DOOR - 0.10, -1.45), R(CON_DOOR - 0.27, -(metro.CAR_W / 2) + 0.42)]; T_CON = C['shout'] + 0.35; V_CON = 1.4; FACE_DOOR = math.radians(-42)
+SCAN_AT = (CON_IN[0] + 0.86 * math.cos(FACE_IN), CON_IN[1] + 0.86 * math.sin(FACE_IN))
+P_RUN = [R(*WAVE_AT), R(-2.45, -2.4), R(SCAN_AT[0], -1.72), R(*SCAN_AT)]; T_RUN = C['run']; V_RUN = 3.05
+def con_boards(t):
+    """the conductor's walk from the platform into her door, and the turn towards the platform on the last steps"""
+    con = S['con']; T_end = T_CON + walk_d(P_CON, 1e6, T_CON, V_CON) / V_CON; fe = path_end(P_CON, FACE_HER); u = eio(rm(t, T_end - 0.35, T_end + 0.4))
+    out = fe - ((fe - FACE_DOOR) % (2 * math.pi))              # over her right shoulder, towards the passenger
+    go(con, P_CON, t, T_CON, V_CON, FACE_HER, arms='keep', d0=0.35, face=None if t < T_end - 0.35 else lerp(fe, out, u))   # d0: the step where the walk starts at standing height (0 made her dip and bounce)
+    con_hold(con, 0.0, whistle_k(t, C['whistle']))
 FACE_LOOK = FACE_PLAT + math.radians(-20)    # in the doorway, looking out at the reader
 def s_board(t, rid):
     her = S['her']; doors(S['rail']['train'], t, 1.0, shut_at=C['doorsClose'], keep=CON_DOOR)
@@ -556,7 +568,7 @@ def s_board(t, rid):
              lift=lerp(0.5, 0.3, eio(rm(t, T_OUT, T_OUT + 0.4))))
     else:                                    # she runs to the conductor's door and jumps on
         go(her, P_RUN, t, T_RUN, V_RUN, FACE_CON, gait='run'); card(her, 0.3, **CARD_UP)
-    conductor(t, C['whistle'])
+    con_boards(t)
 
 # line 9 -> 10: the doors are shut; the same handheld at the check: IKKE CHECKET IND kl. 16:37, her behind it
 def s_scan(t, rid):
@@ -765,6 +777,12 @@ def pins():
     for sid, cams, p, w, h in (('open', CAMS, con, 1080, 1920), ('board', CAMS, con, 1080, 1920), ('split.her', CAMS, con, 1080, 960), ('split.note', CAMS_NOTE, her, 1080, 960)):
         a, b = SH[sid.split('.')[0]]
         out[sid] = [at(cam.seg_at(cams, f / FPS)(f / FPS), p, w, h) for f in range(int(round(a * FPS)), int(round(b * FPS)))]
+    a, b = SH['board']; F0 = int(round(a * FPS))            # in this shot the conductor walks to her door after the shout: her head takes the bubble along
+    for f in range(F0, int(round(b * FPS))):
+        t = f / FPS
+        if t <= T_CON: continue
+        l_ = walk([tuple(q) for q in P_CON], t, T_CON, V_CON, FACE_HER)[0]
+        out['board'][f - F0] = at(cam.seg_at(CAMS, t)(t), (l_[0] + 0.05, l_[1], RO.z + 1.74 + floor_z(l_[0], l_[1])), 1080, 1920)
     json.dump(out, open(os.path.join(HERE, '..', 'remotion', 'src', 'pins.json'), 'w'))
     print('PINS', {k: (len(v), v[0], v[-1]) for k, v in out.items()})
 

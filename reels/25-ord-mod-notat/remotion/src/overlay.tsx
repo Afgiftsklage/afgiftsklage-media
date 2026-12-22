@@ -122,8 +122,9 @@ const Extras: React.FC<{ t: number }> = ({ t }) => {
     const p = pin('board', t);
     if (p && t > CUE.whistle - 0.4) {
       out.push(<Whistle key="w" x={p[0] + 30} y={p[1] + 56} k={seg(t, CUE.whistle - 0.05, CUE.whistle + 0.6)} />);
-      const b = pop(t, CUE.shout, 0.3) * (1 - seg(t, CUE.run + 0.1, CUE.run + 0.3));
-      out.push(<Bubble key="b" x={p[0] + 34} y={p[1] + 10} s={b * 0.8}><Scribble t={t} w={180} /></Bubble>);
+      /* gone before she is inside the train; never past the right edge */
+      const b = pop(t, CUE.shout, 0.3) * (1 - seg(t, CUE.doorsClose, CUE.doorsClose + 0.2));
+      out.push(<Bubble key="b" x={Math.min(p[0], 720) + 34} y={p[1] + 10} s={b * 0.8}><Scribble t={t} w={180} /></Bubble>);
     }
   }
   if (id === 'scale') {

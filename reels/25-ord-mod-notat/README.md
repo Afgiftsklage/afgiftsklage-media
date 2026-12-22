@@ -45,8 +45,8 @@ colours, no uniform. The train is the kit train in plain green and white.
 | 5 | Du stiger på toget i Haslev. | Daylight platform, she steps in |
 | 6 | Så husker du: Kortet er ikke checket ind. | "!" and the card reader out on the platform |
 | 7 | Du springer ud igen og vifter med kortet. | She hops out and waves the card |
-| 8 | Kontrolløren fløjter og råber noget, du ikke kan høre. | Along the train: the whistle, a scrambled bubble, her doors close |
-| 9 | Du tror, det er et ja, og hopper på. | She runs and jumps on at the conductor's door. The handheld: IKKE CHECKET IND |
+| 8 | Kontrolløren fløjter og råber noget, du ikke kan høre. | Along the train: the whistle, a scrambled bubble; the conductor gets on, the other doors close |
+| 9 | Du tror, det er et ja, og hopper på. | She runs to the one open door, where the conductor stands, and jumps on. The handheld: IKKE CHECKET IND |
 | 10 | Du klager til Ankenævnet for Bus, Tog og Metro. | Desk: her complaint |
 | 11 | Men i notatet står du i døren og går ind. | Split screen: her version above, the note below |
 | 12 | Det blev skrevet minutter efter. | A clock: 16:37 to 16:44 |
