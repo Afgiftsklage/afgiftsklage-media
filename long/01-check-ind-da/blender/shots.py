@@ -584,6 +584,18 @@ def plat_board(P, t, t0, wait, dx, seed=0):
         pose_pawn(P, loc, face, bob, tilt)
     else:
         loc, face, bob, tilt, mv = walk([wait, edge, ins + Vector((0, 0, md['floor']))], t, t0, 1.15, face0=math.radians(-90)); pose_pawn(P, loc, face, bob, tilt)
+
+def kept_tap(P, hb, k):
+    """tap_to, but the fingers are the kept card grip (human.kept_grip 'card'): the per-frame card fit in people.tap_flat
+    tipped her right ring finger 47 mm and back from frame to frame at the metro reader (steady: 101 hits, cmp4.R
+    141.1-142.4 s). The card still lies flat on the reader's ring; only the fingers no longer re-fit every frame.
+    Call it after the frame's last card_in_hand/pose_arm (ch4 swarm, 22 Dec)."""
+    if not (HUMANS and P.get('human') and P.get('_card')): return
+    P.pop('tap', None)
+    with people.human.kept_grip(P, 'r', 'card'):
+        P['tap_reach'] = people.tap_flat(P, pad_of(hb), pad_n(hb), clamp(k))
+    if k > 0.2: people._gaze(P, pad_of(hb))
+
 def pose(scene, *args):
     t = scene.frame_current_final / FPS if T_OVR[0] is None else T_OVR[0]
     rid = CUR['id'] or 'hook'
@@ -698,12 +710,12 @@ def pose(scene, *args):
             # the card only at the reader (22 Dec, ch4 swarm): carried on the walk it was fitted every frame and her ring finger
             # flipped 53 mm (steady: 304 hits, all hers, 138.8-141.9 s); before it the phone hangs low in her hand
             card = tap - 0.7 < t < tap + 0.9            # she stands at the reader from tap - 0.77
-            if card: tap_to(P, S['m_reader'], reach / 0.85)
             card_in_hand(P, card)
             if card: pose_arm(P, reach=reach, lift=max(0.55 * reach, 0.25 * eio(rm(t, tap + 0.5, tap + 0.9)))); phone_state(P, 'phone.idleMetro', None, t); P['plight'].data.energy = 0
             elif t < tap: pose_arm(P, reach=-0.4); phone_state(P, 'phone.idleMetro', None, t)
             else: pose_arm(P, lift=0.25); phone_state(P, 'phone.idleMetro', None, t)
             card_in_hand(P, card)
+            if card: kept_tap(P, S['m_reader'], reach / 0.85)      # the card flat on the ring, the kept fingers round it
             show(S['m_rscr'], 'reader.ok' if t >= tap else 'reader.idle')
             # 22 Dec (ch4 swarm): the platform was empty (the three waiting people stood out of the pane, the train stood
             # there from the first frame). Now the train rolls in and stops while the bus half is still speaking, the doors
