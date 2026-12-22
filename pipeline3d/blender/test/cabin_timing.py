@@ -3,6 +3,7 @@
 #   cabin=1 (default) the two ceiling strips + glass that lets light through | cabin=0 the old 900 W panel
 #   fl=1 a face light on the passenger in front (human.face_light)          | fl=0 (default) none
 #   rep=2 writes to a second folder (a repeat run, to see how much two identical runs differ)
+#   seats=1 the modelled seats, fabric and worn surfaces (cabin.py) | seats=2 also corner dirt and rounded edges | seats=0 (default) the box seats
 #   blender -b --python pipeline3d/blender/test/cabin_timing.py -- still 100 256 1.0 cabin=1 fl=0
 # Writes cabin_<cabin>_<fl>/frames/st_1.0.jpg and log_still.json (render seconds under "stills", the look and speed
 # settings under "look", and under "checks" the eye and lens numbers of the passenger). Exits 1 if the run failed.
@@ -11,8 +12,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..')); sys.path.insert(0, os.path.join(HERE, '..', '..', 'humans'))
 import kit
 from kit import *
-for k_, v_ in dict(look=1, glbbus=1, glbstop=1, cabin=1, fl=0, rep=1).items(): kit.K.setdefault(k_, v_)
-TAG = 'cabin_%d_%d' % (int(kit.K['cabin']), int(kit.K['fl'])) + ('' if kit.K['rep'] <= 1 else '_rep%d' % int(kit.K['rep']))
+for k_, v_ in dict(look=1, glbbus=1, glbstop=1, cabin=1, fl=0, rep=1, seats=0).items(): kit.K.setdefault(k_, v_)
+TAG = 'cabin_%d_%d' % (int(kit.K['cabin']), int(kit.K['fl'])) + ('' if kit.K['seats'] < 1 else '_seats%d' % int(kit.K['seats'])) + ('' if kit.K['rep'] <= 1 else '_rep%d' % int(kit.K['rep']))
 kit.configure(dur=2.0, workdir=os.path.join(HERE, TAG))
 SHOTS = [('s01', 0.0, 2.0)]
 OFF = 2.85 - 4.15                       # the GLB bus's front door against the kit bus's (look.GLB_FRONT)

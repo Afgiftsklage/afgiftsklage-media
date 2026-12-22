@@ -662,7 +662,7 @@ def settings_line(sc):
     S_['lighttree'] = int(bool(sp.get('now_use_light_tree', -1))) if 'now_use_light_tree' in sp else '-'
     S_['denoise_gpu'] = int(bool(sp.get('now_denoising_use_gpu'))) if 'now_denoising_use_gpu' in sp else '-'
     S_['replay'] = int(bool(os.environ.get('LKIT_REPLAY')))
-    S_['look'] = '%g' % K.get('look', 0); S_['cabin'] = '%g' % K.get('cabin', 1)
+    S_['look'] = '%g' % K.get('look', 0); S_['cabin'] = '%g' % K.get('cabin', 1); S_['seats'] = '%g' % K.get('seats', 0)
     S_['pct'] = sc.render.resolution_percentage      # (the picture size is set per render id, so only the percentage here)
     try: S_['samples'] = sc.cycles.samples if sc.render.engine == 'CYCLES' else sc.eevee.taa_render_samples
     except Exception: pass

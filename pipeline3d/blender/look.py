@@ -546,6 +546,8 @@ def glb_bus(name):
         lc = bpy.data.materials.get('light_cabin')
         if lc: lc.node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = 14.0
     B['parts'] = parts
+    if float(kit.K.get('seats', 0)) >= 1:      # the modelled seats, moquette and worn surfaces (cabin.py); off by default
+        import cabin; B['cabin'] = cabin.upgrade(B, rich=float(kit.K['seats']) >= 2)
     return B
 def pose_glb_bus(B, x, wheel_dist, pitch=0.0, dz=0.0, door=0.0, door2=None):
     import kit
