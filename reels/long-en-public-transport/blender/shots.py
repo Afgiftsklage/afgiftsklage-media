@@ -1360,75 +1360,176 @@ def sh_in_id(t):
     else: desk_cam(t, 238.8, 241.66, (0.6, -1.3, 1.0), (0.5, -1.2, 0.95), (0.0, 0.0, 0.25), lens=34)
 
 def sh_in_slip(t):
-    env('dark'); tt = Wd(73, 'ticket')
-    o = P3['slip_metro']; place(o, t, 241.95, DO + Vector((0, 0, 0.004)), 0.04)
-    stamp_on(P3['valid'], t, tt, DO + Vector((0.12, -0.18, 0.012)), 0.18)
-    g = rm(t, tt - 0.1, tt + 0.5)
-    P3['rim'].location = DO + Vector((0, 0, 0.9)); P3['rim'].data.energy = 60 * g * (0.85 + 0.15 * math.sin(t * 3))
-    desk_cam(t, 241.66, 247.2, (0.05, -1.25, 1.4), (0.05, -1.0, 1.2), (0, 0, 0), hits=[241.95, tt])
+    # one small comfort: the slip lands, then on "ticket" the stamp TICKET FOR THIS TRIP. The teal glow now comes from
+    # above and beyond the slip at about a fifth of the light on the paper (it was 60 W 0.9 m straight above and washed
+    # the paper and the stamp out; a low grazing lamp showed its own reflection at the top of the frame), so the
+    # paper stays readable and the stamp is the most saturated spot. The slip sits low and right of centre: the chip
+    # "The fine = your ticket..." (top left, 56/150 px) never covers its header.
+    env('dark'); tt = Wd(73, 'ticket'); tl = 241.95
+    e_drop(P3['slip_metro'], t, tl, DO + Vector((0.1, 0.02, 0.004)), 0.04, frm=(0.25, -0.5, 1.5), dur=0.45)
+    e_stamp(P3['valid'], t, tt, DO + Vector((0.22, -0.16, 0.012)), 0.18)
+    g = eio(rm(t, tt - 0.05, tt + 0.7)); rim = P3['rim']
+    rim.location = DO + Vector((0.1, 0.55, 1.1)); rim.rotation_euler = (-0.449, 0, 0)       # aimed at the slip from above and beyond
+    rim.data.energy = 35 * g * (0.92 + 0.08 * math.sin(t * 2.2))      # its mirror image in the desk sits right behind the slip: a halo
+    e_keys(t, 'in_slip', hits=[tl, tt])
+
+# ------------------------------------------------------------------ crafted paper motion for the desk scenes 241-320 s
+# (video-craft 3: drops with weight, a short slide and settle, a small overshoot, arcs, no linear moves, staggered
+# entrances, nothing popping in from nothing). Only posing: location, rotation and scale.
+PARKED = Vector((0, 0, -100))
+def e_drop(o, t, land, p, rz=0.0, frm=(0.2, -0.45, 1.5), dur=0.42, slide=0.035, turn=0.8, settle=0.4, s=1.0):
+    """a paper drops onto the desk with weight. It comes in from above the frame on a gravity arc (even sideways
+    speed, a fall that speeds up), turning in the air toward its landing pose, meets the desk steeply on `land` (no
+    ease into the desk), then slides on a few cm along its travel and settles with a small overshoot (past, back,
+    rest) in place and turn. Returns 0..1: how far it has settled (0 in the air)."""
+    p = Vector(p); fr = Vector(frm); o.scale = (s, s, 1)
+    hv = Vector((-fr.x, -fr.y, 0.0)); hv = hv.normalized() * slide if hv.length > 1e-6 else Vector((0, 0, 0))
+    c = p - hv                                          # first contact, short of the resting spot
+    t0 = land - dur
+    if t < t0: o.location = PARKED; o.rotation_euler = (0, 0, rz); return 0.0
+    if t < land:
+        u = (t - t0) / dur; w = 1 - eio(u)
+        xy = (c + fr).lerp(c, u)                        # even sideways speed: with the fall below, a parabola
+        o.location = Vector((xy.x, xy.y, c.z + fr.z * (1 - u * u)))
+        o.rotation_euler = (0.42 * w + 0.05 * math.sin(u * 7.0) * w, -0.26 * w, rz + turn * w + 0.025)
+        return 0.0
+    k = eb(rm(t, land, land + settle))                  # slide on, a hair past the spot, back, rest
+    o.location = c.lerp(p, k); o.rotation_euler = (0, 0, rz + 0.025 * (1 - k))
+    return rm(t, land, land + settle)
+
+def e_stamp(o, t, at, p, rz=-0.2, h=1.6, dur=0.3, s=1.0):
+    """a rubber-stamp mark: it comes straight down from above the frame (the fall speeds up), meets the paper on `at`,
+    squashes a little and settles with a small decaying turn; it never pops into the frame"""
+    p = Vector(p) + Vector((0, 0, 0.002))
+    if t < at - dur: o.location = PARKED; return
+    if t < at:
+        u = (t - at + dur) / dur
+        o.location = p + Vector((0, -0.12 * (1 - u), h * (1 - u * u))); o.scale = (s, s, 1); o.rotation_euler = (0.18 * (1 - eio(u)), 0, rz + 0.12 * (1 - eio(u)))
+        return
+    v = rm(t, at, at + 0.36); q = s * (1 + 0.07 * math.sin(math.pi * min(1.0, v * 2.2)) * (1 - v))     # the press: a small squash out and back
+    o.location = p; o.scale = (q, q, 1); o.rotation_euler = (0, 0, rz - 0.04 * math.sin(v * math.pi * 1.5) * (1 - v))
+
+def e_mark(o, t, at, p, rz=0.0, s=1.0, dur=0.16):
+    """a pen mark (the calendar's crosses): drawn in with a quick growth that overshoots a little and a small turn"""
+    if t < at: o.location = PARKED; return
+    k = eb(rm(t, at, at + dur)); q = s * max(0.001, k)
+    o.location = Vector(p); o.scale = (q, q, 1); o.rotation_euler = (0, 0, rz - 0.35 * (1 - min(1.0, k)))
+
+def e_cam(t, a, b, p0, p1, tg0, tg1=None, lens=38, fstop=3.5, focus=None, hits=(), amp=0.012, ease=None):
+    """the desk camera: one eased move (smootherstep by default: no kick at either end) from p0 to p1, the aim easing
+    with it; the landing jolt is a breath (amp 1.2 cm, it was 6 cm), not a shake"""
+    k = (ease or eio5)(rm(t, a, b)); tg = Vector(tg0).lerp(Vector(tg1 if tg1 is not None else tg0), k)
+    fc = Vector(focus) if focus is not None else tg
+    shoot(DO + Vector(p0).lerp(Vector(p1), k), DO + tg, lens, fstop, DO + fc, t, 0.3, jolt=slam(t, list(hits), amp) if hits else None)
+
+# the desk cameras of these scenes as framings (desk coordinates: camera, aim) at given times. A scene with more than
+# two keys is ONE camera shot that eases from key to key; camplan turns it into one oner through the same framings at
+# the same times (camplan_segs: a lone shot that moves more than once -> keys at 0, 1/4 .. 4/4 of the shot), so the
+# keys sit exactly there. Planned with a projection of every paper's corners (all papers inside the frame, none under
+# the overlays: top-left chips 56-950 x 150-215 px, sp_list's list from x 1010).
+E_CAM = {
+    'in_slip': dict(lens=38, keys=[(241.66, (0.12, -1.4, 1.55), (0.06, 0.06, 0)), (247.2, (0.14, -1.15, 1.3), (0.08, 0.08, 0))]),   # slow push: the fine is your ticket
+    'np_remind': dict(lens=38, keys=[(262.75, (-0.45, -1.0, 1.15), (-0.45, 0.05, 0)), (266.217, (-0.4, -1.1, 1.27), (-0.4, 0.05, 0)),
+                                    (269.692, (-0.02, -1.45, 1.58), (0.01, 0.01, 0)), (273.167, (0.05, -1.7, 1.85), (0.05, -0.08, 0)),
+                                    (276.607, (0.08, -1.9, 2.1), (0.06, -0.1, 0))]),                 # pull back along the pile: the debt grows
+    'np_home': dict(lens=34, keys=[(276.64, (-0.75, 2.35, 1.75), (0.32, 0.05, 0.42)), (281.46, (-0.55, 2.5, 1.72), (0.3, 0.05, 0.42))]),  # near-static arc: what we don't know
+    'sp_list': dict(lens=36, keys=[(281.467, (0.22, -1.26, 2.13), (0.19, 0.57, 0)), (287.74, (0.22, -1.34, 2.22), (0.19, 0.55, 0)),
+                                  (294.013, (0.19, -1.55, 2.15), (0.19, -0.15, 0)), (300.287, (0.2, -2.15, 2.5), (0.2, -0.6, 0)),
+                                  (306.56, (0.29, -3.25, 3.25), (0.3, -0.6, 0))]),                   # down the desk with the steps, then all
+}
+def e_keys(t, name, hits=(), fstop=3.5, focus=None):
+    """the scene's camera from E_CAM: eased (smootherstep) from key to key"""
+    C = E_CAM[name]; K = C['keys']
+    i = max(0, min(len(K) - 2, sum(1 for k in K if t >= k[0]) - 1))
+    (ta, pa, ga), (tb, pb, gb) = K[i], K[i + 1]
+    e_cam(t, ta, tb, pa, pb, ga, gb, lens=C['lens'], fstop=fstop, focus=focus, hits=hits)
+
 
 def sh_co_board(t):
     # three fines side by side (2027): metro/trains 750, Movia buses 1,000, buses in Jutland and on Funen 1,100.
-    # The camera walks left to right with the voice, then pulls back to all three (one move per hold, eased).
+    # The camera walks left to right with the voice, then pulls back to all three (one move per hold, eased); the camera
+    # path is the one rebuilt and checked on 22 Dec (same keys, same ease); only the landing jolt is softer (1.2 cm).
+    # Each slip drops on its number with weight and slides to rest; its label follows on the company's name; a slip
+    # that lands makes the ones already down lift their near edge a hair (air under paper).
     env('dark'); t750 = Wd(77, '750'); t1000 = Wd(78, '1,000'); t1100 = Wd(78, '1,100'); tj = Wd(78, 'Jutland')
-    q = P3['q']; u = eo(rm(t, 247.3, 248.0)) * (1 - eio(rm(t, t750 - 0.5, t750 - 0.1)))
-    q.location = DO + Vector((0, 0.1, 0.45 + 0.04 * math.sin(t * 2))); q.rotation_euler = (math.pi / 2, 0, 0.15 * math.sin(t)); q.scale = (max(u, 0.001),) * 3
+    q = P3['q']; uin = eb(rm(t, 247.3, 247.85)); uout = eio(rm(t, t750 - 0.6, t750 - 0.15))
+    q.location = DO + Vector((0, 0.1, 0.45 + 0.04 * math.sin(t * 2) + 0.18 * uout)); q.rotation_euler = (math.pi / 2, 0, 0.15 * math.sin(t))
+    q.scale = (max(uin * (1 - uout), 0.001),) * 3
+    lands = []
     for (k, lab, x, land, tl, rz) in (('slip_metro', 'lab_rail', -0.62, t750, Wd(77, 'trains'), 0.06),
                                       ('slip_movia', 'lab_bus', 0.0, t1000, Wd(78, 'Movia'), -0.03),
                                       ('slip_west', 'lab_west', 0.62, t1100, tj, 0.05)):
-        o = P3[k]; place(o, t, land, DO + Vector((x, 0.15, 0.004)), rz); o.scale = (0.88, 0.88, 1)
-        c = P3[lab]; place(c, t, tl, DO + Vector((x, -0.38, 0.006)), 0.0); c.scale = (0.86, 0.86, 1)
+        o = P3[k]; e_drop(o, t, land, DO + Vector((x, 0.15, 0.004)), rz, frm=(0.18, -0.42, 1.45), s=0.88)
+        for l0 in lands:                       # a later slip lands next to it: its near edge lifts a hair and settles
+            if t > l0: o.rotation_euler.x += 0.03 * math.exp(-(t - l0) * 7.0) * math.sin((t - l0) * 19.0)
+        lands.append(land)
+        e_drop(P3[lab], t, tl, DO + Vector((x, -0.38, 0.006)), 0.0, frm=(0.06, -0.3, 1.3), dur=0.4, slide=0.02, turn=0.35, s=0.86)
     hits = [t750, t1000, t1100]
-    if t < 251.2: desk_cam(t, 247.2, 251.2, (0.0, -1.05, 0.85), (0.0, -0.95, 0.8), (0.0, 0.1, 0.42), lens=40)
-    elif t < 256.4: desk_cam(t, 251.2, 256.4, (-0.55, -1.45, 1.55), (-0.5, -1.3, 1.45), (-0.5, -0.05, 0), lens=36, hits=hits)
-    else: desk_cam(t, 256.4, 262.75, (0.3, -1.5, 1.6), (0.05, -1.85, 1.3), (0.08, -0.12, 0), lens=34, hits=hits)   # the bus fines, then back to all three
+    if t < 251.2: e_cam(t, 247.2, 251.2, (0.0, -1.05, 0.85), (0.0, -0.95, 0.8), (0.0, 0.1, 0.42), lens=40, ease=eio)
+    elif t < 256.4: e_cam(t, 251.2, 256.4, (-0.55, -1.45, 1.55), (-0.5, -1.3, 1.45), (-0.5, -0.05, 0), lens=36, hits=hits, ease=eio)
+    else: e_cam(t, 256.4, 262.75, (0.3, -1.5, 1.6), (0.05, -1.85, 1.3), (0.08, -0.12, 0), lens=34, hits=hits, ease=eio)   # the bus fines, then back to all three
 
 def sh_np_remind(t):
+    # 14 days, then the reminders pile up, then the debt agency: ONE pull back and to the right along the pile (the
+    # calendar was cut by the left edge at 268-272 s and sat under the top-left chips at 275 s). The calendar lands on
+    # "And if you don't pay?", the days are crossed out one by one from "14" (3 frames apart, a pen stroke each), each
+    # envelope drops on its word and lands on the last, the agency's on top.
     env('dark'); t14 = Wd(81, '14'); trem = Wd(82, 'reminders'); tfee = Wd(82, 'fee'); tag = Wd(83, 'Agency'); tfee2 = Wd(83, 'fee')
-    cal = P3['cal']; place(cal, t, 263.0, DO + Vector((-0.5, 0.1, 0.004)), 0.0)
+    cal = P3['cal']; tcal = Wd(80, 'And'); cx0, cy0 = -0.45, 0.05
+    e_drop(cal, t, tcal, DO + Vector((cx0, cy0, 0.004)), 0.03, frm=(0.15, -0.45, 1.5), dur=0.45, slide=0.03)
+    ca, sa = math.cos(0.03), math.sin(0.03)
     for i, x in enumerate(P3['x']):
-        at = t14 + 0.2 + i * 0.085
-        if t >= at:
-            cx = -0.5 + (-0.35 + (60 + (i % 7) * 96) / 700 * 0.7); cy = 0.1 + (0.34 - (230 + (i // 7) * 150) / 680 * 0.68)
-            x.location = DO + Vector((cx, cy, 0.012)); s = 1.5 - 0.5 * eo(rm(t, at, at + 0.1)); x.scale = (s, s, 1)
-    place(P3['env_rem'], t, trem, DO + Vector((0.45, 0.28, 0.006)), -0.08); place(P3['env_rem2'], t, tfee, DO + Vector((0.5, -0.12, 0.01)), 0.06)
-    place(P3['env_debt'], t, tag, DO + Vector((0.1, -0.35, 0.016)), -0.03)
-    if t < 267.26: desk_cam(t, 262.75, 267.26, (-0.5, -1.0, 1.15), (-0.5, -0.85, 1.05), (-0.5, 0.1, 0), lens=40, hits=[263.0])
-    elif t < 270.48: desk_cam(t, 267.26, 270.48, (0.2, -1.3, 1.5), (0.25, -1.15, 1.4), (0.2, 0.1, 0), lens=36, hits=[trem, tfee])
-    else: desk_cam(t, 270.48, 276.64, (0.1, -1.2, 1.2), (0.1, -1.6, 1.7), (0.1, -0.2, 0), lens=36, hits=[tag, tfee2])
+        lx = -0.35 + (60 + (i % 7) * 96) / 700 * 0.7; ly = 0.34 - (230 + (i // 7) * 150) / 680 * 0.68      # the day's box on the sheet
+        e_mark(x, t, t14 + 0.12 + i * 0.1, DO + Vector((cx0 + lx * ca - ly * sa, cy0 + lx * sa + ly * ca, 0.012)), 0.03 + 0.08 * math.sin(i * 2.3))
+    d1 = e_drop(P3['env_rem'], t, trem, DO + Vector((0.42, 0.25, 0.006)), -0.07, frm=(0.2, -0.45, 1.5))
+    d2 = e_drop(P3['env_rem2'], t, tfee, DO + Vector((0.5, -0.05, 0.01)), 0.05, frm=(0.25, -0.45, 1.5))
+    e_drop(P3['env_debt'], t, tag, DO + Vector((0.6, -0.36, 0.016)), -0.04, frm=(0.3, -0.5, 1.6), dur=0.45, slide=0.03)
+    if t > tag and t < tag + 0.6: P3['env_rem2'].rotation_euler.x += 0.025 * math.exp(-(t - tag) * 7.0) * math.sin((t - tag) * 19.0)  # the one under it
+    e_keys(t, 'np_remind', hits=[tcal, trem, tfee, tag])
 
 def sh_np_home(t):
-    env('dark'); tk = Wd(85, 'know'); tg = Wd(86, 'guess')
-    h = P3['home']; h.location = DO + Vector((0, 0.1, 0)); h.rotation_euler = (0, 0, 0.35 + 0.05 * (t - 276.64))
-    q = P3['q']; u = eb(rm(t, tk - 0.35, tk + 0.1)); q.location = DO + Vector((0.0, 0.1, 1.0 + 0.04 * math.sin(t * 2.5))); q.rotation_euler = (math.pi / 2, 0, 0); q.scale = (max(u, 0.001) * 0.45,) * 3
-    shoot(arc(t, 276.64, 281.46, DO + Vector((1.0, -2.7, 1.75)), DO + Vector((0.55, -2.45, 1.65))), DO + Vector((0, 0.1, 0.55)), 34, 4.0, DO + Vector((0, 0.1, 0.4)), t, 0.3)
+    # back home: the camera now looks from beyond the house towards the desk light (before, the blue rim light's
+    # reflection drew a hard desk edge across the top of the frame). The house turns slowly, its window glows; the '?'
+    # grows in on "know" with a small overshoot and floats; both sit right of centre, clear of the top-left chip.
+    env('dark'); tk = Wd(85, 'know')
+    h = P3['home']; h.location = DO + Vector((0, 0.1, 0)); h.rotation_euler = (0, 0, 0.35 + math.pi + 0.04 * (t - 276.64))
+    q = P3['q']; u = eb(rm(t, tk - 0.3, tk + 0.25)); q.location = DO + Vector((0.0, 0.1, 0.98 + 0.035 * math.sin(t * 2.1)))
+    q.rotation_euler = (math.pi / 2, 0, math.pi + 0.12 * math.sin(t * 0.9)); q.scale = (max(u, 0.001) * 0.6,) * 3
+    e_keys(t, 'np_home', fstop=4.0, focus=(0.0, 0.1, 0.45))
 
 def sh_sp_list(t):
+    # the to-do list (overlay on the right half): the papers lie down the desk like the list itself, step 1 at the
+    # back, step 2 in the middle, step 3 in front, all in the left half of the frame (they used to run under the
+    # overlay and off the left edge). The camera travels down the desk with the steps and ends pulled back on all
+    # of them for step 4. Every paper drops on its word; the stamp lands on the request to put the deadline on hold.
     tf = Wd(87, 'fine'); tw = Wd(88, 'write'); tcpl = Wd(89, 'complain'); th = Wd(90, 'hold')
     tr = Wd(92, 'receipt'); tsc = Wd(92, 'screenshots'); tph = Wd(92, 'photo'); tlog = Wd(94, 'logs')
     if t < 306.6:
         env('dark')
-        place(P3['slip_metro'], t, min(tf, 281.8), DO + Vector((-0.75, 0.1, 0.004)), 0.08); place(P3['note'], t, tw, DO + Vector((-0.05, 0.05, 0.006)), -0.06)
-        place(P3['letter'], t, Wd(89, 'Two') + 0.35, DO + Vector((0.7, 0.1, 0.008)), 0.03); stamp_on(P3['hold'], t, th, DO + Vector((0.82, -0.18, 0.014)), 0.2)
-        for o, land, p, rz in ((P2['c_receipt'], tr, (0.35, -0.55, 0.012), 0.12), (P2['c_shot'], tsc, (0.8, -0.6, 0.016), -0.08), (P3['card_err'], tph, (1.25, -0.5, 0.02), 0.1)):
-            place(o, t, land, DO + Vector(p), rz); o.scale = (0.62, 0.62, 1)
-        if t < 288.86: desk_cam(t, 281.46, 288.86, (0.27, -2.5, 2.55), (0.29, -2.3, 2.4), (0.42, -0.1, 0), lens=36, hits=[min(tf, 281.8), tw])   # papers left, list right
-        elif t < 297.42: desk_cam(t, 288.86, 297.42, (0.85, -1.95, 1.85), (1.0, -1.75, 1.7), (1.2, -0.12, 0), lens=36, hits=[Wd(89, 'Two') + 0.35, th])
-        elif t < 303.92: desk_cam(t, 297.42, 303.92, (1.0, -2.6, 2.4), (1.05, -2.4, 2.25), (1.35, -0.3, 0), lens=34, hits=[tr, tsc, tph])
-        else: desk_cam(t, 303.92, 306.6, (1.05, -2.4, 2.25), (1.1, -2.25, 2.15), (1.4, -0.25, 0), lens=34)
+        e_drop(P3['slip_metro'], t, tf, DO + Vector((-0.72, 0.55, 0.004)), 0.07, frm=(0.2, -0.5, 2.2), dur=0.5)
+        e_drop(P3['note'], t, tw, DO + Vector((-0.08, 0.52, 0.006)), -0.05, frm=(0.25, -0.5, 2.2), dur=0.5)
+        e_drop(P3['letter'], t, tcpl, DO + Vector((-0.38, -0.22, 0.008)), 0.04, frm=(0.3, -0.55, 2.2), dur=0.5)
+        e_stamp(P3['hold'], t, th, DO + Vector((-0.24, -0.5, 0.014)), 0.2, h=2.2, dur=0.36)
+        for o, land, p, rz in ((P2['c_receipt'], tr, (-0.82, -0.92, 0.012), 0.14), (P2['c_shot'], tsc, (-0.4, -0.96, 0.016), -0.06),
+                               (P3['card_err'], tph, (0.02, -0.9, 0.02), 0.09)):
+            e_drop(o, t, land, DO + Vector(p), rz, frm=(0.25, -0.5, 2.4), dur=0.5, slide=0.025, s=0.62)
+        e_keys(t, 'sp_list', hits=[tf, tw, tcpl, th, tr, tsc, tph])
     else:              # the companies have the logs: the machine remembers every print
         station_env(); lf.pose_machine(t, [1] * 5, taken=[1], light_k=0.4)
         n = 5 if t > tlog + 0.6 else sum(1 for i in range(5) if t >= 306.7 + i * 0.25); lf.set_image(lf.MC['scr_mat'], SETS['t2']['log%d' % n])
         sc = mw(hum_en.remap('scr', (0, 0.31, 1.36))); k = eio(rm(t, 306.6, 310.49)); shoot(mw(hum_en.remap('scr', (0.15 - 0.05 * k, 2.2 - 0.2 * k, 1.45))), mw(hum_en.remap('scr', (-0.22, 0.31, 1.33))), 40, 2.8 / hum_en.mk('scr'), sc, t, 0.25)   # log on the left, the list overlay on the right
 
 def sh_wk_kinds(t):
-    tp = Wd(97, 'prove'); tfail = Wd(98, 'failed')
+    # which cases get somewhere: the phone with the valid ticket drops in on "cases" (it popped in at 310.9 s), the receipt drops
+    # on "valid", ACCEPTED lands on "prove". The camera is the same push as before (softer landing jolt).
+    tp = Wd(97, 'prove'); tfail = Wd(98, 'failed'); tv = Wd(97, 'valid')
     if t < 316.65:
         env('dark')
-        P2['phA'].location = DO + Vector((-0.3, 0.05, 0.004)) if t > 310.9 else Vector((0, 0, -100)); P2['phA'].rotation_euler = (0, 0, 0.1); show(P2['phA_s'], 'ph_ticket')
-        place(P2['c_receipt'], t, Wd(97, 'valid'), DO + Vector((0.3, 0.05, 0.006)), -0.08); P2['c_receipt'].scale = (0.75, 0.75, 1)
-        stamp_on(P3['ok2'], t, tp, DO + Vector((0.32, -0.05, 0.014)), 0.15)
-        desk_cam(t, 310.49, 316.65, (0.0, -1.35, 1.3), (0.0, -1.15, 1.15), (0.0, 0.05, 0), lens=36, hits=[tp])
+        e_drop(P2['phA'], t, Wd(95, 'cases'), DO + Vector((-0.3, 0.05, 0.004)), 0.1, frm=(0.15, -0.4, 1.4), dur=0.42, slide=0.02, turn=0.5)
+        show(P2['phA_s'], 'ph_ticket')
+        e_drop(P2['c_receipt'], t, tv, DO + Vector((0.3, 0.05, 0.006)), -0.08, frm=(0.25, -0.45, 1.4), s=0.75)
+        e_stamp(P3['ok2'], t, tp, DO + Vector((0.32, -0.05, 0.014)), 0.15)
+        e_cam(t, 310.49, 316.65, (0.0, -1.35, 1.3), (0.0, -1.15, 1.15), (0.0, 0.05, 0), lens=36, hits=[tv, tp], ease=eio)
     else:              # equipment that failed: the reader says error
         env('inside'); I = SETS['bin']; key = 'fejl' if t > tfail - 0.15 else 'idle'
         if not hum_en.reader_show(I, 'A', key): show(I['sA'], 'reader.' + key)
