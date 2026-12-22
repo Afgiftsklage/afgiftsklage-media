@@ -423,7 +423,7 @@ export const B: Record<string, Def> = {
           <div style={{ ...abs, left: 0, right: 0, top: 70, textAlign: 'center', opacity: k, translate: `0 ${(1 - k) * 26}px`, textShadow: SHADOW }}>
             <div style={{ fontSize: 40, fontWeight: 750 as any, color: C.signal }}>More plain-English guides at</div>
             <div style={{ marginTop: 4, fontSize: 132, fontWeight: 900, fontStretch: '108%', letterSpacing: '-.04em', lineHeight: 1 }}>afgiftsklage.dk</div>
-            <div style={{ margin: '20px auto 0', maxWidth: 1500, fontSize: 24, fontWeight: 600, color: 'rgba(255,255,255,.8)', lineHeight: 1.35 }}>Not legal advice. Sources: Danish joint travel rules (Fælles landsdækkende rejseregler), valid from 1 Sep 2026. Ankenævnet for Bus, Tog og Metro, decisions Aug 2025 to Oct 2026. DSB and Movia, access-to-documents replies, Oct 2026. 2027 fines: Midttrafik, 16 Nov 2026. Airport surcharge: m.dk.</div>
+            <div style={{ margin: '20px auto 0', maxWidth: 1500, fontSize: 24, fontWeight: 600, color: 'rgba(255,255,255,.8)', lineHeight: 1.35 }}>Not legal advice. Sources: Danish joint travel rules (Fælles landsdækkende rejseregler), valid from 1 Jan 2027. Ankenævnet for Bus, Tog og Metro, decisions Aug 2025 to Oct 2026. DSB and Movia, access-to-documents replies, Oct 2026. 2027 fines: Midttrafik, 16 Nov 2026. Airport surcharge: m.dk.</div>
           </div>
         </>
       );
