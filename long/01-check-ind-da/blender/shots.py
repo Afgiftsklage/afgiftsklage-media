@@ -585,15 +585,29 @@ def plat_board(P, t, t0, wait, dx, seed=0):
     else:
         loc, face, bob, tilt, mv = walk([wait, edge, ins + Vector((0, 0, md['floor']))], t, t0, 1.15, face0=math.radians(-90)); pose_pawn(P, loc, face, bob, tilt)
 
-def kept_tap(P, hb, k):
-    """tap_to, but the fingers are the kept card grip (human.kept_grip 'card'): the per-frame card fit in people.tap_flat
-    tipped her right ring finger 47 mm and back from frame to frame at the metro reader (steady: 101 hits, cmp4.R
-    141.1-142.4 s). The card still lies flat on the reader's ring; only the fingers no longer re-fit every frame.
-    Call it after the frame's last card_in_hand/pose_arm (ch4 swarm, 22 Dec)."""
+def kept_tap(P, hb, k, thumb_open=0.0):
+    """tap_to, but the fingers end as a kept grip (human.kept_grip): the per-frame card fit in people.tap_flat tipped her
+    right ring finger 47 mm and back from frame to frame at the metro reader (steady: 101 hits, cmp4.R 141.1-142.4 s),
+    her index 12.6 mm in won4. The card still lies flat on the reader's ring; only the fingers no longer re-fit every
+    frame. Call tap_to before the frame's card_in_hand (so people._apply_hold never takes its kept 'card' waist hold,
+    whose key breaks when the card's object name differs between runs) and this after the last one.
+    The tag carries the card's name for the same reason. thumb_open (deg) turns the thumb's middle joint back off the
+    card (a graze of the kept grip at one frame). (ch4 swarm, 22 Dec)"""
     if not (HUMANS and P.get('human') and P.get('_card')): return
-    P.pop('tap', None)
-    with people.human.kept_grip(P, 'r', 'card'):
+    tag = 'tap.' + P['card'].name; H = people.human
+    st = H._grip_store(); g = st.get('%s r %s' % (P['root'].name, tag)) if st else None
+    if g and 'loc' in g: P['card'].location = Vector(g['loc'])      # where the kept grip holds it (a per-frame fit may have moved it)
+    with H.kept_grip(P, 'r', tag):
         P['tap_reach'] = people.tap_flat(P, pad_of(hb), pad_n(hb), clamp(k))
+    if thumb_open:
+        from mathutils import Quaternion
+        B = P['arm'].data.bones; b = B['thumb_02_r']; n = B['hand_r'].matrix_local.to_3x3().col[2]
+        ax = b.matrix_local.to_3x3().col[1].cross(n)
+        if ax.length > 1e-6:
+            ax_l = (b.matrix_local.to_3x3().inverted() @ ax.normalized()).normalized()
+            pb = P['arm'].pose.bones['thumb_02_r']; pb.rotation_mode = 'QUATERNION'
+            pb.rotation_quaternion = pb.rotation_quaternion @ Quaternion(ax_l, -math.radians(thumb_open))
+        bpy.context.view_layer.update()
     if k > 0.2: people._gaze(P, pad_of(hb))
 
 def pose(scene, *args):
@@ -655,6 +669,7 @@ def pose(scene, *args):
             # the card only for the tap (as in won4): a card carried on a walk or a sit is fitted every frame (tap_flat) and its
             # little finger flipped (steady 56 hits); outside it the phone, low in her hand, up to read once she sits
             card = tap - 1.0 < t < t_go
+            if card: tap_to(P, I['rA'], k)
             card_in_hand(P, card)
             if card: pose_arm(P, reach=k, lift=0.55 * k)
             else: m = eio(rm(t, t_sit - 0.2, t_sit + 0.6)); pose_arm(P, reach=-0.4 * (1 - m), lift=0.22 * m)
@@ -679,6 +694,7 @@ def pose(scene, *args):
             pose_pawn(Q, lq, fq, bq, 0.0, 1.0, sqq)
             kq = eio(rm(t, tq - 0.45, tq - 0.05)) * (1 - eio(rm(t, tq + 0.6, tq + 1.0)))
             cq = tq - 0.95 < t < tq + 1.3                     # his card out only at the reader (standing), the phone low otherwise
+            if cq: tap_to(Q, I['rA'], kq)
             card_in_hand(Q, cq)
             pose_arm(Q, reach=kq if cq else -0.4, lift=0.55 * kq if cq else 0.0); phone_state(Q, 'phone.idleBus', None, t); card_in_hand(Q, cq)
             if cq: kept_tap(Q, I['rA'], kq); Q['plight'].data.energy = 0      # his thumb tipped 5.4 mm a frame with the per-frame fit
@@ -708,12 +724,13 @@ def pose(scene, *args):
             # the card only at the reader (22 Dec, ch4 swarm): carried on the walk it was fitted every frame and her ring finger
             # flipped 53 mm (steady: 304 hits, all hers, 138.8-141.9 s); before it the phone hangs low in her hand
             card = tap - 0.7 < t < tap + 0.9            # she stands at the reader from tap - 0.77
+            if card: tap_to(P, S['m_reader'], reach / 0.85)
             card_in_hand(P, card)
             if card: pose_arm(P, reach=reach, lift=max(0.55 * reach, 0.25 * eio(rm(t, tap + 0.5, tap + 0.9)))); phone_state(P, 'phone.idleMetro', None, t); P['plight'].data.energy = 0
             elif t < tap: pose_arm(P, reach=-0.4); phone_state(P, 'phone.idleMetro', None, t)
             else: pose_arm(P, lift=0.25); phone_state(P, 'phone.idleMetro', None, t)
             card_in_hand(P, card)
-            if card: kept_tap(P, S['m_reader'], reach / 0.85)      # the card flat on the ring, the kept fingers round it
+            if card: kept_tap(P, S['m_reader'], reach / 0.85, thumb_open=4.0)      # the card flat on the ring, the kept fingers round it
             show(S['m_rscr'], 'reader.ok' if t >= tap else 'reader.idle')
             # 22 Dec (ch4 swarm): the platform was empty (the three waiting people stood out of the pane, the train stood
             # there from the first frame). Now the train rolls in and stops while the bus half is still speaking, the doors
@@ -929,6 +946,7 @@ def pose(scene, *args):
             card = tap - 1.0 < t < tap + 1.5
         up_t = (C['app4'] - 0.3) if sid == 'won4' else ((C['tip3'] - 0.2) if sid == 'tips4' else None)
         wu = eio(rm(t, up_t - 0.3, up_t + 0.1)) if up_t is not None else 0.0     # the phone comes up, no snap
+        if card: tap_to(P, I['rB'] if sid == 'tips4' else I['rA'], tapk)
         card_in_hand(P, card)
         if card: pose_arm(P, reach=-0.4 + 1.4 * tapk, lift=0.55 * tapk)     # from the lowered arm (-0.4) up to the reader, no pop
         else: pose_arm(P, lift=0.3 * wu, reach=-0.4 * (1 - wu))
