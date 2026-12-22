@@ -384,6 +384,17 @@ def path_end(path, face0=None):
 CARD_UP = dict(aim=0.0, reach=0.6)           # the card in front of her, at the chest
 def card(P, lift, **kw):
     with human.kept_grip(P, 'r', 'card'): human.hold_card(P, lift, **kw)
+def soft_clip(name, new, sigma=1.6):
+    """a copy of a gesture clip with the arm's directions evened out over a few frames: the raw hand shakes from frame to
+    frame (3 deg, then 12), which showed as a hitch twice in every wave of the card"""
+    mo = human.motion(name); F = mo['frames']; n = len(F); G = [dict(f) for f in F]
+    for i in range(n):
+        W = [(j, math.exp(-0.5 * ((j - i) / sigma) ** 2)) for j in range(max(0, i - 5), min(n, i + 6))]
+        for key in F[0]:
+            if key.split('_')[0] not in ('upperarm', 'lowerarm', 'hand', 'palm'): continue
+            G[i][key] = list(sum((Vector(F[j][key]) * w for j, w in W), Vector((0, 0, 0))).normalized())
+    human._MOTIONS[new] = dict(mo, frames=G); return new
+WAVE_CLIP = soft_clip('mx_wave_b', 'mx_wave_b_soft')
 WAVE_MID, WAVE_AMP, WAVE_S, WAVE_LIFT, WAVE_OUT = 21.0, 6.5, 1.0, 25, 20
 def arm_state(P, side):
     """the arm as it stands (IK, wrist fix and clamp included), as plain joint turns"""
@@ -407,7 +418,7 @@ def wave(P, t, k, t0=0.0, lift=0.3):
     with human.kept_grip(P, 'r', 'card'):
         human.hold_card(P, lift, **CARD_UP)
         a = arm_state(P, 'r') if k < 1.0 else None
-        kept_arm(P, 'r', ('wave',), 0.0, lambda: human.clip_arm(P, u, 'mx_wave_b', 'r', 1.0, 0.0, upright=0.6, lift=WAVE_LIFT, out=WAVE_OUT, fingers=False))
+        kept_arm(P, 'r', ('wave',), 0.0, lambda: human.clip_arm(P, u, WAVE_CLIP, 'r', 1.0, 0.0, upright=0.6, lift=WAVE_LIFT, out=WAVE_OUT, fingers=False))
         if a: arm_mix(P, 'r', a, arm_state(P, 'r'), H._ss(k))
         H._grip_card(P, 'r', 'card'); H._fit(P, 'r', P['card'], 'show')
 
@@ -415,8 +426,8 @@ POVC = dict(lift=0.72, height=0.48, reach=1.0, aim=math.radians(-7))
 def pov_card(P, t):
     """her own eyes: the card up in front of her, tilted so its light side shows, waved from side to side"""
     w = math.sin(2 * math.pi * t / WAVE_S)
-    card(P, POVC['lift'], aim=POVC['aim'], height=POVC['height'], reach=POVC['reach'],
-         wave=(Vector((0, 0.045 * w, 0.008 * abs(w))), Matrix.Rotation(0.16 * w, 3, Vector((1, 0, 0)))))
+    kept_arm(P, 'r', ('pov',), 0.0, lambda: card(P, POVC['lift'], aim=POVC['aim'], height=POVC['height'], reach=POVC['reach'],
+         wave=(Vector((0, 0.045 * w, 0.02 * w * w * 0.4)), Matrix.Rotation(0.16 * w, 3, Vector((1, 0, 0))))))
 
 # One arm answer per hold (arms.json, committed). Left alone, limits.fix_wrist searches again on every frame, and for a
 # conductor who only breathes it hopped between two equally good elbows: the handheld jumped 13-20 px at 3.6, 6.5 and
@@ -701,6 +712,7 @@ CAMS = segs(); CAMS_NOTE = segs('split.note')
 # ---------- one frame ----------
 CHECK = bool(os.environ.get('R25_HCHECK'))      # stills: log hand and joint findings (`-- check` runs them itself, see below)
 INSIDE_EV = float(os.environ.get('R25_EV', '-1.3'))
+_LAST = [None, -9.0]
 def pose(scene, *args):
     t = scene.frame_current_final / FPS
     rid = CUR['id'] or kit.shot_at(TL['shot_list'], t)[0]
@@ -709,6 +721,10 @@ def pose(scene, *args):
     kind = 'dark' if sid in ('complaint', 'scale') else 'rail'
     park(); env(kind); sky(kind)
     if sid in ('note', 'scan'): bpy.context.scene.view_settings.exposure += INSIDE_EV      # the light vestibule washed the screen and the skin out
+    # the hands are solved from where the arms stand now, so the first frame of a shot (or after a restart) needs a second
+    # pass: with one pass the handheld and her card jumped 25-29 px between the first two frames of note and scan
+    if _LAST[0] != rid or abs(t - _LAST[1]) > 1.5 / FPS: SCENES[sid](t, rid); bpy.context.view_layer.update(); SCENES[sid](t, rid); bpy.context.view_layer.update()
+    _LAST[:] = [rid, t]
     SCENES[sid](t, rid); eyes(sid, rid, t)
     loc, tgt, lens, fs, foc, shk = cam.at(CAMS_NOTE if rid == 'split.note' else CAMS, t)
     if os.environ.get('R25_CAM'):              # layout tests only: "x,y,z,tx,ty,tz,lens"
