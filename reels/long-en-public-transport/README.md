@@ -10,8 +10,9 @@ burned-in English captions, chapters. Same method as `reels/16-fem-billetter/MET
 - **The voice is the only clock.** `tools/words.py` (Whisper) hears the take, `tools/edit_vo.py` cuts it per sentence and
   writes `vo/vo.json`, `tools/timeline.py` turns that plus its SHOTS list into `remotion/src/timeline.json`. Shots never
   carry seconds: every cue is a spoken word, `W('r1', 6, 'finished')`.
-- **2027 re-voice (Mads yes 22 Dec 2026).** Lines 19, 78 and 110 (81 of 253; 1,000/1,100 kr. fines; 6 of 253) come from one
-  new Isabella take `vo/raw_f.mp3`, and line 79 (children's fines) is cut. `tools/splice_vo.py` lays them into `vo.wav`
+- **2027 re-voice (Mads yes 22 Dec 2026).** Lines 19, 78 and 110 (72 of 253; 1,000/1,100 kr. fines; 6 of 253) come from one
+  new Isabella take `vo/raw_f.mp3` (line 19 re-taken as `vo/raw_g.mp3` after the 22 Dec decision re-check moved
+  11 cases out of "app check-in too late": 72, not 81), and line 79 (children's fines) is cut. `tools/splice_vo.py` lays them into `vo.wav`
   at the old places, so no other line moves; to rebuild the voice run `tools/edit_vo.py`, then `tools/splice_vo.py`,
   then `tools/timeline.py` and `tools/make_sound.py`.
 - **One shot = one entry** in `remotion/src/shotsA.tsx` / `shotsB.tsx`: `look`, `cam(t, k)`, `three({t})`, `flat({t})`.

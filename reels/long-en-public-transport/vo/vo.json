@@ -1,5 +1,5 @@
 {
- "voice": "ElevenLabs Isabella gIfqD5jrnhkFu8ENVbXC, eleven_v4, one take in two parts (5,000 character limit) plus one short take for the opening and ending (cut 3), 2 Dec 2026; 22 Dec 2026: lines 19, 78, 110 from one new Isabella take (eleven_v4), line 79 dropped (splice_vo.py)",
+ "voice": "ElevenLabs Isabella gIfqD5jrnhkFu8ENVbXC, eleven_v4, one take in two parts (5,000 character limit) plus one short take for the opening and ending (cut 3), 2 Dec 2026; 22 Dec 2026: lines 19, 78, 110 from one new Isabella take (eleven_v4), line 79 dropped (splice_vo.py); line 19 re-taken (72 of 253) after the decision re-check",
  "duration": 403.0,
  "sections": [
   {
@@ -1276,8 +1276,8 @@
    "n": 19,
    "section": "stat",
    "start": 70.19,
-   "end": 77.07,
-   "shown": "In 81 of the 253 decisions we went through, the passenger checked in too late in the app.",
+   "end": 77.23,
+   "shown": "In 72 of the 253 decisions we went through, the passenger checked in too late in the app.",
    "words": [
     {
      "w": "In",
@@ -1285,89 +1285,89 @@
      "e": 70.35
     },
     {
-     "w": "81",
+     "w": "72",
      "s": 70.43,
-     "e": 71.07
-    },
-    {
-     "w": "of",
-     "s": 71.15,
      "e": 71.23
     },
     {
-     "w": "the",
+     "w": "of",
      "s": 71.31,
      "e": 71.39
     },
     {
-     "w": "253",
+     "w": "the",
      "s": 71.47,
-     "e": 72.67
+     "e": 71.55
+    },
+    {
+     "w": "253",
+     "s": 71.63,
+     "e": 72.83
     },
     {
      "w": "decisions",
-     "s": 72.75,
-     "e": 73.23
+     "s": 72.91,
+     "e": 73.47
     },
     {
      "w": "we",
-     "s": 73.31,
-     "e": 73.39
-    },
-    {
-     "w": "went",
-     "s": 73.51,
+     "s": 73.55,
      "e": 73.63
     },
     {
+     "w": "went",
+     "s": 73.75,
+     "e": 73.87
+    },
+    {
      "w": "through,",
-     "s": 73.79,
-     "e": 74.27
+     "s": 74.03,
+     "e": 74.59
     },
     {
      "w": "the",
-     "s": 74.35,
-     "e": 74.43
+     "s": 74.67,
+     "e": 74.75
     },
     {
      "w": "passenger",
-     "s": 74.55,
-     "e": 74.91
+     "s": 74.87,
+     "e": 75.23
     },
     {
      "w": "checked",
-     "s": 75.03,
-     "e": 75.15
+     "s": 75.31,
+     "e": 75.55
     },
     {
      "w": "in",
-     "s": 75.23,
-     "e": 75.39
+     "s": 75.67,
+     "e": 75.79
     },
     {
      "w": "too",
-     "s": 75.47,
-     "e": 75.63
+     "s": 75.91,
+     "e": 76.03
     },
     {
      "w": "late",
-     "s": 75.71,
-     "e": 75.95
+     "s": 76.11,
+     "e": 76.43
     },
     {
      "w": "in",
-     "s": 76.03,
-     "e": 76.11
+     "s": 76.47,
+     "e": 76.51
     },
     {
      "w": "the",
-     "s": 76.15,
-     "e": 76.19
+     "s": 76.59,
+     "e": 76.63
     },
     {
      "w": "app.",
-     "s": 76.27,
-     "e": 77.07
+     "s": 76.67,
+     "e": 77.23
     }
    ]
   },
@@ -6554,7 +6554,7 @@
   }
  ],
  "spliced": {
-  "take": "vo/raw_f.mp3",
+  "take": "vo/raw_f.mp3 (line 19: vo/raw_g.mp3)",
   "lines": [
    19,
    78,

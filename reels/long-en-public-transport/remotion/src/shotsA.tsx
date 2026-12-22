@@ -194,13 +194,13 @@ export const A: Record<string, Def> = {
     look: 'dark',
     cam: (t, k) => mix(cs([0, 12.5, 12.5], [0, 0, 2.2], 30), cs([0, 10.8, 11], [0, 0, 2.0], 30), E.out(k)),
     three: ({ t }) => {
-      const a = W('stat', 1, '81');
-      return <DarkSet spot={[0, 14, 6]} power={520} warm={null}><Field color={C.signal} lit={(i) => (i < 81 ? E.out(seg(t, a + i * 0.018, a + i * 0.018 + 0.3)) : 0)} hop={(i) => (i < 81 ? pulse(t, a + i * 0.018, 0.3) * 0.25 : 0)} /></DarkSet>;
+      const a = W('stat', 1, '72');
+      return <DarkSet spot={[0, 14, 6]} power={520} warm={null}><Field color={C.signal} lit={(i) => (i < 72 ? E.out(seg(t, a + i * 0.018, a + i * 0.018 + 0.3)) : 0)} hop={(i) => (i < 72 ? pulse(t, a + i * 0.018, 0.3) * 0.25 : 0)} /></DarkSet>;
     },
     flat: ({ t }) => (
       <>
         <PopChip t={t} a={S.st_field.start + 1.2} right={56} y={46} size={30}><span style={{ color: C.muted }}>Complaints board decisions</span><span>Aug 2025 to Oct 2026</span></PopChip>
-        <Big t={t} a={W('stat', 1, '81') - 0.05} x={90} y={PLATES ? 175 : 120} size={140} label="checked in too late in the app">81 of 253</Big>
+        <Big t={t} a={W('stat', 1, '72') - 0.05} x={90} y={PLATES ? 175 : 120} size={140} label="checked in too late in the app">72 of 253</Big>
       </>
     ),
   },

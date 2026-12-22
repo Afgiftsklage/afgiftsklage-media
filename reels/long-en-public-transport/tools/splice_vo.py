@@ -10,15 +10,15 @@ SR = 48000
 PRE, POST = 0.03, 0.09
 # line n -> (shown tokens with their spoken word count, first and last take word index, start time or None = old start)
 NEW = {
-    19: ([('In', 1), ('81', 1), ('of', 1), ('the', 1), ('253', 4), ('decisions', 1), ('we', 1), ('went', 1), ('through,', 1), ('the', 1),
-          ('passenger', 1), ('checked', 1), ('in', 1), ('too', 1), ('late', 1), ('in', 1), ('the', 1), ('app.', 1)], 0, 20, None),
+    19: ([('In', 1), ('72', 1), ('of', 1), ('the', 1), ('253', 4), ('decisions', 1), ('we', 1), ('went', 1), ('through,', 1), ('the', 1),
+          ('passenger', 1), ('checked', 1), ('in', 1), ('too', 1), ('late', 1), ('in', 1), ('the', 1), ('app.', 1)], 0, 20, None, 'raw_g'),
     78: ([('1,000', 2), ('kroner', 1), ('on', 1), ('Movia', 1), ('buses,', 1), ('and', 1), ('1,100', 2), ('on', 1), ('buses', 1), ('in', 1),
           ('Jutland', 1), ('and', 1), ('on', 1), ('Funen.', 1)], 21, 36, None),
     110: ([('But', 1), ('be', 1), ('realistic:', 1), ('the', 1), ('passenger', 1), ('won', 1), ('in', 1), ('6', 1), ('of', 1), ('253', 4),
            ('cases', 1), ('at', 1), ('the', 1), ('board.', 1)], 37, 53, None),     # ends 378.24: 1.0 s before the summary chapter (rule 1.25; the picture keeps its cut)
 }
 DROP = [79]          # "For children, it's half.": the 2027 child rates are not confirmed
-SHOWN = {19: 'In 81 of the 253 decisions we went through, the passenger checked in too late in the app.',
+SHOWN = {19: 'In 72 of the 253 decisions we went through, the passenger checked in too late in the app.',
          78: '1,000 kroner on Movia buses, and 1,100 on buses in Jutland and on Funen.',
          110: 'But be realistic: the passenger won in 6 of 253 cases at the board.'}
 
@@ -38,11 +38,16 @@ def edge(x, t, d):
 
 vo = json.load(open('vo/vo.json'))
 if vo.get('spliced'): raise SystemExit('vo.json is already spliced: run tools/edit_vo.py first')
-wav = load('vo/vo.wav'); take = load('vo/raw_f.mp3'); W = json.load(open('vo/raw_f.words.json'))
+wav = load('vo/vo.wav')
+TAKES = {}
+def take_of(name):      # raw_f: the 22 Dec take; raw_g: line 19 again after the 22 Dec decision re-check (81 -> 72 late app check-ins)
+    if name not in TAKES: TAKES[name] = (load('vo/%s.mp3' % name), json.load(open('vo/%s.words.json' % name)))
+    return TAKES[name]
 by = {l['n']: l for l in vo['lines']}
 for n in DROP + list(NEW):
     l = by[n]; wav[int((l['start'] - PRE) * SR):int((l['end'] + POST) * SR)] = 0.0
-for n, (toks, i0, i1, at) in NEW.items():
+for n, (toks, i0, i1, at, *src) in NEW.items():
+    take, W = take_of(src[0] if src else 'raw_f')
     l = by[n]; old_rms = rms(load('vo/vo.wav')[int(l['start'] * SR):int(l['end'] * SR)])
     s0 = max(0.0, edge(take, W[i0][1], -1) - PRE); s1 = min(len(take) / SR, edge(take, W[i1][2], 1) + POST)
     clip = take[int(s0 * SR):int(s1 * SR)].copy()
@@ -65,8 +70,8 @@ L = sorted([l for l in vo['lines'] if l['end'] > l['start']], key=lambda l: l['s
 for p, q in zip(L, L[1:]):
     if p['n'] in NEW or q['n'] in NEW:
         assert q['start'] - p['end'] >= 0.2, ('lines too close', p['n'], q['n'], p['end'], q['start'])
-vo['spliced'] = {'take': 'vo/raw_f.mp3', 'lines': list(NEW), 'dropped': DROP}
-vo['voice'] += '; 22 Dec 2026: lines 19, 78, 110 from one new Isabella take (eleven_v4), line 79 dropped (splice_vo.py)'
+vo['spliced'] = {'take': 'vo/raw_f.mp3 (line 19: vo/raw_g.mp3)', 'lines': list(NEW), 'dropped': DROP}
+vo['voice'] += '; 22 Dec 2026: lines 19, 78, 110 from one new Isabella take (eleven_v4), line 79 dropped (splice_vo.py); line 19 re-taken (72 of 253) after the decision re-check'
 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-c:a', 'pcm_s16le', 'vo/vo.wav'],
                input=np.clip(wav, -1, 1).astype(np.float32).tobytes(), check=True)
 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', 'vo/vo.wav', '-c:a', 'libmp3lame', '-q:a', '2', 'vo/vo.mp3'], check=True)

@@ -671,14 +671,14 @@ ZBASE = {}
 def build2():
     T2 = textures2(); SETS['t2'] = T2
     lf.PH['screens'].update({k: T2[k] for k in ('error', 'paying', 'slow', 'planner', 'batt', 'off', 'crack')})
-    # the 253 board decisions Aug 2025 - Oct 2026 on the dark stage (checked sheet 17 Dec: 81 app check-in too late, 6 won)
+    # the 253 board decisions Aug 2025 - Oct 2026 on the dark stage (checked sheet 22 Dec: 72 app check-in too late after the 22 Dec re-check, 6 won)
     SETS['field'] = set_stage({'all': (23, 11, 253, (0, 0, 0), 0.9)})
     bd = mat('stage_bd', (0.004, 0.006, 0.012), 0.95)      # dark backdrop: the street must never show behind the field
     box('st_back', (220, 0.4, 70), (CO.x, CO.y + 42, 30), bd); box('st_l', (0.4, 140, 70), (CO.x - 48, CO.y, 30), bd); box('st_r', (0.4, 140, 70), (CO.x + 48, CO.y, 30), bd)
     import random as R; r = R.Random(63); keys = list(SETS['field']['all']['tok']); r.shuffle(keys)
-    SETS['k81'] = keys[:81]
+    SETS['k72'] = keys[:72]
     # the 6 won cases: spread over the part of the field the od_field camera sees (front and middle rows)
-    SETS['k6'] = [k for k in keys[81:] if 4 <= k[0] <= 17 and 1 <= k[1] <= 6][:6]
+    SETS['k6'] = [k for k in keys[72:] if 4 <= k[0] <= 17 and 1 <= k[1] <= 6][:6]
     SETS['bin'] = set_bus_inside()
     if hum_en.props_on(): hum_en.real_readers(SETS['bin'])
     # departure display on the stop pole
@@ -884,8 +884,8 @@ def desk_cam(t, a, b, p0, p1, tg, lens=38, fstop=3.5, hits=()):
 # ------------------------------------------------------------------ batch 2 shots
 def sh_st_field(t):
     env('dark'); G = SETS['field']; Fd = G['all']
-    t63 = Wd(19, '81'); t216 = Wd(19, '253')
-    lit = light_wave(Fd, t63, 1.5, keys=SETS['k81'], seed=3) if t >= t63 - 0.1 else {}
+    t63 = Wd(19, '72'); t216 = Wd(19, '253')
+    lit = light_wave(Fd, t63, 1.5, keys=SETS['k72'], seed=3) if t >= t63 - 0.1 else {}
     pose_field(Fd, t, lit)
     G['flash'].data.energy = 9000 * pulse(t, [t216])
     if t < 70.0:
