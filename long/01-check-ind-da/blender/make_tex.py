@@ -1,6 +1,6 @@
 # long/01-check-ind-da/blender/make_tex.py: slips drawn with PIL in the brand font (Archivo), for the Blender plates.
 # The 1.000 kr. slip from the Remotion textures clipped "KONTROLAFGIFT" at the right edge; these fit, and add the 750 kr. one.
-#   python make_tex.py   -> tex/slip1000.png, tex/slip750.png
+#   python make_tex.py   -> tex/slip1000.png, tex/slip1100.png, tex/slip750.png
 import os
 from PIL import Image, ImageDraw, ImageFont
 HERE = os.path.dirname(os.path.abspath(__file__)); FONT = os.path.join(HERE, '..', '..', '..', 'pipeline3d', 'longform', 'archivo.ttf')
@@ -10,7 +10,7 @@ def font(size, wght=800, wdth=100):
     except Exception: pass
     return f
 NAVY = (19, 31, 46); RED = (224, 73, 61); GREY = (86, 98, 112); DOT = (170, 172, 168)
-def slip(path, who, amount):
+def slip(path, who, amount, print1, print2):
     W, H = 600, 840
     im = Image.new('RGB', (W, H)); d = ImageDraw.Draw(im)
     for y in range(H):                       # warm paper, a touch darker at the bottom
@@ -29,7 +29,17 @@ def slip(path, who, amount):
     f = font(124, 900, 100); size = 124
     while d.textlength(amount, font=f) > 512: size -= 4; f = font(size, 900, 100)
     d.text((44, 560), amount, font=f, fill=NAVY)
-    d.rounded_rectangle([44, 730, 464, 744], 7, fill=(198, 194, 182)); d.rounded_rectangle([44, 764, 344, 778], 7, fill=(198, 194, 182))
+    # real print, no placeholder bars (Mads 21 Dec): the 1.000 kr. slip carries case 25-0411 (fine issued 17 Sep 2025 kl. 13:42,
+    # bus 2A from Aksel Møllers Have st.); the others carry plain issuer lines, no invented case
+    for y, txt in ((716, print1), (758, print2)):
+        f = font(28, 600); sz = 28
+        while d.textlength(txt, font=f) > 512: sz -= 1; f = font(sz, 600)
+        d.text((44, y), txt, font=f, fill=GREY)
     im.save(path)
-slip(os.path.join(HERE, 'tex', 'slip1000.png'), 'Movia · bus', '1.000 kr.')
-slip(os.path.join(HERE, 'tex', 'slip750.png'), 'Tog · Metro · Letbane', '750 kr.')
+slip(os.path.join(HERE, 'tex', 'slip1000.png'), 'Movia · bus', '1.000 kr.', 'Udstedt 17.09.2025 kl. 13:42', 'Linje 2A · Aksel Møllers Have st.')
+# the other three cases on the desk in chapter 3 (decision PDFs): 25-0294, 25-0352, 26-0192
+slip(os.path.join(HERE, 'tex', 'slip1000b.png'), 'Movia · bus', '1.000 kr.', 'Udstedt 03.07.2025 kl. 09:09', 'Linje 7A · Tårnvej')
+slip(os.path.join(HERE, 'tex', 'slip1000c.png'), 'Movia · bus', '1.000 kr.', 'Udstedt 20.08.2025 kl. 13:40', 'Linje 600S · Hundige Kirke')
+slip(os.path.join(HERE, 'tex', 'slip1000d.png'), 'Movia · bus', '1.000 kr.', 'Udstedt 11.03.2026', 'Linje 12 · Godthåbsvej')
+slip(os.path.join(HERE, 'tex', 'slip1100.png'), 'Midttrafik · bus', '1.100 kr.', 'Gælder fra 1. januar 2027', 'Midttrafik · Sydtrafik · FynBus · NT')
+slip(os.path.join(HERE, 'tex', 'slip750.png'), 'DSB · Metroen', '750 kr.', 'Gælder hos', 'DSB · Metroen · Hovedstadens Letbane')

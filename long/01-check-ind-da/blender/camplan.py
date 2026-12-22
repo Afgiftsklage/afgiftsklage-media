@@ -10,7 +10,9 @@
 #   INCUTS   the same for cuts INSIDE one render id
 # and apply() bends the shot's own camera into those transitions. Pure python (no bpy): tools/camaudit.py reads the
 # same tables to check the camera dump (shots.py -- motion) against the rules.
-import math
+import math, json, os
+_TL = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'remotion', 'src', 'timeline.json')
+CUE = json.load(open(_TL))['cues'] if os.path.exists(_TL) else {}
 
 DESK = 'desk'; BUS = 'bus inside'; STREET = 'street'; STAGE216 = 'stage 216'; STAGE100 = 'stage 100'
 PLACE_HINTS = [   # (test on the camera position, place); first match wins
@@ -39,12 +41,18 @@ BOUNDS = {
     ('buy5', 'tri5.bus'): 'layout', ('tri5.bus', 'land5'): 'layout', ('tri11.bus', 'bus11'): 'layout',
 }
 # cuts inside one render id that stay in one place: rid -> [(time in s, kind)]
-INCUTS = {   # times = the first frame of the new camera (from the motion dump, 10 Dec)
-    'rule2': [(29.40, 'blur')], 'log2': [(38.333, 'blur'), (40.833, 'blur')], 'land5': [(196.233, 'blur')],
-    'caseD': [(86.333, 'blur')], 'won4': [(159.367, 'blur'), (162.467, 'blur')], 'tips4': [(178.933, 'blur')],
-    'dead6': [(209.433, 'blur')],
-    'field3': [(117.2, 'blur')],
-    'tri1.bus': [(20.067, 'blur')],      # point of view while boarding -> the platform view as the vehicle leaves (shots.py tri_pane)      # = C['fMetro'] - 0.9 on a frame (shots.py field_cam switches back to the wide here)
+INCUTS = {   # times = the first frame of the new camera (from the motion dump, 10 Dec; from chapter 4 on moved with their
+             # shot by the two 22 Dec re-voices: +1.18 s, dead6 +1.14 s; each shot moved as a whole, no re-voiced line inside)
+    'rule2': [(29.40, 'blur')], 'log2': [(38.333, 'blur'), (40.833, 'blur')], 'land5': [(197.4, 'blur')],
+    'caseD': [(86.333, 'blur')], 'won4': [(160.533, 'blur'), (163.633, 'blur')], 'tips4': [(180.1, 'blur')],
+    'dead6': [(210.567, 'blur')],
+    'field3': [(round(math.floor((CUE.get('fMetro', 1.0) - 0.9) * 30 + 1e-6) / 30, 3), 'blur')],   # C['fMetro'] - 0.9 on a frame (shots.py field_cam switches back to the wide here)
+    # her phone ("Checket ind") fills the frame; the slip that lands on that frame fills it in the same spot (review B3.1)
+    'hook': [(round(CUE.get('slip1', 0) + 0.07, 3), 'match', 'phone:in_you', 'slip0', 0.9, 1.4)],
+    # her phone goes dark in her hand; the same phone lies dark on the desk, then the slip lands beside it (B3.4)
+    # (at x 500 px on both sides, where her phone already sits: the panel on the right stays clear of it)
+    'fyn6': [(round(CUE.get('paid6', 0) - 1.6, 3), 'match', 'phone:in_you', 'dkscr', 0.9, 1.4, 500)],
+    'tri1.bus': [(20.067, 'blur')],      # point of view while boarding -> the platform view as the vehicle leaves (shots.py tri_pane)
 }
 
 # where the camera goes 'through' on each desk shot: surface point (relative to the desk origin) and its normal
@@ -106,11 +114,48 @@ def surface(rid, DO):
     s, n = SURF.get(rid, DESK_SURF)
     return (tuple(DO[i] + s[i] for i in range(3)), n)
 
-def apply(rid, t, a, b, cam, order, DO=(0.0, 0.0, 0.0), prev_end=None):
+# MATCH CUTS on the case object (Mads 17 Dec 2026; review 22 Dec B3): the end of A pushes in until the object (her phone
+# screen, a slip) fills the frame; B opens on its own object filling the frame in the same spot, the same way up, and pulls
+# out in one move to its own framing. Sizes match by height (both objects are portrait): the camera stands
+# d = height * lens / (MATCH_FILL * 20.25 mm) off the surface (20.25 mm = the 36 mm sensor's 16:9 height), as in
+# Reel 20 (FILL 0.92), with the shot's own lens (a dolly), longer only where the camera would stand nearer than MATCH_NEAR.
+# shots.py hands apply() msurf(name, cam) -> (centre, normal, up, height) of the named object as posed this frame, and
+# turns the camera about its axis by LEVEL so the object's top is the picture's top.
+MATCH_FILL = 0.92
+MATCH_NEAR = 0.36               # the kit camera focuses no closer than 0.3 m: a phone screen at 0.17 m (her POV lens) was soft
+M_IN, M_OUT = 0.8, 1.3          # default push in (s, accelerating into the cut) and pull out (s, decelerating)
+# (rid A, rid B) -> (object out, object in, push s, pull s[, x px]) for BOUNDS kind 'match'; INCUTS take (t, 'match', same)
+MATCH = {}
+# Tried on 22 Dec and dropped: why3 -> field3 (the passenger into one of the 253) and field10 -> gaeld10 (a red late
+# check-in into the slip). The field is packed, so near pawns block the view and one pawn never fills the frame alone;
+# those two cuts stay as they were. slips3 -> caseA and the cuts between the cases (review B3.2) don't fit either: each
+# case opens wide on the street with the phone at the ear or too small to read.
+LEVEL = [None]                  # (up, weight) for this frame, or None
+
+def _match(cam, surf, k, entering, spot=960):
+    """bend cam towards the framing where the object fills the frame, by k (1 = filled, the cut)"""
+    c, n, up, h = surf
+    lens = max(cam[2], MATCH_NEAR * MATCH_FILL * 20.25 / h)     # never closer than MATCH_NEAR: a longer lens instead
+    d = h * lens / (MATCH_FILL * 20.25)
+    end = tuple(ci + ni * d for ci, ni in zip(c, n))
+    w = _eout(k) ** 1.4 if entering else _ein(k) ** 0.7
+    loc = _v(cam[0], end, w)
+    tgt = _v(cam[1], tuple(c), min(1.0, w * 1.5))
+    foc = _v(cam[4], tuple(c), w)
+    LEVEL[0] = (tuple(up), w, (960 - spot) / 1920.0)    # + the lens shift that puts the object at x = spot px
+    return (loc, tgt, cam[2] + (lens - cam[2]) * w, cam[3], foc, cam[5] * (1 - w)) + tuple(cam[6:])
+
+def apply(rid, t, a, b, cam, order, DO=(0.0, 0.0, 0.0), prev_end=None, msurf=None):
     """the shot's own camera tuple -> the camera with this file's transitions"""
     key = rid.rsplit('.', 1)[0] + '.bus' if rid.endswith(('.train', '.metro')) else rid.replace('.R', '.L') if rid.endswith('.R') else rid
     prv, nxt = neighbours(order).get(key, (None, None))
-    cam = tuple(cam)
+    cam = tuple(cam); LEVEL[0] = None
+    mo = MATCH.get((key, nxt)) if BOUNDS.get((key, nxt)) == 'match' else None
+    if mo and msurf is not None and t >= b - mo[2]:
+        cam = _match(cam, msurf(mo[0], cam), _cl((t - (b - mo[2])) / mo[2]), False, *mo[4:5])
+    mi = MATCH.get((prv, key)) if BOUNDS.get((prv, key)) == 'match' else None
+    if mi and msurf is not None and t < a + mi[3]:
+        cam = _match(cam, msurf(mi[1], cam), 1 - _cl((t - a) / mi[3]), True, *mi[4:5])
     kin = BOUNDS.get((key, nxt)); kout = BOUNDS.get((prv, key))
     if kin in ('through', 'blur') and t >= b - T_IN:
         k = _cl((t - (b - T_IN)) / T_IN)
@@ -121,7 +166,14 @@ def apply(rid, t, a, b, cam, order, DO=(0.0, 0.0, 0.0), prev_end=None):
     elif kout in ('through', 'blur') and t < a + T_OUT:
         k = _cl((t - a) / T_OUT)
         cam = _through(cam, surface(key, DO), 1 - k, True) if kout == 'through' else _blur(cam, 1 - k)
-    for tc, kind in INCUTS.get(key, ()):
+    for it in INCUTS.get(key, ()):
+        tc, kind = it[:2]
+        if kind == 'match':
+            if msurf is None: continue
+            ti, to = (it[4], it[5]) if len(it) > 5 else (M_IN, M_OUT)
+            if tc - ti <= t < tc: cam = _match(cam, msurf(it[2], cam), _cl((t - (tc - ti)) / ti), False, *it[6:7])
+            elif tc <= t < tc + to: cam = _match(cam, msurf(it[3], cam), 1 - _cl((t - tc) / to), True, *it[6:7])
+            continue
         if tc - T_IN <= t < tc:
             cam = _blur(cam, _cl((t - (tc - T_IN)) / T_IN)) if kind == 'blur' else cam
         elif tc <= t < tc + T_OUT:

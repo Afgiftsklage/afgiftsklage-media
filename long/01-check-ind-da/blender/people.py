@@ -26,7 +26,13 @@ human = None
 if ON:
     import human
     if os.environ.get('DA_THUMBWRAP') == '0': human.THUMB_WRAP = False      # A/B only: the old thumb (main e0fd433 wraps it)
-    if os.environ.get('DA_ALIVE') is not None: human.ALIVE = float(os.environ['DA_ALIVE'])   # 0 only for cloud dry runs; PC keeps 1
+    # STEADY fingers (Mads yes 22 Dec 2026, as Reel 21's R21_STEADY): hand-set fingers with no living drift, so each grip is
+    # fitted once and cached (faster posing, no finger twitch between two fits); the eyes keep living (blinks, darts, gaze).
+    # DA_STEADY=0 = the old living fingers (11 Dec). DA_ALIVE still overrides the finger life for tests.
+    STEADY = os.environ.get('DA_STEADY', '1') == '1'
+    if STEADY: human.ALIVE = 0.0
+    if os.environ.get('DA_ALIVE') is not None: human.ALIVE = float(os.environ['DA_ALIVE'])
+EYES_ALIVE = 0.0 if os.environ.get('DA_ALIVE') == '0' else 1.0      # gaze/blink life; off only for cloud dry runs
 
 # pawn material key -> (cast member, garment tints). One look per role across the whole video; no two people that
 # stand together share a cast member.
@@ -253,7 +259,7 @@ GAZE = os.environ.get('DA_GAZE', '1') != '0'
 def _gaze(P, point, reading=False):
     if not (GAZE and P.get('human')) or P['root'].location.z < -50: return
     import face
-    face.life(P, _now(), look_at=Vector(point), reading=reading, alive=human.ALIVE)
+    face.life(P, _now(), look_at=Vector(point), reading=reading, alive=EYES_ALIVE)
 
 def tap_flat(P, reader, normal, k=1.0, side='r', name='card'):
     """human.tap_card, but the card lies flat on the reader's face (normal = world direction out of the reader)

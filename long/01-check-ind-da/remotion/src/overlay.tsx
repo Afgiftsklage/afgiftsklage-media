@@ -3,7 +3,7 @@
    - top left: chapter number and title, and the rule reference (Rejsereglerne pkt. X)
    - top right: WHERE IT APPLIES. Four words, BUS · TOG · METRO · LETBANE, lit when the rule on screen applies there,
      or one plain sentence when the picture is about one company or one case. (Council, 2 Dec 2026.)
-   - per shot: the numbers. Stopwatch for seconds, headings over the field of 216, price tags, a calendar, check lists.
+   - per shot: the numbers. Stopwatch for seconds, headings over the field of 253, price tags, a calendar, check lists.
    Rules for numbers: only counted units and the literal outcome; no meters or odds for the 39 % and 64 %; never "1 ud af 3". */
 import React from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'remotion';
@@ -106,7 +106,7 @@ const META: Record<string, Meta> = {
   movia10: { strip: 'Kun Movia · klager til selskabet i 2025' }, dsb10: { strip: 'Kun DSB · klager til selskabet i 2025' }, fee10: { strip: ALL }, gaeld10: { strip: ALL, rule: '2.7.6' },
   tri11: { strip: ALL, rule: '2.4.3' }, bus11: { strip: 'Eksemplet: Movia · bus · 1.000 kr.' },
 };
-for (const f of ['field3', 'field4', 'field5', 'field6', 'field7', 'field8', 'field10']) META[f] = { strip: 'Ankenævnet for Bus, Tog og Metro · 216 afgørelser · aug. 2025 til sep. 2026' };
+for (const f of ['field3', 'field4', 'field5', 'field6', 'field7', 'field8', 'field10']) META[f] = { strip: 'Ankenævnet for Bus, Tog og Metro · 253 afgørelser · aug. 2025 til okt. 2026' };
 const MODES = ['BUS', 'TOG', 'METRO', 'LETBANE'];
 const Strip: React.FC<{ t: number; id: string; start: number }> = ({ t, id, start }) => {
   const m = META[id]?.strip; if (!m || m === ALL || m === BUSONLY) return null;   // less text over the picture (Mads 6 Dec)
@@ -209,7 +209,7 @@ const Stopwatch: React.FC<{ t: number; go: number; stop: number; n: number; from
   );
 };
 
-/* ------------------------------------------------------------------ headings over the field of 216 */
+/* ------------------------------------------------------------------ headings over the field of 253 */
 type FLine = { at: number; big?: string; text: string; color?: string; small?: boolean };
 const FieldHead: React.FC<{ t: number; lines: FLine[] }> = ({ t, lines }) => (
   <>
@@ -221,7 +221,8 @@ const FieldHead: React.FC<{ t: number; lines: FLine[] }> = ({ t, lines }) => (
         </Pop>
       ))}
     </div></div>
-    <div style={{ ...abs, right: 56, top: 905, display: 'flex', gap: 18, fontSize: 21, fontWeight: 700, background: FACE, border: EDGE, borderRadius: 10, padding: '6px 14px 5px', opacity: .85 }}>
+    {/* the key sits at the right edge, mid-height: at the bottom it ran into long subtitle lines (22 Dec) */}
+    <div style={{ ...abs, right: 40, top: 470, display: 'flex', flexDirection: 'column', gap: 10, fontSize: 21, fontWeight: 700, background: FACE, border: EDGE, borderRadius: 10, padding: '6px 14px 5px', opacity: .85 }}>
       {[[C.lose, 'afgiften blev stående'], ['#ffab2e', 'sat ned'], [C.win, 'annulleret']].map(([c, n]) => <span key={n} style={{ display: 'flex', alignItems: 'center', gap: 9 }}><span style={{ width: 18, height: 18, borderRadius: 18, background: c }} />{n}</span>)}
     </div>
   </>
@@ -361,10 +362,10 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
       </Mid>);
     case 'field3': return <FieldHead t={t} lines={[
       { at: s0, text: 'Den mest almindelige grund til at tabe i Ankenævnet', small: true },
-      { at: CUE.f63, big: '63 af 216', text: 'for sent check-in i appen' },
-      { at: CUE.f62, big: '62', text: 'afgiften blev stående', color: C.lose, small: true },
-      { at: CUE.f62 + 0.9, text: '1 annulleret: Movia fik ikke sagen genoptaget. Ikke på grund af sekunderne.', color: C.win, small: true },
-      { at: CUE.fMetro, big: '12', text: 'fra metroen · også sager fra tog (3) og letbane (1)', color: '#ff7a66', small: true },
+      { at: CUE.f63, big: '72 af 253', text: 'for sent check-in i appen' },
+      { at: CUE.f62, big: '69', text: 'afgiften blev stående', color: C.lose, small: true },
+      { at: CUE.f62 + 0.9, text: '3 annulleret: kortlæseren fejlede · påstigningen var ikke bevist · Movia fik ikke sagen genoptaget', color: C.win, small: true },
+      { at: CUE.fMetro, big: '12', text: 'fra metroen', color: '#ff7a66', small: true },
     ]} />;
     case 'slow3': return <Right><Head t={t} at={s0} size={66}>“Appen var langsom”</Head><Head t={t} at={s0 + 0.9} size={66}>“Nettet var langsomt”</Head><div style={{ height: 20 }} /><Row t={t} at={CUE.x3} size={54}>Ændrede ikke udfaldet</Row></Right>;
     case 'kort4': return <Right><Head t={t} at={s0}>Basiskort</Head><Sub t={t} at={s0 + 0.2}>Det fysiske kort (rejsekort.dk)</Sub><div style={{ height: 14 }} /><Row t={t} at={s0 + 1.2} ok size={52}>Check ind, inden rejsen starter</Row></Right>;
@@ -384,7 +385,7 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
         </>);
     }
     case 'late4': return <div style={{ ...abs, left: 60, top: 180, opacity: ap(t, CUE.x4a, 0.15), background: 'rgba(8,12,16,.74)', borderRadius: 22, padding: '22px 30px 24px' }}><Row t={t} at={CUE.x4a} size={56}>Ikke når du har sat bagagen</Row><Row t={t} at={CUE.x4b} size={56}>Ikke når kortet er fundet frem på sædet</Row></div>;
-    case 'field4': return <FieldHead t={t} lines={[{ at: CUE.f11, big: '11 af 216', text: 'kort ikke checket ind med det samme' }, { at: CUE.f11red, big: 'Alle 11', text: 'afgiften blev stående', color: C.lose, small: true }]} />;
+    case 'field4': return <FieldHead t={t} lines={[{ at: CUE.f11, big: '8 af 253', text: 'kort ikke checket ind med det samme' }, { at: CUE.f11red, big: 'Alle 8', text: 'afgiften blev stående', color: C.lose, small: true }]} />;
     case 'won4': return (
       <div style={{ ...abs, left: 1100, top: 180, width: 760, opacity: ap(t, LINES.find((l) => l.key === 'c4_9')!.start, 0.15), background: 'rgba(8,12,16,.74)', borderRadius: 22, padding: '22px 30px 24px' }}>
         <Sub t={t} at={LINES.find((l) => l.key === 'c4_9')!.start} size={34} color={C.signal}><span style={{ letterSpacing: '.1em', fontWeight: 800 }}>EN AF DE FÅ SAGER, PASSAGEREN VANDT</span></Sub>
@@ -423,7 +424,7 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
           </div>
         </div>);
     }
-    case 'field5': return <FieldHead t={t} lines={[{ at: CUE.f29, big: '29 af 216', text: 'mobilbilletten kom først efter påstigning' }, { at: CUE.f29red, big: 'Ingen', text: 'fik afgiften fjernet', color: C.lose, small: true }]} />;
+    case 'field5': return <FieldHead t={t} lines={[{ at: CUE.f29, big: '33 af 253', text: 'mobilbilletten kom først efter påstigning' }, { at: CUE.f29red, big: 'Ingen', text: 'fik afgiften fjernet', color: C.lose, small: true }]} />;
     case 'dead6': return <div style={{ ...abs, left: 960, right: 70, top: 230 }}><Head t={t} at={s0}>Telefonen dør</Head><div style={{ height: 10 }} /><Row t={t} at={LINES.find((l) => l.key === 'c6_2')!.start + 0.3} mark={false} size={46} color={C.muted}>Løbet tør for strøm eller gået i stykker</Row></div>;
     case 'after6': return <Right><Head t={t} at={s0} size={70}>Vise billetten bagefter?</Head><div style={{ height: 16 }} /><Row t={t} at={CUE.x6} size={58}>Hjælper ikke</Row></Right>;
     case 'fyn6': {
@@ -441,10 +442,10 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
           <Sub t={t} at={CUE.drop6 + 1.2} size={36}>Nævnet: FynBus havde ikke mistet nogen indtægt.</Sub>
         </div>);
     }
-    case 'field6': return <FieldHead t={t} lines={[{ at: start + 0.1, text: 'Men regn ikke med det', small: true }, { at: CUE.f15, big: '15 af 216', text: 'billetten kunne ikke vises' }, { at: CUE.f2, big: '2', text: 'sat ned af nævnet', color: '#ffab2e', small: true }, { at: CUE.f0, big: '0', text: 'annulleret', color: C.win, small: true }]} />;
+    case 'field6': return <FieldHead t={t} lines={[{ at: start + 0.1, text: 'Men regn ikke med det', small: true }, { at: CUE.f15, big: '14 af 253', text: 'billetten kunne ikke vises' }, { at: CUE.f2, big: '2', text: 'sat ned af nævnet', color: '#ffab2e', small: true }, { at: CUE.f0, big: '0', text: 'annulleret', color: C.win, small: true }]} />;
     case 'zone7': return <Zones t={t} lit={CUE.zones7} far={CUE.far7} />;
     case 'add7': return <Zones t={t} lit={-9} far={-9} add={CUE.add7} compact />;   /* the phone is on the right (Blender POV_CX) */
-    case 'field7': return <FieldHead t={t} lines={[{ at: CUE.f14, big: '14 af 216', text: 'handlede om zoner' }, { at: CUE.f14red, big: 'Alle 14', text: 'afgiften blev stående', color: C.lose, small: true }]} />;
+    case 'field7': return <FieldHead t={t} lines={[{ at: CUE.f14, big: '19 af 253', text: 'handlede om zoner' }, { at: CUE.f14red, big: 'Alle 19', text: 'afgiften blev stående', color: C.lose, small: true }]} />;
     case 'pend8': return (
       <div style={{ ...abs, left: 110, top: 92, width: 1100 }}>
         <Head t={t} at={s0} size={60}>Pendlerkortet har sin egen regel</Head>
@@ -479,22 +480,23 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
         <Row t={t} at={CUE.act8} size={48}>Ny periode ikke aktiveret endnu</Row>
         <Sub t={t} at={CUE.x8} size={44} color={C.lose}>Så hjælper 125 kr.-reglen dig ikke.</Sub>
       </Right>);
-    case 'field8': return <FieldHead t={t} lines={[{ at: CUE.f22, big: '22 af 216', text: 'udløbet eller ikke aktiveret kort' }, { at: CUE.f22red, big: 'Alle 22', text: 'afgiften blev stående', color: C.lose, small: true }]} />;
+    case 'field8': return <FieldHead t={t} lines={[{ at: CUE.f22, big: '22 af 253', text: 'udløbet eller ikke aktiveret kort' }, { at: CUE.f22red, big: 'Alle 22', text: 'afgiften blev stående', color: C.lose, small: true }]} />;
     case 'price9': {
-      const h = ap(t, CUE.half9);
-      const col = (left: boolean, at: number, amount: string, kid: string, who: string[]) => (
-        <Pop t={t} at={at} style={{ ...abs, left: left ? 90 : 1010, width: 820, top: 250 }}>
-          <Tag amount={amount} size={150} />
-          <div style={{ fontSize: 30, fontWeight: 800, letterSpacing: '.14em', color: C.muted, margin: '26px 0 8px' }}>VOKSNE · HOS</div>
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>{who.map((w) => <span key={w} style={{ fontSize: 38, fontWeight: 800, background: FACE, border: EDGE, borderRadius: 12, padding: '8px 18px 6px' }}>{w}</span>)}</div>
-          <div style={{ marginTop: 26, display: 'flex', alignItems: 'center', gap: 20, opacity: h, translate: `0 ${(1 - h) * 20}px` }}><span style={{ fontSize: 40, fontWeight: 800 }}>Børn: det halve</span><Tag amount={kid} size={70} color="#d9dee6" /></div>
+      /* 2027 (Midttrafik 16 Nov 2026): 1.100 kr. at every company in Vestdanmark; Movia and BAT stay at 1.000, trains, metro
+         and Hovedstadens Letbane at 750. The three slips lie in the upper middle of the desk (shots.py price9); each column
+         sits UNDER its slip (never text over a slip). No child row: the 2027 child rate is not confirmed (22 Dec) */
+      const col = (cx: number, at: number, amount: string, who: string[]) => (
+        <Pop t={t} at={at} style={{ ...abs, left: cx - 220, width: 440, top: 545, display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+          <Tag amount={amount} size={72} />
+          <div style={{ fontSize: 24, fontWeight: 800, letterSpacing: '.14em', color: C.muted, margin: '18px 0 8px' }}>VOKSNE · HOS</div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center', gap: 8 }}>{who.map((w) => <span key={w} style={{ fontSize: 30, fontWeight: 800, background: FACE, border: EDGE, borderRadius: 12, padding: '7px 14px 5px' }}>{w}</span>)}</div>
         </Pop>);
       return (
         <>
-          <div style={{ ...abs, left: 957, top: 150, bottom: 300, width: 6, background: C.signal, opacity: ap(t, s0) }} />
           <div style={{ ...abs, left: 0, right: 0, top: 150, textAlign: 'center', opacity: ap(t, s0) }}><span style={{ background: C.signal, color: '#11161b', fontSize: 34, fontWeight: 900, letterSpacing: '.16em', borderRadius: 12, padding: '9px 26px 6px' }}>HER ER FORSKELLEN: PRISEN AFHÆNGER AF SELSKABET</span></div>
-          {col(true, CUE.p1000, '1.000 kr.', '500 kr.', ['Movia', 'Midttrafik', 'Sydtrafik', 'FynBus', 'NT', 'BAT'])}
-          {col(false, CUE.p750, '750 kr.', '375 kr.', ['DSB', 'DSB Vores Tog', 'Metroen', 'Hovedstadens Letbane'])}
+          {col(545, CUE.p1000, '1.000 kr.', ['Movia', 'BAT'])}
+          {col(968, CUE.p1100, '1.100 kr.', ['Midttrafik', 'Sydtrafik', 'FynBus', 'NT'])}
+          {col(1415, CUE.p750, '750 kr.', ['DSB', 'DSB Vores Tog', 'Metroen', 'Hovedstadens Letbane'])}
         </>);
     }
     case 'route10': return <Mid top={260}><div style={{ textAlign: 'center' }}><Head t={t} at={s0} size={120}>Kan du klage?</Head><Head t={t} at={CUE.yes10} size={170} color={C.signal}>Ja.</Head></div></Mid>;
@@ -556,7 +558,7 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
         </Mid>);
     }
     case 'not10': return <Mid top={270}><div style={{ textAlign: 'center' }}><Head t={t} at={s0} size={84}>Det er tal for dem, der klagede.</Head><Head t={t} at={CUE.not10} size={130} color={C.signal}>Det er ikke din chance.</Head></div></Mid>;
-    case 'field10': return <FieldHead t={t} lines={[{ at: start + 0.1, text: 'Vær ærlig over for dig selv', small: true }, { at: CUE.f5, big: '5 af 216', text: 'passageren fik medhold (fik ret) i Ankenævnet' }, { at: CUE.f5 + 0.8, text: '3 annulleret · 2 sat ned', small: true }, { at: CUE.f63b, big: '62 af 63', text: 'for sent check-in i appen: afgiften blev stående', color: C.lose, small: true }]} />;
+    case 'field10': return <FieldHead t={t} lines={[{ at: start + 0.1, text: 'Vær ærlig over for dig selv', small: true }, { at: CUE.f5, big: '6 af 253', text: 'passageren fik medhold (fik ret) i Ankenævnet' }, { at: CUE.f5 + 0.8, text: '4 annulleret · 2 sat ned', small: true }, { at: CUE.f63b, big: '69 af 72', text: 'for sent check-in i appen: afgiften blev stående', color: C.lose, small: true }]} />;
     case 'gaeld10': return <div style={{ ...abs, right: 64, top: 92, width: 1100, textAlign: 'right' }}><Head t={t} at={s0} size={66}>Betaler du ikke?</Head><div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 22, marginTop: 4 }}><Pop t={t} at={CUE.gaeld}><Panel tone={C.lose} style={{ fontSize: 56, fontWeight: 900 }}>Gældsstyrelsen</Panel></Pop><Pop t={t} at={CUE.gebyr} style={{ fontSize: 52, fontWeight: 900, color: '#ff6b5e', background: 'rgba(8,12,16,.74)', borderRadius: 18, padding: '14px 26px', whiteSpace: 'nowrap', textShadow: SHADOW }}>+ ekstra gebyr</Pop></div></div>;
     case 'tri5': case 'tri6': case 'tri7': case 'tri8': case 'tri10': case 'tri11': return <Tri t={t} id={id} start={start} />;
     case 'end': {
@@ -567,7 +569,7 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
             <div style={{ fontSize: 44, fontWeight: 800, letterSpacing: '.02em', color: C.muted, translate: `0 ${(1 - k) * 20}px` }}>Check ind i appen, <span style={{ color: C.signal }}>før</span> du stiger på</div>
             <div style={{ fontSize: 150, fontWeight: 900, fontStretch: '108%', letterSpacing: '-.03em', lineHeight: 1.1, margin: '6px 0 4px' }}>afgiftsklage<span style={{ color: C.signal }}>.dk</span></div>
             <div style={{ fontSize: 50, fontWeight: 800 }}>Læs mere på afgiftsklage.dk</div>
-            <div style={{ ...abs, left: 200, right: 200, bottom: 150, textAlign: 'center', fontSize: 27, fontWeight: 600, lineHeight: 1.35, color: C.muted, opacity: ap(t, CUE.endCard + 0.8) * (1 - seg(t, CUE.send11 - 0.3, CUE.send11)) }}>Ikke juridisk rådgivning. Kilder: Fælles landsdækkende rejseregler, gældende fra 1. sep. 2026. Ankenævnet for Bus, Tog og Metro, afgørelser aug. 2025 til sep. 2026. Aktindsigt hos Movia og DSB, okt. 2026.</div>
+            <div style={{ ...abs, left: 200, right: 200, bottom: 150, textAlign: 'center', fontSize: 27, fontWeight: 600, lineHeight: 1.35, color: C.muted, opacity: ap(t, CUE.endCard + 0.8) * (1 - seg(t, CUE.send11 - 0.3, CUE.send11)) }}>Ikke juridisk rådgivning. Kilder: Fælles landsdækkende rejseregler, gældende fra 1. sep. 2026. Midttrafik om kontrolafgiften fra 1. jan. 2027. Ankenævnet for Bus, Tog og Metro, afgørelser aug. 2025 til okt. 2026. Aktindsigt hos Movia og DSB, okt. 2026.</div>
           </AbsoluteFill>
           <div style={{ ...abs, left: 0, right: 0, top: 70, textAlign: 'center', fontSize: 64, fontWeight: 900, fontStretch: '108%', letterSpacing: '-.03em', opacity: pl }}>afgiftsklage<span style={{ color: C.signal }}>.dk</span></div>
           <div style={{ ...abs, left: 0, right: 0, bottom: 60, textAlign: 'center', fontSize: 24, fontWeight: 600, color: C.muted, opacity: pl }}>Ikke juridisk rådgivning. Afgiftsklage er uafhængig af trafikselskaberne.</div>

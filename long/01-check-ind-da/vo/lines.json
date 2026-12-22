@@ -283,16 +283,16 @@
   "key": "c3_19",
   "ch": 3,
   "title": "Sekunderne",
-  "shown": "I 63 af de 216 afgørelser, vi har gennemgået, var check-in i appen for sent.",
-  "spoken": "I treogtres af de to hundrede og seksten afgørelser, vi har gennemgået, var check-in i appen for sent.",
+  "shown": "I 72 af de 253 afgørelser, vi har gennemgået, var check-in i appen for sent.",
+  "spoken": "I tooghalvfjerds af de to hundrede og treoghalvtreds afgørelser, vi har gennemgået, var check-in i appen for sent.",
   "end": "line"
  },
  {
   "key": "c3_20",
   "ch": 3,
   "title": "Sekunderne",
-  "shown": "I 62 af dem blev afgiften stående.",
-  "spoken": "I toogtres af dem blev afgiften stående.",
+  "shown": "I 69 af dem blev afgiften stående.",
+  "spoken": "I niogtres af dem blev afgiften stående.",
   "end": "line"
  },
  {
@@ -307,8 +307,8 @@
   "key": "c3_22",
   "ch": 3,
   "title": "Sekunderne",
-  "shown": "12 af de 63 sager var fra metroen.",
-  "spoken": "Tolv af de treogtres sager var fra metroen.",
+  "shown": "12 af de 72 sager var fra metroen.",
+  "spoken": "Tolv af de tooghalvfjerds sager var fra metroen.",
   "end": "line"
  },
  {
@@ -371,16 +371,16 @@
   "key": "c4_6",
   "ch": 4,
   "title": "Basiskort og kortlæseren",
-  "shown": "I 11 afgørelser handlede det om netop det.",
-  "spoken": "I elleve afgørelser handlede det om netop det.",
+  "shown": "I 8 afgørelser handlede det om netop det.",
+  "spoken": "I otte afgørelser handlede det om netop det.",
   "end": "sent"
  },
  {
   "key": "c4_7",
   "ch": 4,
   "title": "Basiskort og kortlæseren",
-  "shown": "Afgiften blev stående i alle 11.",
-  "spoken": "Afgiften blev stående i alle elleve.",
+  "shown": "Afgiften blev stående i alle 8.",
+  "spoken": "Afgiften blev stående i alle otte.",
   "end": "line"
  },
  {
@@ -507,8 +507,8 @@
   "key": "c5_7",
   "ch": 5,
   "title": "Mobilbillet: den skal være modtaget",
-  "shown": "I 29 af afgørelserne kom mobilbilletten først efter påstigning.",
-  "spoken": "I niogtyve af afgørelserne kom mobilbilletten først efter påstigning.",
+  "shown": "I 33 af afgørelserne kom mobilbilletten først efter påstigning.",
+  "spoken": "I treogtredive af afgørelserne kom mobilbilletten først efter påstigning.",
   "end": "sent"
  },
  {
@@ -603,8 +603,8 @@
   "key": "c6_11",
   "ch": 6,
   "title": "Telefonen døde",
-  "shown": "I 15 afgørelser om billetter, der ikke kunne vises, satte nævnet afgiften ned i 2.",
-  "spoken": "I femten afgørelser om billetter, der ikke kunne vises, satte nævnet afgiften ned i to.",
+  "shown": "I 14 afgørelser om billetter, der ikke kunne vises, satte nævnet afgiften ned i 2.",
+  "spoken": "I fjorten afgørelser om billetter, der ikke kunne vises, satte nævnet afgiften ned i to.",
   "end": "sent"
  },
  {
@@ -659,16 +659,16 @@
   "key": "c7_6",
   "ch": 7,
   "title": "Zoner",
-  "shown": "I 14 afgørelser handlede det om zoner.",
-  "spoken": "I fjorten afgørelser handlede det om zoner.",
+  "shown": "I 19 afgørelser handlede det om zoner.",
+  "spoken": "I nitten afgørelser handlede det om zoner.",
   "end": "sent"
  },
  {
   "key": "c7_7",
   "ch": 7,
   "title": "Zoner",
-  "shown": "Afgiften blev stående i alle 14.",
-  "spoken": "Afgiften blev stående i alle fjorten.",
+  "shown": "Afgiften blev stående i alle 19.",
+  "spoken": "Afgiften blev stående i alle nitten.",
   "end": "chapter"
  },
  {
@@ -771,16 +771,16 @@
   "key": "c9_3",
   "ch": 9,
   "title": "Hvad koster det",
-  "shown": "1.000 kroner hos Movia og de andre busselskaber.",
-  "spoken": "tusind kroner hos Movia og de andre busselskaber.",
+  "shown": "1.000 kroner hos Movia. 1.100 kroner hos busselskaberne i Jylland og på Fyn.",
+  "spoken": "Tusind kroner hos Movia. Elleve hundrede kroner hos busselskaberne i Jylland og på Fyn.",
   "end": "line"
  },
  {
   "key": "c9_4",
   "ch": 9,
   "title": "Hvad koster det",
-  "shown": "750 kroner hos DSB, Metroen og Letbanen.",
-  "spoken": "syv hundrede og halvtreds kroner hos DSB, Metroen og Letbanen.",
+  "shown": "750 kroner hos DSB, Metroen og Hovedstadens Letbane.",
+  "spoken": "Syv hundrede og halvtreds kroner hos DSB, Metroen og Hovedstadens Letbane.",
   "end": "line"
  },
  {
@@ -947,8 +947,8 @@
   "key": "c10_19",
   "ch": 10,
   "title": "Kan du klage?",
-  "shown": "I Ankenævnet fik passageren medhold i 5 af 216 sager.",
-  "spoken": "I Ankenævnet fik passageren medhold i fem af to hundrede og seksten sager.",
+  "shown": "I Ankenævnet fik passageren medhold i 6 af 253 sager.",
+  "spoken": "I Ankenævnet fik passageren medhold i seks af to hundrede og treoghalvtreds sager.",
   "end": "line"
  },
  {

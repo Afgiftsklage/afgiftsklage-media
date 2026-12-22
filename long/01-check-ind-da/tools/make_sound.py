@@ -159,11 +159,11 @@ for g, st in (('hGo', 'hStop'), ('aGo', 'aStop'), ('bGo', 'bStop'), ('cGo', 'cSt
     for n, k in enumerate(np.arange(a, b, 0.125)): put(hits, tick(2200 if n % 2 else 1800), k, 0.3)
     put(hits, thunk(), b, 0.5); put(hits, bell(((1760, 0.5), (2637, 0.2)), 0.5, 0.15), b, 0.35)
 STAKES = ('slip1', 'f62', 'f5')        # the stake beats: everything but the voice steps back (subtract for the hit, 4.7)
-for k in ('f63', 'f11', 'f29', 'f15', 'f14', 'f22', 'p1000', 'p750', 'm39', 'd64', 'not10', 'fee160'):
+for k in ('f63', 'f11', 'f29', 'f15', 'f14', 'f22', 'p1000', 'p1100', 'p750', 'm39', 'd64', 'not10', 'fee160'):
     if has(k): put(hits, tick(1100), CUE[k], 0.45)
 for k in ('f62', 'f11red', 'f29red', 'f14red', 'f22red', 'f63b', 'x2a', 'x2b', 'x3', 'x4a', 'x4b', 'x5', 'x6', 'x8', 'err4', 'die6', 'exp8', 'gaeld', 'gebyr'):
     if has(k): put(hits, bell(((233, 0.5), (311, 0.35), (466, 0.15)), 0.6, 0.2), CUE[k], 0.4); put(hits, thunk(), CUE[k], 0.3)
-for k in ('ag2', 'ag3', 'agenda', 'log1', 'log2', 'log3', 'tip1', 'tip2', 'tip3', 'step1', 'step2', 'wr1', 'wr2', 'wr3', 'wr4', 'wr5', 'at1', 'at2', 'at3', 'zones7', 'far7', 'add7', 'tag8', 'send8', 'days8', 'six8', 'valid8', 'act8', 'half9', 'form10', 'fast10', 'proof10', 'doc4', 'logOk4', 'start4', 'rule5', 'fyn6', 'card8', 'glemt8', 'm39b', 'd64b', 'back160', 'f2', 'f0', 'fAlso', 'fMetro'):
+for k in ('ag2', 'ag3', 'agenda', 'log1', 'log2', 'log3', 'tip1', 'tip2', 'tip3', 'step1', 'step2', 'wr1', 'wr2', 'wr3', 'wr4', 'wr5', 'at1', 'at2', 'at3', 'zones7', 'far7', 'add7', 'tag8', 'send8', 'days8', 'six8', 'valid8', 'act8', 'form10', 'fast10', 'proof10', 'doc4', 'logOk4', 'start4', 'rule5', 'fyn6', 'card8', 'glemt8', 'm39b', 'd64b', 'back160', 'f2', 'f0', 'fAlso', 'fMetro'):
     if has(k): put(hits, tick(1500), CUE[k], 0.5)
 for n, k in enumerate(np.arange(CUE['cal8'], CUE['cal0'], (CUE['cal0'] - CUE['cal8']) / 14)): put(hits, tick(1300 + n * 40), k, 0.4)
 put(hits, bell(((311, 0.5), (466, 0.3)), 0.8, 0.3), CUE['cal0'], 0.4)

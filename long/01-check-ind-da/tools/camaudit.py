@@ -35,7 +35,9 @@ for rid in order:
         return (tr[k] > CUT_M and tr[k] > 4 * nt) or (an[k] > CUT_DEG and an[k] > 4 * na)
     cuts = [k for k in range(1, n) if big(k)]
     key = rid.rsplit('.', 1)[0] + '.bus' if rid.endswith(('.train', '.metro')) else rid.replace('.R', '.L') if rid.endswith('.R') else rid   # as camplan.apply
-    allowed = {round(tc * FPS) for tc, _ in camplan.INCUTS.get(key, ())}
+    allowed = {round(it[0] * FPS) for it in camplan.INCUTS.get(key, ())}
+    mcuts = {round(it[0] * FPS): (it[4] if len(it) > 5 else camplan.M_IN, it[5] if len(it) > 5 else camplan.M_OUT)
+             for it in camplan.INCUTS.get(key, ()) if it[1] == 'match'}   # match cuts inside the shot: (push s, pull s)
     line = f'{rid:<12s}'
     for k in cuts:
         pa, pb = camplan.place_of(loc[k - 1]), camplan.place_of(loc[k])
@@ -67,9 +69,19 @@ for rid in order:
             if merged and x[0] - merged[-1][1] < 0.25 * FPS: merged[-1][1] = x[1]
             else: merged.append(x)
         # a transition at either end of the shot is part of the cut, not the body
-        t_in = int(camplan.T_IN * FPS) if camplan.BOUNDS.get((key, nb.get(key, (None, None))[1])) in ('through',) else 0
-        t_out = int(camplan.T_OUT * FPS) if camplan.BOUNDS.get((nb.get(key, (None, None))[0], key)) in ('through',) else 0
-        body = [x for x in merged if not (a0 == 0 and x[1] <= t_out + 2) and not (b0 == n and x[0] >= (b0 - a0) - t_in - 2)]
+        # (a match cut's push and pull, at the shot's ends or around a match cut inside it, count the same way)
+        pn, pp = nb.get(key, (None, None))[1], nb.get(key, (None, None))[0]
+        def win(kind, pair, i):
+            if kind == 'through': return camplan.T_IN if i == 2 else camplan.T_OUT
+            if kind == 'match': return camplan.MATCH[pair][i]
+            return 0.0
+        t_in = int(win(camplan.BOUNDS.get((key, pn)), (key, pn), 2) * FPS) if b0 == n else 0
+        t_out = int(win(camplan.BOUNDS.get((pp, key)), (pp, key), 3) * FPS) if a0 == 0 else 0
+        mk_b = next((v for f0, v in mcuts.items() if b0 < n and abs(fr[b0] - f0) <= 1), None)
+        mk_a = next((v for f0, v in mcuts.items() if a0 > 0 and abs(fr[a0] - f0) <= 1), None)
+        if mk_b: t_in = int(mk_b[0] * FPS)
+        if mk_a: t_out = int(mk_a[1] * FPS)
+        body = [x for x in merged if not (t_out and x[1] <= t_out + 2) and not (t_in and x[0] >= (b0 - a0) - t_in - 2)]
         if len(body) > 1:
             line += f'  FAIL {len(body)} moves in {(b0 - a0) / FPS:.1f}s from {fr[a0] / FPS:.2f}'; fails += 1
     # the cut INTO this shot

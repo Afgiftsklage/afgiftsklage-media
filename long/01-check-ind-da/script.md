@@ -2,6 +2,8 @@
 
 Danish long-form YouTube video, 16:9, Mads's voice. v1 was approved as it stood but ran 2:45. Mads asked for 5 to 7 minutes, so v2 keeps every v1 line and adds checked material. Lines marked **NYT** are new and need Mads's yes before the voice is recorded. One v1 sentence has moved (the 125 kr. pendlerkort rule now has its own chapter).
 
+> **22 Dec 2026:** this is the 2 Dec draft. The spoken lines as voiced now are in `vo/lines.json` (counts from the full-PDF re-check of the 253 decisions of Aug 2025 - Oct 2026: late app check-in 72, 69 stood, 3 cancelled, 12 Metro; card 8; mobile ticket 33; could not show 14 with 2 reduced; zones 19; expired card 22; 6 of 253 won; 2027 fines 1.000 / 1.100 / 750 kr.; the child-rate line is cut).
+
 Sources for the new parts are listed at the bottom. Numbers are written as digits here and spoken as words.
 
 ---

@@ -194,16 +194,18 @@ def build(ids, mblur):
         for (sx, sy), mm in zip(((-3.95, 0.72), (1.75, 0.72), (-2.65, 0.72)), ('pE', 'pB', 'pC')):
             e = build_pawn('ex_rc', M[mm], h=0.72); e['root'].parent = R['car']['shake']; slim(e); pose_pawn(e, (sx, sy, 0.88), 0.0 if sx < -3 or sx > 1.5 else math.pi)
     if 'stage' in need:
-        S['st'] = set_stage({'f216': (18, 12, 216, (0, 0, 0), 1.12), 'f100': (10, 10, 100, (60, 0, 0), 1.12)})
-        # the 216 in reading order: column by column, front to back (the groups are bands of neighbours)
+        # the 253 decisions (checked sheet of 17 Dec 2026, Aug 2025 - Oct 2026; was 216 before 22 Dec): 23 x 11
+        S['st'] = set_stage({'f216': (23, 11, NDEC, (0, 0, 0), 1.12), 'f100': (10, 10, 100, (60, 0, 0), 1.12)})
+        # the decisions in reading order: column by column, front to back (the groups are bands of neighbours)
         F = S['st']['f216']; S['idx'] = {}
         # scattered: each reason group is spread over the whole field, not a block (Mads 6 Dec: the random
         # pointing-out "seemed more genuine")
         keys = sorted(F['tok']); random.Random(216).shuffle(keys)
-        for i in range(216): S['idx'][i] = F['tok'][keys[i]]
+        for i in range(NDEC): S['idx'][i] = F['tok'][keys[i]]
     if 'desk' in need:
         S['dk'] = set_desk()
-        S['slips'] = [slip('sl%d' % i, 'slip1000') for i in range(4)] + [slip('sl750', 'slip750')]
+        # each slip carries its own case print (make_tex.py); [4] = 750 kr., [5] = 1.100 kr. (Vestdanmark from 2027, price9)
+        S['slips'] = [slip('sl%d' % i, n) for i, n in enumerate(('slip1000', 'slip1000b', 'slip1000c', 'slip1000d'))] + [slip('sl750', 'slip750'), slip('sl1100', 'slip1100')]
         S['props'] += S['slips']
         S['cards'] = {k: img_plane('card_' + k, 0.54, 0.34, 'cards.' + k, strength=0.6) for k in ('basis', 'pendler')}
         for o in S['cards'].values(): box(o.name + '_b', (0.54, 0.34, 0.006), (0, 0, -0.004), M['dark'], o, bevel=0.002); S['props'].append(o)
@@ -396,12 +398,13 @@ def desk_cam(t, a, b, hits=(), wide=False, tgt=Vector((0, 0, 0)), top=None, near
     if wide: loc = lerp3((0.25, -2.3, 1.9), (0.05, -2.0, 1.6), eio(u)); lens = 34
     else: loc = lerp3((0.15, -1.55, 1.35), (0.0, -1.3, 1.15), eio(u)); lens = 38
     return tuple(DO + Vector(loc)), tuple(DO + tgt), lens, 2.6, tuple(DO + tgt), 0.4, slam(t, hits, 0.03)
+WIDE_LENS = 22.0      # the whole field of 253 with a margin (26 mm framed the 18 x 12 field of 216)
 def field_cam(t, a, b, hits=(), push=1.0, keys=()):
     """wide on the whole field (everybody visible, under the heading); keys = [(time, [token indices] or None)]:
     from that time the camera eases in on those figures (the reduced / cancelled ones), None eases back out"""
     u = rm(t, a, b)
     wloc = Vector(lerp3((CO.x + 1.2, CO.y - 13.6, 14.2), (CO.x + 0.4, CO.y - 12.6, 13.2), eio(u)))
-    wtgt = Vector((CO.x - 0.2, CO.y + 5.0, -1.2)); lens = 26.0
+    wtgt = Vector((CO.x - 0.2, CO.y + 5.0, -1.2)); lens = WIDE_LENS     # 22 Dec: 23 columns of 253 (was 18 of 216)
     loc, tgt = wloc, wtgt
     prev = (wloc, wtgt, lens)
     for key in keys:
@@ -412,7 +415,7 @@ def field_cam(t, a, b, hits=(), push=1.0, keys=()):
             d = 6.0 + 1.7 * ext
             cl = c + Vector((0.25, -0.8 * d, 1.15 * d + 0.4)); ct = c + Vector((0, 0.3, 0.5)); cz = 35.0
         else:
-            cl, ct, cz = wloc, wtgt, 26.0
+            cl, ct, cz = wloc, wtgt, WIDE_LENS
         k = eio5(rm(t, tk, tk + dur)) if dur > 0 else (1.0 if t >= tk else 0.0)
         loc = prev[0].lerp(cl, k); tgt = prev[1].lerp(ct, k); lens = lerp(prev[2], cz, k)
         prev = (loc, tgt, lens)
@@ -421,14 +424,18 @@ def pct_cam(t, a, b, hits=()):
     u = rm(t, a, b); o = CO + Vector((60, 0, 0))
     return tuple(o + Vector(lerp3((1.2, -9.2, 7.4), (0.3, -8.0, 6.4), eio(u)))), tuple(o + Vector((0, 4.6, 0.2))), 30, 3.4, tuple(o + Vector((0, 4.4, 0.5))), 0.6, slam(t, hits, 0.12)
 
-# the 216: reason groups (index bands) and special cases, from the checked decisions
-FG = {'late': (0, 63), 'mobil': (63, 92), 'exp': (92, 114), 'show': (114, 129), 'zone': (129, 143), 'card': (143, 154), 'other': (154, 216)}
-LATE_CANCELLED = 31; LATE_METRO = [3, 8, 14, 19, 22, 27, 35, 40, 46, 51, 56, 60]
-SHOW_REDUCED = [118, 124]; OTHER_CANCELLED = [170, 190]
+# the 253: reason groups (index bands) and special cases, from the full-PDF re-check of every decision (sheet of 22 Dec
+# 2026, the same 253 decisions of Aug 2025 - Oct 2026): late app check-in 72 (69 stood, 3 cancelled: 25-0353, 26-0012,
+# 25-0127; 12 Metro Service), mobile ticket 33, expired card 22, could not show 14 (2 reduced: 25-0405, 25-0119),
+# zones 19, card not checked in 8, other 85 (1 cancelled: 26-0203)
+NDEC = 253
+FG = {'late': (0, 72), 'mobil': (72, 105), 'exp': (105, 127), 'show': (127, 141), 'zone': (141, 160), 'card': (160, 168), 'other': (168, 253)}
+LATE_WON = [9, 31, 58]; LATE_METRO = [3, 8, 14, 20, 26, 33, 39, 45, 51, 57, 63, 69]
+SHOW_REDUCED = [131, 137]; OTHER_CANCELLED = [212]
 AMB2 = (1.0, 0.72, 0.18, 1.3); PINK = (1.0, 0.42, 0.34, 1.4)
 def pose_216(t, group=None, t_lit=None, t_red=None, special=None):
     """only the current group lights (a wave, column by column), then turns red; special(i) can give another colour"""
-    for i in range(216):
+    for i in range(NDEC):
         o = S['idx'][i]; col = DIM; z = 0.0; s = 1.0
         if group and FG[group][0] <= i < FG[group][1]:
             n = i - FG[group][0]
@@ -531,6 +538,21 @@ def slam(t, hits, amp=0.06):
     return None
 import camplan                      # the camera rules across cuts (one place = no cut; transitions by the camera)
 T_OVR = [None]; DRY = [False]; ENDCAM = {}
+def match_surf(name, cam=None):
+    """the object a match cut fills the frame with, as posed now: (centre, normal, up, height) in world space.
+    'slipN' = S['slips'][N]; 'phone:<figure key>' = that figure's phone screen; 'dkscr' = the desk phone's screen
+    (planes in their local XY: +Z is the face, +Y the top, so print and picture read upright). cam: the shot's own camera
+    (unused by planes)"""
+    bpy.context.view_layer.update()
+    o = S['slips'][int(name[4:])] if name.startswith('slip') else S['dk_scr'] if name == 'dkscr' else S[name.split(':', 1)[1]]['screen']
+    if not name.startswith('slip'):     # a screen shows one of its layers (the others are scaled to nothing): take the shown one
+        o = LAYERS.get(o.name, {}).get(o.get('cur', o.get('tex')), o)
+    mw = o.matrix_world; vs = [mw @ v.co for v in o.data.vertices]
+    c = sum(vs, Vector()) / len(vs)
+    n = (mw.to_3x3() @ Vector((0, 0, 1))).normalized(); up = mw.to_3x3() @ Vector((0, 1, 0))
+    up = (up - n * up.dot(n)).normalized()
+    h = max(v.dot(up) for v in vs) - min(v.dot(up) for v in vs)
+    return tuple(c), tuple(n), tuple(up), h
 def cam_only(rid2, t2):
     """the camera tuple render id rid2 would use at time t2 (its own code, without camplan); poses the scene for it,
     so call it BEFORE posing the current shot"""
@@ -622,11 +644,11 @@ def pose(scene, *args):
             for i, w in enumerate(S['st_wait']): stand(w, Vector((-3.4 - 1.6 * i, -5.65 + 0.15 * i, 0.15)), math.radians(70 + 20 * i), t, i)
             uu = rm(t, 0, 2.35)
             cam = (lerp3((7.4, -10.8, 2.1), (6.8, -10.0, 2.0), eio(uu)), (2.3, -3.4, 1.3), 30, 2.4, (2.8, -3.6, 1.1), 0.6)
-        elif t < sl - 0.25:
-            cam = bus_inside_ots(t, S['in_you'], Vector((0.4, -0.3, FL)), math.radians(170), 2.35, sl - 0.25, 'phone.idleBus', 'phone.done', sw, True, (t - 2.35) * 6)
-        else:
+        elif t < sl + 0.07:     # match cut on the case object (camplan INCUTS 'hook'): into her screen, out of the slip
+            cam = bus_inside_ots(t, S['in_you'], Vector((0.4, -0.3, FL)), math.radians(170), 2.35, sl + 0.07, 'phone.idleBus', 'phone.done', sw, True, (t - 2.35) * 6)
+        else:                   # the slip has just landed (the slam is the cut)
             env('dark'); slip_on_desk(S['slips'][0], t, sl + 0.07, Vector((0, 0, 0.006)), 0.06, 0.8)
-            flash(t, [sl + 0.07]); cam = desk_cam(t, sl - 0.25, b, [sl + 0.07])
+            flash(t, [sl + 0.07]); cam = desk_cam(t, sl + 0.07, b, [sl + 0.07])
     elif sid == 'case1':
         # he runs in on "løb hen til bussen", steps on, the doors shut, the bus leaves; his check-in lands after that
         go1 = C['hGo'] + 0.75
@@ -879,10 +901,11 @@ def pose(scene, *args):
         flash(t, hits, 0.4); cam = desk_cam(t, a, b, hits)
     # ---------------- 9 Prisen
     elif sid == 'price9':
-        env('dark'); p1, p2 = C['p1000'], C['p750']
-        slip_on_desk(S['slips'][0], t, p1, Vector((-0.36, 0.0, 0.006)), 0.05, 0.62)
-        slip_on_desk(S['slips'][4], t, p2, Vector((0.36, 0.02, 0.006)), -0.05, 0.62)
-        flash(t, [p1, p2]); cam = desk_cam(t, a, b, [p1, p2], wide=True)
+        env('dark'); p1, p11, p2 = C['p1000'], C['p1100'], C['p750']     # 2027: one slip under each of the three columns
+        slip_on_desk(S['slips'][0], t, p1, Vector((-0.6, 0.0, 0.006)), 0.05, 0.62)
+        slip_on_desk(S['slips'][5], t, p11, Vector((0.0, 0.01, 0.006)), -0.02, 0.62)
+        slip_on_desk(S['slips'][4], t, p2, Vector((0.6, 0.02, 0.006)), -0.05, 0.62)
+        flash(t, [p1, p11, p2]); cam = desk_cam(t, a, b, [p1, p11, p2], wide=True, tgt=Vector((0.0, -0.32, 0.0)))   # slips in the upper middle: the company chips go under them
     # ---------------- 10 Kan du klage?
     elif sid in ('route10', 'site10', 'form10', 'write10', 'reason10', 'gaeld10'):
         env('dark')
@@ -920,13 +943,13 @@ def pose(scene, *args):
             o.color = col; o.location.z = z
         for o in S['idx'].values(): o.color = DIM; o.location.z = 0
         cam = pct_cam(t, a, b, [tl] if sid != 'not10' else [])
-    # ---------------- the 216
+    # ---------------- the 253 (was 216)
     elif sid.startswith('field'):
         env('dark')
         for o in S['st']['f100']['tok'].values(): o.color = DIM
         hits = []
         if sid == 'field3':
-            pose_216(t, 'late', C['f63'], C['f62'], lambda i: GRNC if i == LATE_CANCELLED else None); hits = [C['f63'], C['f62']]
+            pose_216(t, 'late', C['f63'], C['f62'], lambda i: GRNC if i in LATE_WON else None); hits = [C['f63'], C['f62']]
             if t > C['fMetro']:
                 for i in LATE_METRO:
                     o = S['idx'][i]; k = rm(t, C['fMetro'], C['fMetro'] + 0.45)
@@ -937,22 +960,23 @@ def pose(scene, *args):
         elif sid == 'field7': pose_216(t, 'zone', C['f14'], C['f14red']); hits = [C['f14red']]
         elif sid == 'field8': pose_216(t, 'exp', C['f22'], C['f22red']); hits = [C['f22red']]
         elif sid == 'field10':
-            five = {LATE_CANCELLED: GRNC, OTHER_CANCELLED[0]: GRNC, OTHER_CANCELLED[1]: GRNC, SHOW_REDUCED[0]: AMB2, SHOW_REDUCED[1]: AMB2}
-            for i in range(216):
+            five = {i: GRNC for i in LATE_WON + OTHER_CANCELLED}   # the 6 won: 4 cancelled (green), 2 reduced (amber)
+            five.update({i: AMB2 for i in SHOW_REDUCED})
+            for i in range(NDEC):
                 o = S['idx'][i]; col = mix4(DIM, (0.3, 0.32, 0.36, 0.25), eo(rm(t, a, a + 0.6))); z = 0.0; s = 1.0
                 if i in five:
                     k = rm(t, C['f5'], C['f5'] + 0.5)
                     if k > 0: col = mix4(col, five[i], eo(k)); z = hop(k, 0.9) + 0.25 * eo(rm(t, C['f5'] + 0.5, C['f5'] + 0.9)); s = 1 + 0.3 * eo(k)
-                elif i < 63:
+                elif i < FG['late'][1]:
                     tb = C['f63b'] + i * 0.012; v = rm(t, tb, tb + 0.3)
                     if v > 0: col = mix4(col, HELD, eo(v)); z = hop(rm(t, tb, tb + 0.4), 0.18)
                 o.color = col; o.location.z = z; o.scale = (s, s, s)
             hits = [C['f5']]
         flash(t, hits, 0.35)
-        # field3: one move in on the cancelled one; back to the wide for the metro 12 through a focus blur (camplan)
-        keys = {'field3': [(C['f62'] + 0.5, [LATE_CANCELLED]), (camplan.INCUTS['field3'][0][0], None, 0)],
+        # field3: one move in on the three cancelled ones; back to the wide for the metro 12 through a focus blur (camplan)
+        keys = {'field3': [(C['f62'] + 0.5, LATE_WON), (camplan.INCUTS['field3'][0][0], None, 0)],
                 'field6': [(C['f2'] + 0.4, SHOW_REDUCED)],
-                'field10': [(C['f5'] + 0.6, [LATE_CANCELLED] + OTHER_CANCELLED + SHOW_REDUCED)]}.get(sid, [])
+                'field10': [(C['f5'] + 0.6, LATE_WON + OTHER_CANCELLED + SHOW_REDUCED)]}.get(sid, [])
         cam = field_cam(t, a, b, hits, keys=keys)
     # ---------------- 11 Det vigtigste
     elif sid in ('bus11', 'end'):
@@ -968,7 +992,7 @@ def pose(scene, *args):
         env('dark'); cam = desk_cam(t, a, b, wide=True)
     if cam is None: env('dark'); cam = desk_cam(t, a, b, wide=True)
     if DRY[0]: return cam
-    cam = camplan.apply(rid, t, a, b, cam, list(RENDERS), tuple(DO), prev_end)
+    cam = camplan.apply(rid, t, a, b, cam, list(RENDERS), tuple(DO), prev_end, msurf=match_surf)
     if os.environ.get('CAMDBG'): print('CAMDBG', rid, round(t, 3), a, b, [round(x, 2) if isinstance(x, float) else x for x in cam[2:4]])
     loc, tgt, lens, fs, foc, shk = cam[:6]
     jolt = cam[6] if len(cam) > 6 else None
@@ -988,6 +1012,10 @@ def pose(scene, *args):
                 else: o.visible_camera = not outside
     aim(S['cam'], loc, tgt, lens, fs, foc, t, shake=shk, jolt=jolt)
     if POVUP[0] is not None: level_on_screen(S['cam'], max(0.0, min(1.0, 1.0 - ((Vector(loc) - POVCAM[0]).length - 0.05) / 0.5)))
+    if camplan.LEVEL[0] is not None:     # a match cut: the object's top is the picture's top while it fills the frame
+        POVUP[0] = Vector(camplan.LEVEL[0][0]); level_on_screen(S['cam'], camplan.LEVEL[0][1])
+        w_ = camplan.LEVEL[0][1]     # the object sits on the same spot on both sides of the cut
+        CAMSHIFT[0] = CAMSHIFT[0] * (1 - w_) + camplan.LEVEL[0][2] * w_; CAMSHIFT[1] *= 1 - w_
     hide_near_heads(S['cam'].location)
     if (S['cam'].data.shift_x, S['cam'].data.shift_y) != tuple(CAMSHIFT): S['cam'].data.shift_x, S['cam'].data.shift_y = CAMSHIFT
 

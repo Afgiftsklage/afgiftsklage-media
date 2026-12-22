@@ -17,10 +17,20 @@ def load(f):
     raw = subprocess.run(['ffmpeg', '-v', 'error', '-i', f, '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'], capture_output=True, check=True).stdout
     return np.frombuffer(raw, np.float32)
 L = json.load(open('vo/lines.json'))
+LT = json.load(open('vo/lines_take.json'))   # the script as the 2 Dec takes said it (parts a, b, ins, ins2 are cut on this)
+# INS3 (22 Dec 2026, Mads yes to the review): one Frederik take of 13 lines: counts from the 253-decision sheet and the
+# 2027 fines (1.100 kr. in Vestdanmark, Midttrafik 16 Nov 2026). Its cut replaces the old cut of the same key.
+INS3 = ('c3_19', 'c3_20', 'c3_22', 'c4_6', 'c4_7', 'c5_7', 'c6_11', 'c7_6', 'c7_7', 'c8_10', 'c9_3', 'c9_4', 'c10_19')
+# INS4 (22 Dec 2026, later the same night): the re-check of every decision against its full PDF regrouped some of them
+# (late app check-in 81 -> 72 with 3 won, card 12 -> 8, could not show 17 -> 14, zones 18 -> 19, expired 23 -> 22, all
+# inside the same 253). One Frederik take of the 9 lines; ins3 is cut on the text it was recorded with (lines_ins3.json).
+LI3 = json.load(open('vo/lines_ins3.json'))
+INS4 = ('c3_19', 'c3_20', 'c3_22', 'c4_6', 'c4_7', 'c6_11', 'c7_6', 'c7_7', 'c8_10')
 INS = 'c10_3b'                       # one extra line recorded later: the site at "Kan du klage?"
-DROP = {'c2_1', 'c5_4', 'c6_3', 'c6_5', 'c7_4', 'c8_3', 'c10_6', 'c10_22'}   # the spoken "punkt 2.4.3" lines: Mads 2 Dec, they break the flow (shown as a small tag instead)
+DROP = {'c2_1', 'c5_4', 'c6_3', 'c6_5', 'c7_4', 'c8_3', 'c10_6', 'c10_22', 'c9_5'}   # the spoken "punkt 2.4.3" lines: Mads 2 Dec, they break the flow (shown as a small tag instead); c9_5 "Børn betaler det halve.": the 2027 child rate is not confirmed (22 Dec)
 INS2 = ('c1_3b', 'c1_3c', 'c11_7')   # council 2 Dec: the 4-second case in the opening, the send line at the end (one take)
-parts = {'a': [l for l in L if l['ch'] <= 4 and l['key'] not in INS2], 'b': [l for l in L if l['ch'] >= 5 and l['key'] != INS and l['key'] not in INS2], 'ins': [l for l in L if l['key'] == INS], 'ins2': [l for l in L if l['key'] in INS2]}   # the Frederik take has the chapter 4 line in place
+parts = {'a': [l for l in LT if l['ch'] <= 4 and l['key'] not in INS2], 'b': [l for l in LT if l['ch'] >= 5 and l['key'] != INS and l['key'] not in INS2], 'ins': [l for l in LT if l['key'] == INS], 'ins2': [l for l in LT if l['key'] in INS2],
+         'ins3': [l for l in LI3 if l['key'] in INS3], 'ins4': [l for l in L if l['key'] in INS4]}   # later takes last: their cuts overwrite the old ones   # the Frederik take has the chapter 4 line in place
 cut = {}; problems = []; found = []
 for name, sents in parts.items():
     a = load(f'vo/vo_{name}.mp3'); heard = [w for w in json.load(open(f'vo/heard_{name}.json')) if norm(w['w'])]
@@ -113,7 +123,7 @@ for n, l in enumerate(KEEP):
 x = np.concatenate(out); t = len(x) / SR
 for name, extra in (('vo/vo.mp3', ['-c:a', 'libmp3lame', '-b:a', '192k']), ('vo/vo.wav', [])):
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-ar', '48000', *extra, name], input=x.tobytes(), check=True)
-json.dump({'file': 'vo.mp3', 'voice': 'ElevenLabs library voice "Frederik" d9playZ0yiaUkVYk3Y0c, eleven_v4, one take per part (A, B), 2 Dec 2026 (the first cut used the Mads clone: vo/mads/)', 'tempo': TEMPO, 'duration': round(t, 3),
+json.dump({'file': 'vo.mp3', 'voice': 'ElevenLabs library voice "Frederik" d9playZ0yiaUkVYk3Y0c, eleven_v4, one take per part (A, B), 2 Dec 2026 (the first cut used the Mads clone: vo/mads/); INS3 take 22 Dec 2026 (13 lines: 253 counts, 2027 fines), INS4 take 22 Dec 2026 (9 lines: counts after the full-PDF re-check)', 'tempo': TEMPO, 'duration': round(t, 3),
            'note': 'Times are in the edited audio. Word times come from faster-whisper on the raw takes, mapped through the edit.',
            'lines': lines, 'words': words}, open('vo/vo.json', 'w'), ensure_ascii=False, indent=1)
 print('found by loudness:', found)
