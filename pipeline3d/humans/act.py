@@ -494,11 +494,10 @@ class Performance:
                 k = 0.0
                 if i < f0: k = ss((f0 - i) / 6.0)
                 elif i > f1: k = ss((i - f1) / 6.0)
-                rel = qnlerp(np.array([1.0, 0, 0, 0]), rel, np.array(k)); q2[i] = qmul(qf[i - i0], rel); b2[i] = qf[i - i0] if i >= f0 else q2[i]
+                rel = qnlerp(np.array([1.0, 0, 0, 0]), rel, np.array(k)); q2[i] = qmul(qf[i - i0], rel)
                 P0 = np.array([bp[0], bp[1], z])
-                if i < f0:                                            # heel strike: the heel stays where the flat foot has it
-                    hp = P0 + qrot(qyaw(yy[f0 - i0]), G.heel[s] - G.ball[s]); a2[i] = hp - qrot(q2[i], G.heel[s])
-                else: a2[i] = P0 - qrot(q2[i], G.ball[s])
+                up = qrot(rel, np.array([1.0, 0, 0]))[2]; b2[i] = q2[i] if up > 0 else qf[i - i0]     # toes up: the heel carries the foot; toes down: the ball
+                a2[i] = P0 + qrot(qyaw(yy[(f0 if i < f0 else i) - i0]), G.heel[s] - G.ball[s]) - qrot(q2[i], G.heel[s]) if up > 0 else P0 - qrot(q2[i], G.ball[s])
             self.prints[s].append((i0 / FPS, i1 / FPS, (float(bp[0]), float(bp[1]), z), float(np.median(yy))))
         # in the air: the correction runs smoothly from one print to the next
         ca = a2 - a; ed = [(-1, None)] ; last = None
@@ -588,6 +587,14 @@ def _share(Q):
     for c in ('clavicle_l', 'clavicle_r'): Q[c] = qmul(Q['spine_03'], _limit(qmul(qinv(Q['spine_03']), qmul(d, Q[c])), 28.0))
     h = _limit(qmul(qinv(Q['spine_03']), Q['head']), 78.0); Q['neck_01'] = qmul(Q['spine_03'], _pow(h, 0.45)); Q['head'] = qmul(Q['spine_03'], h)
 
+def _ankle(bind, r):
+    """a foot kept inside the ankle's range (a deep step back can ask 2-3 degrees more)"""
+    import limits
+    from mathutils import Quaternion
+    sw, tw = limits.swing_twist((bind.inverted() @ r).to_quaternion()); A, T = limits.CONE['foot']; sw = Quaternion(_limit(np.array(sw), A - 0.5))
+    T = math.radians(T - 0.5); s = 0.75 * T; b = tw if abs(tw) < s else math.copysign(s + (T - s) * math.tanh((abs(tw) - s) / (T - s)), tw)
+    return bind @ (sw @ Quaternion((0, 1, 0), b)).to_matrix()
+
 def _pron(a):
     """forearm + wrist turn that brings the palm where the actor's is: as asked up to 80 deg, and back to 0 at 180, so a
     palm the capture lost for a moment cannot flip the hand over"""
@@ -655,6 +662,91 @@ def _keep_wrist(P, side):
     q = limits._clamped_dev(P, side)
     if q is None: return
     h = P['arm'].pose.bones['hand_' + side]; h.rotation_mode = 'QUATERNION'; h.rotation_quaternion = q; h.location = (0, 0, 0)
+
+def _m2q(m):
+    """rotation matrices (...,3,3) -> quaternions"""
+    t = m[..., 0, 0] + m[..., 1, 1] + m[..., 2, 2]
+    c = np.stack([1 + t, 1 + 2 * m[..., 0, 0] - t, 1 + 2 * m[..., 1, 1] - t, 1 + 2 * m[..., 2, 2] - t], -1)
+    a, b, d = m[..., 2, 1] - m[..., 1, 2], m[..., 0, 2] - m[..., 2, 0], m[..., 1, 0] - m[..., 0, 1]
+    e, f, g = m[..., 0, 1] + m[..., 1, 0], m[..., 0, 2] + m[..., 2, 0], m[..., 1, 2] + m[..., 2, 1]
+    Q = np.stack([np.stack([c[..., 0], a, b, d], -1), np.stack([a, c[..., 1], e, f], -1), np.stack([b, e, c[..., 2], g], -1), np.stack([d, f, g, c[..., 3]], -1)], -2)
+    i = np.argmax(c, -1); q = np.take_along_axis(Q, i[..., None, None], -2)[..., 0, :]; q = q / np.linalg.norm(q, axis=-1, keepdims=True)
+    return q * np.where(q[..., :1] < 0, -1.0, 1.0)
+
+def _swtw(q):
+    """(swing about x, swing about z, twist about y), radians"""
+    tw = 2 * np.arctan2(q[..., 2], q[..., 0]); tw = (tw + math.pi) % (2 * math.pi) - math.pi
+    t = np.stack([np.cos(tw / 2), 0 * tw, np.sin(tw / 2), 0 * tw], -1); s = qmul(q, qinv(t)); s = s * np.where(s[..., :1] < 0, -1.0, 1.0)
+    a = 2 * np.arccos(np.clip(s[..., 0], -1, 1)); n = np.maximum(np.linalg.norm(s[..., 1:], axis=-1), 1e-9)
+    return s[..., 1] / n * a, s[..., 3] / n * a, tw
+
+def _ry(a):
+    c, s = np.cos(a), np.sin(a); o = np.zeros_like(c); i = o + 1
+    return np.stack([np.stack([c, o, s], -1), np.stack([o, i, o], -1), np.stack([-s, o, c], -1)], -2)
+
+def _hinge(P, side):
+    """which way this figure's elbow bends, in the upper arm's and the forearm's own frames (read once from the rig's IK)"""
+    import bpy
+    H = P.setdefault('_hinge', {})
+    if side in H: return H[side]
+    pb = P['arm'].pose.bones; sg = 1 if side == 'l' else -1; T = P['T']; r = P['rest']['upperarm_' + side]
+    keep = {b: pb[b + side].matrix_basis.copy() for b in ('upperarm_', 'lowerarm_', 'hand_')}; hd, el = T['hd_' + side], T['el_' + side]; old = (hd.location.copy(), el.location.copy())
+    for b in keep: pb[b + side].matrix_basis.identity()
+    hd.location = r + type(r)((0.28, 0.0, -0.22)); el.location = r + type(r)((-0.3, sg * 0.35, -0.5)); c = pb['lowerarm_' + side].constraints['IK']; c.influence = 1.0
+    bpy.context.view_layer.update(); B = _bs(P); U, L, Hn = (np.array((B @ pb[b + side].matrix)) for b in ('upperarm_', 'lowerarm_', 'hand_'))
+    n = np.cross(L[:3, 3] - U[:3, 3], Hn[:3, 3] - L[:3, 3]); n /= np.linalg.norm(n); out = []
+    for m in (U, L): v = m[:3, :3].T @ n; v[1] = 0; out.append(v / np.linalg.norm(v))
+    c.influence = 0.0; hd.location, el.location = old
+    for b in keep: pb[b + side].matrix_basis = keep[b]
+    bpy.context.view_layer.update(); H[side] = out
+    return out
+
+SWIVEL = np.radians(np.arange(-88.0, 89.0, 8.0))
+def arm_ik(P, side, wrist, r3, elbow, free=None):
+    """hand to a place and a turn (body space) without a search that can flip between frames: every elbow swivel (and, with
+    free = (axis, centre, max deg), every turn of the hold that doesn't change the shot) is weighed by how comfortable
+    wrist, forearm and shoulder are, and the arm takes the weighted middle, so a small move of the body gives a small move
+    of the elbow. The kit's holds come here by themselves under a performance."""
+    import human, limits
+    from mathutils import Matrix, Vector
+    au, al = _hinge(P, side); M0 = P['M0']; M = P['_M']; pb = P['arm'].pose.bones; sg = 1.0 if side == 'l' else -1.0
+    pb['lowerarm_' + side].constraints['IK'].influence = 0.0; pb['hand_' + side].constraints['Copy Rotation'].influence = 0.0
+    human.shoulder_follow(P, side); cn, un, ln, hn = ('%s_%s' % (b, side) for b in ('clavicle', 'upperarm', 'lowerarm', 'hand')); p = P['par'][cn]
+    Mc = M[p] @ M0[p].inverted() @ M0[cn] @ pb[cn].matrix_basis; S = np.array((Mc @ M0[cn].inverted() @ M0[un]).translation)
+    A3 = lambda m: np.array(m.to_3x3()); rel_lh = A3(M0[ln]).T @ A3(M0[hn]); cu = A3(Mc) @ A3(M0[cn]).T @ A3(M0[un])
+    l1 = (M0[ln].translation - M0[un].translation).length; l2 = (M0[hn].translation - M0[ln].translation).length
+    W0 = np.array(wrist, float); H0 = np.array(r3, float); ph = SWIVEL; e0 = np.array(elbow, float) - S
+    sp = np.radians(np.linspace(-free[2], free[2], 9)) if free is not None and free[2] > 1 else np.zeros(1)
+    if len(sp) > 1: ax = _n(np.array(free[0], float)); ce = np.array(free[1], float)
+    def solve(ph, sp):
+        """(k,) swivels and hold turns -> frames and cost"""
+        if free is not None and free[2] > 1:
+            qs = qaxis(np.broadcast_to(ax, ph.shape + (3,)), sp); W = ce + qrot(qs, W0 - ce); H = np.stack([qrot(qs, H0[:, i]) for i in range(3)], -1)
+        else: W = np.broadcast_to(W0, ph.shape + (3,)); H = np.broadcast_to(H0, ph.shape + (3, 3))
+        v = W - S; d0 = np.linalg.norm(v, axis=-1); u = v / d0[..., None]; Lm = l1 + l2; s = 0.97 * Lm
+        d = np.where(d0 > s, s + (0.998 * Lm - s) * np.tanh((d0 - s) / (0.998 * Lm - s)), d0); d = np.maximum(d, abs(l1 - l2) + 0.03)
+        e = e0 - u * np.sum(u * e0, -1, keepdims=True); e = _n(e); e = qrot(qaxis(u, ph), e)
+        ca = np.clip((l1 * l1 + d * d - l2 * l2) / (2 * l1 * d), -1, 1)[..., None]; E = S + (u * ca + e * np.sqrt(1 - ca * ca)) * l1; We = S + u * d[..., None]
+        yu, yl = _n(E - S), _n(We - E); n = _n(np.cross(u, e) * -1.0)
+        n = np.where(np.sum(n * np.cross(yu, yl), -1, keepdims=True) < 0, -n, n)
+        def fr(y, a): return np.stack([n, y, np.cross(n, y)], -1) @ np.stack([a, [0, 1, 0], np.cross(a, [0, 1, 0])], -1).T
+        U, L0 = fr(yu, au), fr(yl, al)
+        _, _, tw = _swtw(_m2q(rel_lh.T @ np.swapaxes(L0, -1, -2) @ H)); ro = np.where(np.abs(tw) < 2.6, tw, np.sign(tw) * 2.6 * (math.pi - np.abs(tw)) / (math.pi - 2.6))
+        ro = math.radians(58) * np.tanh(0.8 * ro / math.radians(58)); L = L0 @ _ry(ro)
+        fx, fz, t2 = _swtw(_m2q(rel_lh.T @ np.swapaxes(L, -1, -2) @ H)); f, r = np.degrees(fx), np.degrees(fz) * sg; t2 = np.degrees(t2)
+        w = limits.WRIST; el = np.hypot(f / np.where(f >= 0, w['flex'], w['ext']), r / np.where(r >= 0, w['radial'], w['ulnar']))
+        _, _, tu = _swtw(_m2q(cu.T @ U)); inn = -sg * (E[..., 1] - S[1]) - 0.02
+        c = el * el + 25 * np.maximum(0, el - 0.8) ** 2 + 0.6 * (t2 / w['twist']) ** 2 + 6 * np.maximum(0, np.abs(t2) / w['twist'] - 0.8) ** 2 + 0.3 * (ro / 1.0) ** 2 \
+            + (ph / math.radians(50)) ** 2 + (sp / math.radians(45)) ** 2 + 8 * np.maximum(0, np.abs(tu) - 1.1) ** 2 + 400 * np.maximum(0, inn) ** 2 + 60 * np.maximum(0, (d0 - s) / Lm) ** 2
+        return S, E, We, U, L, H, c
+    PH, SP = np.meshgrid(ph, sp, indexing='ij'); PH, SP = PH.ravel(), SP.ravel(); c = solve(PH, SP)[-1]; wt = np.exp(-(c - c.min()) / 0.12); wt /= wt.sum()
+    S_, E, We, U, L, H, c = solve(np.array([np.sum(wt * PH)]), np.array([np.sum(wt * SP)])); P.setdefault('_armcost', {})[side] = float(c[0])
+    prev = M[p]; pn = p
+    for b, o, m in ((cn, None, None), (un, S_, U[0]), (ln, E[0], L[0]), (hn, We[0], H[0])):
+        m4 = Mc if m is None else Matrix.Translation(Vector(o)) @ Matrix(m.tolist()).to_4x4()
+        pb[b].rotation_mode = 'QUATERNION'; pb[b].matrix_basis = (M0[pn].inverted() @ M0[b]).inverted() @ prev.inverted() @ m4; prev = m4; pn = b; M[b] = m4
+    import bpy
+    bpy.context.view_layer.update(); _keep_wrist(P, side); bpy.context.view_layer.update()
 
 def bell(u):
     """how far a reach has come at share u of its time: fastest at a third of the way, long slow arrival (people)"""
@@ -761,9 +853,11 @@ def apply(P, fr, t, base=(0, 0, 0), eyes=True, hands=True, tense=None):
     body = Vector((-hip0.x, -hip0.y, pel[2] - hip0.z)); P['body'].location = body; P['body'].rotation_euler = (0, 0, 0)
     for s in SIDES:
         a = fr['ank'][s] - np.array([pel[0], pel[1], 0.0]); an = vec(a) - body
-        kd = _n(fr['d']['knee_' + s] + 0.8 * qrot(fr['q']['foot_' + s], np.array([1.0, 0, 0])))     # knee over the toes
+        ff = qrot(fr['q']['foot_' + s], np.array([1.0, 0, 0])); kd = _n(fr['d']['knee_' + s] + 0.5 * ff)      # knee over the toes
+        dy = float(unwrap_near(math.atan2(kd[1], kd[0]) - math.atan2(ff[1], ff[0]), 0.0)); mx = math.radians(26.0)      # the ankle turns no further
+        if abs(dy) > 0.6 * mx: kd = qrot(qyaw(np.array(math.copysign(0.6 * mx + 0.4 * mx * math.tanh((abs(dy) - 0.6 * mx) / (0.4 * mx)), dy) - dy)), kd)
         human._leg_to(P, M, s, an, vec(kd))
-        put('foot_' + s, loc(fr['q']['foot_' + s]) @ M0['foot_' + s].to_3x3()); put('ball_' + s, loc(fr['q']['ball_' + s]) @ M0['ball_' + s].to_3x3())
+        put('foot_' + s, _ankle(prop3('foot_' + s), loc(fr['q']['foot_' + s]) @ M0['foot_' + s].to_3x3())); put('ball_' + s, loc(fr['q']['ball_' + s]) @ M0['ball_' + s].to_3x3())
         P['T']['ft_' + s].location = vec(a)                           # for code that reads the foot targets
     P['_legM'] = M; human._clav_mark(P, M)
     P['act'] = fr

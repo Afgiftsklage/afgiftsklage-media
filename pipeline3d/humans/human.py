@@ -1592,6 +1592,9 @@ def _arm_to(P, side, wrist, r3, elbow, free=None, roll=0.0):
     (degrees, pronation for a palm-down hand) to start from, so the wrist starts in range and the fix needn't search."""
     T = P['T']; pb = P['arm'].pose.bones
     T['hd_' + side].location = wrist; T['hd_' + side].rotation_euler = r3.to_euler()
+    if P.get('act') is not None:                         # a captured performance (act.py): its own steady arm solver
+        import act
+        return act.arm_ik(P, side, wrist, r3, elbow, free)
     for b in ('upperarm_', 'lowerarm_', 'hand_'): pb[b + side].matrix_basis = Matrix.Identity(4)
     if roll:
         pb['lowerarm_' + side].rotation_mode = 'QUATERNION'
