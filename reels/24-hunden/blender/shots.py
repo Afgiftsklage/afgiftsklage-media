@@ -264,7 +264,9 @@ def fingerjump(nm, P, sid, t):
                 a = math.degrees(v.angle(prev[2][k], 0.0))
                 r = FJ.setdefault(nm, [0.0, None, None, 0])
                 if a > r[0]: r[0], r[1], r[2] = round(a, 1), round(t, 2), k
-                if a > 12.0: r[3] += 1
+                if a > 12.0:
+                    r[3] += 1
+                    if os.environ.get('FJDBG'): print('FJDBG', sid, '%.2f' % t, nm, k, round(a, 1))
     FJ[nm + ':prev'] = (sid, t, cur)
 
 def fig_pose(P, loc, face, t, bob=0.0, sq=0.0, walk_k=0.0, dist=0.0, arms='still', ground=None, idle=None):
@@ -442,11 +444,11 @@ def make_cams():
     global CAMS
     F = cam.F
     you = G(YOU_AT[0], YOU_AT[1], 1.15); lap = G(BAG_LAP[0], BAG_LAP[1], LAP_Z + 0.18)
-    # 1 bus (hook, new opening 22 Dec): low and close from the aisle, past where the inspector stops: the dog's head in
-    # the bag on his lap, the inspector's dark jacket passes the lens edge, the dog comes out; a slow push (= this matters).
-    # Lower and tighter than '3 bus seat' (from 1.84 m at 28 mm), so the story never shows the same shot twice.
-    HOOK_A = F(G(0.34, 0.26, 1.40), G(-1.50, -0.54, 1.14), 40, 2.4, G(-1.50, -0.52, 1.16), 0.10)
-    HOOK_B = F(G(0.06, 0.16, 1.36), G(-1.50, -0.52, 1.16), 40, 2.4, G(-1.50, -0.52, 1.16), 0.06)
+    # 1 bus (hook, new opening 22 Dec): close from the aisle beside where the inspector stops: the dog's head in the bag
+    # on his lap, the dog comes out; a slow push (= this matters). About 1 m from the bag at 35 mm, lower and much closer
+    # than '3 bus seat' (2 m away, 1.84 m high, 28 mm), so the story never shows the same shot twice.
+    HOOK_A = F(G(-0.60, 0.04, 1.52), G(-1.50, -0.50, 1.20), 35, 2.4, G(-1.50, -0.52, 1.22), 0.10)    # the hook card sits over his
+    HOOK_B = F(G(-0.76, -0.04, 1.47), G(-1.50, -0.50, 1.22), 35, 2.4, G(-1.50, -0.52, 1.22), 0.06)    # knees (overlay CAP_TOP), clear of both faces
     # 2 street: the rewind whip lands on the stop; you get on with the dog in the bag (the action moves, the camera holds)
     SKY = F((5.2, -8.4, 1.9), (3.2, -3.8, 7.5), 30, 2.8, (3.0, -4.0, 1.2), 0.0)
     BOARD = F((6.4, -9.2, 1.62), (2.4, -3.1, 1.15), 34, 2.4, (2.85, -3.6, 1.0), 0.2)

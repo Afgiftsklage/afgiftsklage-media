@@ -37,7 +37,7 @@ const Captions: React.FC<{ t: number }> = ({ t }) => {
   const keys = head === line ? [line.key] : [head.key, line.key];
   const nextJoins = next && GROUP[next.key] === line.key;
   const to = nextJoins ? 999 : Math.min((next?.start ?? 999) - 0.05, line.end + 0.95);
-  const o = clamp((to - t) / 0.1);
+  const o = clamp((to - t) / 0.1) * (shotAt(t).id === 'photo' ? 1 - seg(t, CUE.flash - 0.04, CUE.flash + 0.04) : 1);
   const words = WORDS.filter((w) => keys.includes(w.key));
   const big = head.key === 'hook2' || head.key === 'hook3';
   const id = shotAt(t).id;
@@ -51,7 +51,11 @@ const Captions: React.FC<{ t: number }> = ({ t }) => {
 };
 
 /* caption block lower where a face would be under it (filled in from the faces check) */
-const CAP_TOP: Record<string, number> = {};
+const CAP_TOP: Record<string, number> = {
+  hook: 1280,    // the bus hook: his face and the dog's head fill the top half; the card sits over his knees
+  uneasy: 1000,  // close on his lap: his face is at y 300-610, the dog's head 545-880; the caption goes under the dog
+  photo: 1040,   // over the inspector's shoulder: his face reaches y 500; gone with the flash (the print takes the frame)
+};   // free, lap, check: a 2-line caption touches the top of his hair (face y 455-617): left as is. freeze/slip: clear.
 /* ---------------------------------------------------------------- small pieces */
 const Tag: React.FC<{ t: number }> = ({ t }) => (
   <div style={{ ...abs, left: 76, top: 252, opacity: 1 - seg(t, S.tip.start - 0.1, S.tip.start + 0.1) }}>
