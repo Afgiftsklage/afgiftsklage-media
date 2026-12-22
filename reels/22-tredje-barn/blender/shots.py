@@ -237,17 +237,19 @@ def build(ids, mblur):
     R['screen'].hide_render = True; R['screen'].hide_viewport = True
     S['rscr'] = img_plane('rd_scr', 0.086, 0.064, 'reader.idle', R['screen_e'], (0.0026, 0, 0), (math.radians(90), 0, math.radians(90)), strength=1.4)
     g_ = img_plane('rd_glass', 0.088, 0.066, 'reader.idle', R['screen_e'], (0.0042, 0, 0), (math.radians(90), 0, math.radians(90)))
-    g_.material_slots[0].material = look.plain('rd_glass', (0.9, 0.95, 1.0), 0.03, coat=1.0, trans=1.0, ior=1.5) if kit.K.get('look') else mat('rd_glass', (0.9, 0.95, 1.0), 0.05)
+    g_.material_slots[0].material = look.plain('rd_glass', (0.9, 0.95, 1.0), 0.03, coat=0.0, trans=1.0, ior=1.12) if kit.K.get('look') else mat('rd_glass', (0.9, 0.95, 1.0), 0.05)
     g_.visible_shadow = False; del g_['tex']; del g_['ts']
     S['rglow'] = light('rd_glow', 'POINT', (0.05, 0, 0), 0, (0.3, 1.0, 0.55), R['screen_e'], shadow=False, shadow_soft_size=0.04)
     # the people (real, pipeline3d/humans): one figure each, standing, walking, stepping in and sitting
     S['you'] = hum('you', 'pax_f', {'sweater': '#4fb3c4', 'pants': '#283040'}); S['you_s'] = S['you']
     human.add_card(S['you'], 'r', face_mat=alpha_mat('card', 0.15), color='#e8ecef')     # her Rejsekort (real size)
+    human.fill_neck(S['you'])                                           # skin inside the collar (22 Dec 2026: seen from above it was a black hole)
+    add_tcard(S['you'])                                                 # the same card, held by one end for the tap on the reader
     # the slip once it's in her hand (left, pinched at its lower edge, print to the inspector and the camera); the
     # flying slip S['slip'] hands over to it the moment it reaches her fingers
     human.add_card(S['you'], 'l', size=(0.075, 0.105, 0.0006), face_mat=tex_mat('slip', 0.9), name='slip', grip='pinch', color='#f4f0e6')
     S['kids'] = [hum(n, c, tn) for n, c, tn in KID_CAST]; S['kids_s'] = S['kids']
-    S['insp'] = hum('insp', 'insp_b'); human.dress_inspector(S['insp'], 'bus'); human.add_scanner(S['insp'])
+    S['insp'] = hum('insp', 'insp_b'); human.fill_neck(S['insp']); human.dress_inspector(S['insp'], 'bus'); human.add_scanner(S['insp'])
     props.upgrade_scanner(S['insp'])                                    # the rugged handheld (pipeline3d/props) on the plain one
     human.scanner_slip(S['insp'], 0.0, length=0.105, mat=tex_mat('slip', 0.9))   # the printed slip = the same 7.5 x 10.5 cm slip she gets
     S['scan'] = S['insp']['scanner']
@@ -295,6 +297,15 @@ def hand_slip(on):
     h = S['you'].get('held', {}).get('l')
     if not on and h and h[0] and h[0][0] is o: S['you']['held'].pop('l')   # a hidden slip is not held (22 Dec: the steady check measured her free hand against it)
 
+def show_tcard(on):
+    """the card held by one end (tap_edge) instead of the one she carries; a hidden card is not held"""
+    P = S['you']
+    for nm, sh_ in (('card', not on), ('tcard', on)):
+        o = P[nm]
+        for x in [o] + list(o.children): x.hide_render = not sh_; x.hide_viewport = not sh_
+        h = P.get('held', {}).get('r')
+        if not sh_ and h and h[0] and h[0][0] is o: P['held'].pop('r')
+
 # finger blends (22 Dec 2026, the runner's steady check): a hand that changes shape (hanging -> pointing, free -> holding
 # the slip, unfitted -> fitted grip) blends over a few frames instead of snapping in one
 _FD = ('thumb', 'index', 'middle', 'ring', 'pinky')
@@ -316,6 +327,7 @@ def park():
         for o in T.values(): o.location = (0, 0, -100)
     S['scanlight'].data.energy = 0; S['rglow'].data.energy = 0; S['redl'].data.energy = 0
     show(S['rscr'], 'reader.idle'); rd_ring(0.0)
+    show_tcard(False)
     hand_slip(False)                                                    # the slip in her hand: only in the hook and the check
     human.scanner_slip(S['insp'], 0.0)
     for P in FIGS: human.look(P, 0.0, 0.0)
@@ -454,6 +466,58 @@ def tap_flat(P, reader, normal, k=1.0, side='r', name='card'):
     H._fit(P, side, P[name], 'show')
     return (rb - sh).length
 
+# The tap (22 Dec 2026, evening): the PC's reader stills showed the card 6 cm beside the ring and 45 deg off it: tap_flat asks
+# for the palm against the reader, 140 deg past what her wrist can do so close to it, so the wrist limit pulled the hand
+# away. Real people hold the card by one end and lay the free end on the reader: fingers behind it, thumb on the front.
+# 'tcard' is that card (its own object, so the card she carries in stop1 keeps its place in the hand).
+TC = dict(x=0.0, y=0.079, z=0.034, rot=90.0, curl=(8, 8, 10), tilt=17.0, up=0.25, right=0.018, out=0.012, swing=-30.0, flat=-38.0, bow=0.08)
+if os.environ.get('R22_TC'): TC.update({k_: float(v_) for k_, v_ in (q_.split('=') for q_ in os.environ['R22_TC'].split(','))})   # layout tests only
+def edge_grip(P, side, k=1.0):
+    H = human; sx = 1 if side == 'r' else -1
+    for f in H.SHOW_F:
+        for j, a in zip((1, 2, 3), TC['curl']): H._curl(P, '%s_0%d_%s' % (f, j, side), math.radians(a * k), side)
+        H._turn(P, '%s_01_%s' % (f, side), (0, 0, 1), math.radians(H.SHOW_SPREAD[f] * 0.4 * k * sx), side)
+    H._curl(P, 'thumb_01_' + side, 0.0, side)
+    H._turn(P, 'thumb_01_' + side, (0, 0, 1), math.radians(TC['swing'] * k * sx), side)
+    H._turn(P, 'thumb_01_' + side, (1, 0, 0), math.radians(TC['flat'] * k), side)
+    H._curl(P, 'thumb_02_' + side, math.radians(H.SHOW_T['j2'] * k), side); H._curl(P, 'thumb_03_' + side, math.radians(H.SHOW_T['j3'] * k), side)
+_grip0 = human._grip_card
+def _grip_any(P, side, name='card', k=1.0): (edge_grip(P, side, k) if name == 'tcard' else _grip0(P, side, name, k))
+human._grip_card = _grip_any
+def add_tcard(P):
+    human.add_card(P, 'r', face_mat=alpha_mat('card', 0.15), name='tcard', color='#e8ecef')
+    o = P['tcard']; o.location = (TC['x'], TC['y'], TC['z']); o.rotation_euler = (0, 0, math.radians(TC['rot']))
+    # where the grasp fit put it on 22 Dec, fixed here: its place in the hand never depends on which frame is posed first
+    P.setdefault('grasp_placed', set()).add(o.name); P.setdefault('grasp_variant', {})[o.name] = 1
+def tap_edge(P, reader, normal, k=1.0):
+    """lay the free end of the card on the reader's ring; k 0 = the card at her waist (hold_card 0), 1 = on the ring"""
+    H = human; side, name = 'r', 'tcard'
+    bi = H._body_mw(P).inverted(); b3 = bi.to_3x3(); n = Vector(normal); up = Vector((0, 0, 1)); lt = up.cross(n)   # lt: across the reader, towards the aisle (her side)
+    a = math.radians(TC['tilt']); yw = (-lt * math.cos(a) - n * math.sin(a) + up * TC['up']).normalized()            # her fingers point across the reader, a little into it
+    zw = (n - yw * n.dot(yw)).normalized()                                                                           # palm and print to the viewer
+    r1 = H._frame((b3 @ yw).normalized(), (b3 @ zw).normalized()); sh = H._torso(P, P['rest']['upperarm_r'])
+    C1 = bi @ (Vector(reader) + lt * TC['right'] + n * TC['out'])
+    # both ends are solved within the wrist's range; on the way up the wrist joint follows a bow in front of the reader and turns
+    # from the one solved bend to the other, so it stays in range. Solving every frame on the way made the wrist rule change its
+    # answer: the card hopped 12 cm in one frame at 7.93 s
+    pb = P['arm'].pose.bones; fa, hb = pb['lowerarm_' + side], pb['hand_' + side]; T = P['T']; u = H._ss(k)
+    def arm_now():
+        bpy.context.view_layer.update()
+        return (T['hd_' + side].location.copy(), T['el_' + side].location.copy(), fa.rotation_quaternion.copy(),
+                P['arm'].convert_space(pose_bone=hb, matrix=hb.matrix, from_space='POSE', to_space='LOCAL').to_quaternion())
+    H.hold_card(P, 0.0, side=side, name=name)
+    if u > 0.0:
+        A = arm_now(); co = H._card_off(P, name)
+        H._arm_to(P, side, C1 - r1 @ co, r1, Vector((-0.2, -0.6, sh.z - 0.5)))
+        if u < 1.0:
+            B = arm_now(); auto = limits.AUTO; limits.AUTO = False
+            try: H._arm_to(P, side, A[0].lerp(B[0], u) + (b3 @ n) * TC['bow'] * math.sin(math.pi * u), r1, A[1].lerp(B[1], u))
+            finally: limits.AUTO = auto
+            fa.rotation_mode = 'QUATERNION'; fa.rotation_quaternion = A[2].slerp(B[2], u)
+            hb.constraints['Copy Rotation'].influence = 0.0; hb.matrix_basis = A[3].slerp(B[3], u).to_matrix().to_4x4()
+            bpy.context.view_layer.update()
+    H._grip_card(P, side, name); H._fit(P, side, P[name], 'show')
+
 def reader_normal():
     bpy.context.view_layer.update()
     return (S['reader']['root'].matrix_world.to_3x3() @ Vector((1, 0, 0))).normalized()
@@ -505,7 +569,7 @@ def press_btn(P, k, side='l', fw=None):
         w1 = w1 + (tb - tip)
     return
 
-def her_reader(t, t_on, start, t_tap, x_bus=0.0, press=None, hold=0.8, back=0.5, idle=1.0):
+def her_reader(t, t_on, start, t_tap, x_bus=0.0, press=None, hold=0.8, back=0.5, idle=1.0, edge=False):
     """she steps in, walks to the reader, turns to it, taps her card on t_tap; press = time her left index presses
     the reader's two-person button first (Basiskort: add the extra child before your own check-in)"""
     P = S['you']
@@ -514,7 +578,7 @@ def her_reader(t, t_on, start, t_tap, x_bus=0.0, press=None, hold=0.8, back=0.5,
     # (the runner's steady check: no finger tip moves more than 5 mm a frame against her hand)
     fw = rm(t, press - 1.0, press - 0.1) * (1 - rm(t, press + 0.3, press + 1.4)) if press is not None else 0.0
     if t < t_arr:
-        board_one(P, t, t_on, start, IN_PATH_YOU, x_bus=x_bus, arms='keep_r'); human.hold_card(P, 0.0)
+        board_one(P, t, t_on, start, IN_PATH_YOU, x_bus=x_bus, arms='keep_r'); human.hold_card(P, 0.0, name='tcard' if edge else 'card')
         if fw > 0.0: point_fingers(P, 'l', fw); bpy.context.view_layer.update()
         return
     f = smooth_angle(f_in, FACE_RD, eio(rm(t, t_arr, t_arr + 0.45)))
@@ -526,7 +590,8 @@ def her_reader(t, t_on, start, t_tap, x_bus=0.0, press=None, hold=0.8, back=0.5,
     nb = reader_normal(); nb = Vector((nb.x, nb.y, 0.0)).normalized() if pk > 0 else Vector((0, 0, 0))
     hstand(P, YOU_RD + Vector((x_bus, 0, 0)) + nb * bk, f, t, ground=bus_ground(x_bus), arms='keep' if pk > 0 else 'keep_r', bend=0.06,
            dist=board_len(start, IN_PATH_YOU), idle=idle * (1 - max(tap, pk)))   # the sway eases out while she taps or presses (it pushed her into the reader)
-    tap_flat(P, reader_pad(), reader_normal(), tap)
+    if edge: tap_edge(P, reader_pad(), reader_normal(), tap)
+    else: tap_flat(P, reader_pad(), reader_normal(), tap)
     press_btn(P, pk, fw=fw)
     if pk <= 0.0 and fw > 0.0: point_fingers(P, 'l', fw); bpy.context.view_layer.update()
     human.look(P, 0.15 + 0.3 * max(tap, pk), 0.0)
@@ -585,7 +650,7 @@ def reader_scene(t):
     env('inside'); pose_the_bus(t)
     kids = S['kids']
     t_on = C['hopOn']
-    her_reader(t, t_on, WAIT[0], C['cardTap'], hold=1.7)   # she stays at the reader to the cut, card on the ring (its way back jumped as the wrist rule re-solved the arm); the children step in after it
+    show_tcard(True); her_reader(t, t_on, WAIT[0], C['cardTap'], hold=1.7, edge=True)   # she stays at the reader to the cut, card on the ring (its way back jumped as the wrist rule re-solved the arm); the children step in after it
     for k, P in enumerate(kids): board_one(P, t, KIDS_ON1[k], WAIT[k + 1], IN_PATH_KID, t_queue=t_on + 0.2 + 0.15 * k, queue=QUEUE[k + 1])
     driver(t)
     if t >= C['oneAdult']:
