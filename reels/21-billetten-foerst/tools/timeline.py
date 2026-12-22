@@ -15,20 +15,13 @@ def w(line, word, k=0):
 def we(line, word, k=0):
     hits = [x for x in vo['words'] if x['line'] == line and x['w'].strip('.,').lower() == word.lower()]
     return hits[k]['e']
-# the rewind (Mads 16 Dec 2026): close on the card, one quick smooth pull out, and she walks past the desk and out
-# the door without it; the platform starts as she goes through the door (line 2 runs over her leaving: a J-cut)
-HOME_SPEED = 1.8                      # brisk: she's late (m/s); her path in shots.py HOME_PATH: 3.67 m to the doorway
-pull_out = e(1) + 0.05
-home_walk = pull_out + 0.15                # she enters once the camera is well back (it pulls out through her path)
-home_out = home_walk + 3.67 / HOME_SPEED + 0.05
-# Mads 16 Dec 15:46: "quickly zoom back in as she leaves, making it clear she forgot it": as she reaches the door the
-# camera pushes straight back in to the card (0.6 s), holds it sharp, then soft focus to the platform
-push_back = home_out - 0.30
-home_end = push_back + 0.60 + 0.35 + 0.45
+# 22 Dec 2026 (Mads yes via the coordinator): the Reel opens on her on the platform with the train (a person in the
+# place from frame one, the wallet in her hand); the desk hook, the rewind and the push back to the card are gone.
+# Everything from line 3 on is exactly 129 frames earlier than in v1 (line 2's pause is set for that), so the v1 plate
+# is reused from the desk2 shot on and only the opening (platform + wallet) is rendered again.
 # cut a little BEFORE the line starts, so the picture leads the voice
 shots = [
-    ('hook',      0.00),                 # home, morning: the blue card left on the desk; 950 kr. on its word (~2.8 s)
-    ('platform',  max(s(2) - 0.10, home_end)),   # she goes out the door, the camera pushes back to the card; soft focus: Aalborg St., you hurry to the train
+    ('platform',  0.00),                 # Aalborg St.: she walks onto the platform beside the train, the wallet in her hand; 950 kr. on its word (~2.7 s)
     ('wallet',    s(3) - 0.10),          # the wallet opens: the youth card, not renewed for July
     ('desk2',     s(4) - 0.10),          # back home: the right card on the desk, nobody there
     ('queue',     s(5) - 0.10),          # the ticket machine, two people in front of you
@@ -48,9 +41,8 @@ for i, sh in enumerate(shots): sh['end'] = shots[i + 1]['start'] if i + 1 < len(
 S = {sh['id']: sh['start'] for sh in shots}
 cues = {
     'boom': 0.0,
-    'stake': w(1, '950') - 0.03,              # new opening (Mads 16 Dec 2026): the desk first, 950 kr. lands on its word
-    'rewind': e(1) + 0.02,                    # a short rewind flicker as the camera pulls out
-    'pullOut': pull_out, 'homeWalk': home_walk, 'homeOut': home_out, 'pushBack': push_back, 'homeEnd': home_end,
+    'stake': w(2, '950') - 0.03,              # 950 kr. lands on its word
+    'rewind': -9.0,                           # no rewind since 22 Dec 2026 (the overlay's rewind flicker stays off)
     'walletOpen': S['wallet'] + 0.12,
     'cardOut': w(3, 'forkerte') - 0.05,       # the youth card slides up out of its slot
     'deskGlint': w(4, 'skrivebordet') - 0.1,

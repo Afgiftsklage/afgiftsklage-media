@@ -1,6 +1,6 @@
 {
  "name": "reel-21-pro",
- "note": "Reel 21 pro-look rebuild (Blender, PC). Every place change is a camera-made transition in shots.py (light, card, blur, paper), so all cuts here are plain and silent. The mix is made in the cloud from the fixed voice timeline; the PC only renders the picture and puts this mix under it. Video-craft pass 11 Dec 2026: the card's signature sound is the soft tick (rewind, card out, card on the desk; slightly different pitch each time); no boom/bass hits; dips instead of a riser. New opening 16 Dec 2026 (Mads): the desk sentence first, a short dip before '950' (@stake), then the amount. 16 Dec (Mads): rewind = close on the card, one soft swish on the pull out, her 5 steps past the desk to the door (home room tone). Push back to the card (Mads 16 Dec 15:46): swish down + the card tick as it lands. Beat map (DIGEST 15 Dec): stake + conductor arrival are music anchors too, so 950 kr., the conductor, the slam and the stamp all land on beats.",
+ "note": "Reel 21 pro-look rebuild (Blender, PC). Every place change is a camera-made transition in shots.py (light, card, blur, paper), so all cuts here are plain and silent. The mix is made in the cloud from the fixed voice timeline; the PC only renders the picture and puts this mix under it. Video-craft pass 11 Dec 2026: the card's signature sound is the soft tick (rewind, card out, card on the desk; slightly different pitch each time); no boom/bass hits; dips instead of a riser. New opening 16 Dec 2026 (Mads): the desk sentence first, a short dip before '950' (@stake), then the amount. 16 Dec (Mads): rewind = close on the card, one soft swish on the pull out, her 5 steps past the desk to the door (home room tone). Push back to the card (Mads 16 Dec 15:46): swish down + the card tick as it lands. Beat map (DIGEST 15 Dec): stake + conductor arrival are music anchors too, so 950 kr., the conductor, the slam and the stamp all land on beats. 22 Dec 2026 (Mads yes via the coordinator): new opening on the platform: no desk hook, no rewind, no push back; she walks in beside the train (4 steps in the hall), '950 kr.' still on @stake with the dip before it.",
  "fps": 30,
  "size": [
   1080,
@@ -16,12 +16,6 @@
  "out": "../../../reels/21-billetten-foerst/out/cutroom",
  "seed": 21,
  "cuts": [
-  {
-   "at": "S:platform",
-   "t": "cut",
-   "sound": false,
-   "why": "home -> platform: out of the window light into the train's headlamp"
-  },
   {
    "at": "S:desk2",
    "t": "cut",
@@ -68,32 +62,6 @@
  "j_lead": 0.25,
  "l_tail": 0.4,
  "places": [
-  {
-   "name": "home",
-   "from": 0,
-   "to": "S:platform",
-   "beds": [
-    [
-     "air",
-     -10.5,
-     {
-      "colour": 900
-     }
-    ],
-    [
-     "drone",
-     -5.2,
-     {
-      "notes": [
-       49.0,
-       73.42,
-       98.0
-      ]
-     }
-    ]
-   ],
-   "room": "small"
-  },
   {
    "name": "platform",
    "from": "S:platform",
@@ -220,53 +188,8 @@
  ],
  "sfx": [
   [
-   "tick",
-   "@rewind+0.1",
-   -7.5,
-   {
-    "f": 1300
-   }
-  ],
-  [
-   "swish",
-   "@pullOut+0.05",
-   -14.0,
-   {
-    "d": 0.9,
-    "f0": 400,
-    "f1": 1400
-   }
-  ],
-  [
-   "steps",
-   "@homeWalk+0.25",
-   -7.0,
-   {
-    "n": 5,
-    "every": 0.38
-   }
-  ],
-  [
-   "swish",
-   "@pushBack",
-   -14.0,
-   {
-    "d": 0.55,
-    "f0": 1400,
-    "f1": 500
-   }
-  ],
-  [
-   "tick",
-   "@pushBack+0.62",
-   -8.0,
-   {
-    "f": 1250
-   }
-  ],
-  [
    "arrive",
-   "S:platform-0.3",
+   "S:platform+0.0",
    -13.0,
    {
     "d": 2.4
@@ -275,10 +198,10 @@
   [
    "steps",
    "S:platform+0.1",
-   -1.0,
+   -4.0,
    {
-    "n": 9,
-    "every": 0.15
+    "n": 4,
+    "every": 0.48
    }
   ],
   [

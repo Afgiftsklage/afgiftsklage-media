@@ -636,7 +636,7 @@ def pose_rail(t, sid):
     if sid in ('platform', 'wallet'):
         # she walks onto the platform beside the train, stops, takes her wallet out and finds the wrong card
         a = SH['platform'][0]
-        L = max(0.6, min(2.6, 1.3 * (C['walletOpen'] - 0.4 - (a - 0.2))))   # 16 Dec: the rewind made this shot shorter: she arrives in time for the wallet
+        L = max(0.6, min(float(os.environ.get('R21_WALKMAX', '2.4')), 1.3 * (C['walletOpen'] - 0.4 - (a - 0.2))))   # 22 Dec: the opening: she is walking in while the hook is spoken (was max 2.6 m)
         arr = a - 0.2 + L / 1.3
         loc, face, mv = walker(you, ((P_WALLET.x - L, P_WALLET.y - 0.35 * L / 2.6), (P_WALLET.x - 0.9 * L / 2.6, P_WALLET.y - 0.08 * L / 2.6), (P_WALLET.x, P_WALLET.y)), t, a - 0.2, 1.3)
         loc = R(loc.x, loc.y, 0); face = smooth_angle(face, FACE_TRACK, eio(rm(t, arr - 0.3, arr + 0.1)))
@@ -844,7 +844,9 @@ def _make_cams(sc, have):
     A = F(H(0.12, -0.46, 1.08), c + Vector((0.0, 0.07, 0.0)), 40, 2.8, c)
     B = F(H(0.09, -0.3, 0.97), c + Vector((0.0, 0.05, 0.0)), 40, 2.4, c)
     win = H(0.0, 0.69, 1.55)
-    if 'pullOut' in C:
+    if SH['platform'][0] <= 0.0:
+        pass   # 22 Dec 2026: no desk hook; the Reel opens on the platform (the home set is used again from desk2)
+    elif 'pullOut' in C:
         # the rewind (Mads 16 Dec 2026): a slow creep on the card while the hook is spoken, then ONE quick smooth pull
         # out (pull = context: she leaves without it), she walks past the desk, and the camera follows her through the
         # door into the hall's light (into_light -> the platform's light_out)
@@ -865,6 +867,9 @@ def _make_cams(sc, have):
     lamp = R(TX + metro.CAR_L / 2 + 0.42, -0.85, 0.75)
     pw = R(*P_WALLET)
     A = F(R(5.2, -4.85, 1.7), R(-2.2, -1.9, 1.15), 32, 4.0, pw + Vector((0, 0, 1.2)))
+    if SH['platform'][0] <= 0.0:   # 22 Dec 2026: the opening frame: closer and tighter, so she is big from frame one, the train behind her
+        _a = [float(x) for x in os.environ.get('R21_OPENA', '3.6,-4.7,1.6,-0.8,-2.35,1.2,38').split(',')]
+        A = F(R(*_a[0:3]), R(*_a[3:6]), _a[6], 4.0, pw + Vector((0, 0, 1.2)))
     if 'rail' in have:
         at(C['cardOut'] + 0.45); cardc = world_of(S['ycard']); cardn = normal_of(S['ycard'])
     else:
@@ -875,7 +880,7 @@ def _make_cams(sc, have):
     else:
         B = F(pw + Vector((0.66, -0.18, 1.48)), cardc + Vector((0, 0, -0.02)), 45, 2.4, cardc)
     segs.append(CP.seg('platform', SH['platform'][0], SH['desk2'][0], CP.handover(A, B, t0=C['walletOpen'] - 0.55 - SH['platform'][0], t1=C['walletOpen'] + 0.3 - SH['platform'][0]),
-                       enter=(CP.blur_out(dur=0.5) if 'pushBack' in C else CP.light_out(tuple(lamp), dur=0.55, start_dist=0.3, normal=(1, 0, 0))),
+                       enter=(None if SH['platform'][0] <= 0.0 else CP.blur_out(dur=0.5) if 'pushBack' in C else CP.light_out(tuple(lamp), dur=0.55, start_dist=0.3, normal=(1, 0, 0))),
                        exit=CP.through_in(tuple(cardc), tuple(cardn), dur=0.5), subject=tuple(pw + Vector((0, 0, 1.2))), name='platform (wallet)'))
     # 3 home, 8.11-9.91: out of the blue card on the desk, top down; it lies there; soft focus out
     cn = Vector((0, 0, 1))

@@ -3,8 +3,10 @@
 # pause = the pause AFTER the line in the edit (seconds): a directing decision, set per line.
 LINES = [
     # shown                                                              spoken                                                                                  pause
-    ('Dit Rejsekort ligger på skrivebordet. Det ender med 950 kr.',      'Dit Rejsekort ligger på skrivebordet. Det ender med ni hundrede og halvtreds kroner.', 2.60),   # 16 Dec: room for the rewind (pull out, she leaves without the card, push back to the card)
-    ('Du skal med toget fra Aalborg til Hobro.',                         'Du skal med toget fra Aalborg til Hobro.',                                            0.12),
+    # 22 Dec 2026 (Mads yes via the coordinator: every Reel opens on a person in the bus/train/metro/stop): she is on the
+    # platform with the train from frame one; the old desk hook is gone, the desk comes back in line 4
+    ('Du skal med toget fra Aalborg til Hobro.',                         'Du skal med toget fra Aalborg til Hobro.',                                            0.15),
+    ('Det ender med 950 kr.',                                            'Det ender med ni hundrede og halvtreds kroner.',                                      0.312),  # 0.312: everything after moves exactly -129 frames (reuses the v1 plate)
     ('Men i pungen har du det forkerte kort.',                           'Men i pungen har du det forkerte kort.',                                              0.15),
     ('Det rigtige ligger på skrivebordet.',                              'Det rigtige ligger på skrivebordet.',                                                 0.20),
     ('Og der er kø ved automaten.',                                      'Og der er kø ved automaten.',                                                         0.15),

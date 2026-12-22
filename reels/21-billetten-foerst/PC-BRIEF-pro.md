@@ -149,8 +149,8 @@ Run Whisper (or the PC's transcript tool) on `reel-21-pro-v1.mp4` and compare it
 - No names, ages, health, school or home town.
 
 Script:
-1. Dit Rejsekort ligger på skrivebordet. Det ender med 950 kr. (new line 1, Mads 16 Dec 2026)
-2. Du skal med toget fra Aalborg til Hobro.
+1. Du skal med toget fra Aalborg til Hobro. (opening since 22 Dec 2026; the 16 Dec desk line is gone)
+2. Det ender med 950 kr.
 3. Men i pungen har du det forkerte kort.
 4. Det rigtige ligger på skrivebordet.
 5. Og der er kø ved automaten.
@@ -172,3 +172,13 @@ Script:
 - Never delete (rename instead). Never switch the branch of `C:\Users\madso\afgiftsklage-media`; use the r21 worktree.
 - Outputs go under `OneDrive\Afgiftsklage\Video\reel-21-pro\` with version numbers. Never overwrite an earlier version.
 - One PC job at a time. If something fails or the state is unclear, stop and report. Don't improvise around it.
+
+## 12. New opening, 22 Dec 2026 (render 192 frames only)
+
+Mads said yes (22 Dec 2026, via the coordinator): every Reel opens on a person in the bus, train, metro or stop. Reel 21 now opens on her walking onto the platform beside the train, wallet in hand; the desk hook, rewind and push back are gone. Everything from line 3 on is exactly 129 frames earlier than v1, so the v1 picture is reused from frame 192 on. **Only the `platform` and `wallet` shots are rendered again (frames 0-191, 192 frames).** The cloud joins them to the v1 plate and makes overlay + sound.
+
+1. In `C:\Users\madso\afgiftsklage-media-r21`: `git fetch origin claude/project-thread-q11nak` and `git checkout --detach <commit named in the hand-over>`. Never touch `C:\Users\madso\afgiftsklage-media`.
+2. Move the v1 opening frames aside (never delete): rename `blender\out\platform` to `blender\out_v1\platform` and `blender\out\wallet` to `blender\out_v1\wallet` (make `out_v1` first). Leave every other `out\` folder as it is.
+3. Fast settings as in step 5 (`SEQMB_PNGCOMP=0`, `SPEED_LIGHTTREE=0`, `SPEED_DENOISE_GPU=1`, `SEQMB_SUB=2`) plus `AFK_HUMANS`; R21_STEADY and the opening framing are defaults in the code (no other env vars). Then `blender -b --python shots.py -- seqmb 100 256 platform wallet` (detached, hidden window). It writes `out\platform\00000.jpg`..`00132.jpg` and `out\wallet\00133.jpg`..`00191.jpg`. `log_seqmb.json` must show `look.speed` with `use_light_tree: False` and `denoising_use_gpu: True`, else stop and report. Expect about 1.5-3 h (the hand-over to the wallet is a fast move).
+4. Check the frames: `framediff.py` on `out\platform` + `out\wallet` together (one sequence). Look at frame 0 (she must be in frame, left of centre), ~80 (she stops by the train), 120-135 (the camera hands over to her wallet) and 180-191 (into the card).
+5. Copy the 192 JPGs to `OneDrive\Afgiftsklage\Video\reel-21-pro\opening-v3\` (one folder, names unchanged) and stage the same files to `/mnt/project-files/social/gap-reels-2026-12/reel-21/pro/opening-v3/`. Tell the Reel 21 thread. No plate, overlay or mp4 on the PC for this step.
