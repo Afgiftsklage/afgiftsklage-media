@@ -475,3 +475,5 @@ def run(build_scene, pose, shots, points=None, track_extra=None):
     except Exception:
         LOG['EXC'] = traceback.format_exc()
     json.dump(LOG, open(W + '/log_%s.json' % mode, 'w'), indent=1)
+    if LOG.get('EXC'):      # a failed run must not look like a finished one (it used to exit 0 with the error only in the log)
+        print('RUN FAILED (%s)' % mode); print(LOG['EXC']); sys.exit(1)

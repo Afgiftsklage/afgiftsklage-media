@@ -1,0 +1,8 @@
+__pycache__/
+test/out/
+test/frames/
+test/log_*.json
+test/progress.json
+out/
+frames/
+log_*.json
