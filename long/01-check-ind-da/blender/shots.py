@@ -590,7 +590,8 @@ def story_case(t, a, b, who, t_run, t_on, t_go, t_ok, scr0, scr1, phone_ear=Fals
         elif not (style == 'run' and HUMANS and t < t_on):
             pose_arm(P, ear=phone_ear)
         if style == 'call' and HUMANS:          # the free hand talks along with the call, and lets go to step up
-            people.human.clip_arm(P, t, 'mx_talk', 'l', 0.6 * eio(rm(t, a - 0.6, a)) * (1.0 - eio(rm(t, t_on - 0.5, t_on))), t0=a - 0.9)
+            # arm only: the clip's own finger curls flicked 9 mm in one frame (steady check, 22 Dec); the hand stays relaxed
+            people.human.clip_arm(P, t, 'mx_talk', 'l', 0.6 * eio(rm(t, a - 0.6, a)) * (1.0 - eio(rm(t, t_on - 0.5, t_on))), t0=a - 0.9, fingers=False)
         phone_state(P, scr0, None, t)
         if style == 'card' and HUMANS: P['plight'].data.energy = 0      # the phone is away: no screen glow on the card hand
         for i, w in enumerate(S['st_wait']):
