@@ -561,6 +561,29 @@ def cam_only(rid2, t2):
     CUR['id'], T_OVR[0], DRY[0] = rid2, t2, True
     try: return pose(bpy.context.scene)
     finally: CUR['id'], T_OVR[0], DRY[0] = save
+SEATED_HOME = {}
+def seated_alive(I, t):
+    """the seated passengers in the bus (people.EXTRA, posed once at build) re-posed this frame on their own seats, so
+    they breathe and blink instead of sitting frozen (ch4 swarm, 22 Dec)"""
+    if not HUMANS: return
+    for e in people.EXTRA:
+        if not e.get('seated') or e is I.get('driver_h') or e['root'].parent is not I['shake']: continue
+        if e['root'].name not in SEATED_HOME:
+            SEATED_HOME[e['root'].name] = (Vector((e['root'].location.x, e['root'].location.y, 0.87)), e['root'].rotation_euler.z)
+        loc, fc = SEATED_HOME[e['root'].name]
+        pose_pawn(e, loc, fc, t=t)
+def plat_board(P, t, t0, wait, dx, seed=0):
+    """someone waiting on the metro platform beside the door at train x dx: they stand (facing the track) until t0,
+    then walk to the edge, step in through the door and on into the car, turning to stand by the far bench"""
+    md = MODES['metro']
+    edge = MO + Vector((dx, 0.5, 0)); ins = MO + Vector((dx - 0.1, -1.1, 0)); deep = MO + Vector((dx + 0.55, -1.85, 0))
+    if t < t0: stand(P, wait, math.radians(-90), t, seed); return
+    if HUMANS:
+        g = people.door_ground(edge, ins, md['step'], md['floor'])
+        loc, face, bob, tilt, mv = people.walk_steps([wait, edge, Vector((ins.x, ins.y, wait.z)), Vector((deep.x, deep.y, wait.z))], t, t0, 1.15, g, face0=math.radians(-90))
+        pose_pawn(P, loc, face, bob, tilt)
+    else:
+        loc, face, bob, tilt, mv = walk([wait, edge, ins + Vector((0, 0, md['floor']))], t, t0, 1.15, face0=math.radians(-90)); pose_pawn(P, loc, face, bob, tilt)
 def pose(scene, *args):
     t = scene.frame_current_final / FPS if T_OVR[0] is None else T_OVR[0]
     rid = CUR['id'] or 'hook'
@@ -595,14 +618,53 @@ def pose(scene, *args):
             P = S['in_you']; tap = C['tap4a']
             p_in = Vector((-0.17, -1.7, 0.25)); p_door = Vector((-0.17, -0.95, FL)); p_rd = Vector((RA.x + TAP_D, RA.y + 0.02, FL))
             t0 = tap - 2.2
+            # 22 Dec (ch4 swarm): the bus is not empty and she does what the line says. She taps, waits for the beep, and
+            # only then ("inden du finder en plads") goes back to the free seat behind the reader, turns and sits down.
+            # A man who got on behind her waits his turn, taps after her and goes forward; a woman already sits with her
+            # phone; the seated passengers breathe and blink (they were posed once at build, i.e. frozen).
+            seat = Vector((-2.34, -0.78, 0.87)); p_front = Vector((-1.86, -0.72, FL))     # in front of the free near-side seat, back to it
+            path_s = [p_rd, Vector((-0.58, -0.24, FL)), Vector((-1.3, -0.18, FL)), Vector((-2.0, -0.32, FL)), p_front]   # round the pole, a U into the seat
+            t_go = tap + 1.25; t_arr = t_go + 2.4; t_sit = t_arr + 0.55                 # she leaves once the card is back; sits once there
             if t < t0 + 0.84: loc, bob, sq, _ = board(t, t0, p_in, p_door, 0.12, 0.2); face = math.radians(90)
-            else:
+            elif t < t_go:
                 loc, face, bob, tilt, mv = walk([p_door, p_rd], t, t0 + 0.84, 1.1, face0=math.radians(90)); sq = 0.0
                 face = smooth_angle(face, math.pi, eio(rm(t, tap - 0.75, tap - 0.4)))
-            pose_pawn(P, loc, face, bob, 0.0, 1.0, sq)
-            k = eio(rm(t, tap - 0.45, tap - 0.05)) * (1 - eio(rm(t, tap + 0.6, tap + 1.0)))
+            else:
+                loc, face, bob, tilt, mv = walk(path_s, t, t_go, 0.95, face0=math.pi); sq = 0.0
+            sk = eio(rm(t, t_sit, t_sit + 1.0))                                           # sitting down (0 standing .. 1 seated)
+            if t >= t_arr - 0.5:       # the last quarter turn as she stops (back to the seat), then down
+                face = smooth_angle(face, 0.0, eio(rm(t, t_arr - 0.5, t_sit + 0.1)))
+            if sk > 0.0:
+                people.WALK[0] = None
+                people.human.sit(P, p_front.lerp(seat, sk), face, t, FL, k=sk, hands='keep')
+                people._apply_hold(P)
+            else: pose_pawn(P, loc, face, bob, 0.0, 1.0, sq)
+            k = eio(rm(t, tap - 0.45, tap - 0.05)) * (1 - eio(rm(t, tap + 0.65, tap + 1.05)))   # the card rests on the ring until the beep has sounded
             tap_to(P, I['rA'], k); pose_arm(P, reach=k, lift=0.55 * k); phone_state(P, 'phone.idleBus', None, t); card_in_hand(P, True); P['plight'].data.energy = 0
-            ok = t >= tap; show(I['sA'], 'reader.ok' if ok else 'reader.idle')
+            P['seated'] = 0.0      # sit() leaves its k here; people.pose_pawn would make her sit in the next shot
+            if tap - 1.1 < t < tap + 0.3: people._gaze(P, reader_screen(I['rA']) or pad_of(I['rA']))   # eyes on the reader before the hand goes
+            # the man behind her: on through the same door, waits a step behind, taps when she has gone, goes forward
+            Q = S['in_man']; tq = tap + 2.55; q0 = t0 + 1.0; p_q = Vector((0.12, -0.8, FL))
+            w_q = [Vector((-0.75, -2.05, 0.25)), Vector((-0.3, -2.0, 0.25)), p_in]   # outside, next in line at the door (beyond her from the lens)
+            if t < q0: lq, fq, bq, tlq, mvq = walk(w_q, t, q0 - 1.0, 0.75, face0=math.radians(30)); sqq = 0.0
+            elif t < q0 + 0.84:
+                lq, bq, sqq, _ = board(t, q0, p_in, p_door, 0.12, 0.2)
+                fq = smooth_angle(math.atan2(p_in.y - w_q[1].y, p_in.x - w_q[1].x), math.radians(90), eio(rm(t, q0 - 0.1, q0 + 0.35)))
+            elif t < tq - 1.15:
+                lq, fq, bq, tlq, mvq = walk([p_door, p_q], t, q0 + 0.84, 0.9, face0=math.radians(90)); sqq = 0.0
+                fq = smooth_angle(fq, math.pi, eio(rm(t, q0 + 1.1, q0 + 1.8)))
+            elif t < tq + 1.2:
+                lq, fq, bq, tlq, mvq = walk([p_q, p_rd], t, tq - 1.15, 0.8, face0=math.pi); sqq = 0.0
+            else:
+                lq, fq, bq, tlq, mvq = walk([p_rd, Vector((-0.1, -0.2, FL)), Vector((0.75, 0.05, FL)), Vector((1.6, 0.1, FL))], t, tq + 1.2, 1.1, face0=math.pi); sqq = 0.0
+            pose_pawn(Q, lq, fq, bq, 0.0, 1.0, sqq)
+            kq = eio(rm(t, tq - 0.45, tq - 0.05)) * (1 - eio(rm(t, tq + 0.6, tq + 1.0)))     # his card in his hand all along (no swap)
+            tap_to(Q, I['rA'], kq); pose_arm(Q, reach=kq, lift=0.55 * kq); phone_state(Q, 'phone.idleBus', None, t); card_in_hand(Q, True); Q['plight'].data.energy = 0
+            if tq - 1.1 < t < tq + 0.3: people._gaze(Q, reader_screen(I['rA']) or pad_of(I['rA']))
+            # the woman who already sits there, reading her phone; the seated passengers alive
+            Ws = S['in_sit']; stand(Ws, Vector((0.56, 0.82, 0.87)), 0.0, t, 3.0); pose_arm(Ws, lift=0.2); phone_state(Ws, 'phone.idleBus', None, t)
+            seated_alive(I, t)
+            ok = (tap <= t < tap + 2.0) or t >= tq; show(I['sA'], 'reader.ok' if ok else 'reader.idle')
             cam = (tuple(inbus((1.9, -2.7, 2.15)) + Vector((-0.3 * u, 0.25 * u, -0.1 * u))), tuple(inbus((-0.6, -0.7, 1.35))), 30, 2.2, tuple(inbus((-0.5, -0.75, 1.4))), 0.5)
         else:
             env('metro'); P = S['m_you']; tap = C['tap4b']
@@ -627,8 +689,17 @@ def pose(scene, *args):
             if card: pose_arm(P, reach=reach, lift=max(0.55 * reach, 0.25 * eio(rm(t, tap + 0.5, tap + 0.9)))); phone_state(P, 'phone.idleMetro', None, t); P['plight'].data.energy = 0
             else: pose_arm(P, lift=0.25); phone_state(P, 'phone.idleMetro', None, t)
             show(S['m_rscr'], 'reader.ok' if t >= tap else 'reader.idle')
-            lf.pose_train(0.0, 1.0)
-            for i, w in enumerate(S['m_wait']): stand(w, MO + Vector((-4.0 - 2.6 * i, 2.4 + 0.9 * (i % 2), 0)), math.radians(-90 + 25 * i), t, i)
+            # 22 Dec (ch4 swarm): the platform was empty (the three waiting people stood out of the pane, the train stood
+            # there from the first frame). Now the train rolls in and stops while the bus half is still speaking, the doors
+            # open as "på stationen eller perronen" starts, and the people waiting beside the doors (in the pane) get on
+            # before her; she checks in at the reader first and is the last to go (the train waits).
+            t_stop = L0('c4_3') + 0.15; t_open = t_stop + 0.35
+            xt = 0.5 * 1.55 * (t_stop - t) ** 2 if t < t_stop else 0.0                      # braking in from the right, about 30 km/h (its open
+            # cab end trails out of the pane; the end that crosses the pane faces away from the camera)
+            lf.pose_train(xt, rm(t, t_open, t_open + 0.8))
+            for i, (w0, dx, tb) in enumerate(((Vector((-0.95, 1.05, 0)), 0.0, t_open + 1.0), (Vector((-4.05, 1.25, 0)), -4.6, t_open + 1.35),
+                                              (Vector((-1.75, 1.6, 0)), 0.0, t_open + 2.4))):
+                plat_board(S['m_wait'][i], t, tb, MO + w0, dx, i)
             # from the platform, beside the reader: the screen, her card going to it, the open train behind
             cam = (tuple(MO + Vector(lerp3((3.4, 3.6, 1.75), (3.0, 3.2, 1.7), eio(u)))), tuple(MO + Vector((1.15, 1.25, 1.2))), 30, 2.4, tuple(MO + Vector((1.25, 1.2, 1.2))), 0.5)
     # ---------------- 1 Reglen
@@ -764,18 +835,37 @@ def pose(scene, *args):
         flash(t, [a + 0.62], 0.4); cam = desk_cam(t, a, b, [a + 0.62])
     elif sid == 'late4':
         env('inside'); I = S['in']; pose_bus_inside(I, t, (t - a) * 6, True)
-        P = S['in_you']; seat = Vector((1.5, 0.15, FL))
-        loc, face, bob, tilt, mv = walk([Vector((-0.3, -0.7, FL)), Vector((0.8, -0.2, FL)), seat], t, a, 1.1)
-        pose_pawn(P, loc, face, bob, tilt)
-        bt = C['x4a'] - 0.35
-        if t > bt: S['in_bag'].location = Vector((1.5, 0.82, 1.06)).lerp(Vector((1.5, 0.82, 1.06)), 1) + Vector((0, 0, 0.25 * (1 - eo(rm(t, bt, bt + 0.3)))))
-        else: S['in_bag'].location = loc + Vector((0.0, 0.46, 0.8))     # carried at her side, not inside her
+        P = S['in_you']
+        # 22 Dec (ch4 swarm): the bag was a box floating beside her that jumped 1.2 m onto a seat where a passenger sits
+        # (into her). Now she carries it by its top in her left hand, stops by the free seat, leans a little and
+        # sets it down on the free seat as "bagagen" is said; her hand stays on it a moment, then she straightens up. The bag is posed
+        # from her body (and the seat), her hand follows it (IK), so nothing floats and nothing jumps.
+        stop = Vector((0.62, 0.27, FL)); tb0 = C['x4a'] - 0.6; tb1 = C['x4a'] - 0.02     # in the aisle, the free seat on her left
+        loc, face, bob, tilt, mv = walk([Vector((0.0, -0.32, FL)), Vector((0.36, 0.12, FL)), stop], t, a - 0.5, 0.95)
+        face = smooth_angle(face, 0.0, eio(rm(t, tb0 - 0.5, tb0 - 0.05)))
+        if HUMANS:
+            w = people.WALK[0]; people.WALK[0] = None
+            bend = 0.3 * eio(rm(t, tb0 - 0.25, tb0 + 0.3)) * (1 - eio(rm(t, C['x4a'] + 0.5, C['x4a'] + 1.05)))
+            kh = 1.0 - eio(rm(t, C['x4a'] + 0.55, C['x4a'] + 0.9))                  # her left hand on the bag's top
+            people.human.pose(P, loc, face, t=t, walk_k=w['k'] if w else 0.0, speed=w['speed'] if w else 1.0, dist=w['d'] if w else None,
+                              arms='keep' if kh > 0.0 else 'keep_r', bend=bend)
+        else: pose_pawn(P, loc, face, bob, tilt)
+        bs = (0.6, 0.6, 0.9); hb = 0.19 * bs[2]; fz = Vector((math.cos(face + math.pi / 2), math.sin(face + math.pi / 2), 0.0))   # a tall tote; her left
+        carry = Vector((loc.x, loc.y, FL + 0.80 - hb)) + fz * 0.29      # its top at her hanging palm, clear of her hip
+        on_seat = Vector((0.70, 0.70, 0.87 + hb))                         # on the free seat's cushion (0.34..0.86 x 0.57..1.07)
+        ub = eio(rm(t, tb0, tb1)); bag = carry.lerp(on_seat, ub) + Vector((0, 0, 0.05 * math.sin(math.pi * ub)))
+        S['in_bag'].location = bag; S['in_bag'].rotation_euler = (0, 0, face); S['in_bag'].scale = bs
+        if HUMANS and kh > 0.0:
+            sm = wmat(I['shake'])
+            people.human.hand_on(P, 'l', sm @ (bag + Vector((0, 0, hb + 0.004))), sm.to_3x3() @ Vector((0, 0, 1)),
+                                 sm.to_3x3() @ Vector((math.cos(face), math.sin(face), 0.0)), k=kh)
+        seated_alive(I, t)
         k = eio(rm(t, C['x4b'] - 0.45, C['x4b']))
         pose_arm(P, reach=-0.4 * (1 - k), lift=0.35 * k); phone_state(P, 'phone.idleBus', None, t)
         card_in_hand(P, t > C['x4b'] - 0.45)
         cam = (tuple(inbus(lerp3((0.2, -3.0, 2.2), (0.5, -2.7, 2.05), eio(u)))), tuple(inbus((1.1, 0.1, 1.2))), 30, 2.4, tuple(inbus((1.3, 0.2, 1.2))), 0.5)
     elif sid in ('won4', 'lost4', 'tips4'):
-        env('inside'); I = S['in']; pose_bus_inside(I, t, 0, False)
+        env('inside'); I = S['in']; pose_bus_inside(I, t, 0, False); seated_alive(I, t)     # the seated passengers breathe and blink
         P = S['in_you']; at = Vector((RA.x + TAP_D, RA.y + 0.02, FL)); face = math.pi
         rscreen = inbus((RA.x + 0.13, RA.y, R_Z + 0.075))
         if reader_screen(I['rA']) is not None: rscreen = reader_screen(I['rA'])      # the real reader's display (smaller)
