@@ -501,6 +501,24 @@ has real motion-capture gestures. Only the converted direction data goes into gi
   numbers can't see a stiff stance or a robotic wave. `test/clip_sheet.py` (MOVE=stand | old_wave | mx_<clip>,
   PALM=, FRAMES=1 for a 24 fps clip) is the ready-made run.
 
+## Eyes, cloth and hair under the pro look (22 Dec 2026)
+`look.py` skips every figure material, so what MPFB ships is what renders. `human.pro_materials(P)` runs at the end of
+`build()` and repairs three defaults (`human.PRO = False` or `AFK_HUMAN_PRO=0` gives the old materials for an A/B):
+- **Eyes were black in every Cycles render.** The eyeball sits inside a clear refractive shell, and with refractive
+  caustics off (look.enable) no light reaches the iris or the white. The shell is now Transparent plus a sharp glossy
+  highlight (Fresnel, IOR 1.376), so the eye is lit by every lamp whatever the render settings. Never fix black eyes by
+  turning refractive caustics on: it adds fireflies on all glass and makes the eyes depend on a render setting.
+- **One iris colour per cast member** (`human.EYES`: grey, blue, green, hazel, brown, dark; all 16 shipped the same
+  bright blue) and an off-white sclera (`human.SCLERA`). Add a line to `EYES` when the cast grows.
+- **Cloth**: roughness 0.85 for wool and knit, 0.8 for other cloth, a little sheen (0.15 / 0.08; more looks frosted
+  under a cabin light), shoes untouched. A normal-map image wired into a Bump node's Height (the fisherman sweater's
+  black speckle, pax_f and kid_10) goes through a Normal Map node.
+- **Hair**: roughness 0.5, anisotropy 0.7 and a strand bump from the hair texture. This does not cure the helmet shape.
+A Reel that swaps a figure's material after build (Klag selv's own eye shader) is not affected.
+Checked on all 16 people in both styles; face sheet: `/mnt/project-files/blender-review-2026-12-22/stills/kit-fixes/`.
+Shot rules that go with it: a face that must be read gets its own light (no light follows a figure by itself), and a
+close-up uses 35-50 mm from about eye height, not a wide lens from above.
+
 ## Inspectors (generic Danish look, no logos)
 Researched from photos of DSB, Metro and Movia staff (Dec 2026): Movia bus controllers wear black padded or softshell
 jackets, black trousers, a light-blue shirt, a yellow ID card on the chest and a body camera with a yellow tag, carry a
