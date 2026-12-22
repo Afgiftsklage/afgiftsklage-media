@@ -29,6 +29,7 @@ import human                                            # real people (Mads pick
 import props                                            # real machines (Mads yes 10 Dec 2026): pipeline3d/props/PROPS.md
 import limits                                           # joint ranges (PR 27, Mads 11 Dec 2026): pipeline3d/humans/HUMANS.md
 import face                                             # living eyes (PR 42): blinks + darts in pose()/sit(); eyes_pass() aims them
+human.CUFFS = True                                      # skin inside the cuffs (main 3633968, PR 75; 22 Dec 2026): no black gap between sleeve and wrist on a raised hand
 # Steady fingers (22 Dec 2026, as Reel 21's R21_STEADY): living fingers re-fit every grip on every sub-frame, which is slow
 # (Reel 21: 25 s -> 7 s per sub-frame) and can flip a finger between two fits (the hand twitch Mads saw in Reel 20).
 # R22_STEADY=1 (default) = hand-set fingers, each grip fitted once and cached; eyes, blinks and the standing sway stay
@@ -91,7 +92,7 @@ PAVE_Z = 0.15
 FACE_ROAD = math.radians(90); FACE_REAR = math.radians(180); FACE_FRONT = 0.0
 ENV['night'] = dict(bg=(0.016, 0.04, 0.13), bs=1.6, sun=0.0, exp=0.15)   # bs >= 1.5: look.py picks the night city
 
-FIGS = []
+FIGS = []; lkit.FIGURES = FIGS        # shared runner (main 9364425): `steady` counts finger jumps of these figures
 TINY = (1e-4, 1e-4, 1e-4)
 def vis(o, on, s=1.0):
     if isinstance(s, (int, float)): s = (s, s, s)
@@ -291,6 +292,21 @@ def hand_slip(on):
     """show / hide the slip in her left hand (hidden objects get no grip fit, so the hand keeps its pinch shape)"""
     o = S['you']['slip']
     for x in [o] + list(o.children): x.hide_render = not on; x.hide_viewport = not on
+    h = S['you'].get('held', {}).get('l')
+    if not on and h and h[0] and h[0][0] is o: S['you']['held'].pop('l')   # a hidden slip is not held (22 Dec: the steady check measured her free hand against it)
+
+# finger blends (22 Dec 2026, the runner's steady check): a hand that changes shape (hanging -> pointing, free -> holding
+# the slip, unfitted -> fitted grip) blends over a few frames instead of snapping in one
+_FD = ('thumb', 'index', 'middle', 'ring', 'pinky')
+def _fbones(P, side): return [b for b in P['arm'].pose.bones if b.name.endswith('_' + side) and b.name.split('_')[0] in _FD]
+def finger_state(P, side): return {b.name: b.matrix_basis.copy() for b in _fbones(P, side)}
+def finger_reset(P, side):
+    for b in _fbones(P, side): b.matrix_basis = Matrix.Identity(4)
+def finger_mix(P, A, B, u):
+    pb = P['arm'].pose.bones
+    for n in A:
+        la, ra, sa = A[n].decompose(); lb, rb, sb = B[n].decompose()
+        pb[n].matrix_basis = Matrix.LocRotScale(la.lerp(lb, u), ra.slerp(rb, u), sa.lerp(sb, u))
 
 def park():
     for P in FIGS: P['root'].location = (0, 0, -100)
@@ -351,6 +367,7 @@ def seated(t, settle_t=None, stagger=0.12, lift=0.0, aim=math.radians(50), looks
         human.sit(P, seat_loc(i), face, t, floor_z=FLOOR, k=k, hands='keep' if i == 0 else 'lap')
         pt, yw = looks[i] if looks else (0.08, 0.08 * math.sin(t * 0.45 + i * 1.7))
         human.look(P, pt, yw)
+    finger_reset(S['you'], 'l'); human.relax(S['you'], 'l')            # her free left hand: relaxed, set every frame (it kept whatever the last frame posed; 22 Dec)
     human.hold_card(S['you'], lift, aim=aim, height=card_height * lift)
     bpy.context.view_layer.update()        # head_top() and the slip read matrix_world
 
@@ -450,7 +467,14 @@ def rd_btn():
     o = S['rscr']
     return o.matrix_world @ Vector(((169 / 200 - 0.5) * 0.086, (0.5 - 115 / 150) * 0.064, 0.0)), reader_normal()
 
-def press_btn(P, k, side='l'):
+def point_fingers(P, side, w):
+    """her hand between its relaxed hanging shape (w 0) and the 'point' shape (w 1)"""
+    finger_reset(P, side); human.relax(P, side); FA = finger_state(P, side)          # the hanging hand's shape (hstand keep_r relaxes it the same way)
+    finger_reset(P, side); human.hand_shape(P, side, 'point', 1.0); FB = finger_state(P, side)
+    finger_mix(P, FA, FB, w)
+    return FA, FB
+
+def press_btn(P, k, side='l', fw=None):
     """Basiskort (17 Dec 2026): her index fingertip presses the reader's two-person button ('point' hand). k 0..1
     blends from the hanging arm. The fingertip is put on the button by two corrections of the wrist (the IK solves
     the wrist; the tip sits ~17 cm further on, and the wrist rule may turn the hand)."""
@@ -471,9 +495,10 @@ def press_btn(P, k, side='l'):
     pole = Vector((-0.3, sgn * 0.55, sh.z - 0.5))
     w1 = tb - y * 0.17
     arm = P['arm']; pb = arm.pose.bones
+    FA, FB = point_fingers(P, side, 0.0)
     for _ in range(int(os.environ.get('R22_IT', '3'))):
         H._arm_to(P, side, w0.lerp(w1, u) + n * (float(os.environ.get('R22_ARC', '0.08')) * min(1.0, 2 * u * (1 - u) ** 0.5)), H._mix_r(r0, r1, u), pole)   # the hand arcs out in front of the reader on its way in and out (a straight path dragged the fingertip down its face)
-        H.hand_shape(P, side, 'point', u)
+        finger_mix(P, FA, FB, u if fw is None else fw)                         # relaxed -> point (was straight -> point: a one-frame snap as the press began and ended)
         bpy.context.view_layer.update()
         tip = bi @ (arm.matrix_world @ pb['index_03_' + side].tail)
         if k < 0.97: break                                                     # on the way in and out the blend + arc is enough; near the button the tip is corrected onto it
@@ -485,8 +510,12 @@ def her_reader(t, t_on, start, t_tap, x_bus=0.0, press=None, hold=0.8, back=0.5,
     the reader's two-person button first (Basiskort: add the extra child before your own check-in)"""
     P = S['you']
     t_arr, f_in = board_done(t_on, start, IN_PATH_YOU)
+    # her fingers form the point from 1.0 s before the press and open again until 1.2 s after it, at an even speed
+    # (the runner's steady check: no finger tip moves more than 5 mm a frame against her hand)
+    fw = rm(t, press - 1.0, press - 0.1) * (1 - rm(t, press + 0.3, press + 1.2)) if press is not None else 0.0
     if t < t_arr:
         board_one(P, t, t_on, start, IN_PATH_YOU, x_bus=x_bus, arms='keep_r'); human.hold_card(P, 0.0)
+        if fw > 0.0: point_fingers(P, 'l', fw); bpy.context.view_layer.update()
         return
     f = smooth_angle(f_in, FACE_RD, eio(rm(t, t_arr, t_arr + 0.45)))
     tap = eio(rm(t, t_tap - 0.45, t_tap)) * (1 - eio(rm(t, t_tap + hold, t_tap + hold + back)))
@@ -498,7 +527,8 @@ def her_reader(t, t_on, start, t_tap, x_bus=0.0, press=None, hold=0.8, back=0.5,
     hstand(P, YOU_RD + Vector((x_bus, 0, 0)) + nb * bk, f, t, ground=bus_ground(x_bus), arms='keep' if pk > 0 else 'keep_r', bend=0.06,
            dist=board_len(start, IN_PATH_YOU), idle=idle * (1 - max(tap, pk)))   # the sway eases out while she taps or presses (it pushed her into the reader)
     tap_flat(P, reader_pad(), reader_normal(), tap)
-    press_btn(P, pk)
+    press_btn(P, pk, fw=fw)
+    if pk <= 0.0 and fw > 0.0: point_fingers(P, 'l', fw); bpy.context.view_layer.update()
     human.look(P, 0.15 + 0.3 * max(tap, pk), 0.0)
 def stop_scene(t, sid):
     env('day')
@@ -598,7 +628,13 @@ def bench_scene(t, sid):
     hand_slip(gv >= 1)                                            # in her hand once it reaches her fingers (before the grip fit)
     if gv > 0:
         hs = 1.0 * eio(rm(t, C['slipToYou'] - 0.45, C['slipToYou'] + 0.1)) - 0.65 * eio(cu)     # up to read it (over the seat back in front), down to her lap as her card goes up
-        human.hold_card(you, hs, aim=math.radians(18), side='l', name='slip', height=0.2 * hs, reach=0.75)
+        def hold_slip(): human.hold_card(you, hs, aim=math.radians(18), side='l', name='slip', height=0.2 * hs, reach=0.75)
+        F0 = finger_state(you, 'l')                               # her free left hand as seated() left it
+        if gv >= 1 and t < C['slipToYou'] + 0.65:                 # the fitted grip settles in over 0.5 s (it snapped in one frame)
+            hand_slip(False); hold_slip(); FA = finger_state(you, 'l')
+            hand_slip(True); hold_slip(); finger_mix(you, FA, finger_state(you, 'l'), rm(t, C['slipToYou'] + 0.15, C['slipToYou'] + 0.65))
+        else: hold_slip()
+        if gv < 1: finger_mix(you, F0, finger_state(you, 'l'), gv)               # the free hand shapes to the pinch as it reaches (it snapped at 21.87 s)
         bpy.context.view_layer.update()
     heads = [head_top(P) for P in ppl]
     # he waits just behind the high count camera (out of its view, so the four tags stay clear), then steps in
