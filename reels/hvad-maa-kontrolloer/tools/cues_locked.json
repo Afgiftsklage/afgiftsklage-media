@@ -1,0 +1,63 @@
+{
+ "note": "Cue and shot times the picture was built, checked and approved on (voice edit of 22 Dec 2026, commit 6402702). Read by tools/timeline.py.",
+ "duration": 40.0,
+ "shots": [
+  {
+   "id": "hook",
+   "start": 0.0,
+   "end": 6.428
+  },
+  {
+   "id": "reader",
+   "start": 6.428,
+   "end": 8.662
+  },
+  {
+   "id": "rules",
+   "start": 8.662,
+   "end": 23.962
+  },
+  {
+   "id": "argue",
+   "start": 23.962,
+   "end": 28.262
+  },
+  {
+   "id": "table",
+   "start": 28.262,
+   "end": 34.862
+  },
+  {
+   "id": "uncle",
+   "start": 34.862,
+   "end": 40.0
+  }
+ ],
+ "cues": {
+  "toFace": 1.892,
+  "atFace": 3.911,
+  "lookUp": 5.097,
+  "tap": 6.832,
+  "red": 7.32,
+  "idIn": 9.006,
+  "idTick": 10.995,
+  "nameType": 11.975,
+  "search": 13.196,
+  "cprTick": 14.136,
+  "ticketIn": 15.707,
+  "frame": 16.456,
+  "flash": 17.246,
+  "phoneUp": 18.398,
+  "phoneLit": 20.005,
+  "sheet": 21.559,
+  "allFour": 22.743,
+  "gesture": 24.125,
+  "amount": 26.136,
+  "verdict": 30.099,
+  "toPhone": 31.165,
+  "typeStart": 31.715,
+  "finger": 35.226,
+  "toTerm": 36.196,
+  "endCard": 37.59
+ }
+}

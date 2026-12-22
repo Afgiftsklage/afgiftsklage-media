@@ -53,6 +53,19 @@ cues = {
     'endCard': e('send') + 0.25,
 }
 cues = {k: round(v, 3) for k, v in cues.items()}
+# The picture is built, checked and approved on the cues in tools/cues_locked.json (Mads, 22 Dec 2026: story, pace and
+# camera OK). A voice repair that moves a word by a frame or two must not move the picture: while every cue stays
+# within LOCK_TOL of its locked time, the locked times are used. A bigger move stops here: retime on purpose
+# (delete the lock file, re-run, then re-run the Blender checks and the preview).
+import os
+LOCK, LOCK_TOL = 'tools/cues_locked.json', 0.08
+if os.path.isfile(LOCK):
+    lock = json.load(open(LOCK)); off = {k: round(cues[k] - lock['cues'][k], 3) for k in cues if abs(cues[k] - lock['cues'][k]) > 0.0005}
+    bad = {k: v for k, v in off.items() if abs(v) > LOCK_TOL}
+    if bad or [sh for sh, lk in zip(shots, lock['shots']) if abs(sh['start'] - lk['start']) > 0.0005] or abs(DUR - lock['duration']) > 0.0005:
+        raise SystemExit(f'timeline: the voice moved more than the lock allows (cues {bad}, shots or length changed). See the note above.')
+    if off: print('cues kept at their locked times; the voice is off them by (s):', off)
+    cues = dict(lock['cues'])
 json.dump({'fps': FPS, 'duration': DUR, 'draft': bool(vo.get('draft')), 'lines': vo['lines'], 'words': vo['words'], 'shots': shots, 'cues': cues},
           open('remotion/src/timeline.json', 'w'), ensure_ascii=False, indent=1)
 voice = ', '.join(f"[{l['start']}, {l['end']}]" for l in vo['lines'])

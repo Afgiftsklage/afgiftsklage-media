@@ -41,7 +41,7 @@
    "n": 5,
    "key": "id",
    "start": 8.756,
-   "end": 11.39,
+   "end": 11.439,
    "shown": "Uden gyldig billet må kontrolløren kræve ID.",
    "spoken": "Uden gyldig billet må kontrolløren kræve ID."
   },
@@ -49,7 +49,7 @@
    "n": 6,
    "key": "cpr",
    "start": 11.825,
-   "end": 15.17,
+   "end": 15.169,
    "shown": "Siger du bare et navn, må han tjekke det i CPR-registret.",
    "spoken": "Siger du bare et navn, må han tjekke det i CPR-registret."
   },
@@ -57,7 +57,7 @@
    "n": 7,
    "key": "foto",
    "start": 15.607,
-   "end": 17.813,
+   "end": 17.865,
    "shown": "Dit ID og din billet må han fotografere.",
    "spoken": "Dit ID og din billet må han fotografere."
   },
@@ -88,7 +88,7 @@
   {
    "n": 11,
    "key": "anke",
-   "start": 28.356,
+   "start": 28.355,
    "end": 30.881,
    "shown": "Han klagede, og Ankenævnet gav Midttrafik ret.",
    "spoken": "Han klagede, og Ankenævnet gav Midttrafik ret."
@@ -104,7 +104,7 @@
   {
    "n": 13,
    "key": "send",
-   "start": 34.976,
+   "start": 34.975,
    "end": 37.34,
    "shown": "Send den til onklen, der altid vil diskutere.",
    "spoken": "Send den til onklen, der altid vil diskutere."
@@ -325,8 +325,8 @@
    "line": 5,
    "key": "id",
    "w": "ID.",
-   "s": 11.045,
-   "e": 11.445
+   "s": 11.056,
+   "e": 11.494
   },
   {
    "line": 6,
@@ -409,126 +409,126 @@
    "line": 7,
    "key": "foto",
    "w": "Dit",
-   "s": 15.639,
-   "e": 15.746
+   "s": 15.638,
+   "e": 15.745
   },
   {
    "line": 7,
    "key": "foto",
    "w": "ID",
-   "s": 15.786,
-   "e": 16.146
+   "s": 15.793,
+   "e": 16.198
   },
   {
    "line": 7,
    "key": "foto",
    "w": "og",
-   "s": 16.226,
-   "e": 16.306
+   "s": 16.278,
+   "e": 16.358
   },
   {
    "line": 7,
    "key": "foto",
    "w": "din",
-   "s": 16.386,
-   "e": 16.466
+   "s": 16.438,
+   "e": 16.518
   },
   {
    "line": 7,
    "key": "foto",
    "w": "billet",
-   "s": 16.506,
-   "e": 16.866
+   "s": 16.558,
+   "e": 16.918
   },
   {
    "line": 7,
    "key": "foto",
    "w": "må",
-   "s": 16.906,
-   "e": 16.999
+   "s": 16.958,
+   "e": 17.051
   },
   {
    "line": 7,
    "key": "foto",
    "w": "han",
-   "s": 17.053,
-   "e": 17.106
+   "s": 17.105,
+   "e": 17.158
   },
   {
    "line": 7,
    "key": "foto",
    "w": "fotografere.",
-   "s": 17.146,
-   "e": 17.868
+   "s": 17.198,
+   "e": 17.92
   },
   {
    "line": 8,
    "key": "ring",
    "w": "Siger",
-   "s": 18.295,
-   "e": 18.455
+   "s": 18.294,
+   "e": 18.454
   },
   {
    "line": 8,
    "key": "ring",
    "w": "du",
-   "s": 18.535,
-   "e": 18.615
+   "s": 18.534,
+   "e": 18.614
   },
   {
    "line": 8,
    "key": "ring",
    "w": "ingenting,",
-   "s": 18.695,
-   "e": 19.255
+   "s": 18.694,
+   "e": 19.254
   },
   {
    "line": 8,
    "key": "ring",
    "w": "kan",
-   "s": 19.335,
-   "e": 19.415
+   "s": 19.334,
+   "e": 19.414
   },
   {
    "line": 8,
    "key": "ring",
    "w": "han",
-   "s": 19.495,
-   "e": 19.575
+   "s": 19.494,
+   "e": 19.574
   },
   {
    "line": 8,
    "key": "ring",
    "w": "vælge",
-   "s": 19.615,
-   "e": 19.895
+   "s": 19.614,
+   "e": 19.894
   },
   {
    "line": 8,
    "key": "ring",
    "w": "at",
-   "s": 19.935,
-   "e": 19.975
+   "s": 19.934,
+   "e": 19.974
   },
   {
    "line": 8,
    "key": "ring",
    "w": "ringe",
-   "s": 20.055,
-   "e": 20.215
+   "s": 20.054,
+   "e": 20.214
   },
   {
    "line": 8,
    "key": "ring",
    "w": "til",
-   "s": 20.295,
-   "e": 20.375
+   "s": 20.294,
+   "e": 20.374
   },
   {
    "line": 8,
    "key": "ring",
    "w": "politiet.",
-   "s": 20.455,
+   "s": 20.454,
    "e": 21.029
   },
   {
@@ -634,7 +634,7 @@
    "key": "afgift",
    "w": "kontrolafgift.",
    "s": 27.076,
-   "e": 27.926
+   "e": 27.925
   },
   {
    "line": 11,

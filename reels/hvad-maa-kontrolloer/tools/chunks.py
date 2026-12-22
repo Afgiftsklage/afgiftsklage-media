@@ -6,9 +6,9 @@ CHUNKS = [
     ('polit',  'Ellers ringer han til politiet, fik en mand at vide.',            'Ellers ringer han til politiet, fik en mand at vide.', 0.40),
     ('maa',    'Må han det?',                                                     'Må han det?', 0.55),
     ('saldo',  'Manden manglede penge på kortet.',                                'Manden manglede penge på kortet.', 0.45),
-    ('id',     'Uden gyldig billet må kontrolløren kræve ID.',                    'Uden gyldig billet må kontrolløren kræve ID.', 0.35),
+    ('id',     'Uden gyldig billet må kontrolløren kræve ID.',                    'Uden gyldig billet må kontrolløren kræve ID.', 0.301),   # 0.35 less the 0.049 s the long "i" adds (tools/fix_id.py), so every later line keeps its time
     ('cpr',    'Siger du bare et navn, må han tjekke det i CPR-registret.',       'Siger du bare et navn, må han tjekke det i CPR-registret.', 0.35),
-    ('foto',   'Dit ID og din billet må han fotografere.',                        'Dit ID og din billet må han fotografere.', 0.35),
+    ('foto',   'Dit ID og din billet må han fotografere.',                        'Dit ID og din billet må han fotografere.', 0.298),   # 0.35 less the 0.052 s the long "i" adds
     ('ring',   'Siger du ingenting, kan han vælge at ringe til politiet.',        'Siger du ingenting, kan han vælge at ringe til politiet.', 0.45),
     ('ja',     'Ja, det hele står i rejsereglerne.',                              'Ja, det hele står i rejsereglerne.', 0.50),
     ('afgift', 'Manden diskuterede og fik alligevel 1.000 kr. i kontrolafgift.',  'Manden diskuterede og fik alligevel tusind kroner i kontrolafgift.', 0.40),

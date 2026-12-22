@@ -3,7 +3,7 @@
 # The picture and the sound are then built on these times (tools/timeline.py).
 # Chunk edges come from faster-whisper's words (tools/words.py), aligned to the script word by word, then
 # snapped to the quietest point near each edge so no consonant is clipped.
-# Usage: python3 tools/edit_vo.py      (reads vo/vo_raw.mp3 + vo/heard_raw.json)
+# Usage: python3 tools/fix_id.py && python3 tools/edit_vo.py      (reads vo/vo_raw_id.flac + vo/align_raw_id.json)
 import json, subprocess, difflib, re, sys
 import numpy as np
 sys.path.insert(0, 'tools')
@@ -19,7 +19,7 @@ TAKE_DATE = '22 Dec 2026'
 norm = lambda w: re.sub(r'[^a-zæøå0-9]', '', w.lower())
 # 17 Dec 2026 (Basiskort fix, Mads yes): chunks with a 5th field come from a second take (SOURCES); each take is
 # aligned and cut on its own, then all chunks are joined in film order with the pauses of chunks.py.
-SOURCES = {1: ('vo/vo_raw.mp3', 'vo/align_raw.json')}   # word times from ElevenLabs's own alignment of this take (exact script words); vo/heard_raw.json = what Whisper HEARD, kept as the check
+SOURCES = {1: ('vo/vo_raw_id.flac', 'vo/align_raw_id.json')}   # the one take with the long "i" in both "ID"s (tools/fix_id.py, Mads 22 Dec 2026); the untouched take is vo/vo_raw.mp3 + vo/align_raw.json.   # word times from ElevenLabs's own alignment of this take (exact script words); vo/heard_raw.json = what Whisper HEARD, kept as the check
 src_of = lambda c: c[4] if len(c) > 4 else 1
 fade = int(0.008 * SR)
 def cut_source(src):
