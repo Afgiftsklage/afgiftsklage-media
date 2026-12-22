@@ -73,6 +73,7 @@ PC final shows the new. A PC final must log `look.mega: ['pave:megascans\pave@3.
 | `city` | 1 | 1 = the photo is the city (kit sky card, far-side blocks and far trees hidden); 0 keeps them |
 | `lglossy` | 1 | 0 = lights invisible in reflections (look-test setting) |
 | `cabin`, `cabin_w` | 1, 300 | GLB bus cabin light: 1 = the two ceiling strips are the lamps (watts each), 0 = the old 900 W ceiling panel |
+| `seats` | 0 | GLB bus cabin: 1 = modelled seats, fabric, worn floor and walls (`cabin.py`); 2 = also corner dirt and rounded edges in the shaders; 0 = the box seats |
 | `mega` | 0 (template: 1) | 1 = Megascans pavement where afk-assets/megascans exists (PC) |
 | `mega_road`, `mflip` | 0 | 1 = Megascans road too / green-flipped normals (looked identical) |
 | `ms_pave`, `mev` | 1.6, 0.45 | Megascans slab scale (1.6 = ~50 cm), how much the slab tones are evened out |
@@ -93,6 +94,34 @@ seat tops are lit and seat backs fall off, and daylight through the windows does
 the picture is about 18 % darker on average and rendered in half the time on the cloud CPU (55 s against 121 s; not
 measured on the PC). A shot tuned under the old panel needs a new still before its PC turn: raise `cabin_w`, add a
 key on the hero seat, or aim a low sun through the windows. `cabin=0` brings the old panel back for an A/B.
+
+## A better bus cabin, opt-in (`seats=1`, 22 Dec 2026)
+The 34 seats of the GLB bus are three chamfered boxes each in one flat colour, and they fill most of every interior
+frame. `seats=1` (`cabin.upgrade()`, called from `glb_bus()`) takes those boxes out of the joined interior mesh and
+puts one modelled seat in their place as linked copies: a dark shell, a padded cushion and back in a flecked fabric, a
+steel pedestal and a yellow grab loop on aisle seats. The floor, walls and trim get patchy roughness, grime and flecks,
+the poles the kit's yellow pole material, and there are three stop buttons and a yellow line at the middle door.
+`seats=2` adds corner dirt and rounded edges in the floor, wall and trim shaders (AO and Bevel nodes) for a hero
+close-up.
+
+- **Nothing moves.** Seat positions, the cushion top (0.49 m over the floor) and the back rest are where the boxes
+  were, so a seated person stays seated. On Reel 20's seat shot the clip check flags the same contacts as before, with
+  new names: clothes against `s_pad.*` and `s_bpad.*` where it said `interior`, plus the seat shell `s_base.*` for four
+  frames while she sits down. A video that lists accepted clip pairs by name has to rename them.
+- **Off by default.** The videos that wait for the PC were approved with the box seats and stay on the pinned kit. A
+  video switches with `seats=1` in its `shots.py` defaults, then makes new stills, since the cabin is darker: the
+  shells are near black where the boxes were bright teal.
+- **Moved seat rows.** A video that moved a row by editing the interior mesh (`seat_room` in Reel 22 and "Klag selv")
+  sets `cabin.SHIFT = {(x, y): dx}` before the bus is built, in `bus.py` coordinates (`cabin.ROWS` lists them).
+- **The grab loops are yellow** and can pull the eye from the case object. `cabin.NO_HANDLE = {(x, y), ...}` leaves
+  them off single aisle seats.
+- **Cost, cloud CPU only** (Reel 20 seat shot, 540 x 960, 48 samples, two frames): 47.6 and 39.5 s with the boxes,
+  66.3 and 56.0 s with `seats=1` (about 40 % more), 94.6 and 79.4 s with `seats=2` (about double, for a difference
+  that is hard to see at this size, so keep 2 for close-ups of a surface). On the timing test scene (`cabin_timing.py`
+  at the same size) 111.5 s against 127.4 s (14 % more). Single runs on a shared machine, so read them as rough. The
+  scene goes from 808 to 1,081 objects; the seat itself is 2,120 triangles stored once. Not measured on the PC's GPU:
+  runs E and F of `test/PC-BRIEF-cabin-timing.md` do that.
+- Stills: `/mnt/project-files/blender-review-2026-12-22/stills/cabin/` (project folder, not in git).
 
 ## Rules that came with it
 - Never import PIL in anything Blender runs on the PC (its Python has no Pillow). Sign and screen images are pre-drawn

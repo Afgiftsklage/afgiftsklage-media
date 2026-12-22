@@ -519,6 +519,92 @@ Checked on all 16 people in both styles; face sheet: `/mnt/project-files/blender
 Shot rules that go with it: a face that must be read gets its own light (no light follows a figure by itself), and a
 close-up uses 35-50 mm from about eye height, not a wide lens from above.
 
+## Checks before the PC, a face light and the lens rule (22 Dec 2026)
+The process review of Reels 19-21 found that 61 % of their PC hours were re-renders, mostly for faults a pose-only pass or
+one cheap cloud still would have shown. `checks.py` measures four of them (bpy + numpy only, so it also runs on the PC):
+- **Finger steadiness**: `st = checks.Steady(fps=30)`; after posing each frame `st.add(P, frame)`; `st.report()`.
+  It follows the five finger tips in the frame of what the hand holds (or of the hand bone for a free hand) and counts
+  every one-frame move over 5 mm (`JUMP_MM`). Living fingers reach about 3.6 mm; Reel 20's flipping ring finger did 57.
+  Run it over every frame of every shot in the settings that will render (same `human.ALIVE`), with `limits.check`
+  and `hand_check`. `hits` must be 0. A prop counts as held only while some part of it shows in the render: once a
+  slip is put away (`hide_render` on it and its children, or scaled to nothing) the hand is a free hand again, and the
+  frame where the prop appears or goes is not compared. (Before 22 Dec 2026 a hidden prop still counted, which gave
+  Reel 22 about 1,090 false hits on a walking hand.) A shot no longer needs to pop `P['held']` itself.
+- **Floating hand**: `checks.rest_gap(P, side, [table])` or `(P, side, 'lap')` gives the gap in mm between the hand's
+  skin and what it should lie on. Over 5 mm (`GAP_MM`) reads as hovering in a close-up. `hand_check` only finds a hand
+  that goes through a prop, never one that hangs above it.
+- **Black eyes**: `checks.eye_material(P)` needs no render: False means the eyes will go black (a refractive eye
+  shell with refractive caustics off). `checks.eye_lum(P, cam, 'still.jpg')` measures a rendered still: it finds the
+  pixels that show the white of the eye by ray, compares them with the cheek and takes the skin tone out. Lit eyes read
+  0.20-0.58, the black-eye fault 0.03-0.18; `ok` is False under 0.19 (`EYE_MIN`). The margin is thin for dark skin
+  under top light, so read a value under 0.25 as "look at this still". Eyes that face away, are hidden or are under
+  about 6 px wide are reported as not seen, not as a pass.
+- **Lens rule**: `checks.face_lens(P, cam)` fails when the head is taller than 12 % of the picture and the lens is
+  under 35 mm or looks down on the eye line by more than 15 degrees (rule 9 above, now a number). A figure whose head
+  is turned more than about 110 degrees from the lens (`facing` under -0.34: an over-the-shoulder foreground figure)
+  shows no face to distort, so it passes and the result says `away`. A profile is still judged.
+
+`human.face_light(P, cam, k=1.0)`, called every frame after the figure and the camera are posed, gives a figure two
+small lamps of its own: a soft key 35 degrees off the lens axis and 20 degrees above the eye line, on the side the face
+is turned to, and a weak eye light beside the lens. Both light only that figure (light linking to its collection), are
+hidden from the camera and keep the same strength on the face at any camera distance. The default (5 W key, 2.2 W
+eye) is a gentle lift that suits a lit bus cabin or a room; `k` scales it (a face in real shade wants 2-3, `k=0` is
+off). In a test room that was already bright, 14 W and more washed the face flat, so raise it by eye, per shot.
+Texts in textures have their own check: `pipeline3d/props/textfit.py` (see PROPS.md).
+Test: `humans/test/checks_test.py` (`mode=steady | gap | eye`). Stills: `/mnt/project-files/blender-review-2026-12-22/stills/checks/`.
+
+## One kept grip per hold (22 Dec 2026, opt-in)
+The grip fit gives the same answer from a fresh start (Reel 23's phone grip: the same from five different frames and on
+a repeat), but inside one run it carries history: where the prop settled on the first frame posed, what is cached,
+the living finger drift. So a frame posed alone and the same frame in a full run can differ, a finger can tip between
+two close answers from one frame to the next (Reel 20: 57 mm and back; Reel 23: thumb on the glass or under the phone),
+and the cloud and the PC only agree when they pose the same frames in the same order. Reel 20 (`cardgrip.json`) and
+Reel 23 (`povgrip.json`) each fixed that by fitting once and keeping the answer in a file. `human.kept_grip` is that
+for any hold:
+
+    human.GRIP_FILE = os.path.join(HERE, 'grips.json')        # once, in shots.py. Commit the file.
+    with human.kept_grip(P, 'r', 'phone'): human.hold_phone(P, lift, reach)
+
+- The first time, the hold is fitted with still fingers and the finger rotations, and where the prop sits in the hand,
+  are written to the file under `<figure> <side> <tag>` (it prints `GRIP kept ...`). After that the hold only poses
+  the arm and the kept fingers are put on: no fit runs, nothing can flip, and that hand has no living finger drift.
+- Use it where the prop does not move in the hand (a card, a slip, a phone that is simply held). A tap or a swipe is
+  solved per frame, outside the `with`. A second hand shape for the same prop is a second tag; `human.kept(P, side,
+  tag)` returns the rotations for a video that blends between two.
+- Look at a still after the first fit: the kept grip is whatever that one fit gave. To fit again, delete the key.
+- The runner prints `grips=<id>` in its SETTINGS line (`-` no file set, `0` nothing kept yet). Put the id in
+  `LKIT_EXPECT` in the PC brief, so a PC that lacks the file stops before rendering instead of fitting its own grip.
+- `hand_check` in the video's `check` run still tells you if a kept grip no longer fits (people library or prop changed).
+- With `GRIP_FILE` unset the `with` changes nothing, so no video changes until it sets the line.
+
+Test (`humans/test/grip_keep_test.py`, cloud CPU, a phone hold over 40 frames): live fit 0 finger hits, tips drift up to
+2.2 mm, 306 s of posing; kept grip 0.0 mm, nothing through the phone, and a second run from a clean start with the
+frames in reverse order gives the same fingers to 5e-7; 4 s of posing. Not tested: a card or a scanner, the PC.
+
+## Skin inside the cuffs (22 Dec 2026, opt-in)
+The library hides all skin that lies under a garment, so skin never pokes through cloth. It hides it right up to the
+edge of every sleeve, and a cuff is wider than a wrist. A camera that looks along a raised forearm, which is the
+card-in-hand shot every Reel now opens on, saw a black hole with a jagged skin edge between cuff and wrist.
+
+`human.fill_openings(P)` shows the forearm skin within 7 cm of the visible wrist again (measured along the surface, on
+both arms), pulls it 4 mm inwards so it keeps clear of the cloth, and leaves it hidden where a sleeve is tighter than
+the arm. `build()` calls it when `human.CUFFS = True` (set it in the video's `shots.py`, so the cloud and the PC
+agree) or `AFK_HUMAN_CUFFS=1`. It is off by default because the waiting videos were approved without it. It changes no
+pose and no hand position. The runner's `SETTINGS` line prints `cuffs=`.
+
+- Ten of the sixteen cast members wear long sleeves and get 195 to 296 skin points back; the six in short sleeves are
+  untouched.
+- `checks.cuff_poke(P)` counts shown skin points that have cloth beneath them in the current pose;
+  `checks.cuff_poke(P, cam=camera)` returns `(all, seen)`, where `seen` are the ones the camera has a clear line to.
+  The runner's `steady` mode runs it on every sixth frame and fails when three or more points of one figure are in
+  view (forearm skin through a sleeve). Points out of view are a bent wrist pressing on the cuff's lining inside the
+  sleeve; they are listed, not failed.
+- Measured on Reel 20's `paid` and `sit` shots (138 frames, ten figures): no figure over the limit; one background
+  figure had a single point in view in three frames. Render time on the card-in-hand still: 55.0 s without, 56.5 s with
+  (cloud CPU, 540 x 960, 48 samples).
+- Not done: collars and trouser hems (no hole was seen there), and no other video's shots have been checked.
+- Test: `humans/test/cuff_test.py`. Stills: `/mnt/project-files/blender-review-2026-12-22/stills/cuffs/`.
+
 ## Inspectors (generic Danish look, no logos)
 Researched from photos of DSB, Metro and Movia staff (Dec 2026): Movia bus controllers wear black padded or softshell
 jackets, black trousers, a light-blue shirt, a yellow ID card on the chest and a body camera with a yellow tag, carry a

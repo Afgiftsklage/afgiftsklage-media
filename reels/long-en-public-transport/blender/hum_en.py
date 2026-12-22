@@ -67,6 +67,7 @@ def build(name, spec, phone=False, kid=False, inspector=None):
     P['scale'] = 1.0
     P['holding'] = False
     HUM.append(P); _dedupe_images()
+    if P not in lkit.FIGURES: lkit.FIGURES.append(P)      # the shared runner's steady mode and still-mode eye check read this
     for o in P['mesh']: lkit.CLIP_OWNERS[o.name] = P['arm'].name     # clip check: the figure's meshes are one actor
     return P
 
@@ -266,6 +267,11 @@ def close_rig(who_loc, face, side=1.0):
 
 WRIST_SPIN = 12.0    # deg the phone may turn in its own plane so her wrist stays in range
 
+class _Null:
+    def __enter__(self): return self
+    def __exit__(self, *a): return False
+KEPT = os.environ.get('EN_KEPT', '1') == '1'      # EN_KEPT=0: fit the phone grip on every frame (before 22 Dec)
+
 def hold_at(P, phone_w, look_w, up=1.0, side='r'):
     """put her right hand where the phone centre lands on phone_w, screen facing look_w; up 0..1 blends from her hanging
     arm (phone away) to holding it"""
@@ -297,13 +303,17 @@ def hold_at(P, phone_w, look_w, up=1.0, side='r'):
         import limits
         for b in ('upperarm_', 'lowerarm_', 'hand_'): pb[b + side].matrix_basis = Matrix.Identity(4)   # no roll left from the last frame
         limits.fix_wrist(P, side, free=(tuple(z), tuple(C), WRIST_SPIN, 0.0))
-    human.grip(P, side, k * FINGER_CURL)
     if k > 0.35:
-        _phone_on(P)
-        human._fit(P, side, P['ph'], 'phone')     # grasp.py: the fingers close until they touch the phone, never through
-        if not os.environ.get('NOWRAP'): human._wrap_thumb(P, side, P['ph'], human.PHONE, human.PHONE_T)   # PR 30: thumb over the near edge, pad on the glass
+        # one kept grip per figure and hand (human.kept_grip, main PR 77): fitted once, stored in blender/grips.json,
+        # then put on as is on every frame and every machine (no flip between two answers, no per-frame fit)
+        with (human.kept_grip(P, side, 'phone') if KEPT else _Null()):
+            human.grip(P, side, k * FINGER_CURL)
+            _phone_on(P)
+            human._fit(P, side, P['ph'], 'phone')     # grasp.py: the fingers close until they touch the phone, never through
+            if not os.environ.get('NOWRAP'): human._wrap_thumb(P, side, P['ph'], human.PHONE, human.PHONE_T)   # PR 30: thumb over the near edge, pad on the glass
         _unpress(P, side)
-    else: _phone_off(P)
+    else:
+        human.grip(P, side, k * FINGER_CURL); _phone_off(P)
 
 PH_OUT_MAX = 0.008     # m the phone may sit further out of the palm than the kit seated it
 def _unpress(P, side):
@@ -427,8 +437,12 @@ def install():
     # steady fingers (from Reel 21, 18 Dec 2026): hand-set finger shapes with no living drift, so each grip is fitted
     # once and cached (posing a held-phone frame ~25 s -> ~7 s of Python) and no finger can flip between two fits
     # (the twitch Mads saw in Reel 20). Eyes, breath and the standing weight shift stay alive. EN_STEADY=0 = old.
-    if os.environ.get('EN_STEADY', '1') == '1':
-        import human; human.ALIVE = 0.0
+    import human
+    if os.environ.get('EN_STEADY', '1') == '1': human.ALIVE = 0.0
+    # 22 Dec 2026 (Mads: the long videos get every improvement so far): forearm skin inside the cuffs (main PR 75; her
+    # phone close-ups look along a raised forearm) and one kept phone grip per figure in blender/grips.json (PR 77)
+    human.CUFFS = os.environ.get('EN_CUFFS', '1') == '1'
+    if KEPT: human.GRIP_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'grips.json')
     kit.pose_pawn = pose_pawn
     if joint_check not in lkit.FRAME_CHECKS: lkit.FRAME_CHECKS.append(joint_check)
     lf.pose_walker = pose_walker
