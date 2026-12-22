@@ -95,9 +95,116 @@ def build(name, char, style='real', tints=None, parent=None):
     P['head'].location = (0, 0, 0)
     _rig(P, name)
     style_apply(P, style, tints or {})
+    if PRO: pro_materials(P)
     if FACE:
         import face; face.setup(P)
     return P
+
+# ---- material pass for people (22 Dec 2026). look.py skips every figure material (afk_pro), so what MPFB ships is what
+# renders. Three of its defaults show badly under the pro look; pro_materials() repairs them at build():
+#   eyes     the eyeball sits inside a clear refractive shell. look.enable() turns refractive caustics off, and then no
+#            light reaches the iris or the white: black eyes in every Cycles render. The shell becomes Transparent +
+#            a sharp glossy highlight (Fresnel, IOR 1.376), so every lamp lights the eye whatever the render settings.
+#            One iris colour per cast member (all 16 shipped the same bright blue) and an off-white sclera.
+#   clothes  wool and cotton get a rough surface with a little sheen; a normal-map image wired into a Bump node's
+#            Height (the fisherman sweater's black speckle) goes through a Normal Map node instead.
+#   hair     less matte, anisotropic, with a strand bump from the hair texture's own light and dark.
+# human.PRO = False (or AFK_HUMAN_PRO=0) gives the old materials for an A/B still.
+PRO = os.environ.get('AFK_HUMAN_PRO', '1') != '0'
+_IRIS = {   # linear RGB: (main colour, second colour)
+    'blue':  ((0.10, 0.24, 0.42), (0.05, 0.09, 0.20)),
+    'grey':  ((0.20, 0.27, 0.32), (0.08, 0.11, 0.14)),
+    'green': ((0.13, 0.22, 0.12), (0.07, 0.10, 0.05)),
+    'hazel': ((0.22, 0.14, 0.05), (0.10, 0.10, 0.04)),
+    'brown': ((0.13, 0.06, 0.025), (0.05, 0.025, 0.012)),
+    'dark':  ((0.05, 0.025, 0.012), (0.02, 0.012, 0.008)),
+}
+EYES = {'pax_f': 'grey', 'pax_m': 'hazel', 'insp': 'dark', 'insp_f': 'green', 'insp_b': 'brown', 'kid_10': 'blue',
+        'kid_7': 'brown', 'kid_5': 'grey', 'teen_m': 'green', 'teen_f': 'dark', 'com_f': 'hazel', 'com_m': 'dark',
+        'driver': 'dark', 'pax_f2': 'dark', 'pax_m2': 'dark', 'old_f': 'blue'}
+SCLERA = (0.82, 0.80, 0.77, 1.0)
+_WOOL = ('sweater', 'suit', 'shirt', 'jacket', 'top')
+_SHOE = ('shoes', 'boots', 'flats')
+
+def _princ(nt):
+    return next((n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'), None)
+
+def _eye_pro(m, char):
+    g = next((n for n in m.node_tree.nodes if n.type == 'GROUP' and n.node_tree), None)
+    if g is None: return False
+    nt = g.node_tree; b = _princ(nt); eci = nt.nodes.get('EyeCoordinateInfo')
+    out = next((n for n in nt.nodes if n.type == 'GROUP_OUTPUT'), None)
+    if b is None or eci is None or out is None: return False
+    if not nt.get('afk_eye_pro'):                 # the node tree can be shared by several figures: rewire it once
+        for l in list(b.inputs['Transmission Weight'].links): nt.links.remove(l)
+        b.inputs['Transmission Weight'].default_value = 0.0
+        tr = nt.nodes.new('ShaderNodeBsdfTransparent')
+        gl = nt.nodes.new('ShaderNodeBsdfGlossy'); gl.inputs['Roughness'].default_value = 0.02
+        fr = nt.nodes.new('ShaderNodeFresnel'); fr.inputs['IOR'].default_value = 1.376
+        shell = nt.nodes.new('ShaderNodeMixShader')
+        nt.links.new(fr.outputs[0], shell.inputs[0]); nt.links.new(tr.outputs[0], shell.inputs[1]); nt.links.new(gl.outputs[0], shell.inputs[2])
+        mix = nt.nodes.new('ShaderNodeMixShader')       # IsInRange: 0 = the outer shell, 1 = the eyeball itself
+        nt.links.new(eci.outputs['IsInRange'], mix.inputs[0]); nt.links.new(shell.outputs[0], mix.inputs[1]); nt.links.new(b.outputs[0], mix.inputs[2])
+        for l in list(out.inputs[0].links): nt.links.remove(l)
+        nt.links.new(mix.outputs[0], out.inputs[0])
+        nt['afk_eye_pro'] = 1
+    def put(k, v):
+        if k in g.inputs: g.inputs[k].default_value = v
+    put('Clearcoat', 0.0); put('InnerLayerRoughness', 0.35); put('EyeWhiteColor', SCLERA)
+    a, c = _IRIS[EYES.get(char, 'brown')]
+    put('IrisMajorColor', (*a, 1.0)); put('IrisMinorColor', (*c, 1.0)); put('IrisSection4Color', (0.02, 0.02, 0.03, 1.0))
+    return True
+
+def _cloth_pro(m, name):
+    nt = m.node_tree; b = _princ(nt)
+    if b is None: return False
+    shoe = any(w in name for w in _SHOE); wool = (not shoe) and any(w in name for w in _WOOL)
+    if not shoe:
+        b.inputs['Sheen Weight'].default_value = 0.15 if wool else 0.08
+        b.inputs['Sheen Roughness'].default_value = 0.45
+        if not b.inputs['Roughness'].is_linked: b.inputs['Roughness'].default_value = 0.85 if wool else 0.8
+    for bn in [x for x in nt.nodes if x.type == 'BUMP']:
+        hl = bn.inputs['Height'].links
+        ti = hl[0].from_node if hl else None
+        if ti is not None and ti.type == 'TEX_IMAGE' and ti.image and 'norm' in ti.image.name.lower():
+            try: ti.image.colorspace_settings.name = 'Non-Color'
+            except Exception: pass
+            nm = nt.nodes.new('ShaderNodeNormalMap'); nm.inputs['Strength'].default_value = 1.5
+            nt.links.new(ti.outputs[0], nm.inputs['Color']); nt.links.new(nm.outputs[0], b.inputs['Normal'])
+    return True
+
+def _hair_pro(m):
+    nt = m.node_tree; b = _princ(nt)
+    if b is None: return False
+    if not b.inputs['Roughness'].is_linked: b.inputs['Roughness'].default_value = 0.5
+    b.inputs['Anisotropic'].default_value = 0.7; b.inputs['Specular IOR Level'].default_value = 0.6
+    b.inputs['Sheen Weight'].default_value = 0.0
+    ti = next((x for x in nt.nodes if x.type == 'TEX_IMAGE' and x.image), None)
+    if ti is not None and not b.inputs['Normal'].is_linked:
+        bw = nt.nodes.new('ShaderNodeRGBToBW'); nt.links.new(ti.outputs[0], bw.inputs[0])
+        bp = nt.nodes.new('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.5; bp.inputs['Distance'].default_value = 0.002
+        nt.links.new(bw.outputs[0], bp.inputs['Height']); nt.links.new(bp.outputs[0], b.inputs['Normal'])
+    return True
+
+def pro_materials(P):
+    """repair the figure's eye, cloth and hair materials (see the block comment above). Called by build(); safe to call
+    again. Returns what it changed, for a log line."""
+    done = {'eyes': 0, 'cloth': 0, 'hair': 0}
+    for o in P['own']:
+        k = _kind(o); n = _base(o.name).lower()
+        for s in o.material_slots:
+            m = s.material
+            if not m or not m.use_nodes or m.get('afk_pro_mat'): continue
+            try:
+                if k == 'eyes': ok = _eye_pro(m, P['char']); key = 'eyes'
+                elif k == 'garment' and P['style'] == 'real': ok = _cloth_pro(m, n); key = 'cloth'
+                elif k == 'hair' and P['style'] == 'real': ok = _hair_pro(m); key = 'hair'
+                else: continue
+            except Exception as e:
+                print('pro_materials: skipped', m.name, repr(e)); continue
+            if ok: m['afk_pro_mat'] = 1; done[key] += 1
+    P['pro_mat'] = done
+    return done
 
 FACE = True        # 12 Dec 2026: eye + upper-lid bones on every figure (face.py); pose()/sit() blink and dart the eyes
 def _auto_eyes(P, t):
