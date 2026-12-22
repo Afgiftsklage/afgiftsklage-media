@@ -89,3 +89,37 @@ Helpers for shots: `look.hero_light(target)` (product-shot warm key + cool rim),
   to bring back the kit buildings for that shot.
 - Licences and authors: `ASSETS.md`. Below the horizon the photo is replaced by a plain ground colour, so photographed
   pavement or graffiti never shows in a reflection.
+
+## Speed pass (Mads, 16 Dec 2026: every PC render from Reel 21 on)
+
+`look.finish()` calls `_speed_env(sc)` after the samples are set. Env vars, all optional; unset = the old render exactly.
+The values in force are logged in `LOG['speed']` (and so in the run log json).
+
+| var | effect |
+|---|---|
+| `SPEED_LIGHTTREE` | `1`/`0` sets `cycles.use_light_tree` |
+| `SPEED_DENOISE_GPU` | `1`/`0` sets `cycles.denoising_use_gpu` |
+| `SPEED_DENOISER` | e.g. `OPTIX` / `OPENIMAGEDENOISE` |
+| `SPEED_ADAPT` | `cycles.adaptive_threshold` (float) |
+| `SPEED_TBOUNCE` / `SPEED_MAXBOUNCE` | transmission / max bounces |
+| `SPEED_PERSIST` | `1`/`0` sets `render.use_persistent_data` |
+
+**Chosen fast set (combo-1)**, set at launch on the PC:
+
+```
+SEQMB_PNGCOMP=0  SPEED_LIGHTTREE=0  SPEED_DENOISE_GPU=1  SEQMB_SUB=2
+```
+
+Full "Låst op" plate, 420 frames: 10.0 s/frame vs 36.4 s/frame (3.65x), SSIM vs the normal render mean 0.9956, min 0.9903.
+Mads compared them side by side and saw no difference. Weak spot: `SEQMB_SUB=2` can show stepped copies of a fast edge
+inside the motion blur (Låst op frames 81-84): check seqmb frames on fast moves with the frame-diff strips.
+
+`SEQMB_SUB` is already read by `pipeline3d/longform/lkit.py` (seqmb mode). `SEQMB_PNGCOMP` needs one line in each
+branch's own `lkit.py` (lkit is not on main), right after the sub-render's `color_depth = '16'` line:
+
+```python
+if os.environ.get('SEQMB_PNGCOMP'): sc.render.image_settings.compression = int(os.environ['SEQMB_PNGCOMP'])
+```
+
+Before a PC turn, check the run log: `look.speed` should show `use_light_tree: False` and `denoising_use_gpu: True`.
+If it is empty while the env vars are set, the branch's look.py is older than this section: take look.py from main.

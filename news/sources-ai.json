@@ -1,0 +1,102 @@
+{
+  "_note": "Weekly AI + tools check (Mads 17 Dec 2026, from Aiden Johnston's Reel DhCZ3VSz37_: follow a few good sources, let a bot read the feed for you, don't rewrite your systems every week). 'stack' = changelogs of tools we actually use: every new item is kept. 'curated' = a few people/newsletters: items kept only when they name our stack or a big AI keyword. No X/Twitter scraping (terms); AINews (in the Latent Space feed) already summarises AI Twitter/Discord/Reddit every day.",
+  "stack": {
+    "Claude Code releases": {
+      "url": "https://github.com/anthropics/claude-code/releases.atom",
+      "system": "Claude Code"
+    },
+    "Anthropic news": {
+      "url": "https://www.anthropic.com/news",
+      "page": "/news/",
+      "system": "Claude"
+    },
+    "Anthropic YouTube": {
+      "url": "https://www.youtube.com/feeds/videos.xml?channel_id=UCrDwWp7EBBv4NwvScIpBDOA",
+      "system": "Claude"
+    },
+    "ElevenLabs changelog": {
+      "url": "https://elevenlabs.io/docs/changelog.rss",
+      "system": "ElevenLabs"
+    },
+    "Remotion releases": {
+      "url": "https://github.com/remotion-dev/remotion/releases.atom",
+      "system": "Remotion"
+    },
+    "Blender news": {
+      "url": "https://www.blender.org/feed/",
+      "system": "Blender"
+    },
+    "Blender developers": {
+      "url": "https://code.blender.org/feed/",
+      "system": "Blender"
+    },
+    "Netlify changelog": {
+      "url": "https://www.netlify.com/changelog/feed.xml",
+      "system": "Netlify",
+      "skip": "now available in (the )?AI Gateway|in AI Gateway and Agent Runners"
+    },
+    "Stripe blog": {
+      "url": "https://stripe.com/blog/feed.rss",
+      "system": "Stripe"
+    },
+    "Scaleway blog": {
+      "url": "https://www.scaleway.com/en/blog/rss.xml",
+      "system": "Scaleway/Gemma",
+      "only": "generative|gemma|inference|llm|model|\\bAI\\b|GPU"
+    },
+    "Google DeepMind blog": {
+      "url": "https://deepmind.google/blog/rss.xml",
+      "system": "Scaleway/Gemma",
+      "only": "gemma|open model"
+    },
+    "Meta for Developers": {
+      "url": "https://developers.facebook.com/blog/feed/",
+      "system": "Instagram/Facebook API"
+    },
+    "GitHub changelog": {
+      "url": "https://github.blog/changelog/feed/",
+      "system": "GitHub",
+      "only": "actions|claude|pages|scheduled|cron"
+    },
+    "three.js releases": {
+      "url": "https://github.com/mrdoob/three.js/releases.atom",
+      "system": "three.js"
+    },
+    "Playwright releases": {
+      "url": "https://github.com/microsoft/playwright/releases.atom",
+      "system": "Playwright"
+    }
+  },
+  "curated": {
+    "Latent Space (incl. AINews, daily AI Twitter/Discord/Reddit recap)": "https://www.latent.space/feed",
+    "Simon Willison": "https://simonwillison.net/atom/everything/",
+    "Andrej Karpathy blog": "https://karpathy.bearblog.dev/feed/",
+    "Andrej Karpathy YouTube": "https://www.youtube.com/feeds/videos.xml?channel_id=UCXUPKJO5MZQN11PqgIvyuvQ",
+    "Matt Pocock (AI Hero)": "https://www.aihero.dev/rss.xml",
+    "Matt Pocock YouTube": "https://www.youtube.com/feeds/videos.xml?channel_id=UCswG6FSbgZjbWtdf_hMLaow",
+    "Theo YouTube": "https://www.youtube.com/feeds/videos.xml?channel_id=UCbRP3c757lWg9M-U7TyEkXA",
+    "Nate Herk YouTube": "https://www.youtube.com/feeds/videos.xml?channel_id=UC2ojq-nuP8ceeHqiroeKhBA",
+    "OpenAI news": "https://openai.com/news/rss.xml",
+    "Hacker News 300+ points": "https://hnrss.org/frontpage?points=300"
+  },
+  "systems": {
+    "Claude Code": "claude code|agent skills?|subagents?|CLAUDE\\.md|agent sdk|scheduled tasks?|\\broutines?\\b|plan mode|\\bMCP\\b|model context protocol",
+    "Claude": "\\bclaude\\b|anthropic|\\bopus\\b|\\bsonnet\\b|\\bhaiku\\b|\\bfable\\b",
+    "ElevenLabs": "elevenlabs|text[- ]to[- ]speech|\\bTTS\\b|voice clon|sound effects?",
+    "Remotion": "remotion",
+    "Blender": "blender|\\bcycles\\b|eevee|geometry nodes",
+    "Netlify": "netlify",
+    "Stripe": "\\bstripe\\b",
+    "Scaleway/Gemma": "gemma|scaleway",
+    "Instagram/Facebook API": "instagram|graph api|meta business",
+    "YouTube": "youtube (data )?api|youtube shorts",
+    "GitHub": "github actions",
+    "three.js": "three\\.js|threejs|webgpu",
+    "Playwright": "playwright",
+    "Whisper/ffmpeg": "whisper|ffmpeg|yt-dlp",
+    "EU rules for AI": "AI act|\\bGDPR\\b|datatilsynet"
+  },
+  "big_ai": "new model|open[- ]weights?|coding agent|pricing|cheaper|free tier|rate limits?|context window|computer use|video model|image model",
+  "hype": "make \\$|passive income|\\b10x\\b|falling behind|insane|game[- ]?changer|giveaway|comment \\w+ (below|for)|mind[- ]?blowing|\\bmaster \\d+%",
+  "curated_skip": "^[\\w.-]+ \\d+\\.\\d+\\S*$|Datasette Advent"
+}
