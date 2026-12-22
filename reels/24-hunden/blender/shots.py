@@ -536,6 +536,15 @@ def flap(parts, k):
     e0 = f['e0']; f.rotation_euler = (e0[0] - math.radians(70) * k, e0[1], e0[2])
 
 THUMB_MOVE = {}
+def thumb_open(P, sd, deg):
+    """turn thumb_01 about the hand's x axis by deg (the swing thumb_free found for the bag: (1, 0, 0), -25)"""
+    if abs(deg) < 0.05: return
+    from mathutils import Quaternion
+    pb = P['arm'].pose.bones; B_ = P['arm'].data.bones; n1 = 'thumb_01_' + sd
+    Mh = B_['hand_' + sd].matrix_local.to_3x3(); q0 = grasp._q(pb[n1]); pb[n1].rotation_mode = 'QUATERNION'
+    ax = (B_[n1].matrix_local.to_3x3().inverted() @ (Mh @ Vector((1, 0, 0)))).normalized()
+    pb[n1].rotation_quaternion = q0 @ Quaternion(ax, math.radians(deg))
+
 def thumb_free(P, sd, objs):
     """the grip fit's settle turns the thumb at most 10 degrees; where the hand rests on the bag's rounded side the
     thumb can still sit up to 2 cm in the fabric. Swing it out of the palm (bigger turns of thumb_01 about the hand's
@@ -568,6 +577,7 @@ def thumb_free(P, sd, objs):
         bpy.context.view_layer.update()
     if best[1] is None: pb[n1].rotation_quaternion = q0; return r['hits']
     v, d = best[1]; THUMB_MOVE[sd] = best[1]
+    if os.environ.get('FJDBG'): print('TFDBG', sd, v, d, 'hits', r['hits'], '->', best[0])
     ax = (B_[n1].matrix_local.to_3x3().inverted() @ (Mh @ Vector(v))).normalized()
     pb[n1].rotation_quaternion = q0 @ Quaternion(ax, math.radians(d)); bpy.context.view_layer.update()
     return best[0]
@@ -667,6 +677,10 @@ def inside(t0, sid):
             human.hands_on(you, hc, width=lerp(0.60, 0.27, u))
             if REAL and REALDOG: stroking = stroke_r(you, t, dp, dogc)
         for sd in ('l', 'r'): human.relax(you, sd, 0.25)     # flat palms on the fabric / the coat (a 0.9 curl dug the fingers in)
+        # the wriggling bag pushed his left thumb into the fabric on some frames, and thumb_free then swung it out 25 deg
+        # for one frame only (a flick the finger-jump check counted, 13.5-14.2 s). Open it out the same way, smoothly,
+        # for the whole wriggle and lift, so the swing is rarely needed and never a flick
+        thumb_open(you, 'l', -25.0 * eio(rm(t, C['wriggle'] - 0.4, C['wriggle'])) * (1 - eio(rm(t, C['land'], C['land'] + 0.5))))
         # fit both hands to what they rest on: fingers stop at the fabric / the fur instead of sinking in
         bpy.context.view_layer.update()
         rest = [bp['shell'], dp['body'], dp['head']]
