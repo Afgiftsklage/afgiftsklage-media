@@ -160,12 +160,12 @@ def _emit(name, col, es, day=0.1, lights=False):
     nt.links.new(em.outputs[0], out.inputs['Surface']); EM.append((m.name, em.name, 'Strength', es, day))
     _nolamp(m)
     return m
-def _glass(name, tint, rough=0.012, r0=0.075, band=None):
+def _glass(name, tint, rough=0.012, r0=0.075, band=None, refl=1.0):
     """a pane as one thin sheet: lets tinted light and shadow rays through, mirrors by angle (no refraction).
     band=(z0, z1, z2, z3): two frosted safety bands at those world heights"""
     m, nt, b = _new(name); nt.nodes.clear(); L = nt.links.new; N = nt.nodes.new
     out = N('ShaderNodeOutputMaterial'); tr = N('ShaderNodeBsdfTransparent'); tr.inputs['Color'].default_value = (*tint[:3], 1)
-    gl = N('ShaderNodeBsdfGlossy'); gl.inputs['Color'].default_value = (1, 1, 1, 1); gl.inputs['Roughness'].default_value = rough
+    gl = N('ShaderNodeBsdfGlossy'); gl.inputs['Color'].default_value = (refl, refl, refl, 1); gl.inputs['Roughness'].default_value = rough
     lw = N('ShaderNodeLayerWeight'); lw.inputs['Blend'].default_value = 0.5
     pw = N('ShaderNodeMath'); pw.operation = 'POWER'; pw.inputs[1].default_value = 5.0; L(lw.outputs['Facing'], pw.inputs[0])
     mu = N('ShaderNodeMath'); mu.operation = 'MULTIPLY'; mu.inputs[1].default_value = 1.0 - r0; L(pw.outputs[0], mu.inputs[0])
@@ -179,9 +179,9 @@ def _glass(name, tint, rough=0.012, r0=0.075, band=None):
             g2 = N('ShaderNodeMath'); g2.operation = 'LESS_THAN'; g2.inputs[1].default_value = c; L(sp.outputs['Z'], g2.inputs[0])
             g3 = N('ShaderNodeMath'); g3.operation = 'MULTIPLY'; L(g1.outputs[0], g3.inputs[0]); L(g2.outputs[0], g3.inputs[1]); return g3.outputs[0]
         mxb = N('ShaderNodeMath'); mxb.operation = 'MAXIMUM'; L(inband(band[0], band[1]), mxb.inputs[0]); L(inband(band[2], band[3]), mxb.inputs[1])
-        fr = N('ShaderNodeBsdfDiffuse'); fr.inputs['Color'].default_value = (0.82, 0.85, 0.86, 1)
+        fr = N('ShaderNodeBsdfDiffuse'); fr.inputs['Color'].default_value = (0.6, 0.63, 0.64, 1)
         ft = N('ShaderNodeBsdfTransparent'); ft.inputs['Color'].default_value = (0.86, 0.88, 0.88, 1)
-        fm = N('ShaderNodeMixShader'); fm.inputs[0].default_value = 0.28; L(ft.outputs[0], fm.inputs[1]); L(fr.outputs[0], fm.inputs[2])
+        fm = N('ShaderNodeMixShader'); fm.inputs[0].default_value = 0.16; L(ft.outputs[0], fm.inputs[1]); L(fr.outputs[0], fm.inputs[2])
         m2 = N('ShaderNodeMixShader'); L(mxb.outputs[0], m2.inputs[0]); L(last, m2.inputs[1]); L(fm.outputs[0], m2.inputs[2]); last = m2.outputs[0]
     L(last, out.inputs['Surface']); return m
 def _facade_uv(nt):
@@ -200,7 +200,7 @@ def _brick(name, c1, c2, mortar):
     uv, oc, z = _facade_uv(nt)
     br = N('ShaderNodeTexBrick'); br.offset = 0.5; br.inputs['Scale'].default_value = 1.0
     br.inputs['Color1'].default_value = (*c1, 1); br.inputs['Color2'].default_value = (*c2, 1); br.inputs['Mortar'].default_value = (*mortar, 1)
-    br.inputs['Mortar Size'].default_value = 0.006; br.inputs['Mortar Smooth'].default_value = 0.3; br.inputs['Bias'].default_value = 0.0
+    br.inputs['Mortar Size'].default_value = 0.004; br.inputs['Mortar Smooth'].default_value = 0.5; br.inputs['Bias'].default_value = 0.0
     br.inputs['Brick Width'].default_value = 0.24; br.inputs['Row Height'].default_value = 0.0667; L(uv, br.inputs['Vector'])
     nz = N('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 0.45; nz.inputs['Detail'].default_value = 4.0; L(oc, nz.inputs['Vector'])
     mr = N('ShaderNodeMapRange'); mr.inputs['From Min'].default_value = 0.3; mr.inputs['From Max'].default_value = 0.7; mr.inputs['To Min'].default_value = 0.78; mr.inputs['To Max'].default_value = 1.12; L(nz.outputs[0], mr.inputs['Value'])
@@ -209,7 +209,7 @@ def _brick(name, c1, c2, mortar):
     mx = N('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs['Factor'].default_value = 1.0
     L(br.outputs['Color'], mx.inputs['A']); L(mu.outputs[0], mx.inputs['B']); L(mx.outputs['Result'], b.inputs['Base Color'])
     b.inputs['Roughness'].default_value = 0.82
-    bp = N('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.5; bp.inputs['Distance'].default_value = 0.004; bp.invert = True
+    bp = N('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.15; bp.inputs['Distance'].default_value = 0.003; bp.invert = True
     L(br.outputs['Fac'], bp.inputs['Height']); L(bp.outputs[0], b.inputs['Normal'])
     return m
 def _tiles(name, col, row=0.33, wid=0.22):
@@ -291,6 +291,7 @@ def _poster(name, es=1.6, seed=0.0):
     L(mx.outputs['Result'], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = es; EM.append((m.name, 'Principled BSDF', 'Emission Strength', es, 0.45)); _nolamp(m)
     return m
 
+def _dim(c, k): return (c[0] * k, c[1] * k, c[2] * k)
 def _materials():
     X = {}
     X['steel'] = _pbr('sx_steel', srgb('#3a4248'), 0.42, 0.75, coat=0.2, mottle=0.12, mscale=9.0)             # shelter frame: dark painted steel
@@ -300,7 +301,7 @@ def _materials():
     X['liner'] = _pbr('sx_liner', srgb('#c9ccca'), 0.6)
     X['wood'] = _pbr('sx_wood', srgb('#8a5d36'), 0.55, coat=0.25, mottle=0.3, mscale=3.0, bump=0.15)
     X['joint'] = _pbr('sx_joint', (0.012, 0.012, 0.013), 0.9)
-    X['shglass'] = _glass('sx_shglass', (0.9, 0.95, 0.96), band=(0.98, 1.04, 1.5, 1.57))
+    X['shglass'] = _glass('sx_shglass', (0.9, 0.95, 0.96), band=(0.99, 1.03, 1.5, 1.56))
     X['boxglass'] = _glass('sx_boxglass', (0.97, 0.97, 0.97), r0=0.05)
     X['poster'] = _poster('sx_poster', 1.2, 0.0); X['poster2'] = _poster('sx_poster2', 1.1, 3.7)
     X['led'] = _emit('sx_led', (1.0, 0.9, 0.78), 3.0, day=0.15, lights=True)
@@ -317,7 +318,7 @@ def _materials():
     X['bark'] = _pbr('sx_bark', srgb('#3b3128'), 0.9, mottle=0.4, mscale=25.0, bump=0.6)
     X['leaf'] = _leafy('sx_leaf', srgb('#2f4a22'), srgb('#5d7a35'), 5.0, 0.0, 0.6)
     X['leafcore'] = _pbr('sx_leafcore', srgb('#16200f'), 0.9)
-    X['hedge'] = _leafy('sx_hedge', srgb('#1f3319'), srgb('#3c5a2a'), 26.0, 1.0, 0.8)
+    X['hedge'] = _leafy('sx_hedge', srgb('#16260f'), srgb('#2c4420'), 26.0, 1.0, 0.8)
     X['grass'] = _leafy('sx_grass', srgb('#2e4a22'), srgb('#4c6a30'), 3.0, 0.4, 0.9)
     X['soil'] = _pbr('sx_soil', srgb('#2a221b'), 0.95, bump=0.5)
     # bicycles and cars
@@ -329,37 +330,37 @@ def _materials():
     X['plate'] = _pbr('sx_carplate', (0.75, 0.75, 0.72), 0.5)
     # fronts
     X['walls'] = dict(
-        brick_red=_brick('sx_brick_red', srgb('#7b3b2c'), srgb('#5e2c22'), srgb('#8f8578')),
-        brick_yel=_brick('sx_brick_yel', srgb('#b89460'), srgb('#9c7a4c'), srgb('#9a9283')),
-        brick_dark=_brick('sx_brick_dark', srgb('#4a3530'), srgb('#3a2824'), srgb('#6f675d')),
-        r_ochre=_pbr('sx_r_ochre', srgb('#b8935a'), 0.85, mottle=0.14, mscale=1.6, bump=0.3, low=0.35),
-        r_white=_pbr('sx_r_white', srgb('#cfcabd'), 0.85, mottle=0.12, mscale=1.6, bump=0.3, low=0.4),
-        r_red=_pbr('sx_r_red', srgb('#8a5247'), 0.85, mottle=0.14, mscale=1.6, bump=0.3, low=0.35),
-        r_grey=_pbr('sx_r_grey', srgb('#8e969a'), 0.85, mottle=0.12, mscale=1.6, bump=0.3, low=0.4),
-        r_green=_pbr('sx_r_green', srgb('#7d8f7a'), 0.85, mottle=0.12, mscale=1.6, bump=0.3, low=0.4))
+        brick_red=_brick('sx_brick_red', srgb('#7b3b2c'), srgb('#64302a'), srgb('#6f5348')),
+        brick_yel=_brick('sx_brick_yel', srgb('#b08d5c'), srgb('#a17f50'), srgb('#9f8358')),
+        brick_dark=_brick('sx_brick_dark', srgb('#4a3530'), srgb('#3d2b27'), srgb('#4f4540')),
+        r_ochre=_pbr('sx_r_ochre', _dim(srgb('#b8935a'), 0.72), 0.85, mottle=0.14, mscale=1.6, bump=0.3, low=0.35),
+        r_white=_pbr('sx_r_white', _dim(srgb('#cfcabd'), 0.72), 0.85, mottle=0.12, mscale=1.6, bump=0.3, low=0.4),
+        r_red=_pbr('sx_r_red', _dim(srgb('#8a5247'), 0.72), 0.85, mottle=0.14, mscale=1.6, bump=0.3, low=0.35),
+        r_grey=_pbr('sx_r_grey', _dim(srgb('#8e969a'), 0.72), 0.85, mottle=0.12, mscale=1.6, bump=0.3, low=0.4),
+        r_green=_pbr('sx_r_green', _dim(srgb('#7d8f7a'), 0.72), 0.85, mottle=0.12, mscale=1.6, bump=0.3, low=0.4))
     X['plinth'] = _pbr('sx_plinth', srgb('#4b4a48'), 0.6, mottle=0.3, mscale=30.0, bump=0.3, low=0.4)
-    X['trim'] = _pbr('sx_trim', srgb('#bdb8aa'), 0.75, mottle=0.1, bump=0.15)
+    X['trim'] = _pbr('sx_trim', srgb('#a39e91'), 0.75, mottle=0.1, bump=0.15)
     X['trimd'] = _pbr('sx_trimd', srgb('#6a655c'), 0.75, mottle=0.1, bump=0.15)
     X['frames'] = dict(white=_pbr('sx_fr_white', srgb('#d8d6cf'), 0.5), green=_pbr('sx_fr_green', srgb('#1f3a2c'), 0.45, coat=0.3),
                        dark=_pbr('sx_fr_dark', srgb('#22262a'), 0.45, coat=0.3), red=_pbr('sx_fr_red', srgb('#5a1f1c'), 0.45, coat=0.3))
     X['zinc'] = _pbr('sx_zinc', srgb('#6f777c'), 0.4, 0.85, mottle=0.2, mscale=12.0)
     X['roofs'] = dict(tile=_tiles('sx_tile', srgb('#8a4130')), slate=_tiles('sx_slate', srgb('#2e3236'), 0.25, 0.3), tiled=_tiles('sx_tiled', srgb('#4f2b24')))
-    X['winglass'] = _glass('sx_winglass', (0.72, 0.76, 0.78), rough=0.02, r0=0.12)
+    X['winglass'] = _glass('sx_winglass', (0.72, 0.76, 0.78), rough=0.02, r0=0.08, refl=0.55)
     X['shopglass'] = _glass('sx_shopglass', (0.8, 0.83, 0.84), rough=0.015, r0=0.1)
     k = _K('sx_win', 1.0)
     X['rooms'] = dict(
-        warm=(_emit('sx_room_warm', (1.0, 0.72, 0.42), 1.5 * k), _emit('sx_room_warm_s', (1.0, 0.66, 0.36), 0.75 * k)),
-        soft=(_emit('sx_room_soft', (1.0, 0.8, 0.55), 0.8 * k), _emit('sx_room_soft_s', (1.0, 0.74, 0.48), 0.4 * k)),
+        warm=(_emit('sx_room_warm', (1.0, 0.72, 0.42), 1.9 * k), _emit('sx_room_warm_s', (1.0, 0.66, 0.36), 0.9 * k)),
+        soft=(_emit('sx_room_soft', (1.0, 0.8, 0.55), 1.1 * k), _emit('sx_room_soft_s', (1.0, 0.74, 0.48), 0.55 * k)),
         lamp=(_emit('sx_room_lamp', (1.0, 0.62, 0.3), 0.45 * k), _emit('sx_room_lamp_s', (1.0, 0.58, 0.28), 0.2 * k)),
         cool=(_emit('sx_room_cool', (0.55, 0.7, 1.0), 0.4 * k), _emit('sx_room_cool_s', (0.5, 0.64, 1.0), 0.18 * k)),
         stair=(_emit('sx_room_stair', (0.95, 0.9, 0.78), 0.9 * k), _emit('sx_room_stair_s', (0.95, 0.9, 0.78), 0.5 * k)))
     X['roomdark'] = _pbr('sx_room_dark', (0.012, 0.013, 0.016), 0.8)
-    X['curtain'] = _pbr('sx_curtain', srgb('#c9c2b2'), 0.9); X['curtain2'] = _pbr('sx_curtain2', srgb('#6f5a48'), 0.9); X['blind'] = _pbr('sx_blind', srgb('#b5b1a6'), 0.7)
-    X['shopdim'] = (_emit('sx_shop_dim', (1.0, 0.8, 0.58), 0.3 * k), _emit('sx_shop_dim_s', (1.0, 0.8, 0.58), 0.12 * k))
-    X['shoplit'] = (_emit('sx_shop_lit', (1.0, 0.86, 0.68), 1.4 * k), _emit('sx_shop_lit_s', (1.0, 0.86, 0.68), 0.7 * k))
+    X['curtain'] = _pbr('sx_curtain', srgb('#a39c8d'), 0.9); X['curtain2'] = _pbr('sx_curtain2', srgb('#6f5a48'), 0.9); X['blind'] = _pbr('sx_blind', srgb('#b5b1a6'), 0.7)
+    X['shopdim'] = (_emit('sx_shop_dim', (1.0, 0.8, 0.58), 0.5 * k), _emit('sx_shop_dim_s', (1.0, 0.8, 0.58), 0.2 * k))
+    X['shoplit'] = (_emit('sx_shop_lit', (1.0, 0.8, 0.56), 1.7 * k), _emit('sx_shop_lit_s', (1.0, 0.8, 0.56), 0.85 * k))
     X['shelf'] = _pbr('sx_shelf', (0.03, 0.028, 0.026), 0.7)
     X['signs'] = [_pbr('sx_sign%d' % i, srgb(c), 0.5, coat=0.3) for i, c in enumerate(('#1f2d3a', '#3a3f2b', '#5b2a26', '#2a2a2c', '#c9c4b6'))]
-    X['signlit'] = [_pbr('sx_signlit%d' % i, srgb(c), 0.4, emit=srgb(c), es=1.1, day=0.25) for i, c in enumerate(('#e8d9b0', '#d98c4a', '#8fb7c9'))]
+    X['signlit'] = [_pbr('sx_signlit%d' % i, srgb(c), 0.4, emit=srgb(c), es=1.7, day=0.2) for i, c in enumerate(('#e8d9b0', '#d98c4a', '#8fb7c9'))]
     X['door'] = [_pbr('sx_door%d' % i, srgb(c), 0.4, coat=0.4, mottle=0.1) for i, c in enumerate(('#1f3a2c', '#3b2a20', '#22303c', '#5a1f1c'))]
     X['doorlamp'] = _emit('sx_doorlamp', (1.0, 0.8, 0.55), 2.0, day=0.0)
     return X
@@ -537,12 +538,12 @@ def _tree_meshes(X, seed=3):
     for f in bm.faces: cb.face([(v.co.x, v.co.y, v.co.z * 0.75 + 0.05) for v in f.verts], X['leafcore'], True)
     bm.free()
     for (c, r) in lobes:
-        for j in range(230):
+        for j in range(150):
             d = Vector((rng.gauss(0, 1), rng.gauss(0, 1), rng.gauss(0, 1))).normalized(); p = c + d * r * rng.uniform(0.55, 1.0)
             if p.length > 1.5: p *= 1.5 / p.length
             nrm = (d + Vector((rng.uniform(-0.7, 0.7), rng.uniform(-0.7, 0.7), rng.uniform(-0.7, 0.7)))).normalized()
             a = nrm.orthogonal().normalized(); a.rotate(Quaternion(nrm, rng.uniform(0, 6.283))); b = nrm.cross(a)
-            l = rng.uniform(0.11, 0.17); w = l * 0.5
+            l = rng.uniform(0.13, 0.2); w = l * 0.5
             cb.face((p - a * l, p - b * w, p + a * l, p + b * w), X['leaf'])
     return tb.mesh('sx_tree_trunk'), cb.mesh('sx_tree_crown')
 def _car_mesh(X, paint, estate=False):
@@ -638,7 +639,12 @@ def _front(X, rng, name, w, floors, style, ground, loc, rz, depth=10.0, flank=0,
     bx(0, w, -DP, 0, gh + floors * fh, H, wall)
     if flank:
         nf = max(2, int(depth / 2.8)); storeys(flank, depth, nf, gh, floors); bx(0, depth, -DP, 0, gh + floors * fh, H, wall, flank)
-        bx(0, depth, -DP, 0, 0, gh, wall, flank); bx(0, depth, 0, 0.04, 0, 0.55, X['plinth'], flank)
+        gs = 0.95; gt = gh - 0.55; fb = depth / nf; fw = min(1.7, fb - 0.9)                                       # the corner's street floor: larger windows, mostly lit
+        bx(0, depth, -DP, 0, 0, gs, wall, flank); bx(0, depth, -DP, 0, gt, gh, wall, flank); bx(0, depth, 0, 0.04, 0, 0.55, X['plinth'], flank)
+        for b in range(nf + 1):
+            a = 0.0 if b == 0 else (b - 0.5) * fb + fw / 2; c = depth if b == nf else (b + 0.5) * fb - fw / 2
+            bx(a, c, -DP, 0, gs, gt, wall, flank)
+        for b in range(nf): window((b + 0.5) * fb, gs, fw, gt - gs, flank, state=rng.random() * 0.75)
         bx(0, depth, 0, 0.09, H - 0.34, H - 0.2, trim, flank); bx(0, depth, 0, 0.17, H - 0.2, H - 0.06, trim, flank); bx(0, depth, 0, 0.24, H - 0.06, H, trim, flank); bx(0, depth, 0, 0.05, gh - 0.1, gh + 0.08, trim, flank)
     # the body behind the front and its ends
     x_lo = DP if flank < 0 else 0.0; x_hi = w - DP if flank > 0 else w
@@ -671,7 +677,7 @@ def _front(X, rng, name, w, floors, style, ground, loc, rz, depth=10.0, flank=0,
             k = min(nb - b, rng.choice((2, 2, 3))); shops.append((b, b + k)); b += k
         mb.box((0, PD, 0), (w, depth, gh), wall)
         for (b0, b1) in shops:
-            ua, ub = b0 * bw, b1 * bw; openlate = rng.random() < 0.3; sm = X['shoplit'] if openlate else X['shopdim']
+            ua, ub = b0 * bw, b1 * bw; openlate = rng.random() < 0.45; sm = X['shoplit'] if openlate else X['shopdim']
             if lit <= 0.0: sm = X['shopdim']
             bx(ua, ua + pw / 2, -PD, 0, 0, gh, wall); bx(ub - pw / 2, ub, -PD, 0, 0, gh, wall)
             bx(ua, ua + pw / 2, 0, 0.035, 0, 0.5, X['plinth']); bx(ub - pw / 2, ub, 0, 0.035, 0, 0.5, X['plinth'])
@@ -759,7 +765,7 @@ def _row(X, rng, tag, x0, x1, place, grounds, lit, flank_at=None, last=None):
             if abs(x + w - flank_at[0]) < 0.01: fl = 1
             if abs(x - flank_at[1]) < 0.01: fl = -1
         loc, rz, flip = place(x, w)
-        _front(X, rng, 'sx_front_%s%d' % (tag, i), w, rng.choice((3, 4, 4, 5)), st, rng.choice(grounds), loc, rz, flank=fl * (-1 if flip else 1), lit=lit)
+        _front(X, rng, 'sx_front_%s%d' % (tag, i), w, rng.choice((3, 4, 4, 5)), st, 'shop' if fl else rng.choice(grounds), loc, rz, flank=fl * (-1 if flip else 1), lit=lit)
         x += w; i += 1
     return prev
 
@@ -809,7 +815,7 @@ def upgrade():
             crown = o.location.z > 2.5; o.data = cm if crown else tm
             if not crown: pits.append((o.location.x, o.location.y))
         tr = random.Random(seed + 1)
-        for tx in (-27, -12.6, 5, 21, 37, 53, 69, -43):
+        for tx in ((-27, -12.6, 5, 21, 37, 53, 69, -43) if _K('sx_fronts', 1) >= 1 else ()):      # far-side trees come with the fronts (the kit's own stay otherwise)
             _obj('sx_tree_t', tm, loc=(tx, 5.6, 1.25)); s = tr.uniform(0.95, 1.25)
             _obj('sx_tree_c', cm, loc=(tx, 5.6, 3.3), rz=tr.uniform(0, 6.28), scale=(s, s, s * tr.uniform(0.95, 1.15))); pits.append((tx, 5.6))
         mb = MB()
@@ -818,7 +824,7 @@ def upgrade():
             mb.cyl((px, py, Z + 0.004), (px, py, Z + 0.006), 0.3, X['soil'], 14)
         mb.make('sx_tree_grates')
     # ---- the fronts
-    night_lit = 0.5
+    night_lit = 0.55
     if _K('sx_fronts', 1) >= 1:
         n = 0
         for o in list(bpy.data.objects):                 # the kit's far-side blocks, their window cards and ball trees make way
@@ -828,8 +834,8 @@ def upgrade():
                 bpy.data.objects.remove(o, do_unlink=True); n += 1
         LOG['kit_far_removed'] = n
         G0, G1 = -11.0, -1.0                              # the side street's gap in the far row
-        last = _row(X, rng, 'fa', -61.0, G0, lambda x, w: ((x, 7.6, Z), 0.0, False), ('shop', 'shop', 'res', 'gate'), night_lit, flank_at=(G0, G1))
-        _row(X, rng, 'fb', G1, 99.0, lambda x, w: ((x, 7.6, Z), 0.0, False), ('shop', 'shop', 'res', 'gate'), night_lit, flank_at=(G0, G1), last=last)
+        last = _row(X, rng, 'fa', -61.0, G0, lambda x, w: ((x, 7.6, Z), 0.0, False), ('shop', 'shop', 'shop', 'res', 'gate'), night_lit, flank_at=(G0, G1))
+        _row(X, rng, 'fb', G1, 99.0, lambda x, w: ((x, 7.6, Z), 0.0, False), ('shop', 'shop', 'shop', 'res', 'gate'), night_lit, flank_at=(G0, G1), last=last)
         _row(X, rng, 'sl', 17.6, 40.0, lambda y, w: ((G0, y, Z), math.pi / 2, False), ('res', 'res', 'shop'), night_lit)       # side street, left and right
         _row(X, rng, 'sr', 17.6, 40.0, lambda y, w: ((G1, y + w, Z), -math.pi / 2, False), ('res', 'res', 'shop'), night_lit)
         _front(X, rng, 'sx_front_end', 22.0, 4, STYLES[1], 'res', (-17.0, 40.0, Z), 0.0, depth=4.0, lit=night_lit)

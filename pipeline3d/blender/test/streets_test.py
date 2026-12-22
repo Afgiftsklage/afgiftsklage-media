@@ -13,11 +13,13 @@
 #   flags    : noperson (no human figure), nobus, kitstop (glbstop=0: the kit's own stop), sig (only write the scene
 #              signature <outdir>/sig-<off|on>.json and render nothing)
 #   key=value: any kit / look / streets key (e.g. wet=0, sx_seed=3)
+#   env STREETS_KIT_DIR=<other checkout>/pipeline3d/blender builds with that kit instead (signature of main vs this branch)
 # Prints STREETTEST lines: triangles, objects, build seconds, seconds per still. Writes <outdir>/<off|on>-<night|day>-<view>.jpg
 import bpy, sys, os, math, time, json
 from mathutils import Vector
 _D = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(_D, '..')); sys.path.insert(0, os.path.join(_D, '..', '..', 'humans'))
+_KIT = os.environ.get('STREETS_KIT_DIR') or os.path.join(_D, '..')      # STREETS_KIT_DIR: another checkout's pipeline3d/blender (to compare with main)
+sys.path.insert(0, _KIT); sys.path.insert(0, os.path.join(_KIT, '..', 'humans'))
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else ['on', '50', '32', '/tmp/streettest', 'night', 'wait']
 mode, res, samples, outdir, tod = argv[0], int(argv[1]), int(argv[2]), argv[3], argv[4]
 FLAGS = ('noperson', 'nobus', 'kitstop', 'sig')
