@@ -634,6 +634,48 @@ def base16(mblur=True, night=False):
 def set_pane(layout):
     sc = bpy.context.scene; w, h = PANE[layout]; sc.render.resolution_x, sc.render.resolution_y = w, h
 
+CLIP_OWNERS = {}    # mesh name -> figure name, filled by a film's real-people adapter so the clip check sees them
+FRAME_CHECKS = []   # check mode: callables (rid, t) run after each posed frame (joint limits on the real people)
+FIGURES = []        # the film's real people (human.build dicts): steady mode and the still-mode eye check read this
+
+def settings_line(sc):
+    """what this run will render with, as one dict (also printed as 'SETTINGS key=value ...'). A brief names the values
+    it was checked with in LKIT_EXPECT ("kit=84ec324 alive=0 sub=2 device=OPTIX"); run_long stops with exit code 2
+    before anything renders when one differs. Why: Reel 20's v6 ran 41 h because three of four speed settings were
+    silently missing on its branch, and two Reels were checked with one finger setting and rendered with another."""
+    import subprocess, hashlib
+    S_ = {}
+    try: S_['kit'] = subprocess.run(['git', '-C', _LK, 'rev-parse', '--short=7', 'HEAD'], capture_output=True, text=True, timeout=20).stdout.strip() or 'unknown'
+    except Exception: S_['kit'] = 'unknown'
+    try:
+        import human
+        S_['alive'] = '%g' % human.ALIVE; S_['pro'] = int(bool(getattr(human, 'PRO', False)))
+        lp = human.lib_path(); h = hashlib.sha256()
+        with open(lp, 'rb') as fh:
+            for blk in iter(lambda: fh.read(1 << 22), b''): h.update(blk)
+        S_['humans'] = h.hexdigest()[:8]
+    except Exception: pass
+    S_['sub'] = os.environ.get('SEQMB_SUB', '5'); S_['submax'] = os.environ.get('SEQMB_MAX', '24'); S_['px'] = os.environ.get('SEQMB_PX', '2.5')
+    S_['pngcomp'] = os.environ.get('SEQMB_PNGCOMP', '-'); S_['once'] = os.environ.get('SEQMB_ONCE', '-') or '-'
+    lk = kit.LOG.get('look') or {}
+    S_['device'] = lk.get('device', sc.render.engine); sp = lk.get('speed') or {}
+    S_['lighttree'] = int(bool(sp.get('now_use_light_tree', -1))) if 'now_use_light_tree' in sp else '-'
+    S_['denoise_gpu'] = int(bool(sp.get('now_denoising_use_gpu'))) if 'now_denoising_use_gpu' in sp else '-'
+    S_['look'] = '%g' % K.get('look', 0); S_['cabin'] = '%g' % K.get('cabin', 1)
+    S_['pct'] = sc.render.resolution_percentage      # (the picture size is set per render id, so only the percentage here)
+    try: S_['samples'] = sc.cycles.samples if sc.render.engine == 'CYCLES' else sc.eevee.taa_render_samples
+    except Exception: pass
+    return S_
+
+def _expect(S_):
+    """LKIT_EXPECT against the settings line: list of 'key: expected X, this run has Y'"""
+    bad = []
+    for kv in os.environ.get('LKIT_EXPECT', '').split():
+        if '=' not in kv: continue
+        k, v = kv.split('=', 1); have = str(S_.get(k, 'missing'))
+        if not (have == v or (k in ('kit', 'humans') and have.startswith(v))): bad.append('%s: the brief says %s, this run has %s' % (k, v, have))
+    return bad
+
 def run_long(build, pose, renders, workdir):
     """renders: {render_id: (shot_id, pane_layout)} (a tri shot has three render ids, e.g. tri1.bus/.train/.metro).
     blender -b --python shots.py -- still <res%> <samples> <render_id>@<t> ...     test stills -> frames/<id>@<t>.jpg
@@ -643,7 +685,19 @@ def run_long(build, pose, renders, workdir):
     blender -b --python shots.py -- spans                                          prints 'SPAN <id> <first frame> <end frame>'
     blender -b --python shots.py -- check 10 1 all                                 poses every 2nd frame, lists errors
     blender -b --python shots.py -- list                                           prints the render ids
+    blender -b --python shots.py -- sentinel <res%> <samples> <render_id>|all ...  first, middle and last frame of each id
+                                                                                   through seqmb (real final frames, kept),
+                                                                                   then seconds per frame and an ETA per id
+    blender -b --python shots.py -- steady 10 1 <render_id>|all                    poses EVERY frame, finger steadiness of
+                                                                                   lkit.FIGURES (checks.Steady); exit 1 on a hit
+    blender -b --python shots.py -- framecheck 10 1 <render_id>|all                frame-to-frame scene check (framecheck.py)
+    A run that fails prints its traceback and exits 1 (it used to exit 0 with the error only in the log file).
+    env: LKIT_EXPECT="kit=<sha> alive=0 sub=2 device=OPTIX ..." stops with exit 2 when the run's settings differ;
+         SEQMB_SUB / SEQMB_MAX / SEQMB_PX / SEQMB_PNGCOMP / SEQMB_ONCE=rid:frame,... / SEQMB_PLAN=1 (count sub-frames only);
+         CHECK_T0 / CHECK_T1 (seconds) and CHECK_STEP for the check mode; CLIP_OUT for the clip mode's file;
+         LKIT_OUTDIR (frame folder, default out), LKIT_TAG (suffix on the log and progress files), SEQ_STEP (seq: every Nth frame).
     flags: nomb (no motion blur), noglare. build(ids, mblur) builds only what those renders need."""
+    OUTD = os.environ.get('LKIT_OUTDIR', 'out'); TAG_ = os.environ.get('LKIT_TAG', '')   # preview.py: its own frame folder and one log per worker
     argv = kit.argv; mode = argv[0]; mblur = True; glare = True
     for a in list(argv):
         if a == 'nomb': mblur = False; argv.remove(a)
@@ -660,7 +714,7 @@ def run_long(build, pose, renders, workdir):
         sc = bpy.context.scene
         items = argv[3:]
         ids = [x.split('@')[0] for x in items]
-        if mode in ('anim', 'check', 'seq', 'seqmb', 'motion', 'clip') and items == ['all']: ids = list(renders)
+        if mode in ('anim', 'check', 'seq', 'seqmb', 'sentinel', 'steady', 'motion', 'framecheck', 'clip') and items == ['all']: ids = list(renders)
         t0 = time.time(); build(sorted(set(ids)), mblur); LOG['build_s'] = round(time.time() - t0, 2); LOG['objects'] = len(bpy.data.objects)
         LOG['preloaded'] = preload()
         sc.render.use_lock_interface = True
@@ -668,19 +722,45 @@ def run_long(build, pose, renders, workdir):
         sc.render.resolution_percentage = int(argv[1]); sc.eevee.taa_render_samples = int(argv[2])
         if glare: kit.setup_glare()
         CUR['id'] = None
+        LOG['settings'] = settings_line(sc)
+        print('SETTINGS ' + ' '.join('%s=%s' % kv for kv in LOG['settings'].items()))
+        bad = _expect(LOG['settings'])
+        if bad:
+            LOG['EXPECT'] = bad; print('SETTINGS DIFFER FROM THE BRIEF (nothing rendered):'); print('\n'.join('  ' + b for b in bad))
+            json.dump(LOG, open(workdir + '/log_%s%s.json' % (mode, TAG_), 'w'), indent=1); sys.exit(2)
         if mode == 'check':       # dry run: pose every 2nd frame of every render id, list the errors (no rendering)
             bpy.app.handlers.frame_change_pre.clear()
             errs = {}; ids_c = items if items and items != ['all'] else list(renders)
             for rid in ids_c:
                 sid, lay = renders[rid]; CUR['id'] = rid; a, b = shot(sid)
-                for f in range(int(round(a * FPS)), int(round(b * FPS)), 2):
+                a = max(a, float(os.environ.get('CHECK_T0', a))); b = min(b, float(os.environ.get('CHECK_T1', b)))   # debug: part of a shot
+                for f in range(int(round(a * FPS)), int(round(b * FPS)), int(os.environ.get('CHECK_STEP', '2'))):
                     sc.frame_set(f)
-                    try: pose(sc)
+                    try:
+                        pose(sc)
+                        for fc in FRAME_CHECKS: fc(rid, f / FPS)
                     except Exception:
                         e = traceback.format_exc().strip().splitlines(); k = e[-1] + ' @ ' + [x for x in e if 'line' in x][-1].strip()
                         errs.setdefault(k, []).append('%s@%.2f' % (rid, f / FPS))
             LOG['check'] = {k: [len(v)] + v[:3] for k, v in errs.items()}
             print('CHECK', len(errs), 'distinct errors')
+        if mode == 'steady':      # dry run of EVERY frame: do the fingers of lkit.FIGURES jump from one frame to the next?
+            bpy.app.handlers.frame_change_pre.clear()
+            sys.path.insert(0, os.path.join(_LK, '..', 'humans')); import checks
+            ids_s = items if items and items != ['all'] else list(renders); tot = 0; LOG['steady'] = {}
+            for rid in ids_s:
+                sid, lay = renders[rid]; CUR['id'] = rid; set_pane(lay); a, b = shot(sid); st = checks.Steady(fps=FPS)
+                a = max(a, float(os.environ.get('CHECK_T0', a))); b = min(b, float(os.environ.get('CHECK_T1', b)))
+                for f in range(int(round(a * FPS)), int(round(b * FPS))):
+                    sc.frame_set(f); pose(sc); bpy.context.view_layer.update()
+                    for P_ in FIGURES:
+                        if not P_['root'].hide_render and P_['root'].matrix_world.translation.z > -20: st.add(P_, f)
+                r = st.report(); tot += r['hits']
+                LOG['steady'][rid] = {'hits': r['hits'], 'flips': r['flips'], 'frames': r['frames'], 'worst': r['worst'], 'max_mm': {'%s.%s' % k: v for k, v in r['max_mm'].items()}}
+                print('STEADY', rid, 'frames', r['frames'], 'hits', r['hits'], 'worst', r['worst'][:3])
+            print('STEADY total hits', tot, 'figures', len(FIGURES))
+            if not FIGURES: raise RuntimeError('steady: lkit.FIGURES is empty (append each human.build() figure to it)')
+            if tot: LOG['FAIL'] = 'steady: %d finger jumps' % tot
         if mode == 'motion':      # dry run of every frame: camera path + screen positions of every visible root/hand/phone/head
             from bpy_extras.object_utils import world_to_camera_view
             bpy.app.handlers.frame_change_pre.clear()
@@ -726,6 +806,7 @@ def run_long(build, pose, renders, workdir):
                 if o.type == 'MESH':
                     r = top(o)
                     if r is not None: owner[o.name] = r.name
+            owner.update(CLIP_OWNERS)      # real people (MakeHuman figures): every mesh of a figure -> its figure
             GROUND = ('floor', 'road', 'pave', 'kerb', 'plat', 'ground', 'grass', 'cr_', 'in_road', 'tk_', 'step', 'skirt', 'st_tact', 'st_edge', 'h_edge')
             HANDS = ('_hand', '_fng', '_thb')
             cam = sc.camera; dg = bpy.context.evaluated_depsgraph_get()
@@ -765,7 +846,7 @@ def run_long(build, pose, renders, workdir):
                             so_ow = owner.get(so.name)
                             if so_ow == ow:
                                 # own parts: only the hand against its own phone body
-                                own = ac.name.endswith(HANDS) or '_fng' in ac.name or ac.name.endswith('_fore') or ac.name.startswith('pw_head')
+                                own = ac.name.endswith(HANDS) or '_fng' in ac.name or ac.name.endswith('_fore') or ac.name.startswith('pw_head') or ac.name.endswith('.body')   # .body = a real person's skin (pipeline3d/humans)
                                 if not own or 'ph_body' not in so.name: continue
                             elif any(g in so.name for g in GROUND): continue
                             if not hit(ba, boxes[so.name]): continue
@@ -783,8 +864,12 @@ def run_long(build, pose, renders, workdir):
             out = []
             for (rid, an, sn), fr in sorted(res.items(), key=lambda kv: -len(kv[1])):
                 out.append({'rid': rid, 'a': an, 'b': sn, 'n': len(fr), 't0': round(fr[0] / FPS, 2), 't1': round(fr[-1] / FPS, 2), 'frames': fr[:60]})
-            json.dump(out, open(workdir + '/clip.json', 'w'), indent=0)
+            json.dump(out, open(os.environ.get('CLIP_OUT', workdir + '/clip.json'), 'w'), indent=0)
             LOG['clip'] = len(out)
+        if mode == 'framecheck':  # dry run of every frame, compared with the frame before (see framecheck.py)
+            bpy.app.handlers.frame_change_pre.clear()
+            sys.path.insert(0, _LK); import framecheck
+            LOG['framecheck'] = framecheck.run(sc, renders, shot, set_pane, pose, CUR, FPS, ids, workdir)
         if mode == 'still':
             sc.render.image_settings.file_format = 'JPEG'; sc.render.image_settings.quality = 90
             LOG['stills'] = {}
@@ -795,6 +880,17 @@ def run_long(build, pose, renders, workdir):
                 bpy.app.handlers.frame_change_pre.remove(pose)               # no python while the render runs
                 t1 = time.time(); bpy.ops.render.render(write_still=True); LOG['stills'][it] = round(time.time() - t1, 2)
                 bpy.app.handlers.frame_change_pre.append(pose)
+                if FIGURES and sc.render.engine == 'CYCLES':      # are the eyes lit, is the close-up lens right? (humans/checks.py)
+                    try:
+                        sys.path.insert(0, os.path.join(_LK, '..', 'humans')); import checks
+                        for P_ in FIGURES:
+                            if P_['root'].hide_render or P_['root'].matrix_world.translation.z < -20: continue
+                            e = checks.eye_lum(P_, sc.camera, sc.render.filepath); ln = checks.face_lens(P_, sc.camera)
+                            if not checks.eye_material(P_): e['ok'] = False; e['material'] = False
+                            if e['seen'] or not ln['ok'] or not e['ok']:
+                                LOG.setdefault('faces', {}).setdefault(it, {})[P_['root'].name] = {'eye_ratio': e['ratio'], 'eye_ok': e['ok'], 'lens_ok': ln['ok'], 'lens': ln['lens'], 'head_share': ln['share'], 'above_deg': ln['above_deg']}
+                                print('FACE', it, P_['root'].name, 'eyes', 'OK' if e['ok'] else 'BLACK', e['ratio'], '| lens', 'OK' if ln['ok'] else 'WIDE OR FROM ABOVE', ln['lens'], ln['share'], ln['above_deg'])
+                    except Exception: LOG.setdefault('faces_err', []).append(traceback.format_exc().strip().splitlines()[-1])
         elif mode == 'seq':        # crash-safe animation: every frame posed on the main thread, rendered with no python
             # running, written as out/<render id>/<frame>.jpg; frames already on disk are skipped (a stopped run resumes)
             sc.render.image_settings.file_format = 'JPEG'; sc.render.image_settings.quality = 95
@@ -805,10 +901,10 @@ def run_long(build, pose, renders, workdir):
             LOG['shots'] = {}
             for rid in ids:
                 sid, lay = renders[rid]; CUR['id'] = rid; set_pane(lay)
-                a, b = shot(sid); d = workdir + '/out/' + rid; os.makedirs(d, exist_ok=True)
+                a, b = shot(sid); d = workdir + '/' + OUTD + '/' + rid; os.makedirs(d, exist_ok=True)
                 f0, f1 = int(round(a * FPS)), int(round(b * FPS))
                 t1 = time.time(); n = 0
-                for f in range(f0, f1):
+                for f in range(f0, f1, max(1, int(os.environ.get('SEQ_STEP', '1')))):      # SEQ_STEP=2: every second frame (preview.py holds each one twice)
                     fp = d + '/%05d.jpg' % f
                     if os.path.exists(fp) and os.path.getsize(fp) > 0: continue
                     bpy.app.handlers.frame_change_pre.clear(); bpy.app.handlers.frame_change_pre.append(pose)
@@ -816,8 +912,8 @@ def run_long(build, pose, renders, workdir):
                     bpy.app.handlers.frame_change_pre.clear()
                     sc.render.filepath = fp; bpy.ops.render.render(write_still=True); n += 1
                 LOG['shots'][rid] = [f1 - f0, n, round(time.time() - t1, 1)]
-                json.dump(LOG, open(workdir + '/progress.json', 'w'), indent=1)
-        elif mode == 'seqmb':      # crash-safe animation WITH motion blur: like seq (posed on the main thread, no python
+                json.dump(LOG, open(workdir + '/progress%s.json' % TAG_, 'w'), indent=1)
+        elif mode in ('seqmb', 'sentinel'):      # crash-safe animation WITH motion blur: like seq (posed on the main thread, no python
             # while rendering, resumable per frame), but each frame is the average of SUB renders spread over the same
             # shutter the anim mode uses (0.35 of a frame, opening on the frame), so it matches the blurred anim shots
             import numpy as np
@@ -860,13 +956,17 @@ def run_long(build, pose, renders, workdir):
             cyc0 = sc.cycles.samples if K.get('look', 0) >= 1 else None
             # SEQMB_ONCE=rid:frame,...  frames rendered once (no averaging): a screen swap inside the shutter is not a camera cut,
             # so need_sub() can't see it (caseC 2329 "Check ind" -> "Checket ind" blended in final 3 without it)
-            ONCE = {tuple(x.split(':')) for x in os.environ.get('SEQMB_ONCE', 'caseC:2329').split(',') if ':' in x}
+            ONCE = {tuple(x.split(':')) for x in os.environ.get('SEQMB_ONCE', '').split(',') if ':' in x}   # (the Danish long video passes caseC:2329)
+            # sentinel: only the first, middle and last frame of each id. They are real final frames and stay in out/,
+            # so the full seqmb run that follows skips them. A fault in a late shot shows in minutes, not after hours.
+            SENT = mode == 'sentinel'; LOG['sentinel'] = {} if SENT else None
             for rid in ids:
                 sid, lay = renders[rid]; CUR['id'] = rid; set_pane(lay)
-                a, b = shot(sid); d = workdir + '/out/' + rid; tmp = d + '/_sub'; os.makedirs(tmp, exist_ok=True)
+                a, b = shot(sid); d = workdir + '/' + OUTD + '/' + rid; tmp = d + '/_sub'; os.makedirs(tmp, exist_ok=True)
                 f0, f1 = int(round(a * FPS)), int(round(b * FPS))
                 t1 = time.time(); n = 0
-                for f in range(f0, f1):
+                pick = sorted({f0, (f0 + f1 - 1) // 2, f1 - 1}) if SENT else range(f0, f1)
+                for f in pick:
                     fp = d + '/%05d.jpg' % f
                     if os.path.exists(fp) and os.path.getsize(fp) > 0: continue
                     acc = None; nsub, dpx = need_sub(f)
@@ -880,7 +980,7 @@ def run_long(build, pose, renders, workdir):
                         sc.frame_set(f, subframe=sub)
                         bpy.app.handlers.frame_change_pre.clear()
                         sc.render.image_settings.file_format = 'PNG'; sc.render.image_settings.color_depth = '16'
-                        if os.environ.get('SEQMB_PNGCOMP'): sc.render.image_settings.compression = int(os.environ['SEQMB_PNGCOMP'])
+                        if os.environ.get('SEQMB_PNGCOMP'): sc.render.image_settings.compression = int(os.environ['SEQMB_PNGCOMP'])   # speed pass (LOOK.md)
                         sp = tmp + '/%d.png' % k; sc.render.filepath = sp; bpy.ops.render.render(write_still=True)
                         im = bpy.data.images.load(sp, check_existing=False)
                         im.colorspace_settings.name = 'Non-Color'    # raw display values: no second view transform
@@ -895,8 +995,18 @@ def run_long(build, pose, renders, workdir):
                     except TypeError: out.save()
                     bpy.data.images.remove(out)
                     os.replace(fp + '.part.jpg', fp); n += 1
+                    if SENT:      # a black or empty frame is a fault whatever the shot
+                        mean = float(acc.reshape(-1, 4)[:, :3].mean())
+                        if mean < 0.012: LOG.setdefault('dark', []).append('%s:%d mean %.4f' % (rid, f, mean))
                 LOG['shots'][rid] = [f1 - f0, n, round(time.time() - t1, 1)]
-                json.dump(LOG, open(workdir + '/progress.json', 'w'), indent=1)
+                if SENT and n:
+                    spf = (time.time() - t1) / n; left = (f1 - f0) - len([1 for f in range(f0, f1) if os.path.exists(d + '/%05d.jpg' % f)])
+                    LOG['sentinel'][rid] = {'s_per_frame': round(spf, 1), 'frames_left': left, 'eta_h': round(spf * left / 3600.0, 2)}
+                    print('SENTINEL', rid, '%.1f s/frame' % spf, 'frames left', left, 'ETA %.2f h' % (spf * left / 3600.0))
+                json.dump(LOG, open(workdir + '/progress%s.json' % TAG_, 'w'), indent=1)
+            if SENT:
+                print('SENTINEL total ETA %.2f h' % sum(v['eta_h'] for v in LOG['sentinel'].values()), '| dark frames:', LOG.get('dark', 'none'))
+                if LOG.get('dark'): LOG['FAIL'] = 'sentinel: dark frames ' + ', '.join(LOG['dark'])
         elif mode == 'anim':
             try: sc.render.image_settings.media_type = 'VIDEO'
             except Exception as e: LOG['media_err'] = str(e)
@@ -910,8 +1020,16 @@ def run_long(build, pose, renders, workdir):
                 sc.render.filepath = workdir + '/out/%s.mp4' % rid
                 t1 = time.time(); bpy.ops.render.render(animation=True)
                 LOG['shots'][rid] = [sc.frame_end - sc.frame_start + 1, round(time.time() - t1, 1)]
-                json.dump(LOG, open(workdir + '/progress.json', 'w'), indent=1)
+                json.dump(LOG, open(workdir + '/progress%s.json' % TAG_, 'w'), indent=1)
     except Exception:
         LOG['EXC'] = traceback.format_exc()
-    json.dump(LOG, open(workdir + '/log_%s.json' % mode, 'w'), indent=1)
+    json.dump(LOG, open(workdir + '/log_%s%s.json' % (mode, TAG_), 'w'), indent=1)
+    if LOG.get('EXC') or LOG.get('FAIL'):
+        # a failed run must not look like a finished one: say so, leave the reason where the status loop reads it, exit 1
+        print('RUN FAILED (%s)' % mode); print(LOG.get('EXC') or LOG['FAIL'])
+        try:
+            pj = workdir + '/progress%s.json' % TAG_; pr = json.load(open(pj)) if os.path.isfile(pj) else {}
+            pr['FAILED'] = (LOG.get('EXC') or LOG['FAIL']).strip().splitlines()[-1]; json.dump(pr, open(pj, 'w'), indent=1)
+        except Exception: pass
+        sys.exit(1)
 CUR = {'id': None}     # the render id being rendered (pose() reads it to pick the camera of a tri pane)

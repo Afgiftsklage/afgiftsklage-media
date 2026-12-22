@@ -37,6 +37,13 @@ props.screen(P['props_scanner'], 'idle' | 'ok' | 'bad')
 - A Reel's own screen: draw it like `bake_tex.py` does (in the cloud, Pillow) into the Reel's `tex/` and pass the full path.
 - No Pillow at render time (the PC's Blender has none): `bake_tex.py` pre-draws `tex/*.png` (committed). Redraw:
   `python3 pipeline3d/props/bake_tex.py`.
+- **Every text is measured (22 Dec 2026, `textfit.py`).** Reel 20's fine said KONTROLAFGIFT with the last letters off the
+  slip, and that cost a night of re-rendering. Draw with `d = textfit.draw(im, name)` in place of `ImageDraw.Draw(im)`:
+  each `d.text()` is measured against the image minus a 2 % margin (or `box=(x0, y0, x1, y1)`), `textfit.fit(text, F,
+  size, max_w)` returns the largest font that fits, and `textfit.report()` at the end exits 1 on any overflow. For
+  textures drawn elsewhere (a Reel's Remotion `tex.ts`): `python3 pipeline3d/props/textfit.py reels/<reel>/blender/tex/*.png
+  --sheet sheet.jpg` flags anything cut off by an image edge (it fails Reel 20's old slip and passes the fixed one) and
+  writes one sheet of all textures to look at. Run it on every Reel's `tex/` before any render.
 
 ## Materials (all procedural, own-made, nothing to download)
 powder coat with orange peel and patchy wear, brushed steel (streaks along the face), chrome with smudges, ABS plastic
