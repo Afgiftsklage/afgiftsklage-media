@@ -862,7 +862,7 @@ def pose(scene, *args):
         if HUMANS:
             w = people.WALK[0]; people.WALK[0] = None
             bend = 0.3 * eio(rm(t, tb0 - 0.25, tb0 + 0.3)) * (1 - eio(rm(t, C['x4a'] + 0.5, C['x4a'] + 1.05)))
-            kh = 1.0 - eio(rm(t, C['x4a'] + 0.55, C['x4a'] + 0.9))                  # her left hand on the bag's top
+            kh = 1.0 - eio(rm(t, C['x4a'] + 0.45, C['x4a'] + 1.25))                 # her left hand on the bag's top (a slow let-go: the thumb jumped 8 mm/frame at 0.35 s)
             people.human.pose(P, loc, face, t=t, walk_k=w['k'] if w else 0.0, speed=w['speed'] if w else 1.0, dist=w['d'] if w else None,
                               arms='keep', bend=bend)     # left arm stays on IK (hand_on k 0 = its hang): a switch to FK made its fingers jump 45 mm (steady)
         else: pose_pawn(P, loc, face, bob, tilt)
