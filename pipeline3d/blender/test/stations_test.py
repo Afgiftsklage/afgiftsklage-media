@@ -8,6 +8,8 @@
 #          people    two real people for scale (needs AFK_HUMANS, see humans/HUMANS.md);   dusk   low sun, lamps on
 #          audit     no render: writes <outdir>/audit-<set>-<off|on>.json (every object, transform, mesh size, material,
 #                    light), to prove the switch-off scene is unchanged
+#          check     no render: measures that nothing new stands in the 2.5 m along the platform edge or in the train's
+#                    way, and that the platform top and edge are where the kit has them (prints STATIONTEST check lines)
 #   prints STATIONTEST lines: triangles, objects, lights, build seconds, seconds per still. Writes <outdir>/<set>-<mode>-<view>.jpg
 import bpy, sys, os, math, time, json, hashlib
 from mathutils import Vector
@@ -15,7 +17,7 @@ _D = os.path.dirname(os.path.abspath(__file__))
 for p in ('..', os.path.join('..', '..', 'longform'), os.path.join('..', '..', 'humans')): sys.path.insert(0, os.path.join(_D, p))
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else ['halt', 'on', '50', '32', '/tmp/stationtest', 'along']
 which, mode, res, samples, outdir = argv[0], argv[1], int(argv[2]), int(argv[3]), argv[4]
-FLAGS = ('town', 'notrain', 'newtrain', 'people', 'dusk', 'audit')
+FLAGS = ('town', 'notrain', 'newtrain', 'people', 'dusk', 'audit', 'check')
 flags = [a for a in argv[5:] if a in FLAGS]; views = [a for a in argv[5:] if a not in FLAGS and '=' not in a]
 os.makedirs(outdir, exist_ok=True)
 import kit
@@ -101,6 +103,39 @@ setobjs = under(st)
 print('STATIONTEST', which, mode, ' '.join(flags), 'set triangles (drawn, unique)', tris_of(setobjs), 'set objects', len(setobjs),
       'visible', sum(1 for o in setobjs if not o.hide_render), 'lights', sum(1 for o in setobjs if o.type == 'LIGHT'), 'build_s', round(build_s, 1))
 
+if 'check' in flags:
+    import numpy as np
+    Oi = np.array(O); zr = HALT_Z = (-0.765 if which == 'halt' else -0.965); ztop = 4.2 if which == 'halt' else 3.55; xl = 30.0 if which == 'halt' else 40.0
+    strip = {}; way = {}; plat = None; lowest_over = 99.0
+    for o in setobjs:
+        if o.type != 'MESH' or o.hide_render or not o.name.startswith(('hx_', 'sx_')): continue
+        n = len(o.data.vertices); co = np.empty(n * 3, 'f'); o.data.vertices.foreach_get('co', co); co = co.reshape(n, 3)
+        mw = np.array(o.matrix_world); w = co @ mw[:3, :3].T + mw[:3, 3] - Oi
+        a = (np.abs(w[:, 0]) <= xl) & (w[:, 1] > PY - 2.5) & (w[:, 1] < PY - 0.001) & (w[:, 2] > 0.02) & (w[:, 2] < 2.4)
+        b = (w[:, 1] > PY + 0.001) & (w[:, 1] < 1.5) & (w[:, 2] > zr) & (w[:, 2] < ztop)
+        if a.any(): strip[o.name] = int(a.sum())
+        if b.any(): way[o.name] = int(b.sum())
+        c = (np.abs(w[:, 0]) <= xl) & (w[:, 1] > PY - 2.5) & (w[:, 1] < PY) & (w[:, 2] >= 2.4)
+        if c.any(): lowest_over = min(lowest_over, float(w[c, 2].min()))
+        if o.name in ('hx_plat', 'sx_plat'): plat = (float(w[:, 2].max()), float(w[:, 1].max()), float(w[:, 1].min()), float(w[:, 0].min()), float(w[:, 0].max()))
+    print('STATIONTEST check platform (top z, edge y, back y, x0, x1):', plat)
+    print('STATIONTEST check new vertices in the 2.5 m edge strip below 2.4 m:', strip or 'none')
+    print('STATIONTEST check new vertices in the train envelope (y %.3f..1.5, z %.3f..%.2f):' % (PY + 0.001, zr, ztop), way or 'none')
+    print('STATIONTEST check lowest new thing hanging over the edge strip: z =', round(lowest_over, 3))
+    if which == 'halt':   # Reel 21's marks: nearest new vertex below 2.2 m, in plan
+        marks = {'her wallet mark': (1.15, -3.0), 'rule mark': (0.08, -2.25), 'queue 0': (-2.7, -4.55), 'queue 1': (-2.65, -3.45), 'queue 2': (-2.6, -2.5),
+                 'machine': (-2.7, -5.6), 'waiting 0': (-8.5, -3.2), 'waiting 1': (-10.2, -3.6), 'waiting 2': (6.5, -3.4)}
+        best = {k: (9.9, '') for k in marks}
+        for o in setobjs:
+            if o.type != 'MESH' or o.hide_render or not o.name.startswith('hx_') or o.name.startswith(('hx_plat', 'hx_ballast', 'hx_track', 'hx_rails')): continue
+            n = len(o.data.vertices); co = np.empty(n * 3, 'f'); o.data.vertices.foreach_get('co', co); co = co.reshape(n, 3)
+            mw = np.array(o.matrix_world); w = co @ mw[:3, :3].T + mw[:3, 3] - Oi; w = w[(w[:, 2] > 0.02) & (w[:, 2] < 2.2)]
+            if not len(w): continue
+            for k, (mx, my) in marks.items():
+                d = float(np.sqrt((w[:, 0] - mx) ** 2 + (w[:, 1] - my) ** 2).min())
+                if d < best[k][0]: best[k] = (round(d, 2), o.name)
+        print('STATIONTEST check nearest new part to Reel 21 marks (m, object):', best)
+    sys.exit(0)
 if 'audit' in flags:
     sig = {}
     for o in sorted(bpy.data.objects, key=lambda o: o.name):

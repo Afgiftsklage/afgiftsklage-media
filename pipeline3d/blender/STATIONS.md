@@ -106,7 +106,7 @@ and keep `img_plane('st_sign', 2.2, 0.35, ...)` exactly where it is: it lands in
   (z > 0) or between the tracks.
 - The hall's end walls are at x = +-40. A shot that parked the camera or a figure beyond that must move inside.
 - The kit's fence was a solid 1 m wall; the new one is a mesh you can see through (the hedge is behind it).
-- `stations.X` only remembers the last set built (lamp points for `dusk()`); call `dusk()` right after building.
+- `stations.X` remembers the last halt built (materials, lamp points, the sign frame) and `stations.XS` the last hall; `dusk()` works on the last halt.
 
 ## Test scene
 

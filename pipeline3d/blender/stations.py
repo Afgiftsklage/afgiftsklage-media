@@ -31,7 +31,7 @@ HALT = dict(
     canopy=None,                    # (x0, x1) of the canopy; None = by dress (town: (-17, 17), country: none)
     sign=None,                      # name-sign frame position; None = by dress (town: Reel 21's (-6.0, PLAT_Y - 0.9, 2.72))
     slab='#8f908c', slab2='#7c7d79', grout='#3c3c3a', coping='#a7a7a1', tactile='#c2c1b8', line='#ecece6',
-    steel='#353c41', galv='#8b9195', wood='#94683f', roof='#2b3034', soffit='#dfe2de',
+    steel='#353c41', galv='#8b9195', wood='#94683f', roof='#2b3034', soffit='#eef0ec',
     brick='#9b4c33', render='#e6dfcc', rooftile='#8c3d2c',
     leaf=('#3d6a31', '#55813a', '#2e5630', '#6b8f3f'),
 )
@@ -41,7 +41,8 @@ HALL = dict(
     steel='#b9bdc0', dark='#1c1f22', column='#d9dcd8', bench='#8f6b45',
     tunnel=60.0,                    # how far the tunnel runs on beyond each end wall (m)
 )
-X = {}                              # what the last upgrade built (lamp points, emissive materials, roots), for dusk()
+X = {}                              # what the last halt upgrade built (materials, lamp points, the sign frame), for the helpers and dusk()
+XS = {}                             # the same for the hall
 
 # ================================================================ geometry: one mesh from many parts
 _ICO = {}
@@ -191,7 +192,7 @@ def m_paving(name, edge, sgn, tile=(0.5, 0.5), c1='#8f908c', c2='#7c7d79', grout
     xs = s.math('ADD', x, odd); g = 0.006
     mortar = s.math('MAXIMUM', s.math('LESS_THAN', s.fract(xs, tile[0]), g / tile[0]), s.math('LESS_THAN', s.fract(y, tile[1]), g / tile[1]))
     wn = s.n('TexWhiteNoise', noise_dimensions='2D'); s.nt.links.new(s.vec(s.math('FLOOR', s.math('DIVIDE', xs, tile[0])), row, 0.0), wn.inputs['Vector'])
-    slab = s.mix(mortar, s.mix(wn.outputs['Value'], c1, c2), grout)
+    slab = s.mix(mortar, s.mix(s.rng(wn.outputs['Value'], 0.0, 1.0, 0.15, 0.85), c1, c2), grout)
     big = s.rng(s.noise(0.3, 4.0, 0.6), 0.25, 0.75, 0.80, 1.08); fine = s.rng(s.noise(48.0, 2.0), 0.2, 0.8, 0.93, 1.07)
     col = s.mix(1.0, slab, s.math('MULTIPLY', big, fine), 'MULTIPLY')
     if speck:
@@ -238,12 +239,14 @@ def m_ballast(name, col=(0.2, 0.185, 0.17)):
     return s.m
 
 def m_grass(name, c0, c1, dry, bump=0.5):
+    """mown or rough grass: big slow patches, mid-size clumps, dry spots and a blade-scale grain"""
     s = NT(name); c0, c1, dry = _c(c0), _c(c1), _c(dry)
     c = s.mix(s.rng(s.noise(0.05, 4.0, 0.6), 0.32, 0.68), c0, c1)
-    c = s.mix(s.rng(s.noise(0.9, 3.0, 0.7), 0.5, 0.8, 0.0, 0.55), c, dry)
-    c = s.mix(1.0, c, s.rng(s.noise(9.0, 2.0), 0.2, 0.8, 0.82, 1.12), 'MULTIPLY')
+    c = s.mix(s.rng(s.noise(0.45, 4.0, 0.7), 0.42, 0.72, 0.0, 0.7), c, dry)
+    c = s.mix(1.0, c, s.rng(s.noise(2.6, 3.0, 0.7), 0.25, 0.75, 0.62, 1.15), 'MULTIPLY')
+    c = s.mix(1.0, c, s.rng(s.noise(30.0, 2.0), 0.2, 0.8, 0.8, 1.12), 'MULTIPLY')
     s.set(col=c, rough=0.9)
-    if bump: s.bump(s.noise(22.0, 3.0, 0.7), bump, 0.03)
+    if bump: s.bump(s.noise(14.0, 3.0, 0.7), bump, 0.05)
     return s.m
 
 def m_field(name, c0, c1, rows=14.0, ang=0.35):
@@ -491,7 +494,7 @@ def canopy(st, x0=-17.0, x1=17.0, col_y=PLAT_Y - 4.7, front_y=PLAT_Y - 0.8, back
     npl = 6
     for i in range(npl):
         y = back_y + 0.25 + i * (front_y - back_y - 0.45) / (npl - 1)
-        mb.prism([(y - 0.03, zs(y - 0.03) - pd), (y + 0.03, zs(y + 0.03) - pd), (y + 0.03, zs(y + 0.03)), (y - 0.03, zs(y - 0.03))], x0 + 0.05, x1 - 0.05, M['steel'])
+        mb.prism([(y - 0.03, zs(y - 0.03) - pd), (y + 0.03, zs(y + 0.03) - pd), (y + 0.03, zs(y + 0.03)), (y - 0.03, zs(y - 0.03))], x0 + 0.05, x1 - 0.05, M['galv'])
     sf = [(back_y, zs(back_y)), (front_y, zs(front_y)), (front_y, zs(front_y) + 0.07), (back_y, zs(back_y) + 0.07)]
     mb.prism(sf, x0, x1, M['roof'], mats=[M['soffit'], M['roof'], M['roof'], M['roof']])
     mb.box((x0 - 0.02, front_y - 0.02, zs(front_y) - 0.11), (x1 + 0.02, front_y + 0.03, zs(front_y) + 0.10), M['steel'])     # fascia
@@ -510,6 +513,7 @@ def canopy(st, x0=-17.0, x1=17.0, col_y=PLAT_Y - 4.7, front_y=PLAT_Y - 0.8, back
             xm = (x + xs[i + 1]) / 2
             lights.append(kit.light('hx_canl', 'AREA', (xm, yl, zs(yl) - 0.06), power, (1.0, 0.94, 0.85), st, size=1.3, size_y=0.2, shape='RECTANGLE', shadow=True))
     X.setdefault('canopy_lamps', []).extend(lamps)
+    if lights: X['canopy_lit'] = True
     return {'root': o, 'soffit_z': zs, 'lamps': lamps, 'lights': lights, 'columns': [(x, col_y) for x in xs]}
 
 def name_sign(st, loc=(-6.0, PLAT_Y - 0.9, 2.72), w=2.2, h=0.35, top=None, M=None, name='hx_sign'):
@@ -553,8 +557,8 @@ def dusk(st, k=1.0, post=600.0, shelter=60.0):
         l = kit.light('hx_lampl', 'SPOT', (x, y, z - 0.03), post * k, (1.0, 0.9, 0.75), st, spot_size=2.3, spot_blend=0.6, shadow_soft_size=0.12); out.append(l)
     for (x, y, z) in X.get('shelter_lamps', []):
         out.append(kit.light('hx_shl', 'AREA', (x, y, z - 0.03), shelter * k, (1.0, 0.92, 0.8), st, size=1.6, size_y=0.1, shape='RECTANGLE'))
-    for (x, y, z) in X.get('canopy_lamps', []):
-        if not X.get('canopy_lit'): out.append(kit.light('hx_canl', 'AREA', (x, y, z - 0.03), 55.0 * k, (1.0, 0.94, 0.85), st, size=1.2, size_y=0.12, shape='RECTANGLE'))
+    if not X.get('canopy_lit'):
+        for (x, y, z) in X.get('canopy_lamps', [])[::2]: out.append(kit.light('hx_canl', 'AREA', (x, y, z - 0.03), 110.0 * k, (1.0, 0.94, 0.85), st, size=1.2, size_y=0.12, shape='RECTANGLE'))
     return out
 
 # ================================================================ the open-air platform
@@ -635,7 +639,7 @@ def _signal(mb, M, x, y, zg, face=1):
     for i in range(13): mb.cyl((x - face * 0.22, y - 0.17, zg + 0.5 + i * 0.3), (x - face * 0.22, y + 0.17, zg + 0.5 + i * 0.3), 0.009, M['galv'], 4)
     for z in (zg + 2.0, zg + 4.2): mb.cyl((x, y, z), (x - face * 0.22, y, z), 0.012, M['galv'], 4)
 
-def _house(mb, M, x, y, w, d, eave, ridge, wall, roof, zg, axis='x', windows=0, floors=1, chimney=True, win=None):
+def _house(mb, M, x, y, w, d, eave, ridge, wall, roof, zg, axis='x', windows=0, floors=1, chimney=True, win=None, fz=None):
     """a simple building: walls, a pitched roof with a small overhang, rows of framed windows on both long sides"""
     if axis == 'x':
         mb.box((x - w / 2, y - d / 2, zg), (x + w / 2, y + d / 2, eave), wall)
@@ -643,7 +647,7 @@ def _house(mb, M, x, y, w, d, eave, ridge, wall, roof, zg, axis='x', windows=0, 
         if chimney: mb.box((x + w * 0.22, y - 0.3, eave), (x + w * 0.22 + 0.6, y + 0.3, ridge + 0.5), wall)
         if windows and win:
             for fl in range(floors):
-                zc = zg + 1.6 + fl * 2.9 + (1.15 if zg < -0.5 else 0.0)
+                zc = (zg if fz is None else fz) + 1.6 + fl * 2.9
                 for i in range(windows):
                     xc = x - w / 2 + (i + 0.5) * w / windows
                     for sy in (-1, 1):
@@ -676,7 +680,7 @@ def upgrade_halt(st, **style):
     M['leaf'] = [m_leaf('hx_leaf%d' % i, _mul(_c(c), 0.62), _c(c), unit=0.1) for i, c in enumerate(S['leaf'])]
     M['hedge'] = m_leaf('hx_hedgeleaf', _mul(_c(S['leaf'][2]), 0.6), _c(S['leaf'][2]), 1.0, 1.0, 0.0)
     M['bark'] = m_wood('hx_bark', (0.09, 0.07, 0.05), (0.17, 0.14, 0.11), 0.9, (6.0, 6.0, 0.6)); M['bark2'] = m_wood('hx_bark2', (0.5, 0.5, 0.47), (0.12, 0.12, 0.11), 0.8, (5.0, 5.0, 14.0))
-    M['grass'] = m_grass('hx_grass', '#4f7a36', '#6a8f43', '#8c8f52'); M['verge'] = m_grass('hx_verge', '#5a7d3a', '#74914a', '#9a9560', 0.8)
+    M['grass'] = m_grass('hx_grass', '#3f5f2c', '#55763a', '#7b7d48', 0.8)
     M['fields'] = [m_field('hx_field0', '#a89a5a', '#b7a868', 12.0, 0.3), m_field('hx_field1', '#5f8a3c', '#6f9a45', 16.0, 1.2),
                    m_field('hx_field2', '#6b5238', '#7a6044', 9.0, 0.1), m_field('hx_field3', '#8aa04a', '#9bb055', 14.0, 0.8)]
     M['sigred'] = m_pbr('hx_sigred', (0.5, 0.02, 0.02), 0.3, emit=(1.0, 0.08, 0.05), es=5.0); M['sigoff'] = m_pbr('hx_sigoff', (0.02, 0.025, 0.02), 0.15, coat=1.0)
@@ -736,7 +740,7 @@ def upgrade_halt(st, **style):
     if town:
         bx0, bx1, by0, by1 = 5.0, 25.0, PY - 18.5, PY - 10.0
         mb.box((bx0 - 4, by1 - 0.5, ZG), (bx1 + 4, PY - 6.9, -0.02), M['wall'], M['asphalt'])
-        _house(mb, M, (bx0 + bx1) / 2, (by0 + by1) / 2, bx1 - bx0, by1 - by0, 6.4, 9.6, M['brick'], M['tile'], ZG, windows=7, floors=2, win=(M['frame'], M['pane']))
+        _house(mb, M, (bx0 + bx1) / 2, (by0 + by1) / 2, bx1 - bx0, by1 - by0, 6.4, 9.6, M['brick'], M['tile'], ZG, windows=7, floors=2, win=(M['frame'], M['pane']), fz=0.0)
         mb.box((bx0 - 0.1, by0 - 0.1, ZG), (bx1 + 0.1, by1 + 0.1, 0.35), M['cop'])                              # plinth
         mb.box((bx0 - 0.12, by0 - 0.12, 3.05), (bx1 + 0.12, by1 + 0.12, 3.2), M['cop'])                          # string course
         blocked.append((bx0 - 5, bx1 + 5, by0 - 3, PY - 6.5))
@@ -759,7 +763,7 @@ def upgrade_halt(st, **style):
         E = T2 + 1.55; M['paveF'] = m_paving('hx_paveF', E, 1.0, c1=S['slab'], c2=S['slab2'], grout=S['grout'], cop=S['coping'], tact=S['tactile'])
         mb = MB()
         mb.prism([(E + 3.4, 0.0), (E, 0.0), (E, -0.09), (E + 0.1, -0.09), (E + 0.1, -1.3), (E + 3.4, -1.3)][::-1], -30.0, 30.0, M['wall'],
-                 mats=[M['wall'], M['wall'], M['wall'], M['cop'], M['cop'], M['paveF']])
+                 mats=[M['wall'], M['wall'], M['cop'], M['cop'], M['paveF'], M['wall']])
         mb.box((-30.0, E + 0.1, 0.0), (30.0, E + 0.4, 0.015), M['line'])
         _fence(mb, M, -30.0, 30.0, E + 3.32); _bin(mb, M, 11.6, E + 2.9)
         mb.make('hx_platF', st)
@@ -770,7 +774,7 @@ def upgrade_halt(st, **style):
         while hx < 52:
             w = rng.choice((8.0, 9.5, 11.0)); two = rng.random() < 0.6
             _house(mb, M, hx + w / 2, E + 15.0 + rng.uniform(-1, 1), w, 8.0, 5.9 if two else 3.3, 9.2 if two else 6.6, rng.choice((M['brick'], M['brick2'], M['white'])),
-                   rng.choice((M['tile'], M['tile'], M['slate'])), ZG, windows=int(w // 2.6), floors=2 if two else 1, win=(M['frame'], M['pane']), chimney=True)
+                   rng.choice((M['tile'], M['tile'], M['slate'])), ZG, windows=int(w // 2.6), floors=2 if two else 1, win=(M['frame'], M['pane']), chimney=True, fz=0.0)
             hx += w + rng.choice((0.0, 2.5, 4.0))
         mb.make('hx_town', st)
         blocked.append((-56.0, 56.0, 4.5, E + 22.0))
@@ -843,8 +847,8 @@ def upgrade_halt(st, **style):
 def upgrade_station(st, **style):
     """called by metro.build_station() when stationx >= 1: turns the kit's hall (already built under `st`) into a
     real station. The kit's lights stay as they are (the people are lit as before); only emissive parts are added."""
-    S = dict(HALL); S.update(style); rng = random.Random(407); PY = PLAT_Y; X.clear(); TL = S['tunnel']
-    M = {}; X['M'] = M; X['style'] = S
+    S = dict(HALL); S.update(style); rng = random.Random(407); PY = PLAT_Y; XS.clear(); TL = S['tunnel']
+    M = {}; XS['M'] = M; XS['style'] = S
     M['steel'] = m_pbr('sx_steel', S['steel'], 0.26, 1.0, vary=0.08); M['dark'] = m_pbr('sx_dark', S['dark'], 0.5, 0.4, vary=0.06)
     M['galv'] = M['steel']; M['void'] = m_pbr('sx_void', (0.006, 0.006, 0.008), 0.7)
     M['bin'] = m_pbr('sx_bin', S['steel'], 0.35, 1.0, vary=0.12); M['wood'] = m_wood('sx_wood', _mul(_c(S['bench']), 0.75), _mul(_c(S['bench']), 1.15), 0.45)
@@ -967,5 +971,5 @@ def upgrade_station(st, **style):
         for k in range(int(TL // 7.5)): bx(3.0 + k * 7.5, 3.3 + k * 7.5, 1.66, 1.7, 2.85, 2.93, M['svc'])
         bx(0.9, 1.0, PY + 0.0, PY + 0.05, 2.2, 2.45, M['void'])
         mb.make('sx_end%s' % ('A' if e > 0 else 'B'), st)
-    X['root'] = st
+    XS['root'] = st
     return st
