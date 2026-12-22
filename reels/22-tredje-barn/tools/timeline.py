@@ -34,8 +34,8 @@ shots = [{'id': a, 'start': round(max(0, b), 3)} for a, b in shots]
 for i, sh in enumerate(shots): sh['end'] = shots[i + 1]['start'] if i + 1 < len(shots) else DUR
 S = {sh['id']: sh['start'] for sh in shots}
 cues = {
-    'slipLand': w('hook1', '500') + 0.02,      # the slip lands in your lap on "500"
-    'barn': w('hook2', 'barn'),                # the camera finds the third child
+    'slipLand': s('hook1') + 0.02,             # 22 Dec new opening: the slip is in her hand from frame one; its signature on the first word
+    'barn': w('hook2', '500'),                 # the third child's red tag pulses on "500" ("Det ender med 500 kr.")
     'rewind': e('hook2') + 0.08,
     'busIn': S['board'] + 0.05,                # the bus is already rolling in when the shot lands
     'busStop': w('set2', 'bussen') - 0.15,     # it stops at the stop on "bussen"

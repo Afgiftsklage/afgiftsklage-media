@@ -29,7 +29,13 @@ import human                                            # real people (Mads pick
 import props                                            # real machines (Mads yes 10 Dec 2026): pipeline3d/props/PROPS.md
 import limits                                           # joint ranges (PR 27, Mads 11 Dec 2026): pipeline3d/humans/HUMANS.md
 import face                                             # living eyes (PR 42): blinks + darts in pose()/sit(); eyes_pass() aims them
-if os.environ.get('AFK_ALIVE'): human.ALIVE = float(os.environ['AFK_ALIVE'])   # cloud dry runs only (0 = cached finger fit, fast); renders keep the default living fingers
+# Steady fingers (22 Dec 2026, as Reel 21's R21_STEADY): living fingers re-fit every grip on every sub-frame, which is slow
+# (Reel 21: 25 s -> 7 s per sub-frame) and can flip a finger between two fits (the hand twitch Mads saw in Reel 20).
+# R22_STEADY=1 (default) = hand-set fingers, each grip fitted once and cached; eyes, blinks and the standing sway stay
+# alive (they don't use human.ALIVE). R22_STEADY=0 = the old living fingers. AFK_ALIVE still overrides (cloud tests).
+STEADY = os.environ.get('R22_STEADY', '1') == '1'
+if STEADY: human.ALIVE = 0.0
+if os.environ.get('AFK_ALIVE'): human.ALIVE = float(os.environ['AFK_ALIVE'])
 HERE = _D
 for k_, v_ in dict(look=1, glbbus=1, glbstop=1, mega=1).items(): kit.K.setdefault(k_, v_)
 
@@ -42,9 +48,9 @@ DUR = _T['duration']
 # times in seconds; the places: bench (the rear bench inside the bus, day), stop (the street at the stop, day),
 # reader (the card reader by the front door, inside), night (the same rear bench, empty, that evening)
 T_WHIP = C['rewind'] - 0.02          # the rewind: the one whip
-T_CUT1 = T_WHIP + 0.13               # cut on the smear
 _LS = {l['key']: l['start'] for l in _T['lines']}   # cuts follow the voice (17 Dec 2026 splice moved the lines): 2-8 frames before each line
 _fc = lambda x: round(round(x * 30) / 30 - 0.005, 3)   # a cut lands 5 ms before a frame, so the frame span (segments.json) and the camera agree on every frame
+T_CUT1 = _fc(T_WHIP + 0.13)          # cut on the smear (snapped like the others: 22 Dec the unsnapped cut fell 4 ms after a frame start)
 T_CUT2 = _fc(_LS['tap1'] - 0.08)    # stop -> reader (she steps in)
 T_CUT3 = _fc(_LS['think'] - 0.081)  # reader -> bench (a few seconds later, they sit down)
 T_CUT4 = _fc(_LS['ctrl'] - 0.25)    # bench -> stop (the inspector at the door; a beat of quiet first)

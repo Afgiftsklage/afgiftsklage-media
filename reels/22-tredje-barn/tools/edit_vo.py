@@ -13,12 +13,12 @@ TEMPO = 1.0               # Isabella read this take briskly (38 s raw); at 1.05 
 PRE, POST = 0.03, 0.06    # a little air around each chunk
 TEMPI = {}                # per-chunk tempo, if one line was read slow
 # shown token -> spoken token groups where the caption writes digits ("500 kr." = "Fem hundrede kroner")
-GROUPS = {'hook1': [[0, 1], [2], [3], [4]]}
+GROUPS = {'hook2': [[0], [1], [2], [3, 4], [5]]}   # 'Det ender med 500 kr.' = 'Det ender med fem hundrede kroner.'
 
 norm = lambda w: re.sub(r'[^a-zæøå0-9]', '', w.lower())
 # 17 Dec 2026 (Basiskort fix, Mads yes): chunks with a 5th field come from a second take (SOURCES); each take is
 # aligned and cut on its own, then all chunks are joined in film order with the pauses of chunks.py.
-SOURCES = {1: ('vo/vo_raw.mp3', 'vo/heard_raw.json'), 2: ('vo/vo_raw2.mp3', 'vo/heard_raw2.json')}
+SOURCES = {1: ('vo/vo_raw.mp3', 'vo/heard_raw.json'), 2: ('vo/vo_raw2.mp3', 'vo/heard_raw2.json'), 3: ('vo/vo_raw3.mp3', 'vo/heard_raw3.json')}   # take 3 (22 Dec): the new opening
 src_of = lambda c: c[4] if len(c) > 4 else 1
 fade = int(0.008 * SR)
 def cut_source(src):
@@ -113,7 +113,7 @@ for n, ch in enumerate(CHUNKS):
 x = np.concatenate(out)
 for name, extra in (('vo/vo.mp3', ['-c:a', 'libmp3lame', '-b:a', '192k']), ('vo/vo.wav', [])):
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-ar', '48000', *extra, name], input=x.tobytes(), check=True)
-json.dump({'file': 'vo.mp3', 'voice': 'ElevenLabs Isabella gIfqD5jrnhkFu8ENVbXC, eleven_v4, take 1 (3 Dec 2026) + take 2 for tap1, tap2, klage, tip1, tip2 (17 Dec 2026, Basiskort fix)', 'tempo': TEMPO, 'duration': round(t, 3),
+json.dump({'file': 'vo.mp3', 'voice': 'ElevenLabs Isabella gIfqD5jrnhkFu8ENVbXC, eleven_v4, take 1 (3 Dec 2026) + take 2 for tap1, tap2, klage, tip1, tip2 (17 Dec 2026, Basiskort fix) + take 3 for hook1, hook2 (22 Dec 2026, new opening)', 'tempo': TEMPO, 'duration': round(t, 3),
            'note': 'Times are in the edited audio (pauses and tempo set by tools/edit_vo.py from tools/chunks.py). Word times come from faster-whisper on the raw take, mapped through the edit.',
            'lines': lines, 'words': words}, open('vo/vo.json', 'w'), ensure_ascii=False, indent=1)
 for l in lines: print(f"{l['n']:2d} {l['key']:6s} {l['start']:6.2f}-{l['end']:6.2f}  {l['shown']}")

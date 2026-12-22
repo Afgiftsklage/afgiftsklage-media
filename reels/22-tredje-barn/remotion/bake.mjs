@@ -37,11 +37,16 @@ const draw = async () => {
     text(c, 'Årsag', 44, 204, 32, 600, '#55606d'); text(c, 'Ingen billet', 44, 252, 40, 800, C.lose); text(c, 'fremvist', 44, 300, 40, 800, C.lose);
     dotted(c, 44, 556, 340); text(c, 'Movia · bus · børnetakst', 44, 398, 34, 600, '#55606d'); dotted(c, 44, 556, 436);
     text(c, 'BELØB', 44, 506, 34, 700, '#55606d', 'left', 4); text(c, '500 kr.', 40, 664, 150, 900, C.ink, 'left', -5);
-    greek(c, 44, 730, [420, 300], 14, 34);
+    // real print instead of grey bars (Mads 21 Dec 2026); only facts read in decision 25-0152: the date, the line, the adult pays
+    text(c, '11.03.2025 · bus linje 14', 44, 742, 30, 700, C.ink); text(c, 'Pålagt den voksne', 44, 784, 26, 600, '#55606d');
   });
   make('letter', 600, 840, (c) => {
     paper(c, 600, 840, '#f7f5ef'); text(c, 'Klage', 50, 120, 70, 900, C.ink); text(c, 'over kontrolafgift', 50, 176, 36, 700, '#55606d');
-    greek(c, 50, 240, [480, 450, 500, 300], 13, 34); greek(c, 50, 410, [470, 500, 420, 480, 210], 13, 34); greek(c, 50, 640, [200], 13, 34, '#8a93a0');
+    // her complaint in her own points, as decision 25-0152 gives them (no name, no address): real lines, not grey bars (Mads 21 Dec 2026)
+    const L = (lines, y0) => lines.forEach((s_, i) => text(c, s_, 50, y0 + i * 36, 24, 500, '#2a3140'));
+    L(['Den 11. marts 2025 rejste jeg med bus 14', 'med min datter og to af hendes venner.', 'De er alle tre under 12 år. Jeg checkede', 'mig selv ind på mit kort.'], 262);
+    L(['Jeg vidste ikke, at kun to børn må rejse', 'gratis med en voksen. Jeg havde gerne', 'checket et barn ekstra ind, hvis chauf-', 'føren eller kontrolløren havde sagt det.', 'Jeg beder jer annullere kontrolafgiften.'], 440);
+    text(c, 'Med venlig hilsen', 50, 660, 24, 500, '#8a93a0');
   });
   make('card', 428, 270, (c) => {   // a plain travel card: no name, no system's design
     const g = c.createLinearGradient(0, 0, 428, 270); g.addColorStop(0, '#2c6fd6'); g.addColorStop(1, '#1b3f8f');

@@ -2,8 +2,8 @@
 # key, shown (caption, digits), spoken (what Isabella reads), pause AFTER the chunk in the edit (s, a directing choice).
 # Used by tools/edit_vo.py (the real take) and tools/placeholder_vo.py (estimated times, to build picture before the voice exists).
 CHUNKS = [
-    ('hook1', '500 kr. i kontrolafgift.',                       'Fem hundrede kroner i kontrolafgift.', 0.15),
-    ('hook2', 'For ét barn under 12.',                          'For ét barn under tolv.', 0.60),
+    ('hook1', 'Du har tre børn med i bussen.',                  'Du har tre børn med i bussen.', 0.15, 3),   # 22 Dec 2026, Mads yes: open on the moment, not a bare amount; take 3
+    ('hook2', 'Det ender med 500 kr.',                          'Det ender med fem hundrede kroner.', 0.60, 3),
     ('set1',  'Din datter skal lege med to venner.',            'Din datter skal lege med to venner.', 0.18),
     ('set2',  'I tager bussen.',                                'I tager bussen.', 0.45),
     ('tap1',  'Du checker dit kort ind.',                       'Du checker dit kort ind.', 0.15, 2),   # 17 Dec: plastic Rejsekort ended 29 Jun 2026; take 2
@@ -25,5 +25,5 @@ CHUNKS = [
 ]
 # what take 1 (3 Dec) says in the chunks take 2 replaced: edit_vo.py still aligns take 1 against these, so the
 # kept chunks' edges stay where they were (the old words are cut away, never used)
-TAKE1_TEXT = {'tap1': 'Du checker dit Rejsekort ind.', 'tap2': 'Én voksen.', 'klage': 'Du klager til klagenævnet for bus, tog og metro.',
+TAKE1_TEXT = {'hook1': 'Fem hundrede kroner i kontrolafgift.', 'hook2': 'For ét barn under tolv.', 'tap1': 'Du checker dit Rejsekort ind.', 'tap2': 'Én voksen.', 'klage': 'Du klager til klagenævnet for bus, tog og metro.',
               'tip1': 'Tre børn med?', 'tip2': 'Bed chaufføren checke et barn ekstra ind.'}

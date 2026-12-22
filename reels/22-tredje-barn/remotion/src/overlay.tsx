@@ -19,7 +19,7 @@ const hue = (key: string, w: string) => {
   if (key === 'rule1' && (bare === 'to' || bare === 'gratis')) return '#5fe3a0';
   if (key === 'lose1' && bare === 'taber') return '#ff7a6b';
   if (key === 'pay2') return '#ff7a6b';
-  if (key === 'tip2' && bare === 'ekstra') return C.signal;
+  if (key === 'tip2' && bare === 'tredje') return C.signal;
   if (/\d/.test(w) || w === 'kr.' || bare === 'tre' || bare === 'én') return C.signal;
   return '#fff';
 };
@@ -40,7 +40,9 @@ const Captions: React.FC<{ t: number }> = ({ t }) => {
   const o = clamp((to - t) / 0.1);
   const words = WORDS.filter((w) => keys.includes(w.key));
   const big = head.key === 'hook1';
-  return <div style={{ ...abs, left: 76, top: 322, width: 930, fontWeight: 800, fontStretch: '106%', lineHeight: 1.1, letterSpacing: '-.018em', textShadow: SHADOW, opacity: o, fontSize: big ? 84 : head.key === 'send' ? 66 : 72 }}>{words.map((w, n) => <Word key={n} t={t} w={w} />)}</div>;
+  // 22 Dec review: in the over-shoulder shot (slip, pay) the usual caption place covers her "✓ 1 voksen" tag, so those two captions sit low, over the seat backs and his jacket
+  const low = head.key === 'slip1' || head.key === 'pay1';
+  return <div style={{ ...abs, left: 76, top: low ? 1180 : 322, width: 930, fontWeight: 800, fontStretch: '106%', lineHeight: 1.1, letterSpacing: '-.018em', textShadow: SHADOW, opacity: o, fontSize: big ? 84 : head.key === 'send' ? 66 : 72 }}>{words.map((w, n) => <Word key={n} t={t} w={w} />)}</div>;
 };
 
 /* ---------------------------------------------------------------- small pieces */
@@ -146,7 +148,7 @@ const EndCard: React.FC<{ t: number }> = ({ t }) => {
       <div style={{ fontSize: 42, fontWeight: 750 as any, color: C.signal, lineHeight: 1.2, marginBottom: 6 }}>Læs mere på</div>
       <div style={{ fontSize: 98, fontWeight: 900, fontStretch: '108%', letterSpacing: '-.035em', lineHeight: 1 }}>afgiftsklage.dk</div>
       <div style={{ marginTop: 12, fontSize: 32, fontWeight: 650 as any, color: 'rgba(255,255,255,.9)', lineHeight: 1.25 }}>Flere rigtige sager om kontrolafgifter · @afgiftsklage</div>
-      <div style={{ marginTop: 18, fontSize: 28, fontWeight: 600, color: 'rgba(255,255,255,.8)', lineHeight: 1.32 }}>Kilde: Ankenævnet for Bus, Tog og Metro,<br />afgørelse 25-0152 (29. okt. 2025).<br />Rejsereglerne pkt. 2.7.3.1 og 2.4.3.</div>
+      <div style={{ marginTop: 18, fontSize: 28, fontWeight: 600, color: 'rgba(255,255,255,.8)', lineHeight: 1.32 }}>Kilde: Ankenævnet for Bus, Tog og Metro,<br />afgørelse 25-0152 (29. okt. 2025).<br />Rejsereglerne pkt. 2.2 og 2.7.3.1.<br />Basiskort: rejsekort.dk.</div>
     </div>
   );
 };
