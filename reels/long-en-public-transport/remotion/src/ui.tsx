@@ -50,7 +50,9 @@ export const Chapter: React.FC<{ t: number }> = ({ t }) => {
   const i = CHAPTERS.findIndex((c) => t >= c.start && t < c.end);
   if (i <= 0 || shotAt(t).id === 'su_end') return null;
   const c = CHAPTERS[i]; const { tag, name } = split(c.title);
-  const cardEnd = c.first + 1.15;                       // the card holds through the pause and the first words
+  /* the last chapter ("Before you board") is its own checklist card in su_plat: no second title on top of it, only the sweep */
+  const own = shotAt(t).id === 'su_plat';
+  const cardEnd = c.first + 1.5;                        // the card holds through the pause and the first words (~2.5 s: read 3 times)
   const k = E.inOut(seg(t, cardEnd - 0.1, cardEnd + 0.45));   // 0 = big card, 1 = small badge
   const inn = E.out5(seg(t, c.start + 0.05, c.start + 0.5));
   const out = clamp((c.end - t) / 0.2);
@@ -58,6 +60,7 @@ export const Chapter: React.FC<{ t: number }> = ({ t }) => {
   // a quick signal-yellow sweep across the cut into every chapter (Mads 6 Dec: rule 4 came in with no transition)
   const w = seg(t, c.start, c.start + 0.45); const wx = lerp(-60, 160, E.inOut(w));
   const sweep = w > 0 && w < 1 ? <div style={{ ...abs, inset: 0, pointerEvents: 'none', background: `linear-gradient(105deg, rgba(246,196,25,0) ${wx - 22}%, rgba(246,196,25,.55) ${wx - 6}%, rgba(255,240,200,.85) ${wx}%, rgba(246,196,25,.55) ${wx + 6}%, rgba(246,196,25,0) ${wx + 22}%)`, mixBlendMode: 'screen' as any }} /> : null;
+  if (own) return sweep;
   return (
     <>
       {sweep}
@@ -91,11 +94,18 @@ export const Refs: React.FC<{ t: number }> = ({ t }) => {
 export const Chip: React.FC<{ x?: number; y: number; right?: number; o?: number; s?: number; children: React.ReactNode; border?: string; size?: number; origin?: string }> = ({ x, y, right, o = 1, s = 1, children, border = 'rgba(255,255,255,.22)', size = 36, origin }) => (
   <div style={{ ...abs, left: x, right, top: y, opacity: o, scale: String(s), transformOrigin: origin ?? (right !== undefined ? '100% 50%' : '0% 50%'), display: 'inline-flex', alignItems: 'center', gap: 14, padding: '11px 22px', borderRadius: 14, background: PANEL, border: `2px solid ${border}`, fontSize: size, fontWeight: 700, color: '#fff', whiteSpace: 'nowrap', boxShadow: '0 12px 34px rgba(2,6,10,.5)', fontVariantNumeric: 'tabular-nums' }}>{children}</div>
 );
+/* House rule: chips top right, big numbers left. Row 1 (y 46) holds the reference/source chips (section, case, source);
+   every content chip sits in one slot under it (NOTE_Y), so the eye always finds the note in the same place. */
+export const NOTE_Y = 122, NOTE_Y2 = 202;   // NOTE_Y2: a second note stacked under the first
 /* a chip that pops in at time a and leaves at b */
 export const PopChip: React.FC<{ t: number; a: number; b?: number; x?: number; y: number; right?: number; border?: string; size?: number; children: React.ReactNode }> = ({ t, a, b = 1e9, children, ...rest }) => {
   const s = pop(t, a, 0.3); if (s <= 0 || t > b) return null;
   return <Chip {...rest} s={s} o={clamp(s * 2) * clamp((b - t) / 0.15)}>{children}</Chip>;
 };
+/* the content chip in its fixed slot (top right, under the reference row); keep it to about 3 words */
+export const Note: React.FC<{ t: number; a: number; b?: number; c?: string; y?: number; size?: number; icon?: React.ReactNode; children: React.ReactNode }> = ({ t, a, b, c, y = NOTE_Y, size = 38, icon, children }) => (
+  <PopChip t={t} a={a} b={b} right={56} y={y} size={size} border={c ? c : undefined}>{icon ?? <Dot c={c ?? C.signal} />}{children}</PopChip>
+);
 export const Dot: React.FC<{ c: string }> = ({ c }) => <span style={{ width: 16, height: 16, borderRadius: 99, background: c, display: 'inline-block', boxShadow: `0 0 18px ${c}` }} />;
 export const Case: React.FC<{ t: number; a: number; b?: number; no: string; who?: string }> = ({ t, a, b, no, who }) => (
   <PopChip t={t} a={a} b={b} right={56} y={46} size={30}><span style={{ color: C.muted }}>Complaints board (Ankenævnet)</span><span>case {no}</span>{who ? <span style={{ color: C.muted }}>· {who}</span> : null}</PopChip>
