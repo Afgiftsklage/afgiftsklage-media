@@ -232,6 +232,49 @@ def scroll_to(o, y_px):
 SCR_ES = 1.0
 
 # ---------- build ----------
+# ---------- eyes (PC smoke test 22 Dec 2026: near-black eyes with a red rim) ----------
+# MPFB's EnhancedEye shader decides iris / white / glass shell from an 'IsInRange' output that no node feeds in this
+# Blender, so the whole eye renders as the glass shell (transmission 1): black with refractive caustics off (look.py),
+# red (the socket) when made transparent. These figures get their own small eye shader instead.
+import numpy as np
+def _esphere(c):
+    A = np.c_[2 * c, np.ones(len(c))]; b = (c ** 2).sum(1)
+    s = np.linalg.lstsq(A, b, rcond=None)[0]; cen = s[:3]
+    return cen, math.sqrt(s[3] + cen @ cen)
+def eye_material(eyes, pts, iris='#3e5670', fwd=(0, -1, 0)):
+    """own eye shader: a per-vertex 'afk_iris' value (how far each vertex faces forward from its eyeball's centre,
+    rest shape) drives sclera / iris / pupil; glossy coat for the wet catch-light. No glass, no transparency."""
+    me = eyes.data; F = np.array(fwd)
+    val = np.zeros(len(pts))
+    for sg in (1, -1):
+        idx = np.where(pts[:, 0] * sg > 0)[0]
+        cen, R = _esphere(pts[idx])
+        d = pts[idx] - cen; d /= np.linalg.norm(d, axis=1)[:, None]
+        val[idx] = d @ F
+    a = me.attributes.get('afk_iris') or me.attributes.new('afk_iris', 'FLOAT', 'POINT')
+    a.data.foreach_set('value', val.astype(np.float32))
+    m = bpy.data.materials.new(eyes.name + '_afk'); m.use_nodes = True; nt = m.node_tree
+    b = nt.nodes.get('Principled BSDF')
+    at = nt.nodes.new('ShaderNodeAttribute'); at.attribute_name = 'afk_iris'
+    cr = nt.nodes.new('ShaderNodeValToRGB'); el = cr.color_ramp; el.interpolation = 'LINEAR'
+    def hx(h): h = h.lstrip('#'); return tuple(((int(h[i:i+2], 16) / 255) ** 2.2) for i in (0, 2, 4)) + (1,)
+    st = [(0.0, '#d9d2cc'), (0.855, '#e6e0da'), (0.872, '#2e3138'), (0.884, iris), (0.976, iris), (0.983, '#08080a'), (1.0, '#050506')]
+    el.elements[0].position, el.elements[0].color = st[0][0], hx(st[0][1]); el.elements[1].position, el.elements[1].color = st[-1][0], hx(st[-1][1])
+    for p, c in st[1:-1]: e = el.elements.new(p); e.color = hx(c)
+    nt.links.new(at.outputs['Fac'], cr.inputs['Fac']); nt.links.new(cr.outputs['Color'], b.inputs['Base Color'])
+    b.inputs['Roughness'].default_value = 0.35
+    for k, v in (('Coat Weight', 1.0), ('Coat Roughness', 0.03), ('Coat IOR', 1.376)):
+        if k in b.inputs: b.inputs[k].default_value = v
+    eyes.data.materials.clear(); eyes.data.materials.append(m)
+    for s in eyes.material_slots: s.link = 'DATA'
+    return m
+
+def eyes_fix(P, iris):
+    for o in P['own']:
+        if face._kind(o) != 'eyes': continue
+        dg = bpy.context.evaluated_depsgraph_get()
+        eye_material(o, face._pts(o, dg), iris=iris)
+
 def build(ids, mblur):
     LOG['sets'] = ['street', 'bus', 'grid']
     base16(mblur)
@@ -258,6 +301,7 @@ def build(ids, mblur):
     # the inspector (generic Movia-style look, no logo) with the rugged scanner that prints the slip
     I = human.build('insp', 'insp_b', 'real'); human.tune_poles(I); FIGS.append(I); S['insp'] = I
     human.dress_inspector(I, 'bus'); human.add_scanner(I); props.upgrade_scanner(I)
+    eyes_fix(P, '#3e5670'); eyes_fix(I, '#4a3524')
     human.scanner_slip(I, 0.0, length=0.105, mat=tex_mat('slip', 0.9))
     S['scanlight'] = light('scan_l', 'POINT', (0, 0.1, 0.02), 0, (1, 0.2, 0.15), I['scanner'], shadow=False, shadow_soft_size=0.05)
     # the free slip: flies from the scanner to her hand; lies on her lap in the phone shots and at the end
@@ -505,9 +549,9 @@ def grid_scene(t, sid):
 def end_scene(t):
     env('inside'); pose_bus(S['bus'], 0.0, 0.0, door=0.0)
     P = S['you']; phone_on(False); card_on(False)          # the phone is put away; she still holds the slip
-    seat_her(t)
+    seat_her(t, hands='lap')                                  # both hands set every frame (PC 22 Dec: the right arm kept the last tap)
     hand_slip(True)
-    human.hold_card(P, 0.55, aim=math.radians(20), side='l', name='slip', height=0.10, reach=0.7)
+    human.hold_card(P, 1.0, aim=math.radians(20), side='l', name='slip', height=0.20, reach=0.72)   # the scan's reading hold (fits the grip)
     human.look(P, 0.05, -0.32 + 0.04 * math.sin(t * 0.5))        # out of the window
 
 # ---------- camera ----------
@@ -564,6 +608,9 @@ def eye_pt(P):
 # ---------- every frame ----------
 _F = {}
 def pose(scene, *args):
+    if os.environ.get('AFK_BORDER'):
+        b_ = [float(x) for x in os.environ['AFK_BORDER'].split(',')]; r_ = scene.render
+        r_.use_border = True; r_.use_crop_to_border = True; r_.border_min_x, r_.border_max_x, r_.border_min_y, r_.border_max_y = b_
     t = scene.frame_current_final / FPS
     sid = kit.shot_at(TL['shot_list'], t)[0]
     pl = PLACE[sid]
