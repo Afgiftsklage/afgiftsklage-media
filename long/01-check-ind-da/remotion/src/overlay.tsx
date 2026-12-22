@@ -136,7 +136,13 @@ const ChapterChip: React.FC<{ t: number; id: string }> = ({ t, id }) => {
     </>
   );
 };
-/* the card between two chapters */
+/* the card between two chapters, with the question the chapter answers (review 22 Dec B7: a hand-over, no voice change) */
+const CARD_Q: Record<number, string> = {
+  2: 'Hvornår er det for sent?', 3: 'Hvor lidt skal der til?', 4: 'Gælder det også med Basiskort?',
+  5: 'Og hvis du køber billetten på telefonen?', 6: 'Hvad hvis telefonen dør?', 7: 'Hvad hvis billetten mangler en zone?',
+  8: 'Og hvis du ikke kunne vise dit pendlerkort?', 9: 'Hvad koster en kontrolafgift?', 10: 'Og hvad er chancen?',
+  11: 'Hvad skal du huske?',
+};
 const ChapterCard: React.FC<{ t: number; id: string; start: number; end: number }> = ({ t, id, start, end }) => {
   const n = Number(id.replace('card', '')); const ch = CHAPTERS.find((c) => c.n === n)!;
   const k = ap(t, start, 0.3) * (1 - seg(t, end - 0.25, end));
@@ -146,6 +152,7 @@ const ChapterCard: React.FC<{ t: number; id: string; start: number; end: number 
       <div style={{ opacity: k, translate: `${(1 - k) * 60}px 0`, maxWidth: 1100 }}>
         <div style={{ fontSize: 30, fontWeight: 800, letterSpacing: '.2em', color: C.muted }}>KAPITEL {n} AF 11</div>
         <div style={{ fontSize: 104, fontWeight: 900, fontStretch: '108%', letterSpacing: '-.02em', lineHeight: 1.04 }}>{ch.title.replace(/"/g, '”').replace('”før”', '“før”')}</div>
+        {CARD_Q[n] ? <div style={{ fontSize: 46, fontWeight: 700, color: C.signal, marginTop: 18, opacity: ap(t, start + 0.25, 0.3) }}>{CARD_Q[n]}</div> : null}
       </div>
     </AbsoluteFill>
   );
