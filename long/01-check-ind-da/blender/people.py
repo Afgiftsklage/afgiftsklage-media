@@ -434,6 +434,18 @@ def card_in_hand(P, on):
     P['ph'].scale = tiny if on else (1, 1, 1)
     if P['root'].location.z > -50: _apply_hold(P)      # parked (shots.park_all every frame): the next pose_pawn holds it
 
+# ---------- the bus seen from outside ----------
+def window_people(B):
+    """23 Dec: the kit bus has a ball on a box behind every other window (game pieces, seen close at 0:20). Real people's
+    outlines take their place: seated cast members in profile, silhouettes.json (metres ahead of the seat, metres over it)"""
+    if not ON: return
+    pts = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'silhouettes.json'))); old = [o for o in B['body'].children if o.name.split('.')[0] in ('b_sil', 'b_sil2')]
+    for o in old: o.hide_render = o.hide_viewport = True
+    for i, (sy, x) in enumerate((sy, x) for sy in (-1, 1) for x in (-2.9, -1.9, 0.85, 1.65)):
+        q = pts[(i * 2 + (i > 3)) % len(pts)]; me = bpy.data.meshes.new('b_who')
+        me.from_pydata([(p[0], 0.0, p[1] - 0.05) for p in q], [], [list(range(len(q)))]); me.materials.append(M['dark'])
+        o = bpy.data.objects.new('b_who', me); old[0].users_collection[0].objects.link(o); o.parent = B['body']; o.location = (x, sy * 1.228, 1.42)
+
 # ---------- inspectors, seated extras ----------
 _dress0 = kit.dress_inspector
 def dress_inspector(P, kind='bus'):
@@ -479,8 +491,27 @@ def driver(I, shake):
     wheel = shake.matrix_world @ Vector((3.58, 0.65, 1.27))        # just behind and above the dash's back edge
     bpy.context.view_layer.update()
     human.hands_on(P, wheel, 0.34)
+    _driver_seat(P, shake)
     I['driver_h'] = P; EXTRA.append(P)
     return P
+
+def _driver_seat(P, shake):
+    """23 Dec: the kit's driver sits on a blue drum. A driver's seat instead: foot, cushion and a back that follows his own
+    back (it has only the few cm between him and the cab wall, x 2.99)"""
+    old = next((o for o in shake.children if o.name.startswith('cab_seat')), None)
+    if old is None: return
+    dg = bpy.context.evaluated_depsgraph_get(); mi = shake.matrix_world.inverted(); xs = []
+    for o in P['own']:
+        if o.type != 'MESH' or human._kind(o) != 'garment': continue
+        e = o.evaluated_get(dg); me = e.to_mesh(); mw = mi @ e.matrix_world
+        xs += [q.x for q in (mw @ v.co for v in me.vertices) if 1.0 < q.z < 1.35 and abs(q.y - 0.65) < 0.2]
+        e.to_mesh_clear()
+    x = old.location.x; b1 = min(min(xs) if xs else x - 0.15, x - 0.1) - 0.006; b0 = max(2.99, b1 - 0.09)
+    old.hide_render = old.hide_viewport = True; old.name = 'old_cab_seat'
+    box('cab_seat_foot', (0.22, 0.22, 0.32), (x, 0.65, 0.61), M['dark'], shake, bevel=0.03)
+    box('cab_seat_pan', (0.44, 0.48, 0.10), (x + 0.02, 0.65, 0.81), M['seat'], shake, bevel=0.04)
+    if b1 - b0 > 0.02: box('cab_seat_back', (b1 - b0, 0.46, 0.66), ((b0 + b1) / 2, 0.65, 1.19), M['seat'], shake, bevel=min(0.03, (b1 - b0) * 0.45))
+    print('DRIVER seat back %.3f-%.3f, seat %.2f' % (b0, b1, x))
 
 def _driver_over(P, shake):
     """how far (m, bus x) the seated driver's legs reach into the dash (x > 3.69 at z 0.68-1.22) or the front wall

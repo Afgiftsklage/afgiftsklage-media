@@ -148,7 +148,7 @@ def build(ids, mblur):
     M['pS'] = M.get('pS') or mat('pS', srgb('#8a4b32'), 0.5)          # the man on the seat (people.CAST)
     S['props'] = []
     if 'bus' in need:
-        S['bus'] = build_bus('Bus'); open_bus_doors(S['bus'])
+        S['bus'] = build_bus('Bus'); open_bus_doors(S['bus']); people.window_people(S['bus'])
         for nm, mm, h in (('you', 'you', 1.0), ('man', 'pB', 1.0), ('teen', 'pC', 0.86), ('run', 'pD', 1.0)):
             S['st_' + nm] = fig('st_' + nm, M[mm], scarf=(nm == 'you'), phone=True, h=h)
         S['st_insp'] = fig('st_insp', M['uni']); dress_inspector(S['st_insp'])
@@ -996,7 +996,7 @@ def pose(scene, *args):
             if card: tap_to(P, I['rA'], k)
             card_in_hand(P, card)
             if card: pose_arm(P, reach=k, lift=0.55 * k)
-            else: m = eio(rm(t, t_sit - 0.2, t_sit + 0.6)); pose_arm(P, reach=-0.4 * (1 - m), lift=0.22 * m)
+            else: q_ = 0.55 if acting.ON else -0.2; m = eio(rm(t, t_sit + q_, t_sit + q_ + 0.8)); pose_arm(P, reach=-0.4 * (1 - m), lift=0.22 * m)      # up to read once her back is up again (a captured body leans far forward to sit: the phone went into her sweater)
             phone_state(P, 'phone.idleBus', None, t); card_in_hand(P, card)
             if card: kept_tap(P, I['rA'], k); P['plight'].data.energy = 0      # flat on the ring, the kept fingers round it
             P['seated'] = 0.0      # sit() leaves its k here; people.pose_pawn would make her sit in the next shot
@@ -1419,7 +1419,7 @@ def pose(scene, *args):
         env('dark')
         if sid in ('form10', 'write10', 'reason10'):
             o = S['dk_phone']; o.location = DO + Vector((-0.28, 0, 0.012)); o.rotation_euler = (0, 0, 0.0)
-            show(S['dk_scr'], 'phone.klage' if sid == 'form10' else 'phone.note'); S['dk_pl'].data.energy = 9
+            show(S['dk_scr'], 'phone.klage' if sid == 'form10' else 'phone.note2'); S['dk_pl'].data.energy = 9
         if sid == 'write10':      # attach what you have: her hand brings the slip in beside the phone (22 Dec swarm)
             vt = W('c10_8', 'Vedlæg'); slip_by_hand(S['slips'][0], t, vt - 0.2, vt + 0.65, Vector((0.03, 0.02, 0.006)), -0.04, 0.55)
         elif sid in ('route10', 'reason10', 'gaeld10'):
