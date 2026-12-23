@@ -44,7 +44,8 @@ Carriage:
 - root at `IO`, `C['shake']` on it, `C['tdash']` = eight tunnel lights on the root at y 2.6, z 1.6
 - floor top 0.45; seat top 0.87 along the kit's four benches (x -4.7..4.7, seat front edge y 0.60); the seat back is
   not in front of the kit's (y 1.02); nothing above the seats up to 1.95; bench ends no higher than the seat
-- poles at x -2.4, 0, 2.4 on the centre line, floor to 2.75 (radius 0.03, the kit's was 0.035: style key `pole_r`)
+- poles at x -2.4, 0, 2.4 on the centre line, floor to 2.75, radius 0.035 as the kit's (style key `pole_r`; 0.03 reads slimmer,
+  but a hand placed on the kit pole's surface then floats 5 mm)
 - overhead rail at y 0.4, z 2.65 (radius 0.02, the kit's was a 4 cm square bar); the loops hang from it down to 2.40
 - the low near wall is the kit's size; nothing else stands on the camera side
 

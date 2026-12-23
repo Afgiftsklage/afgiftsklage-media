@@ -125,7 +125,8 @@ ok('seat front edge not in front of the kit one', b >= a - 0.005, 'kit y %.3f ne
 for px in (-2.4, 0.0, 2.4):
     for z in (1.0, 1.6, 2.4):
         loc, n, i, d = b1.ray_cast(I1 + Vector((px, -0.6, z)), Vector((0, 1, 0)))
-        ok('pole at x=%.1f, z=%.1f' % (px, z), loc is not None and abs((loc.y - I1.y) + 0.03) < 0.012 and 'pole' in t1[i][0], 'hit y %.3f %s' % ((loc.y - I1.y) if loc else 9, t1[i][0] if loc else '-'))
+        l0 = b0.ray_cast(I0 + Vector((px, -0.6, z)), Vector((0, 1, 0)))[0]      # the kit pole's surface: a hand placed on it must still touch
+        ok('pole at x=%.1f, z=%.1f' % (px, z), loc is not None and l0 is not None and abs((loc.y - I1.y) - (l0.y - I0.y)) < 0.002 and 'pole' in t1[i][0], 'hit y %.3f (kit %.3f) %s' % ((loc.y - I1.y) if loc else 9, (l0.y - I0.y) if l0 else 9, t1[i][0] if loc else '-'))
 loc, n, i, d = b1.ray_cast(I1 + Vector((1.0, 0.4, 2.2)), Vector((0, 0, 1)))
 ok('overhead rail at y 0.4, z 2.65', loc is not None and abs((loc.z - I1.z) - (2.65 - 0.02)) < 0.006 and 'rail' in t1[i][0], 'underside z %.3f %s' % ((loc.z - I1.z) if loc else 9, t1[i][0] if loc else '-'))
 s1 = [t for t in t1 if 'floor' not in t[0]]

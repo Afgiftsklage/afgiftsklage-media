@@ -55,7 +55,7 @@ STYLE = dict(
     strip=6.0,                    # ceiling strip glow
     head_w=30.0,                  # one spot light under the windscreen for the beam on the track (0 = none)
     grime=0.30,                   # brake dust low on the sides (0 = factory clean)
-    pole_r=0.03,                  # carriage poles (the kit's were 0.035; people hold them)
+    pole_r=0.035,                 # carriage poles: the kit's radius, a hand placed on the kit pole's surface still touches (0.03 reads slimmer)
     car_w=310.0,                  # carriage: the light under the ceiling (watt)
     car_open_w=260.0,             # carriage: the soft light through the cut-away side (watt)
     car_fill_w=140.0,             # carriage: the kit's cool fill from the camera side (watt)
