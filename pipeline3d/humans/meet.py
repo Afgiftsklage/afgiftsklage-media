@@ -600,7 +600,7 @@ def _pingpong(n, length, start=0):
 # The kit's 'show' grip lays the card across the whole palm. To give it away it is held as people hold a card they hand
 # over (a key pinch): flat on the thumb side of the curled index finger, the thumb pad on top, two thirds of it sticking
 # out past the hand. The place in the hand is worked out from the figure's own finger bones, so it fits every cast member.
-GIVE = dict(back=0.016, fing={'index': (28, 42, 22), 'middle': (36, 50, 24), 'ring': (40, 50, 24), 'pinky': (44, 52, 26)},
+GIVE = dict(back=0.016, fing={'index': (36, 54, 26), 'middle': (36, 50, 24), 'ring': (40, 50, 24), 'pinky': (44, 52, 26)},
             thumb=dict(swing=-14.0, flat=-52.0, j2=24.0, j3=22.0),
             open={'index': (18, 26, 12), 'middle': (26, 34, 16), 'ring': (34, 42, 20), 'pinky': (40, 46, 22)},
             thumb_open=dict(swing=-22.0, flat=16.0, j2=6.0, j3=6.0))
@@ -619,7 +619,7 @@ def give_grip(P, side='r', name='card'):
     """put the card in the hand the way it is handed over and close the fingers on it. Worked out once per figure,
     hand and card and kept (P['meet_pinch']): the card lies on the side of the index finger, the thumb comes down from the
     open hand until its skin meets the card. So every frame gets the same hold whatever was posed before."""
-    import human, grasp, bpy
+    import human, grasp, bpy, hands
     from mathutils import Vector, Matrix
     keep = P.setdefault('meet_pinch', {}); key = (side, name)
     if key in keep: return keep[key]
@@ -648,15 +648,19 @@ def give_grip(P, side='r', name='card'):
     r = 0.030; place(r)                                          # the card comes down onto the side of the index finger
     while r > 0.003 and hits(False) == 0: r -= 0.001; place(r)
     r += 0.001; place(r); base = hits(True)
+    into = (lambda: hits(True) + hits(False)) if hands.WRAP_ON else (lambda: hits(True))      # (thumb skin over a bent index tip counts as the index's: any new hit is the thumb's)
     lo, hi = 0.0, 1.0; put('thumb', 1.0)                         # the thumb comes down onto the card
-    if hits(True) > 0:
+    if into() > 0:
         for _ in range(7):
             mid = 0.5 * (lo + hi); put('thumb', mid)
-            if hits(True) > 0: hi = mid
+            if into() > 0: hi = mid
             else: lo = mid
     else: lo = 1.0
     put('thumb', lo); o.hide_render = hid; P.get('grasp_placed', set()).add(o.name)
-    keep[key] = dict(q=_finger_q(P, side), open=q0, r=r, thumb=lo, base=base)
+    q1 = _finger_q(P, side)
+    if hands.WRAP_ON:                                            # the three fingers under the card: a loose fist, side by side (hands.WRAP['key']); as the hand opens they only loosen
+        hands.shut(P, side); hands.set_fingers(P, side, hands.thumb_on(P, side, name)); q1 = _finger_q(P, side); soft = hands.shape(P, side, 'relaxed'); q0 = {n: q1[n].slerp(q, 0.72) if n.startswith('thumb') else q if n.startswith('index') else q1[n].slerp(soft[n], 0.7) for n, q in q0.items()}
+    keep[key] = dict(q=q1, open=q0, r=r, thumb=lo, base=base)
     for n, (md, q, e) in was.items(): pb[n].rotation_mode = md; pb[n].rotation_quaternion = q; pb[n].rotation_euler = e      # the hand as it was: working this out must not show in the frame it happens in
     bpy.context.view_layer.update()
     return keep[key]
@@ -775,7 +779,7 @@ class Handover:
         def giver(frame=None):
             card_hold(g, *(frame or mf), side=sg, name=self.name, open_=op_g)
             if frame is None: Mg = cg.matrix_world; real[0] = (Mg.translation.copy(), Mg.to_3x3().normalized() @ FLIP)
-        back = bell((t - self.t_retract) / self.away); fk = float(ss((t - self.t_release - 0.1) / 0.45))       # the fingers let go and fall shut as the arm starts home, not when it is there
+        back = bell((t - self.t_retract) / self.away); fk = float(ss((t - self.t_release - 0.1) / 0.62))       # the fingers let go and fall shut as the arm starts home, not when it is there
         if back > 0.0 or fk > 0.0:
             if back < 1.0:                                       # home in two parts: most of the way at once, the last bit settles (an arm that falls back is no eased tween)
                 ub = (t - self.t_retract) / self.away; kb = 0.85 * bell(ub / 0.8) + 0.15 * float(ss((ub - 0.35) / 0.65))
@@ -814,6 +818,7 @@ class Handover:
         for o, on in ((cg, not mine), (ck, mine)):
             o.hide_render = not on
             for c in o.children: c.hide_render = not on
+        for P, s in ((g, sg), (k, sk)): P.setdefault('_pin', {})[s] = float(ss((self.hand_out(P, t) - 0.45) / 0.4))      # hands that meet stay where they meet: only an elbow gives way (clear.py)
 
 def nod(P, t, at, deg=7.0, dur=0.55):
     """a small nod on top of whatever the head does: call AFTER the Gaze. at = the second it starts (or a list of
@@ -842,39 +847,40 @@ def _grip_fit(P, side, key, prop, fing):
     """the ONE finger fit of a hold (per figure, hand and prop), made on still fingers the first time and kept: (finger
     rotations, where the prop sits in the hand). The fit is the hand's own business (prop and fingers in the hand's
     space), so it does not matter on which frame it is made."""
-    import human, grasp, bpy
+    import human, grasp, bpy, hands
     g = P.setdefault('_meet_grip', {}); k = (key, side)
     if k not in g:
         al = human.ALIVE; human.ALIVE = 0.0
         try: fing(); fing()                                      # (twice: the kit seats a prop in the hand on its first call)
         finally: human.ALIVE = al
         bpy.context.view_layer.update(); pb = P['arm'].pose.bones
-        g[k] = ({n: pb[n].rotation_quaternion.copy() for n in grasp._bones(side)[1:]}, prop.location.copy())
-    prop.location = g[k][1]; P.setdefault('grasp_placed', set()).add(prop.name)
+        if key == 'ph' and hands.WRAP_ON: hands.phone_home(P, side); hands.wrap(P, side, prop, human.PHONE, o=dict(thumb=dict(inset=0.014)))      # a phone: all five fingers really round it, the thumb at the glass's near edge (it covers nothing the other one has to see)
+        g[k] = ({n: pb[n].rotation_quaternion.copy() for n in grasp._bones(side)[1:]}, prop.location.copy(), prop.rotation_euler.copy())
+    prop.location = g[k][1]; prop.rotation_euler = g[k][2]; P.setdefault('grasp_placed', set()).add(prop.name)
     return g[k]
 
 def _grip_put(P, side, key, prop, fing):
     """the hold's fingers without a fit: the hand-set shape (fing(), its fits standing down), then the kept fingers"""
     import bpy
-    q, loc = _grip_fit(P, side, key, prop, fing); kp = P.setdefault('_kept', {}); kp[side] = True; pb = P['arm'].pose.bones
+    q, loc, rot = _grip_fit(P, side, key, prop, fing); kp = P.setdefault('_kept', {}); kp[side] = True; pb = P['arm'].pose.bones
     try: fing()
     finally: kp.pop(side, None)
     for n, v in q.items(): pb[n].rotation_mode = 'QUATERNION'; pb[n].rotation_quaternion = v
-    prop.location = loc; bpy.context.view_layer.update()
+    prop.location = loc; prop.rotation_euler = rot; bpy.context.view_layer.update()
 
 def phone_at(P, C, top, normal, side='r', spin=20.0):
     """<side> hand holds its phone (human.add_phone) with the glass centred on world point C, the screen facing along
     `normal` and the phone's top edge towards `top` (world vectors; the wrist may turn it up to `spin` degrees in its own
     plane). The kit's reading grip."""
-    import human
+    import human, hands
     from mathutils import Vector, Matrix
     sgn = 1 if side == 'l' else -1; ph = P['ph']; B = human._body_mw(P).inverted(); B3 = B.to_3x3()
+    def fing(): human.grip(P, side); human._fit(P, side, ph, 'phone'); human._wrap_thumb(P, side, ph, human.PHONE, human.PHONE_T)
+    if human.ALIVE or hands.WRAP_ON: _grip_fit(P, side, 'ph', ph, fing)           # living fingers would be fitted again on every frame (3 s): one fit per hold, kept; first of all, because it also says how the phone lies in the hand
     z = (B3 @ Vector(normal)).normalized(); x = B3 @ Vector(top); x = (x - z * x.dot(z)).normalized(); y = z.cross(x)
     M3 = Matrix((x, y, z)).transposed() @ Matrix.Rotation(math.radians(-90), 3, 'Z') @ ph.rotation_euler.to_matrix().inverted()
     Cb = B @ Vector(C); sh = human._torso(P, P['rest']['upperarm_' + side])
-    if human.ALIVE:                                              # living fingers would be fitted again on every frame (3 s): one fit per hold, kept
-        def fing(): human.grip(P, side); human._fit(P, side, ph, 'phone'); human._wrap_thumb(P, side, ph, human.PHONE, human.PHONE_T)
-        _grip_fit(P, side, 'ph', ph, fing)
+    if human.ALIVE or hands.WRAP_ON:
         human._arm_to(P, side, Cb - M3 @ human._phone_off(P, side), M3, Vector((-0.25, sgn * 0.55, sh.z - 0.5)), free=(z, Cb, spin))
         _grip_put(P, side, 'ph', ph, fing); return
     for _ in range(1 if ('ph', side) in P.setdefault('meet_primed', set()) else 2):   # the kit seats a prop in the hand on its first call: do that call twice, so the first frame posed is like every other
@@ -1080,3 +1086,4 @@ class Scan:
                 if n.dot(ey - self.scanner_point()) < 0: n = -n
                 off = 0.035 * (1 - math.sin(math.pi * min(max((t - self.t_tap + 0.12) / 0.3, 0.0), 1.0)) ** 2) if t < self.t_tap + 0.18 else 0.035
                 finger_on(i, 'r' if self.s == 'l' else 'l', self.scanner_point() + n * (0.002 + off), n, kt)
+        i.setdefault('_pin', {}).update({self.s: float(ss((self.hand_out(i, t) - 0.45) / 0.4)), 'r' if self.s == 'l' else 'l': float(ss((kt - 0.5) / 0.4))}); p.setdefault('_pin', {})[self.ps] = float(ss((self.hand_out(p, t) - 0.45) / 0.4))

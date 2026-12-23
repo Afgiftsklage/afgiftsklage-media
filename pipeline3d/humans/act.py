@@ -1375,7 +1375,7 @@ def apply(P, fr, t, base=(0, 0, 0), eyes=True, hands=True, tense=None):
         put('foot_' + s, _ankle(prop3('foot_' + s), loc(fr['q']['foot_' + s]) @ M0['foot_' + s].to_3x3())); put('ball_' + s, loc(fr['q']['ball_' + s]) @ M0['ball_' + s].to_3x3())
         P['T']['ft_' + s].location = vec(a)                           # for code that reads the foot targets
     P['_legM'] = M; human._clav_mark(P, M)
-    P['act'] = fr
+    P['act'] = fr; P['_pin'] = {}; P['_in'] = {}
     if hands:
         for s in SIDES: _hang(P, s, hang[s], tense)
     import bpy

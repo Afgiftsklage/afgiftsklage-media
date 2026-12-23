@@ -219,6 +219,7 @@ def setup(shot, variant='old', alive=None):
     if pose is not None: S.pose = pose
     if alive is not None: S.alive = alive
     human.ALIVE = S.alive
+    if variant != 'old': import clear; S.pose = clear.keep(S.pose, S.figs, S.dur)      # arms don't go through their owner
     return S
 
 def _dirs(shot, variant):

@@ -1507,6 +1507,7 @@ class Rail:
         z = np.array([0.0, 0.0, -1.0]) - sg * 0.8 * np.cross([0.0, 0.0, 1.0], y); z = z - y * float(z @ y)                    # the palm looks down and a little in: a hand laid on the rail, not clamped round it
         (p,), (y, z) = _in_space(P, self.space, [p], [y, z])                                                                  # under a moving parent (a bus): the line is the bus's own
         _hand_to(P, self.side, tuple(p), tuple(y), tuple(z), k, curl=0.33, kf=_fade(t, self.a + 0.4, self.b - 0.45, 0.95, 0.9, soft=True), **(dict(elbow=(-0.10, 0.26, -0.55)) if self.down else {}))
+        P.setdefault('_pin', {})[self.side] = float(k)
 
 class Pole:
     """a hand that takes an upright pole (a bus door's) while the walker passes it and lets go again: xy = where the
@@ -1537,6 +1538,7 @@ class Pole:
         p = np.array([self.xy[0], self.xy[1], self.z]) - z * (self.rad - 0.012)
         (p,), (y, z, ax) = _in_space(P, self.space, [p], [y, z, (0.0, 0.0, 1.0)])
         _hand_to(P, self.side, tuple(p), tuple(y), tuple(z), k, curl=0.5, free=(ax, 30.0), kf=_fade(t, self.a + 0.5, self.b - 0.55, 1.0, 0.95, soft=True))
+        P.setdefault('_pin', {})[self.side] = float(k)
 
 # ---------------------------------------------------------------- a pulled two-wheeled cabin case
 def _between(a, b): return math.acos(max(-1.0, min(1.0, a.dot(b))))

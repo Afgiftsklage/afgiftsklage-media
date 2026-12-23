@@ -355,3 +355,100 @@ def layer_poke(P, cam, depth=0.03, scene=None):
         e.to_mesh_clear()
         if n: out[human._base(g.name)] = n
     return out
+
+
+ARM_BONES = ('lowerarm', 'hand', 'thumb', 'index', 'middle', 'ring', 'pinky')
+BODY_PART = {'thigh': 'leg', 'calf': 'leg', 'foot': 'leg', 'ball': 'leg', 'pelvis': 'body', 'spine': 'body', 'clavicle': 'body', 'neck': 'head', 'head': 'head', 'jaw': 'head',
+             'upperarm': 'arm', 'lowerarm': 'arm', 'hand': 'arm', 'thumb': 'arm', 'index': 'arm', 'middle': 'arm', 'ring': 'arm', 'pinky': 'arm'}
+
+RAYS = [Vector(v).normalized() for v in [(x, y, z) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)] + [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (0, -1, 0), (0, 0, 1), (0, 0, -1)]]
+
+def _part_of(name):
+    """bone name -> (body part, side): 'thigh_l' -> ('leg', 'l')"""
+    b = name.split('.')[0]; s = b[-1] if b[-2:] in ('_l', '_r') else ''
+    return BODY_PART.get(b.split('_')[0]), s
+
+def _parts(o):
+    """per vertex group of a mesh: its body part (cached; the mesh does not change during a shot)"""
+    return {g.index: _part_of(g.name) + (g.name.split('_')[0],) for g in o.vertex_groups}
+
+def _own_mesh(P, dg):
+    """the figure as the picture shows it: [(world vertices (n, 3), faces, part index per vertex, names)]"""
+    import numpy as np
+    out = []
+    for o in P['own']:
+        if o.type != 'MESH' or o.hide_render or not o.vertex_groups: continue
+        e = o.evaluated_get(dg); me = e.to_mesh(); n = len(me.vertices)
+        if n:
+            co = np.empty(n * 3); me.vertices.foreach_get('co', co); mw = np.array(e.matrix_world); V = co.reshape(-1, 3) @ mw[:3, :3].T + mw[:3, 3]
+            gp = _parts(o); lab = [None] * n
+            for v in me.vertices:
+                w, gi = 0.0, None
+                for g in v.groups:
+                    if g.weight > w and gp.get(g.group, (None,))[0]: w, gi = g.weight, g.group
+                lab[v.index] = gp[gi] if gi is not None else None
+            out.append((V, [tuple(p.vertices) for p in me.polygons], lab, o))
+        e.to_mesh_clear()
+    return out
+
+def arm_through(P, others=(), sides=('l', 'r'), deep=0.010, cache=None):
+    """do the forearms or hands go through a leg, the body, the head, the other arm, another person, the dog or a thing? (Mads, 23 Dec
+    2026: "arms can't go through anything".) Measured on the meshes as rendered, clothes included. others: figures (P) and mesh objects.
+    -> {'mm': deepest point in mm (0 = clean), 'hits': {('l', 'leg_r'): mm, ('r', '<object>'): mm}}. What the hand holds is left out
+    (human.hand_check looks at that); a hand that rests on something sinks in a few mm, so only `deep` metres and more count."""
+    import numpy as np
+    from mathutils.bvhtree import BVHTree
+    dg = bpy.context.evaluated_depsgraph_get(); own = _own_mesh(P, dg); hits = {}
+    held = {id(o) for objs, _ in P.get('held', {}).values() for o in (objs if isinstance(objs, (list, tuple)) else [objs]) if o is not None}
+    pts = {}
+    for s in sides:
+        c = [V[[i for i, l in enumerate(lab) if l and l[1] == s and l[2] in ARM_BONES]] for V, F, lab, o in own]
+        c = np.concatenate([x for x in c if len(x)]) if any(len(x) for x in c) else np.zeros((0, 3)); pts[s] = c[::max(1, len(c) // 500)]
+    def solid(sets, keep):
+        """one BVH of the faces whose three or four corners all belong to the wanted part"""
+        V_, F_, k = [], [], 0
+        for V, F, lab, o in sets:
+            ok = [bool(l) and keep(l) for l in lab]; f = [q for q in F if all(ok[i] for i in q)]
+            if f: V_.append(V); F_ += [tuple(i + k for i in q) for q in f]; k += len(V)
+        return BVHTree.FromPolygons([tuple(v) for v in np.concatenate(V_)], F_) if F_ else None
+    def test(s, name, tree, lo=None, hi=None):
+        if tree is None: return
+        q = pts[s]
+        if lo is not None: q = q[((q > lo) & (q < hi)).all(1)]
+        d = 0.0
+        for p in q:
+            p = Vector(p); hit = tree.find_nearest(p, 0.12)
+            if hit[0] is None: continue
+            if hit[3] <= max(d, deep) or (p - hit[0]).dot(hit[1]) > 0.0: continue
+            n = 0                                              # really inside: looking out in 14 directions nearly all meet the inner side first (sleeves, trouser legs and body parts are open tubes)
+            for r in RAYS:
+                h = tree.ray_cast(p, r, 0.6); n += h[0] is not None and h[1].dot(r) > 0.0
+            if n >= 11: d = hit[3]
+        if d > deep: hits[(s, name)] = max(hits.get((s, name), 0.0), round(d * 1000, 1))
+    for part, side in (('leg', 'l'), ('leg', 'r'), ('body', ''), ('head', '')):
+        tree = solid(own, lambda l: l[0] == part and (not side or l[1] == side))
+        for s in sides: test(s, part + ('_' + side if side else ''), tree)
+    for s in sides:
+        o_ = 'r' if s == 'l' else 'l'; test(s, 'arm_' + o_, solid(own, lambda l: l[0] == 'arm' and l[1] == o_))
+    for s, w in (P.get('_in') or {}).items():                  # a hand in its own pocket (hands.pocket) is where it should be
+        if s in sides and len(pts[s]) and (np.linalg.norm(pts[s] - np.array(P['body'].matrix_world @ Vector(w)), axis=1).min() < 0.05):
+            for k in ('leg_' + s, 'body'): hits.pop((s, k), None)
+    allp = np.concatenate([pts[s] for s in sides]) if sides else np.zeros((0, 3))
+    if not len(allp): return {'mm': 0.0, 'hits': {}}
+    a, b = allp.min(0) - 0.02, allp.max(0) + 0.02
+    for x in others:
+        if isinstance(x, dict) and 'own' in x:
+            if x is P: continue
+            sets = _own_mesh(x, dg); nm = x['root'].name
+            for part in ('leg', 'body', 'head', 'arm'):
+                tree = solid(sets, lambda l: l[0] == part)
+                for s in sides: test(s, nm + ':' + part, tree)
+            continue
+        if x.type != 'MESH' or x.hide_render or id(x) in held: continue
+        c = np.array([x.matrix_world @ Vector(q) for q in x.bound_box])
+        if (c.max(0) < a).any() or (c.min(0) > b).any(): continue
+        e = x.evaluated_get(dg); me = e.to_mesh(); mw = e.matrix_world
+        tree = BVHTree.FromPolygons([mw @ v.co for v in me.vertices], [tuple(p.vertices) for p in me.polygons]) if len(me.polygons) else None
+        for s in sides: test(s, x.name, tree, c.min(0), c.max(0))
+        e.to_mesh_clear()
+    return {'mm': max(hits.values(), default=0.0), 'hits': hits}

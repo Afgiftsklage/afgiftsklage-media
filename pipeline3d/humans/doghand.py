@@ -270,7 +270,7 @@ class Pickup:
     up and strokes the side of its neck twice (pet()); it answers with ears, eyes and tail. lively=False: none of that.
     plan: your own dog.Plan standing at .dog_loc / .dog_face (else one is made: looks, wag). Attributes: dur, t_grab
     (both hands are under it), t_hold (it is at her chest), perf, track, plan, carry."""
-    def __init__(self, P, D, at=(0.0, 0.0), face=0.0, head='l', reach=0.34, plan=None, hold=(0.170, 0.035, -0.08), base=(0, 0, 0), gaze=True, deeper=0.13, bend=34.0, heel=24.0, floor_z=None, lively=True):
+    def __init__(self, P, D, at=(0.0, 0.0), face=0.0, head='l', reach=0.37, plan=None, hold=(0.195, 0.03, -0.045), base=(0, 0, 0), gaze=True, deeper=0.13, bend=34.0, heel=24.0, floor_z=None, lively=True, knees=(16.0, -4.0), shift=0.15):
         base = act.floor_base(base, floor_z); self.P, self.D = P, D; L = act.Geom(P).leg; self.base = base; sg = 1.0 if head == 'l' else -1.0; self.sg = sg
         self.lively = lively                                         # False: the dog hangs and is held as before round 4 (no paddling, no pat)
         m = _pickup_motion(2.6 if lively else 0.0)
@@ -278,6 +278,8 @@ class Pickup:
         # goes deeper and the back bends further, in proportion to how far down she already is
         z = m.pos['pelvis'][:, 2]; w = np.clip((np.percentile(z, 90) - z) / max(np.percentile(z, 90) - z.min(), 1e-6), 0, 1) ** 1.3
         m.pos['pelvis'][:, 2] = z - deeper / L * w; m = m.add_turn('chest', (0, 1, 0), bend * w)
+        for s_, y_ in (('l', knees[0 if sg > 0 else 1]), ('r', -knees[1 if sg > 0 else 0])):      # knees apart in the squat (degrees): the arm on the dog's head side goes down between them, not through the thigh
+            if 'knee_' + s_ in m.d: m.d['knee_' + s_] = act._n(act.qrot(act.qyaw(np.radians(y_) * w), m.d['knee_' + s_]))
         # she never takes a step: each foot stands on one spot in one direction for the whole shot (two actors stood
         # differently), and in the deep squat the heels come off the floor (the ankle bends no further): the foot turns
         # about its ball. Written straight into the take, so the performance needs no foot lock.
@@ -302,7 +304,7 @@ class Pickup:
         pz = tr.d['pelvis'][:, 2]; up = np.flatnonzero((np.arange(tr.n) > i) & (pz > pz[0] - 0.03)); self.t_up = (up[0] if len(up) else tr.n - 1) / tr.fps
         self.t_hold = th = self.t_up + 0.35
         f, l = tr.fwd(self.t_low), tr.left(self.t_low); c = tr.at('pelvis', self.t_low); floor = base[2]
-        self.dog_face = face + sg * math.pi / 2; self.dog_loc = tuple((c + f * reach - l * sg * 0.02)[:2])
+        self.dog_face = face + sg * math.pi / 2; self.dog_loc = tuple((c + f * reach - l * sg * shift)[:2])
         if plan is None:
             plan = dog.Plan(loc=self.dog_loc, face=self.dog_face, ground=floor); plan.stand(self.dur + 1.0)
             eye = lambda t: tr.at('head', t)
@@ -423,6 +425,7 @@ class Pickup:
                 if side == hs: el = tuple(a_ + (b_ - a_) * kp for a_, b_ in zip(el, (0.02, 0.20, -0.62)))
             # (plain soft curls here: under a hanging dog the legs and the tail's root leave no clean surface to fit each finger to)
             act.blend_to(P, side, lambda: palm_on(P, side, p, n, al, curl=cl, spread=0.6 * (1 - 0.6 * rnd), thumb=0.1 + 0.4 * rnd, wrap=0.3, elbow=el), k, lift=0.015)
+            P.setdefault('_pin', {})[side] = 0.3 * dog.clamp((k - 0.85) / 0.15)      # on the dog: clear.py moves only the elbow
 
     def pose(self, t):
         self.perf.pose(self.P, t, base=self.base); shoulders_breathe(self.P, t); S = dog.pose(self.D, t, self.plan, self.carry); self.hands(t)
@@ -554,6 +557,7 @@ class Lap:
         scr, th = (float(v) for v in self._hp_at(t)[3:]); so = math.sin(2 * math.pi * 2.9 * t) * scr; c_ = 1.0 + SCRATCH[0] * scr + SCRATCH[1] * so      # finger tips that scratch: more bent, to and fro, the palm a little off the coat
         tb = 0.55 + th * (0.35 + 0.58 * math.sin(2 * math.pi * 0.85 * t))
         palm_on(P, self.stroke_hand, p + n * (h + SCRATCH[2] * scr) + al * (0.012 * so), n, al, curl=(11 * k * c_, 14 * k * c_, 9 * k * c_), spread=1.0, thumb=tb, wrap=0.15, on=D if self.fit else None, elbow=STROKE_ELBOW(u))      # (up by the head the elbow comes forward: the forearm crosses in front of her, not through her)
+        P.setdefault('_pin', {}).update({self.hold_hand: 0.3, self.stroke_hand: 0.3})      # both hands are on the dog: clear.py moves only the elbows
 
     def pose(self, t):
         self.perf.pose(self.P, t); shoulders_breathe(self.P, t); S = dog.pose(self.D, t, self.plan, self.carry); self.hands(t)
