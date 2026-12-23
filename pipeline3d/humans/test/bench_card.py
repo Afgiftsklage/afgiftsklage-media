@@ -85,15 +85,16 @@ def _(S):
     """she walks up to a check-in stand (props.stander), holds her card on the lit ring until it answers, walks on"""
     props = _props()
     her = S.cast('her', 'pax_f', {'sweater': '#f6c419', 'pants': '#283040'}); travel_card(her); dress(her); S.props['card'] = [her['card']]
-    at = Vector((0.36, -0.50)); f = R(155); S.R = R_ = props.stander((at.x, at.y, 0.0), f, 'in'); t = ring(R_)[0]; off = Vector(t.xy) - at      # the stand's lit ring ends up where the arm likes it
+    at = Vector((0.40, -0.42)); f = R(160); S.R = R_ = props.stander((at.x, at.y, 0.0), f, 'in'); t = ring(R_)[0]; off = Vector(t.xy) - at      # the stand's lit ring ends up where the arm likes it
     R_['root'].location.x -= off.x; R_['root'].location.y -= off.y; bpy.context.view_layer.update(); c, n = ring(R_); S.mark = dict(reader=tuple(c), n=tuple(n), face=f); S.dur = 6.3
-    S.cam = bench.cam34([(-0.15, -0.55, 0.85), (0.5, 0.15, 1.72)], yaw=-138, lens=60, height=1.50); print('stander target', S.mark['reader'])
+    S.cam = bench.cam34([(-0.15, -0.55, 0.85), (0.5, 0.15, 1.72)], yaw=-160, lens=60, height=2.05)      # over her left shoulder: her own forearm hides the card from lower down
+    print('stander target', S.mark['reader'])
 
 @bench.register('tap_stander', 'act')
 def _(S):
     import props
     her = S.figs['her']; M = S.mark; f = M['face']
-    a = hands.tap_reader(her, M['reader'], stop=(0.06, -0.05), face=0.0, face_n=M['n'], over=0.0, gap=0.022, tip=-24); S.dur = min(6.3, a.seconds); S.act = a; T = a.marks; print('tap_stander marks', T)
+    a = hands.tap_reader(her, M['reader'], stop=(0.06, -0.05), face=0.0, face_n=M['n']); S.dur = min(6.3, a.seconds); S.act = a; T = a.marks; print('tap_stander marks', T)
     colours()
     def pose(t):
         a.pose(t); k = hands.ss((t - T['touch'] - 0.18) / 0.10) * (1 - hands.ss((t - T['off'] - 1.2) / 0.3)); props.state(S.R, 'in' if k > 0 else 'idle', k)

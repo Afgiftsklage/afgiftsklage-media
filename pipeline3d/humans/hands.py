@@ -1292,7 +1292,7 @@ def edge_grip(P, side='r', name='card', o=None):
     P.setdefault('grasp_placed', set()).add(c.name)
     keep[key] = dict(q=fingers(P, side), n=n, hits=left, open=op, back=bk, basis=c.matrix_basis.copy()); return keep[key]
 
-TAP_TILT = -7.0; TAP_TIP = -7.0       # degrees the card's free end hangs below level on the reader (minus: it points a little up; +14 took the forearm 8 degrees past its turn)
+TAP_TILT = -40.0; TAP_TIP = -29.0      # degrees the card's free end hangs below level on the reader (minus: it points up, so the forearm comes in from below and the wrist stays straight); TAP_TIP: see tap_reader(tip)
 def walk_stop_walk():
     """a calm walk up, a stop of about 1.2 s and a walk on, as one Motion: CMU 16_34 (slow walk, stop) into 82_08 (stand
     still; casual walk forward), joined while both stand. Stored as the take 'walk_stop_walk'; marks 'stop' (both feet
@@ -1303,7 +1303,7 @@ def walk_stop_walk():
     m = act.join2(a, b, ta=2.45, tb=8.20, blend=0.5); m.marks = {'stop': 1.95, 'go': 3.15}
     return m
 
-def tap_reader(P, reader, stop=(0, 0), face=0.0, side='r', name='card', touch=None, hold=0.42, motion=None, face_n=None, base=None, floor_z=None, space=None, over=0.012, gap=0.006, tip=TAP_TIP):
+def tap_reader(P, reader, stop=(0, 0), face=0.0, side='r', name='card', touch=None, hold=0.42, motion=None, face_n=None, base=None, floor_z=None, space=None, over=0.0, gap=0.031, tip=TAP_TIP):
     """she walks up to a check-in pole, slows into a short stop, taps her card on the reader and walks on: captured
     walking with a stop in it (walk_stop_walk(), or your own Motion with marks 'stop' and 'go'), feet planted.
     reader = world point on the reader's screen; stop = where the pelvis stands, face = the way she walks. The card is
@@ -1312,7 +1312,7 @@ def tap_reader(P, reader, stop=(0, 0), face=0.0, side='r', name='card', touch=No
     of that shoulder so the elbow stays bent: a.marks['reach_m'] says how far it is.
     face_n = the way the reader faces; with an upward part (a head tilted back) the card lies along the tilted glass.
     over = metres the card's middle stays short of the reader point (0 = right on it), gap = metres off the
-    glass, tip = degrees (minus: the free end leans in to the glass, so the thumb behind the card has room).
+    glass, tip = degrees (minus: the free end leans in to the glass, so the fingers behind the card have room).
 
         a = hands.tap_reader(P, reader_point, stop=(0, 0), face=0.0); a.pose(t); a.marks['touch'], a.marks['off']
     A raised floor / a moving bus: floor_z=, base=, space= (act.floor_base, act.to_world).
@@ -1327,14 +1327,14 @@ def tap_reader(P, reader, stop=(0, 0), face=0.0, side='r', name='card', touch=No
     A = Actor(P, m, space=space, perf=travel.Walk(P, m, base=base, floor_z=floor_z)); A.marks = T; A.body_only(t_stop + 0.3)
     g = edge_grip(P, side, name); up = Vector((0, 0, 1))
     def on(g_=0.004, back=0.0, tip=0.0):
-        """the card flat over the reader, its free half on the screen, the hand beside the reader on the far side from her;
+        """the card flat over the reader, its free half on the screen, the hand beside the reader on its own side, palm in;
         g_ = metres off the glass, back = metres towards her, tip = degrees the free end still stands off"""
         def f():
             W = human._body_mw(P); sh = W @ human._torso(P, P['rest']['upperarm_' + side]); rd = act.to_world(P, reader, None, P.get('_space'))
             n = act.to_world_dir(P, face_n, P.get('_space')) if face_n else (sh - rd); S = _space_m(P); up = Vector((0, 0, 1)) if S is None else (S.to_3x3() @ Vector((0, 0, 1))).normalized()
             if not face_n: n = n - up * n.dot(up)
             n.normalize(); up = (up - n * n.dot(up)).normalized()               # up along the glass
-            t = up.cross(n) * -sg                                               # along the glass, towards her own middle
+            t = up.cross(n) * sg                                                # along the glass, towards her own middle: the hand is on its own side of the reader, palm in (23 Dec 2026: it was the other way round, the hand turned outward)
             x = (t * math.cos(R(TAP_TILT)) - up * math.sin(R(TAP_TILT))); x = (x + n * math.sin(R(tip))).normalized(); z = -(n - x * n.dot(x)).normalized()
             C = rd + n * (g_ + back) - x * over; Wi = W.inverted(); Cb = Wi @ C; Rb = Wi.to_3x3() @ Matrix((x, z.cross(x), z)).transposed()
             r3 = human._hand_r(P, name, Rb); s0 = human._torso(P, P['rest']['upperarm_' + side])
@@ -1355,5 +1355,5 @@ def tap_reader(P, reader, stop=(0, 0), face=0.0, side='r', name='card', touch=No
     arm.to(off + 0.16, 0.80, None, lift=0.02, elbow=(-0.35, 0.5 * sg, -0.35), curve=lambda u: ss(u) ** 0.9)
     A.gaze = act.Gaze([(0.0, None), (touch - 1.0, tuple(reader)), (off + 0.12, None)], head=0.7, space=space)     # she watches it land and waits for the reader's answer
     A.after.append(lambda t: meet.nod(P, t, [off - 0.12], 4.0, 0.5))                              # beep: fine
-    if over == 0.0: A.after.append(lambda t: P.setdefault('_pin', {}).update({side: env(t, touch - 0.40, 0.35, hold + 0.05, 0.35)}))      # clear.keep may swing the elbow, not take the card off its place
+    A.after.append(lambda t: P.setdefault('_pin', {}).update({side: env(t, touch - 0.40, 0.35, hold + 0.05, 0.35)}))      # clear.keep may swing the elbow, not take the card off its place
     return A
