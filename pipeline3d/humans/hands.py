@@ -1303,13 +1303,16 @@ def walk_stop_walk():
     m = act.join2(a, b, ta=2.45, tb=8.20, blend=0.5); m.marks = {'stop': 1.95, 'go': 3.15}
     return m
 
-def tap_reader(P, reader, stop=(0, 0), face=0.0, side='r', name='card', touch=None, hold=0.42, motion=None, face_n=None, base=None, floor_z=None, space=None):
+def tap_reader(P, reader, stop=(0, 0), face=0.0, side='r', name='card', touch=None, hold=0.42, motion=None, face_n=None, base=None, floor_z=None, space=None, over=0.012, gap=0.006, tip=TAP_TIP):
     """she walks up to a check-in pole, slows into a short stop, taps her card on the reader and walks on: captured
     walking with a stop in it (walk_stop_walk(), or your own Motion with marks 'stop' and 'go'), feet planted.
     reader = world point on the reader's screen; stop = where the pelvis stands, face = the way she walks. The card is
     in her hand all the way (carried in the swinging hand); it touches the reader at `touch` (default: 0.15 s after
     both feet are down) for `hold` seconds; the reach starts during the last step. Keep the reader within about 0.45 m
     of that shoulder so the elbow stays bent: a.marks['reach_m'] says how far it is.
+    face_n = the way the reader faces; with an upward part (a head tilted back) the card lies along the tilted glass.
+    over = metres the card's middle stays short of the reader point (0 = right on it), gap = metres off the
+    glass, tip = degrees (minus: the free end leans in to the glass, so the thumb behind the card has room).
 
         a = hands.tap_reader(P, reader_point, stop=(0, 0), face=0.0); a.pose(t); a.marks['touch'], a.marks['off']
     A raised floor / a moving bus: floor_z=, base=, space= (act.floor_base, act.to_world).
@@ -1323,22 +1326,23 @@ def tap_reader(P, reader, stop=(0, 0), face=0.0, side='r', name='card', touch=No
     m = body(m, P, touch - 0.9, 0.6, hold + 0.35, 0.7, turn=7.0 * sg, lean=4.0, tip=-2.0 * sg)       # the chest turns the card side to the reader
     A = Actor(P, m, space=space, perf=travel.Walk(P, m, base=base, floor_z=floor_z)); A.marks = T; A.body_only(t_stop + 0.3)
     g = edge_grip(P, side, name); up = Vector((0, 0, 1))
-    def on(gap=0.004, back=0.0, tip=0.0):
+    def on(g_=0.004, back=0.0, tip=0.0):
         """the card flat over the reader, its free half on the screen, the hand beside the reader on the far side from her;
-        gap = metres off the glass, back = metres towards her, tip = degrees the free end still stands off"""
+        g_ = metres off the glass, back = metres towards her, tip = degrees the free end still stands off"""
         def f():
             W = human._body_mw(P); sh = W @ human._torso(P, P['rest']['upperarm_' + side]); rd = act.to_world(P, reader, None, P.get('_space'))
             n = act.to_world_dir(P, face_n, P.get('_space')) if face_n else (sh - rd); S = _space_m(P); up = Vector((0, 0, 1)) if S is None else (S.to_3x3() @ Vector((0, 0, 1))).normalized()
-            n = n - up * n.dot(up); n.normalize()
+            if not face_n: n = n - up * n.dot(up)
+            n.normalize(); up = (up - n * n.dot(up)).normalized()               # up along the glass
             t = up.cross(n) * -sg                                               # along the glass, towards her own middle
             x = (t * math.cos(R(TAP_TILT)) - up * math.sin(R(TAP_TILT))); x = (x + n * math.sin(R(tip))).normalized(); z = -(n - x * n.dot(x)).normalized()
-            C = rd + n * (gap + back) - x * 0.012; Wi = W.inverted(); Cb = Wi @ C; Rb = Wi.to_3x3() @ Matrix((x, z.cross(x), z)).transposed()
+            C = rd + n * (g_ + back) - x * over; Wi = W.inverted(); Cb = Wi @ C; Rb = Wi.to_3x3() @ Matrix((x, z.cross(x), z)).transposed()
             r3 = human._hand_r(P, name, Rb); s0 = human._torso(P, P['rest']['upperarm_' + side])
             human._arm_to(P, side, Cb - r3 @ human._card_off(P, name), r3, Vector((-0.30, sg * 0.25, s0.z - 0.55)), free=(Rb.col[2], Cb, 30.0))
             set_fingers(P, side, g['q']); P.setdefault('held', {})[side] = ([card], 'pinch')
         return f
-    tap = Kept(P, side, on(0.006, 0.0, TAP_TIP), prop=card); tap.q = g['q']
-    near = Kept(P, side, on(0.05, 0.03, 10.0), prop=card); near.q = g['q']
+    tap = Kept(P, side, on(gap, 0.0, tip), prop=card); tap.q = g['q']
+    near = Kept(P, side, on(0.044 + gap, 0.03, 10.0), prop=card); near.q = g['q']
     A.marks['grip'] = (g['hits'], g['open'], g['back'])
     A.marks['reach_m'] = round(float((to_body(P, reader) - human._torso(P, P['rest']['upperarm_' + side])).length), 3)
     pr = Prop(P, card, side, 'pinch'); pr.keep(); A.props.append(pr)
@@ -1351,4 +1355,5 @@ def tap_reader(P, reader, stop=(0, 0), face=0.0, side='r', name='card', touch=No
     arm.to(off + 0.16, 0.80, None, lift=0.02, elbow=(-0.35, 0.5 * sg, -0.35), curve=lambda u: ss(u) ** 0.9)
     A.gaze = act.Gaze([(0.0, None), (touch - 1.0, tuple(reader)), (off + 0.12, None)], head=0.7, space=space)     # she watches it land and waits for the reader's answer
     A.after.append(lambda t: meet.nod(P, t, [off - 0.12], 4.0, 0.5))                              # beep: fine
+    if over == 0.0: A.after.append(lambda t: P.setdefault('_pin', {}).update({side: env(t, touch - 0.40, 0.35, hold + 0.05, 0.35)}))      # clear.keep may swing the elbow, not take the card off its place
     return A

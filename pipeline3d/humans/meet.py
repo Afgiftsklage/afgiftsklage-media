@@ -1021,12 +1021,12 @@ class Scan:
     up from the hip, points at the screen, settles, is pressed (t_press), goes to the chest to be read (t_read .. t_look:
     eyes on the result, then on the passenger), and down again (t_end). The passenger lowers the phone after the press.
     card='card': a card instead of the phone; the passenger holds it out themselves (hands.card_from_pocket, posed first)
-    and only the inspector's side is done here: near=0.13 brings the handheld's window about 3 cm from the card.
+    and only the inspector's side is done here: near=0.085, over=0.012 bring its nose over the card's front half, looking down at it.
     Call pose(t) after both bodies are posed. Gaze targets (after pose): phone_point(), scanner_point().
         sc = meet.Scan(insp, him, t0=1.0);  ...bodies...;  sc.pose(t)"""
-    def __init__(self, insp, pax, t0=1.0, pax_side='r', side=None, up=0.75, lag=0.35, reach=0.95, settle=0.42, read=1.7, near=0.185, lower=True, tip=0.24, tap=True, out=0.46, card=None,
+    def __init__(self, insp, pax, t0=1.0, pax_side='r', side=None, up=0.75, lag=0.35, reach=0.95, settle=0.42, read=1.7, near=0.185, lower=True, tip=0.24, tap=True, out=0.46, card=None, over=0.0,
                  base=None, floor_z=None, space=None):                    # (the last three: accepted like everywhere, not needed: a Scan follows the two bodies)
-        self.i, self.p = insp, pax; self.tip = tip; self.tap = tap; self.ps = pax_side; self.s = side or insp.get('scanner_side', 'r'); self.near = near; self.lower = lower; self.out = out; self.what = card or 'ph'
+        self.i, self.p = insp, pax; self.tip = tip; self.tap = tap; self.ps = pax_side; self.s = side or insp.get('scanner_side', 'r'); self.near = near; self.lower = lower; self.out = out; self.what = card or 'ph'; self.over = over
         self.t0 = t0; self.up = up; self.reach = reach; self.t_start = t0 + lag; self.t_aim = self.t_start + reach
         self.t_press = self.t_aim + settle; self.t_back = self.t_press + 0.16; self.t_read = self.t_back + 0.85
         self.t_look = self.t_read + read; self.t_down = self.t_look + 0.25; self.t_end = self.t_down + 1.0
@@ -1063,6 +1063,7 @@ class Scan:
         lat = Vector((0, 0, 1)).cross(a).normalized(); pt = pc + lat * (0.045 * e) + Vector((0, 0, 0.012 * e))
         C1 = pc + lat * (0.028 * e) + a * (self.near + 0.02 * (1 - st) - 0.006 * pr)          # comes in the last bit as it settles; a small push with the press
         C1 += Vector((0, 0, 1)) * (0.030 * (1 - float(ss((t - self.t_aim + 0.05) / 0.4))) + 0.004 * math.sin(3.1 * t)) + W3 @ Vector((0.004 * math.sin(2.3 * t), 0.007 * math.sin(1.7 * t + 1.0), 0))      # comes in high, finds the code, never stock-still
+        C1.z += self.over
         C1 = q0 + _short(C1 - q0, 0.52 * kk)                               # as near as the arm goes easily: from further off he still points at it
         aim = (pt - C1).normalized(); F1 = (C1, aim, (ey - C1).normalized())
         ur = ss((t - self.t_tap - 0.25) / 0.5); kt = bell((t - self.t_tap + 0.75) / 0.75) * (1 - bell((t - self.t_tap - 0.22) / 0.85)) if self.tap else 0.0
@@ -1074,7 +1075,8 @@ class Scan:
             if u2 < 1.0:                                         # the wrist cannot always turn the window fully onto the screen: then the hand moves
                 scanner_at(i, *F1, side=self.s, press=pr); bpy.context.view_layer.update()      # sideways until the line it does point along meets the phone
                 Mo = i['scanner'].matrix_world; av = (Mo.to_3x3() @ Vector((0, 1, 0))).normalized(); d = pt - Mo.translation
-                G1 = (F1[0] + (d - av * d.dot(av)), av, F1[2])
+                mv = d - av * d.dot(av); mv.z *= not self.over      # held over a card it stays above it
+                G1 = (F1[0] + mv, av, F1[2])
             else: G1 = F1
             scanner_at(i, *(G1 if u2 <= 0.0 else _mix3(G1, F2, u2, 0.0)), side=self.s, press=pr, low=ss(u2 * 1.4))
         if u1 <= 0.0 or u3 >= 1.0: scanner_hang(i, self.s)

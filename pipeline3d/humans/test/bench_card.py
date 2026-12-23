@@ -64,7 +64,7 @@ def _(S):
     her, insp = S.figs['her'], S.figs['insp']; M = S.mark
     if not os.environ.get('BENCH_CYCLES'): bench_meet._light(insp)      # (his black clothes swallow his arms in the test picture)
     b = hands.Actor(insp, None, perf=meet.standing(insp, M['insp'][:2], M['insp_face'], 1.0, 'calm')); b.body_only(0.0); eye0 = tuple(human.eye_world(insp))
-    shown = 0.35 + 0.15 + 2.50; sc = meet.Scan(insp, her, t0=shown - 0.30, card='card', near=0.13); S.sc = sc
+    shown = 0.35 + 0.15 + 2.50; sc = meet.Scan(insp, her, t0=shown - 0.30, card='card', near=0.085, over=0.012); S.sc = sc
     a = hands.card_from_pocket(her, M['her'][:2], 0.0, show_to=eye0, t0=0.35, reply=sc.t_press + 0.55, seconds=sc.t_end + 1.0)
     S.dur = min(a.seconds, sc.t_end + 0.5)
     class _L: t0 = sc.t_start; t_end = sc.t_back + 0.2; of = sc
@@ -76,20 +76,24 @@ def _(S):
         a.pose(t); b_in.pose(insp, t); sc.pose(t); g_in.pose(insp, t); meet.nod(insp, t, sc.t_look + 0.3, 7.0)
     return pose
 
+def ring(R_):
+    """the middle of the lit ring on the glass, and the way the tilted glass faces"""
+    bpy.context.view_layer.update(); m = R_['ring'].matrix_world; n = (m.to_3x3() @ Vector((1, 0, 0))).normalized(); return m.translation + n * 0.009, n
+
 @bench.stage('tap_stander')
 def _(S):
     """she walks up to a check-in stand (props.stander), holds her card on the lit ring until it answers, walks on"""
     props = _props()
     her = S.cast('her', 'pax_f', {'sweater': '#f6c419', 'pants': '#283040'}); travel_card(her); dress(her); S.props['card'] = [her['card']]
-    at = Vector((0.36, -0.50)); f = R(155); S.R = R_ = props.stander((at.x, at.y, 0.0), f, 'in'); t = props.tap(R_); off = Vector(t.xy) - at      # the stand's lit ring ends up where the arm likes it
-    R_['root'].location.x -= off.x; R_['root'].location.y -= off.y; S.mark = dict(reader=tuple(props.tap(R_)), face=f); S.dur = 6.3
+    at = Vector((0.36, -0.50)); f = R(155); S.R = R_ = props.stander((at.x, at.y, 0.0), f, 'in'); t = ring(R_)[0]; off = Vector(t.xy) - at      # the stand's lit ring ends up where the arm likes it
+    R_['root'].location.x -= off.x; R_['root'].location.y -= off.y; bpy.context.view_layer.update(); c, n = ring(R_); S.mark = dict(reader=tuple(c), n=tuple(n), face=f); S.dur = 6.3
     S.cam = bench.cam34([(-0.15, -0.55, 0.85), (0.5, 0.15, 1.72)], yaw=-138, lens=60, height=1.50); print('stander target', S.mark['reader'])
 
 @bench.register('tap_stander', 'act')
 def _(S):
     import props
     her = S.figs['her']; M = S.mark; f = M['face']
-    a = hands.tap_reader(her, M['reader'], stop=(0.06, -0.05), face=0.0, face_n=(math.cos(f), math.sin(f), 0.0)); S.dur = min(6.3, a.seconds); S.act = a; T = a.marks; print('tap_stander marks', T)
+    a = hands.tap_reader(her, M['reader'], stop=(0.06, -0.05), face=0.0, face_n=M['n'], over=0.0, gap=0.022, tip=-24); S.dur = min(6.3, a.seconds); S.act = a; T = a.marks; print('tap_stander marks', T)
     colours()
     def pose(t):
         a.pose(t); k = hands.ss((t - T['touch'] - 0.18) / 0.10) * (1 - hands.ss((t - T['off'] - 1.2) / 0.3)); props.state(S.R, 'in' if k > 0 else 'idle', k)
