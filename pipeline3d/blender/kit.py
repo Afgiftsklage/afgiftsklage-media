@@ -224,6 +224,8 @@ def build_street():
         S['ntrees'].append((dup(tr, (x, -8.2, 1.25)), (1, 1, 1))); S['ntrees'].append((dup(cr, (x, -8.2, 3.3), scale=(1.1, 1.1, 1.2), rot=(0, 0, random.random() * 3)), (1.1, 1.1, 1.2)))
     if K.get('look', 0) >= 1 and K.get('glbstop', 0) >= 1:   # our GLB stop: BUS plate, timetable, glass shelter (look.py)
         import look; look.glb_stop()
+    if K.get('streetx', 0) >= 1:   # opt-in: a real shelter, street furniture, lamps and city fronts (streets.py, STREETS.md)
+        import streets; streets.upgrade()
 
 # ---------- bus ----------
 def build_bus(name):
