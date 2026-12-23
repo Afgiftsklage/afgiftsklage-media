@@ -9,6 +9,12 @@ R = math.radians
 
 def _eyes(P, t, at, **kw): hface.life(P, t, look_at=Vector(at), **kw)
 
+def _cam_climb(S, fig, yaw, dist, lens=45.0):
+    """bench.cam_with for stairs: the camera rises and sinks with the hips"""
+    def at(t):
+        P = S.figs[fig]; return P['arm'].matrix_world @ P['arm'].pose.bones['pelvis'].head
+    return dict(loc=lambda t: (at(t).x + math.cos(R(yaw)) * dist, at(t).y + math.sin(R(yaw)) * dist, at(t).z + 0.2), look=lambda t: (at(t).x, at(t).y, at(t).z - 0.05), lens=lens)
+
 # ------------------------------------------------------------------ walk_turn_go: 3 m, a 90 degree corner, 2 m, stop
 @bench.stage('walk_turn_go')
 def _(S):
@@ -137,8 +143,7 @@ def _steps_stage(S, up):
     S.cast('her', 'pax_f', {'sweater': '#f6c419', 'pants': '#283040'}); _stair_boxes(up); H = NSTEP * RISE
     S.ground = travel.stairs((X0, 0), 0.0, NSTEP, RISE if up else -RISE, GOING, z0=0.0 if up else H); S.rail = _rail(up)
     S.mark = dict(a=Vector((-1.2, 0, 0.0 if up else H)), b=Vector((X0 + NSTEP * GOING + 1.3, 0, H if up else 0.0)))
-    S.dur = 8.0; S.cam = cam_follow(S, 'her', (1.6, 0), yaw=-62, dist=6.2, z=0.9 + 0.5 * H, height=1.5, lead=(0, 0))
-    S.cam['look'] = lambda t, S=S: (S.figs['her']['root'].matrix_world.translation.x, 0, 0.5 * H + 0.75)
+    S.dur = 8.0; S.cam = _cam_climb(S, 'her', yaw=-62, dist=4.6)
 
 @bench.stage('steps_down')
 def _(S):
@@ -256,7 +261,7 @@ def _(S):
     """she stands with a cabin case, pulls it 3 m, round a corner to her left, 2 m more, stops and stands it up"""
     S.cast('her', 'com_f', {'suit': '#a8814f'})
     S.mark = dict(a=Vector((-3.0, 0, 0)), b=Vector((0, 0, 0)), c=Vector((0, 2.0, 0)))
-    S.dur = 8.0; S.cam = cam_follow(S, 'her', (0.4, 0.6), yaw=-35, dist=6.0, lead=(0, 0.0))
+    S.dur = 8.0; S.cam = bench.cam_with(S, 'her', yaw=-35, dist=4.0)
 
 def _old_case(P):
     c = box('old_case', (0.23, 0.36, 0.55), (0, 0, 0.3), '#2f5d8a'); return c
@@ -279,7 +284,7 @@ def _(S):
 @bench.register('suitcase', 'act')
 def _(S):
     her = S.figs['her']; M = S.mark
-    w = travel.go(her, [M['a'], M['b'], M['c']], t_go=1.2, seed=int(os.environ.get('TV_SEED', 3)), speed=1.1, swing=0.8)
+    w = travel.go(her, [M['a'], M['b'], M['c']], t_go=1.2, seed=int(os.environ.get('TV_SEED', 3)), speed=1.1, swing=0.8, after=1.7)
     case = travel.Suitcase(her, w, side='r'); S.props['case'] = [case.root]
     S.perf = w; S.dur = w.seconds; print('travel', w.info, w.marks)
     gz = case.look()

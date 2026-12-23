@@ -247,7 +247,7 @@ if 'bench' in sys.modules and __name__ != '__main__':
     @bench.register('dog_pickup', 'act')
     def _pickup_act(S):
         import doghand
-        S.act = doghand.Pickup(S.figs['her'], S.dog, S.mark['at'], S.mark['face']); S.dur = min(9.6, S.act.dur); return S.act.pose
+        S.act = doghand.Pickup(S.figs['her'], S.dog, S.mark['at'], S.mark['face']); S.dur = min(10.5, S.act.dur); return S.act.pose
 
     @bench.stage('dog_lap')
     def _lap_stage(S):
@@ -257,13 +257,13 @@ if 'bench' in sys.modules and __name__ != '__main__':
     @bench.register('dog_lap', 'act')
     def _lap_act(S):
         import doghand
-        S.act = doghand.Lap(S.figs['her'], S.dog, S.mark['seat'], S.mark['face'], window=S.mark['window']); S.dur = min(10.0, S.act.dur); return S.act.pose
+        S.act = doghand.Lap(S.figs['her'], S.dog, S.mark['seat'], S.mark['face'], window=S.mark['window']); S.dur = min(11.0, S.act.dur); return S.act.pose
 
     @bench.stage('dog_lead')
     def _lead_stage(S):
         """she walks with the dog on a lead, stops; the dog stops a moment later and sits"""
         S.cast('her', 'pax_f', TINT); S.dog = dog.build('dog', fur=float(os.environ.get('DOG_FUR', 0.0)), lead=True, lead_len=1.05); S.mark = dict(start=(-3.0, 0.0), face=0.0)
-        S.dur = 8.0; S.cam = bench.cam_follow(S, 'her', (0.2, 0.2), yaw=40, dist=5.0, lead=(0.2, 0.2), z=0.75)
+        S.dur = 8.0; S.cam = bench.cam_follow(S, 'her', (0.2, 0.2), yaw=40, dist=3.9, lead=(0.2, 0.2), z=0.8)
     @bench.register('dog_lead', 'act')
     def _lead_act(S):
         import doghand

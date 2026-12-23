@@ -339,7 +339,9 @@ def seat_fit(m, P, seat, face=0.0, floor_z=0.0, run=0, z_stand=None, edge=0.26):
     A seat too high for this figure's feet (seat_high(): a child on an adult seat): the legs hang while seated
     (hang_legs; edge = metres from seat to the cushion's front edge) and the hips sit up to 0.08 m further forward so
     the knees come to that edge."""
-    G = Geom(P); L = G.leg; a, b = seated(m)[run]; mid = (a + b) // 2
+    G = Geom(P); L = G.leg; r = seated(m)
+    if not -len(r) <= run < len(r): raise ValueError('act.seat_fit: the take has %d stretch(es) where the actor sits still, run=%d is not one of them' % (len(r), run))
+    a, b = r[run]; mid = (a + b) // 2
     dz = ankle_lift(m, G); zt = ((seat[2] - floor_z) + 0.11 * (L / 0.9) - 0.5 * (dz['l'] + dz['r'])) / L; p = m.pos['pelvis']
     zs = float(np.median(p[a:b, 2])); zu = float(np.percentile(p[:, 2], 90)) if z_stand is None else z_stand
     high = zt > HANG_AT; n0 = m.n
@@ -348,7 +350,10 @@ def seat_fit(m, P, seat, face=0.0, floor_z=0.0, run=0, z_stand=None, edge=0.26):
     m = m.place((seat[0] / L, seat[1] / L), face, at=mid / FPS); m.marks['sit'] = a / FPS; m.marks['up'] = b / FPS
     # sitting: the pelvis rests on the cushion, it doesn't wander over it
     q = m.pos['pelvis']
-    if not high: r = seated(m, 0.9); a, b = r[min(run, len(r) - 1)]
+    if not high:
+        r = seated(m, 0.9)
+        if not r: raise ValueError('act.seat_fit: on a seat %.2f m over the floor %s has the hips at %.2f of the leg length and does not come to rest there (a seat works up to %.2f, higher ones with hanging legs)' % (seat[2] - floor_z, P.get('char', 'the figure'), zt, HANG_AT))
+        a, b = r[min(run, len(r) - 1)]
     k = np.zeros(m.n); k[a:b] = 1; k = np.clip(smooth(k[:, None], 5.0)[:, 0], 0, 1)[:, None]
     tgt = np.median(q[a:b], 0); m.pos['pelvis'] = q * (1 - 0.7 * k) + tgt * 0.7 * k
     if high:
@@ -776,7 +781,7 @@ def set_arm(P, A, B, k, kf=None, lift=0.0, elbow=None):
     l1 = (A['lowerarm'].translation - A['upperarm'].translation).length; l2 = (A['hand'].translation - A['lowerarm'].translation).length
     ea = _swivel(A['upperarm'].translation, A['lowerarm'].translation, wa); eb = _swivel(B['upperarm'].translation, B['lowerarm'].translation, wb)
     for e, o in ((ea, eb), (eb, ea)):
-        if e.length < 0.02: e += (o.normalized() if o.length > 1e-6 else Vector((-1, 0, -0.3))) * 0.02
+        if e.length < 0.04: e += (o.normalized() if o.length > 1e-6 else Vector((-1, 0, -0.3))) * 0.02 * (1 - e.length / 0.04)      # fades in: a hard limit made the elbow snap
     e = ea.normalized().lerp(eb.normalized(), k)
     if elbow is not None: e = e + Vector(elbow) * math.sin(math.pi * k)
     v = W - S; d = min(v.length, (l1 + l2) * 0.9995); u = v.normalized(); e = e - u * e.dot(u); e.normalize()
