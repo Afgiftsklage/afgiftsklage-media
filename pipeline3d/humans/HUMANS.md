@@ -611,6 +611,14 @@ dogs, etc." Whole recorded actions (CMU motion capture, free licence) on these s
 stairs, board, sit down, stand up, wait, talk, card, ticket, phone, reader, handover, scan, dog. Nothing changes for a
 video that does not import them. **Start with ACT.md**: one copy-paste line per movement and the old call it replaces.
 
+## Skin inside the collar, clothes under clothes (23 Dec 2026, opt-in, from Reel 22)
+- `human.fill_neck(P)` after `build()`: a camera that looks down into a collar sees neck and shoulders, not a black hole.
+- `human.tuck_layers(P)` after `build()`: on walking people the shaft of a shoe came through the trouser leg (pale ovals above the heel) and the waistband through the sweater (dark marks above the hem). It hides what lies deep under the next garment and draws in the last 3 cm. `human.tuck_show(P, on)` switches it per shot.
+- A figure that WALKS OR RUNS: `tuck_layers(P, waist=0.10, waist_pull=0.012)`. With the default 3 cm the sweater lifts off the hidden waistband and the background shows through the gap (Reel 25 running, Reel 22 and 23 walking, 23 Dec). `waist` keeps 10 cm of the trousers, hides only their lining and switches off the library's own cut, which left a notch at the hip. `layer_poke` does not see gaps: look at a crop of the hem.
+- `checks.layer_poke(P, cam)` counts the points the camera sees (needs `tuck_layers`; 3 or more is a visible mark). Reel 22 raises it in its `check` mode.
+- Test for every cast member: `humans/test/tuck_test.py`.
+- Bus glass from the outside: one sheet shaded as solid glass bends the view, so a driver can show twice. Set the Principled input "Thin Wall" on `bus_glass` (Reel 22 `thin_glass()`). Set its Base Color to the square root of the old colour at the same time: a thin pane tints by the full colour, solid glass by the square root, so the kit's dark tint (0.02) turns almost black without it.
+
 ## Inspectors (generic Danish look, no logos)
 Researched from photos of DSB, Metro and Movia staff (Dec 2026): Movia bus controllers wear black padded or softshell
 jackets, black trousers, a light-blue shirt, a yellow ID card on the chest and a body camera with a yellow tag, carry a

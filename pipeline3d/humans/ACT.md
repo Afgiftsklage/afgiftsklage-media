@@ -166,6 +166,10 @@ Useful marks for sound, camera and cuts: `w.marks`, `w.seconds`, `w.at(t)` -> x,
   Not done: `doghand` (dog and lead) under a moving parent, and `meet.Handover / Scan` are only checked with no parent.
 * **Different body sizes** work without changes (steps and reaches scale), but re-check hands and seats per figure.
 
+Clothes: the new legs move more than the old ones, so give everybody who walks, runs or sits `human.tuck_layers(P, waist=0.10,
+waist_pull=0.012)` and `human.fill_neck(P)` right after `build()` (HUMANS.md, "Skin inside the collar"): no shoe shaft through
+the trouser leg, no hole in a collar when the head turns.
+
 ## 4. Checking your shot
 
 **While building** (sheet of small pictures plus only the failing scores, 20-90 s):
