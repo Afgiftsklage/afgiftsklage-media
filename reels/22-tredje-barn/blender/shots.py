@@ -337,6 +337,20 @@ def finger_mix(P, A, B, u):
         la, ra, sa = A[n].decompose(); lb, rb, sb = B[n].decompose()
         pb[n].matrix_basis = Matrix.LocRotScale(la.lerp(lb, u), ra.slerp(rb, u), sa.lerp(sb, u))
 
+# arm blends: two solved arm poses (each within the wrist's range), the wrist on a path between them and the wrist joint
+# turning from one solved bend to the other. Solving every frame on the way lets the wrist rule change its answer: a hop
+def arm_state(P, side):
+    bpy.context.view_layer.update(); pb = P['arm'].pose.bones; hb = pb['hand_' + side]
+    return (P['T']['hd_' + side].location.copy(), P['T']['el_' + side].location.copy(), pb['lowerarm_' + side].rotation_quaternion.copy(),
+            P['arm'].convert_space(pose_bone=hb, matrix=hb.matrix, from_space='POSE', to_space='LOCAL').to_quaternion())
+def arm_mix(P, side, A, B, u, r3, off=Vector((0, 0, 0))):
+    fa, hb = P['arm'].pose.bones['lowerarm_' + side], P['arm'].pose.bones['hand_' + side]; auto = limits.AUTO; limits.AUTO = False
+    try: human._arm_to(P, side, A[0].lerp(B[0], u) + off, r3, A[1].lerp(B[1], u))
+    finally: limits.AUTO = auto
+    fa.rotation_mode = 'QUATERNION'; fa.rotation_quaternion = A[2].slerp(B[2], u)
+    hb.constraints['Copy Rotation'].influence = 0.0; hb.matrix_basis = A[3].slerp(B[3], u).to_matrix().to_4x4()
+    bpy.context.view_layer.update()
+
 def park():
     for P in FIGS: P['root'].location = (0, 0, -100)
     for o in S['props']: o.location = (0, 0, -100)
@@ -386,7 +400,7 @@ def slip_on_lap():
 SEAT_FWD = [0.0, 0.05, 0.08, 0.06]      # the children sit a little forward, so their knees reach the cushion's edge and the legs hang free
 def seat_loc(i, x_bus=0.0): return bl(SEAT_X - 0.08 + SEAT_FWD[i] + x_bus, SEAT_Y[i], SEAT_Z)   # under the hips, back on the cushion
 
-def seated(t, settle_t=None, stagger=0.12, lift=0.0, aim=math.radians(50), looks=None, card_height=0.0):
+def seated(t, settle_t=None, stagger=0.12, lift=0.0, aim=math.radians(50), looks=None, card_height=0.0, lap=True):
     """the four on the rear bench (real sitting pose; children's feet dangle); settle_t = when they sit down
     (staggered); her card rests on her lap and lifts towards aim (lift 0..1); looks = [(pitch, yaw)] per person"""
     for i, P in enumerate([S['you']] + S['kids']):
@@ -398,6 +412,7 @@ def seated(t, settle_t=None, stagger=0.12, lift=0.0, aim=math.radians(50), looks
         pt, yw = looks[i] if looks else (0.08, 0.08 * math.sin(t * 0.45 + i * 1.7))
         human.look(P, pt, yw)
     finger_reset(S['you'], 'l'); human.relax(S['you'], 'l')            # her free left hand: relaxed, set every frame (it kept whatever the last frame posed; 22 Dec)
+    if lap: finger_reset(S['you'], 'l'); human._lap_hand(S['you'], 'l')      # ... and on her thigh like the children's: 'keep' left the arm as another shot had it, elbow up at the shoulder (23 Dec)
     human.hold_card(S['you'], lift, aim=aim, height=card_height * lift)
     bpy.context.view_layer.update()        # head_top() and the slip read matrix_world
 
@@ -518,22 +533,12 @@ def tap_edge(P, reader, normal, k=1.0):
     # both ends are solved within the wrist's range; on the way up the wrist joint follows a bow in front of the reader and turns
     # from the one solved bend to the other, so it stays in range. Solving every frame on the way made the wrist rule change its
     # answer: the card hopped 12 cm in one frame at 7.93 s
-    pb = P['arm'].pose.bones; fa, hb = pb['lowerarm_' + side], pb['hand_' + side]; T = P['T']; u = H._ss(k)
-    def arm_now():
-        bpy.context.view_layer.update()
-        return (T['hd_' + side].location.copy(), T['el_' + side].location.copy(), fa.rotation_quaternion.copy(),
-                P['arm'].convert_space(pose_bone=hb, matrix=hb.matrix, from_space='POSE', to_space='LOCAL').to_quaternion())
+    u = H._ss(k)
     H.hold_card(P, 0.0, side=side, name=name)
     if u > 0.0:
-        A = arm_now(); co = H._card_off(P, name)
+        A = arm_state(P, side); co = H._card_off(P, name)
         H._arm_to(P, side, C1 - r1 @ co, r1, Vector((-0.2, -0.6, sh.z - 0.5)))
-        if u < 1.0:
-            B = arm_now(); auto = limits.AUTO; limits.AUTO = False
-            try: H._arm_to(P, side, A[0].lerp(B[0], u) + (b3 @ n) * TC['bow'] * math.sin(math.pi * u), r1, A[1].lerp(B[1], u))
-            finally: limits.AUTO = auto
-            fa.rotation_mode = 'QUATERNION'; fa.rotation_quaternion = A[2].slerp(B[2], u)
-            hb.constraints['Copy Rotation'].influence = 0.0; hb.matrix_basis = A[3].slerp(B[3], u).to_matrix().to_4x4()
-            bpy.context.view_layer.update()
+        if u < 1.0: arm_mix(P, side, A, arm_state(P, side), u, r1, (b3 @ n) * TC['bow'] * math.sin(math.pi * u))
     H._grip_card(P, side, name); H._fit(P, side, P[name], 'show')
 
 def reader_normal():
@@ -682,7 +687,7 @@ def bench_scene(t, sid):
         # the hook (after the check): she sits with the slip in her hand, reading it (held up over the seat in front, so
         # the case's one object is in frame one); the counter over the four, the third tag red
         lk = [(0.3, 0.05)] + [(0.08, 0.08 * math.sin(t * 0.45 + i * 1.7)) for i in range(1, 4)]
-        seated(t, looks=lk)
+        seated(t, looks=lk, lap=False)                            # her left hand holds the slip from the first frame
         hand_slip(True)
         human.hold_card(you, 1.0, aim=math.radians(22), side='l', name='slip', height=0.2, reach=0.75)
         bpy.context.view_layer.update()
@@ -710,10 +715,14 @@ def bench_scene(t, sid):
     gv = rm(t, C['slipToYou'] - 0.35, C['slipToYou'] + 0.15)
     hand_slip(gv >= 1)                                            # in her hand once it reaches her fingers (before the grip fit)
     if gv > 0:
-        hs = 1.0 * eio(rm(t, C['slipToYou'] - 0.45, C['slipToYou'] + 0.1)) - 0.65 * eio(cu)     # up to read it (over the seat back in front), down to her lap as her card goes up
+        hs = 1.0 - 0.65 * eio(cu)                                 # chest height to read it (over the seat back in front), down to her lap as her card goes up
         def hold_slip(): human.hold_card(you, hs, aim=math.radians(18), side='l', name='slip', height=0.2 * hs, reach=0.75)
-        F0 = finger_state(you, 'l')                               # her free left hand as seated() left it
+        F0 = finger_state(you, 'l'); A0 = arm_state(you, 'l')     # her free left hand on her thigh, as seated() left it
         hand_slip(True); hold_slip()                              # the grip is fitted to the slip in her hand (shown for the fit) ...
+        # ... the arm goes from the one solved pose (on her thigh) to the other (reading the slip) in one move. Solved anew on every
+        # frame on the way up, the wrist rule changed its answer: arm and slip hopped for one frame at 22.10 s (plate v1)
+        ga = eio(rm(t, C['slipToYou'] - 0.35, C['slipToYou'] + 0.14))
+        if ga < 1: arm_mix(you, 'l', A0, arm_state(you, 'l'), ga, Matrix.Identity(3), Vector((0.04, 0, 0)) * math.sin(math.pi * ga))
         if gv < 1:
             finger_mix(you, F0, finger_state(you, 'l'), gv)       # ... and the free hand shapes to that grip as the slip reaches her, so the
             hand_slip(False)                                      # fingers never snap (21.87 s) and are fitted when it shows (22.37 s)

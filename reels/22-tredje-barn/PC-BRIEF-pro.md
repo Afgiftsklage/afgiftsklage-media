@@ -148,3 +148,13 @@ Render again `stop1` (110-216, 107 frames), `reader` (217-290, 74), `stop2` (386
 - Cloud checks 23 Dec, every frame of the five shots: check 0 errors, steady 0 hits, cuffs clean.
 
 Same steps as 9c with these changes: rename all five folders `out\stop1`, `out\reader`, `out\stop2`, `out\bench3`, `out\stop3` to `..._ba995cb`; run check, steady and seqmb on `stop1 reader stop2 bench3 stop3`; `LKIT_EXPECT` starts with the commit in the hand-over message; the plate is still `plate-v2.mp4`, 1196 of 1196.
+
+## 9e. Addition to 9d: bench2 and five frames of bench1 (23 Dec 2026; found in plate v1)
+The redo is now `stop1`, `reader`, `bench2` (291-385, 95 frames), `stop2`, `bench3`, `stop3` and frames 104-108 of `bench1`: 905 frames. Only `night` and the other 105 frames of `bench1` stay from ba995cb.
+- **bench1, 104-108 (3.47-3.60 s):** the fastest frames of the camera turn were sharp between blurred ones, because the runner took a turn of more than 3 degrees inside the shutter for a cut. `lkit.py` now looks at five steps in between: a cut happens in one step, a turn in even steps. These frames now get 24 sub-frames each. In the log `subs` must show `bench1:104` to `bench1:108` with 24, not 1.
+- **bench2, bench3:** her free left arm had no pose of its own and kept the elbow at shoulder height. It now rests on her thigh like the children's, and in bench3 it leaves the thigh in one move to take the slip (`arm_mix`).
+- **bench3, 22.10 s:** arm and slip hopped for one frame (a grey ghost over her chest in plate v1; framediff flagged it BROKEN and the notes sorted it as planned). The arm is now blended between two solved poses. Look at frames 655-672: one smooth move.
+- stop1, reader, stop2 and stop3 are the same pictures as on the commit before.
+- Cloud checks: steady 0 hits on every frame of bench2 and bench3, check 0 errors.
+
+Steps as in 9d, plus: rename `out\bench2` to `out\bench2_ba995cb`; copy `out\bench1` to `out\bench1_ba995cb`, then rename only `00104.jpg` to `00108.jpg` in `out\bench1` to `*.ba995cb` (seqmb renders only what is missing); run `seqmb` on `bench1 stop1 reader bench2 stop2 bench3 stop3`. Look at frames 100-112 of the plate: the blur grows and falls evenly.

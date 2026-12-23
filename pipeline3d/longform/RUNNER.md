@@ -19,6 +19,7 @@ branches) came along because `lkit.py` imports them.
 | Fingers | nothing looked | `steady` poses every frame and counts finger-tip jumps of the figures in `lkit.FIGURES` (`humans/checks.py`). |
 | Eyes and lens | by eye | every `still` prints a `FACE` line per visible figure: eyes lit or black, lens and angle right for the size of the head. |
 | Switches from the copies | on one branch each | `SEQMB_PNGCOMP`, `SEQMB_PLAN`, `CHECK_T0` / `CHECK_T1` / `CHECK_STEP`, `CLIP_OUT`, `CLIP_OWNERS`, `FRAME_CHECKS`, the `.body` rule in the clip check, the `framecheck` mode. |
+| Fast camera turns | up to 23 Dec 2026 the fastest frames of a whip were taken for a camera cut and rendered without motion blur | a cut is one jump inside the shutter; an even fast turn gets up to `SEQMB_MAX` sub-frames. Test: `test/blurplan_test.py` (renders nothing). |
 | `SEQMB_ONCE` | default `caseC:2329` (a frame of the Danish long video) | default empty. The long video passes its own value. |
 
 ## Modes (`<python> shots.py -- <mode> <size %> <samples> ...`)
