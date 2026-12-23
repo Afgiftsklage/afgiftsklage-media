@@ -80,6 +80,8 @@ def build_halt():
         tree('h_tree', (x, random.choice((-1, 1)) * random.uniform(7.5, 16) + (0 if abs(x) > 34 else 4), -1.1), st)
     for i in range(16):
         tree('h_treeF', (random.uniform(-150, 150), random.uniform(25, 90), -1.1), st, h=random.uniform(6, 10))
+    if K.get('haltx', 0) >= 1:      # stations.py: the better open-air platform (opt-in, STATIONS.md)
+        import stations; stations.upgrade_halt(st)
     return st
 
 def build_rail_carriage(IO):

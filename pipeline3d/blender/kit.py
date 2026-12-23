@@ -224,6 +224,8 @@ def build_street():
         S['ntrees'].append((dup(tr, (x, -8.2, 1.25)), (1, 1, 1))); S['ntrees'].append((dup(cr, (x, -8.2, 3.3), scale=(1.1, 1.1, 1.2), rot=(0, 0, random.random() * 3)), (1.1, 1.1, 1.2)))
     if K.get('look', 0) >= 1 and K.get('glbstop', 0) >= 1:   # our GLB stop: BUS plate, timetable, glass shelter (look.py)
         import look; look.glb_stop()
+    if K.get('streetx', 0) >= 1:   # opt-in: a real shelter, street furniture, lamps and city fronts (streets.py, STREETS.md)
+        import streets; streets.upgrade()
 
 # ---------- bus ----------
 def build_bus(name):
@@ -280,6 +282,8 @@ def pose_bus(B, x, wheel_dist, pitch=0.0, dz=0.0, door=0.0, door2=None):
         o = door if (i == 0 or door2 is None) else door2
         l.location.x = cx - w / 4 - o * (w / 2 - 0.03); r.location.x = cx + w / 4 + o * (w / 2 - 0.03)
         dl.data.energy = K['dlight'] * o
+    if B.get('kneel'):                          # busx.kneel(B, m): the door side lowered (opt-in, busx=1; see busx.py)
+        import busx; busx.pose(B, door, door2)
 
 # ---------- pawns ----------
 def build_pawn(name, m, scarf=False, phone=False, h=1.0):

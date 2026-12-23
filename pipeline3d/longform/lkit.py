@@ -364,6 +364,7 @@ def open_rail_doors(T, floor=0.05, d=1.3):
     """the kit train (metro.build_train) is a solid box with flat door panels: cut a real walk-in vestibule behind every
     platform-side door (boolean on the car body, window band and stripe), line it and light it, drop the flat dark gap.
     The cut stays inside the closed leaves, so a train with shut doors looks exactly as before."""
+    if T.get('metrox'): return T      # metrotrain.py has real doorways and a lit interior already
     if 'vest' not in M:
         M['vest'] = mat('vest', srgb('#e8e0cf'), 0.6, emit=srgb('#fff1d6'), es=0.25)
         M['vfloor'] = mat('vfloor', srgb('#3a3f45'), 0.7)

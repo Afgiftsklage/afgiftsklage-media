@@ -123,6 +123,37 @@ close-up.
   runs E and F of `test/PC-BRIEF-cabin-timing.md` do that.
 - Stills: `/mnt/project-files/blender-review-2026-12-22/stills/cabin/` (project folder, not in git).
 
+## Better vehicles and places, opt-in (23 Dec 2026)
+Five new modules replace the parts that looked cheapest next to the real people: box trains with slab doors, the bus
+outside, the grey platform and hall, the empty street. Each is OFF by default and each has its own guide with the keys,
+what does not move, the measured cost and the limits. Each was built by one agent and checked by a second one; the
+switch-off scene was compared with main object by object and is identical. A video switches one on in its `shots.py`
+on purpose, then makes new stills for Mads, as with `seats=1`. Everything is built by code: no texture files, no
+logos, no readable text.
+
+| Switch | What it gives | Guide | Render time, cloud CPU |
+|---|---|---|---|
+| `busx=1` (with `glbbus=1`) | GLB bus outside: gliding glazed doors, flush side glass, front, lamps, wheels, rear, roof; `busx.kneel(B, 0..0.09)` | `BUSX.md` | night about the same, day up to about +25 % |
+| `metrox=1` | metro train (real doorways, lit saloon) and the cut-open carriage | `METROTRAIN.md` | platform about +20 %, carriage about +45 to +60 % |
+| `haltx=1` / `haltx=2` | open-air platform as a country halt / dressed as a town station (canopy, far platform) | `STATIONS.md` | about +5 to +15 % |
+| `stationx=1` | metro hall: tiles, round columns, tactile strip, tunnel, signs without text | `STATIONS.md` | about +15 % |
+| `streetx=1` | bus stop shelter, street furniture, lamps, city fronts as a self-lit backdrop (`sx_matte=0` lights them for real) | `STREETS.md` | about +15 to +25 % |
+| `train.py` (called directly) | regional train: `train.build_train(name, origin, cars=2, **style)`, `train.pose_train(T, x, door)`; Reel 21 uses it | header of `train.py` | about +15 % in Reel 21's scene |
+
+- **None of it is measured on the PC's GPU yet.** Before a video adopts a switch, the PC renders one test still with
+  it off and on (time and video memory). `sx_matte=0` uses Cycles shadow linking, which has only run on CPU here.
+- **Nothing moves** with a switch on (platform edges, door places and clear openings, seat heights, poles, stop and
+  shelter posts), but each guide lists new things that stand where there was air: read "limits" before staging.
+  `busx`: the doorway is narrower than before while the doors are still moving (below door 0.6).
+  `metrox`: the carriage has a ceiling at 2.75 m and door bays beyond x 5.0. `stationx`: the hall ends in walls at
+  x 40 and the tunnel at x 100. `haltx=2`: people under the canopy are a little darker than under Reel 21's own slab.
+- **Clip check names change** where a new part replaces a kit box, as with the seats.
+- The regional train built by `lkit.set_rail` stays the kit train with `metrox=1`; a video that wants the new one
+  builds it with `train.py` as Reel 21's `shots.py` does (`R21_TRAIN`).
+- Test scenes: `test/busx_test.py`, `test/metro_train_test.py` (+ `metro_train_check.py`, no render, exits 1 on a
+  fault), `test/stations_test.py`, `test/streets_test.py`, `traintest/train_test.py`. Stills and the checkers' evidence:
+  `/mnt/project-files/blender-kit-2026-12-22/` (project folder, not in git).
+
 ## Rules that came with it
 - Never import PIL in anything Blender runs on the PC (its Python has no Pillow). Sign and screen images are pre-drawn
   PNGs in `tex/` (redraw in the cloud with `pipeline3d/looktest/bake_textures.py`, then copy).
