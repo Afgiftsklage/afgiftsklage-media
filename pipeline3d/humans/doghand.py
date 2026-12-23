@@ -270,9 +270,9 @@ class Pickup:
     up and strokes the side of its neck twice (pet()); it answers with ears, eyes and tail. lively=False: none of that.
     plan: your own dog.Plan standing at .dog_loc / .dog_face (else one is made: looks, wag). Attributes: dur, t_grab
     (both hands are under it), t_hold (it is at her chest), perf, track, plan, carry."""
-    def __init__(self, P, D, at=(0.0, 0.0), face=0.0, head='l', reach=0.40, plan=None, hold=(0.225, 0.03, 0.05), base=(0, 0, 0), gaze=True, deeper=0.174, bend=42.0, heel=24.0, floor_z=None, lively=True, knees=(16.0, -4.0), shift=0.12, under=0.5, nose=3.0, pin=0.08):
+    def __init__(self, P, D, at=(0.0, 0.0), face=0.0, head='l', reach=0.40, plan=None, hold=(0.255, 0.03, 0.05), base=(0, 0, 0), gaze=True, deeper=0.174, bend=42.0, heel=24.0, floor_z=None, lively=True, knees=(16.0, -4.0), shift=0.12, under=0.5, nose=3.0, pin=0.08, turn=5.0):
         base = act.floor_base(base, floor_z); self.P, self.D = P, D; L = act.Geom(P).leg; self.base = base; sg = 1.0 if head == 'l' else -1.0; self.sg = sg
-        self.nose, self.pin = nose, pin
+        self.nose, self.pin, self.turn = nose, pin, turn
         self.under = under                                           # where the chest hand lifts: 0.5 under the middle of the chest, 2 nearer her
         self.lively = lively                                         # False: the dog hangs and is held as before round 4 (no paddling, no pat)
         m = _pickup_motion(2.6 if lively else 0.0)
@@ -353,7 +353,7 @@ class Pickup:
         c = c + np.array([0, 0, 0.024 * hitch]) + l * 0.010 * rock
         nose = R_(9) * math.sin(math.pi * dog.clamp((t - tg) / 0.9)) ** 2 * (1 - up) + R_(self.nose - 10 * (1 - lv)) * _e(tg + 0.5, th, t) + R_(3) * hitch
         air = _e(tg + 0.12, tg + 0.4, t) * (1 - _e(th - 0.25, th + 0.45, t))             # in the air between floor and chest
-        d = dict(chest=c, k=k, face=h + sg * (math.pi / 2 - R_(14) * up) + R_(2.5) * rock, pitch=nose, roll=-sg * R_(9 + 5 * lv * inn) * up + R_(2) * rock,
+        d = dict(chest=c, k=k, face=h + sg * (math.pi / 2 - R_(self.turn) * up) + R_(2.5) * rock, pitch=nose, roll=-sg * R_(9 + 5 * lv * inn) * up + R_(2) * rock,
                  support=_e(tg - 0.05, tg + 0.22, t) * (0.92 - (0.50 - 0.18 * _e(tg + 0.5, th - 0.2, t)) * lv * air), tuck=(0.25 + 0.3 * lv) * _e(tg + 0.5, th + 0.2, t), drape=0.25 * _e(tg + 0.7, th + 0.3, t))
         if lv:   # in the air the legs dangle and tread a moment, the tail drops; held: they fold, and one hind leg kicks once at the hitch
             d.update(limp=_e(tg + 0.05, tg + 0.35, t) * (1 - 0.45 * _e(th, th + 0.6, t)), paddle=0.9 * _e(tg + 0.2, tg + 0.45, t) * (1 - _e(th - 0.6, th + 0.1, t)) + 0.35 * hitch,
