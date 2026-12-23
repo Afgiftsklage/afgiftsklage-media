@@ -508,6 +508,26 @@ def upright(m, up=6.0):
         for b, k in (('neck_01', 0.5), ('head', 1.0)): m.q[b] = qfix(qmul(qaxis(side, np.radians(cut * k)), m.q[b]))
     return m
 
+def stand(m, side=0.6, fwd=0.6, sigma=16.0):
+    """how a standing person carries a weight shift. The takes' actors rock 8-13 cm from foot to foot every second or two and
+    the capture's stiff trunk goes along, so our figure tipped from the ankles like a plank. While both feet stand still:
+    the quick part of the rocking goes, `side` of the slow part stays, the hip on the free side drops (its knee softens by
+    itself), and the back curves over the standing leg so the shoulders travel only half as far as the hips."""
+    if m.marks.get('stood'): return m
+    m = m.copy(); m.marks = dict(m.marks, stood=1); n = m.n; p = m.pos['pelvis']; a, b = m.pos['ank_l'], m.pos['ank_r']
+    v = lambda x: np.linalg.norm(np.gradient(smooth(x, 3.0), axis=0), axis=1) * FPS
+    on = (m.con['l'].min(1) > 0) & (m.con['r'].min(1) > 0) & (p[:, 2] > 0.93) & (v(p) < 0.35) & (np.linalg.norm((a - b)[:, :2], axis=1) < 0.5)
+    if on.sum() < 12: return m
+    k = 12; on = np.min(np.stack([np.pad(on.astype(float), k, 'edge')[i:i + n] for i in range(2 * k + 1)]), 0)      # fades in after the last step, out before the next
+    w = smooth(on[:, None], 6.0)[:, 0]; h = m.heading(); L = np.stack([-np.sin(h), np.cos(h)], 1); F = np.stack([np.cos(h), np.sin(h)], 1)
+    c = (p - 0.5 * (a + b))[:, :2]; x = (c * L).sum(1); y = (c * F).sum(1)
+    slow = lambda z: smooth(z[:, None], sigma)[:, 0]
+    x1 = side * slow(x); y1 = FWD + fwd * (slow(y) - FWD)
+    p[:, :2] += (w * (x1 - x))[:, None] * L + (w * np.clip(y1 - y, -0.06, 0.06))[:, None] * F
+    t = w * np.clip(x1, -0.09, 0.09)
+    for bone, deg in (('pelvis', 60.0), ('spine_01', 85.0), ('spine_02', 70.0)): m = m.add_turn([bone], (1.0, 0, 0), t * deg)
+    return m
+
 _CACHE = {}
 def load(name):
     """a stored take (motions/takes/<name>.npz)"""
@@ -516,7 +536,7 @@ def load(name):
         if not f: raise FileNotFoundError('act: no take %r in %s' % (name, TAKES))
         z = np.load(f[0]); g = lambda p: {k[2:]: z[k].astype(float) for k in z.files if k.startswith(p)}
         m = Motion(g('p_'), {k: _n(v) for k, v in g('q_').items()}, {k: _n(v) for k, v in g('d_').items()}, g('c_'), name)
-        m.marks = json.loads(str(z['marks'])); _CACHE[name] = upright(m)
+        m.marks = json.loads(str(z['marks'])); _CACHE[name] = stand(upright(m))
     return _CACHE[name].copy()
 
 # ---------------------------------------------------------------- our figure's feet and legs
