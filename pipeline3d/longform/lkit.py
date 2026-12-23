@@ -680,6 +680,25 @@ def _expect(S_):
         if not (have == v or (k in ('kit', 'humans') and have.startswith(v))): bad.append('%s: the brief says %s, this run has %s' % (k, v, have))
     return bad
 
+def settled(pose):
+    """the video's pose function, called TWICE where nothing before it can be trusted: the first frame of a process, another
+    render id, a jump of more than 0.1 s (SEQ_STEP and going back to a frame's first sub-frame are no jumps). People, readers and props are parked far below until they are posed, and code
+    that reads matrix_world still finds them there in the first pose (Danish long video, 23 Dec 2026: her head hung 43 degrees
+    down in that one frame, a twitch at the start of every shot, since the PC starts one process per shot). Neighbouring
+    frames are posed once, as before. What the first of the two raises (a check inside the pose function) is not the
+    frame's own state, so only the second one counts."""
+    last = {'id': None, 'f': None}
+    def pose2(scene, *a):
+        f = scene.frame_current_final; rid = CUR.get('id')
+        if last['f'] is None or last['id'] != rid or abs(f - last['f']) > 0.1 * FPS:
+            try: pose(scene, *a)
+            except Exception: pass
+            bpy.context.view_layer.update()
+        last['id'], last['f'] = rid, f
+        return pose(scene, *a)
+    return pose2
+
+
 def run_long(build, pose, renders, workdir):
     """renders: {render_id: (shot_id, pane_layout)} (a tri shot has three render ids, e.g. tri1.bus/.train/.metro).
     blender -b --python shots.py -- still <res%> <samples> <render_id>@<t> ...     test stills -> frames/<id>@<t>.jpg
@@ -735,6 +754,7 @@ def run_long(build, pose, renders, workdir):
         sc.render.use_lock_interface = True
         try: SH_ = sc.render.motion_blur_shutter
         except Exception: SH_ = 0.35
+        pose = settled(pose)
         solve = pose
         bpy.app.handlers.frame_change_pre.clear(); bpy.app.handlers.frame_change_pre.append(pose)
         sc.render.resolution_percentage = int(argv[1]); sc.eevee.taa_render_samples = int(argv[2])
