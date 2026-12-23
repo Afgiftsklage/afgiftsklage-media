@@ -51,12 +51,12 @@ STYLE = dict(
     glass=(0.30, 0.36, 0.36),     # side window tint (what one pane lets through)
     wind=(0.065, 0.08, 0.085),     # windscreen tint: dark
     light=(1.0, 0.9, 0.75),       # interior light colour
-    light_w=110.0,                # one ceiling area light per car of the train (watt)
+    light_w=260.0,                # one ceiling area light per car of the train (watt)
     strip=6.0,                    # ceiling strip glow
     head_w=30.0,                  # one spot light under the windscreen for the beam on the track (0 = none)
     grime=0.30,                   # brake dust low on the sides (0 = factory clean)
     pole_r=0.03,                  # carriage poles (the kit's were 0.035; people hold them)
-    car_w=250.0,                  # carriage: the light under the ceiling (watt)
+    car_w=310.0,                  # carriage: the light under the ceiling (watt)
     car_open_w=260.0,             # carriage: the soft light through the cut-away side (watt)
     car_fill_w=140.0,             # carriage: the kit's cool fill from the camera side (watt)
 )
@@ -97,6 +97,20 @@ def _concrete(name):
     nz = N('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 2.2; nz.inputs['Detail'].default_value = 6.0; nz.inputs['Roughness'].default_value = 0.7; L(mp.outputs[0], nz.inputs['Vector'])
     mx = N('ShaderNodeMix'); mx.data_type = 'RGBA'; L(nz.outputs[0], mx.inputs['Factor']); mx.inputs['A'].default_value = (0.012, 0.012, 0.013, 1); mx.inputs['B'].default_value = (0.07, 0.068, 0.064, 1)
     L(mx.outputs['Result'], b.inputs['Base Color']); b.inputs['Roughness'].default_value = 0.85
+    return m
+
+def _seen_only(m):
+    """a glow that shows to the camera (also through glass and in mirror reflections) but lights nothing: the area
+    lights do the lighting. Light picked up from a glowing strip by chance hits is what makes an interior noisy."""
+    nt = m.node_tree; b = nt.nodes.get('Principled BSDF'); s = b.inputs['Emission Strength']; L = nt.links.new
+    lp = nt.nodes.new('ShaderNodeLightPath'); mx = nt.nodes.new('ShaderNodeMath'); mx.operation = 'MAXIMUM'
+    L(lp.outputs['Is Camera Ray'], mx.inputs[0]); L(lp.outputs['Is Glossy Ray'], mx.inputs[1])
+    mu = nt.nodes.new('ShaderNodeMath'); mu.operation = 'MULTIPLY'
+    if s.is_linked: L(s.links[0].from_socket, mu.inputs[0])
+    else: mu.inputs[0].default_value = s.default_value
+    L(mx.outputs[0], mu.inputs[1]); L(mu.outputs[0], s)
+    try: m.cycles.emission_sampling = 'NONE'
+    except Exception: pass
     return m
 
 def _materials(root, st, pre='mtr_'):
@@ -140,10 +154,7 @@ def _materials(root, st, pre='mtr_'):
     M['tail_on'] = _pbr(pre + 'taillamp', (0.5, 0.02, 0.02), 0.25, emit=(1.0, 0.05, 0.03), es=9.0)
     M['tail_off'] = _pbr(pre + 'taillamp_off', (0.22, 0.012, 0.012), 0.12, 0.0, 1.0)
     M['display'] = _display(pre + 'display')
-    # the glowing parts are seen, they are not light sources (the area lights do the lighting): no sampling cost
-    for k in ('strip', 'status', 'head_on', 'tail_on', 'display'):
-        try: M[k].cycles.emission_sampling = 'NONE'
-        except Exception: pass
+    for k in ('strip', 'status', 'head_on', 'tail_on', 'display'): _seen_only(M[k])
     return M
 
 
@@ -419,10 +430,10 @@ def _roofgear(M, kind):
     return mb
 
 def _nose_depth(z):
-    if z <= 1.0: return NOSE_D
     zt = FLOOR_Z + U_TOP * CA
-    if z <= zt: return NOSE_D - 0.40 * (z - 1.0) / (zt - 1.0)
-    t = min(1.0, (z - zt) / (ROOF_Z - zt)); return (NOSE_D - 0.40) * (1 - t) ** 0.7 + 0.04
+    if z <= 0.8: return NOSE_D
+    if z <= zt: return NOSE_D - 0.40 * ((z - 0.8) / (zt - 0.8)) ** 1.6      # the windscreen leans back, a little more towards the top
+    t = min(1.0, (z - zt) / (ROOF_Z - zt)); return (NOSE_D - 0.44) * (1 - t) ** 0.7 + 0.04
 NOSE_N = 3.0; NOSE_A = 20
 def _nose_pt(a, y, z):
     e = 2 / NOSE_N
@@ -430,7 +441,11 @@ def _nose_pt(a, y, z):
 def _nose(M):
     """the driverless front: the car's own section swept round a blunt rounded plan, the upper half one big dark
     windscreen that leans back and wraps round the corners, the stripe carried round under it, a shelf inside"""
-    mb = MB(); op, ok = _outer_half(); na = NOSE_A
+    mb = MB(); op0, ok0 = _outer_half(); na = NOSE_A; op, ok = [], []
+    for j, k in enumerate(ok0):      # finer rows than the body needs, so the curved glass mirrors the hall lights smoothly
+        n = max(1, int(math.ceil((Vector(op0[j + 1]) - Vector(op0[j])).length / 0.13)))
+        for i in range(n): op.append((op0[j][0] + (op0[j + 1][0] - op0[j][0]) * i / n, op0[j][1] + (op0[j + 1][1] - op0[j][1]) * i / n)); ok.append(k)
+    op.append(op0[-1])
     glass = ('bandz', 'fascia_lo', 'fascia')
     for sgn in (1, -1):
         for j, k in enumerate(ok):

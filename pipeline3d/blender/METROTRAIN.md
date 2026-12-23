@@ -55,10 +55,10 @@ What is different on purpose:
   end walls are at -+6.6. A camera that stood outside the old end wall looking along the car now stands in a door bay.
 - the carriage has a ceiling at z 2.75 from the far wall to y = -0.35. A camera above 2.75 looking down from the
   far half sees the roof; from the camera side (y < -0.35) every angle is open as before.
-- carriage light: the kit had one 480 W panel straight overhead; the ceiling would block it, so there is a 250 W
+- carriage light: the kit had one 480 W panel straight overhead; the ceiling would block it, so there is a 310 W
   light under the ceiling (shadows), a 260 W soft light through the open side (shadows) and the kit's 140 W cool fill.
   Faces come out about as bright as before; compare the stills before switching an approved shot.
-- the kit train's 220 W inside light had no shadows and lit the platform through the body; the new one (110 W per car,
+- the kit train's 220 W inside light had no shadows and lit the platform through the body; the new one (260 W per car,
   shadows on) only leaves through the glass and the open doors, so the platform in front of a shut train is a little
   darker and an open door throws a pool of warm light.
 
