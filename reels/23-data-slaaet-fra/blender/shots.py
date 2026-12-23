@@ -82,6 +82,7 @@ VOID = DO + Vector((0.0, -6.0, 0.0))
 D_LET = Vector((-0.62, 0.02, 0.004)); D_SLIP = Vector((-0.02, -0.08, 0.006)); D_TERMS = Vector((0.62, 0.0, 0.008))
 
 FIGS = []
+TUCK = os.environ.get('R23_TUCK', '1') == '1'
 if HUM: lkit.FIGURES = FIGS   # main's shared runner (RUNNER.md): steady mode and the still-mode FACE check read the real people
 def fig(name, m, **kw):
     P = hfig(name, phone=kw.get('phone', False)) if HUM else figure(name, m, **kw)
@@ -903,6 +904,12 @@ def pose(scene, *args):
             if r_['hits']: LOG.setdefault('hand', []).append([round(t, 3), key, r_['hits'], r_['per']]); print('HAND', round(t, 3), key, r_['hits'], r_['per'])
     loc, tgt, lens, fs, foc = cam[:5]; shk = cam[5] if len(cam) > 5 else 0.3
     aim(S['cam'], loc, tgt, lens, fs, foc, t, shake=shk, jolt=jolt)
+    if HUM and (os.environ.get('R23_LAYERCHECK') or kit.argv[0] == 'check'):   # clothes under clothes seen by the camera (3+ points = a visible mark)
+        import checks; bpy.context.view_layer.update(); LOG['layer_n'] = LOG.get('layer_n', 0) + 1
+        for P_ in FIGS:
+            if P_['root'].location.z < -50 or all(o.hide_render for o in P_['own']): continue
+            bad_ = {k_: n_ for k_, n_ in checks.layer_poke(P_, S['cam'], scene=scene).items() if n_ >= 3}
+            if bad_: LOG.setdefault('layer', []).append([round(t, 3), sid, P_['root'].name, bad_]); print('LAYER', round(t, 3), sid, P_['root'].name, bad_)
 
 # ---------- phone screens as display glass (Reel 19, Mads 9 Dec 2026: "the phone screen became too bright") ----------
 SCRK = float(os.environ.get('R23_SCRK', '0.42')); PLK = float(os.environ.get('R23_PLK', '0.35'))
@@ -1021,12 +1028,20 @@ def build(ids, mblur):
     if 'station' in LOG['sets']: lift_station()
     if 'car' in LOG['sets']: lift_carriage()
     if 'desk' in LOG['sets']: lift_desk()
+    if HUM:   # 23 Dec 2026 (Reel 22's find, kit copy from 986a564): shoe shafts through trouser legs, waistbands through
+        # sweaters on walking and standing people. tuck_layers marks what lies deep under the next garment (rest pose,
+        # so before any posing); R23_TUCK switches the fix (the check mode counts what the camera sees either way).
+        LOG['tuck'] = {P['root'].name: human.tuck_layers(P) for P in FIGS}
+        for P in FIGS: human.tuck_show(P, TUCK)
 
 run_long(build, pose, RENDERS, HERE)
 if HUM and kit.argv and kit.argv[0] == 'check':   # hand_check total next to CHECK (BRIEF-CHECKLIST rule 11 Dec 2026): must be 0
     _hh = LOG.get('hand', [])
     print('HANDCHECK', sum(h[2] for h in _hh), 'hits in', len(_hh), 'of', LOG.get('hand_n', 0), 'hand checks')
     for h in _hh[:10]: print('  HANDHIT', h)
+    _ll = LOG.get('layer', [])
+    print('LAYERCHECK', len(_ll), 'frames with clothes through clothes in', LOG.get('layer_n', 0), 'checked (tuck %s)' % ('on' if TUCK else 'off'))
+    for l_ in _ll[:12]: print('  LAYERHIT', l_)
     _jj = LOG.get('joint', [])
     print('JOINTCHECK', sum(j[2] for j in _jj), 'over in', len(_jj), 'of', LOG.get('joint_n', 0), 'figure checks')
     for j in _jj[:10]: print('  JOINTHIT', j[:3], str(j[3])[:200])
