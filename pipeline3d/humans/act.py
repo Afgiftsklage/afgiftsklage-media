@@ -886,7 +886,7 @@ def apply(P, fr, t, base=(0, 0, 0), eyes=True, hands=True, tense=None):
         rel = M0[b] if p is None else M0[p].inverted() @ M0[b]; bs = Matrix.Identity(4) if p is None else M[p]
         pb[b].matrix_basis = rel.inverted() @ bs.inverted() @ M[b]
     def prop3(b): p = par[b]; return (M[p] @ M0[p].inverted() @ M0[b]).to_3x3()
-    hang = {s: float(ss((-fr['d']['lowerarm_' + s][2] - 0.72) / 0.16) * ss((-fr['d']['upperarm_' + s][2] - 0.75) / 0.15)) for s in SIDES}     # an arm that simply hangs
+    hang = fr.get('hang') or {s: float(ss((-fr['d']['lowerarm_' + s][2] - 0.72) / 0.16) * ss((-fr['d']['upperarm_' + s][2] - 0.75) / 0.15)) for s in SIDES}     # an arm that simply hangs (fr['hang'] = {side: 0..1}: the caller's own, e.g. smoothed over time)
     # pelvis: turned about the point between the hips, which the body empty then carries to its height
     Rp = loc(Q['pelvis'])
     for b in P['order']:

@@ -44,8 +44,14 @@ def _(S):
 @bench.register('wait_long', 'act')
 def _(S):
     E = os.environ.get; P = S.figs['her']
-    w = waiting.stand(P, (0, 0), 0.0, S.dur, E('WAIT_MOOD', 'calm'), seed=int(E('WAIT_SEED', '1')), look=dict(bus=(5, 6, 1.4)), arms=E('WAIT_ARMS') or None)
+    if E('WAIT_SIT'):
+        w = waiting.sit(P, S.seat((0.0, 0.0), 0.0, 'seat_x'), 0.0, S.dur, E('WAIT_MOOD', 'calm'), seed=int(E('WAIT_SEED', '1')), look=dict(window=(1, -3, 1.3)),
+                        sway=waiting.Sway(S.dur, seed=5) if E('WAIT_SWAY') else None)
+        return lambda t: w.pose(P, t)
+    kw = dict(sway=waiting.Sway(S.dur, seed=5), rail=('l', (0.40, 0.22, float(E('WAIT_RAIL'))))) if E('WAIT_RAIL') else {}
+    w = waiting.stand(P, (0, 0), 0.0, S.dur, E('WAIT_MOOD', 'calm'), seed=int(E('WAIT_SEED', '1')), look=dict(bus=(5, 6, 1.4)), arms=E('WAIT_ARMS') or None, **kw)
     print('STEPS', [(round(t, 1), s) for t, s in w.steps]); print('ARMS', [(a, s, round(t0, 1), round(t1, 1)) for a, s, t0, t1 in w.arms])
+    print('PIECES', w.m.pieces)
     print('LOOKS', [(round(k[0], 1), k[3]) for k in w.look.names])
     return lambda t: w.pose(P, t)
 
@@ -60,14 +66,14 @@ def _(S):
     bench.box('stop_post', (0.05, 0.05, 2.3), (2.3, -0.75, 1.15), '#c9ccd1'); bench.box('stop_sign', (0.03, 0.42, 0.42), (2.3, -0.75, 2.2), '#f2c230')
     bench.box('kerb', (9.0, 0.12, 0.02), (0.0, -1.05, 0.01), '#8d9096')
     S.mark = dict(watch=(1.55, -0.45, R(-25)), phone=(0.55, 0.1, R(-80)), old=(-0.15, -0.5, R(-70)), talk=(-2.0, 0.45, R(10)), kid=(-0.75, -0.6, R(-75)))
-    S.dur = 10.0; S.alive = 1.0; S.cam = dict(loc=(0.3, -6.3, 1.5), look=(0.0, 0.0, 0.95), lens=40.0)
+    S.dur = float(os.environ.get('GROUP_DUR', 10.0)); S.alive = 1.0; S.cam = dict(loc=(0.3, -6.3, 1.5), look=(0.0, 0.0, 0.95), lens=40.0)
 
 @bench.register('group', 'act')
 def _(S):
     F = S.figs; M = S.mark; D = S.dur
     w = {'watch': waiting.stand(F['watch'], M['watch'][:2], M['watch'][2], D, 'watch', seed=11, look=dict(bus=BUS, near=[F['phone']])),
          'phone': waiting.stand(F['phone'], M['phone'][:2], M['phone'][2], D, 'phone', seed=12, look=dict(bus=BUS, near=[F['kid']])),
-         'old': waiting.stand(F['old'], M['old'][:2], M['old'][2], D, 'calm', seed=13, look=dict(bus=BUS, near=[F['kid'], F['phone']]), arms='clasp'),
+         'old': waiting.stand(F['old'], M['old'][:2], M['old'][2], D, 'calm', seed=13, look=dict(bus=BUS, near=[F['kid'], F['phone']])),
          'kid': waiting.stand(F['kid'], M['kid'][:2], M['kid'][2], D, 'fidget', seed=14, look=dict(bus=BUS, near=[F['old'], F['ta'], F['phone']]))}
     w['ta'], w['tb'] = waiting.talk(F['ta'], F['tb'], M['talk'][:2], M['talk'][2], D, seed=15, look=dict(bus=BUS))
     S.wait = w
@@ -117,7 +123,7 @@ def _(S):
 @bench.register('ride', 'act')
 def _(S):
     F = S.figs; M = S.mark; D = S.dur; sw = waiting.Sway(D, seed=5); win = (1.0, -3.0, 1.3)
-    w = {'a': waiting.sit(F['a'], M['a'], 0.0, D, 'calm', seed=21, sway=sw, look=dict(window=win, near=[F['st']])),
+    w = {'a': waiting.sit(F['a'], M['a'], 0.0, D, 'window', seed=21, sway=sw, look=dict(window=win, near=[F['st']])),
          'b': waiting.sit(F['b'], M['b'], 0.0, D, 'phone', seed=22, sway=sw, look=dict(window=win)),
          'c': waiting.sit(F['c'], M['c'], 0.0, D, 'calm', seed=23, sway=sw, look=dict(window=win)),
          'st': waiting.stand(F['st'], M['st'][:2], M['st'][2], D, 'calm', seed=24, sway=sw, rail=('l', tuple(M['rail'])), look=dict(window=win, near=[F['a']]))}

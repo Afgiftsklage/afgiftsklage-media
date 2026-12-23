@@ -27,7 +27,7 @@ def _(S):
     eye_i = lambda t: human.eye_world(insp); eye_h = lambda t: human.eye_world(her)
     card = lambda t: (give if t < back.t0 - 0.3 else back).card_point()
     g_her = act.Gaze([(0.0, eye_i), (give.t0 - 0.25, card), (give.t_swap + 0.15, eye_i), (give.t_end + 0.2, card), (back.t0 - 0.5, eye_i),
-                      (back.t0 + 0.35, card), (back.t_release + 0.3, eye_i)])
+                      (back.t0 + 0.35, card), (back.t_release + 0.3, eye_i)], head=0.55)     # a card in the hand is looked at with the eyes more than with the head
     g_in = act.Gaze([(0.0, eye_h), (give.t0 + 0.15, card), (back.t0 - 0.35, eye_h), (back.t0 + 0.5, card), (back.t_swap + 0.2, eye_h)])
     def pose(t):
         b_her.pose(her, t); b_in.pose(insp, t)
@@ -71,12 +71,16 @@ def _(S):
     class _L: t0 = t_up; t_end = S.dur + 1.0
     b_him = meet.seated(him, seat, 0.0, S.dur, leans=[_L], toward=M['insp'][:2], deg=14.0)
     S.walk = b_in
+    import numpy as np                                                 # the camera stands at the side and pans with him: both fill 60-70 % of the height at the stop
+    xs = act.smooth(np.maximum(0.3, act.smooth(b_in.pel[:, :1], 25.0) - 0.45), 20.0)
+    def look(t): return (float(xs[min(len(xs) - 1, max(0, int(t * act.FPS))), 0]), -0.3, 0.92)
+    S.cam = dict(loc=(1.3, 3.3, 1.3), look=look, lens=45)
     eye_i = lambda t: human.eye_world(insp); eye_h = lambda t: human.eye_world(him); ph = lambda t: him['ph'].matrix_world.translation.copy()
     g_him = act.Gaze([(0.0, ph), (b_in.t_say + 0.25, eye_i), (t_up + 0.2, ph), (t_up + 0.95, eye_i)])
     g_in = act.Gaze([(0.0, None), (b_in.t_stop - 1.3, eye_h), (t_up + 0.5, ph)])
     def pose(t):
         b_him.pose(him, t); act.lap(him, 'l', 1.0)
         b_in.pose(insp, t); meet.scanner_hang(insp, 'l')
-        meet.phone_up(him, human.eye_world(insp) - Vector((0, 0, 0.35)), act.bell((t - t_up) / 0.85), 'r', t)
+        meet.phone_up(him, human.eye_world(insp) - Vector((0, 0, 0.35)), act.bell((t - t_up) / 0.85), 'r', t, out=0.28)
         g_him.pose(him, t); g_in.pose(insp, t)
     return pose

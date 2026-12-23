@@ -1,5 +1,5 @@
 """test/bench_hands.py: variant 'act' of the hand shots (hands.py): take_card, phone_tap, tap_reader and the new stage
-'ticket' (a slip taken out of a ticket machine's tray)."""
+'ticket' (a slip taken out of a ticket machine's tray) and 'phone_read' (reading the phone in the hand, thumb scrolls)."""
 import math, sys, os
 import bench, human, act, hands
 from mathutils import Vector, Matrix
@@ -60,4 +60,18 @@ def _(S):
     her = S.figs['her']; M = S.mark
     a = hands.tap_reader(her, M['reader'], stop=(M['stop'].x + 0.06, M['stop'].y - 0.05), face=0.0)
     S.dur = min(6.3, a.seconds); S.act = a; print('tap_reader marks', a.marks)
+    return a.pose
+
+@bench.stage('phone_read')
+def _(S):
+    """he stands and reads the phone in his hand: small thumb scrolls at an uneven rhythm, one glance up"""
+    S.cast('him', 'pax_m', {'shirt': '#3f6ea8'}); human.add_phone(S.figs['him'], 'r'); S.props['phone'] = [S.figs['him']['ph']]
+    S.mark = dict(him=Vector((0, 0, 0)))
+    S.dur = 8.0; S.alive = 1.0; S.cam = bench.cam34(bench._stand_pts((0, 0)), yaw=-35, lens=50)
+
+@bench.register('phone_read', 'act')
+def _(S):
+    him = S.figs['him']; M = S.mark
+    a = hands.phone_read(him, M['him'][:2], 0.0, seconds=8.0, glances=(5.4,))
+    S.dur = min(8.0, a.seconds); S.act = a; print('phone_read marks', a.marks)
     return a.pose

@@ -15,14 +15,16 @@ path's points and stops on the mark, facing the way asked; act.Performance locks
     travel.turn(P, (0, 0), face0, face1)                                       # a turn while standing (any angle)
     travel.go(P, pts, ground=travel.stairs((1.0, 0), 0.0, 5, -0.17, 0.29))     # steps: see stairs(), go_steps()
     travel.Suitcase(P, w, side='r')                                            # a pulled cabin case: see the class
+    travel.look_steps(w, ground) / travel.Rail(P, w, 'r', line) / travel.Pole(P, w, 'l', xy)   # eyes and a hand on steps, at a bus door
+    travel.go(P, path, person='Mette')                                         # this person's own gait: see person()
 
-seed picks the takes (other actors), mirrored or not, the speed (1.0-1.35 m/s unless speed= is given), how much the
+seed picks the takes (other actors), mirrored or not, the speed (1.15-1.4 m/s unless speed= is given), how much the
 arms swing and small timing changes, so two walkers are never copies. A short-legged figure steps faster (cadence goes
 with 1 / sqrt(leg length), speed with sqrt(leg length)), so a child beside an adult takes more, shorter steps.
 style: 'plain' | 'brisk' | 'slow' (which walk is looped) + optional ' smooth' (rounded corners instead of sharp ones).
 Units: metres and radians outside; inside a Motion positions are in leg lengths (act.py).
 """
-import math, os, random
+import math, os, random, zlib
 import numpy as np
 import act
 from act import FPS, SIDES, smooth, ss, unwrap_near
@@ -312,18 +314,33 @@ def _leg(P):
 
 def _pick(rng, items): return items[rng.randrange(len(items))]
 
+def person(name):
+    """a person's own way of walking, the same every time for the same name (small: strangers should not notice a
+    'style', only that two people are not copies): dict(speed, stride, swing, lean, take, mirror, start).
+    speed = share of the pace asked, stride = longer steps at a slower beat (> 1) or shorter, quicker ones, swing = how
+    far the arms swing, lean = degrees the chest is carried forward, take / mirror / start = which actor is looped.
+
+        travel.go(P, path, person='Mette')        # or person=True: the figure's own name"""
+    r = random.Random(zlib.crc32(str(name).encode('utf8')) + 7)
+    return dict(speed=0.95 + 0.10 * r.random(), stride=0.95 + 0.10 * r.random(), swing=0.72 + 0.48 * r.random(), lean=-1.0 + 3.5 * r.random(),
+                take=r.randrange(60), mirror=r.random() < 0.5, start=r.randrange(60))
+
 def plan(L, path, face_end=None, face_start=None, t_go=0.4, stop=True, speed=None, style='plain', seed=0, after=0.8,
-         turn_wait=0.0, swing=None, uneven=True, zones=()):
+         turn_wait=0.0, swing=None, uneven=True, zones=(), person=None):
     """the Motion of go() for a leg length L (no figure needed): see go()"""
     rng = random.Random(1000003 * (seed + 1) + 17); pts = [np.array(p[:2], float) / L for p in path]
     if len(pts) < 2: raise ValueError('travel.go: a path needs two points (use travel.turn to turn on the spot)')
     st = style.split(); kind = ([s for s in st if s in WALKS] or ['plain'])[0]; ckind = 'smooth' if 'smooth' in st else 'sharp'
-    v = (1.0 + 0.35 * rng.random()) if speed is None else float(speed)
+    v = ((1.0 + 0.35 * rng.random()) if zones else (1.15 + 0.25 * rng.random())) if speed is None else float(speed)      # people take steps a little slower
     if speed is None and kind == 'slow': v *= 0.8
     if speed is None and kind == 'brisk': v *= 1.12
     wname = _pick(rng, WALKS[kind])[0]; wmir = rng.random() < 0.5
+    who = globals()['person'](person) if person is not None and not isinstance(person, dict) else person
+    if who:
+        wname = WALKS[kind][who['take'] % len(WALKS[kind])][0]; wmir = who['mirror']
+        if speed is None: v *= who['speed']
     base = _loop(wname, wmir, 2); cyc_f, cyc_d = _cycle(base); vn = cyc_d / (cyc_f / FPS)
-    r = v / (REF_LEG * vn); ft = min(1.22, max(0.85, r ** 0.5)); sf = min(1.25, max(0.7, r / ft))      # pace: half steps, half cadence
+    r = v / (REF_LEG * vn); ft = min(1.22, max(0.85, r ** 0.5 / (who['stride'] if who else 1.0))); sf = min(1.25, max(0.7, r / ft))      # pace: half steps, half cadence
     tau = ft * math.sqrt(REF_LEG / L)                                                               # short legs step faster
     dirs = [math.atan2(*(b - a)[::-1]) for a, b in zip(pts[:-1], pts[1:])]
     for i in range(1, len(dirs)): dirs[i] = float(unwrap_near(dirs[i], dirs[i - 1]))
@@ -353,7 +370,9 @@ def plan(L, path, face_end=None, face_start=None, t_go=0.4, stop=True, speed=Non
     if t_go is None:
         s = stream(lens[0]); ch = _Chain(s, range(12, s.n - 10)); ch.key(10, pts[0], dirs[0]); ch.m.marks['go'] = 0.0; lead = 10
     else:
-        d = _pick(rng, STARTS); s = _piece(d, rng.random() < 0.5); g = onset(s)
+        d = _pick(rng, STARTS); smir = rng.random() < 0.5
+        if who: d = STARTS[who['start'] % len(STARTS)]
+        s = _piece(d, smir); g = onset(s)
         o0, o1 = (int(x * FPS) for x in d['out'])
         if abs(f0 - dirs[0]) > R(35):                                             # turn to the way first, then go
             tp = _turn_for(f0, dirs[0], rng); ch = _Chain(tp['m'], range(tp['f1'], tp['m'].n - 10)); ch.key(0, pts[0], f0); ch.m.marks['go'] = tp['f0'] / FPS
@@ -425,13 +444,14 @@ def plan(L, path, face_end=None, face_start=None, t_go=0.4, stop=True, speed=Non
             mk = dict(m.marks); m = m.add_turn('chest', (0, 1, 0), smooth(x[:, None], 14.0)[:, 0]); m.marks = mk
     g = m.marks.get('go', 0.0); st_ = st_0
     # ---- the person
-    sw = (0.8 + 0.4 * rng.random()) if swing is None else swing; m = arm_swing(m, sw)
+    sw = ((who['swing'] if who else 0.8 + 0.4 * rng.random())) if swing is None else swing; m = arm_swing(m, sw)
+    if who and abs(who['lean']) > 0.05: mk = dict(m.marks); m = m.add_turn('chest', (0, 1, 0), who['lean']); m.marks = mk
     if t_go is not None:
         m = m.cut(max(0.0, g - t_go * tau)); g2 = m.marks.get('go', 0.0)
         if g2 < t_go * tau - 0.02: m = _pad(m, front=t_go * tau - g2, f_go=max(2, int(g2 * FPS)))
     if uneven: m = _uneven(m, rng)
     m = m.speed(tau)
-    m.info = dict(log=ch.log, stop=bool(stop), stretch=st_, speed=v, walk=wname, mirror=wmir, swing=sw, tau=tau, sf=sf); return m
+    m.info = dict(log=ch.log, stop=bool(stop), stretch=st_, speed=v, walk=wname, mirror=wmir, swing=sw, tau=tau, sf=sf, person=who); return m
 
 def _turn_for(a0, a1, rng):
     """the captured turn on the spot that fits a turn from a0 to a1 best (mirrored when it turns the other way)"""
@@ -455,6 +475,13 @@ class Walk(act.Performance):
     CLEAR = 0.025
     def __init__(self, P, m, ground=None, **kw):
         act.Performance.__init__(self, P, m, ground=ground, **kw); self.marks = dict(m.marks); self.info = getattr(m, 'info', {})
+        # how much each arm simply hangs (act.apply's own measure), eased over time so the fingers do not flick with the swing
+        self.hang = {s: smooth((ss((-act._n(m.d['lowerarm_' + s])[:, 2] - 0.72) / 0.16) * ss((-act._n(m.d['upperarm_' + s])[:, 2] - 0.75) / 0.15))[:, None], 8.0)[:, 0] for s in SIDES}
+    def pose(self, P, t, base=(0, 0, 0), eyes=True, hands=True, tense=None):
+        fr = self.sample(t); act.apply(P, fr, t, base=base, eyes=eyes, hands=False, tense=tense)
+        if hands:
+            x = min(max(self._ts * FPS, 0.0), self.n - 1.0); i = min(int(x), self.n - 2); f = x - i
+            for s in SIDES: act._hang(P, s, float(self.hang[s][i] * (1 - f) + self.hang[s][i + 1] * f), tense)
     def at(self, t):
         """world (x, y) of the body, heading (rad) at second t"""
         i = min(self.n - 1, max(0, int(round(t * FPS)))); return float(self.pel[i, 0]), float(self.pel[i, 1]), float(self.head[i])
@@ -462,10 +489,45 @@ class Walk(act.Performance):
         # past the end a standing figure keeps the small sway of its last second (to and fro) instead of freezing
         T = self.seconds; w = min(0.9, T - self.marks.get('turned', self.marks.get('arrive', T)) - 0.1) if self.info.get('stop') else 0.0
         if t > T and w > 0.25: x = (t - T) % (2 * w); t = T - (x if x < w else 2 * w - x)
-        return act.Performance.sample(self, t)
+        self._ts = t; return act.Performance.sample(self, t)
     def _legs(self, reach):
         if self.ground is not None: self._clear()
-        act.Performance._legs(self, reach)
+        if self.ground is None: act.Performance._legs(self, reach)
+        else: self._legs_steps(reach)
+        self._rise(reach)
+    def _legs_steps(self, reach):
+        """act.Performance._legs for a floor with steps, with one change: a foot on its way DOWN to a lower tread counts
+        as low only late in its swing, so the body is lowered onto it instead of squatting before the foot is there"""
+        G = self.g; n = self.n; pel = self.pel.copy(); z = {}
+        for s in SIDES:
+            zs = np.full(n, np.nan); pr = sorted(self.prints[s])
+            for t0, t1, p, _ in pr: zs[int(t0 * FPS + .5):int(t1 * FPS + .5)] = p[2]
+            idx = np.flatnonzero(~np.isnan(zs)); zs = np.interp(np.arange(n), idx, zs[idx]) if len(idx) else np.zeros(n)
+            for (a0, a1, pa, _), (b0, b1, pb, _) in zip(pr[:-1], pr[1:]):
+                i0, i1 = int(a1 * FPS + .5), int(b0 * FPS + .5)
+                if pb[2] < pa[2] - 0.02 and i1 > i0 + 1: u = (np.arange(i0, i1) - i0 + 1.0) / (i1 - i0 + 1.0); zs[i0:i1] = pa[2] + (pb[2] - pa[2]) * u ** 2.6
+            z[s] = zs
+        pel[:, 2] += smooth((0.5 * (z['l'] + z['r']))[:, None], 9.0)[:, 0]
+        need = np.zeros(n); pq = self.m.q['pelvis']; still = smooth(act.quiet(self.m).astype(float)[:, None], 10.0)[:, 0]
+        for s in SIDES:
+            hip = pel + act.qrot(pq, G.hipoff[s]); v = hip - self.ank[s]; lim = (reach + (max(reach, 0.999) - reach) * still) * (G.thigh[s] + G.calf[s])
+            hor = np.minimum(np.linalg.norm(v[:, :2], axis=1), lim * 0.999); need = np.maximum(need, v[:, 2] - np.sqrt(lim * lim - hor * hor))
+        if need.max() > 0:
+            k = 7; pad = np.pad(need, k, 'edge'); mx = np.max(np.stack([pad[i:i + n] for i in range(2 * k + 1)]), 0); pel[:, 2] -= smooth(mx[:, None], 3.5)[:, 0]
+        self.drop = float(need.max()); self.pel = pel
+    def _rise(self, reach, thr=0.985, cap=0.08):
+        """steps bent shorter than the actor took them leave both knees bent (the body still rides at the height of a
+        long stride): on a level floor the body comes up until the straighter leg is nearly straight, as in any walk"""
+        G = self.g; n = self.n; pq = self.m.q['pelvis']; up = np.full(n, 9.0); room = np.full(n, 9.0); gz = {}
+        for s in SIDES:
+            v = self.pel + act.qrot(pq, G.hipoff[s]) - self.ank[s]; ll = G.thigh[s] + G.calf[s]; hor = np.linalg.norm(v[:, :2], axis=1)
+            up = np.minimum(up, np.sqrt(np.maximum((thr * ll) ** 2 - hor * hor, 0.0)) - v[:, 2]); room = np.minimum(room, np.sqrt(np.maximum((reach * ll) ** 2 - hor * hor, 0.0)) - v[:, 2])
+            if self.ground is not None: gz[s] = np.array([self._gz(a[0], a[1]) for a in self.ank[s]])
+        up = np.clip(up, 0.0, cap)
+        if self.ground is not None:
+            flat = (np.abs(gz['l'] - gz['r']) < 1e-3).astype(float); k = 14; pad = np.pad(flat, k, 'edge'); up = up * ss(smooth(np.min(np.stack([pad[i:i + n] for i in range(2 * k + 1)]), 0)[:, None], 5.0)[:, 0])
+        up = np.minimum(smooth(up[:, None], 5.0)[:, 0], np.maximum(room, 0.0)); up = smooth(up[:, None], 2.0)[:, 0]
+        self.rise = float(up.max()); self.pel = self.pel + np.stack([np.zeros(n), np.zeros(n), up], 1)
     def _clear(self):
         G = self.g; n = self.n; dz = act.ankle_lift(self.m, G); raw = {s: self.m.pos['ank_' + s][:, 2] * G.leg + dz[s] for s in SIDES}
         for s in SIDES:
@@ -474,6 +536,9 @@ class Walk(act.Performance):
             for g0, g1 in act._runs(~on):
                 if g1 - g0 < 4: continue
                 k = np.arange(g0, g1); tp = np.minimum(1.0, np.minimum(k - g0 + 1, g1 - k) / 5.0); lift = np.zeros(g1 - g0)
+                if g0 > 0 and g1 < n and a[g1, 2] < a[g0 - 1, 2] - 0.10:      # down a step: the foot is out over the lower tread early and is then let down (not tucked up while the body sinks)
+                    u = (k - g0 + 1.0) / (g1 - g0 + 1.0); src = (g0 - 1) + (1.0 - (1.0 - u) ** 1.4) * (g1 - g0 + 1.0); xs = np.arange(g0 - 1, g1 + 1); old = a[g0 - 1:g1 + 1, :2].copy()
+                    a[g0:g1, 0] = np.interp(src, xs, old[:, 0]); a[g0:g1, 1] = np.interp(src, xs, old[:, 1])
                 if g0 > 0 and g1 < n:                              # the swing's own height again, without the one-frame lift act gave it at an edge
                     u = ss(np.arange(1, g1 - g0 + 1) / (g1 - g0 + 1.0)); a[g0:g1, 2] = raw[s][g0:g1] + (a[g0 - 1, 2] - raw[s][g0 - 1]) * (1 - u) + (a[g1, 2] - raw[s][g1]) * u
                 for x, i in enumerate(k):
@@ -498,7 +563,7 @@ def stairs(at, face, n, rise, going, z0=0.0):
     f.zones = [dict(at=at, face=face, n=n, rise=rise, going=going)]; return f
 
 def go(P, path, face_end=None, face_start=None, t_go=0.4, stop=True, speed=None, style='plain', seed=0, ground=None,
-       after=0.8, turn_wait=0.0, swing=None, uneven=True, **perf):
+       after=0.8, turn_wait=0.0, swing=None, uneven=True, person=None, **perf):
     """walk the figure along path [(x, y), ...] (metres, world): returns a Walk (act.Performance) to pose at any second.
 
         w = travel.go(P, [(-3, 0), (0, 0), (0, 2)], face_end=math.radians(90), t_go=0.4, seed=3); w.pose(P, t)
@@ -507,9 +572,11 @@ def go(P, path, face_end=None, face_start=None, t_go=0.4, stop=True, speed=None,
     the last point (pelvis over it) facing face_end (default: the way walked; a bigger difference is a captured turn on
     the spot after turn_wait seconds), then stand `after` seconds; stop=False: still walking at the last point.
     face_start: the way the figure faces at first (default: along the first stretch; over 35 degrees off = turns first).
-    speed: m/s for an adult (None: seed picks 1.0-1.35); style / seed: see the module text. ground: f(x, y) -> floor z.
-    Corners under 28 degrees are steered, 28-140 are captured corners bent to the angle, more is stop + turn + go."""
-    L = _leg(P); m = plan(L, path, face_end, face_start, t_go, stop, speed, style, seed, after, turn_wait, swing, uneven, zones=getattr(ground, 'zones', ()))
+    speed: m/s for an adult (None: seed picks 1.15-1.4); style / seed: see the module text. ground: f(x, y) -> floor z.
+    Corners under 28 degrees are steered, 28-140 are captured corners bent to the angle, more is stop + turn + go.
+    person: a name (or True = the figure's name): this person's own gait, the same in every shot (see person())."""
+    if person is True: person = P['root'].name
+    L = _leg(P); m = plan(L, path, face_end, face_start, t_go, stop, speed, style, seed, after, turn_wait, swing, uneven, zones=getattr(ground, 'zones', ()), person=person)
     return Walk(P, m, ground=ground, **perf)
 
 def turn_plan(L, xy, face0, face1, t_go=0.3, after=0.8, seed=0):
@@ -529,6 +596,92 @@ def turn(P, xy, face0, face1, t_go=0.3, after=0.8, seed=0, ground=None, **perf):
         w = travel.turn(P, (0, 0), 0.0, math.radians(52)); w.pose(P, t)"""
     return Walk(P, turn_plan(_leg(P), xy, face0, face1, t_go, after, seed), ground=ground, **perf)
 
+# ---------------------------------------------------------------- eyes and a hand on steps
+def look_steps(w, ground, ahead=1.6, head=0.55, keys=()):
+    """where a walker looks on steps: down at the treads a little ahead for the first step(s), up and ahead in between
+    (a stair of 4+ steps), down again for the last two, then up. Returns an act.Gaze (pose it last); keys = more
+    (second, target) pairs of your own.
+
+        gz = travel.look_steps(w, ground); ...; w.pose(P, t); gz.pose(P, t)"""
+    def down(t):
+        x, y, h = w.at(t); px, py = x + ahead * math.cos(h), y + ahead * math.sin(h); return (px, py, ground(px, py) + 0.05)
+    ks = [(0.0, None)]; mk = w.marks; n = max([int(k[4:]) for k in mk if k.startswith('step')] or [0])
+    if 'step0' in mk:
+        ks.append((max(0.05, mk['step0'] - 1.0), down))
+        if n >= 4: ks += [(mk['step1'] + 0.15, None), (mk['step%d' % (n - 2)] - 0.1, down), (mk['step%d' % n] - 0.3, None)]
+        else: ks.append((mk['step%d' % max(0, n - 1)] + 0.05, None))
+    return act.Gaze(ks + list(keys), head=head)
+
+def _hand_to(P, s, pt, y, z, k, curl=0.4, free=None, kf=None):
+    """<s> hand to the world point pt: fingers along y, palm looking along z (world), k = 0..1 of the way from what the
+    arm was doing"""
+    import human
+    from mathutils import Vector
+    if k <= 0.0: return
+    sg = 1.0 if s == 'l' else -1.0; W = human._body_mw(P); iW = W.inverted(); R3 = iW.to_3x3()
+    def put():
+        h = iW @ Vector(pt); r3 = human._frame((R3 @ Vector(y)).normalized(), (R3 @ Vector(z)).normalized()); sh = Vector(P['_M']['upperarm_' + s].translation)
+        wrist = h - r3 @ Vector((0.0, 0.075, 0.0)) * (P['leg'] / 0.9) - r3.col[2] * 0.03
+        fr = None if free is None else (tuple(R3 @ Vector(free[0])), tuple(h), free[1])
+        human._arm_to(P, s, wrist, r3, sh + Vector((-0.30, sg * 0.22, -0.40)), free=fr); human.fist(P, s, curl)
+    act.blend_to(P, s, put, k, kf)
+
+def _fade(t, a, b, t_in=0.55, t_out=0.5, soft=False):
+    f = (lambda u: float(ss(min(1.0, max(0.0, u))))) if soft else act.bell
+    return f((t - (a - t_in)) / t_in) * (1.0 - f((t - b) / t_out))
+
+class Rail:
+    """a hand that rests lightly on a handrail while the walker passes it and slides along: line = the rail's top as
+    points [(x, y, z), ...] (metres, world), side = the hand next to it.
+
+        rail = travel.Rail(P, w, 'r', [(0.7, -0.45, 0.9), (2.2, -0.45, 1.75)]); ...; w.pose(P, t); rail.pose(P, t)"""
+    def __init__(self, P, w, side, line, lead=0.10):
+        self.side = side; sg = 1.0 if side == 'l' else -1.0; r = P['rest']; sy = abs(r['upperarm_' + side].y); n = w.n; self.n = n
+        pts = np.array(line, float); seg = np.diff(pts, axis=0); sl = np.linalg.norm(seg[:, :2], axis=1); cum = np.concatenate([[0.0], np.cumsum(sl)])
+        c, s_ = np.cos(w.head), np.sin(w.head); pel = smooth(w.pel[:, :2], 4.0)
+        q = pel + np.stack([c * lead - s_ * sg * sy, s_ * lead + c * sg * sy], 1)                # a little ahead of the shoulder
+        u = np.zeros(n); self.pt = np.zeros((n, 3)); self.dir = np.zeros((n, 3))
+        for i in range(n):
+            best = None
+            for j in range(len(seg)):
+                x = float(np.dot(q[i] - pts[j, :2], seg[j, :2]) / max(sl[j] ** 2, 1e-9)); xc = min(1.0, max(0.0, x)); d = float(np.linalg.norm(pts[j, :2] + seg[j, :2] * xc - q[i]))
+                if best is None or d < best[0]: best = (d, j, xc, x)
+            d, j, xc, x = best; u[i] = cum[j] + x * sl[j]; self.pt[i] = pts[j] + seg[j] * xc; self.dir[i] = seg[j] / np.linalg.norm(seg[j])
+        on = (u > 0.0) & (u < cum[-1]); idx = np.flatnonzero(on); self.a, self.b = ((idx[0] / FPS, idx[-1] / FPS) if len(idx) > 6 else (1e9, 1e9))
+        if np.dot(self.dir[idx[0]] if len(idx) else self.dir[0], [c[0], s_[0], 0.0]) < 0: self.dir = -self.dir
+        self.pt = smooth(self.pt, 2.0); self.dir = act._n(smooth(self.dir, 3.0))
+    def pose(self, P, t, k=1.0):
+        k = k * _fade(t, self.a, self.b)
+        if k <= 0.0: return
+        x = min(max(t * FPS, 0.0), self.n - 1.0); i = min(int(x), self.n - 2); f = x - i
+        p = self.pt[i] * (1 - f) + self.pt[i + 1] * f; y = self.dir[i]; sg = 1.0 if self.side == 'l' else -1.0
+        z = np.array([0.0, 0.0, -1.0]) - sg * 0.8 * np.cross([0.0, 0.0, 1.0], y); z = z - y * float(z @ y)                    # the palm looks down and a little in: a hand laid on the rail, not clamped round it
+        _hand_to(P, self.side, tuple(p), tuple(y), tuple(z), k, curl=0.33, kf=_fade(t, self.a + 0.4, self.b - 0.45, 0.95, 0.9, soft=True))
+
+class Pole:
+    """a hand that takes an upright pole (a bus door's) while the walker passes it and lets go again: xy = where the
+    pole stands, z = the height taken (default: about shoulder height over the higher of the two floors), side = the hand
+    next to it. The hand stays on its spot of the pole; the body moves past.
+
+        pole = travel.Pole(P, w, 'l', (1.04, 0.62)); ...; w.pose(P, t); pole.pose(P, t)"""
+    def __init__(self, P, w, side, xy, z=None, radius=0.02):
+        self.side = side; sg = 1.0 if side == 'l' else -1.0; r = P['rest']; sh = r['upperarm_' + side]; n = w.n
+        La = (r['lowerarm_' + side] - sh).length + (r['hand_' + side] - r['lowerarm_' + side]).length
+        c, s_ = np.cos(w.head), np.sin(w.head); pel = smooth(w.pel[:, :2], 4.0); q = pel + np.stack([-s_ * sg * abs(sh.y), c * sg * abs(sh.y)], 1)
+        v = np.array(xy[:2], float) - q; d = np.linalg.norm(v, axis=1); fwd = v[:, 0] * c + v[:, 1] * s_
+        hipz = w.pel[:, 2]; shz = hipz + (sh.z - 0.5 * (r['thigh_l'].z + r['thigh_r'].z))
+        self.z = float(max(shz.min(), shz.max() - 0.25 * sh.z) - 0.12 * sh.z) if z is None else z
+        on = (np.sqrt(d * d + (shz - self.z) ** 2) < 0.86 * La) & (fwd > -0.06); idx = np.flatnonzero(on)
+        self.a, self.b = (idx[0] / FPS, idx[-1] / FPS) if len(idx) > 4 else (1e9, 1e9); self.xy = (float(xy[0]), float(xy[1])); self.rad = radius
+        i = idx[len(idx) // 2] if len(idx) else 0; self.palm = act._n(np.array([v[i, 0], v[i, 1], 0.0])[None])[0]          # the palm looks at the pole from where the body passes
+    def pose(self, P, t, k=1.0):
+        k = k * _fade(t, self.a, self.b, 0.5, 0.45)
+        if k <= 0.0: return
+        sg = 1.0 if self.side == 'l' else -1.0; a = -sg * R(30); c, s_ = math.cos(a), math.sin(a); d = self.palm
+        z = np.array([c * d[0] - s_ * d[1], s_ * d[0] + c * d[1], 0.0]); up = np.array([0.0, 0.0, -sg]); y = np.cross(z, up)        # thumb up, the palm looks inward: the hand comes past the pole's outer side
+        p = np.array([self.xy[0], self.xy[1], self.z]) - z * (self.rad - 0.012)
+        _hand_to(P, self.side, tuple(p), tuple(y), tuple(z), k, curl=0.5, free=((0.0, 0.0, 1.0), 30.0), kf=_fade(t, self.a + 0.5, self.b - 0.55, 1.0, 0.95, soft=True))
+
 # ---------------------------------------------------------------- a pulled two-wheeled cabin case
 class Suitcase:
     """a cabin case on two wheels pulled behind a Walk: the hand holds the handle, the wheels follow their own track
@@ -540,15 +693,22 @@ class Suitcase:
 
     size = (width, height, depth) of the body, handle = how far the handle is pulled out, obj = your own model (origin
     on the floor between the wheels, +z up the case, the handle on its +x face) instead of the plain built one.
+    handle=None: the grip stands about hip high when upright; tilt = degrees the pulled case leans (the arm hangs nearly
+    straight, a little behind the body); let_go=False keeps the hand on the handle while the case stands.
     .objs = the objects (for motion_score props / hiding)."""
-    def __init__(self, P, w, side='r', size=(0.36, 0.55, 0.23), handle=0.40, wheel=0.035, color='#2f5d8a', obj=None, name='case'):
-        self.side = side; self.len = size[1] + handle - 0.02; self.r = wheel; L = _leg(P); k = L / REF_LEG; sg = 1.0 if side == 'l' else -1.0
+    def __init__(self, P, w, side='r', size=(0.36, 0.55, 0.23), handle=None, wheel=0.035, color='#2f5d8a', obj=None, name='case', tilt=35.0, let_go=True):
+        L = _leg(P); k = L / REF_LEG; sg = 1.0 if side == 'l' else -1.0; self.side = side; self.r = wheel
+        r = P['rest']; sh = r['upperarm_' + side]; La = (r['lowerarm_' + side] - sh).length + (r['hand_' + side] - r['lowerarm_' + side]).length; hk = 0.085 * k
+        if handle is None: handle = min(0.50, max(0.12, r['thigh_' + side].z + 0.03 - wheel - size[1] + 0.02))      # upright the grip is about hip high
+        self.len = size[1] + handle - 0.02; self.handle = handle
         n = w.n; pel = smooth(w.pel[:, :2], 9.0); hd = smooth(w.head[:, None], 9.0)[:, 0]
         v = np.linalg.norm(np.gradient(pel, axis=0), axis=1) * FPS
         mv = ss(np.clip(smooth(np.clip((v - 0.12) / 0.3, 0, 1)[:, None], 16.0)[:, 0], 0, 1))                # 1 = being pulled, 0 = parked
-        r = P['rest']; sh = r['upperarm_' + side]; La = (r['lowerarm_' + side] - sh).length + (r['hand_' + side] - r['lowerarm_' + side]).length + 0.085 * k
-        hz = min(sh.z - 0.86 * La, self.len * 0.93 + wheel); th0 = math.acos(min(1.0, (hz - wheel) / self.len)); th = th0 * mv           # pulled: the arm nearly straight, back and down
-        bx = -0.42 * La * mv + 0.08 * k * (1 - mv); by = sg * ((abs(sh.y) + 0.05 * k) * mv + 0.37 * k * (1 - mv)); c, s = np.cos(hd), np.sin(hd); self.mv = mv
+        # pulled: the arm hangs nearly straight, a little back; the case leans <tilt> degrees (less if the arm is too short for that)
+        sz = sh.z - 0.035 * k; D = 0.95 * La + hk; hz = wheel + self.len * math.cos(R(tilt)); hz = max(hz, sz - D * math.cos(R(8)))
+        th0 = math.acos(min(1.0, (hz - wheel) / self.len)); th = th0 * mv; dz = max(sz - hz, D * math.cos(R(32))); back = math.sqrt(max(D * D - dz * dz, 0.0))
+        bx = (sh.x - 0.01 * k - back) * mv - 0.03 * k * (1 - mv); hzm = wheel + self.len * np.cos(th); lat = np.sqrt(np.maximum(D * D - (sh.z - 0.035 * k * mv - hzm) ** 2 - (bx - sh.x) ** 2, 0.0))      # as far out as keeps the arm straight while the case comes upright
+        by = sg * np.minimum(0.40 * k, abs(sh.y) + 0.035 * k + lat); c, s = np.cos(hd), np.sin(hd); self.mv = mv
         G = pel + np.stack([c * bx - s * by, s * bx + c * by], 1); d = self.len * np.sin(th)
         u = np.zeros((n, 2)); u[0] = (-c[0], -s[0]); A = np.zeros((n, 2)); A[0] = G[0] + d[0] * u[0]
         for i in range(1, n):
@@ -558,6 +718,8 @@ class Suitcase:
         gz = np.array([w._gz(a[0], a[1]) for a in A]) if w.ground is not None else np.zeros(n)
         if w.ground is not None: gz = smooth(gz[:, None], 4.0)[:, 0]
         self.A = np.concatenate([A, gz[:, None]], 1); self.H = np.concatenate([G, (gz + wheel + self.len * np.cos(th))[:, None]], 1); self.u = u; self.n = n
+        self.let_go = let_go
+        self.kf = np.clip(smooth(smooth(mv[:, None], 22.0), 14.0)[:, 0] * 1.04, 0.0, 1.0)                 # the fingers close over most of a second, not in three frames
         self.objs = [obj] if obj is not None else self._build(P, size, handle, wheel, color, name); self.root = self.objs[0]
 
     def _build(self, P, size, handle, wheel, color, name):
@@ -595,9 +757,12 @@ class Suitcase:
         A, H, R3 = self.at(t); B = Vector(base); self.root.location = A + B; self.root.rotation_euler = R3.to_euler()
         if hold <= 0.0: return
         s = self.side; sg = 1.0 if s == 'l' else -1.0; bpy.context.view_layer.update(); iW = human._body_mw(P).inverted(); W0 = human._body_mw(P)
+        x = min(max(t * FPS, 0.0), self.n - 1.0); mv = float(self.mv[int(x)])
         def put():
             h = iW @ (H + B); bar = (iW.to_3x3() @ R3.col[1]).normalized(); sh = P['_M']['upperarm_' + s].translation if '_M' in P else P['rest']['upperarm_' + s]
-            y = (h - Vector(sh)); y.z -= 0.10; y.x += 0.25 * y.length; y.normalize(); z = -(y.cross(bar)).normalized()                 # the palm looks back, at the handle
+            y = (h - Vector(sh)).normalized()                                                                                          # the hand in line with the arm
+            z = -(y.cross(bar)).normalized()                                                                                          # the palm looks back, at the handle
+            if self.let_go: kz = float(ss(min(1.0, mv / 0.8))); z = (z * kz + Vector((0.0, -sg, 0.0)) * (1 - kz)).normalized()                # parked: turned as a hanging hand is, so letting go is a small move
             r3 = human._frame(y, z); wrist = h - r3 @ Vector((0.0, 0.085, 0.0)) * (P['leg'] / 0.9) - z * 0.028
-            human._arm_to(P, s, wrist, r3, Vector(sh) + Vector((-0.40, sg * 0.25, -0.35)), free=(tuple(y), tuple(h), 14.0)); human.fist(P, s, 0.92)
-        act.blend_to(P, s, put, hold)
+            human._arm_to(P, s, wrist, r3, Vector(sh) + Vector((-0.50, sg * 0.15, 0.10)), free=(tuple(y), tuple(h), 28.0)); human.fist(P, s, 0.92)
+        act.blend_to(P, s, put, hold * (float(ss(min(1.0, mv / 0.9))) if self.let_go else 1.0), kf=hold * (float(self.kf[int(x)]) if self.let_go else 1.0))        # parked: the hand lets go and hangs beside the handle

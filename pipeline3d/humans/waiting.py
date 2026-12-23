@@ -150,6 +150,18 @@ def _calm_arms(m, rng):
     for s in SIDES: o.d['lowerarm_' + s] = _n(0.62 * o.d['lowerarm_' + s] + 0.38 * o.d['upperarm_' + s])      # that actor carried the forearms a little raised
     return m.overlay(o, 'arms', 1.0)
 
+def _straight(m, G, soft=0.004, pc=50):
+    """the hips of a standing stretch put at the height where THIS figure's straighter leg is just straight (actors'
+    hips sit at different heights over their legs: 2-5 % too low gives our figure bent knees, worst on a child)"""
+    L = G.leg; dz = act.ankle_lift(m, G); need = None
+    for s in SIDES: m.pos['ank_' + s][:, 2] += dz[s] / L               # every actor's ankle sits at its own height: all stretches onto ours, or the next one floats or sinks
+    m.pos['pelvis'][:, 2] += 0.5 * (dz['l'] + dz['r']) / L; pel = m.pos['pelvis'] * L
+    for s in SIDES:
+        v = pel + qrot(m.q['pelvis'], G.hipoff[s]) - m.pos['ank_' + s] * L; lim = 0.997 * (G.thigh[s] + G.calf[s])
+        hor = np.minimum(np.linalg.norm(v[:, :2], axis=1), lim * 0.999); nd = v[:, 2] - np.sqrt(lim * lim - hor * hor); need = nd if need is None else np.maximum(need, nd)
+    m.pos['pelvis'][:, 2] += float(np.clip(-np.percentile(need, pc) - soft, -0.03, 0.09)) / L
+    return m
+
 def compose(G, seconds, seed, mood='calm', pool=None, first=None):
     """a standing Motion of `seconds` at the origin, facing +x: calm stretches in a seeded order with steps between"""
     rng = np.random.default_rng(seed); md = MOODS[mood]; pool = pool or STAND; names = list(pool)
@@ -163,7 +175,7 @@ def compose(G, seconds, seed, mood='calm', pool=None, first=None):
         if m is None: ln = max(ln, int(3.0 * FPS))
         pc = src.resample(_pingpong(src.n, ln, int(rng.integers(0, src.n)), bool(rng.integers(0, 2))))
         if not own: pc = _calm_arms(pc, rng)
-        pc = _centre(tone(pc))
+        pc = _straight(_centre(tone(pc)), G)
         ex = float(np.linalg.norm(pc.pos['pelvis'][:, :2], axis=1).max()) * G.leg                       # the hips stay within 10 cm of the mark (the feet don't move)
         if ex > 0.10: pc.pos['pelvis'][:, :2] *= 0.10 / ex
         t_in = 0.0 if m is None else m.seconds; pcs = (getattr(m, 'pieces', []) if m is not None else []) + [(round(t_in, 1), k)]
@@ -240,6 +252,7 @@ WEIGHTS = {  # mood: {target: (weight, shortest s, longest s, head share)}
     'watch':  dict(ahead=(1.5, 1.0, 3.0, 0.25), bus=(6.0, 2.0, 6.0, 0.85), near=(0.6, 0.8, 1.6, 0.5), floor=(1.0, 1.0, 2.5, 0.6), side=(1.0, 1.0, 2.0, 0.6)),
     'talk':   dict(near=(6.0, 1.5, 5.0, 0.8), side=(1.0, 0.5, 1.4, 0.35), floor=(1.0, 0.5, 1.4, 0.4), bus=(0.5, 0.8, 1.8, 0.6)),
     'ride':   dict(ahead=(3.0, 2.0, 6.0, 0.25), window=(3.0, 2.0, 7.0, 0.7), near=(0.5, 0.8, 1.6, 0.5), floor=(2.0, 1.5, 4.0, 0.6)),
+    'window': dict(window=(7.0, 3.0, 9.0, 0.85), ahead=(1.0, 1.0, 2.5, 0.3), floor=(0.6, 1.0, 2.0, 0.5), near=(0.4, 0.7, 1.4, 0.5)),
 }
 
 def looks(P, xy, face, seconds, seed, mood='calm', look=None, eye_z=None):
@@ -261,7 +274,7 @@ def looks(P, xy, face, seconds, seed, mood='calm', look=None, eye_z=None):
         if n == 'ahead': tg = look.get('ahead') if ('ahead' in look and rng.random() < 0.5) else rel(6.0, rng.uniform(-1.6, 1.6), ez + rng.uniform(-0.9, 0.15))
         elif n == 'bus': b = look['bus']; tg = (b[0] + rng.uniform(-0.6, 0.6), b[1] + rng.uniform(-0.6, 0.6), b[2])
         elif n == 'window': b = look['window']; tg = (b[0] + rng.uniform(-1.5, 1.5), b[1], b[2] + rng.uniform(-0.3, 0.2))
-        elif n == 'near': tg = near[int(rng.integers(0, len(near)))]
+        elif n == 'near': tg = near[0 if rng.random() < 0.5 else int(rng.integers(0, len(near)))]      # the first one named is looked at most
         elif n == 'floor': tg = rel(rng.uniform(1.2, 2.6), rng.uniform(-0.5, 0.5), 0.0)
         elif n == 'side': tg = rel(rng.uniform(1.5, 4.0), rng.choice([-1, 1]) * rng.uniform(2.5, 5.0), ez + rng.uniform(-0.5, 0.1))
         elif n == 'up': tg = rel(4.0, rng.uniform(-1.5, 1.5), ez + rng.uniform(0.8, 1.8))
@@ -290,8 +303,9 @@ def hold_pocket(P, side):
     human.hand_on(P, side, W @ pt, W.to_3x3() @ out, along=W.to_3x3() @ (ax + Vector((0.25, 0, 0))), k=1.0)
     human.relax(P, side, 0.7)
 
-def hold_clasp(P, side, low=0.0):
-    """hands together in front of the body: the left hand lies in the right (call for both sides)"""
+def hold_clasp(P, side, low=-0.075):
+    """hands together in front of the body, below the navel: the left hand lies in the right (call for both sides).
+    low = metres lower (0.0 = wrists at the hip joints, arms nearly straight: a guard's stance)"""
     import human
     from mathutils import Vector
     sg = 1.0 if side == 'l' else -1.0; k = P['leg'] / 0.9
@@ -300,7 +314,7 @@ def hold_clasp(P, side, low=0.0):
     lf = (_M(P, 'spine_01') @ P['M0']['spine_01'].inverted()).to_3x3() @ Vector((0, 1, 0))
     fr = P.setdefault('_clasp_x', {})                                              # how far the clothes stand out there (read once, rest pose)
     if 'x' not in fr:
-        r = P['rest']; c0 = 0.5 * (r['thigh_l'] + r['thigh_r']); hs = [human._chest_hit(P, yy * k, c0.z + 0.035 * k) for yy in (-0.06, 0.0, 0.06)]
+        r = P['rest']; c0 = 0.5 * (r['thigh_l'] + r['thigh_r']); hs = [human._chest_hit(P, yy * k, c0.z + zz * k) for yy in (-0.06, 0.0, 0.06) for zz in (0.035, 0.035 - low, -0.03 - low)]
         fr['x'] = max([h.x - c0.x for h in hs if h is not None] or [0.12 * k])
     front = fr['x'] + (0.030 if side == 'r' else 0.052) * k                        # the right hand against the body, the left over it
     wr = c + fw * front + lf * sg * 0.062 * k + Vector((0, 0, (0.045 if side == 'l' else 0.03) - low)) * k
@@ -318,10 +332,10 @@ def hold_fold(P, side):
     from mathutils import Vector
     sg = 1.0 if side == 'l' else -1.0; k = P['leg'] / 0.9
     T = _M(P, 'spine_03') @ P['M0']['spine_03'].inverted(); r = P['rest']
-    cz = 0.5 * (r['spine_02'].z + r['spine_03'].z) + 0.075 * k; fr = P.setdefault('_fold_x', {})
+    cz = 0.5 * (r['spine_02'].z + r['spine_03'].z) + 0.135 * k; fr = P.setdefault('_fold_x', {})
     if 'x' not in fr:
-        h = human._chest_hit(P, 0.0, cz); h2 = human._chest_hit(P, 0.10 * k, cz)
-        fr['x'] = max(h.x if h else 0.12, h2.x if h2 else 0.12)
+        hs = [human._chest_hit(P, yy * k, cz + zz * k) for yy in (0.0, 0.10, -0.10) for zz in (-0.03, 0.0, 0.03)]      # under the bust: the cloth the forearms lie against
+        fr['x'] = max([h.x for h in hs if h is not None] or [0.12])
     x = fr['x'] + (0.058 if side == 'r' else 0.036) * k                           # wrist centre in front of the cloth
     wr = T @ Vector((x, -sg * 0.045 * k, cz + (0.012 if side == 'r' else -0.022) * k))
     y = T.to_3x3() @ Vector((-0.25, -sg, 0.12 if side == 'r' else 0.0)); z = T.to_3x3() @ Vector((-1.0, 0.0, 0.1))
@@ -329,6 +343,8 @@ def hold_fold(P, side):
     human._arm_to(P, side, wr, r3, Vector((0.05, sg * 0.8, sh.z - 0.55)))
     human.relax(P, side, 1.5 if side == 'r' else 1.7)
 
+PHONE_POLE = (-0.05, 0.0, -0.60)   # the elbow pole: back and down from the shoulder, so the elbow hangs by the ribs
+PHONE_TURN = -20.0      # degrees the phone is turned in its own plane, top towards the other hand (a hand that comes up from below holds it so)
 def hold_phone(P, side, lift=0.45, reach=0.0):
     """the kit's reading hold with ONE grip: the fingers are fitted to the phone once (on the figure's first call, done by
     stand() / sit() on second 0) and kept, so the hold costs no fit per frame and no finger can tip between two answers"""
@@ -346,7 +362,12 @@ def hold_phone(P, side, lift=0.45, reach=0.0):
     try: human.hold_phone(P, lift=lift, reach=reach, side=side, look=False)
     finally: P['_kept'].pop(side, None)
     # the arm itself by act's steady solver: the kit's wrist search can tip the elbow between two answers as the body sways
-    T = P['T']; act.arm_ik(P, side, T['hd_' + side].location.copy(), T['hd_' + side].rotation_euler.to_matrix(), T['el_' + side].location.copy())
+    # The elbow hangs by the ribs and the forearm comes up from below (the kit's pole put it out to the side like a wing);
+    # the phone may turn up to 28 deg in its own plane, which is how a hand that comes from below holds it.
+    T = P['T']; sg = 1.0 if side == 'l' else -1.0; sh = P['rest']['upperarm_' + side]
+    w0 = T['hd_' + side].location.copy(); r3 = T['hd_' + side].rotation_euler.to_matrix(); c = w0 + r3 @ human._phone_off(P, side)
+    ax = (human.eye(P) - c).normalized(); q = Quaternion(ax, math.radians(-sg * PHONE_TURN)); w0 = c + q @ (w0 - c); r3 = q.to_matrix() @ r3
+    act.arm_ik(P, side, w0, r3, Vector((PHONE_POLE[0], sh.y + sg * PHONE_POLE[1], sh.z + PHONE_POLE[2])), free=(ax, c, 25.0))
     q, loc = g[side]
     for n, v in q.items(): pb[n].rotation_mode = 'QUATERNION'; pb[n].rotation_quaternion = v
     P['ph'].location = loc; P.setdefault('grasp_placed', set()).add(P['ph'].name)
@@ -357,7 +378,7 @@ ARM_PLAN = {   # mood: [(what, sides, weight, shortest s, longest s)]; 'hang' = 
     'bored':  [('hang', '', 2.0, 5, 12), ('clasp', 'lr', 1.5, 8, 16), ('pocket', 'one', 2.0, 8, 18), ('fold', 'lr', 2.0, 10, 20), ('pocket', 'lr', 1.0, 8, 16)],
     'cold':   [('fold', 'lr', 3.0, 12, 25), ('clasp', 'lr', 1.5, 8, 16), ('pocket', 'lr', 1.5, 8, 16)],
     'phone':  [('hang', '', 2.0, 10, 22), ('pocket', 'other', 2.0, 12, 25)],
-    'fidget': [('hang', '', 3.0, 3, 7), ('clasp', 'lr', 1.0, 3, 6)],
+    'fidget': [('hang', '', 2.0, 2, 5), ('swing', 'one', 3.0, 2.5, 5), ('pocket', 'one', 1.0, 3, 6)],        # 'swing': one arm swings to and fro (a child)
     'talk':   [('hang', '', 1.0, 30, 60)], 'ride': [('hang', '', 1.0, 30, 60)],
     'watch':  [('hang', '', 2.0, 8, 16), ('pocket', 'one', 2.0, 8, 18), ('clasp', 'lr', 1.0, 8, 16)],
 }
@@ -431,8 +452,14 @@ class Waiting:
     act.Performance, .look the Look, .arms the arm plan, .steps [(second, side)] the small steps taken"""
     def __init__(self, P, m, look, arms, mood, seed, phone_side=None, seated=False, rail=None, nods=(), shrug=0.0, base=(0, 0, 0)):
         self.P = P; self.m = m; self.perf = act.Performance(P, m, yaw_free=7.0); self.look = look; self.arms = arms; self.mood = mood
+        # how much each arm simply hangs, smoothed over time: read per frame it can go from 0 to 1 in three frames (the fingers and the palm jump)
+        d = m.d; hg = {s: smooth((ss((-d['lowerarm_' + s][:, 2] - 0.72) / 0.16) * ss((-d['upperarm_' + s][:, 2] - 0.75) / 0.15))[:, None], 5.0)[:, 0] for s in SIDES}
+        pf = self.perf; raw = pf.sample
+        def sample(t):
+            fr = raw(t); x = min(max(t * FPS, 0.0), pf.n - 1.0); i = int(x); j = min(i + 1, pf.n - 1); fr['hang'] = {s: float(hg[s][i] * (1 - (x - i)) + hg[s][j] * (x - i)) for s in SIDES}; return fr
+        pf.sample = sample
         P['_wait'] = self; self.seed = seed; self.phone_side = phone_side; self.seated = seated; self.rail = rail; self.lap_at = 0.5; self.nods = list(nods); self.base = base
-        self.seconds = self.perf.seconds - 0.5; self.steps = getattr(m, 'steps', []); self.phone_lift = 0.20 if not seated else 0.30; self.phone_reach = 0.15 if not seated else -0.55
+        self.seconds = self.perf.seconds - 0.5; self.steps = getattr(m, 'steps', []); self.phone_lift = 0.33 if not seated else 0.22; self.phone_reach = 0.06 if not seated else 0.0
         if phone_side: self.perf.pose(P, 0.0, base=base, eyes=False); hold_phone(P, phone_side, self.phone_lift, self.phone_reach)      # the one grip fit
         if seated: self._lap_fit(P)
 
@@ -463,7 +490,7 @@ class Waiting:
             for s in SIDES:
                 if s != self.phone_side: _lap(P, s, self.lap_at)
         for what, s, t0, t1 in self.arms:
-            if what == 'hang' or t < t0 or t > t1 + 1.3: continue
+            if what in ('hang', 'swing') or t < t0 or t > t1 + 1.3: continue
             k = act.bell((t - t0) / 1.15) * (1.0 - act.bell((t - t1) / 0.95))
             if t0 <= 0.0 and t < t1: k = 1.0
             if k > 0.0: act.blend_to(P, s, lambda: HOLDS[what](P, s), k, lift=0.035, elbow=(0.0, 0.05 if s == 'l' else -0.05, 0.0))
@@ -488,26 +515,32 @@ def _rail_hand(P, side, point):
     W = human._body_mw(P); p = W.inverted() @ Vector(point); sg = 1.0 if side == 'l' else -1.0
     sh = human._torso(P, P['rest']['upperarm_' + side]); to = (p - sh); to.z = 0; to.normalize()
     z = Vector((to.y, -to.x, 0.0)) * sg                               # as one holds a stick: the palm faces inwards, thumb up,
-    y = to + Vector((0, 0, 0.12)) + z * 0.25                          # the hand points at the pole and the fingers close round it
+    y = to + Vector((0, 0, 0.38)) + z * 0.25                          # the forearm comes up to the pole from a hanging elbow; the fingers close round it
     r3 = human._frame(y, z); hl = human._knuckle_len(P, side)
     wr = p - r3.col[1] * (hl * 0.98) - r3.col[2] * 0.030
-    human._arm_to(P, side, wr, r3, Vector((sh.x - 0.1, sh.y + sg * 0.35, sh.z - 0.5)))
+    human._arm_to(P, side, wr, r3, Vector((sh.x - 0.06, sh.y + sg * 0.06, sh.z - 0.62)), free=(Vector((0, 0, 1)), p, 40.0))   # (round the pole the hand is free)
     human.grip(P, side, 0.9)
 
 def _finish(P, m, xy, face, seconds, seed, mood, look, phone, arms_start=None, **kw):
     import human
-    L = P['leg']; st = getattr(m, 'steps', []); jn = getattr(m, 'joins', []); m = breathe(m, seed).cut(0.0, seconds + 0.5)
+    L = P['leg']; st = getattr(m, 'steps', []); jn = getattr(m, 'joins', []); pcs = getattr(m, 'pieces', []); m = breathe(m, seed).cut(0.0, seconds + 0.5)
     side = None
     if mood == 'phone' and P.get('ph') is not None: side = phone if phone in SIDES else ('l' if P['ph'].parent_bone.endswith('_l') else 'r')
     plan = arm_plan(seconds, seed, mood, side, arms_start, jn)
     # the trunk and the shoulders join in when the arms go somewhere (nobody moves only the arms)
     tt = np.arange(m.n) / FPS; bump = np.zeros(m.n); rs = np.random.default_rng(seed + 29)
     for what, s_, t0, t1 in plan:
+        if what == 'swing':                                                 # a child's arm swinging from the shoulder: the forearm and hand trail behind
+            u = np.clip((tt - t0) / max(t1 + 1.0 - t0, 0.1), 0, 1); env = np.sin(math.pi * u) ** 0.6; f = rs.uniform(0.75, 1.0); ph = rs.uniform(0, 6.28); amp = rs.uniform(13.0, 19.0)
+            for c, a, lg in (('upperarm_' + s_, 1.0, 0.0), ('lowerarm_' + s_, 1.45, 0.11), ('hand_' + s_, 1.6, 0.16), ('palm_' + s_, 1.6, 0.16)):
+                m.d[c] = _n(qrot(qaxis((0, 1, 0), np.radians(a * amp) * env * np.sin(2 * math.pi * f * (tt - lg) + ph)), m.d[c]))
+            bump += 0.5 * env * np.sin(2 * math.pi * f * tt + ph)
+            continue
         if what == 'hang' or s_ != plan[[p[0:1] + p[2:3] for p in plan].index((what, t0))][1]: continue
         for tc, sg in ((t0 + 0.45, 1.0), (t1 + 0.4, -0.7)):
             if tc > 0.3: bump += sg * rs.uniform(1.8, 3.0) * np.exp(-0.5 * ((tt - tc) / 0.42) ** 2)
     if np.abs(bump).max() > 0: m = m.add_turn('chest', (0, 1, 0), bump).add_turn('head', (0, 1, 0), -0.4 * bump)
-    m = m._turn(face, (0, 0), (xy[0] / L, xy[1] / L)); m.steps = st
+    m = m._turn(face, (0, 0), (xy[0] / L, xy[1] / L)); m.steps = st; m.pieces = pcs
     ks = looks(P, xy, face, seconds, seed, mood, look, eye_z=kw.pop('eye_z', None))
     lk = Look([k[:3] for k in ks], reading=lambda t, ks=ks: ([k for k in ks if k[0] <= t] or [ks[0]])[-1][3] == 'phone')
     lk.names = ks
@@ -526,9 +559,33 @@ def stand(P, xy, face, seconds, mood='calm', seed=None, look=None, phone=None, s
         m.steps = st
     return _finish(P, m, xy, face, seconds, seed, 'ride' if (sway is not None and mood == 'calm') else mood, look, phone, arms_start=arms, rail=rail)
 
-def sit(P, seat, face, seconds, mood='calm', seed=None, look=None, phone=None, sway=None, floor_z=0.0):
+def _sit_own(m, P, face, seconds, rng, lean=None):
+    """everybody sits their own way: each foot a little further out or back and turned, the trunk upright or leaning back
+    (lean = degrees back, None = drawn), and every 5-12 s one foot is put somewhere else (lifted, moved, set down)"""
+    L = P['leg']; m = m.copy(); n = m.n; tt = np.arange(n) / FPS; f = np.array([math.cos(face), math.sin(face), 0.0]); lt = np.array([-f[1], f[0], 0.0])
+    def spot(s, base=None):
+        sg = 1.0 if s == 'l' else -1.0
+        return np.array([rng.uniform(-0.10, 0.07) if base is None else float(np.clip(base[0] + rng.choice([-1, 1]) * rng.uniform(0.05, 0.11), -0.12, 0.11)),
+                         sg * rng.uniform(-0.02, 0.05), math.radians(sg * rng.uniform(-3.0, 13.0))])
+    cur = {s: spot(s) for s in SIDES}; off = {s: np.tile(cur[s], (n, 1)) for s in SIDES}; lift = {s: np.zeros(n) for s in SIDES}; moves = []
+    t = rng.uniform(2.0, 7.0)
+    while t < seconds - 1.0:
+        s = SIDES[int(rng.integers(0, 2))]; new = spot(s, cur[s]); d = rng.uniform(0.6, 0.9); u = ss(np.clip((tt - t) / d, 0, 1))
+        off[s] += (new - cur[s])[None] * u[:, None]; lift[s] += 0.022 * np.sin(math.pi * u) ** 1.2; cur[s] = new; moves.append((t, s)); m.con[s][(tt > t) & (tt < t + d)] = 0.0
+        t += rng.uniform(5.0, 12.0)
+    for s in SIDES:
+        o = off[s]; m.pos['ank_' + s] = m.pos['ank_' + s] + (o[:, :1] * f + o[:, 1:2] * lt) / L + np.array([0, 0, 1.0]) * lift[s][:, None] / L
+        for c in ('foot_' + s, 'ball_' + s): m.q[c] = qfix(qmul(qyaw(o[:, 2]), m.q[c]))
+    lean = float(rng.choice([0.0, 3.0, 7.0])) if lean is None else float(lean)
+    if lean: m = m.add_turn('chest', (0, 1, 0), -lean); m.pos['pelvis'] = m.pos['pelvis'] + f * (0.004 * lean / L)      # the hips slide forward a little as the back goes to the rest
+    m.steps = moves; m.lean = lean
+    return m
+
+def sit(P, seat, face, seconds, mood='calm', seed=None, look=None, phone=None, sway=None, floor_z=0.0, lean=None):
     """a person sitting and waiting on a seat: seat = world point on the cushion under the hips (as human.sit), face =
-    the way they look. Hands rest on the thighs (mood 'phone': one reads a phone). sway = a Sway: on a moving bus.
+    the way they look. Hands rest on the thighs (mood 'phone': one reads a phone; 'window': looks out of look['window']
+    most of the time). sway = a Sway: on a moving bus. lean = degrees leaning back (None: drawn from the seed: 0, 3 or 7).
+    Each sitter has the feet in their own place and moves one now and then (w.steps).
         s = waiting.sit(P, seat_point, 0.0, 30.0, mood='phone', seed=2, look=dict(window=(2, 3, 1.3)))"""
     seed = _seed_of(P, seed); rng = np.random.default_rng(seed); src = act.load('wait_114_05')
     if rng.integers(0, 2): src = src.mirror()
@@ -541,15 +598,18 @@ def sit(P, seat, face, seconds, mood='calm', seed=None, look=None, phone=None, s
     n = int((seconds + 0.6) * FPS); m = src.resample(_pingpong(src.n, n, int(rng.integers(0, src.n)), bool(rng.integers(0, 2))).astype(float))
     m.q['head'] = qfix(qnlerp(m.q['spine_03'], m.q['head'], np.full(m.n, 0.35)))
     m = act.seat_fit(m, P, seat, face, floor_z=floor_z, z_stand=1.03)
+    m = _sit_own(m, P, face, seconds, np.random.default_rng(seed + 53), lean)
+    moves = m.steps
     if sway is not None: m = _ride_sit(m, sway, rng)
     md = mood if mood in WEIGHTS and mood != 'calm' else ('ride' if sway is not None else 'calm')
     L = P['leg']; m = breathe(m, seed); side = None
     if mood == 'phone' and P.get('ph') is not None: side = phone if phone in SIDES else ('l' if P['ph'].parent_bone.endswith('_l') else 'r')
+    m.steps = moves
     ks = looks(P, (seat[0], seat[1]), face, seconds, seed, md, look, eye_z=seat[2] + 0.72 * P['leg'] / 0.9)
     lk = Look([k[:3] for k in ks], reading=lambda t, ks=ks: ([k for k in ks if k[0] <= t] or [ks[0]])[-1][3] == 'phone'); lk.names = ks
     return Waiting(P, m, lk, [], mood, seed, phone_side=side, seated=True)
 
-def talk(Pa, Pb, xy, face, seconds, seed=None, apart=1.05, look=None, calm=0.35):
+def talk(Pa, Pb, xy, face, seconds, seed=None, apart=1.05, look=None, calm=0.5):
     """two people who stand and talk: they face each other `apart` metres apart (0.9-1.2), centred on xy; Pa looks along
     face. The two bodies come from ONE captured conversation, so they stay in time with each other; the gestures are
     made smaller by `calm` (0 = as captured); whoever gestures less at a moment listens and nods. Returns (wa, wb).
@@ -563,11 +623,13 @@ def talk(Pa, Pb, xy, face, seconds, seed=None, apart=1.05, look=None, calm=0.35)
         m = m.resample(idx); h = m.heading(); hm = float(np.median(h)); p = m.pos['pelvis'][:, :2]
         m = m._turn(-(h - hm) * 0.55, p, np.zeros(2))                       # the body turned away less than the actor's
         m = _centre(tone(m)); o = _calm_arms(m, rng); m = m.overlay(o, 'arms', calm)
+        for c_ in m.d:
+            if c_[:4] in ('palm', 'hand', 'lowe'): m.d[c_] = _n(smooth(m.d[c_], 2.5))      # mixed with the calm arms a palm can turn over in two frames
         m.q['head'] = qfix(qnlerp(m.q['spine_03'], m.q['head'], np.full(m.n, 0.5)))
         v = sum(np.linalg.norm(np.gradient(m.d['lowerarm_' + sd], axis=0), axis=1) for sd in SIDES) * FPS; acts.append(smooth(v[:, None], 45.0)[:, 0]); out.append(m)
     res = []
     for i, (P, m) in enumerate(zip((Pa, Pb), out)):
-        sg = -1.0 if i == 0 else 1.0; L = act.Geom(P).leg; pos = (xy[0] + sg * c * apart / 2, xy[1] + sg * s * apart / 2); f = face if i == 0 else face + math.pi
+        sg = -1.0 if i == 0 else 1.0; L = act.Geom(P).leg; m = _straight(m, act.Geom(P)); pos = (xy[0] + sg * c * apart / 2, xy[1] + sg * s * apart / 2); f = face if i == 0 else face + math.pi
         m = breathe(m, seed + i)._turn(f, (0, 0), (pos[0] / L, pos[1] / L)); other = (Pa, Pb)[1 - i]
         lk_ = dict(look or {}); lk_['near'] = [other]
         ks = looks(P, pos, f, seconds, seed + 3 * i, 'talk', lk_); lk = Look([k[:3] for k in ks]); lk.names = ks
