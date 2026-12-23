@@ -1714,6 +1714,8 @@ def shoulder_follow(P, side):
 
 def _limit_wrist(P, side, free=None):
     """keep the wrist inside human range (limits.py): elbow, forearm roll, reach, free spin; then a clamp"""
+    if P.get('act') is not None:                         # a hold that placed the arm itself (hold_phone) under a performance
+        import act; return act.held_wrist(P, side, free)
     import limits
     shoulder_follow(P, side)
     limits.fix_wrist(P, side, free)

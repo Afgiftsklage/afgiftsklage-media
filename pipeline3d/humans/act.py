@@ -599,11 +599,28 @@ class Performance:
         self.fq = {s: m.q['foot_' + s].copy() for s in SIDES}; self.bq = {s: m.q['ball_' + s].copy() for s in SIDES}
         self.prints = {s: [] for s in SIDES}
         if lock:
-            for s in SIDES: self._lock(s, yaw_free)
+            for s in SIDES: wide = self._time_steps(s); self._lock(s, yaw_free); self._lift_steps(s, wide)
         self._legs(reach); soft_knees(self)
         self.head = m.heading(); self.hang = hang_of(m)
 
     def _gz(self, x, y): return 0.0 if self.ground is None else float(self.ground(x, y))
+
+    def _time_steps(self, s, amax=22.0, most=0.34):
+        """time for every step: where two takes are joined a foot can leave one print and stand on the next, 20 cm away, a
+        tenth of a second later (it snapped over the floor). It leaves earlier and lands later until the step needs no more
+        than amax m/s2. Ordinary steps are long enough and stay as they are. (Found and cured by the English long video.)"""
+        con = self.m.con[s].copy(); on = _tidy((con[:, 0] > 0) | (con[:, 1] > 0), 3, 4); runs = _runs(on); wide = []; ball = self.ank[s] + qrot(self.fq[s], self.g.ball[s])
+        def spot(i0, i1): both = np.flatnonzero((con[i0:i1] > 0).all(1)) + i0; return np.median(ball[both if len(both) else slice(i0, i1), :2], 0)
+        for (a0, a1), (b0, b1) in zip(runs[:-1], runs[1:]):
+            d = float(np.linalg.norm(spot(b0, b1) - spot(a0, a1))); short = int(math.ceil(FPS * min(most, math.sqrt(6 * d / amax)))) - (b0 - a1)
+            if d < 0.02 or short <= 0: continue
+            x = min(short - short // 2, max(0, a1 - a0 - 6)); y = min(short - x, max(0, b1 - b0 - 6)); x = min(short - y, max(0, a1 - a0 - 6))
+            con[a1 - x:b0 + y] = 0; wide.append((a1 - x, b0 + y, d))
+        if wide: self.m = self.m.copy(); self.m.con[s] = con
+        return wide
+
+    def _lift_steps(self, s, wide, lift=0.05):
+        for g0, g1, d in wide: self.ank[s][g0:g1, 2] += min(lift, 0.25 * d) * np.sin(np.pi * np.arange(1, g1 - g0 + 1) / (g1 - g0 + 1.0)) ** 2
 
     def _lock(self, s, yaw_free):
         G = self.g; m = self.m; n = self.n; a = self.ank[s]; fq = self.fq[s]; bq = self.bq[s]
@@ -906,6 +923,18 @@ def arm_ik(P, side, wrist, r3, elbow, free=None):
         pb[b].rotation_mode = 'QUATERNION'; pb[b].matrix_basis = (M0[pn].inverted() @ M0[b]).inverted() @ prev.inverted() @ m4; prev = m4; pn = b; M[b] = m4
     import bpy
     bpy.context.view_layer.update(); _keep_wrist(P, side); bpy.context.view_layer.update()
+
+def held_wrist(P, side, free=None, swing=8.0):
+    """human._limit_wrist under a performance: a hold that placed the arm by itself (hold_phone) gets the steady arm solver
+    too. The elbow stays within `swing` degrees of where the hold wants it (no wing), a prop may lie 20 degrees turned in its
+    own plane. (From the English long video, 23 Dec 2026: the kit's search moved the elbow 6 cm for one frame of a walk.)"""
+    import human
+    global SWIVEL
+    T = P['T']; w = T['hd_' + side].location.copy(); keep = SWIVEL
+    if free is None: free = ((human.eye(P) - w).normalized(), w, 20.0)
+    SWIVEL = keep[np.abs(keep) <= math.radians(swing) + 1e-6]
+    try: arm_ik(P, side, w, T['hd_' + side].rotation_euler.to_matrix(), T['el_' + side].location.copy(), free)
+    finally: SWIVEL = keep
 
 def bell(u):
     """how far a reach has come at share u of its time: fastest at a third of the way, long slow arrival (people)"""
