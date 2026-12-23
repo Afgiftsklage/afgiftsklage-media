@@ -108,7 +108,7 @@ if 'check' in flags:
     Oi = np.array(O); zr = HALT_Z = (-0.765 if which == 'halt' else -0.965); ztop = 4.2 if which == 'halt' else 3.55; xl = 30.0 if which == 'halt' else 40.0
     strip = {}; way = {}; plat = None; lowest_over = 99.0
     for o in setobjs:
-        if o.type != 'MESH' or o.hide_render or not o.name.startswith(('hx_', 'sx_')): continue
+        if o.type != 'MESH' or o.hide_render or not o.name.startswith(('hx_', 'mh_')): continue
         n = len(o.data.vertices); co = np.empty(n * 3, 'f'); o.data.vertices.foreach_get('co', co); co = co.reshape(n, 3)
         mw = np.array(o.matrix_world); w = co @ mw[:3, :3].T + mw[:3, 3] - Oi
         a = (np.abs(w[:, 0]) <= xl) & (w[:, 1] > PY - 2.5) & (w[:, 1] < PY - 0.001) & (w[:, 2] > 0.02) & (w[:, 2] < 2.4)
@@ -117,7 +117,7 @@ if 'check' in flags:
         if b.any(): way[o.name] = int(b.sum())
         c = (np.abs(w[:, 0]) <= xl) & (w[:, 1] > PY - 2.5) & (w[:, 1] < PY) & (w[:, 2] >= 2.4)
         if c.any(): lowest_over = min(lowest_over, float(w[c, 2].min()))
-        if o.name in ('hx_plat', 'sx_plat'): plat = (float(w[:, 2].max()), float(w[:, 1].max()), float(w[:, 1].min()), float(w[:, 0].min()), float(w[:, 0].max()))
+        if o.name in ('hx_plat', 'mh_plat'): plat = (float(w[:, 2].max()), float(w[:, 1].max()), float(w[:, 1].min()), float(w[:, 0].min()), float(w[:, 0].max()))
     print('STATIONTEST check platform (top z, edge y, back y, x0, x1):', plat)
     print('STATIONTEST check new vertices in the 2.5 m edge strip below 2.4 m:', strip or 'none')
     print('STATIONTEST check new vertices in the train envelope (y %.3f..1.5, z %.3f..%.2f):' % (PY + 0.001, zr, ztop), way or 'none')

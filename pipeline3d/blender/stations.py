@@ -10,7 +10,7 @@
 # Generic on purpose: no operator look, no logo, no station name, no readable text anywhere (sign frames are empty:
 # the Reel hangs its own image plane in them; displays show dim dots only).
 # Code-built only: bmesh geometry and procedural shaders, no texture files. Every material is tagged afk_pro, so
-# look.py leaves it alone. Objects are named hx_* (halt) and sx_* (hall) and hang under the set's root empty.
+# look.py leaves it alone. Objects are named hx_* (halt) and mh_* (hall) and hang under the set's root empty.
 # Nothing runs per frame. The module draws its random numbers from its own generator, so the kit's global random
 # stream (tree positions, extras) is the same with the switch on or off.
 #
@@ -859,26 +859,26 @@ def upgrade_station(st, **style):
     real station. The kit's lights stay as they are (the people are lit as before); only emissive parts are added."""
     S = dict(HALL); S.update(style); rng = random.Random(407); PY = PLAT_Y; XS.clear(); TL = S['tunnel']
     M = {}; XS['M'] = M; XS['style'] = S
-    M['steel'] = m_pbr('sx_steel', S['steel'], 0.26, 1.0, vary=0.08); M['dark'] = m_pbr('sx_dark', S['dark'], 0.5, 0.4, vary=0.06)
-    M['galv'] = M['steel']; M['void'] = m_pbr('sx_void', (0.006, 0.006, 0.008), 0.7)
-    M['bin'] = m_pbr('sx_bin', S['steel'], 0.35, 1.0, vary=0.12); M['wood'] = m_wood('sx_wood', _mul(_c(S['bench']), 0.75), _mul(_c(S['bench']), 1.15), 0.45)
-    M['floor'] = m_paving('sx_floor', PY, -1.0, tile=(1.2, 0.6), c1=S['floor'], c2=S['floor2'], grout=S['grout'], cop=S['coping'], tact=S['tactile'],
+    M['steel'] = m_pbr('mh_steel', S['steel'], 0.26, 1.0, vary=0.08); M['dark'] = m_pbr('mh_dark', S['dark'], 0.5, 0.4, vary=0.06)
+    M['galv'] = M['steel']; M['void'] = m_pbr('mh_void', (0.006, 0.006, 0.008), 0.7)
+    M['bin'] = m_pbr('mh_bin', S['steel'], 0.35, 1.0, vary=0.12); M['wood'] = m_wood('mh_wood', _mul(_c(S['bench']), 0.75), _mul(_c(S['bench']), 1.15), 0.45)
+    M['floor'] = m_paving('mh_floor', PY, -1.0, tile=(1.2, 0.6), c1=S['floor'], c2=S['floor2'], grout=S['grout'], cop=S['coping'], tact=S['tactile'],
                           rough=0.36, cop_w=0.42, tact_w=0.4, speck=0.45, bump=0.3)
-    M['edge'] = m_concrete('sx_edge', S['coping'], 1.2, rough=0.5, bumpy=0.1, along='x')
-    M['wall'] = m_panels('sx_wall', S['wall'], 1.6, 0.8, 0.008, 0.26, 0.6); M['wall2'] = m_panels('sx_wall2', S['wall2'], 1.6, 0.55, 0.008, 0.3, 0.5, tone=0.035)
-    M['col'] = m_panels('sx_col', S['column'], 1000.0, 1.1, 0.006, 0.3, 0.5, tone=0.03)
-    M['conc'] = m_concrete('sx_conc', (0.2, 0.2, 0.2), 2.5, z0=-1.2, z1=-0.3, k=0.6); M['slab'] = m_concrete('sx_slab', (0.17, 0.17, 0.165), 5.0, rough=0.8, along='x')
-    M['tunnel'] = m_concrete('sx_tunnel', (0.075, 0.075, 0.08), 1.5, rough=0.9, along='x'); M['ceil'] = m_pbr('sx_ceil', (0.02, 0.022, 0.025), 0.8)
-    M['baffle'] = m_pbr('sx_baffle', (0.3, 0.31, 0.32), 0.45, 0.6, vary=0.05)
-    M['railtop'] = m_rail('sx_railtop', False); M['railside'] = m_pbr('sx_railside', (0.1, 0.075, 0.06), 0.7, 0.4)
-    M['clip'] = m_pbr('sx_clip', (0.05, 0.045, 0.04), 0.6, 0.6); M['pad'] = m_pbr('sx_pad', (0.02, 0.02, 0.02), 0.8); M['cable'] = m_pbr('sx_cable', (0.015, 0.015, 0.017), 0.5)
-    M['lline'] = m_pbr('sx_lline', (1, 1, 1), 0.3, emit=(0.86, 0.95, 1.0), es=8.3)          # same light per metre of hall as the kit's tubes (13 x 3.6 m at 14)
-    M['gap'] = _glow_only(m_pbr('sx_gap', (1, 1, 1), 0.3, emit=(0.75, 0.9, 1.0), es=1.2)); M['svc'] = _glow_only(m_pbr('sx_svc', (1, 1, 1), 0.3, emit=(0.8, 0.9, 1.0), es=4.0))
-    M['dots'] = m_dots('sx_dots', plane='yz'); M['pass'] = m_panels('sx_pass', S['wall2'], 1.2, 0.6, 0.006, 0.35, 0.3, tone=0.03)
-    M['passl'] = m_pbr('sx_passl', (1, 1, 1), 0.3, emit=(1.0, 0.96, 0.9), es=5.0); M['door'] = m_pbr('sx_door', (0.42, 0.44, 0.46), 0.4, 0.5, vary=0.05)
-    M['help'] = _glow_only(m_pbr('sx_help', (1, 1, 1), 0.3, emit=srgb('#3fb6a8'), es=2.5))
+    M['edge'] = m_concrete('mh_edge', S['coping'], 1.2, rough=0.5, bumpy=0.1, along='x')
+    M['wall'] = m_panels('mh_wall', S['wall'], 1.6, 0.8, 0.008, 0.26, 0.6); M['wall2'] = m_panels('mh_wall2', S['wall2'], 1.6, 0.55, 0.008, 0.3, 0.5, tone=0.035)
+    M['col'] = m_panels('mh_col', S['column'], 1000.0, 1.1, 0.006, 0.3, 0.5, tone=0.03)
+    M['conc'] = m_concrete('mh_conc', (0.2, 0.2, 0.2), 2.5, z0=-1.2, z1=-0.3, k=0.6); M['slab'] = m_concrete('mh_slab', (0.17, 0.17, 0.165), 5.0, rough=0.8, along='x')
+    M['tunnel'] = m_concrete('mh_tunnel', (0.075, 0.075, 0.08), 1.5, rough=0.9, along='x'); M['ceil'] = m_pbr('mh_ceil', (0.02, 0.022, 0.025), 0.8)
+    M['baffle'] = m_pbr('mh_baffle', (0.3, 0.31, 0.32), 0.45, 0.6, vary=0.05)
+    M['railtop'] = m_rail('mh_railtop', False); M['railside'] = m_pbr('mh_railside', (0.1, 0.075, 0.06), 0.7, 0.4)
+    M['clip'] = m_pbr('mh_clip', (0.05, 0.045, 0.04), 0.6, 0.6); M['pad'] = m_pbr('mh_pad', (0.02, 0.02, 0.02), 0.8); M['cable'] = m_pbr('mh_cable', (0.015, 0.015, 0.017), 0.5)
+    M['lline'] = m_pbr('mh_lline', (1, 1, 1), 0.3, emit=(0.86, 0.95, 1.0), es=8.3)          # same light per metre of hall as the kit's tubes (13 x 3.6 m at 14)
+    M['gap'] = _glow_only(m_pbr('mh_gap', (1, 1, 1), 0.3, emit=(0.75, 0.9, 1.0), es=1.2)); M['svc'] = _glow_only(m_pbr('mh_svc', (1, 1, 1), 0.3, emit=(0.8, 0.9, 1.0), es=4.0))
+    M['dots'] = m_dots('mh_dots', plane='yz'); M['pass'] = m_panels('mh_pass', S['wall2'], 1.2, 0.6, 0.006, 0.35, 0.3, tone=0.03)
+    M['passl'] = m_pbr('mh_passl', (1, 1, 1), 0.3, emit=(1.0, 0.96, 0.9), es=5.0); M['door'] = m_pbr('mh_door', (0.42, 0.44, 0.46), 0.4, 0.5, vary=0.05)
+    M['help'] = _glow_only(m_pbr('mh_help', (1, 1, 1), 0.3, emit=srgb('#3fb6a8'), es=2.5))
     pal = (('#274a55', '#c8b27a', '#d8d4c8'), ('#7a3b34', '#d9cfc0', '#2f5f63'), ('#3b5a3a', '#e0d8c4', '#b8743a'), ('#2b3550', '#b9c4cc', '#c99a3d'))
-    M['poster'] = [m_poster('sx_poster%d' % i, *pal[i % 4], seed=i + 1.0) for i in range(6)]
+    M['poster'] = [m_poster('mh_poster%d' % i, *pal[i % 4], seed=i + 1.0) for i in range(6)]
 
     # ---- what the kit built: keep every object; hide the box parts we replace; panel the walls
     _hide(_kids(st, 'st_plat', 'st_far', 'st_bed', 'st_rail', 'st_tube', 'st_pillar', 'st_bench'))
@@ -890,12 +890,12 @@ def upgrade_station(st, **style):
     prof = [(PY - 7.0, 0.0), (PY, 0.0), (PY, -0.035), (PY, -0.12), (PY - 0.45, -0.12), (PY - 0.45, -1.2), (PY - 7.0, -1.2)]
     mb.prism(prof, -40.0, 40.0, M['conc'], mats=[M['floor'], M['steel'], M['conc'], M['void'], M['conc'], M['conc'], M['conc']])
     mb.box((-40.0, PY - 0.2, -0.128), (40.0, PY - 0.16, -0.12), M['gap'])
-    mb.make('sx_plat', st)
+    mb.make('mh_plat', st)
     mb = MB()                                                                            # the far ledge with a cable run on its face
     mb.prism([(1.7, 0.0), (4.65, 0.0), (4.65, -1.2), (1.7, -1.2)][::-1], -40.0, 40.0, M['conc'])
     for z in (-0.26, -0.38, -0.5): mb.cyl((-40.0, 1.66, z), (40.0, 1.66, z), 0.024, M['cable'], 6, caps=False)
     for i in range(-19, 20): mb.box((i * 2.0 - 0.02, 1.62, -0.56), (i * 2.0 + 0.02, 1.7, -0.2), M['steel'])
-    mb.make('sx_far_ledge', st)
+    mb.make('mh_far_ledge', st)
     # ---- slab track: concrete bed with joints and a drain, base plates with clips every 0.65 m, real-profile rails
     mb = MB(); XE = 40.0 + TL
     mb.box((-XE, PY - 0.45, -1.4), (XE, 1.7, -1.17), M['slab']); mb.box((-XE, -0.11, -1.17), (XE, 0.11, -1.166), M['dark'])
@@ -904,7 +904,7 @@ def upgrade_station(st, **style):
         for sy in (-RAIL_Y, RAIL_Y): mb.box((x - 0.1, sy - 0.17, -1.17), (x + 0.1, sy + 0.17, -1.125), M['conc'])
         _fastening(mb, x, 0.0, -1.119, M['clip'], M['pad'])
     _rails(mb, 0.0, HALL_RAIL_Z, -XE, XE, M['railtop'], M['railside'])
-    mb.make('sx_track', st)
+    mb.make('mh_track', st)
 
     # ---- walls: skirting and trims, poster frames, vent grilles (the cladding itself is the panel shader on the kit walls)
     mb = MB(); yb = PY - 6.82                                                            # face of the pale band on the back wall (-8.37)
@@ -917,7 +917,7 @@ def upgrade_station(st, **style):
     for x in (-36, -24, -12, 0, 12, 24, 36):
         mb.box((x - 1.2, 4.6, 3.45), (x + 1.2, 4.65, 4.2), M['void'])
         for k in range(8): mb.box((x - 1.2, 4.58, 3.47 + k * 0.09), (x + 1.2, 4.62, 3.5 + k * 0.09), M['baffle'])
-    mb.make('sx_walls', st)
+    mb.make('mh_walls', st)
 
     # ---- ceiling with depth: baffle fields either side of the light lines, ducts over the track, continuous light lines
     mb = MB()
@@ -936,14 +936,14 @@ def upgrade_station(st, **style):
     for x in (-27.0, -7.0, 13.0, 33.0):                                                  # camera domes under the baffles
         for y in (PY - 4.9, PY - 0.6):
             mb.cyl((x, y, 4.2), (x, y, 4.12), 0.07, M['steel'], 10); mb.blob((x, y, 4.12), 0.062, M['void'], rng, 2, (1, 1, 1), 0.0)
-    mb.make('sx_ceiling', st)
+    mb.make('mh_ceiling', st)
     mb = MB()                                                                            # hanging sign boxes: dim dots, no text; a clock
     for x in (-14.0, 6.0, 26.0):
         mb.box((x - 0.07, PY - 3.6, 2.62), (x + 0.07, PY - 1.2, 3.0), M['dark'])
         for sx in (-1, 1): mb.face([(x + sx * 0.071, PY - 3.5, 2.68), (x + sx * 0.071, PY - 1.3, 2.68), (x + sx * 0.071, PY - 1.3, 2.94), (x + sx * 0.071, PY - 3.5, 2.94)], M['dots'])
         for y in (PY - 3.35, PY - 1.45): mb.cyl((x, y, 3.0), (x, y, 4.6), 0.014, M['steel'], 6)
-    mb.make('sx_signs', st)
-    clock(st, (-4.0, PY - 3.4, 2.9), 0.27, 4.2, M, 'sx_clock')
+    mb.make('mh_signs', st)
+    clock(st, (-4.0, PY - 3.4, 2.9), 0.27, 4.2, M, 'mh_clock')
 
     # ---- columns (inside the kit's 0.6 m square), benches (same place and seat height), bins, a help point
     mb = MB()
@@ -956,7 +956,7 @@ def upgrade_station(st, **style):
     mb.box((hx - 0.14, hy - 0.07, 0.0), (hx + 0.14, hy + 0.07, 1.95), M['dark']); mb.box((hx - 0.14, hy - 0.07, 1.95), (hx + 0.14, hy + 0.07, 2.0), M['help'])
     mb.cyl((hx, hy + 0.07, 1.25), (hx, hy + 0.078, 1.25), 0.055, M['help'], 16); mb.cyl((hx, hy + 0.07, 1.25), (hx, hy + 0.082, 1.25), 0.035, M['steel'], 16)
     for k in range(5): mb.box((hx - 0.07, hy + 0.07, 1.45 + k * 0.03), (hx + 0.07, hy + 0.074, 1.462 + k * 0.03), M['void'])
-    mb.make('sx_furniture', st)
+    mb.make('mh_furniture', st)
 
     # ---- the ends: a wall with the way out and a service door, a portal, and the tunnel running on with its lights
     for e in (-1, 1):
@@ -979,6 +979,6 @@ def upgrade_station(st, **style):
         for z in (1.9, 2.35): bx(0.4, TL, 1.56, 1.7, z, z + 0.05, M['dark'])
         for z in (1.975, 2.425): mb.cyl((x0 + e * 0.4, 1.63, z), (x0 + e * TL, 1.63, z), 0.022, M['cable'], 5, caps=False)
         for k in range(int(TL // 7.5)): bx(3.0 + k * 7.5, 3.3 + k * 7.5, 1.66, 1.7, 2.85, 2.93, M['svc'])
-        mb.make('sx_end%s' % ('A' if e > 0 else 'B'), st)
+        mb.make('mh_end%s' % ('A' if e > 0 else 'B'), st)
     XS['root'] = st
     return st

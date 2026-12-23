@@ -29,7 +29,7 @@ The kit's set is built first, then upgraded in place under the same root empty:
   Reel that looks them up by name (`h_plat`, `h_tree...`, `st_...`) still finds them;
 - surfaces that stay (grass, fields, ramps, the white edge line, the hall's walls, ceiling and edge strip) get a
   procedural material on the same mesh;
-- new parts are a handful of merged meshes named `hx_*` (halt) and `sx_*` (hall).
+- new parts are a handful of merged meshes named `hx_*` (halt) and `mh_*` (hall; `sx_` belongs to streets.py).
 
 The module has its own random generator, so the kit's global `random` stream (tree places, anything a Reel draws
 afterwards) is identical with the switch on and off.
