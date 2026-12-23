@@ -19,7 +19,14 @@ Self-contained: the PC can't read the project's memory, so every rule it needs i
 - The rules are NEVER acted out by people: the decision does not say that he showed ID, was looked up or was
   photographed. There is no police officer or police car in any picture, no readable ID data, no logo, no uniform
   with a logo, and the words "Rejsekort" and "Basiskort" appear nowhere. Don't add any of that.
-- Voice: one Isabella take (ElevenLabs), edited and speech-checked in the cloud (`vo/vo.mp3`, 40.0 s).
+- Voice: one Isabella take (ElevenLabs), edited and speech-checked in the cloud (`vo/vo.mp3`, 40.0 s). On 23 Dec
+  2026 the word "ID" was reshaped in the take (`tools/fix_id.py`, version C) and Mads accepted it ("It sounds better
+  now", 10:22 CET). The picture timing did not change: same 1,200 frames, same shots, same cues.
+- 23 Dec 2026: the branch has media main merged in (shared kit with the opt-in people fixes) and every figure gets
+  `human.fill_neck(P)`: skin inside the collar. Without it the open shirt collars of the man and the uncle showed a
+  black band with a ragged skin edge. Checked for the two faults found on Reel 22: no feet and no heels are in any
+  frame, the hems are clean (so `tuck_layers` is NOT used here), and no person is seen through bus glass (every
+  camera is inside the bus, so the thin-glass fix is NOT used either).
 - The scene is built and framed in the cloud: `reels/hvad-maa-kontrolloer/blender/shots.py` on the shared runner
   (`pipeline3d/longform/lkit.py`, RUNNER.md), camera presets (`pipeline3d/blender/cam.py`), the GLB bus with the
   better cabin (`seats=1`), pro look (`look=1`), real people (`pipeline3d/humans`: `pax_m` the man, `insp_b` the
@@ -89,7 +96,8 @@ stop and report on any non-zero exit.
    Then `-- sentinel 100 256 all` (first, middle and last frame of every id through the real render path; it prints
    seconds per frame and an ETA per id and fails on a dark frame). **Look gate:** a Claude session looks at the 12
    stills and the 18 sentinel frames before the final render starts (people's eyes lit, the terminal and its screen
-   readable, no hand through a prop, the cabin not too dark). Anything new or odd: stop and report.
+   readable, no hand through a prop, the cabin not too dark, and skin, not a black band, inside the open collars in
+   hook@5.2, argue@24.6 and uncle@35.6). Anything new or odd: stop and report.
 5. **Final render** (only after the hand-over message says the preview is approved):
    `-- seqmb 100 256 all`. It writes `out\<render id>\<frame>.jpg`, skips frames already on disk (a stopped run
    resumes when started again) and keeps `progress.json`. Cloud guess: 7-10 hours (1,200 frames; the 459 frames of

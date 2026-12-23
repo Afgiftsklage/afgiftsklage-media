@@ -133,7 +133,9 @@ def glass_tint():
         if n.type == 'BSDF_PRINCIPLED': n.inputs['Base Color'].default_value = (0.55, 0.6, 0.6, 1)
 
 def hum(name, char, tints=None):
-    P = human.build(name, char, 'real', tints or {}); human.tune_poles(P); FIGS.append(P); return P
+    P = human.build(name, char, 'real', tints or {}); human.tune_poles(P)
+    human.fill_neck(P)      # skin inside the collar: without it the open shirt collar of the man and the uncle shows a black band with a ragged edge (seen in cloud stills, 23 Dec 2026)
+    FIGS.append(P); return P
 def term_screen(name, root, strength=1.25):
     """this Reel's terminal screens on a props.scanner: one plane per picture over the model's own screen (hidden)"""
     w, L, t = props.SCANNER
