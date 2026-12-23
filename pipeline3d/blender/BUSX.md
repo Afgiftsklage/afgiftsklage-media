@@ -112,3 +112,9 @@ rendering (objects, world matrices, mesh hashes, materials, lights): run it with
 between two runs of the same code in the mesh hash of ten of the kit's own sphere objects, `b_hl` and `b_sil`; compare
 everything else.) `chk=1` prints the clear door widths, the outer box, wheels, sill and triangles; `box=1` builds the
 kit box bus instead.
+
+## Glass and the doubled driver (23 Dec 2026)
+The kit's `bus_glass` is one sheet shaded as solid glass, so it bends the view and a driver can show twice from
+outside (found on Reel 22; its fix is `thin_glass()` in that Reel's `shots.py`). With `busx=1` those panes are hidden
+and the new panes are thin sheets that do not bend the view, so the driver shows once and `thin_glass()` is not
+needed. Checked from the front and the front three-quarter by day, switch off against on.
