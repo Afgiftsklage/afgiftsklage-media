@@ -3,6 +3,16 @@
 Newest first. `[seen]` = in our numbers (n = Reels), `[hypothesis]` = a guess to test, `[source]` = from `ALGORITHM.md`. Numbers are Instagram via Windsor unless stated.
 Rule: one Reel is an anecdote; a change in how we make Reels needs a pattern in at least 3 Reels or a clear cause, and Mads's yes.
 
+## 23 Dec 2026, 07:34 CET: daily (from script report)
+Data: script pull 23 Dec 06:29 UTC, 26 rows, IG via Windsor. YouTube skipped (Windsor HTTP 400), last YT rows 22 Dec evening.
+`20-auto-DhQpaJMAv4Z` needs a proper name: from the booking (Tue 22 Dec 19:00) it is Reel 20 "Før 9" (38.6 s); caption not checked today.
+
+- **Reel 20 is mid-pack and still growing [seen, n=1]:** 1,250 views at 12.5 h (321 at 2.5 h), 0.8x the median 1,540 of 15 earlier Reels at 11-13 h, 9th of 16. Best start of a case Reel since Reel 15 (2,470); Reels 16 / 17 / 19 had 477 / 1,230 / 209.
+- **The first 3 seconds lose people, the rest holds [seen, n=1]:** skip 51 % (Reels 3, 9, 13: 36-43 %), but avg watch 17.6 s = ~46 % of length, same as Reel 13 at that age. Sends 4 = 4.1 per 1,000 reach, best case Reel since Reel 1 (tiny count).
+- **Amount-first lines, now n=5 [seen]:** Reel 20 opens "Tusind kroner for ét stop med bussen." Reels 16-20 all 51-72 % skip. [hypothesis: tying the amount to a moment helps, 51 % is the best of the five, but amount first still costs viewers.]
+- **Showcase (launch-03) stopped at 604 [seen, n=1]:** +2 in 10 h; 8 sends = 15 per 1,000. Launch day 229. Older Reels +0 to +18 in 24 h (Reel 13 10,904, Reel 1 10,124). Account 1,374 views on 22 Dec, best day since 12 Dec.
+- Try next: moment or object in the first line, the amount second (Reel 21's desk opening does this). Stop: the amount as the first words.
+
 ## 22 Dec 2026, 07:34 CET: daily (from script report)
 Data: script pull 22 Dec 06:27 UTC, 26 rows, IG via Windsor. YouTube failed this morning (HTTP 400; a retry the same morning said Windsor's shared daily YouTube quota is used up, resets 09:00 CET), last YT rows 21 Dec evening. No entry was written 21 Dec.
 `launch-03-saadan` (first logged as `20-auto-DhOFf5TNit0`, renamed 22 Dec) is the launch showcase "Sådan virker det" (Mon 21 Dec, 41.9 s), confirmed from its Instagram caption. It is not Reel 20 "Før 9", which is booked for tonight 19:00.
