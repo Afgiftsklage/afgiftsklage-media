@@ -68,13 +68,30 @@ The sill: a 3.5 mm tread plate and yellow edge lie on the 0.40 m floor in each d
 keeps lkit's clip check from flagging feet on it).
 
 ## Limits
-- GLB bus only. The kit box bus (`kit.build_bus` without `glbbus=1`, used by the long videos with
-  `lkit.open_bus_doors`) is not changed by `busx=1`.
+- The new exterior is for the GLB bus only. The kit box bus (`kit.build_bus` without `glbbus=1`, used by the long
+  videos with `lkit.open_bus_doors`) looks the same with `busx=1`; the one thing it gets is the kneel:
+  `busx.kneel(B, 0.09)` lowers its door-side skirt from 0.37 m to 0.28 m (the far side rises to 0.376 m, the wheels
+  stay on the road). Without `busx=1`, `kneel()` does nothing on it.
+- Kneel tilts the body about the far-side wheel line, so the whole door side drops by the amount; it is a held pose
+  set before `pose_bus()`, not an animated air-suspension move (call `kneel()` with a changing amount per frame if a
+  shot needs to see it go down).
 - The cabin is not this module's: the driver is still the kit's simple figure and the partition blocks by the front
   door are the kit's. `seats=1` (cabin.py) works with `busx=1`.
 - Front wheels do not steer (the pose has no argument for it).
 - The destination display is a pattern, not text: it never shows a line or a place.
 - The lamps glow but light nothing themselves (`emission_sampling = NONE`); the kit's spot lamps do, as before.
+
+## Hooks in shared files (all guarded, six lines)
+- `look.py`, end of `glb_bus()`: `if float(kit.K.get('busx', 0)) >= 1:` / `import busx; busx.upgrade(B)`
+- `look.py`, end of `pose_glb_bus()`: `if B.get('busx'):` / `import busx; busx.pose(B, door, door2)`
+- `kit.py`, end of `pose_bus()` (box bus path): `if B.get('kneel'):` / `import busx; busx.pose(B, door, door2)`
+
+## Cost (measured 22 Dec 2026, CPU, 540x960, 24 samples, night stop scene, one person)
+- Triangles of the bus: 21,260 before, 39,822 with `busx=1` (with `seats=1`: 81,626 before; about 100,000 after, added up rather than measured).
+- Render time: front three-quarter 28.2 / 27.6 s off against 24.1 / 29.7 s on; front door at 2 m 37.7 / 39.7 s off
+  against 42.6 / 41.1 s on (about +8 %). The machine was shared while timing, so read these as rough. Not timed on a GPU.
+- No volumes, no subdivision, no texture files, no new light objects: the door header strip and all lamps are emissive
+  surfaces that are not sampled as lights.
 
 ## Test scene
 ```
@@ -83,4 +100,7 @@ keeps lkit's clip check from flagging feet on it).
 Views: `front34, side, door2m, rear34, long, rearhigh, doorlow, wheel, front, mid, far, offside` (or `all`). One
 person stands at the front door for scale (`people=0`: none). `sig=1` writes a signature of the built scene instead of
 rendering (objects, world matrices, mesh hashes, materials, lights): run it with `busx=0` on this branch and on
-`origin/main` and compare the two files to see that the switch-off scene is unchanged.
+`origin/main` and compare the two files to see that the switch-off scene is unchanged. (The box bus signature differs
+between two runs of the same code in the mesh hash of ten of the kit's own sphere objects, `b_hl` and `b_sil`; compare
+everything else.) `chk=1` prints the clear door widths, the outer box, wheels, sill and triangles; `box=1` builds the
+kit box bus instead.
