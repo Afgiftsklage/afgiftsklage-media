@@ -132,11 +132,21 @@ def narrow(m, width=0.24):
     return m
 
 def standing(P, xy, face, seconds, take_name='listen', leans=(), toward=None, start=0.0, deg=5.0, mirror=False, sway=0.6, width=0.24,
-             turn=0.0, shift=0.025, life=None, steps=(), shifts=(), arms=15.0):
+             turn=0.0, shift=0.025, life=None, steps=(), shifts=(), arms=15.0, base=None, floor_z=None, close=True):
     """a person standing at xy (m), facing face (rad), for `seconds`, on a captured calm take; leans = things with
     .t0 and .t_end (a Handover, a Scan) during which the body leans towards the point toward (m); width = the widest
-    the feet stand apart (leg lengths, see narrow()). -> act.Performance"""
+    the feet stand apart (leg lengths, see narrow()). -> act.Performance
+    close=True: with a Handover in leans and the other person (toward) more than 1.14 m away, this one takes a half
+    step in just before it (the foot on the reaching hand's side) and leans a little more, so the hands can meet up to
+    about 1.4 m apart. base / floor_z: a raised floor (act.floor_base)."""
     L = act.Geom(P).leg; m = take(take_name)
+    hs = [x for x in leans if isinstance(x, Handover) and (x.g is P or x.k is P)] if close and toward is not None else []
+    if hs:
+        dv = np.array(toward[:2], float) - np.array(xy[:2], float); far = float(np.linalg.norm(dv)) - 1.14
+        if far > 0.0:
+            h0 = min(hs, key=lambda x: x.t0); sd = h0.sg if h0.g is P else h0.sk; st = far / 2 / 0.7 + 0.02
+            steps = list(steps) + [(h0.t0 - (0.50 if h0.g is P else 0.25), sd, tuple(dv / np.linalg.norm(dv) * st), 0.7)]
+            deg = deg + 14.0 * far; shift = shift + 0.05 * far
     if mirror: m = m.mirror()
     m = narrow(m, width).cut(start, start + seconds + 0.2)
     if m.seconds < seconds: m = m.resample(_pingpong(m.n, int(seconds * FPS) + 2))
@@ -146,17 +156,18 @@ def standing(P, xy, face, seconds, take_name='listen', leans=(), toward=None, st
     m = m._turn(0.0, (0, 0), np.array(xy, float) / L - c)
     if leans and toward is not None:
         m = lean_to(m, [(x.t0 - 0.1, x.t_end + 0.1) for x in leans], np.array(toward, float) / L, deg, shift, turn)
-    for t_, sd, d in steps: m = step_in(m, sd, t_, np.array(d[:2], float) / L)       # steps = [(second, 'l' | 'r', (dx, dy) m)]: a small step at that second
+    for t_, sd, d, *hp in steps: m = step_in(m, sd, t_, np.array(d[:2], float) / L, **(dict(hips=hp[0], dur=0.55) if hp else {}))       # steps = [(second, 'l' | 'r', (dx, dy) m)]: a small step at that second
     for t_, a in shifts: m = weight_shift(m, t_, a)                                 # shifts = [(second, leg lengths to the left)]: the weight goes over to one leg
     if arms: m = arms_back(m, arms)
     m = _breathe(m, P)
     if life: m = life(m)
-    return act.Performance(P, m)
+    return act.Performance(P, m, base=base, floor_z=floor_z)
 
-def seated(P, seat, face, seconds, leans=(), toward=None, start=0.0, deg=9.0, mirror=False):
+def seated(P, seat, face, seconds, leans=(), toward=None, start=0.0, deg=9.0, mirror=False, base=None, floor_z=None, edge=0.26):
     """a person sitting on a seat (seat = world point on the cushion under the hips, as human.sit; face = the way they
-    look) for `seconds`, on a captured take, both feet on the floor; leans as in standing(). -> act.Performance"""
-    L = act.Geom(P).leg; src = take('sit')
+    look) for `seconds`, on a captured take, both feet on the floor (a child on an adult seat: the legs hang, see
+    act.seat_fit); leans as in standing(). base / floor_z: a raised floor (act.floor_base). -> act.Performance"""
+    L = act.Geom(P).leg; src = take('sit'); seat = act.seat_local(seat, floor_z)
     if mirror: src = src.mirror()
     both = (src.con['l'].min(1) > 0) & (src.con['r'].min(1) > 0)       # the actor stretches and crosses the legs: not on a bus seat
     for sd in act.SIDES:
@@ -164,12 +175,12 @@ def seated(P, seat, face, seconds, leans=(), toward=None, start=0.0, deg=9.0, mi
         for c in ('foot_' + sd, 'ball_' + sd): q = src.q[c][both].mean(0); src.q[c][:] = q / np.linalg.norm(q)
         kd = act._n(src.d['knee_' + sd][both].mean(0)[None])[0]; src.d['knee_' + sd] = act._n(0.25 * src.d['knee_' + sd] + 0.75 * kd)
     m = src.resample(_pingpong(src.n, int((seconds + 0.3) * FPS) + 2, int(start * FPS)))
-    m = act.seat_fit(m, P, seat, face, z_stand=1.03)
+    m = act.seat_fit(m, P, seat, face, z_stand=1.03, edge=edge)
     if leans and toward is not None:
         m = lean_to(m, [(x.t0 - 0.1, x.t_end + 0.1) for x in leans], np.array(toward, float) / L, deg, shift=0.0)
-    return act.Performance(P, m)
+    return act.Performance(P, m, base=base, floor_z=floor_z)
 
-def walk_up(P, start, stop, to, seconds, say=None, hand='r', stand='calm', gesture=0.45):
+def walk_up(P, start, stop, to, seconds, say=None, hand='r', stand='calm', gesture=0.45, base=None, floor_z=None):
     """someone walks from start to stop (m, about 3 m apart), turns to the point `to` (m) during the last steps, stands
     there on a calm take and, at second `say` (default 0.35 s after standing), makes a small talking gesture with one
     forearm. -> act.Performance with .t_stop (stands), .t_say, .t_said (gesture over).
@@ -187,7 +198,7 @@ def walk_up(P, start, stop, to, seconds, say=None, hand='r', stand='calm', gestu
     if gesture:
         g = take('gesture'); o = g.resample(np.clip(np.arange(m.n) - int(pf_say * FPS), 0, g.n - 1).astype(float))
         m = m.overlay(o, 'arm_' + hand, gesture * _win(m.n, pf_say, pf_say + g.seconds, 0.4))
-    pf = act.Performance(P, m); pf.t_stop = w.seconds - 0.2; pf.t_say = pf_say; pf.t_said = pf_say + (g.seconds if gesture else 0.0)
+    pf = act.Performance(P, m, base=base, floor_z=floor_z); pf.t_stop = w.seconds - 0.2; pf.t_say = pf_say; pf.t_said = pf_say + (g.seconds if gesture else 0.0)
     return pf
 
 # ---------------------------------------------------------------- sitting down, standing up (ready calls)
@@ -243,6 +254,14 @@ def _fwd_turn(m, come_from, face, mirror, most=55.0):
     h = m.heading(); i = int(np.argmax(np.abs(h - h[-1]) < math.radians(4)))    # the turn is over
     return m.steer(face=float(h[-1] + extra), a=0.1, b=max(0.6, i / FPS)), mirror
 
+def _too_high(P, seat, what):
+    """a child and an adult seat: the takes sit down and stand up with the feet on the floor, which cannot look right"""
+    if not act.seat_high(P, seat): return
+    L = act.Geom(P).leg; top = (act.HANG_AT + 0.03) * L - 0.11 * (L / 0.9)
+    raise ValueError('meet.%s: the seat (%.2f m over its floor) is too high for %s (legs %.2f m): the feet do not reach the floor, and getting on or off '
+                     'such a seat is a climb this captured take does not have. Cut to the child already seated: waiting.sit() or meet.seated() (the legs hang), '
+                     'or use a seat no higher than %.2f m for this figure.' % (what, seat[2], P['root'].name, L, top))
+
 def _sit_take(P, seat, face, lean, come_from, mirror, most=55.0):
     m, mirror = _fwd_turn(arms_back(_calm_wrists(soft_lean(take('sitdown').calm_head(0.4, 0.4, 0.3), lean)), 12.0), come_from, face, mirror, most)
     m = act.seat_fit(m, P, seat, face); r = act.seated(m, 0.9)[0]
@@ -275,9 +294,12 @@ def sit_down(P, seat, face, t0=0.0, seconds=8.0, lean=44.0, come_from=None, mirr
     looks (rad), t0 = the second they start to move (they stand until then), come_from = the heading (rad) they stand
     with at first (default: the take's own, a quarter turn to the right of face; mirror=True: to the left).
     -> Sitter (act.Performance): .t0, .t_sit (hips on the seat), .xy0 (where they stand at first, m).
+    A raised floor: base= or floor_z= (act.floor_base). A seat too high for the figure's feet (a child on an adult
+    seat, act.seat_high) raises a ValueError: cut to waiting.sit() / meet.seated(), where the legs hang.
         b = meet.sit_down(her, seat, 0.0, t0=0.5, seconds=7.0);  b.pose(her, t)
         act.Gaze([(0.0, seat), (b.t0 + 0.8, None)]).pose(her, t)        # a look at the seat first, then ahead
     Walking up first: walk_sit(). Getting up again later: stand_up(..., t0=...) and pose whichever is on."""
+    seat = act.seat_local(seat, perf.get('floor_z')); _too_high(P, seat, 'sit_down')
     m, i_sit, _ = _sit_take(P, seat, face, lean, come_from, mirror)
     n = int(seconds * FPS) + 2; n0 = int(round(t0 * FPS))
     idx = np.concatenate([np.zeros(n0), _then_sit(m, i_sit, max(n - n0, m.n))])
@@ -293,7 +315,7 @@ def walk_sit(P, path, seat, face, seconds=10.0, t_go=0.3, lean=44.0, mirror=None
     go = more arguments for travel.plan (speed, style, seed). -> Sitter: .t_arrive, .t_sit, .marks (the walk's).
         b = meet.walk_sit(her, [(1.9, 0.5)], seat, 0.0, seconds=9.0);  b.pose(her, t)"""
     import travel
-    L = act.Geom(P).leg; pts = [np.array(p[:2], float) for p in path]
+    L = act.Geom(P).leg; pts = [np.array(p[:2], float) for p in path]; seat = act.seat_local(seat, perf.get('floor_z')); _too_high(P, seat, 'walk_sit')
     probe, i_sit, _ = _sit_take(P, seat, face, lean, None, False)             # where the sit starts, to know the way in
     for _ in range(2):                                                       # the arriving heading decides the turn, the turn decides the spot
         p0 = probe.pos['pelvis'][0, :2] * L
@@ -324,7 +346,10 @@ def stand_up(P, seat, face, t0=1.0, seconds=8.0, then=None, lean=None, mirror=Fa
         b = meet.stand_up(her, seat, 0.0, t0=2.0, seconds=8.0, then=[(1.6, 0.4), (1.6, 3.0)]);  b.pose(her, t)
     pace = seconds from the start of the lean to standing straight (people take 1.6-2.0; the actor took about 1; None = the
     actor's own). settle (then=None): once up, the weight goes over to one leg and the other foot takes a small step.
-    Sitting down earlier in the same shot: a = meet.sit_down(...); pose a until b.t0 - ..., see bench 'sit_stand'."""
+    Sitting down earlier in the same shot: a = meet.sit_down(...), b = meet.stand_up(...) and
+    act.Chain(P, [(0.0, a), (t_change, b)]) (t_change while seated, before b.t0), see ACT.md. A raised floor: base= or
+    floor_z= (act.floor_base). A child on an adult seat: ValueError (see sit_down)."""
+    seat = act.seat_local(seat, perf.get('floor_z')); _too_high(P, seat, 'stand_up')
     src = _calm_wrists(soft_lean(take('standup'), lean) if lean else take('standup'))          # the actor rose with about 40 degrees of lean: kept (lean = a cap in degrees)
     if mirror: src = src.mirror()
     r = act.seated(src)[0]; z = src.pos['pelvis'][:, 2]; i_up = int(r[1])
@@ -494,7 +519,8 @@ class Handover:
     Times (seconds): t_touch (the taker's hand is on it), t_swap, t_release (the giver's fingers open), t_end (both arms
     are done). Call pose(t) after both bodies are posed; card_point(t) = where the card is (for act.Gaze)."""
     def __init__(self, giver, taker, t0=1.0, name='card', sides=('r', 'r'), before=None, after=None,
-                 reach=0.85, lag=0.3, overlap=0.5, beat=0.16, away=0.95, share=0.5, height=0.20, tilt=12.0):
+                 reach=0.85, lag=0.3, overlap=0.5, beat=0.16, away=0.95, share=0.5, height=0.20, tilt=12.0, base=None, floor_z=None, space=None):
+        # (base, floor_z, space: accepted like everywhere, not needed: a Handover follows the two bodies wherever they are posed)
         self.g, self.k = giver, taker; self.name = name; self.sg, self.sk = sides; self.before = before; self.after = after
         self.t0 = t0; self.reach = reach; self.share = share; self.height = height; self.tilt = tilt; self.away = away
         self.t_start_taker = t0 + lag; self.t_touch = t0 + lag + reach * 0.95; self.t_swap = self.t_touch + 0.14
@@ -581,6 +607,30 @@ def _eye0(P):
     from mathutils import Vector
     return human._torso(P, P['rest']['head'] + Vector((0.09, 0.0, 0.07)))
 
+def _grip_fit(P, side, key, prop, fing):
+    """the ONE finger fit of a hold (per figure, hand and prop), made on still fingers the first time and kept: (finger
+    rotations, where the prop sits in the hand). The fit is the hand's own business (prop and fingers in the hand's
+    space), so it does not matter on which frame it is made."""
+    import human, grasp, bpy
+    g = P.setdefault('_meet_grip', {}); k = (key, side)
+    if k not in g:
+        al = human.ALIVE; human.ALIVE = 0.0
+        try: fing(); fing()                                      # (twice: the kit seats a prop in the hand on its first call)
+        finally: human.ALIVE = al
+        bpy.context.view_layer.update(); pb = P['arm'].pose.bones
+        g[k] = ({n: pb[n].rotation_quaternion.copy() for n in grasp._bones(side)[1:]}, prop.location.copy())
+    prop.location = g[k][1]; P.setdefault('grasp_placed', set()).add(prop.name)
+    return g[k]
+
+def _grip_put(P, side, key, prop, fing):
+    """the hold's fingers without a fit: the hand-set shape (fing(), its fits standing down), then the kept fingers"""
+    import bpy
+    q, loc = _grip_fit(P, side, key, prop, fing); kp = P.setdefault('_kept', {}); kp[side] = True; pb = P['arm'].pose.bones
+    try: fing()
+    finally: kp.pop(side, None)
+    for n, v in q.items(): pb[n].rotation_mode = 'QUATERNION'; pb[n].rotation_quaternion = v
+    prop.location = loc; bpy.context.view_layer.update()
+
 def phone_at(P, C, top, normal, side='r', spin=20.0):
     """<side> hand holds its phone (human.add_phone) with the glass centred on world point C, the screen facing along
     `normal` and the phone's top edge towards `top` (world vectors; the wrist may turn it up to `spin` degrees in its own
@@ -591,6 +641,11 @@ def phone_at(P, C, top, normal, side='r', spin=20.0):
     z = (B3 @ Vector(normal)).normalized(); x = B3 @ Vector(top); x = (x - z * x.dot(z)).normalized(); y = z.cross(x)
     M3 = Matrix((x, y, z)).transposed() @ Matrix.Rotation(math.radians(-90), 3, 'Z') @ ph.rotation_euler.to_matrix().inverted()
     Cb = B @ Vector(C); sh = human._torso(P, P['rest']['upperarm_' + side])
+    if human.ALIVE:                                              # living fingers would be fitted again on every frame (3 s): one fit per hold, kept
+        def fing(): human.grip(P, side); human._fit(P, side, ph, 'phone'); human._wrap_thumb(P, side, ph, human.PHONE, human.PHONE_T)
+        _grip_fit(P, side, 'ph', ph, fing)
+        human._arm_to(P, side, Cb - M3 @ human._phone_off(P, side), M3, Vector((-0.25, sgn * 0.55, sh.z - 0.5)), free=(z, Cb, spin))
+        _grip_put(P, side, 'ph', ph, fing); return
     for _ in range(1 if ('ph', side) in P.setdefault('meet_primed', set()) else 2):   # the kit seats a prop in the hand on its first call: do that call twice, so the first frame posed is like every other
         human._arm_to(P, side, Cb - M3 @ human._phone_off(P, side), M3, Vector((-0.25, sgn * 0.55, sh.z - 0.5)), free=(z, Cb, spin))
         human.grip(P, side); human._fit(P, side, ph, 'phone'); human._wrap_thumb(P, side, ph, human.PHONE, human.PHONE_T)
@@ -656,15 +711,21 @@ def scanner_at(P, C, aim, screen, side=None, press=0.0, low=0.0):
     scanner_grip(P); y = (B3 @ Vector(aim)).normalized(); z = B3 @ Vector(screen); z = (z - y * z.dot(y)).normalized()
     from mathutils import Matrix
     Ms = Matrix((y.cross(z), y, z)).transposed(); Cb = B @ Vector(C)
+    if human.ALIVE: _grip_fit(P, side, 'scanner', P['scanner'], lambda: _scanner_fing(P, side))      # the scanner sits in the hand before the arm is solved
     r3, co = human._scanner_hand(P, side, Ms); sh = human._torso(P, P['rest']['upperarm_' + side])
     pole = Vector((-0.25, sgn * 0.55, sh.z - 0.5)).lerp(Vector((-0.45, sgn * 0.16, sh.z - 0.75)), low)      # low = 1: the elbow down at the ribs (reading), not out to the side
     human._arm_to(P, side, Cb - r3 @ co, r3, pole, free=(r3 @ (P['scanner'].rotation_euler.to_matrix() @ Vector((0, 1, 0))), Cb, 20.0))
     _scanner_hand_on(P, side, press)
 
-def _scanner_hand_on(P, side, press=0.0):
-    import human, bpy
+def _scanner_fing(P, side):
+    import human
     style = human._scanner_fingers(P, side, 0.85); human._fit(P, side, P['scanner'], style)
     if style == 'terminal': human._wrap_thumb(P, side, P['scanner'], P.get('scanner_size', human.SCANNER), human.SCAN_T, taper=0.85, inset=0.009, deep=0.02, drop=0.012, round_all=True)
+
+def _scanner_hand_on(P, side, press=0.0):
+    import human, bpy
+    if human.ALIVE: _grip_put(P, side, 'scanner', P['scanner'], lambda: _scanner_fing(P, side))      # one fit per hold (see phone_at)
+    else: _scanner_fing(P, side)
     if press > 0.0:                                              # the index finger taps the side key: off it and down again (never into the case)
         for j, a in ((2, -6.0), (3, -8.0)):
             pb = P['arm'].pose.bones['index_0%d_%s' % (j, side)]; from mathutils import Quaternion
@@ -705,7 +766,8 @@ class Scan:
     eyes on the result, then on the passenger), and down again (t_end). The passenger lowers the phone after the press.
     Call pose(t) after both bodies are posed. Gaze targets (after pose): phone_point(), scanner_point().
         sc = meet.Scan(insp, him, t0=1.0);  ...bodies...;  sc.pose(t)"""
-    def __init__(self, insp, pax, t0=1.0, pax_side='r', side=None, up=0.75, lag=0.35, reach=1.0, settle=0.35, read=1.5, near=0.22, lower=True, tip=0.25, tap=False):
+    def __init__(self, insp, pax, t0=1.0, pax_side='r', side=None, up=0.75, lag=0.35, reach=1.0, settle=0.35, read=1.5, near=0.22, lower=True, tip=0.25, tap=False,
+                 base=None, floor_z=None, space=None):                    # (the last three: accepted like everywhere, not needed: a Scan follows the two bodies)
         self.i, self.p = insp, pax; self.tip = tip; self.tap = tap; self.ps = pax_side; self.s = side or insp.get('scanner_side', 'r'); self.near = near; self.lower = lower
         self.t0 = t0; self.up = up; self.reach = reach; self.t_start = t0 + lag; self.t_aim = self.t_start + reach
         self.t_press = self.t_aim + settle; self.t_back = self.t_press + 0.45; self.t_read = self.t_back + 0.85

@@ -207,7 +207,7 @@ def breathe(m, seed, rate=0.25, deg=0.7):
 class Look:
     """keys [(second, target, head share)]: target = world point, f(t) -> point, or None (as the body carries the head).
     The eyes jump; the head follows by its share of the angle (small looks: eyes only), slower for a bigger turn."""
-    def __init__(self, keys, reading=None, max_down=None): self.keys = sorted(keys, key=lambda k: k[0]); self.reading = reading or (lambda t: False); self.max_down = max_down      # max_down: deg the head itself bows (the eyes do the rest)
+    def __init__(self, keys, reading=None, max_down=None, space=None): self.keys = sorted(keys, key=lambda k: k[0]); self.reading = reading or (lambda t: False); self.max_down = max_down; self.space = space      # max_down: deg the head itself bows (the eyes do the rest)
     def _pt(self, tg, t): return tg(t) if callable(tg) else tg
     def key(self, t):
         c = [k for k in self.keys if k[0] <= t]; return c[-1] if c else (0.0, None, 0.0)
@@ -218,7 +218,7 @@ class Look:
         base = (M['head'] @ M0['head'].inverted()).to_quaternion(); eye0 = human.eye(P)
         def want(tg, share):
             if tg is None: return base
-            v = (iW @ Vector(self._pt(tg, t))) - eye0; f = base @ Vector((1, 0, 0))
+            v = (iW @ act.to_world(P, tg, t, self.space)) - eye0; f = base @ Vector((1, 0, 0))
             y0, p0 = math.atan2(f.y, f.x), math.atan2(f.z, math.hypot(f.x, f.y)); y1, p1 = math.atan2(v.y, v.x), math.atan2(v.z, math.hypot(v.x, v.y))
             dy = (y1 - y0 + math.pi) % (2 * math.pi) - math.pi; dp = p1 - p0
             part = lambda d: math.copysign(max(0.0, abs(d) - math.radians(4)) * share, d)
@@ -238,7 +238,7 @@ class Look:
             m = Matrix.Translation(hd) @ r.to_4x4(); pb[b].rotation_mode = 'QUATERNION'
             pb[b].matrix_basis = (M0[pn].inverted() @ M0[b]).inverted() @ prev.inverted() @ m; M[b] = m; prev = m; pn = b
         bpy.context.view_layer.update()
-        t0, tg, sh = self.key(t); e = self._pt(tg, t) if tg is not None else None
+        t0, tg, sh = self.key(t); e = act.to_world(P, tg, t, self.space) if tg is not None else None
         if e is None: e = W @ (human.eye(P) + (base @ Vector((4, 0, -0.3))))
         face.life(P, t, look_at=Vector(e), reading=bool(self.reading(t)), blinks=[k[0] + 0.04 for k in self.keys if k[2] >= 0.5 and 0.3 < k[0] <= t][-2:])
 
@@ -246,12 +246,14 @@ def _head_of(Q):
     """a figure -> f(t): the world point between its eyes. For a waiting person it is worked out from their own motion
     at second t (so nothing depends on who was posed first); for anybody else it is where they are now: pose them first."""
     import human
+    from mathutils import Vector
     def f(t):
         w = Q.get('_wait')
         if w is None: return tuple(human.eye_world(Q))
         pf = w.perf; x = min(max(t * FPS, 0.0), pf.n - 1.0); i = int(x); j = min(i + 1, pf.n - 1); p = pf.pel[i] * (1 - (x - i)) + pf.pel[j] * (x - i)
         r = Q['rest']; hip = 0.5 * (r['thigh_l'].z + r['thigh_r'].z)
-        return (p[0] + w.base[0], p[1] + w.base[1], p[2] + w.base[2] - hip + r['head'].z + 0.07)
+        v = (p[0] + w.base[0], p[1] + w.base[1], p[2] + w.base[2] - hip + r['head'].z + 0.07); o = Q['root'].parent
+        return v if o is None else tuple(o.matrix_world @ Vector(v))                       # (a function's answer is a world point: act.to_world)
     return f
 
 WEIGHTS = {  # mood: {target: (weight, shortest s, longest s, head share)}
@@ -266,10 +268,10 @@ WEIGHTS = {  # mood: {target: (weight, shortest s, longest s, head share)}
     'window': dict(window=(7.0, 3.0, 9.0, 0.85), ahead=(1.0, 1.0, 2.5, 0.3), floor=(0.6, 1.0, 2.0, 0.5), near=(0.4, 0.7, 1.4, 0.5)),
 }
 
-def looks(P, xy, face, seconds, seed, mood='calm', look=None, eye_z=None):
+def looks(P, xy, face, seconds, seed, mood='calm', look=None, eye_z=None, floor=0.0):
     """a seeded row of looks for a waiting person: [(second, target, head share)] for Look"""
     rng = np.random.default_rng(seed + 11); look = dict(look or {}); W = dict(WEIGHTS.get(mood, WEIGHTS['calm']))
-    ez = eye_z if eye_z is not None else 1.72 * P['leg'] / 0.9 * 0.93; c, s = math.cos(face), math.sin(face)
+    ez = eye_z if eye_z is not None else 1.72 * P['leg'] / 0.9 * 0.93 + floor; c, s = math.cos(face), math.sin(face)
     def rel(fwd, left, z): return (xy[0] + c * fwd - s * left, xy[1] + s * fwd + c * left, z)
     near = [(_head_of(n) if isinstance(n, dict) else tuple(n)) for n in look.get('near', [])]
     if 'bus' not in look: W.pop('bus', None)
@@ -280,13 +282,13 @@ def looks(P, xy, face, seconds, seed, mood='calm', look=None, eye_z=None):
     while t < seconds + 1:
         ok = [n for n in names if n != prev or n == 'ahead'] or names; w = np.array([W[n][0] for n in ok])
         n = ok[int(rng.choice(len(ok), p=w / w.sum()))]
-        if mood == 'phone' and prev != 'phone': n = 'phone'
+        if mood == 'phone' and prev != 'phone' and 'phone' in W: n = 'phone'
         _, lo, hi, sh = W[n]; prev = n
         if n == 'ahead': tg = look.get('ahead') if ('ahead' in look and rng.random() < 0.5) else rel(6.0, rng.uniform(-1.6, 1.6), ez + rng.uniform(-0.9, 0.15))
         elif n == 'bus': b = look['bus']; tg = (b[0] + rng.uniform(-0.6, 0.6), b[1] + rng.uniform(-0.6, 0.6), b[2])
         elif n == 'window': b = look['window']; tg = (b[0] + rng.uniform(-1.5, 1.5), b[1], b[2] + rng.uniform(-0.3, 0.2))
         elif n == 'near': tg = near[0 if rng.random() < 0.5 else int(rng.integers(0, len(near)))]      # the first one named is looked at most
-        elif n == 'floor': tg = rel(rng.uniform(1.2, 2.6), rng.uniform(-0.5, 0.5), 0.0)
+        elif n == 'floor': tg = rel(rng.uniform(1.2, 2.6), rng.uniform(-0.5, 0.5), floor)
         elif n == 'side': tg = rel(rng.uniform(1.5, 4.0), rng.choice([-1, 1]) * rng.uniform(2.5, 5.0), ez + rng.uniform(-0.5, 0.1))
         elif n == 'up': tg = rel(4.0, rng.uniform(-1.5, 1.5), ez + rng.uniform(0.8, 1.8))
         elif n == 'phone': ph = P['ph']; tg = (lambda t_, o=ph: tuple(o.matrix_world.translation))
@@ -636,7 +638,7 @@ def _ride_sit(m, sw, rng):
 class Waiting:
     """what stand() / sit() / talk() return: .pose(P, t) for any t in 0..seconds, any order; .m the Motion, .perf the
     act.Performance, .look the Look, .arms the arm plan, .steps [(second, side)] the small steps taken"""
-    def __init__(self, P, m, look, arms, mood, seed, phone_side=None, seated=False, rail=None, nods=(), shrug=0.0, base=(0, 0, 0), gest=(), talk=(), bag=None, acts=()):
+    def __init__(self, P, m, look, arms, mood, seed, phone_side=None, seated=False, rail=None, nods=(), shrug=0.0, base=(0, 0, 0), gest=(), talk=(), bag=None, acts=(), space=None):
         self.P = P; self.m = m; self.perf = act.Performance(P, m, yaw_free=7.0); self.look = look; self.arms = arms; self.mood = mood
         # how much each arm simply hangs, smoothed over time: read per frame it can go from 0 to 1 in three frames (the fingers and the palm jump)
         d = m.d; hg = {s: smooth((ss((-d['lowerarm_' + s][:, 2] - 0.72) / 0.16) * ss((-d['upperarm_' + s][:, 2] - 0.75) / 0.15))[:, None], 5.0)[:, 0] for s in SIDES}
@@ -644,7 +646,7 @@ class Waiting:
         def sample(t):
             fr = raw(t); x = min(max(t * FPS, 0.0), pf.n - 1.0); i = int(x); j = min(i + 1, pf.n - 1); fr['hang'] = {s: float(hg[s][i] * (1 - (x - i)) + hg[s][j] * (x - i)) for s in SIDES}; return fr
         pf.sample = sample
-        P['_wait'] = self; self.seed = seed; self.phone_side = phone_side; self.seated = seated; self.rail = rail; self.lap_at = 0.5; self.nods = list(nods); self.base = base
+        P['_wait'] = self; self.space = space; self.seed = seed; self.phone_side = phone_side; self.seated = seated; self.rail = rail; self.lap_at = 0.5; self.nods = list(nods); self.base = base
         self.seconds = self.perf.seconds - 0.5; self.steps = getattr(m, 'steps', []); self.phone_lift, self.phone_reach = PHONE_AT['sit' if seated else 'stand']
         self.gest = list(gest); self.talk = list(talk); self.bag = bag; self.acts = list(acts)      # gest [(what, side, from s, to s)], talk = phrases of talk_plan, bag = an object on the lap
         if phone_side: self.perf.pose(P, 0.0, base=base, eyes=False); hold_phone(P, phone_side, self.phone_lift, self.phone_reach)      # the one grip fit
@@ -693,7 +695,7 @@ class Waiting:
                 k = act.bell((t - t0) / 0.7) * (1.0 - act.bell((t - t1) / 0.85)); b = sum(a * _stroke(t - tb) for tb, a in beats)
                 if k > 0.0: act.blend_to(P, s, lambda: hold_talk(P, s, b, high), k, lift=0.012)
         if self.rail is not None:
-            s, pt = self.rail; _rail_hand(P, s, pt)
+            s, pt = self.rail; _rail_hand(P, s, pt, self.space)
         if self.phone_side: hold_phone(P, self.phone_side, self.phone_lift, self.phone_reach)
         if self.look is not None: self.look.pose(P, t, nod=self._nod(t))
 
@@ -721,11 +723,12 @@ def _lap_bag(P, bag):
     bag.location = W @ c; bag.rotation_euler = (0.0, math.radians(-6.0), P['root'].rotation_euler.z)       # (leans back against the belly a little)
     return c + Vector((0.0, 0.0, 0.5 * d.z)), 0.5 * d.y
 
-def _rail_hand(P, side, point):
-    """a hand closed round an upright pole or a rail at the world point"""
+def _rail_hand(P, side, point, space=None):
+    """a hand closed round an upright pole or a rail at the point (act.to_world: a world point, or the bus's own for a
+    figure parented to a bus)"""
     import human
     from mathutils import Vector
-    W = human._body_mw(P); p = W.inverted() @ Vector(point); sg = 1.0 if side == 'l' else -1.0
+    W = human._body_mw(P); p = W.inverted() @ act.to_world(P, point, None, space); sg = 1.0 if side == 'l' else -1.0
     sh = human._torso(P, P['rest']['upperarm_' + side]); to = (p - sh); to.z = 0; to.normalize()
     z = Vector((to.y, -to.x, 0.0)) * sg                               # as one holds a stick: the palm faces inwards, thumb up,
     y = to + Vector((0, 0, 0.38)) + z * 0.25                          # the forearm comes up to the pole from a hanging elbow; the fingers close round it
@@ -755,22 +758,27 @@ def _finish(P, m, xy, face, seconds, seed, mood, look, phone, arms_start=None, *
             if tc > 0.3: bump += sg * rs.uniform(1.8, 3.0) * np.exp(-0.5 * ((tt - tc) / 0.42) ** 2)
     if np.abs(bump).max() > 0: m = m.add_turn('chest', (0, 1, 0), bump).add_turn('head', (0, 1, 0), -0.4 * bump)
     m = m._turn(face, (0, 0), (xy[0] / L, xy[1] / L)); m.steps = st; m.pieces = pcs
-    ks = looks(P, xy, face, seconds, seed, mood, look, eye_z=kw.pop('eye_z', None))
-    lk = Look([k[:3] for k in ks], reading=lambda t, ks=ks: ([k for k in ks if k[0] <= t] or [ks[0]])[-1][3] == 'phone', max_down=PHONE_NECK if side else None)
+    B = kw.get('base', (0, 0, 0)); xyw = (xy[0] + B[0], xy[1] + B[1]); xy = xyw
+    ks = looks(P, xyw, face, seconds, seed, mood, look, eye_z=kw.pop('eye_z', None), floor=B[2])
+    lk = Look([k[:3] for k in ks], reading=lambda t, ks=ks: ([k for k in ks if k[0] <= t] or [ks[0]])[-1][3] == 'phone', max_down=PHONE_NECK if side else None, space=kw.get('space'))
     lk.names = ks; gest = []; c, s_ = math.cos(face), math.sin(face)
     for t0, what, sd, d in acts:
         o = 'r' if sd == 'l' else 'l'
         if what == 'sleeve':                                                 # they look down at the cuff while they pull it straight
             gest += [('sleeve_arm', o, t0, t0 + 2.5), ('sleeve', sd, t0 + 0.18, t0 + 2.4)]
-            lk.keys = sorted(lk.keys + [(t0 + 0.2, (xy[0] + 0.45 * c, xy[1] + 0.45 * s_, 0.95 * P['leg'] / 0.9), 0.5), (t0 + 2.2, lk.key(t0 + 2.2)[1], lk.key(t0 + 2.2)[2])], key=lambda k: k[0])
+            lk.keys = sorted(lk.keys + [(t0 + 0.2, (xy[0] + 0.45 * c, xy[1] + 0.45 * s_, 0.95 * P['leg'] / 0.9 + B[2]), 0.5), (t0 + 2.2, lk.key(t0 + 2.2)[1], lk.key(t0 + 2.2)[2])], key=lambda k: k[0])
         elif what == 'chin': gest.append(('chin', sd, t0, t0 + 2.2))
     return Waiting(P, m, lk, plan, mood, seed, phone_side=side, gest=gest, acts=acts, **kw)
 
-def stand(P, xy, face, seconds, mood='calm', seed=None, look=None, phone=None, sway=None, rail=None, arms=None, first=None, acts_on=True, first_act=(0.7, 5.5)):
+def stand(P, xy, face, seconds, mood='calm', seed=None, look=None, phone=None, sway=None, rail=None, arms=None, first=None, acts_on=True, first_act=(0.7, 5.5),
+          base=None, floor_z=None, space=None):
     """a person standing and waiting at xy (world), facing face (rad), for `seconds`. Returns a Waiting: w.pose(P, t).
     look = {'bus': point, 'near': [figures / points]}; sway + rail = (side, world point): on a moving bus, holding on.
     Small things happen by themselves (w.acts: a weight shift onto one leg with a relaxed knee, a half step, a cuff pulled
     straight, a scratch), the first inside first_act seconds, then every 10-30 s; acts_on=False: none.
+    A raised floor: floor_z=0.30 (xy and all points stay world points) or base=(x, y, z) (xy is relative to it): see
+    act.floor_base. A figure parented to a moving bus: xy, look points and the rail point are the bus's own (space=:
+    act.to_world).
         w = waiting.stand(P, (0.4, 1.2), math.radians(90), 30.0, mood='bored', seed=4, look=dict(bus=(9, 2, 1.4)))"""
     seed = _seed_of(P, seed); G = act.Geom(P); m = compose(G, seconds, seed, 'ride' if sway is not None and mood == 'calm' else mood, first=first)
     if sway is not None: st = m.steps; m = _ride_stand(m, sway, np.random.default_rng(seed), G); m.steps = st
@@ -789,9 +797,9 @@ def stand(P, xy, face, seconds, mood='calm', seed=None, look=None, phone=None, s
             if what == 'chin' and not _arm_free(plan, sd, t0, side, rail): what = 'shift'
             acts.append((t0, what, sd, d))
         m = shift_weight(m, G, acts, seed, amount=0.6 if sway is not None else 1.0)
-    return _finish(P, m, xy, face, seconds, seed, md, look, phone, arms_start=arms, rail=rail, plan=plan, acts=acts)
+    return _finish(P, m, xy, face, seconds, seed, md, look, phone, arms_start=arms, rail=rail, plan=plan, acts=acts, base=act.floor_base(base, floor_z), space=space)
 
-def _sit_own(m, P, face, seconds, rng, lean=None):
+def _sit_own(m, P, face, seconds, rng, lean=None, seat=None, edge=0.26):
     """everybody sits their own way: each foot a little further out or back and turned, the trunk upright or leaning back
     (lean = degrees back, None = drawn), and every 5-12 s one foot is put somewhere else (lifted, moved, set down)"""
     L = P['leg']; m = m.copy(); n = m.n; tt = np.arange(n) / FPS; f = np.array([math.cos(face), math.sin(face), 0.0]); lt = np.array([-f[1], f[0], 0.0])
@@ -800,16 +808,26 @@ def _sit_own(m, P, face, seconds, rng, lean=None):
         return np.array([rng.uniform(-0.10, 0.07) if base is None else float(np.clip(base[0] + rng.choice([-1, 1]) * rng.uniform(0.05, 0.11), -0.12, 0.11)),
                          sg * rng.uniform(-0.02, 0.05), math.radians(sg * rng.uniform(-3.0, 13.0))])
     cur = {s: spot(s) for s in SIDES}; off = {s: np.tile(cur[s], (n, 1)) for s in SIDES}; lift = {s: np.zeros(n) for s in SIDES}; moves = []
-    t = rng.uniform(2.0, 7.0)
+    hang = act.hangs(m); sw = {s: np.zeros(n) for s in SIDES}
+    t = rng.uniform(1.0, 5.0) if hang else 1e9
+    while t < seconds - 0.5:                                               # legs that hang (a child on an adult seat): now and then they swing a little
+        d = rng.uniform(1.8, 3.8); fq = rng.uniform(0.75, 1.05); amp = rng.uniform(7.0, 13.0); u = np.clip((tt - t) / d, 0, 1); env = np.sin(math.pi * u) ** 0.8
+        s0 = SIDES[int(rng.integers(0, 2))]; one = rng.random() < 0.3
+        for s, ph, a in ((s0, 0.0, 1.0), ('r' if s0 == 'l' else 'l', math.pi + rng.uniform(-0.5, 0.5), 0.0 if one else rng.uniform(0.6, 1.0))):
+            sw[s] += a * amp * env * np.sin(2 * math.pi * fq * (tt - t) + ph)
+        moves.append((t, s0)); t += d + rng.uniform(3.5, 9.0)
+    t = rng.uniform(2.0, 7.0) if not hang else 1e9
     while t < seconds - 1.0:
         s = SIDES[int(rng.integers(0, 2))]; new = spot(s, cur[s]); d = rng.uniform(0.6, 0.9); u = ss(np.clip((tt - t) / d, 0, 1))
         off[s] += (new - cur[s])[None] * u[:, None]; lift[s] += 0.022 * np.sin(math.pi * u) ** 1.2; cur[s] = new; moves.append((t, s)); m.con[s][(tt > t) & (tt < t + d)] = 0.0
         t += rng.uniform(5.0, 12.0)
     for s in SIDES:
+        if hang: break
         o = off[s]; m.pos['ank_' + s] = m.pos['ank_' + s] + (o[:, :1] * f + o[:, 1:2] * lt) / L + np.array([0, 0, 1.0]) * lift[s][:, None] / L
         for c in ('foot_' + s, 'ball_' + s): m.q[c] = qfix(qmul(qyaw(o[:, 2]), m.q[c]))
     lean = float(rng.choice([0.0, 3.0, 7.0])) if lean is None else float(lean)
     if lean: m = m.add_turn('chest', (0, 1, 0), -lean); m.pos['pelvis'] = m.pos['pelvis'] + f * (0.004 * lean / L)      # the hips slide forward a little as the back goes to the rest
+    if hang: m = act.hang_legs(m, P, face, swing=sw, seat=seat, edge=edge)
     m.steps = moves; m.lean = lean
     return m
 
@@ -818,6 +836,7 @@ def _sit_style(m, P, face, style, win=-1.0):
     (win: 1 = on their left, -1 = right) and turns a little to it, the head stays more level; 'apart' = feet and knees
     apart; 'crossed' = legs out a little, one ankle over the other; 'upright' = as captured"""
     L = P['leg']; f = np.array([math.cos(face), math.sin(face), 0.0]); lt = np.array([-f[1], f[0], 0.0]); st = getattr(m, 'steps', []); ln = getattr(m, 'lean', 0.0)
+    if act.hangs(m) and style in ('apart', 'crossed'): style = None        # legs that hang (a child): the feet are not placed
     if style == 'window':
         m = m.add_turn('chest', (1, 0, 0), -win * 7.0).add_turn('chest', (0, 0, 1), win * 5.0).add_turn('head', (1, 0, 0), win * 3.5)
         m.pos['pelvis'] = m.pos['pelvis'] + lt * (win * 0.012 / L)
@@ -837,13 +856,19 @@ def _sit_style(m, P, face, style, win=-1.0):
     m.steps = st; m.lean = ln
     return m
 
-def sit(P, seat, face, seconds, mood='calm', seed=None, look=None, phone=None, sway=None, floor_z=0.0, lean=None, style=None, bag=None):
+def sit(P, seat, face, seconds, mood='calm', seed=None, look=None, phone=None, sway=None, floor_z=0.0, lean=None, style=None, bag=None,
+        base=None, space=None, edge=0.26):
     """a person sitting and waiting on a seat: seat = world point on the cushion under the hips (as human.sit), face =
     the way they look. Hands rest on the thighs (mood 'phone': one reads a phone; 'window': looks out of look['window']
     most of the time). sway = a Sway: on a moving bus. lean = degrees leaning back (None: drawn from the seed: 0, 3 or 7).
     Each sitter has the feet in their own place and moves one now and then (w.steps).
     style = 'window' (leans to look['window']'s side) | 'apart' (feet and knees apart) | 'crossed' (ankles crossed) | None;
     bag = an object (origin in its middle): it stands on the lap with both hands resting on it.
+    A raised floor: floor_z=0.30 with the seat as a world point (0.79 for a 0.49 m seat on that floor), or base=(x, y, z)
+    with the seat relative to it (act.floor_base). On a bus the figure is parented to: seat and look points are the
+    bus's own (space=: act.to_world).
+    A child on an adult seat (act.seat_high): sits with the knees at the cushion's front edge (edge = metres from seat
+    to that edge), the lower legs hang, the feet are off the floor, and now and then the legs swing a little (w.steps).
         s = waiting.sit(P, seat_point, 0.0, 30.0, mood='phone', seed=2, look=dict(window=(2, 3, 1.3)))"""
     seed = _seed_of(P, seed); rng = np.random.default_rng(seed); src = act.load('wait_114_05')
     if rng.integers(0, 2): src = src.mirror()
@@ -855,12 +880,14 @@ def sit(P, seat, face, seconds, mood='calm', seed=None, look=None, phone=None, s
         kd = _n(src.d['knee_' + sd][both].mean(0)[None])[0]; src.d['knee_' + sd] = _n(0.25 * src.d['knee_' + sd] + 0.75 * kd)
     n = int((seconds + 0.6) * FPS); m = src.resample(_pingpong(src.n, n, int(rng.integers(0, src.n)), bool(rng.integers(0, 2))).astype(float))
     m.q['head'] = qfix(qnlerp(m.q['spine_03'], m.q['head'], np.full(m.n, 0.35)))
-    m = act.seat_fit(m, P, seat, face, floor_z=floor_z, z_stand=1.03)
-    m = _sit_own(m, P, face, seconds, np.random.default_rng(seed + 53), lean)
+    B = act.floor_base(base, floor_z); B0 = act.floor_base(base); seat_w = (seat[0] + B0[0], seat[1] + B0[1], seat[2] + B0[2])      # the seat in the world; the motion is made relative to B
+    seat = (seat_w[0] - B[0], seat_w[1] - B[1], seat_w[2] - B[2])
+    m = act.seat_fit(m, P, seat, face, z_stand=1.03, edge=edge)
+    m = _sit_own(m, P, face, seconds, np.random.default_rng(seed + 53), lean, seat=seat, edge=edge)
     if mood == 'phone' and P.get('ph') is not None: m = _unhunch(m, keep=-2.0, hips=0.0)        # a reader sits back, the head bows
     if style:
         w_ = (look or {}).get('window'); win = -1.0
-        if w_ is not None: win = 1.0 if (-(w_[0] - seat[0]) * math.sin(face) + (w_[1] - seat[1]) * math.cos(face)) > 0 else -1.0
+        if w_ is not None: win = 1.0 if (-(w_[0] - seat_w[0]) * math.sin(face) + (w_[1] - seat_w[1]) * math.cos(face)) > 0 else -1.0
         m = _sit_style(m, P, face, style, win)
     moves = m.steps
     if sway is not None: m = _ride_sit(m, sway, rng)
@@ -868,18 +895,18 @@ def sit(P, seat, face, seconds, mood='calm', seed=None, look=None, phone=None, s
     L = P['leg']; m = breathe(m, seed); side = None
     if mood == 'phone' and P.get('ph') is not None: side = phone if phone in SIDES else ('l' if P['ph'].parent_bone.endswith('_l') else 'r')
     m.steps = moves
-    ks = looks(P, (seat[0], seat[1]), face, seconds, seed, md, look, eye_z=seat[2] + 0.72 * P['leg'] / 0.9)
-    lk = Look([k[:3] for k in ks], reading=lambda t, ks=ks: ([k for k in ks if k[0] <= t] or [ks[0]])[-1][3] == 'phone', max_down=PHONE_NECK if side else None); lk.names = ks
-    return Waiting(P, m, lk, [], mood, seed, phone_side=side, seated=True, bag=bag)
+    ks = looks(P, (seat_w[0], seat_w[1]), face, seconds, seed, md, look, eye_z=seat_w[2] + 0.72 * P['leg'] / 0.9, floor=B[2])
+    lk = Look([k[:3] for k in ks], reading=lambda t, ks=ks: ([k for k in ks if k[0] <= t] or [ks[0]])[-1][3] == 'phone', max_down=PHONE_NECK if side else None, space=space); lk.names = ks
+    return Waiting(P, m, lk, [], mood, seed, phone_side=side, seated=True, bag=bag, base=B, space=space)
 
-def talk(Pa, Pb, xy, face, seconds, seed=None, apart=1.05, look=None, calm=0.9, gestures=True):
+def talk(Pa, Pb, xy, face, seconds, seed=None, apart=1.05, look=None, calm=0.9, gestures=True, base=None, floor_z=None, space=None):
     """two people who stand and talk: they face each other `apart` metres apart (0.9-1.2), centred on xy; Pa looks along
     face. The two bodies come from ONE captured conversation, so they stay in time with each other; the gestures are
     made smaller by `calm` (0 = as captured). gestures=True: they take turns (waiting.talk_plan); the talker's hand comes
     up from a hanging elbow to between waist and chest and lands on the beats, the head dips with some of them; the
     listener looks at the talker, nods now and then and shifts the weight. (wa.turns = [(from s, to s, who)].) Returns (wa, wb).
         wa, wb = waiting.talk(Pa, Pb, (2.0, 0.5), math.radians(30), 20.0, seed=1);  wa.pose(Pa, t); wb.pose(Pb, t)"""
-    seed = _seed_of(Pa, seed); rng = np.random.default_rng(seed); A, B = act.load('wait_18_08'), act.load('wait_19_08')
+    seed = _seed_of(Pa, seed); rng = np.random.default_rng(seed); A, B = act.load('wait_18_08'), act.load('wait_19_08'); B_ = act.floor_base(base, floor_z)
     if rng.integers(0, 2): A, B = B, A
     n0 = min(A.n, B.n); n = int((seconds + 0.6) * FPS); idx = _pingpong(n0, n, int(rng.integers(0, n0)), bool(rng.integers(0, 2))).astype(float)
     mir = bool(rng.integers(0, 2)); out = []; acts = []; c, s = math.cos(face), math.sin(face)
@@ -901,7 +928,7 @@ def talk(Pa, Pb, xy, face, seconds, seed=None, apart=1.05, look=None, calm=0.9, 
         pos = (xy[0] + sg * c * apart / 2, xy[1] + sg * s * apart / 2); f = face if i == 0 else face + math.pi
         m = breathe(m, seed + i)._turn(f, (0, 0), (pos[0] / L, pos[1] / L)); other = (Pa, Pb)[1 - i]
         lk_ = dict(look or {}); lk_['near'] = [other]
-        ks = looks(P, pos, f, seconds, seed + 3 * i, 'talk', lk_); lk = Look([k[:3] for k in ks]); lk.names = ks
+        ks = looks(P, (pos[0] + B_[0], pos[1] + B_[1]), f, seconds, seed + 3 * i, 'talk', lk_, floor=B_[2]); lk = Look([k[:3] for k in ks], space=space); lk.names = ks
         # nods while the other one talks (gestures more)
         nods = []; r2 = np.random.default_rng(seed + 41 + i); t = r2.uniform(0.5, 2.5)
         while t < seconds:
@@ -909,5 +936,5 @@ def talk(Pa, Pb, xy, face, seconds, seed=None, apart=1.05, look=None, calm=0.9, 
             if acts[1 - i][j] > 1.1 * acts[i][j]: nods.append((t, int(r2.integers(1, 4)), r2.uniform(0.07, 0.13)))
             t += r2.uniform(1.8, 4.0)
         if gestures: nods = tnods[i]
-        res.append(Waiting(P, m, lk, [], 'talk', seed + i, nods=nods, talk=phr[i])); res[-1].turns = turns
+        res.append(Waiting(P, m, lk, [], 'talk', seed + i, nods=nods, talk=phr[i], base=B_, space=space)); res[-1].turns = turns
     return tuple(res)

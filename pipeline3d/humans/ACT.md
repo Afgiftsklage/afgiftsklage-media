@@ -53,8 +53,8 @@ def pose(t):
 
   A Gaze target may be a function: `(2.0, lambda t: human.eye_world(insp))`. Do not use `human.look()` on top: it
   overwrites the captured head.
-* **Speed switch:** `human.ALIVE` (default 1.0, living fingers) makes phone and scanner grips fit again in every frame. See
-  the scan row: set it to 0.0 round that one call.
+* **Speed:** phone and scanner grips in `meet` are fitted once per hold and kept (still stateless: any frame, any order,
+  the same pose). No `human.ALIVE` switch is needed round scan and approach any more.
 * **Props show all the time.** A card, phone or scanner you added stays in the hand (also in a hand that holds a pole) until you
   set `P['card'].hide_render = True` (key = its name). Only `hands.*` (pocket) and `Handover` hide and show by themselves.
 
@@ -62,29 +62,33 @@ def pose(t):
 
 Safe: some people old, others new. Safe: old kit holds and face calls on top of a new body. Safe: old calls after new ones on the
 same figure; nothing is left behind (checked: identical to never having mixed). **Not smooth:** the frame where one figure
-changes from new to old or back, because the two stand differently. Measured jumps (furthest joint):
+changes from new to OLD (`human.pose`, `human.sit`) or back, because the two stand differently (80-245 mm): do that on a cut.
 
-| from -> to, same place and heading | jump |
-|---|---|
-| end of `travel.go` -> `waiting.stand` | about 45 mm |
-| end of `travel.go` -> `human.pose(..., arms='still')` | 80-100 mm |
-| end of `meet.sit_down` -> `waiting.sit` or `meet.stand_up` | 90-120 mm |
-| end of `meet.sit_down` -> `human.sit` | 100 mm at the head, 245 mm at the feet |
+### One new performance after another on the same figure: `act.Chain`
 
-So change over on a cut, behind something, or join the two captured motions (0.6 s cross-fade, both calls at the same place):
+A hard cut between two new objects jumps 45-500 mm even at the same place. `act.Chain` cross-fades them (body, feet, arms,
+fingers, head) and keeps what each lays on top (phone, card, looks). Stateless like everything else.
 
 ```python
-w = travel.go(her, [(0, 0), (3.0, 0)], seed=3); x, y, f = w.at(w.seconds)              # walk, then wait
-v = waiting.stand(her, (x, y), f, 12.0, 'calm', seed=4)
-pf = act.Performance(her, act.join2(w.m, v.m, ta=w.seconds - 0.4, tb=0.4, blend=0.6))  # pf.pose(her, t), then your own Gaze
-```
-```python
-a = meet.sit_down(her, seat, 0.0, t0=0.3, seconds=6.0); b = meet.stand_up(her, seat, 0.0, t0=1.5, seconds=7.0)   # sit, then stand up
-pf = meet.Sitter(her, act.join2(a.m, b.m, ta=5.0, tb=0.6, blend=0.6)); t_up = b.t_up + 5.0 - 0.6
-pf.lap_k = lambda t: min(act.bell((t - a.t_sit + 0.35) / 0.8), 1 - act.bell((t - t_up + 0.25) / 0.6))            # hands on the thighs while seated
+w = travel.go(her, [(0, 0), (3.0, 0)], seed=3)                       # walk, then wait with the phone
+x, y, f = act.where(w)                                               # where it ends: place and heading
+v = waiting.stand(her, (x, y), f, 12.0, 'phone', seed=4)
+act.start_at(v, w)                                                   # the last millimetres: v starts exactly where w ends
+ch = act.Chain(her, [(0.0, w), (w.seconds - 0.4, v)], blend=0.6)     # (second it starts, object); ch.pose(t); ch.seconds
 ```
 
-A joined body has lost what `waiting` lays on top (phone, pocket, looks). For "walks in and reads a phone": cut.
+* Each part runs on its own clock from its start second; give `(t_start, obj, t_in)` to enter the object later than its
+  second 0 (e.g. `(5.0, b, 0.9)` to skip a stand-up's waiting). `act.crossfade(P, a, b, t_join)` is the two-part short form.
+* An object that needs more than one call per frame (a rail, a Gaze): `act.Plus(w, rail.pose, gz.pose)`.
+* `ch.where(t)` / `act.where(obj, t)` = (x, y, heading). `ch.at(t)` = which part and its local second.
+* Feet: where both objects have a foot planted within 15 mm it stays put; further apart it takes one small settling step
+  (left first, then right); while either side walks the feet are simply mixed.
+* Checked (`test/act_scene_test.py chain`, worst one-frame jump under 15 mm): `travel.go` -> `waiting.stand` (calm, phone,
+  bored), -> `hands.phone_check`, -> `hands.take_ticket`, -> `hands.tap_reader`, `meet.walk_sit` -> `waiting.sit`,
+  `waiting.sit` -> `meet.stand_up`, `travel.go` <-> `meet.standing`, `waiting.stand` -> `travel.go(style='run')`.
+* Weak: joining INTO something that walks (`tap_reader` walks in) mixes two strides for 0.6 s; join mid-stride where they
+  match (`act.best_cut`) and look at it. Sitting -> standing objects only through `meet.stand_up`. Old `human.*` calls cannot be chained.
+
 
 ## 2. What to call
 
@@ -102,13 +106,13 @@ Angles are radians, 0 looks along +x.
 | Walk and stop | `w = travel.go(her, [(0, 0), (3.6, 0)], face_end=R(90), seed=3)` `w.pose(her, t)` | `pose(walk_k, dist, arms='swing')` | walk_turn_go, walk_people (3: 0.11) | 0.04 + 0.2-0.9 | Tested from 0.3 m up. `style='brisk'` or `'slow'`; `stop=False` walks on out of shot. |
 | Corner | `w = travel.go(her, [(0, 0), (3, 0), (3, 3)], seed=1)` `w.pose(her, t)` | `loc` + `face` curves | walk_turn_go | 0.04 + 0.9 | The corner is rounded: she passes about 0.13 m inside the point. Nothing is avoided: keep furniture off the path. |
 | Turn on the spot | `w = travel.turn(her, (0, 0), 0.0, R(120))` `w.pose(her, t)` | `face` curve | turn_52 | 0.04 + 0.6 | Small turns (under 30 deg) are better done with Gaze. |
-| Run | TODO-RUN: `travel.go(..., style='run')` | `pose(gait='run', speed=3.3)` | run_bus | TODO-RUN | TODO-RUN |
+| Run | `w = travel.go(him, [(-9, -0.4), (-3.5, -0.1), (0, 0.45)], style='run', t_go=0.6, speed=2.8, seed=2)` `w.pose(him, t)` | `pose(gait='run', speed=3.3)` | run_bus | 0.03 + 0.8 (quiet machine) | A jog for the bus, not a sprint: stands `t_go`, runs, slows over a few steps, stops. Bends up to 40 deg per point are steered; no corners. 2.0-2.3 m/s = slow jog, over 3.3 the strides get long. From standing: `act.Chain` after a `waiting.stand`. |
 | Stairs up | `f = travel.stairs((1.0, 0), 0.0, 5, 0.17, 0.29); w = travel.go(her, [(0, 0), (3.6, 0)], ground=f, seed=1); gz = travel.look_steps(w, f)` `w.pose(her, t); gz.pose(her, t)` | `pose(ground=f)` | steps_up | 0.03 + 0.8 | A hand on the rail going up fails the joint check: leave it off. |
 | Stairs down | `f = travel.stairs((1.0, 0), 0.0, 5, -0.17, 0.29, z0=0.85); w = travel.go(her, [(0, 0), (3.6, 0)], ground=f, seed=1); rl = travel.Rail(her, w, 'r', [(1.0, -0.45, 1.75), (2.45, -0.45, 0.90)]); gz = travel.look_steps(w, f)` `w.pose(her, t); rl.pose(her, t); gz.pose(her, t)` | `pose(ground=f)` + `hand_on` | steps_down | 0.03, 0.09 on the rail + 0.9 | The hand rests on the rail, it does not grip it. The rail must be about 0.45 m to the side. |
 | Board a bus | `f = travel.stairs((1.0, 0), 0.0, 1, 0.30, 0.45); w = travel.go(him, [(0, 0), (3.0, 0)], ground=f, speed=1.1, seed=1); gz = travel.look_steps(w, f)` `w.pose(him, t); gz.pose(him, t)` | `pose(ground=f)` | board | 0.07 (2) + 1.6 | No hand on the pole (`travel.Pole` almost never finds it). A child's step up 0.30 m looks heavy. |
 | Get off | `f = travel.stairs((1.0, 0), 0.0, 1, -0.30, 0.45, z0=0.30); w = travel.go(her, [(0, 0), (3.0, 0)], ground=f, speed=1.05, seed=1); gz = travel.look_steps(w, f, ahead=1.2)` `w.pose(her, t); gz.pose(her, t)` | `pose(ground=f)` | alight | 0.04 + 1.0 | As boarding: no hand on the pole. |
 | Suitcase | `w = travel.go(her, [(0, 0), (4, 0), (4, 2.5)], speed=1.1, swing=0.8, seed=3); c = travel.Suitcase(her, w, 'r')` `w.pose(her, t); c.pose(her, t)` | `arms='carry_r'` + `human.carry` | suitcase | 0.08 + 0.8 | Tested on a flat floor only, not over a step. She lets go at the stop (`let_go=False` keeps the hand on). `obj=` takes your own model. |
-| Sit down | `b = meet.sit_down(her, seat, 0.0, t0=0.5)` `b.pose(her, t)` | `human.sit(k=0..1)` | sit_down | 0.12 + 0.2 | Starts 0.67 m in front of the seat, side on (`b.xy0`, `b.face0`), and needs that floor free. Not for children on adult seats (see 3). |
+| Sit down | `b = meet.sit_down(her, seat, 0.0, t0=0.5)` `b.pose(her, t)` | `human.sit(k=0..1)` | sit_down | 0.12 + 0.2 | Starts 0.67 m in front of the seat, side on (`b.xy0`, `b.face0`), and needs that floor free. A child on an adult seat: `ValueError` (see 3). |
 | Walk and sit | `b = meet.walk_sit(her, [(3.2, 0.75)], seat, 0.0)` `b.pose(her, t)` | walk, then `sit(k)` | walk_sit | 0.06, 0.2 seated + 0.8 | Tested from 0.8 m up, coming from the front. Squeezing in along a seat row is not tested. |
 | Stand up | `b = meet.stand_up(her, seat, 0.0, t0=1.2)` `b.pose(her, t)` | `human.sit(k=1..0)` | stand_up | 0.11 + 0.1 | Needs 0.3 m free in front (`b.xy1`). |
 | Stand and walk | `b = meet.stand_up(her, seat, 0.0, t0=1.5, then=[(1.6, 0.4), (1.6, 3.0)])` `b.pose(her, t)` | `sit`, then `pose(walk_k)` | stand_walk | 0.05, 0.2 seated + 0.9 | A first point more than 30 deg off the seat's face adds a turn of about 1 s. |
@@ -120,9 +124,9 @@ Angles are radians, 0 looks along +x.
 | Phone out, tap, away | `a = hands.phone_check(him, (0, 0), 0.0, t0=0.4, taps=(4.3, 4.78), away=5.7)` `a.pose(t)` | `hold_phone` + `thumb(tap)` | phone_tap | 0.16 + 6.6 | The phone appears at the pocket. The rhythm is fixed: move `taps` and `away` together. |
 | Read and scroll | `a = hands.phone_read(him, (0, 0), 0.0, seconds=8.0, glances=(5.4,))` `a.pose(t)` | `hold_phone` + `look` | phone_read | 0.13 + 5.2 | The thumb goes a little INTO the glass while scrolling (99 of 192 frames in the skin check). Fine at half figure, not in a close-up of the hand. |
 | Phone to the ear | not solved: use the old `human.phone_ear` on an old pose | | none | | On a new body it takes 45 s and bends the arm too far. |
-| Hand a card over | `h = meet.Handover(her, insp, t0=1.0, after=meet.card_read); b1 = meet.standing(her, (0, 0), 0.0, 8.0, leans=[h], toward=(1.12, 0)); b2 = meet.standing(insp, (1.12, 0), R(180), 8.0, 'calm', leans=[h], toward=(0, 0))` `b1.pose(her, t); b2.pose(insp, t); h.pose(t)` | two `hold_card` + `hide_render` | handover | 0.17 (2) + 0.3 | Both need their own card (the new one shows after the swap: same picture on both). Stand 0.8-1.2 m apart: at 1.3 m the card jumps 45 mm at the swap, at 1.5 m 185 mm. The taker keeps the card up: for giving it back, a second Handover with `before=meet.card_read`. |
-| Scan a phone | `sc = meet.Scan(insp, him, t0=1.0); b1 = meet.seated(him, seat, 0.0, 8.0, leans=[sc], toward=(1.12, -0.16), deg=22.0); b2 = meet.standing(insp, (1.12, -0.16), R(172), 8.0, 'calm', leans=[sc], toward=(0.3, 0), deg=9.0)` `b1.pose(him, t); b2.pose(insp, t); human.ALIVE = 0.0; sc.pose(t); human.ALIVE = 1.0` | `hold_scanner` + `read_scanner` | scan | 0.46 (2) + 11; **3.2 without the ALIVE switch** | The phone is in his hand from frame 1. The two devices are small and hidden from behind either person: film from the side. |
-| Inspector walks up | `b1 = meet.walk_up(insp, (3.75, -0.72), (0.80, -0.62), (0.1, 0.0), 9.0); b2 = meet.seated(him, seat, 0.0, 9.0)` `b1.pose(insp, t); b2.pose(him, t); act.lap(him, 'l', 1.0); human.ALIVE = 0.0; meet.scanner_hang(insp, 'l'); meet.phone_up(him, human.eye_world(insp), act.bell((t - b1.t_say - 0.9) / 0.85), 'r', t, out=0.40, tip=0.5); human.ALIVE = 1.0` | `pose(walk_k)` + `clip 'mx_talk'` | approach | 0.28 (2) + 12; **3.4 without the ALIVE switch** | One small hand gesture at `b1.t_say`, no speech in the face. Add a Gaze for each. |
+| Hand a card over | `h = meet.Handover(her, insp, t0=1.0, after=meet.card_read); b1 = meet.standing(her, (0, 0), 0.0, 8.0, leans=[h], toward=(1.12, 0)); b2 = meet.standing(insp, (1.12, 0), R(180), 8.0, 'calm', leans=[h], toward=(0, 0))` `b1.pose(her, t); b2.pose(insp, t); h.pose(t)` | two `hold_card` + `hide_render` | handover | 0.17 (2) + 0.3 | Both need their own card (the new one shows after the swap: same picture on both). Stand 0.8-1.4 m apart (card jump at the swap under 3 mm): over 1.14 m the two lean more and each takes a half step in (`meet.standing(..., close=False)` turns that off). The taker keeps the card up: for giving it back, a second Handover with `before=meet.card_read`. |
+| Scan a phone | `sc = meet.Scan(insp, him, t0=1.0); b1 = meet.seated(him, seat, 0.0, 8.0, leans=[sc], toward=(1.12, -0.16), deg=22.0); b2 = meet.standing(insp, (1.12, -0.16), R(172), 8.0, 'calm', leans=[sc], toward=(0.3, 0), deg=9.0)` `b1.pose(him, t); b2.pose(insp, t); sc.pose(t)` | `hold_scanner` + `read_scanner` | scan | 0.13 (2) + 11 (quiet machine) | The phone is in his hand from frame 1. The two devices are small and hidden from behind either person: film from the side. |
+| Inspector walks up | `b1 = meet.walk_up(insp, (3.75, -0.72), (0.80, -0.62), (0.1, 0.0), 9.0); b2 = meet.seated(him, seat, 0.0, 9.0)` `b1.pose(insp, t); b2.pose(him, t); act.lap(him, 'l', 1.0); meet.scanner_hang(insp, 'l'); meet.phone_up(him, human.eye_world(insp), act.bell((t - b1.t_say - 0.9) / 0.85), 'r', t, out=0.40, tip=0.5)` | `pose(walk_k)` + `clip 'mx_talk'` | approach | 0.11 (2) + 12 (quiet machine) | One small hand gesture at `b1.t_say`, no speech in the face. Add a Gaze for each. |
 | Dog on a lead | `x = doghand.Lead(her, D, start=(-2, 0), face=0.0)` `x.pose(t)` | `arms='carry_l'` + `dog.lead` | dog_lead | 0.13 + 5.4 | Straight and flat. Own path: `perf=travel.go(...)` (gentle curves). |
 | Pick the dog up | `x = doghand.Pickup(her, D, at=(0, 0), face=0.0)` `x.pose(t)` | `human.hands_on` | dog_pickup | 0.12 + 4.3 | The dog must stand where the call puts it. The lead is ignored: build the dog without one for this shot. |
 | Dog on the lap | `x = doghand.Lap(her, D, seat, 0.0)` `x.pose(t)` | `sit` + `hands_on` | dog_lap | 0.08 + 6.9 | Fingers sink up to 24 mm into the body; the fur hides it, a bare or wet dog would not. |
@@ -134,28 +138,31 @@ Useful marks for sound, camera and cuts: `w.marks`, `w.seconds`, `w.at(t)` -> x,
 
 * **Points** are metres in the world: seats, readers, look targets, rails. The hips' place on the floor is `xy`, not the feet.
 * **Seat:** middle of the cushion's top where the hips go, plus the way the sitter faces. Tested 0.30-0.55 m over the floor for
-  adults and 0.49 for `teen_f`. **Children on adult seats crash** (`IndexError` in `act.seat_fit`) once the seat is higher
-  than about 0.77 x `P['leg']`: `kid_7` from 0.42, `kid_5` from 0.36. Use the old `human.sit` for them (feet hang).
+  adults and 0.49 for `teen_f`.
+* **Children on adult seats** (seat higher than 0.875 x leg length over the floor: `kid_7` from 0.44 m, `kid_5` from 0.35 m):
+  `waiting.sit` (all moods), `meet.seated` and `doghand.Lap` seat them back with the knees at the cushion's front edge
+  (`edge=0.26` m ahead of the seat point), lower legs hanging, feet off the floor, and in `waiting.sit` a short leg swing now
+  and then. `meet.sit_down / walk_sit / stand_up` cannot climb: they raise a `ValueError` that says so. Cut to the seated child.
 * **Reader:** a point ON the glass and its normal `face_n`, pointing out towards the person. Best 0.1-0.35 m ahead of the
   stop and 0.30-0.42 m to the card hand's side.
-* **A floor that is not z = 0** (bus floor 0.30 m, platform). It differs per call:
-
-| object | how to lift it |
-|---|---|
-| `travel`, `meet` bodies | `b.pose(P, t, base=(0, 0, 0.30))`; seat height given from that floor. `travel.go` also takes `ground=lambda x, y: 0.30` |
-| `waiting.stand / sit` | `w.base = (0, 0, 0.30)` once; seat height from that floor. Do NOT use `floor_z=`: the body ends up 0.30 m too low |
-| `Suitcase` | `c.pose(P, t, base=...)`, the same base as the body |
-| `Handover`, `Scan` | nothing: they follow the two bodies |
-| `hands.*` | no argument. `import functools; a.pf.pose = functools.partial(a.pf.pose, base=(0, 0, 0.30))`; card, reader and ticket points stay in the world |
-| `Pickup` | `base=` when you build it |
-| `Lap`, `Lead` | no argument, and `floor_z=` has the same fault: parent the figure and the dog to an Empty at floor height |
-
-* **A bus that moves.** Easiest and safest: keep bus and people still at z = 0 and move the street past the windows; add
-  `waiting.Sway`. If the bus must move, parent the people to it (`human.build('her', 'pax_f', parent=bus)`) and give all
-  points in the bus's own space. Bodies and hands are then exact, also in a curve. Three things to know: call
-  `bpy.context.view_layer.update()` after moving the bus and before posing; LOOK targets stay world points, so give
-  `act.Gaze` a function (`lambda t: bus.matrix_world @ Vector(p)`); `Rail`, `Pole` and `Suitcase` do not work under a moving parent.
-  Straight ahead only, `base=(x_bus(t), 0, 0.30)` every frame does it too.
+* **A floor that is not z = 0** (bus floor 0.30 m, platform). One way for every object, given when you build it:
+  * `floor_z=0.30`: the floor is at that world height. All your points stay world points (a seat 0.49 m over a 0.30 m floor
+    is `(x, y, 0.79)`).
+  * `base=(x, y, z)`: the whole action is moved there; places, paths and seats are given relative to it.
+  * Look targets, readers, rails, poles and `show_to` are never moved by either: they are points.
+  Taken by `waiting.stand / sit / talk`, all `hands.*`, `meet.standing / seated / sit_down / walk_sit / stand_up / walk_up`,
+  `travel.go` (and `Rail`, `Pole`, `Suitcase` follow their walk), `doghand.Lap / Lead / Pickup`. `Handover` and `Scan` follow
+  the two bodies. The old ways still work (`b.pose(P, t, base=...)`, `w.base = ...`, `ground=`), but with `w.base` set
+  afterwards the look points do not move along. `floor_z=` in `waiting.sit` and `doghand.Lap` used to put the body 0.30 m too low: fixed.
+  Checked exact (`test/act_scene_test.py floor`).
+* **A bus that moves.** Easiest and safest is still: bus and people still at z = 0, the street moves past the windows, plus
+  `waiting.Sway`. If the bus must move, parent the people to it (`human.build('her', 'pax_f', parent=bus)`) and give every
+  point in the BUS's own space: places, seats, rails, poles, readers, look targets, `show_to`. That is the default for a
+  parented figure (`space=None` = the figure's parent; `space='world'` or `space=some_object` to say otherwise) in
+  `act.Gaze`, `waiting.*` (looks, rail), `hands.*`, `travel.Rail / Pole / Suitcase`. A target given as a FUNCTION of t always
+  returns a WORLD point (`lambda t: human.eye_world(insp)`), also for `show_to`. Call `bpy.context.view_layer.update()`
+  after moving the bus and before posing. Checked exact on a bus that turns, climbs and leans (`test/act_scene_test.py bus`).
+  Not done: `doghand` (dog and lead) under a moving parent, and `meet.Handover / Scan` are only checked with no parent.
 * **Different body sizes** work without changes (steps and reaches scale), but re-check hands and seats per figure.
 
 ## 4. Checking your shot
@@ -164,6 +171,9 @@ Useful marks for sound, camera and cuts: `w.marks`, `w.seconds`, `w.at(t)` -> x,
 `~/bpyenv/bin/python -I test/quick.py sit_down act step=6 yaw=50` -> `/tmp/bench/quick/sit_down_act.jpg`. `step=0` = scores
 only, `mesh=1` = also the slow skin checks. `test/bench.py list` names the shots, `bench.py clip <shot> act` films one,
 `bench.py compare <shot> old act` puts old and new side by side. One Blender process at a time.
+
+**The real-scene cases** (child on an adult seat, raised floors, joins, a moving bus, speed, handover distances):
+`~/bpyenv/bin/python -I test/act_scene_test.py [child floor chain bus speed handover] [sheet=1]`, exit code 1 on a failure; sheets in `/tmp/bench/scene/`.
 
 **On your own figures**, inside your scene script:
 
@@ -212,7 +222,8 @@ pf = act.Performance(her, m, ground=None)                # feet locked to one pr
 Pieces: `load / cut / mirror / resample / speed / place / steer / overlay / add_turn` (Motion methods), `join2 / join /
 best_cut` (one take into the next at the best-matching moment), `seated / seat_fit` (a sit or stand take onto our seat),
 `lap(P, side, k)` (a hand resting on the thigh), `blend_to`, `arm_state / set_arm` (blend any two arm poses), `arm_ik`,
-`Gaze`, `bell` (a reach's timing). New takes: `python3 act.py convert clip.glb name [start end]`.
+`Gaze`, `bell` (a reach's timing), `Chain / crossfade / where / start_at / Plus` (one object after another),
+`floor_base / to_world / space_of` (floors and spaces), `hang_legs / seat_high` (legs too short for the seat). New takes: `python3 act.py convert clip.glb name [start end]`.
 
 ## 6. Data and licence
 

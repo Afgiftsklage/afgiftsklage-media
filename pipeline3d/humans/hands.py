@@ -76,10 +76,15 @@ def shape(P, side, name):
     return C[(side, name)]
 
 def to_body(P, p):
-    """a world point in the figure's body space (the space of the kit's holds), from the root as it is posed now"""
+    """a point (or f(t) -> world point) in the figure's body space (the space of the kit's holds), from the root as it is
+    posed now. A plain point is a world point, or for a figure parented to a bus the bus's own (act.to_world; an Actor's
+    space= says otherwise)."""
     import human
-    from mathutils import Vector
-    return human._body_mw(P).inverted() @ Vector(p)
+    return human._body_mw(P).inverted() @ act.to_world(P, p, None, P.get('_space'))
+
+def _space_m(P):
+    """the matrix that takes this figure's plain points to the world (None = they are world points)"""
+    o = act.space_of(P, P.get('_space')); return None if o is None else o.matrix_world.copy()
 
 # ---------------------------------------------------------------- the body underneath
 def stand(P, at=(0, 0), face=0.0, take='113_21_stand', a=0.0, b=None, head=0.2, arms=20.0, mirror=False, span=None):
@@ -247,7 +252,7 @@ class Prop:
             elif callable(w):
                 if self.alt is not None and not getattr(w, 'own', False): self.obj.matrix_basis = self.alt.copy()
                 w(); _upd(); out.append(self.obj.matrix_world.copy()); self.home()
-            else: out.append(w.copy())
+            else: S = _space_m(self.P); out.append(w.copy() if S is None else S @ w)          # (a resting place is a plain point: on a bus, the bus's own)
         return out, (t - t0) / self.ease if self.ease > 0 else 1.0
 
     def place(self, rest):
@@ -310,8 +315,8 @@ class Actor:
     """the performance underneath, then the arms, the props, last the eyes: a.pose(t) for any frame in any order.
     a.arm('r') -> Arm; a.props (list of Prop); a.gaze (act.Gaze or None); a.extra (functions f(t) run after the arms,
     e.g. a thumb); a.marks {name: second}."""
-    def __init__(self, P, motion, **kw):
-        self.P = P; self.pf = act.Performance(P, motion, **kw); self.arms = {}; self.props = []; self.gaze = None; self.extra = []; self.marks = {}
+    def __init__(self, P, motion, space=None, **kw):
+        self.P = P; self.space = space; self.pf = act.Performance(P, motion, **kw); self.arms = {}; self.props = []; self.gaze = None; self.extra = []; self.marks = {}
         self.pre = []                                              # functions f(t) run on the body's own pose, before the arms (e.g. fingers that carry a card)
 
     def arm(self, side):
@@ -322,6 +327,7 @@ class Actor:
     def seconds(self): return self.pf.seconds
 
     def body_only(self, t):
+        self.P['_space'] = self.space                              # how plain points are read while this actor poses (to_body)
         for p in self.props: p.home()
         self.pf.pose(self.P, t); _upd()
 
@@ -337,6 +343,7 @@ class Actor:
         for p, r in zip(self.props, rest): p.place(r)
         _upd()
         if self.gaze is not None: self.gaze.pose(P, t)
+        P.pop('_space', None)
 
 def at(obj):
     """a gaze target that follows an object: lambda t -> its world position (as posed this frame)"""
@@ -380,19 +387,20 @@ def offer_card(P, to, side='r', name='card', reach=1.0, height=0.0, turn=0.0, op
 
 # ---------------------------------------------------------------- ready actions
 def card_from_pocket(P, at=(0, 0), face=0.0, show_to=(1.1, 0.0, 1.5), t0=0.6, side='r', name='card', take='113_21_stand', a=0.0,
-                     seconds=6.0, glance=True, reach=1.0, pocket_o=None):
+                     seconds=6.0, glance=True, reach=1.0, pocket_o=None, base=None, floor_z=None, space=None):
     """she stands, takes her card out of the trouser pocket of `side` and shows it to someone at the world point show_to
     (their eyes). t0 = when the body starts (weight to the other leg); the hand starts 0.15 s later, is in the pocket
     0.75 s after that, out again at about t0 + 1.7 and the card is shown at about t0 + 2.6.
 
         a = hands.card_from_pocket(P, (0, 0), 0.0, show_to=human.eye_world(insp), t0=0.6); a.pose(t); a.marks['shown']
+    A raised floor / a moving bus: floor_z=, base=, space= (act.floor_base, act.to_world).
     """
     import human
     from mathutils import Vector
     sg = SG[side]; m = stand(P, at, face, take, a, a + seconds)
     m = body(m, P, t0, 0.45, 1.15, 0.8, tip=-2.5 * sg, turn=4.0 * sg, shift=(0.0, -0.018 * sg), lean=1.5)      # weight off the pocket leg, shoulder a little down
     m = body(m, P, t0 + 1.9, 0.6, 9.0, 0.8, turn=-3.0 * sg, lean=2.5, shift=(0.012, 0.0))                    # into the showing
-    A = Actor(P, m); card = P[name]; A.body_only(0.0)
+    A = Actor(P, m, space=space, base=base, floor_z=floor_z); card = P[name]; A.body_only(0.0)
     aim = lambda: math.atan2(to_body(P, show_to).y, to_body(P, show_to).x)
     def held():                                               # shown, not frozen: the hand drifts a few millimetres
         t = P.get('t') or 0.0; w = 0.5 * math.sin(1.7 * t) + 0.5 * math.sin(0.83 * t + 1.0)
@@ -413,19 +421,20 @@ def card_from_pocket(P, at=(0, 0), face=0.0, show_to=(1.1, 0.0, 1.5), t0=0.6, si
     if glance: K += [(t1 - 0.05, lambda t: tuple(human._body_mw(P) @ (P['_M']['thigh_' + side].translation + Vector((0.45, 0.02 * sg, 0.0))))),      # a glance down towards the pocket, not a stare at the hip
                      (T['grab'] + 0.25, globals()['at'](card))]
     K += [(T['shown'] - 0.55, show_to)]
-    A.gaze = act.Gaze(K, head=0.55)
+    A.gaze = act.Gaze(K, head=0.55, space=space)
     return A
 
 CARD_POCKET = dict(down=0.02, fwd=0.005, out=0.045, down0=-0.09, fy=(-0.38, -0.50, 1.0), fy0=(0.6, 0.0, 0.6), out0=0.10, fwd0=0.085)   # at the opening the fingers point forward and down: the pose the arm solver is at ease in (cost 0.3, was 7)
 PHONE_POCKET = dict(down0=-0.075, fwd0=0.085, out0=0.065, pz0=(-0.25, -0.97, 0.0), fy0=(0.6, 0.0, 0.6), elbow=(-0.50, 0.18, -0.30), pz=(-0.5, -0.6, 0.0), fwd=0.01, out=0.045, down=0.04, fy=(0.0, -0.40, 1.0))   # in: searched so the phone in the fingers is inside the leg (hands.outside 0.12)
 PHONE_IN = (-0.015, 0.03, -0.004, 0.0)      # in the pocket the phone lies along the fingers: shift in the hand bone (m), turn about the palm's normal (deg)
 def phone_check(P, at=(0, 0), face=0.0, t0=0.4, taps=(4.3, 4.78), away=5.7, side='r', take='wait_18_08', a=0.0, seconds=8.6, lift=0.45,
-                pocket_o=None, grip='corner', reach=0.5, head=0.62, mirror=False, span=(0.3, 6.0)):
+                pocket_o=None, grip='corner', reach=0.5, head=0.62, mirror=False, span=(0.3, 6.0), base=None, floor_z=None, space=None):
     """he stands, takes the phone out of his trouser pocket, reads it (neck about 38 degrees down, phone about 35 cm from
     the eyes, a small drift), taps with the thumb at the seconds in `taps` (a lift, a press of about 0.1 s, a lift), and
     from `away` puts it back in the pocket. P needs human.add_phone(P, side).
 
         a = hands.phone_check(P, (0, 0), 0.0, t0=0.4, taps=(4.3, 4.8), away=5.7); a.pose(t); a.marks['read']
+    A raised floor / a moving bus: floor_z=, base=, space= (act.floor_base, act.to_world).
     """
     import human
     from mathutils import Vector
@@ -434,7 +443,7 @@ def phone_check(P, at=(0, 0), face=0.0, t0=0.4, taps=(4.3, 4.78), away=5.7, side
     m = body(m, P, t0, 0.45, 1.1, 0.8, tip=-4.0 * sg, turn=5.0 * sg, shift=(0.0, -0.022 * sg), lean=2.0)       # weight off the pocket leg, shoulder down
     m = body(m, P, T['out'] + 0.1, 0.8, away - T['out'] - 0.5, 0.9, lean=4.0, shift=(-0.012, 0.0))             # over the phone
     m = body(m, P, away + 0.25, 0.5, 0.9, 0.8, tip=-4.0 * sg, turn=4.0 * sg, shift=(0.0, -0.02 * sg), lean=1.5)
-    A = Actor(P, m); A.marks = T; A.body_only(0.0)
+    A = Actor(P, m, space=space, base=base, floor_z=floor_z); A.marks = T; A.body_only(0.0)
     def held():
         t = P.get('t') or 0.0; w = 0.6 * math.sin(0.9 * t + 0.4) + 0.4 * math.sin(2.1 * t)
         press = max([math.exp(-((t - x - 0.40) / 0.07) ** 2) for x in taps] + [0.0])                           # the phone gives a little under the thumb
@@ -574,7 +583,7 @@ class _Glass:
         self.at(min(max(u, 0.0), 1.0), min(max(l, 0.0), 1.0), d)
 
 def phone_read(P, at=(0, 0), face=0.0, seconds=8.0, scrolls=None, glances=(), side='r', take='113_21_stand', a=1.6, mirror=False, span=None,
-               lift=0.45, reach=0.5, grip='corner', head=0.62, seed=1):
+               lift=0.45, reach=0.5, grip='corner', head=0.62, seed=1, base=None, floor_z=None, space=None):
     """he stands and reads the phone he already holds in one hand: head down, the phone drifting a little, the thumb
     waiting over the glass and scrolling now and then (scrolls = the seconds; None = an uneven rhythm from `seed`,
     every 1.2-3 s, sometimes two in a row). glances = seconds at which he looks up for a moment (about 0.9 s) and back.
@@ -582,13 +591,14 @@ def phone_read(P, at=(0, 0), face=0.0, seconds=8.0, scrolls=None, glances=(), si
     give mirror=True and another a (start in the take) and seed.
 
         a = hands.phone_read(P, (0, 0), 0.0, seconds=10.0, glances=(6.2,)); a.pose(t); a.marks['scrolls']
+    A raised floor / a moving bus: floor_z=, base=, space= (act.floor_base, act.to_world).
     """
     import human
     from mathutils import Vector
     sg = SG[side]; ph = P['ph']; m = stand(P, at, face, take, a, a + seconds, mirror=mirror, span=span)
     m = body(m, P, -2.0, 1.0, seconds + 4.0, 1.0, lean=4.0, shift=(-0.012, 0.0))                              # over the phone all the time
     for g in glances: m = body(m, P, g - 0.1, 0.45, 0.5, 0.6, lean=-2.5)                                      # the chest comes up a little with the eyes
-    A = Actor(P, m); A.body_only(0.0)
+    A = Actor(P, m, space=space, base=base, floor_z=floor_z); A.body_only(0.0)
     if scrolls is None:
         rng = np.random.default_rng(seed); scrolls = []; x = 0.9 + 0.8 * rng.random()
         while x < seconds - 0.8:
@@ -624,7 +634,7 @@ def hand_for(P, prop, side, world):
     L = human._hand_len(P, side); loc = Matrix.Translation((0.0, L, 0.0)) @ prop.matrix_parent_inverse @ prop.matrix_basis
     return human._body_mw(P).inverted() @ world @ loc.inverted()
 
-def take_ticket(P, at=(0, 0), face=0.0, ticket=None, t0=0.5, side='r', name='card', take='113_21_stand', a=0.0, seconds=6.5, pull=0.07):
+def take_ticket(P, at=(0, 0), face=0.0, ticket=None, t0=0.5, side='r', name='card', take='113_21_stand', a=0.0, seconds=6.5, pull=0.07, base=None, floor_z=None, space=None):
     """she stands at a machine; a slip lies in its tray (ticket = its world Matrix there: print up, the edge she takes
     towards her and free underneath, about 0.75-0.85 m up and within 0.5 m of her shoulder). She looks, reaches down with
     the fingers opening, pinches the near edge (thumb on top), brings it up and reads it. The slip lies still until the
@@ -632,20 +642,21 @@ def take_ticket(P, at=(0, 0), face=0.0, ticket=None, t0=0.5, side='r', name='car
     The slip may lean in a tray bin (bench_hands.ticket_machine): it is first drawn `pull` metres out along its own length.
 
         a = hands.take_ticket(P, (0, 0), 0.0, ticket=tray_matrix, t0=0.5); a.pose(t); a.marks['grab']
+    A raised floor / a moving bus: floor_z=, base=, space= (act.floor_base, act.to_world).
     """
     import human
     from mathutils import Vector, Matrix
     sg = SG[side]; card = P[name]; m = stand(P, at, face, take, a, a + seconds)
-    t1 = t0 + 0.25; T = dict(look=t0, reach=t1, grab=t1 + 0.95, up=t1 + 1.30, read=t1 + 2.40); A = Actor(P, m); A.body_only(0.0)
-    d = (to_body(P, ticket.translation) - human._torso(P, P['rest']['upperarm_' + side])).length; far = max(0.0, min(1.0, (d - 0.36) / 0.2))
+    t1 = t0 + 0.25; T = dict(look=t0, reach=t1, grab=t1 + 0.95, up=t1 + 1.30, read=t1 + 2.40); A = Actor(P, m, space=space, base=base, floor_z=floor_z); A.body_only(0.0)
+    d = (to_body(P, tuple(ticket.translation)) - human._torso(P, P['rest']['upperarm_' + side])).length; far = max(0.0, min(1.0, (d - 0.36) / 0.2))
     m = body(m, P, t0 + 0.05, 0.75, 0.45, 0.9, lean=5.0 + 11.0 * far, turn=-(3.0 + 6.0 * far) * sg, shift=(0.015 + 0.03 * far, 0.01 * sg), drop=0.035 * far)   # the trunk goes first and furthest
     m = body(m, P, T['up'] + 0.2, 0.8, 9.0, 0.8, lean=3.0)
-    A = Actor(P, m); A.marks = T; A.body_only(0.0)
+    A = Actor(P, m, space=space, base=base, floor_z=floor_z); A.marks = T; A.body_only(0.0)
     sh = lambda: human._torso(P, P['rest']['upperarm_' + side])
     def fing(): human._card_grip(P, side); human._fit(P, side, card, 'pinch')
     def at_tray(back=0.0, up=0.0):
         def f():
-            H = hand_for(P, card, side, ticket); w = H.translation + H.to_3x3() @ Vector((0.0, -back, -up))
+            S = _space_m(P); H = hand_for(P, card, side, ticket if S is None else S @ ticket); w = H.translation + H.to_3x3() @ Vector((0.0, -back, -up))
             human._arm_to(P, side, w, H.to_3x3(), Vector((-0.25, sg * 0.35, sh().z - 0.45))); fing()
         return f
     def reading():
@@ -710,7 +721,7 @@ def walk_stop_walk():
     m = act.join2(a, b, ta=2.45, tb=8.20, blend=0.5); m.marks = {'stop': 1.95, 'go': 3.15}
     return m
 
-def tap_reader(P, reader, stop=(0, 0), face=0.0, side='r', name='card', touch=None, hold=0.42, motion=None, face_n=None):
+def tap_reader(P, reader, stop=(0, 0), face=0.0, side='r', name='card', touch=None, hold=0.42, motion=None, face_n=None, base=None, floor_z=None, space=None):
     """she walks up to a check-in pole, slows into a short stop, taps her card on the reader and walks on: captured
     walking with a stop in it (walk_stop_walk(), or your own Motion with marks 'stop' and 'go'), feet planted.
     reader = world point on the reader's screen; stop = where the pelvis stands, face = the way she walks. The card is
@@ -719,6 +730,7 @@ def tap_reader(P, reader, stop=(0, 0), face=0.0, side='r', name='card', touch=No
     of that shoulder so the elbow stays bent: a.marks['reach_m'] says how far it is.
 
         a = hands.tap_reader(P, reader_point, stop=(0, 0), face=0.0); a.pose(t); a.marks['touch'], a.marks['off']
+    A raised floor / a moving bus: floor_z=, base=, space= (act.floor_base, act.to_world).
     """
     import human
     from mathutils import Vector, Matrix
@@ -726,13 +738,15 @@ def tap_reader(P, reader, stop=(0, 0), face=0.0, side='r', name='card', touch=No
     m = calm_head(m, 0.5).place((stop[0] / L, stop[1] / L), face, at=0.5 * (t_stop + m.marks['go']))
     off = touch + hold; T = dict(reach=touch - 0.94, touch=touch, off=off, away=off + 0.95, stop=t_stop, go=m.marks['go'])
     m = body(m, P, touch - 0.9, 0.6, hold + 0.35, 0.7, turn=7.0 * sg, lean=4.0, tip=-2.0 * sg)       # the chest turns the card side to the reader
-    A = Actor(P, m); A.marks = T; A.body_only(t_stop + 0.3)
-    rd = Vector(reader); g = edge_grip(P, side, name); up = Vector((0, 0, 1))
+    A = Actor(P, m, space=space, base=base, floor_z=floor_z); A.marks = T; A.body_only(t_stop + 0.3)
+    g = edge_grip(P, side, name); up = Vector((0, 0, 1))
     def on(gap=0.004, back=0.0, tip=0.0):
         """the card flat over the reader, its free half on the screen, the hand beside the reader on the far side from her;
         gap = metres off the glass, back = metres towards her, tip = degrees the free end still stands off"""
         def f():
-            W = human._body_mw(P); sh = W @ human._torso(P, P['rest']['upperarm_' + side]); n = Vector(face_n) if face_n else (sh - rd); n.z = 0.0; n.normalize()
+            W = human._body_mw(P); sh = W @ human._torso(P, P['rest']['upperarm_' + side]); rd = act.to_world(P, reader, None, P.get('_space'))
+            n = act.to_world_dir(P, face_n, P.get('_space')) if face_n else (sh - rd); S = _space_m(P); up = Vector((0, 0, 1)) if S is None else (S.to_3x3() @ Vector((0, 0, 1))).normalized()
+            n = n - up * n.dot(up); n.normalize()
             t = up.cross(n) * -sg                                               # along the glass, towards her own middle
             x = (t * math.cos(R(TAP_TILT)) - up * math.sin(R(TAP_TILT))); x = (x + n * math.sin(R(tip))).normalized(); z = -(n - x * n.dot(x)).normalized()
             C = rd + n * (gap + back) - x * 0.012; Wi = W.inverted(); Cb = Wi @ C; Rb = Wi.to_3x3() @ Matrix((x, z.cross(x), z)).transposed()
@@ -752,5 +766,5 @@ def tap_reader(P, reader, stop=(0, 0), face=0.0, side='r', name='card', touch=No
     arm.to(touch - 0.16, 0.18, tap, lift=0.0, curve=ss)                                            # the last centimetres straight onto the glass, flat
     arm.to(off, 0.30, near, lift=0.0, curve=ss)
     arm.to(off + 0.16, 0.80, None, lift=0.02, elbow=(-0.35, 0.5 * sg, -0.35), curve=lambda u: ss(u) ** 0.9)
-    A.gaze = act.Gaze([(0.0, None), (touch - 1.0, tuple(reader)), (off + 0.12, None)], head=0.7)     # she watches it land and waits for the reader's answer
+    A.gaze = act.Gaze([(0.0, None), (touch - 1.0, tuple(reader)), (off + 0.12, None)], head=0.7, space=space)     # she watches it land and waits for the reader's answer
     return A

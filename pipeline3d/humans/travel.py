@@ -568,8 +568,8 @@ class Walk(act.Performance):
         act.Performance.__init__(self, P, m, ground=ground, **kw); self.marks = dict(m.marks); self.info = getattr(m, 'info', {})
         # how much each arm simply hangs (act.apply's own measure), eased over time so the fingers do not flick with the swing
         self.hang = {s: smooth((ss((-act._n(m.d['lowerarm_' + s])[:, 2] - 0.72) / 0.16) * ss((-act._n(m.d['upperarm_' + s])[:, 2] - 0.75) / 0.15))[:, None], 8.0)[:, 0] for s in SIDES}
-    def pose(self, P, t, base=(0, 0, 0), eyes=True, hands=True, tense=None):
-        fr = self.sample(t); act.apply(P, fr, t, base=base, eyes=eyes, hands=False, tense=tense)
+    def pose(self, P, t, base=None, eyes=True, hands=True, tense=None):
+        fr = self.sample(t); act.apply(P, fr, t, base=self.base if base is None else base, eyes=eyes, hands=False, tense=tense)
         if hands:
             x = min(max(self._ts * FPS, 0.0), self.n - 1.0); i = min(int(x), self.n - 2); f = x - i
             for s in SIDES: act._hang(P, s, float(self.hang[s][i] * (1 - f) + self.hang[s][i + 1] * f), tense)
@@ -756,6 +756,7 @@ def go(P, path, face_end=None, face_start=None, t_go=0.4, stop=True, speed=None,
     face_start: the way the figure faces at first (default: along the first stretch; over 35 degrees off = turns first).
     speed: m/s for an adult (None: seed picks 1.15-1.4); style / seed: see the module text. ground: f(x, y) -> floor z.
     Corners under 28 degrees are steered, 28-140 are captured corners bent to the angle, more is stop + turn + go.
+    A raised floor: floor_z=0.30 or base=(x, y, z) (act.floor_base; the path is then relative to base), or ground=.
     person: a name (or True = the figure's name): this person's own gait, the same in every shot (see person())."""
     if person is True: person = P['root'].name
     if 'run' in style.split(): return run(P, path, face_end, face_start, t_go, stop, speed, seed, after=after, uneven=uneven, person=person, swing=swing, **perf)
@@ -1006,19 +1007,29 @@ def _hand_to(P, s, pt, y, z, k, curl=0.4, free=None, kf=None):
         human._arm_to(P, s, wrist, r3, sh + Vector((-0.30, sg * 0.22, -0.40)), free=fr); human.fist(P, s, curl)
     act.blend_to(P, s, put, k, kf)
 
+def _in_space(P, space, pts=(), dirs=()):
+    """points and directions given in `space` (act.space_of: by default the figure's parent, a bus) -> world tuples"""
+    from mathutils import Vector
+    o = act.space_of(P, space)
+    if o is None: return [tuple(p) for p in pts], [tuple(d) for d in dirs]
+    M = o.matrix_world; M3 = M.to_3x3()
+    return [tuple(M @ Vector(tuple(p))) for p in pts], [tuple(M3 @ Vector(tuple(d))) for d in dirs]
+
 def _fade(t, a, b, t_in=0.55, t_out=0.5, soft=False):
     f = (lambda u: float(ss(min(1.0, max(0.0, u))))) if soft else act.bell
     return f((t - (a - t_in)) / t_in) * (1.0 - f((t - b) / t_out))
 
 class Rail:
     """a hand that rests lightly on a handrail while the walker passes it and slides along: line = the rail's top as
-    points [(x, y, z), ...] (metres, world), side = the hand next to it.
+    points [(x, y, z), ...] (metres, world; for a figure parented to a bus: the bus's own, see act.to_world), side = the
+    hand next to it. base / floor_z: only if the walk gets its base per call (w.pose(P, t, base=...)); else the walk's own.
 
         rail = travel.Rail(P, w, 'r', [(0.7, -0.45, 0.9), (2.2, -0.45, 1.75)]); ...; w.pose(P, t); rail.pose(P, t)"""
-    def __init__(self, P, w, side, line, lead=0.10):
-        self.side = side; sg = 1.0 if side == 'l' else -1.0; r = P['rest']; sy = abs(r['upperarm_' + side].y); n = w.n; self.n = n
+    def __init__(self, P, w, side, line, lead=0.10, space=None, base=None, floor_z=None):
+        self.side = side; sg = 1.0 if side == 'l' else -1.0; r = P['rest']; sy = abs(r['upperarm_' + side].y); n = w.n; self.n = n; self.space = space
+        B = np.array(act.floor_base(base, floor_z) if (base is not None or floor_z) else act.base_of(w))      # where the walk is posed: the line is NOT moved by it (act.floor_base)
         pts = np.array(line, float); seg = np.diff(pts, axis=0); sl = np.linalg.norm(seg[:, :2], axis=1); cum = np.concatenate([[0.0], np.cumsum(sl)])
-        c, s_ = np.cos(w.head), np.sin(w.head); pel = smooth(w.pel[:, :2], 4.0)
+        c, s_ = np.cos(w.head), np.sin(w.head); pel = smooth(w.pel[:, :2], 4.0) + B[:2]
         q = pel + np.stack([c * lead - s_ * sg * sy, s_ * lead + c * sg * sy], 1)                # a little ahead of the shoulder
         u = np.zeros(n); self.pt = np.zeros((n, 3)); self.dir = np.zeros((n, 3))
         for i in range(n):
@@ -1036,6 +1047,7 @@ class Rail:
         x = min(max(t * FPS, 0.0), self.n - 1.0); i = min(int(x), self.n - 2); f = x - i
         p = self.pt[i] * (1 - f) + self.pt[i + 1] * f; y = self.dir[i]; sg = 1.0 if self.side == 'l' else -1.0
         z = np.array([0.0, 0.0, -1.0]) - sg * 0.8 * np.cross([0.0, 0.0, 1.0], y); z = z - y * float(z @ y)                    # the palm looks down and a little in: a hand laid on the rail, not clamped round it
+        (p,), (y, z) = _in_space(P, self.space, [p], [y, z])                                                                  # under a moving parent (a bus): the line is the bus's own
         _hand_to(P, self.side, tuple(p), tuple(y), tuple(z), k, curl=0.33, kf=_fade(t, self.a + 0.4, self.b - 0.45, 0.95, 0.9, soft=True))
 
 class Pole:
@@ -1044,12 +1056,13 @@ class Pole:
     next to it. The hand stays on its spot of the pole; the body moves past.
 
         pole = travel.Pole(P, w, 'l', (1.04, 0.62)); ...; w.pose(P, t); pole.pose(P, t)"""
-    def __init__(self, P, w, side, xy, z=None, radius=0.02):
-        self.side = side; sg = 1.0 if side == 'l' else -1.0; r = P['rest']; sh = r['upperarm_' + side]; n = w.n
+    def __init__(self, P, w, side, xy, z=None, radius=0.02, space=None, base=None, floor_z=None):
+        self.side = side; sg = 1.0 if side == 'l' else -1.0; r = P['rest']; sh = r['upperarm_' + side]; n = w.n; self.space = space
+        B = np.array(act.floor_base(base, floor_z) if (base is not None or floor_z) else act.base_of(w))
         La = (r['lowerarm_' + side] - sh).length + (r['hand_' + side] - r['lowerarm_' + side]).length
-        c, s_ = np.cos(w.head), np.sin(w.head); pel = smooth(w.pel[:, :2], 4.0); q = pel + np.stack([-s_ * sg * abs(sh.y), c * sg * abs(sh.y)], 1)
+        c, s_ = np.cos(w.head), np.sin(w.head); pel = smooth(w.pel[:, :2], 4.0) + B[:2]; q = pel + np.stack([-s_ * sg * abs(sh.y), c * sg * abs(sh.y)], 1)
         v = np.array(xy[:2], float) - q; d = np.linalg.norm(v, axis=1); fwd = v[:, 0] * c + v[:, 1] * s_
-        hipz = w.pel[:, 2]; shz = hipz + (sh.z - 0.5 * (r['thigh_l'].z + r['thigh_r'].z))
+        hipz = w.pel[:, 2] + B[2]; shz = hipz + (sh.z - 0.5 * (r['thigh_l'].z + r['thigh_r'].z))
         self.z = float(max(shz.min(), shz.max() - 0.25 * sh.z) - 0.12 * sh.z) if z is None else z
         on = (np.sqrt(d * d + (shz - self.z) ** 2) < 0.86 * La) & (fwd > -0.06); idx = np.flatnonzero(on)
         self.a, self.b = (idx[0] / FPS, idx[-1] / FPS) if len(idx) > 4 else (1e9, 1e9); self.xy = (float(xy[0]), float(xy[1])); self.rad = radius
@@ -1060,7 +1073,8 @@ class Pole:
         sg = 1.0 if self.side == 'l' else -1.0; a = -sg * R(30); c, s_ = math.cos(a), math.sin(a); d = self.palm
         z = np.array([c * d[0] - s_ * d[1], s_ * d[0] + c * d[1], 0.0]); up = np.array([0.0, 0.0, -sg]); y = np.cross(z, up)        # thumb up, the palm looks inward: the hand comes past the pole's outer side
         p = np.array([self.xy[0], self.xy[1], self.z]) - z * (self.rad - 0.012)
-        _hand_to(P, self.side, tuple(p), tuple(y), tuple(z), k, curl=0.5, free=((0.0, 0.0, 1.0), 30.0), kf=_fade(t, self.a + 0.5, self.b - 0.55, 1.0, 0.95, soft=True))
+        (p,), (y, z, ax) = _in_space(P, self.space, [p], [y, z, (0.0, 0.0, 1.0)])
+        _hand_to(P, self.side, tuple(p), tuple(y), tuple(z), k, curl=0.5, free=(ax, 30.0), kf=_fade(t, self.a + 0.5, self.b - 0.55, 1.0, 0.95, soft=True))
 
 # ---------------------------------------------------------------- a pulled two-wheeled cabin case
 class Suitcase:
@@ -1076,8 +1090,10 @@ class Suitcase:
     handle=None: the grip stands about hip high when upright; tilt = degrees the pulled case leans (the arm hangs nearly
     straight, a little behind the body); let_go=False keeps the hand on the handle while the case stands.
     .objs = the objects (for motion_score props / hiding)."""
-    def __init__(self, P, w, side='r', size=(0.36, 0.55, 0.23), handle=None, wheel=0.035, color='#2f5d8a', obj=None, name='case', tilt=35.0, let_go=True):
-        L = _leg(P); k = L / REF_LEG; sg = 1.0 if side == 'l' else -1.0; self.side = side; self.r = wheel
+    def __init__(self, P, w, side='r', size=(0.36, 0.55, 0.23), handle=None, wheel=0.035, color='#2f5d8a', obj=None, name='case', tilt=35.0, let_go=True,
+                 space=None, base=None, floor_z=None):
+        L = _leg(P); k = L / REF_LEG; sg = 1.0 if side == 'l' else -1.0; self.side = side; self.r = wheel; self.w = w; self.space = space
+        self.base = act.floor_base(base, floor_z) if (base is not None or floor_z) else None            # None: the walk's own base (act.base_of), every frame
         r = P['rest']; sh = r['upperarm_' + side]; La = (r['lowerarm_' + side] - sh).length + (r['hand_' + side] - r['lowerarm_' + side]).length; hk = 0.085 * k
         if handle is None: handle = min(0.50, max(0.12, r['thigh_' + side].z + 0.03 - wheel - size[1] + 0.02))      # upright the grip is about hip high
         self.len = size[1] + handle - 0.02; self.handle = handle
@@ -1131,12 +1147,17 @@ class Suitcase:
         zc = Vector(H - A - np.array([0, 0, self.r])).normalized(); yc = Vector((0, 0, 1)).cross(Vector((-u[0], -u[1], 0.0))).normalized(); xc = yc.cross(zc).normalized()
         return Vector(A), Vector(H), Matrix((xc, yc, zc)).transposed()
 
-    def pose(self, P, t, hold=1.0, base=(0, 0, 0)):
+    def pose(self, P, t, hold=1.0, base=None):
         """put the case where it is at second t and the hand on its handle (call after the walk's pose; hold 0..1 lets
-        the hand go)"""
+        the hand go). base: default the walk's own (or the one given when it was built). Under a figure parented to a
+        moving bus the case rides in the bus's own space too."""
         import bpy, human
-        from mathutils import Vector
-        A, H, R3 = self.at(t); B = Vector(base); self.root.location = A + B; self.root.rotation_euler = R3.to_euler()
+        from mathutils import Vector, Matrix
+        A, H, R3 = self.at(t); B = Vector(base if base is not None else (self.base if self.base is not None else act.base_of(self.w)))
+        o = act.space_of(P, self.space)
+        if o is None: self.root.location = A + B; self.root.rotation_euler = R3.to_euler()
+        else:                                                                                        # the walk's own space is the parent's: the case and the handle go there with it
+            S = o.matrix_world; self.root.matrix_world = S @ (Matrix.Translation(A + B) @ R3.to_4x4()); H = S @ (H + B) - B; R3 = S.to_3x3().normalized() @ R3
         if hold <= 0.0: return
         s = self.side; sg = 1.0 if s == 'l' else -1.0; bpy.context.view_layer.update(); iW = human._body_mw(P).inverted(); W0 = human._body_mw(P)
         x = min(max(t * FPS, 0.0), self.n - 1.0); mv = float(self.mv[int(x)])

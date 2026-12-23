@@ -229,8 +229,8 @@ class Pickup:
     lifted to her chest as she stands. The dog looks up at her, lets its legs hang, tucks up when held.
     plan: your own dog.Plan standing at .dog_loc / .dog_face (else one is made: looks, wag). Attributes: dur, t_grab
     (both hands are under it), t_hold (it is at her chest), perf, track, plan, carry."""
-    def __init__(self, P, D, at=(0.0, 0.0), face=0.0, head='l', reach=0.34, plan=None, hold=(0.205, 0.05, -0.07), base=(0, 0, 0), gaze=True, deeper=0.13, bend=34.0, heel=24.0):
-        self.P, self.D = P, D; L = act.Geom(P).leg; self.base = base; sg = 1.0 if head == 'l' else -1.0; self.sg = sg
+    def __init__(self, P, D, at=(0.0, 0.0), face=0.0, head='l', reach=0.34, plan=None, hold=(0.205, 0.05, -0.07), base=(0, 0, 0), gaze=True, deeper=0.13, bend=34.0, heel=24.0, floor_z=None):
+        base = act.floor_base(base, floor_z); self.P, self.D = P, D; L = act.Geom(P).leg; self.base = base; sg = 1.0 if head == 'l' else -1.0; self.sg = sg
         m = _pickup_motion()
         # the dog's chest is 14 cm off the floor: her hands must get under it, so the captured squat (hands to 0.35 m)
         # goes deeper and the back bends further, in proportion to how far down she already is
@@ -316,7 +316,8 @@ def still_legs(m, at=0.3, keep=0.25):
     a bag on the lap a person does not): feet and knees fixed, the pelvis keeps `keep` of its own small moves"""
     m = m.copy(); i = int(at * act.FPS)
     for s_ in act.SIDES:
-        m.pos['ank_' + s_][:] = m.pos['ank_' + s_][i]; m.d['knee_' + s_][:] = m.d['knee_' + s_][i]; m.con[s_][:] = 1.0
+        m.pos['ank_' + s_][:] = m.pos['ank_' + s_][i]; m.d['knee_' + s_][:] = m.d['knee_' + s_][i]
+        if not act.hangs(m): m.con[s_][:] = 1.0                         # (a child's legs hang from an adult seat: no foot on the floor)
         for b_ in ('foot_', 'ball_'): m.q[b_ + s_][:] = m.q[b_ + s_][i]
     q0 = np.broadcast_to(m.q['pelvis'][i], m.q['pelvis'].shape); m.q['pelvis'] = act.qfix(act.qnlerp(q0, m.q['pelvis'], np.full(m.n, keep)))
     m.pos['pelvis'] = m.pos['pelvis'][i] + (m.pos['pelvis'] - m.pos['pelvis'][i]) * keep
@@ -330,10 +331,11 @@ class Lap:
     (t_window) up at `window` (world point; default out to her left). The dog leans into the hand, half shuts its eyes,
     wags a little, looks up at her and then where she looks."""
     def __init__(self, P, D, seat, face=0.0, head='l', strokes=((1.0, 1.25, 0.03, 0.80), (2.95, 1.15, 0.06, 0.86), (4.75, 1.4, 0.0, 0.70)),
-                 window=None, t_window=None, floor_z=0.0, plan=None, rest_u=0.62, gaze=True, fit=False):
+                 window=None, t_window=None, floor_z=0.0, plan=None, rest_u=0.62, gaze=True, fit=False, base=None):
         self.P, self.D = P, D; sg = 1.0 if head == 'l' else -1.0; self.sg = sg; self.fit = fit   # fit=True: each finger is fitted to the coat every frame (closer, but the fingers flutter)
-        m = still_legs(act.seat_fit(_sit_motion(), P, tuple(seat), face, floor_z=floor_z))
-        self.perf = pf = act.Performance(P, m); self.dur = pf.seconds; self.track = tr = Track(P, pf)
+        B = act.floor_base(base, floor_z)                         # a raised floor: floor_z (the seat stays a world point) or base (the seat is relative to it), see act.floor_base
+        m = still_legs(act.seat_fit(_sit_motion(), P, act.seat_local(tuple(seat), floor_z), face))
+        self.perf = pf = act.Performance(P, m, base=B); self.base = B; self.dur = pf.seconds; self.track = tr = Track(P, pf, base=B)
         self.strokes = list(strokes); self.rest_u = rest_u; self.stroke_hand = 'r' if sg > 0 else 'l'; self.hold_hand = 'l' if sg > 0 else 'r'
         self.t_window = strokes[-1][0] + strokes[-1][1] + 0.5 if t_window is None else t_window
         # the lap: the top of the thighs, 45 % of the way to the knees (smoothed: it carries the dog)
@@ -355,7 +357,7 @@ class Lap:
         self.gz = None
         if gaze:
             dh = lambda t: np.array(self.D['last']['out']['head'][1]) if self.D.get('last') else self.lap[0]
-            self.gz = act.Gaze([(0.0, dh), (self.t_window, tuple(self.window)), (self.t_window + 2.9, dh)], head=0.85)
+            self.gz = act.Gaze([(0.0, dh), (self.t_window, tuple(self.window)), (self.t_window + 2.9, dh)], head=0.85, space='world')
 
     def _lap(self, t):
         x = min(max(t * self.track.fps, 0.0), self.track.n - 1.001); i = int(x); w = x - i; return self.lap[i] * (1 - w) + self.lap[i + 1] * w
@@ -415,11 +417,14 @@ class Lead:
     cross her legs); her lead arm hangs on the dog's side; slack = metres of sag in the lead, loop = the loop held below
     the fist: both swing with her steps (swing()), and the lead comes tight for a moment as they set off and when she
     has stopped and the dog has not (pull())."""
-    def __init__(self, P, D, start=(0.0, 0.0), face=0.0, side='l', motion=None, lag=0.22, ahead=-0.04, out=0.52, sit=0.9, plan=None, gaze=True, perf=None, slack=0.12, loop=0.15):
+    def __init__(self, P, D, start=(0.0, 0.0), face=0.0, side='l', motion=None, lag=0.22, ahead=-0.04, out=0.52, sit=0.9, plan=None, gaze=True, perf=None, slack=0.12, loop=0.15,
+                 base=None, floor_z=None):
         self.P, self.D, self.side = P, D, side; L = act.Geom(P).leg; sg = 1.0 if side == 'l' else -1.0; self.sg = sg
         if perf is None:
             m = (motion or _lead_motion()).place((start[0] / L, start[1] / L), face, at=0.0); perf = act.Performance(P, m)
-        self.perf = pf = steady_hang(perf); self.dur = pf.seconds; self.track = tr = Track(P, pf)
+        if base is not None or floor_z: perf.base = act.floor_base(base, floor_z)      # a raised floor (act.floor_base); a ready perf= keeps its own base otherwise
+        B = tuple(perf.base); self.base = B
+        self.perf = pf = steady_hang(perf); self.dur = pf.seconds; self.track = tr = Track(P, pf, base=B)
         f = np.array([math.cos(face), math.sin(face), 0.0]); l = np.array([-f[1], f[0], 0.0]); p0 = tr.d['pelvis'][0]
         s = act.smooth(((tr.d['pelvis'] - p0) @ f)[:, None], 2.0)[:, 0]; s = np.maximum.accumulate(s - s[0]); tt = np.arange(tr.n) / tr.fps
         v = np.gradient(s, tt); mv = np.flatnonzero(v > 0.25); self.t_go = tt[mv[0]]; self.t_stop = tt[mv[-1]]
@@ -427,7 +432,7 @@ class Lead:
         out = out + 0.55 * max(0.0, drift); self.out = out
         self.dog_face = face; self.dog_loc = tuple((p0 + f * ahead + l * sg * out)[:2])
         if plan is None:
-            plan = dog.Plan(loc=self.dog_loc, face=face)
+            plan = dog.Plan(loc=self.dog_loc, face=face, ground=B[2])
             ts = tt + lag; ts[0] = 0.0
             j = min(mv[-1] + 3, tr.n - 1)                                # (its own stop; what she does after is not its path)
             plan.follow(ts[:j + 1], s[:j + 1], gait='trot' if np.median(v[mv]) > 1.0 else 'walk'); t_end = plan.t
@@ -501,6 +506,6 @@ class Lead:
         return pts
 
     def pose(self, t):
-        self._t = t; self.perf.pose(self.P, t); shoulders_breathe(self.P, t); S = dog.pose(self.D, t, self.plan); h = self.hand(t); self.lead(h)
+        self._t = t; self.perf.pose(self.P, t, base=self.base); shoulders_breathe(self.P, t); S = dog.pose(self.D, t, self.plan); h = self.hand(t); self.lead(h)
         if self.gz: self.gz.pose(self.P, t)
         return S
