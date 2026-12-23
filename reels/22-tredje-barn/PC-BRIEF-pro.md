@@ -181,3 +181,5 @@ Steps, together with 9f:
 2. In `out\stop3` rename `01052.jpg` to `01086.jpg` to `*.deeef62` (exactly 35 files). In `out\bench3` only `00774.jpg` to `00777.jpg` may be missing.
 3. `seqmb 100 256 bench3 stop3`, then `make_plate.py` (1196 of 1196) as `plate-v2.mp4`.
 4. Look at frames 1050-1090: the card goes up in front of her, lies on the ring as it turns green, and goes down again; no jump at 1051/1052 and 1086/1087.
+
+Note, 23 Dec 22:10: the contact check used to skip people in close-ups (fixed in `lkit.py` after 68f886a). With the fix, `clip` on `reader` also lists her body against the reader's parts at 8.1-9.63 s: her fingertips sit a few millimetres in the reader's front, behind the card, not visible in the finished frames. Looked at and left as it is.

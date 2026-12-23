@@ -894,12 +894,17 @@ def run_long(build, pose, renders, workdir):
                     except Exception: continue
                     bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
                     vis = [o for o in bpy.data.objects if o.type == 'MESH' and not o.hide_render and o.visible_camera and o.matrix_world.translation.z > -20 and max(o.scale) > 1e-3]
-                    def onscreen(o):
-                        v = world_to_camera_view(sc, cam, o.matrix_world.translation)
-                        return v.z > 0 and -0.15 < v.x < 1.15 and -0.15 < v.y < 1.15
+                    boxes = {o.name: wbox(o) for o in vis}
+                    def onscreen(o):      # any part of its box in the picture. A person's own origin is at the feet, so testing only that skipped everyone in a close-up (Reel 22, 23 Dec 2026)
+                        lo, hi = boxes[o.name]
+                        for i in range(5):
+                            for x in (0.0, 0.5, 1.0):
+                                for y in (0.0, 0.5, 1.0):
+                                    v = world_to_camera_view(sc, cam, Vector((lo.x + (hi.x - lo.x) * x, lo.y + (hi.y - lo.y) * y, lo.z + (hi.z - lo.z) * i / 4)))
+                                    if v.z > 0 and -0.15 < v.x < 1.15 and -0.15 < v.y < 1.15: return True
+                        return False
                     actors = [o for o in vis if o.name in owner and onscreen(o)]
                     if not actors: continue
-                    boxes = {o.name: wbox(o) for o in vis}
                     cache = {}
                     def T(o):
                         if o.name not in cache: cache[o.name] = bvh(o)
