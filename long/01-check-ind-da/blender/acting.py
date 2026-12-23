@@ -20,6 +20,7 @@ from mathutils import Vector
 ON = os.environ.get('DA_ACT', '1') == '1'
 act = travel = waiting = meet = human = None
 HZ = 15.0                    # track samples a second
+TRY = os.environ.get('DA_ACT_TRY') == '1'
 LOW = 0.84                   # hips lower than this share of standing height on a walk = plan it again
 PAD = 0.3                    # seconds a performance lasts beyond the shot (motion blur reads a little outside it)
 REC = None                   # while a shot is run through: {figure name: [sample]}
@@ -65,10 +66,14 @@ def mark_pov(P):
     captured body can't hold that yet: ACT.md)"""
     if REC is not None: REC['pov'].add(name(P))
 
+def note_tap(P):
+    """a card is at a reader now: whoever walks up to it has to be there"""
+    REC['tap'].setdefault(name(P), []).append(NOW[0])
+
 def record(rid, a, b, run):
     """run(t) poses render id rid at second t (nothing is really posed while REC is set)"""
     global REC
-    REC = dict(now={}, pov=set(), tr={}, door={}); n = max(2, int(math.ceil((b - a) * HZ)) + 1)
+    REC = dict(now={}, pov=set(), tr={}, door={}, tap={}); n = max(2, int(math.ceil((b - a) * HZ)) + 1)
     try:
         for i in range(n):
             t = a + (b - a) * i / (n - 1); REC['now'] = {}; CAR[0] = 0.0; NOW[0] = t; run(t)
@@ -83,14 +88,18 @@ def begin(rid, a, b, run):
     import time
     t0 = time.time(); now = NOW[0]; rec = record(rid, a, b, run); NOW[0] = now; SCORE[rid] = out = {}; t1 = time.time(); why = {}
     if os.environ.get('DA_ACT_DUMP'):                                   # the tracks, to fit performances without building the film's sets
-        import pickle; pickle.dump(dict(tr={k: [[s[0], tuple(s[1])] + list(s[2:]) for s in v] for k, v in rec['tr'].items()}, door=rec['door'], pov=rec['pov'], char={k: FIGS[k].get('char') for k in rec['tr']}, ph={k: 'ph' in FIGS[k] for k in rec['tr']}, par={k: FIGS[k]['root'].parent is not None for k in rec['tr']}), open(os.path.join(os.environ['DA_ACT_DUMP'], rid + '.pkl'), 'wb'))
+        import pickle; pickle.dump(dict(tr={k: [[s[0], tuple(s[1])] + list(s[2:]) for s in v] for k, v in rec['tr'].items()}, door=rec['door'], tap=rec['tap'], pov=rec['pov'], char={k: FIGS[k].get('char') for k in rec['tr']}, ph={k: 'ph' in FIGS[k] for k in rec['tr']}, par={k: FIGS[k]['root'].parent is not None for k in rec['tr']}), open(os.path.join(os.environ['DA_ACT_DUMP'], rid + '.pkl'), 'wb'))
+    sat = {k: FIGS[k].get('seated') for k in rec['tr']}
     for k, tr in rec['tr'].items():
         P = FIGS[k]
         if k in rec['pov']: why[k] = 'pov'; continue
         if k in OLD or rid + ':' + k in OLD: why[k] = 'kept old'; continue
         if tr[0][0] - a > 0.2 or b - tr[-1][0] > 0.2: pass            # on screen for a part of the shot only: fine
-        try: out[k] = part(P, rid, tr, rec['door'].get(k))
+        try: out[k] = part(P, rid, tr, rec['door'].get(k), rec['tap'].get(k, ()))
         except Exception as e: why[k] = '%s: %s' % (type(e).__name__, str(e)[:90])
+    for k, v in sat.items():                                             # fitting a performance poses the figure and clears its flag: the shots would take a sitter for somebody who stands, or skip them
+        if v is None: FIGS[k].pop('seated', None)
+        else: FIGS[k]['seated'] = v
     print('ACT', rid, 'frames %.1f s, performances %.1f s' % (t1 - t0, time.time() - t1), {k: v.say for k, v in out.items()}, 'OLD', why, flush=True)
 
 # ---------------------------------------------------------------- 2. a track becomes a performance
@@ -98,10 +107,12 @@ def seed_of(rid, k): return zlib.crc32((rid.split('.')[0] + k).encode()) % 9973
 
 class Part:
     """one figure in one shot: .pose(P, t, loc) at shot second t"""
-    def __init__(self, perf, t0, base, say, wait=None, gaze=None, seat=False): self.perf, self.t0, self.base, self.say, self.wait, self.gaze, self.seat = perf, t0, base, say, wait, gaze, seat
+    def __init__(self, perf, t0, base, say, wait=None, gaze=None, seat=False): self.perf, self.t0, self.base, self.say, self.wait, self.gaze, self.seat = perf, t0, base, say, wait, gaze, seat; self.pace = self.late = self.miss = 0.0
     def pose(self, P, t):
         u = t - self.t0; b = self.base(t)
-        if self.wait is not None: self.wait.base = b; self.wait.pose(P, u)
+        if self.wait is not None:
+            self.wait.base = b; self.wait.pose(P, u)
+            if self.seat: P['seated'] = 1.0        # human.sit leaves it so, act.apply clears it: people.pose_pawn and the shots read it to know who sits
         else:
             self.perf.pose(P, u, base=b, eyes=self.gaze is None)
             if self.gaze is not None: self.gaze.pose(P, u)
@@ -140,24 +151,40 @@ def dip(W, ground, t1=None):
     if ground is not None: z = np.maximum(z, act.smooth(z[:, None], 18.0)[:, 0])                # the ground jumps under them at the edge of a step, the hips do not
     return float(z.min() / np.percentile(z, 85))
 
-def part(P, rid, tr, door=None):
+def _leaves(m, L):
+    """the second the hips really leave the spot (a walk can begin with a shift of weight or a turn on the spot)"""
+    import numpy as np
+    q = m.pos['pelvis'][:, :2] * L; near = np.linalg.norm(q - q[0], axis=1) < 0.14; far = np.flatnonzero(~near)
+    return max(0.05, (int(far[0]) if len(far) else 0) / act.FPS - 0.35)
+
+def _miss(W, t0, there):
+    """how far (metres) the hips are from the places the shot sends them to, at the seconds they should stand (or sit) there"""
+    out = 0.0
+    for t, p in there:
+        i = int(round((t - t0) * act.FPS))
+        if 0 <= i < len(W.pel): out = max(out, math.hypot(W.pel[i, 0] - p[0], W.pel[i, 1] - p[1]))
+    return out
+
+def part(P, rid, tr, door=None, taps=()):
     """the performance for a track. A walk that has to sink to its knees to reach the feet the plan gave it (a step in
     the wrong place, a stop too close to a corner) is planned again: without the step, then with other takes"""
     best = None
-    for q, zoned, leg in ((0, True, 0.6), (0, False, 0.75), (1, False, 0.9), (2, False, 0.75), (3, True, 1.2)):
-        try: pt = _part(P, rid, tr, door, zoned, q, leg)
+    for q, zoned, leg in ((0, True, 0.6), (0, False, 0.75), (1, False, 0.9), (2, False, 1.4), (3, True, 1.4), (4, False, 2.2)):
+        try: pt = _part(P, rid, tr, door, zoned, q, leg, taps)
         except (ValueError, IndexError) as e:
             if q == 0 and best is None and zoned: raise
             continue
         if pt.wait is not None: return pt
         d = dip(pt.perf, pt.perf.ground, getattr(pt.perf, 't_seat', None))
-        if best is None or d > best[0]: best = (d, pt)
-        if d > LOW: break
-    best[1].say += ' low %.2f' % best[0]
-    if best[0] < 0.7: raise ValueError('no walk that stays on its feet (%.2f)' % best[0])
+        sc = min(d, LOW) - 0.25 * max(0.0, pt.pace - 1.6) - 0.04 * max(0.0, pt.late - 0.5) - max(0.0, pt.miss - 0.12)                 # a rushed walk (long lunging steps to make up for a corner) is no better than a low one
+        if TRY: print('TRY', rid, name(P), q, zoned, leg, 'low %.2f pace %.2f late %.1f miss %.2f' % (d, pt.pace, pt.late, pt.miss), pt.say)
+        if best is None or sc > best[0] + 1e-6: best = (sc, pt, d)
+        if d >= LOW and pt.pace <= 1.6 and pt.late < 1.0 and pt.miss < 0.15: break
+    best[1].say += ' low %.2f pace %.2f late %.1f miss %.2f' % (best[2], best[1].pace, best[1].late, best[1].miss)
+    if best[2] < 0.7: raise ValueError('no walk that stays on its feet (%.2f)' % best[2])
     return best[1]
 
-def _part(P, rid, tr, door, zoned, again, leg):
+def _part(P, rid, tr, door, zoned, again, leg, taps):
     import numpy as np
     k = name(P); sd = seed_of(rid, k) + 37 * again; T = np.array([s[0] for s in tr]); car = np.array([s[6] for s in tr])
     kinds = [s[3] for s in tr]; a, b = T[0], T[-1]; dur = b - a + 2 * PAD; t0 = a - PAD
@@ -201,7 +228,7 @@ def _part(P, rid, tr, door, zoned, again, leg):
         return Part(w.perf, t0, base, 'wait', wait=w)
     if door is not None and ground is not None and len(seg) == 1 and path(*seg[0]) / max(T[seg[0][1]] - T[seg[0][0]], 0.1) > 1.9:
         return _run_aboard(P, k, sd, T, xy, face, seg[0], door, ground, base, t0, b)
-    L = travel._leg(P); M = None; tm = t0; says = []               # M: the motion so far, its frame 0 at shot second t0
+    L = travel._leg(P); M = None; tm = t0; pace = late = 0.0; there = []; done = t0; says = []               # M: the motion so far, its frame 0 at shot second t0
     for n_, (i, j) in enumerate(seg):
         first, last = n_ == 0, n_ == len(seg) - 1
         moving_in = first and i == 0; moving_out = last and sit is None and j == len(T) - 1 and v[-1] > 0.4
@@ -214,7 +241,8 @@ def _part(P, rid, tr, door, zoned, again, leg):
         post = (b + PAD - te) if last else 0.5 * (T[seg[n_ + 1][0]] - te) + 0.4
         wait_pre = first and not moving_in and pre > 2.2; wait_post = last and sit is None and not moving_out and post > 2.2
         j2 = min(len(T) - 1, j + int(0.6 * HZ)); fe = float(face[j2] if j2 > j else face[j]); dl = math.atan2(*(pts[-1] - pts[-2])[::-1])
-        kw = dict(face_end=None if moving_out else fe, face_start=None if moving_in else float(face[max(0, i - 1)]),
+        if not first: turned = float(M.heading()[min(M.n - 1, max(0, int((ts - 0.2 - tm) * act.FPS)))])      # the way they really stand: the join lays the new walk on it, heading and all
+        kw = dict(face_end=None if moving_out else fe, face_start=None if moving_in else float(face[max(0, i - 1)]) if first else turned,
                   t_go=None if moving_in else (1.0 if wait_pre else max(0.15, pre)), stop=not moving_out, seed=sd + n_, after=1.2 if wait_post else max(0.2, post))
         want = te - ts + (PAD + 0.6 if moving_out else 0.0) + (PAD + 0.1 if moving_in else 0.0); sp = vm * (1.0 if moving_in or moving_out else 1.12); best = None
         hs = [ground(x, y) for x, y in xy[i:j + 1]] if ground is not None else [0.0]; zones = ground.zones if zoned and max(hs) - min(hs) > 0.1 else ()      # this walk goes over the step
@@ -222,10 +250,10 @@ def _part(P, rid, tr, door, zoned, again, leg):
             want = sit[2] - ts; sp = 1.0; seat_ = Vector(sit[0][:2]); pts = pts[:1] + [p for p in pts[1:-1] if (p - seat_).length > 1.1] + pts[-1:]      # its own turn in front of the seat, not the track's
             for _ in range(4):
                 S_ = meet.walk_sit(P, [tuple(p) for p in pts[:-1]], sit[0], sit[1], seconds=b + PAD - ts + 3.0, t_go=0.3, go=dict(speed=sp, seed=sd + n_, face_start=kw['face_start']))
-                got = S_.t_sit - 0.3
+                lv = _leaves(S_.m, L); got = S_.t_sit - lv
                 if abs(got - want) < 0.12 or sp >= 1.35: break
                 sp = min(1.35, max(0.6, sp * got / want))
-            f = min(1.15, max(0.85, got / want)); m = S_.m.speed(f); m.info = {}; ta = ts - 0.3 / f; tsit = ta + S_.t_sit / f
+            f = min(1.15, max(0.85, got / want)); m = S_.m.speed(f); m.info = {}; ta = ts - lv / f; tsit = ta + S_.t_sit / f
             says.append('walks %.1f m and sits at %.2f (track %.2f)' % (ln, tsit, sit[2]))
             if first: M, tm = m, ta
             else: M, tm = _join(M, tm, m, ta, max(ts - 0.4, 0.5 * (ts + T[seg[n_ - 1][1]])), {})
@@ -234,31 +262,36 @@ def _part(P, rid, tr, door, zoned, again, leg):
             if run: kr = {q: v_ for q, v_ in kw.items()}; m = travel.run_plan(L, [tuple(p) for p in pts], speed=sp, **kr)
             else: m = travel.plan(L, [tuple(p) for p in pts], speed=sp, zones=zones, person=k, **kw)
             got = m.marks['arrive'] - m.marks.get('go', 0.0); e = abs(math.log(got / want))
-            if best is None or e < best[0]: best = (e, m, got)
+            if best is None or e < best[0]: best = (e, m, got, sp)
             if e < 0.03: break
             if zones and got > want * 1.25: zones = (); continue        # a planned step wants a stop in front of it, which the voice has no time for: straight on, the feet still find the height
-            sp, was = min(4.2 if run else 2.0, max(1.5 if run else 0.45, sp * got / want)), sp
+            sp, was = min(4.2 if run else 1.65, max(1.5 if run else 0.45, sp * got / want)), sp
             if sp == was: break
-        e, m, got = best; f = min(1.3, max(0.8, got / want))
+        e, m, got, sp = best; f = min(1.3, max(0.8, got / want)); f = f if run else min(f, max(1.0, 1.75 / sp))
+        if not run: pace = max(pace, sp * f)
         if abs(f - 1) > 0.01: mk = dict(m.marks); inf = getattr(m, 'info', {}); m = m.speed(f); m.info = inf
         ta = te + (PAD + 0.6 if moving_out else 0.0) - m.marks['arrive']          # this walk's frame 0 at that shot second: it arrives on time
+        if last and not moving_in and not any(q > te - 0.5 for q in taps): ta = max(ta, ts - m.marks['go'])      # nothing waits for them there (no card tap): they set off on time instead and take the time a person takes
         info = getattr(m, 'info', {}); says.append('%s %.1f m %.2f m/s%s' % ('run' if run else 'walk', ln, ln / want, '' if abs(got / f - want) < 0.12 else ' (%.1f s for %.1f)' % (got / f, want)))
+        if not first and ta + m.marks['go'] < done + 0.05: ta = done + 0.05 - m.marks['go']      # not before they have arrived from the walk before
+        done = ta + m.marks['arrive']; late = max(late, done - te); there.append((done + 0.3, tuple(pts[-1])))
+        if TRY: print('   SEG', n_, [tuple(round(c, 2) for c in p) for p in pts], 'face', kw['face_start'], kw['face_end'], 'go %.2f arrive %.2f want %.2f-%.2f' % (ta + m.marks['go'], done, ts, te), {q: round(float(x), 2) for q, x in m.marks.items() if isinstance(x, (int, float))})
         if first:
             if wait_pre:
                 w = waiting.stand(P, tuple(xy[max(0, i - 1)]), float(face[max(0, i - 1)]), pre + 1.5, 'watch', seed=sd, first_act=(0.5, 3.0))
                 M, tm = _join(w.m, t0, m, ta, ta + m.marks['go'] - 0.45, info)
             else: M, tm = m, ta
-        else: M, tm = _join(M, tm, m, ta, 0.5 * (ts + T[seg[n_ - 1][1]]), info)
+        else: M, tm = _join(M, tm, m, ta, ta + m.marks['go'] - 0.2, info)
         if wait_post:
             w = waiting.stand(P, tuple(xy[-1]), fe, post + 1.5, 'calm', seed=sd + 1, first_act=(0.8, 4.0)); M, tm = _join(M, tm, w.m, te + 0.2, te + 0.75, info)
         M.info = info
     cls = travel.Run if any(s.startswith('run') for s in says) and ground is None else travel.Walk
     if sit is not None:
         W = meet.Sitter(P, M, ground=ground); W.lap_k = lambda u, a=tsit - tm: max(act.bell((u - a + 0.35) / 0.8), 1e-4 if u > a - 1.6 else 0.0)
-        W.t_seat = tsit - tm - 1.2; return Part(W, tm, base, ' + '.join(says), gaze=act.Gaze([(0.0, None)]))
+        W.t_seat = tsit - tm - 1.2; pt = Part(W, tm, base, ' + '.join(says), gaze=act.Gaze([(0.0, None)])); pt.pace, pt.late, pt.miss = pace, late, _miss(W, tm, there + [(tsit + 1.0, tuple(sit[0][:2]))]); return pt
     M.info = dict(getattr(M, 'info', {}) or {}); W = cls(P, M, ground=ground) if cls is travel.Walk else cls(P, M)
     t0w = tm; gz = act.Gaze([(0.0, None)])
-    return Part(W, t0w, base, ' + '.join(says) + (' door' if ground is not None else ''), gaze=gz)
+    pt = Part(W, t0w, base, ' + '.join(says) + (' door' if ground is not None else ''), gaze=gz); pt.pace, pt.late, pt.miss = pace, late, _miss(W, t0w, there if not moving_out else there[:-1]); return pt
 
 def _run_aboard(P, k, sd, T, xy, face, seg, door, ground, base, t0, b):
     """somebody runs along the bus and in through its door: a real run with the last metres bending round to the door
