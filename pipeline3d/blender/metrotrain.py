@@ -91,12 +91,19 @@ def _grille(name):
     """a dark slotted vent panel"""
     m = _speckle(name, (0.16, 0.165, 0.17), (0.24, 0.245, 0.25), 60.0, 0.45, 0.7, bump=1.0, stripes=110.0)
     return m
-def _concrete(name):
-    m, nt, b = _new(name); L = nt.links.new; N = nt.nodes.new
+def _backdrop(name, c0, c1):
+    """the tunnel outside the carriage (wall, cable runs, track bed): mottled dark concrete that shows its own dim tone
+    and takes no light. A path that leaves the carriage ends there instead of bouncing on through a tunnel nobody
+    sees lit (measured by the checker: the lit tunnel cost about a third of the carriage's extra render time), and
+    the shadowless fill can no longer light the tunnel wall through the car body."""
+    m, nt, b = _new(name); nt.nodes.clear(); L = nt.links.new; N = nt.nodes.new
+    out = N('ShaderNodeOutputMaterial'); em = N('ShaderNodeEmission')
     tc = N('ShaderNodeTexCoord'); mp = N('ShaderNodeMapping'); mp.inputs['Scale'].default_value = (0.25, 1.0, 1.6); L(tc.outputs['Object'], mp.inputs['Vector'])
     nz = N('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 2.2; nz.inputs['Detail'].default_value = 6.0; nz.inputs['Roughness'].default_value = 0.7; L(mp.outputs[0], nz.inputs['Vector'])
-    mx = N('ShaderNodeMix'); mx.data_type = 'RGBA'; L(nz.outputs[0], mx.inputs['Factor']); mx.inputs['A'].default_value = (0.012, 0.012, 0.013, 1); mx.inputs['B'].default_value = (0.07, 0.068, 0.064, 1)
-    L(mx.outputs['Result'], b.inputs['Base Color']); b.inputs['Roughness'].default_value = 0.85
+    mx = N('ShaderNodeMix'); mx.data_type = 'RGBA'; L(nz.outputs[0], mx.inputs['Factor']); mx.inputs['A'].default_value = (*c0, 1); mx.inputs['B'].default_value = (*c1, 1)
+    L(mx.outputs['Result'], em.inputs['Color']); L(em.outputs[0], out.inputs['Surface'])
+    try: m.cycles.emission_sampling = 'NONE'
+    except Exception: pass
     return m
 
 def _seen_only(m):
@@ -622,7 +629,8 @@ def build_carriage(IO, **style):
     root = _obj('Carriage', None, None, Vector(IO)); C = {'root': root, 'style': st, 'lights': []}
     sh = _obj('CarShake', None, root, (0, 0, 0)); C['shake'] = sh
     M = _materials(root, st, 'mtc_'); C['mats'] = M
-    M['tunnel'] = _concrete('mtc_tunnel'); M['tlight'] = _pbr('mtc_tunnellight', (1, 1, 1), 0.3, emit=(0.86, 0.95, 1.0), es=14.0)
+    M['tunnel'] = _backdrop('mtc_tunnel', (0.004, 0.004, 0.0045), (0.016, 0.0155, 0.015)); M['tcable'] = _backdrop('mtc_tunnelcable', (0.0015, 0.0015, 0.0015), (0.003, 0.003, 0.003))
+    M['tlight'] = _pbr('mtc_tunnellight', (1, 1, 1), 0.3, emit=(0.86, 0.95, 1.0), es=14.0)
     F, W, H, L2 = CA_FLOOR, CA_W, CA_H, CA_L / 2; ZC = F + H; WO = W + 0.10
     def P(x, u, w): return (x, WO + w, F + u)                     # the far wall's plane: u up from the floor, w outwards
     # floor and under-body (the kit's sizes, longer)
@@ -710,7 +718,7 @@ def build_carriage(IO, **style):
     area('mtc_fill', (3, -6, 3), st['car_fill_w'], (0.6, 0.8, 1.0), 5.0, 5.0, False, aim=(0, 0, 1))
     # the tunnel: track bed (the kit's), a wall with cable runs beyond the far windows, lights rushing past
     tn = MB(); tn.box((-40, -8, -0.72), (40, 8, -0.52), M['tunnel']); tn.box((-40, 3.1, -0.6), (40, 3.3, 5.0), M['tunnel'])
-    for z, r in ((1.05, 0.04), (1.2, 0.03), (2.55, 0.05)): tn.cyl((-40, 3.06, z), (40, 3.06, z), r, M['rubber'], 8, False)
+    for z, r in ((1.05, 0.04), (1.2, 0.03), (2.55, 0.05)): tn.cyl((-40, 3.06, z), (40, 3.06, z), r, M['tcable'], 8, False)
     tn.make('mtc_tunnel', root)
     C['tdash'] = []
     td = MB(); td.box((-0.4, -0.05, -0.03), (0.4, 0.05, 0.03), M['tlight']); tdo = td.make('mtc_tl0', root, (0, 2.6, 1.6)); C['tdash'].append(tdo)
