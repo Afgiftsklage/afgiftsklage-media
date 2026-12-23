@@ -190,7 +190,7 @@ class _Arm:
         st = lambda i: np.array([r[s][i] for r in rec]); self.S, self.E, self.W, self.F, self.pin, self.pocket = (st(i) for i in range(6)); self.prof = prof
         self.X = {b: (np.array([r['X'][b][:3, :3] for r in rec]), np.array([r['X'][b][:3, 3] for r in rec])) for b in prof}; self.at, th = thick[s]; m = self.F.shape[1]
         self.rad = np.concatenate([th, np.full(m, 0.009)]) + GAP; out = self.pocket[:, None] * np.concatenate([self.at > 0.5, np.ones(m, bool)]); o = 'thigh_' + ('r' if s == 'l' else 'l')
-        self.th = _Things(rec, self.rad - GAP) if any(r.get('T') for r in rec) else None; self.wt = np.concatenate([np.repeat(1.0 - 0.0 * self.pin[:, None], len(self.at), 1), np.repeat(1.0 - np.minimum(self.pin / 0.1, 1.0)[:, None], m, 1)], 1); self.wt[:, len(self.at) - 1] = self.wt[:, -1]      # a hand that holds on to something touches it
+        self.th = _Things(rec, self.rad - GAP) if any(r.get('T') for r in rec) else None; self.wt = np.ones((len(rec), len(self.at) + m))
         self.parts = [(b, 1.0 if b == o else 1.0 - out) for b in PARTS if b in prof]
     def pts(self, c): E1, W1, F1, _, _, _ = _turned(c, self.S, self.E, self.W, self.F); return np.concatenate([E1[:, None] + (W1 - E1)[:, None] * self.at[None, :, None], F1], 1)
     def deep(self, p):

@@ -270,7 +270,7 @@ class Pickup:
     up and strokes the side of its neck twice (pet()); it answers with ears, eyes and tail. lively=False: none of that.
     plan: your own dog.Plan standing at .dog_loc / .dog_face (else one is made: looks, wag). Attributes: dur, t_grab
     (both hands are under it), t_hold (it is at her chest), perf, track, plan, carry."""
-    def __init__(self, P, D, at=(0.0, 0.0), face=0.0, head='l', reach=0.50, plan=None, hold=(0.225, 0.03, 0.05), base=(0, 0, 0), gaze=True, deeper=0.13, bend=34.0, heel=24.0, floor_z=None, lively=True, knees=(16.0, -4.0), shift=0.15, under=0.5, nose=3.0, pin=0.08):
+    def __init__(self, P, D, at=(0.0, 0.0), face=0.0, head='l', reach=0.42, plan=None, hold=(0.225, 0.03, 0.05), base=(0, 0, 0), gaze=True, deeper=0.20, bend=34.0, heel=24.0, floor_z=None, lively=True, knees=(16.0, -4.0), shift=0.12, under=0.5, nose=3.0, pin=0.08):
         base = act.floor_base(base, floor_z); self.P, self.D = P, D; L = act.Geom(P).leg; self.base = base; sg = 1.0 if head == 'l' else -1.0; self.sg = sg
         self.nose, self.pin = nose, pin
         self.under = under                                           # where the chest hand lifts: 0.5 under the middle of the chest, 2 nearer her
@@ -394,7 +394,8 @@ class Pickup:
             o_ = D['last']['out']; Gp, Gc = o_['pelvis'][0], o_['spine4'][0]
             rig = lambda o, d: o_['pelvis'][1] + Gp @ (D['_P'][dog._surf(D, dog.v3(*o), dog.v3(*d))] - dog.RH['pelvis'])   # the seat point rides on the pelvis bone (the skin there is pulled about by the hind legs)
             cn = _u(Gc @ np.array([0.0, -0.30 * sg, -1.0]))                # (and the chest point on the chest bone: the skin there moves with every treading fore leg)
-            ch = (o_['spine4'][1] + Gc @ (D['_P'][dog._surf(D, dog.v3(0.018, near * self.under, -0.2), dog.v3(0, 0, 1))] - dog.RH['spine4']) + cn * FUR, cn); rp = (rig((-0.40, near * 0.5, 0.03), (1.0, 0, 0.50)) + _u(Gp @ np.array([-1.0, 0, -0.5])) * FUR, _u(Gp @ np.array([-1.0, 0, -0.5])))
+            ch = (o_['spine4'][1] + Gc @ (D['_P'][dog._surf(D, dog.v3(0.018, near * self.under, -0.2), dog.v3(0, 0, 1))] - dog.RH['spine4']) + cn * (FUR + 0.024 * _e(tg + 0.15, tg + 0.5, t)), cn)      # (lifted, the hanging fore legs push the skin of the chest out)
+            rp = (rig((-0.40, near * 0.5, 0.03), (1.0, 0, 0.50)) + _u(Gp @ np.array([-1.0, 0, -0.5])) * FUR, _u(Gp @ np.array([-1.0, 0, -0.5])))
         if rnd > 0:
             Gs, hs_ = o_['spine2']; vi = D['_P'][dog._surf(D, dog.v3(-0.02, -0.012 * sg, -0.2), dog.v3(0, 0, 1))]     # under its belly: the forearm behind the hand carries the rump, a hind leg on either side of it
             rp2 = (hs_ + Gs @ (vi - dog.RH['spine2']) + _u(Gs @ np.array([0.0, 0, -1.0])) * FUR, _u(Gs @ np.array([0.0, 0, -1.0])))
