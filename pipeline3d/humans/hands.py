@@ -179,7 +179,7 @@ class Kept:
         self.arm(); set_fingers(self.P, self.side, self.q)
 
 # ---------------------------------------------------------------- the trouser pocket
-POCKET = dict(fwd=0.035, out=0.050, down=-0.02, fy=(0.07, -0.60, 1.0), pz=(-0.57, -0.82, 0.0),           # in: wrist from the hip joint; fingers; palm (on the thigh's front)
+POCKET = dict(fwd=0.035, out=0.026, down=-0.02, fy=(0.07, -0.60, 1.0), pz=(-0.57, -0.82, 0.0),           # in: wrist from the hip joint; fingers; palm (on the thigh's front)
               fwd0=0.085, out0=0.105, down0=-0.10, fy0=(0.18, -0.12, 1.0), pz0=(-0.25, -0.97, 0.0),       # at the opening, hand out
               elbow=(-0.50, 0.20, -0.30))
 def pocket(P, side='r', depth=1.0, o=None):
@@ -561,8 +561,8 @@ def answer_offer(P, at, face, offer, look, eyes, t0, seconds=7.6, side='l', gap=
     A.after.append(lambda t: meet.nod(P, t, [T['nod']], 8.0, 0.6))
     return A
 
-CARD_POCKET = dict(down=0.02, fwd=0.005, out=0.045, down0=-0.09, fy=(-0.38, -0.50, 1.0), fy0=(0.6, 0.0, 0.6), out0=0.10, fwd0=0.085)   # at the opening the fingers point forward and down: the pose the arm solver is at ease in (cost 0.3, was 7)
-PHONE_POCKET = dict(down0=-0.075, fwd0=0.085, out0=0.065, pz0=(-0.25, -0.97, 0.0), fy0=(0.6, 0.0, 0.6), elbow=(-0.50, 0.18, -0.30), pz=(-0.5, -0.6, 0.0), fwd=0.01, out=0.045, down=0.04, fy=(0.0, -0.40, 1.0))   # in: searched so the phone in the fingers is inside the leg (hands.outside 0.12)
+CARD_POCKET = dict(down=0.02, fwd=0.005, out=0.021, down0=-0.09, fy=(-0.38, -0.50, 1.0), fy0=(0.6, 0.0, 0.6), out0=0.10, fwd0=0.085)   # at the opening the fingers point forward and down: the pose the arm solver is at ease in (cost 0.3, was 7); out: 2.4 cm deeper than first fitted, so the whole hand is under the cloth (a patch of thumb and palm showed through)
+PHONE_POCKET = dict(down0=-0.075, fwd0=0.085, out0=0.065, pz0=(-0.25, -0.97, 0.0), fy0=(0.6, 0.0, 0.6), elbow=(-0.50, 0.18, -0.30), pz=(-0.5, -0.6, 0.0), fwd=0.01, out=0.021, down=0.04, fy=(0.0, -0.40, 1.0))   # in: searched so the phone in the fingers is inside the leg (hands.outside 0.12)
 PHONE_IN = (-0.015, 0.03, -0.004, 0.0)      # in the pocket the phone lies along the fingers: shift in the hand bone (m), turn about the palm's normal (deg)
 PALM = dict(turn=35.0, along=0.015)
 def phone_seat(P, grip='palm', side='r'):
