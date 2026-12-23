@@ -1705,8 +1705,8 @@ else:
             return bad
         FAULTS, FAULT_LOG = {}, os.environ.get('DA_FAULTS')
         def pose(scene, *args):
-            _pose_plain(scene, *args)
-            if acting.REC is not None: return     # the planning pass (acting.record): nobody is posed, nothing to check
+            r_ = _pose_plain(scene, *args)       # the camera: cam_only() asks for it when a shot carries on from the one before
+            if acting.REC is not None or DRY[0]: return r_     # a planning pass, or only the camera asked for: nothing to check
             if not FAULT_LOG:
                 bad = frame_faults(scene)
                 if bad: raise RuntimeError(bad[0])
@@ -1717,6 +1717,7 @@ else:
                     try: fc(CUR['id'], scene.frame_current / FPS)
                     except RuntimeError as e: bad.append(str(e)[:120])
                 for m in bad: FAULTS.setdefault(m, []).append('%s@%.2f' % (CUR['id'], scene.frame_current / FPS))
+            return r_
         if FAULT_LOG:
             import atexit, json
             def _write_faults():
