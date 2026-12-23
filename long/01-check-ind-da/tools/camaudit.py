@@ -23,7 +23,7 @@ fails = 0; out = []; last = {}
 nb = camplan.neighbours(order)
 for rid in order:
     f = os.path.join(D, rid + '.json')
-    if not os.path.exists(f): out.append(f'{rid:<12s} no motion dump'); continue
+    if not os.path.exists(f): out.append(f'{rid:<12s} FAIL no motion dump'); fails += 1; continue
     r = json.load(open(f)); C = np.array(r['cam']); fr = r['fr']; n = len(C)
     if n < 3: continue
     loc, fw, lens = C[:, :3], C[:, 3:6], C[:, 6]

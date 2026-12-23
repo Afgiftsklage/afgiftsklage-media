@@ -140,7 +140,12 @@ def card_in_hand(P, on):
 
 def build(ids, mblur):
     need = set()
-    for rid in ids: need |= sets_for(rid)
+    for rid in ids:
+        need |= sets_for(rid)
+        # a camera that carries on from the shot before asks that shot where it ended (prev_end), so its set has to be here
+        # too: card3 alone (the PC renders one id per process) stopped on log2's missing street
+        prv = camplan.cont_prev(rid, list(RENDERS))
+        if prv: need |= sets_for(prv)
     LOG['sets'] = sorted(need)
     base16(mblur)
     lf.extra_materials()
@@ -1658,6 +1663,7 @@ else:
         _pose_plain = pose
         def pose(scene, *args):
             _pose_plain(scene, *args)
+            if acting.REC is not None: return     # the planning pass (acting.record): nobody is posed, nothing to check
             import limits
             bpy.context.view_layer.update()
             for P_ in FIGS + people.EXTRA:   # joints in human range (limits.py, PR 27): every visible person, every frame
