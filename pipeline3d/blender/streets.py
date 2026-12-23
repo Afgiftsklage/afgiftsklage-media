@@ -392,7 +392,7 @@ def sync(sc=None, *args):
 GLB_SHELTER = dict(x0=-5.11, x1=-1.17, yb=-6.855, yf=-5.655, roof=(-5.39, -0.89, -7.005, -5.005, 2.44, 2.54), bench=(-3.44, 2.6, -6.69, -6.32, 0.6375),
                    led=(-2.6, -5.9, 2.4, 3.6), mid=True)
 KIT_SHELTER = dict(x0=-4.9, x1=-1.5, yb=-6.75, yf=-5.5, roof=(-5.0, -1.4, -6.85, -5.15, 2.5, 2.6), bench=(-3.2, 2.2, -6.625, -6.175, 0.67),
-                   led=(-3.2, -5.8, 2.42, 2.6), mid=False)
+                   led=(-3.2, -5.8, 2.42, 2.6), mid=False, box=False)
 def _plate(mb, X, x, y, z, s=0.17, joint=True):
     """a bolted base plate with a joint line cut in the paving around it"""
     if joint: mb.box((x - s / 2 - 0.035, y - s / 2 - 0.035, z), (x + s / 2 + 0.035, y + s / 2 + 0.035, z + 0.0015), X['joint'])
@@ -418,15 +418,17 @@ def _shelter(X, L, Z=0.15):
     mb.box((x0 - 0.006, yb + 0.06, gz0), (x0 + 0.006, yf - 0.06, gz1), X['shglass'])
     for yy in (yb + 0.075, yf - 0.075):
         for zz in (gz0 + 0.25, gz1 - 0.25): mb.box((x0 - 0.02, yy - 0.035, zz - 0.03), (x0 + 0.02, yy + 0.035, zz + 0.03), X['galv'])
-    # light box at the end nearest the bus door (where the kit's poster box is)
-    by0, by1, bz0, bz1 = yb + 0.095, yf - 0.055, Z + 0.16, Z + 1.94
-    mb.rbox((x1 - 0.075, by0, bz0), (x1 + 0.075, by1, bz1), st, 0.012, 2)
-    for sgn, pm in ((1, X['poster']), (-1, X['poster2'])):
-        xx = x1 + sgn * 0.0765
-        mb.face([(xx, by0 + 0.07, bz0 + 0.08), (xx, by1 - 0.07, bz0 + 0.08), (xx, by1 - 0.07, bz1 - 0.08), (xx, by0 + 0.07, bz1 - 0.08)], pm)
-        xg = x1 + sgn * 0.081
-        mb.face([(xg, by0 + 0.05, bz0 + 0.06), (xg, by1 - 0.05, bz0 + 0.06), (xg, by1 - 0.05, bz1 - 0.06), (xg, by0 + 0.05, bz1 - 0.06)], X['boxglass'])
-    for yy in (by0 + 0.12, by1 - 0.12): mb.box((x1 - 0.03, yy - 0.03, Z), (x1 + 0.03, yy + 0.03, bz0 + 0.01), st)
+    # light box at the end nearest the bus door, only where the old stop already has its poster box (GLB stop): with the kit's own
+    # stop it would be a new upright between the cameras and the people in the shelter
+    if L.get('box', True):
+        by0, by1, bz0, bz1 = yb + 0.095, yf - 0.055, Z + 0.16, Z + 1.94
+        mb.rbox((x1 - 0.075, by0, bz0), (x1 + 0.075, by1, bz1), st, 0.012, 2)
+        for sgn, pm in ((1, X['poster']), (-1, X['poster2'])):
+            xx = x1 + sgn * 0.0765
+            mb.face([(xx, by0 + 0.07, bz0 + 0.08), (xx, by1 - 0.07, bz0 + 0.08), (xx, by1 - 0.07, bz1 - 0.08), (xx, by0 + 0.07, bz1 - 0.08)], pm)
+            xg = x1 + sgn * 0.081
+            mb.face([(xg, by0 + 0.05, bz0 + 0.06), (xg, by1 - 0.05, bz0 + 0.06), (xg, by1 - 0.05, bz1 - 0.06), (xg, by0 + 0.05, bz1 - 0.06)], X['boxglass'])
+        for yy in (by0 + 0.12, by1 - 0.12): mb.box((x1 - 0.03, yy - 0.03, Z), (x1 + 0.03, yy + 0.03, bz0 + 0.01), st)
     # roof: liner, slab, an aluminium edge profile all round, a gutter at the back with a downpipe
     mb.box((rx0 + 0.02, ry0 + 0.02, rz0 - 0.012), (rx1 - 0.02, ry1 - 0.02, rz0 + 0.005), X['liner'])
     mb.box((rx0 + 0.01, ry0 + 0.01, rz0 + 0.005), (rx1 - 0.01, ry1 - 0.01, rz1 - 0.012), X['roofdark'])

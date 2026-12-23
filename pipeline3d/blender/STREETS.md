@@ -80,8 +80,20 @@ them anyway when the city photo is there); nothing in the kit keeps a reference 
 - The far side is a closed row: the city photo is then only sky, roofs' backdrop and what shows in the side street.
   `city=0` no longer brings the kit blocks back when `sx_fronts=1`.
 - Long camera moves down the street see the fronts repeat nothing, but the row ends at x = -61 and x = 99.
-- The fronts cost render time where they fill the frame (see the numbers in the hand-over); `sx_near=0` and
-  `sx_fronts=0` are the levers.
+- **Render time: the fronts are over the kit's +15 % budget.** Measured on the shared CPU box (540x960, 32 samples,
+  no person, same run, off -> on): night `wait` 43.7 -> 83.5 s, night `door` 28.9 -> 79.6 s; a second round
+  27.3 -> 65.2 s and 20.2 -> 80.1 s; day `wait` 31.0 -> 53.0 s, day `far` 13.8 -> 49.4 s. Where the sky used to end a
+  ray, a house now keeps it going. The stop and the street furniture alone are free: `sx_fronts=0` gave 42.5 s and
+  32.3 s (-3 %, +12 %). Far side only (`sx_near=0`): 66.0 s and 36.9 s (+51 %, +28 %). Not measured on the PC's GPU.
+  Use the fronts for the shots that show the street, `sx_near=0` when no shot looks back from the road, and
+  `sx_fronts=0` when only the stop is in frame.
+- The fronts are invisible to bounce rays (see Light), so they put no soft contact shade on the pavement at their
+  feet and throw no coloured bounce on it. Their shadows from the street lamps are real.
+- By day the near fronts stand in their own shade (the sun comes from behind them) and the wet pavement mirrors them
+  instead of the sky, so a view from the road back at the stop is darker than before. `sx_near=0` keeps the open sky.
+- With the kit's own stop (`glbstop=0`) the shelter is rebuilt on the kit shelter's lines without the light box
+  (that stop has no poster box, so it would be a new upright next to people). It has a glass end wall at x = -4.9
+  that the kit shelter does not have.
 - Shadow linking was tested here on the CPU with the light tree on and off; on the PC's GPU it is assumed to work
   the same (Blender has had it since 4.0).
 
@@ -94,3 +106,15 @@ stop), one person at the stop, and renders the views a Reel uses:
 /home/user/tools/bl.sh pipeline3d/blender/test/streets_test.py -- off 50 8 <outdir> night sig      # scene signature (objects, meshes, materials, lights)
 ```
 It prints `STREETTEST` lines with triangles, objects and seconds per still.
+
+## Numbers (seed 11, GLB stop, no person)
+| | objects | rendered triangles |
+|---|---|---|
+| off | 495 | 25,158 |
+| on | 267 | 238,714 (streets.py's own unique triangles: 144,964 in 88 objects; 316 kit far-side objects removed) |
+| on, `sx_near=0` | 243 | 167,926 |
+| on, `sx_fronts=0` | 522 | 55,566 |
+
+Switch off = unchanged: `streets_test.py -- off 50 8 <dir> night sig` built with origin/main's kit and with this
+branch gives the same signature (495 objects, 140 materials: transforms, mesh sizes, bounds, material node
+fingerprints, lights).
