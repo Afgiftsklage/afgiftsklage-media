@@ -1,6 +1,6 @@
 # pipeline3d/blender/test/metro_train_test.py: the metro train and the carriage from a rider's angles, with the
 # new metro (metrotrain.py) switched off or on. A light scene: station hall + 2-car train + cut-open carriage,
-# no street people; people=1 adds one woman on the platform and one seated in the carriage for scale.
+# no street people; people=1 adds one woman on the platform and one man on a carriage seat for scale (file names get _p).
 #   /home/user/tools/bl.sh pipeline3d/blender/test/metro_train_test.py -- <res%> <samples> <view> [<view> ...] metrox=0|1 [people=1] [dump=1]
 #   views: door_shut door_half door_open side arrive front gap leave roof in_stand in_sit in_door in_end   (or: all)
 # Writes <out>/x<metrox>/<view>.jpg and log.json (render seconds per view, triangles of the train and carriage).
@@ -104,8 +104,6 @@ try:
     if int(kit.K['dump']): dump()
     sc.render.image_settings.file_format = 'JPEG'; sc.render.image_settings.quality = 92
     for v in views:
-        if PEOPLE and not VIEWS[v][6]:      # park the people out of frames they are not staged for
-            pass
         sc.frame_set(30); pose(v)
         sc.render.filepath = os.path.join(OUT, v + ('_p' if PEOPLE else '') + '.jpg')
         t1 = time.time(); bpy.ops.render.render(write_still=True); LOGD['renders'][v] = round(time.time() - t1, 1)
