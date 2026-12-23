@@ -1584,7 +1584,7 @@ def pose(scene, *args):
     aim(S['cam'], loc, tgt, lens, fs, foc, t, shake=shk, jolt=jolt)
     if POVUP[0] is not None: level_on_screen(S['cam'], max(0.0, min(1.0, 1.0 - ((Vector(loc) - POVCAM[0]).length - 0.05) / 0.5)))
     if camplan.LEVEL[0] is not None:     # a match cut: the object's top is the picture's top while it fills the frame
-        POVUP[0] = Vector(camplan.LEVEL[0][0]); level_on_screen(S['cam'], camplan.LEVEL[0][1])
+        POVUP[0] = Vector(camplan.LEVEL[0][0]); level_on_screen(S['cam'], camplan.LEVEL[0][3])
         w_ = camplan.LEVEL[0][1]     # the object sits on the same spot on both sides of the cut
         CAMSHIFT[0] = CAMSHIFT[0] * (1 - w_) + camplan.LEVEL[0][2] * w_; CAMSHIFT[1] *= 1 - w_
     hide_near_heads(S['cam'].location)

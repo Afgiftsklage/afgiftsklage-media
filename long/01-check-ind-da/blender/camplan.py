@@ -70,6 +70,10 @@ def _ein(u): return u ** 3
 def _eout(u): return 1 - (1 - u) ** 3
 def _eio(u): return u * u * (3 - 2 * u)
 def _cl(x): return max(0.0, min(1.0, x))
+def _eleave(k):
+    """k 1 -> 0 on the way out of a transition: leaves softly, then settles. _eout(k) (until 23 Dec) was fastest in its last frame
+    and stopped dead there: the camera came out of the phone at 16 cm a frame and stood still in the next (write10, 338.30 s)"""
+    return max(0.0, 1.0 - (1.0 - k) ** 1.5) ** 2.5
 
 def neighbours(order):
     """{rid: (previous rid, next rid)} in playing order (one pane per triptych: the .bus / .L pane carries the cut)"""
@@ -80,10 +84,13 @@ def _through(cam, surf, k, entering):
     """bend cam (loc, tgt, lens, fstop, focus, shake, ...) towards a framing CLIP above the surface, by k"""
     (s, n) = surf
     end = (tuple(si + ni * CLIP for si, ni in zip(s, n)), tuple(s), THROUGH_LENS, cam[3], tuple(s), 0.0)
-    w = _eout(k) ** 1.25 if entering else _ein(k) ** 0.8
+    w = _eleave(k) if entering else _ein(k) ** 0.8
     loc = _v(cam[0], end[0], w)
     tgt = _v(cam[1], end[1], min(1.0, w * 1.6))     # the aim settles on the surface first, so it stays in frame
     foc = _v(cam[4], end[4], w)
+    # looking straight down, "up" is whichever way the aim leans: the picture turned 54 degrees into the phone, stood upright for the
+    # one frame of the cut and came out at 61. The phone (top towards +y) stays upright all the way (23 Dec)
+    LEVEL[0] = ((0.0, 1.0, 0.0), w, 0.0, _eio(_cl(w / 0.12)))
     return (loc, tgt, cam[2] + (THROUGH_LENS - cam[2]) * w, cam[3], foc, cam[5] * (1 - w)) + tuple(cam[6:])
 
 def _blur(cam, k):
@@ -130,7 +137,8 @@ MATCH = {}
 # check-in into the slip). The field is packed, so near pawns block the view and one pawn never fills the frame alone;
 # those two cuts stay as they were. slips3 -> caseA and the cuts between the cases (review B3.2) don't fit either: each
 # case opens wide on the street with the phone at the ear or too small to read.
-LEVEL = [None]                  # (up, weight) for this frame, or None
+LEVEL = [None]                  # (up, weight, lens shift, weight of the levelling) for this frame, or None. On the way out the
+                                # levelling holds until the move is nearly done: by w alone phone and slip leant 13 degrees (fyn6 225.9)
 
 def _match(cam, surf, k, entering, spot=960):
     """bend cam towards the framing where the object fills the frame, by k (1 = filled, the cut)"""
@@ -138,11 +146,11 @@ def _match(cam, surf, k, entering, spot=960):
     lens = max(cam[2], MATCH_NEAR * MATCH_FILL * 20.25 / h)     # never closer than MATCH_NEAR: a longer lens instead
     d = h * lens / (MATCH_FILL * 20.25)
     end = tuple(ci + ni * d for ci, ni in zip(c, n))
-    w = _eout(k) ** 1.4 if entering else _ein(k) ** 0.7
+    w = _eleave(k) if entering else _ein(k) ** 0.7
     loc = _v(cam[0], end, w)
     tgt = _v(cam[1], tuple(c), min(1.0, w * 1.5))
     foc = _v(cam[4], tuple(c), w)
-    LEVEL[0] = (tuple(up), w, (960 - spot) / 1920.0)    # + the lens shift that puts the object at x = spot px
+    LEVEL[0] = (tuple(up), w, (960 - spot) / 1920.0, _eio(_cl(w / 0.12)) if entering else w)    # + the lens shift that puts the object at x = spot px
     return (loc, tgt, cam[2] + (lens - cam[2]) * w, cam[3], foc, cam[5] * (1 - w)) + tuple(cam[6:])
 
 def apply(rid, t, a, b, cam, order, DO=(0.0, 0.0, 0.0), prev_end=None, msurf=None):
