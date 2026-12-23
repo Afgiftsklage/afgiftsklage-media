@@ -138,3 +138,13 @@ How, after the ba995cb render has finished and its plate is made and staged:
 3. Same PowerShell settings as before, with `LKIT_EXPECT` changed to `kit=<first 7 characters of the new commit> alive=0 pro=1 cuffs=1 humans=a9115529 sub=2 device=OPTIX cabin=1 look=1`, and `SEQMB_ONCE='reader:264,stop3:1065'`.
 4. `-- check 10 1 reader bench3` (0 errors) and `-- steady 10 1 reader bench3` (0 hits), then `-- seqmb 100 256 reader bench3`.
 5. `make_plate.py` (1196 of 1196), keep the first plate and name this one `plate-v2.mp4`; framediff on `reader` and `bench3`; stage `plate-v2.mp4`, `REPORT-v2.md` and the flagged strips. Overlay, sound and the final checks are done in the cloud.
+
+## 9d. Redo of five shots, replaces the list in 9c (23 Dec 2026; found in the frame check of the ba995cb plate)
+Render again `stop1` (110-216, 107 frames), `reader` (217-290, 74), `stop2` (386-470, 85), `bench3` (471-777, 307) and `stop3` (964-1195, 232): 805 frames, about 5 h 50 min at 26 s a frame. `bench1`, `bench2` and `night` stay from ba995cb.
+- **stop1, stop3 (and reader): clothes through clothes.** The shaft of the shoe came through the trouser leg (pale ovals above the heel) and the waistband through the sweater (dark marks above the hem), on her and the children, all through both shots. `human.tuck_layers()` hides what lies deep under the next garment and draws in the last 3 cm. `-- check` now fails on it (`CLOTHES ... through the layer over it`). The seated shots were counted too and are clean.
+- **stop1, stop2, stop3: the driver twice.** The bus glass is one sheet, but was shaded as solid glass, so it bent everything behind it: the driver stood beside the door post and again in the windscreen. In the stop shots it is now a thin pane (`thin_glass()`, Principled "Thin Wall"), so he shows once, mostly hidden by the front post. This needs a Blender whose Principled shader has the "Thin Wall" input (5.3 has it); if the build stops with a KeyError on it, stop and report.
+- **bench3, reader:** as in 9c.
+- **stop3:** her left hand takes 0.15 s longer to form the pointing finger, so `steady` is now 0 hits (it was one tie at 5.0 mm, 32.8 s).
+- Cloud checks 23 Dec, every frame of the five shots: check 0 errors, steady 0 hits, cuffs clean.
+
+Same steps as 9c with these changes: rename all five folders `out\stop1`, `out\reader`, `out\stop2`, `out\bench3`, `out\stop3` to `..._ba995cb`; run check, steady and seqmb on `stop1 reader stop2 bench3 stop3`; `LKIT_EXPECT` starts with the commit in the hand-over message; the plate is still `plate-v2.mp4`, 1196 of 1196.

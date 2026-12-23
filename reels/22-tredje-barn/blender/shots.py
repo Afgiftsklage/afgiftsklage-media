@@ -277,7 +277,23 @@ def build(ids, mblur):
         try: L.visible_glossy = False
         except Exception: pass
 
+    # shoes and waistbands stay under the cloth over them (23 Dec 2026); on per shot: tuck_fix()
+    LOG['tuck'] = {n: human.tuck_layers(P) for n, P in [('you', S['you'])] + [('kid%d' % i, k) for i, k in enumerate(S['kids'])]}
+    tuck_fix(False); thin_glass(False)
+
 # ---------- poses ----------
+def tuck_fix(on):
+    """the standing and walking shots: the shoes' shafts and the waistbands stay under the trousers and sweaters (they came through)"""
+    if S.get('_tuck') == on: return
+    S['_tuck'] = on
+    for P in [S['you']] + S['kids']: human.tuck_show(P, on)
+def thin_glass(on):
+    """the bus stop shots: the bus glass as a thin pane. As solid glass (one sheet without a back side) it bent everything behind
+    it, so the driver showed twice: beside the door post and again in the windscreen"""
+    if S.get('_thin') == on: return
+    S['_thin'] = on; m = bpy.data.materials.get('bus_glass')
+    for n in (m.node_tree.nodes if m else ()):
+        if n.type == 'BSDF_PRINCIPLED': n.inputs['Thin Wall'].default_value = on
 def rd_ring(k):
     """the reader's card ring flashes green with the check-in (k 0..1); only the ring's colour values change (the screen
     words are lkit layer planes), and only when k changes"""
@@ -576,7 +592,7 @@ def her_reader(t, t_on, start, t_tap, x_bus=0.0, press=None, hold=0.8, back=0.5,
     t_arr, f_in = board_done(t_on, start, IN_PATH_YOU)
     # her fingers form the point from 1.0 s before the press and open again until 1.4 s after it, at an even speed
     # (the runner's steady check: no finger tip moves more than 5 mm a frame against her hand)
-    fw = rm(t, press - 1.0, press - 0.1) * (1 - rm(t, press + 0.3, press + 1.4)) if press is not None else 0.0
+    fw = rm(t, press - 1.15, press - 0.1) * (1 - rm(t, press + 0.3, press + 1.4)) if press is not None else 0.0
     if t < t_arr:
         board_one(P, t, t_on, start, IN_PATH_YOU, x_bus=x_bus, arms='keep_r'); human.hold_card(P, 0.0, name='tcard' if edge else 'card')
         if fw > 0.0: point_fingers(P, 'l', fw); bpy.context.view_layer.update()
@@ -836,7 +852,7 @@ def pose(scene, *args):
     t = scene.frame_current_final / FPS
     sid = kit.shot_at(TL['shot_list'], t)[0]
     park()
-    pl = place_of(sid)
+    pl = place_of(sid); tuck_fix(pl in ('stop', 'reader')); thin_glass(pl == 'stop')
     if pl == 'bench': bench_scene(t, sid)
     elif pl == 'stop': stop_scene(t, sid)
     elif pl == 'reader': reader_scene(t)
@@ -857,6 +873,12 @@ def pose(scene, *args):
             held = P['held']; P['held'] = {k: v for k, v in held.items() if not all(o.hide_viewport for o in v[0])}
             r = human.hand_check(P); P['held'] = held
             if r['hits']: raise RuntimeError('HAND %s holds through %s' % (P['root'].name, ', '.join(sorted(k for k, v in r['per'].items() if v))))
+        if S.get('_tuck'):             # shoes under trousers, waistbands under sweaters (23 Dec); 1 or 2 points are a pinprick
+            import checks
+            for P in [S['you']] + S['kids']:
+                if P['root'].location.z < -50: continue
+                bad = {k_: n_ for k_, n_ in checks.layer_poke(P, S['cam'], scene=scene).items() if n_ >= 3}
+                if bad: raise RuntimeError('CLOTHES %s through the layer over it: %s' % (P['root'].name, bad))
         for P in FIGS:                 # joints in human range (limits.py, PR 27, Mads 11 Dec): 0 over on every frame
             if P['root'].location.z < -50: continue
             r = limits.check(P)
