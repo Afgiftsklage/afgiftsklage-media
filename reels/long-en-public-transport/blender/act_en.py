@@ -319,20 +319,30 @@ def hand_on(P, side, point, normal, along=(0, 0, 1), k=1.0):
 _hold_scanner0 = human.hold_scanner
 SCAN_SWING = 40.0
 AIM_NEAR = 0.35
+def _scan_hold(P, sd, target, side):
+    """the raised hold with the steady arm solver and the elbow hanging beside him, not up at shoulder height"""
+    was = P.get('act'); P['act'] = was or 1; sw = act.SWIVEL; act.SWIVEL = sw[abs(sw) <= math.radians(SCAN_SWING) + 1e-6]
+    try: _hold_scanner0(P, 1.0, target, side)
+    finally:
+        act.SWIVEL = sw
+        if was is None: P.pop('act', None)
+
 def hold_scanner(P, raise_=0.0, target=None, side=None):
     """a performed inspector carries the scanner in the arm as it swings and raises it from there (the kit's hold keeps
     it at the waist with the elbow out, also while walking)"""
-    if P.get('act') is None: return _hold_scanner0(P, raise_, target, side)
+    sd = side or P.get('scanner_side', 'r')
+    if P.get('act') is None:
+        if target is None or raise_ <= 0.0: return _hold_scanner0(P, raise_, target, side)
+        _hold_scanner0(P, 0.0, None, side)                      # on the way up: from hold to hold in one arc (solved anew each frame the elbow twitched twice, 2:41)
+        act.blend_to(P, sd, lambda: _scan_hold(P, sd, target, side), raise_, kf=1.0); return
     import meet
-    sd = side or P.get('scanner_side', 'r'); meet.scanner_hang(P, sd); k = act.bell(raise_)
+    meet.scanner_hang(P, sd); k = act.bell(raise_)
     if k <= 0.001: return
     if target is not None:       # held where the phone already is, the scanner had no direction to aim in and shook: then it points ahead and a little down
         sg = 1 if sd == 'l' else -1; C1 = human._torso(P, P['rest']['upperarm_' + sd]) + Vector((0.36, -sg * 0.12, -0.13)) * (P['leg'] / 0.9)
         v = human._to_body(P, point=Vector(target)) - C1; u = human._ss(min(1.0, v.length / AIM_NEAR))
         d = (v.normalized() * u + Vector((1.0, -sg * 0.1, -0.3)).normalized() * (1 - u)); target = human._body_mw(P) @ (C1 + d.normalized() * max(v.length, 0.3))
-    sw = act.SWIVEL; act.SWIVEL = sw[abs(sw) <= math.radians(SCAN_SWING) + 1e-6]         # the elbow hangs beside him, not up at shoulder height
-    try: act.blend_to(P, sd, lambda: _hold_scanner0(P, 1.0, target, side), k, kf=1.0)
-    finally: act.SWIVEL = sw
+    act.blend_to(P, sd, lambda: _scan_hold(P, sd, target, side), k, kf=1.0)
 
 _limit0 = human._limit_wrist
 HOLD_SWING = 8.0            # degrees the elbow may swing out

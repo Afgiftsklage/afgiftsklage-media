@@ -1498,7 +1498,7 @@ def sh_r4_batt(t):
         env('dark'); place(DK['metro'], t, tfine, DO + Vector((0, 0, 0.004)), 0.06)
         desk_cam(t, 159.0, 161.0, (0.05, -1.2, 1.5), (0.05, -1.05, 1.38), (0, 0, 0), hits=[tfine])
 
-C4C_CAM = ((0.24, -2.43, 1.78), (1.42, -1.56, 1.36))       # over the inspector's right shoulder onto her and the phone
+C4C_CAM = ((0.14, -1.04, 1.80), (1.30, -1.61, 1.21))       # over the inspector's left shoulder: from the right his arm hid her cracked phone (and it crossed the line of the shot before)
 def sh_r4_crack(t):
     """the same goes for a cracked screen (swarm C, 22 Dec: on the train now, was a phone lying on the dark desk): she
     holds her cracked phone out to the inspector's scanner; he tries to read it; on "scanned" his scanner says no (red
@@ -1514,12 +1514,13 @@ def sh_r4_crack(t):
     # the inspector, scanner up and aimed at her phone
     kit.pose_pawn(I, iw, face=fi)
     if not hum_en.is_h(P):                            # pawns (humans=0): the old staging is enough for a test
-        shoot(cam_p, a0, 40, 2.8, a0, t, 0.25); return
+        shoot(cam_p, a0, 34, 2.8, a0, t, 0.25); return
     reach = eo(rm(t, 161.0, 161.7))                   # she pushes the phone out to him, the last 5 cm
     ez = hum_en.eye_z(P)
     ph = who + fw * (0.31 + 0.05 * reach) + rt * 0.08 + Vector((0, 0, ez - 0.43)) + Vector((math.sin(t * 1.3) * 0.003, 0, math.sin(t * 1.7 + 1) * 0.003))
     try_ = eio(rm(t, 161.9, 164.0)) * (1 - eio(rm(t, ts - 0.2, ts + 0.2)))
     aim_ph = ph + Vector((0, 0, 0.025 * math.sin((t - 161.9) * 2.6) * try_))    # he moves the scanner a little, trying to get a read
+    if t < 161.9: aim_ph = who + fw * 0.36 + rt * 0.08 + Vector((0, 0, ez - 0.43))      # raised towards where her phone will be (following it on its way, his elbow twitched twice)
     human.hold_scanner(I, eio(rm(t, 161.15, 161.85)), target=aim_ph); hum_en.hand_check(I, t)
     human.look(I, math.radians(30), human.shake_no(t, ts + 0.1, dur=0.8, n=1, amp=math.radians(9)))
     bpy.context.view_layer.update(); face.life(I, t, look_at=ph if t < ts else ph + Vector((0, 0, 0.3)))
@@ -1540,7 +1541,7 @@ def sh_r4_crack(t):
     else:
         human.look(P, math.radians(24), 0.0)
         _c4_look_up(P, t, tcant + 0.25, iw + Vector((0, 0, hum_en.eye_z(I))), pitch0=24.0, pitch1=2.0)
-    shoot(cam_p, a0, 40, 2.8, a0.lerp(ph, 0.4), t, 0.25)
+    shoot(cam_p, a0, 34, 2.8, a0.lerp(ph, 0.4), t, 0.25)
 
 def sh_r5_later(t):
     env('dark'); ta = Wd(48, 'afterwards'); tl_ = Wd(49, 'later'); tc = Wd(49, 'cancel')
@@ -1634,13 +1635,17 @@ def _d_ticket(P, tk, lift, aim, t, side='r', reach=0.85, height=0.0):
     rest = P['rest']; sh = human._torso(P, rest['upperarm_' + side])
     d = Vector((math.cos(aim), math.sin(aim), 0))
     C1 = sh + Vector((0.14, 0, -0.16 + height)) + d * (0.30 * reach) * (P['leg'] / 0.9)
-    r1 = human._frame(Vector((0, 0, 1)) - d * 0.2, d)
+    # raised, the print is turned to their own eyes: palm back, fingers up behind it and a little inwards (it was held
+    # with the palm turned away from them, past what a wrist can do, and the elbow flipped 28 cm on the way there)
+    r1 = human._frame(d * 0.6 + Vector((0, -sgn * 0.45, 0.75)), (human.eye(P) - C1).normalized() * 0.8 + Vector((0, 0, 0.15)))
     C0 = Vector((0.24, sgn * 0.13, 0.5 * (rest['thigh_l'].z + rest['spine_01'].z) + 0.06))
     r0 = human._frame(Vector((1, -sgn * 0.3, 0)), Vector((0.2, -sgn * 0.15, 1)))
     u = human._ss(lift)
     C = C0.lerp(C1, u) + Vector((0, 0, 0.04 * math.sin(math.pi * u)))
     r3 = human._mix_r(r0, r1, u) @ Matrix.Rotation(rot, 3, 'Z').transposed()
-    human._arm_to(P, side, C - r3 @ co, r3, Vector((-0.3 + 0.2 * u, sgn * 0.55, sh.z - 0.55)), free=(r3 @ Vector((0, 0, 1)), C, 60.0 * u))
+    was = P.get('act'); P['act'] = was or 1                       # the steady arm solver: the kit's search flipped the elbow 28 cm on the way up
+    try: human._arm_to(P, side, C - r3 @ co, r3, Vector((-0.3 + 0.2 * u, sgn * 0.55, sh.z - 0.55)), free=(r3 @ Vector((0, 0, 1)), C, 30.0 * u))
+    finally: P['act'] = was
     # fitted once per person and kept in grips.json (the ticket never moves in the hand): the fit cost 9 s a hand and frame
     with (human.kept_grip(P, side, 'ticket') if hum_en.KEPT else hum_en._Null()):
         human._grip_card(P, side)
@@ -2472,7 +2477,7 @@ def pose(scene, *a):
     except Exception:
         import traceback; kit.LOG.setdefault('pose_err', {})[str(scene.frame_current)] = traceback.format_exc()[-1500:]
 
-LAST_SID = [None]
+LAST_SID = [None, -9.0]
 def _pose(scene):
     t = scene.frame_current / kit.FPS + scene.frame_subframe / kit.FPS
     sid = kit.shot_at(lkit.TL['shot_list'], t)[0]
@@ -2482,10 +2487,11 @@ def _pose(scene):
         # a figure that goes from a captured performance back to the kit's own pose (a cut, or a render that starts here)
         # is posed twice: the kit's wrist search leans on the arm of the frame before, once
         figs = [q for q in list(F.values()) + PW if hum_en.is_h(q)] if hum_en.AE else []; was = [q.get('act') is not None for q in figs]
-        hum_en.HUSH = cut = any(was) and LAST_SID[0] != sid
+        hum_en.HUSH = cut = bool(figs) and (LAST_SID[0] != sid or abs(t - LAST_SID[1]) > 0.2)      # also the first frame of a render: people and props are still parked far below, and whoever looks at them looks down there
         fn(t); hum_en.HUSH = False
+        if cut: bpy.context.view_layer.update()
         if cut or any(a and q.get('act') is None for a, q in zip(was, figs)): fn(t)
-        LAST_SID[0] = sid
+        LAST_SID[:] = [sid, t]
     else: shoot(Vector((0, -10, 2)), Vector((0, 0, 1)), 30, 4, Vector((0, 0, 1)), t)
     _aim_from_plan(t)
     for k in ('you', 'tour'):         # a phone screen lights her face a little, it is not a lamp
