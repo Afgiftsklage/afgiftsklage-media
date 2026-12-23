@@ -605,6 +605,12 @@ pose and no hand position. The runner's `SETTINGS` line prints `cuffs=`.
 - Not done: collars and trouser hems (no hole was seen there), and no other video's shots have been checked.
 - Test: `humans/test/cuff_test.py`. Stills: `/mnt/project-files/blender-review-2026-12-22/stills/cuffs/`.
 
+## People who move like people: act.py and friends (23 Dec 2026, opt-in)
+Mads, 22 Dec 2026: "Make our humans act, walk, grab as naturally as possible ... grabbing cards, phones, sitting down,
+dogs, etc." Whole recorded actions (CMU motion capture, free licence) on these same figures: walk, stop, turn, run,
+stairs, board, sit down, stand up, wait, talk, card, ticket, phone, reader, handover, scan, dog. Nothing changes for a
+video that does not import them. **Start with ACT.md**: one copy-paste line per movement and the old call it replaces.
+
 ## Skin inside the collar, clothes under clothes (23 Dec 2026, opt-in, from Reel 22)
 - `human.fill_neck(P)` after `build()`: a camera that looks down into a collar sees neck and shoulders, not a black hole.
 - `human.tuck_layers(P)` after `build()`: on walking people the shaft of a shoe came through the trouser leg (pale ovals above the heel) and the waistband through the sweater (dark marks above the hem). It hides what lies deep under the next garment and draws in the last 3 cm. `human.tuck_show(P, on)` switches it per shot.
