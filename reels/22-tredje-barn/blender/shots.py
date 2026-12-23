@@ -278,7 +278,7 @@ def build(ids, mblur):
         except Exception: pass
 
     # shoes and waistbands stay under the cloth over them (23 Dec 2026); on per shot: tuck_fix()
-    LOG['tuck'] = {n: human.tuck_layers(P) for n, P in [('you', S['you'])] + [('kid%d' % i, k) for i, k in enumerate(S['kids'])]}
+    LOG['tuck'] = {n: human.tuck_layers(P, waist=0.10, waist_pull=0.012) for n, P in [('you', S['you'])] + [('kid%d' % i, k) for i, k in enumerate(S['kids'])]}
     tuck_fix(False); thin_glass(False)
 
 # ---------- poses ----------
