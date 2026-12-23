@@ -427,6 +427,15 @@ def _bellows(M):
     mb.cyl((X_REAR + 0.4, 0, -0.52), (X_REAR - d, 0, -0.52), 0.07, M['under'], 12)
     return mb
 
+def _endcap(M):
+    """a single car has no neighbour to walk through to: a flush panel closes the gangway opening at its rear
+    (outside in the underframe colour, lined inside) instead of half a bellows open to the track"""
+    mb = MB(); gw, gz = 0.68, FLOOR_Z + 1.98
+    mb.box((X_REAR - 0.004, -gw - 0.03, FLOOR_Z - 0.02), (X_REAR + 0.02, gw + 0.03, gz + 0.03), M['skirt'])
+    mb.box((X_REAR + 0.02, -gw, FLOOR_Z), (X_REAR + 0.058, gw, gz), M['liner2'])
+    mb.cyl((X_REAR + 0.4, 0, -0.52), (X_REAR - 0.2, 0, -0.52), 0.07, M['under'], 12)
+    return mb
+
 def _roofgear(M, kind):
     """two low air-conditioning pods and an antenna fin"""
     mb = MB()
@@ -534,7 +543,8 @@ def build_train(name, cars=2, origin=None, **style):
         part('inner_' + kind, lambda: _interior(M, kind), 'mtr_inner', car)
         part('under_' + kind, lambda: _under(M, kind), 'mtr_underframe', car)
         part('roof', lambda: _roofgear(M, kind), 'mtr_roofgear', car)
-        part('bel', lambda: _bellows(M), 'mtr_bellows', car)
+        if cars > 1: part('bel', lambda: _bellows(M), 'mtr_bellows', car)
+        else: part('endcap', lambda: _endcap(M), 'mtr_endcap', car)      # one car alone: nothing to walk through to
         if kind == 'mid': part('bel', lambda: _bellows(M), 'mtr_bellows', car, rz=math.pi)
         for bx in (-BOGIE_X, BOGIE_X): part('bogie', lambda: _tr._bogie(M), 'mtr_bogie', car, (bx, 0, RAIL_Z - _tr.RAIL_Z))
         for x0, x1, typ in _layout(kind):
