@@ -1,0 +1,68 @@
+{
+"com_f": {
+"calf_l": -120,
+"calf_r": -60,
+"lowerarm_l": -90,
+"lowerarm_r": -90
+},
+"com_m": {
+"calf_l": -120,
+"calf_r": -60,
+"lowerarm_l": -90,
+"lowerarm_r": -90
+},
+"driver": {
+"calf_l": -105,
+"calf_r": -75,
+"lowerarm_l": -90,
+"lowerarm_r": -90
+},
+"insp_b": {
+"calf_l": -120,
+"calf_r": -60,
+"lowerarm_l": -90,
+"lowerarm_r": -90
+},
+"old_f": {
+"calf_l": -150,
+"calf_r": -30,
+"lowerarm_l": -90,
+"lowerarm_r": -90
+},
+"pax_f": {
+"calf_l": -105,
+"calf_r": -75,
+"lowerarm_l": -90,
+"lowerarm_r": -90
+},
+"pax_f2": {
+"calf_l": -105,
+"calf_r": -75,
+"lowerarm_l": -90,
+"lowerarm_r": -90
+},
+"pax_m": {
+"calf_l": -120,
+"calf_r": -60,
+"lowerarm_l": -90,
+"lowerarm_r": -90
+},
+"pax_m2": {
+"calf_l": -120,
+"calf_r": -60,
+"lowerarm_l": -90,
+"lowerarm_r": -90
+},
+"teen_f": {
+"calf_l": -105,
+"calf_r": -75,
+"lowerarm_l": -90,
+"lowerarm_r": -90
+},
+"teen_m": {
+"calf_l": -120,
+"calf_r": -60,
+"lowerarm_l": -90,
+"lowerarm_r": -90
+}
+}
