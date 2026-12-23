@@ -25,7 +25,7 @@ def _(S):
     pf = meet.sit_down(her, M['seat'], 0.0, t0=0.3, seconds=S.dur); S.perf = pf
     S.cam = bench.cam34([(-0.45, -0.3, 0), (1.0, 0.4, 0), (0.3, 0.0, 1.78)], yaw=-52, lens=45)      # the stage's own camera also holds the walk of the old variant: too far
     ahead = (pf.xy0[0] + 3 * math.cos(pf.face0), pf.xy0[1] + 3 * math.sin(pf.face0), 1.45)
-    gz = act.Gaze([(0.0, ahead), (0.12, M['seat']), (0.55, None), (pf.t_sit + 0.3, (4, 0.8, 1.3))])     # a glance at the seat (0.4 s), then she moves
+    gz = act.Gaze([(0.0, ahead), (0.12, M['seat'] + Vector((-0.1, 0, 0.35))), (0.75, None), (pf.t_sit + 0.3, (4, 0.8, 1.3)), (pf.t_sit + 1.7, (2.0, -4.0, 1.5)), (pf.t_sit + 3.3, (4, 0.5, 1.2))], head=0.5)     # a glance at the seat (eyes more than head), then she moves; later out of the window
     def pose(t):
         pf.pose(her, t); gz.pose(her, t)
     return pose
@@ -34,9 +34,9 @@ def _(S):
 def _(S):
     import meet
     her = S.figs['her']; M = S.mark
-    pf = meet.stand_up(her, M['seat'], 0.0, t0=1.2, seconds=S.dur); S.perf = pf
+    S.dur = 6.5; pf = meet.stand_up(her, M['seat'], 0.0, t0=1.2, seconds=S.dur); S.perf = pf; print('MARKS up %.2f stand %.2f' % (pf.t_up, pf.t_stand))
     S.cam = bench.cam34([(-0.45, -0.3, 0), (1.0, 0.4, 0), (0.3, 0.0, 1.78)], yaw=-52, lens=45)      # the stage's own camera also holds the walk of the old variant: too far
-    gz = act.Gaze([(0.0, (4, 1.5, 1.2)), (pf.t0 + 0.1, None), (pf.t_up + 0.5, (3.0, -1.6, 1.4)), (pf.t_stand + 1.3, (4, 0.2, 1.45))])     # up: a look down the aisle she will take, then ahead
+    gz = act.Gaze([(0.0, (4, 1.5, 1.2)), (pf.t0 + 0.1, None), (pf.t_up + 0.5, (3.0, -1.6, 1.4)), (pf.t_stand + 1.1, (4, 0.2, 1.45)), (pf.t_stand + 2.2, (3.0, 2.0, 1.3))])     # up: a look down the aisle she will take, then ahead
     def pose(t):
         pf.pose(her, t); gz.pose(her, t)
     return pose
@@ -64,7 +64,7 @@ def _(S):
     her = S.figs['her']; M = S.mark
     pf = meet.walk_sit(her, [M['a'][:2]], M['seat'], 0.0, seconds=S.dur); S.perf = pf
     S.cam = _follow(pf, S.dur)
-    gz = act.Gaze([(0.0, None), (pf.t0 - 1.0, M['seat']), (pf.t0 + 0.6, None), (pf.t_sit + 0.4, (4, 0.8, 1.3))])
+    gz = act.Gaze([(0.0, None), (pf.t0 - 1.0, M['seat'] + Vector((-0.1, 0, 0.3))), (pf.t0 + 0.5, None), (pf.t_sit + 0.4, (4, 0.8, 1.3)), (pf.t_sit + 1.8, (2.0, -4.0, 1.5)), (pf.t_sit + 3.4, (4, 0.5, 1.2))], head=0.6)
     def pose(t):
         pf.pose(her, t); gz.pose(her, t)
     return pose

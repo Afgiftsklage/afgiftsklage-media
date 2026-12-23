@@ -272,7 +272,7 @@ def join2(a, b, ta=None, tb=None, blend=0.3, wa=(0.5, 1.0), wb=(0.0, 0.5)):
             if kind == 'd': mid = _n(mid)
         return np.concatenate([lo, mid, hi])
     m = Motion({c: mix(A.pos[c], Bm.pos[c], 'p') for c in PB}, {c: qfix(mix(A.q[c], Bm.q[c], 'q')) for c in A.q},
-               {c: mix(A.d[c], Bm.d[c], 'd') for c in A.d}, {c: mix(A.con[c], Bm.con[c], 'c') for c in A.con}, a.name + '+' + b.name)
+               {c: mix(A.d[c], Bm.d[c], 'd') for c in A.d}, {c: mix(A.con[c], Bm.con[c], 'c') for c in A.con if c in Bm.con}, a.name + '+' + b.name)
     m.marks = dict(a.marks); m.marks.update({k_: t - ib / FPS + ia / FPS for k_, t in b.marks.items()}); m.marks['join'] = ia / FPS
     return m
 
@@ -292,20 +292,75 @@ def seated(m, z=0.86):
     p = m.pos['pelvis']; v = np.linalg.norm(np.gradient(smooth(p, 3.0), axis=0), axis=1) * FPS
     return [(a, b) for a, b in _runs(_tidy((p[:, 2] < z) & (v < 0.12), 12, 12))]
 
-def seat_fit(m, P, seat, face=0.0, floor_z=0.0, run=0, z_stand=None):
+HANG_AT = 0.875     # seated hips higher than this many leg lengths over the floor: the feet cannot stand on it, the legs hang (a child on an adult seat)
+def seat_height(P, seat, floor_z=0.0):
+    """the seated hip joints' height over the floor in this figure's leg lengths (about 0.6-0.85 for an adult on a bus seat)"""
+    L = Geom(P).leg; return ((seat[2] - floor_z) + 0.11 * (L / 0.9)) / L
+
+def seat_high(P, seat, floor_z=0.0):
+    """True when this seat is too high for the figure's feet to reach the floor (seat_fit then lets the legs hang)"""
+    return seat_height(P, seat, floor_z) - 0.03 > HANG_AT
+
+def hangs(m):
+    """True for a Motion whose legs hang from a seat (made by seat_fit / hang_legs)"""
+    return 'lift' in m.con
+
+def hang_legs(m, P, face, k=1.0, swing=None, seat=None, edge=0.26):
+    """legs that hang from a seat too high for the feet (a child on an adult seat): the thighs lie on the cushion, the
+    knees stay where they are, the lower legs hang from them a little forward, toes down, feet off the floor.
+    k = 0..1 (number or per frame): how much of this (1 = seated). swing = {side: degrees per frame}: the lower leg
+    swung forward (+) and back, e.g. waiting.sit's small swings. seat (world point) + edge (m from it to the cushion's
+    front edge, along face): the lower legs lean forward as far as needed to clear that edge. Call again to change
+    the swing: it is worked out from the hips every time."""
+    G = Geom(P); L = G.leg; n = m.n; m = m.copy(); f = np.array([math.cos(face), math.sin(face), 0.0]); lt = np.array([-f[1], f[0], 0.0]); up = np.array([0, 0, 1.0])
+    k = np.broadcast_to(np.asarray(k, float), (n,)); on = k > 0.99
+    if 'lift' not in m.con: dz = ankle_lift(m, G); m.con['lift'] = np.tile(np.array([dz['l'], dz['r']]), (n, 1))     # what the take's own flat feet say; ankle_lift reads it from here on
+    dz = {s: float(np.median(m.con['lift'][:, i])) for i, s in enumerate(SIDES)}; pel = m.pos['pelvis'] * L + up * 0.5 * (dz['l'] + dz['r'])
+    for s, sg, lean in (('l', 1.0, 9.0), ('r', -1.0, 5.0)):
+        hip = pel + qrot(m.q['pelvis'], G.hipoff[s]); hm = np.median(hip[on], 0) if on.any() else hip.mean(0)
+        drop = 0.05 * L / 0.9; th, cf = G.thigh[s], G.calf[s]
+        knee = hm + f * math.sqrt(th * th - drop * drop) - up * drop + lt * sg * 0.008
+        if seat is not None:
+            short = edge + 0.02 - float((knee - np.asarray(seat, float)) @ f)
+            if short > 0: lean += math.degrees(math.atan2(short, cf * 0.5))                       # the calf rests on the edge
+        phi = np.radians(lean + (0.0 if swing is None else np.asarray(swing[s], float)))
+        ank = knee + cf * (np.sin(phi)[:, None] * f - np.cos(phi)[:, None] * up) if np.ndim(phi) else np.tile(knee + cf * (math.sin(phi) * f - math.cos(phi) * up), (n, 1))
+        ank = (ank - up * dz[s]) / L; m.pos['ank_' + s] = m.pos['ank_' + s] * (1 - k)[:, None] + ank * k[:, None]
+        q = qmul(qyaw(np.full(n, face + sg * math.radians(5.0))), qaxis((0, 1, 0), np.radians(26.0) - 0.55 * np.broadcast_to(phi, (n,))))      # toes down, less when the leg swings forward
+        for c in ('foot_' + s, 'ball_' + s): m.q[c] = qfix(qnlerp(m.q[c], q, k))
+        m.d['knee_' + s] = _n(m.d['knee_' + s] * (1 - k)[:, None] + _n(f + lt * sg * 0.06 + up * 0.05)[None] * k[:, None])
+        m.con[s] = np.where((k > 0.5)[:, None], 0.0, m.con[s])
+    return m
+
+def seat_fit(m, P, seat, face=0.0, floor_z=0.0, run=0, z_stand=None, edge=0.26):
     """move and bend a sit / stand take so the seated pelvis comes to rest on our seat: seat = world point on the
     cushion under the hips (as human.sit), face = the way the sitter looks. The height is adapted only below standing
-    height, in proportion, so the way down keeps the actor's timing and lean."""
-    G = Geom(P); L = G.leg; a, b = seated(m)[run]; mid = (a + b) // 2
+    height, in proportion, so the way down keeps the actor's timing and lean.
+    A seat too high for this figure's feet (seat_high(): a child on an adult seat): the legs hang while seated
+    (hang_legs; edge = metres from seat to the cushion's front edge) and the hips sit up to 0.08 m further forward so
+    the knees come to that edge."""
+    G = Geom(P); L = G.leg; r = seated(m)
+    if not -len(r) <= run < len(r): raise ValueError('act.seat_fit: the take has %d stretch(es) where the actor sits still, run=%d is not one of them' % (len(r), run))
+    a, b = r[run]; mid = (a + b) // 2
     dz = ankle_lift(m, G); zt = ((seat[2] - floor_z) + 0.11 * (L / 0.9) - 0.5 * (dz['l'] + dz['r'])) / L; p = m.pos['pelvis']
     zs = float(np.median(p[a:b, 2])); zu = float(np.percentile(p[:, 2], 90)) if z_stand is None else z_stand
+    high = zt > HANG_AT; n0 = m.n
     m = m.copy(); z = m.pos['pelvis'][:, 2]; w = np.clip((zu - z) / max(zu - zs, 1e-6), 0, 1.15)
     m.pos['pelvis'][:, 2] = z + (zt - zs) * ss(w) ** 0.7
     m = m.place((seat[0] / L, seat[1] / L), face, at=mid / FPS); m.marks['sit'] = a / FPS; m.marks['up'] = b / FPS
     # sitting: the pelvis rests on the cushion, it doesn't wander over it
-    q = m.pos['pelvis']; r = seated(m, 0.9); a, b = r[min(run, len(r) - 1)]
+    q = m.pos['pelvis']
+    if not high:
+        r = seated(m, 0.9)
+        if not r: raise ValueError('act.seat_fit: on a seat %.2f m over the floor %s has the hips at %.2f of the leg length and does not come to rest there (a seat works up to %.2f, higher ones with hanging legs)' % (seat[2] - floor_z, P.get('char', 'the figure'), zt, HANG_AT))
+        a, b = r[min(run, len(r) - 1)]
     k = np.zeros(m.n); k[a:b] = 1; k = np.clip(smooth(k[:, None], 5.0)[:, 0], 0, 1)[:, None]
     tgt = np.median(q[a:b], 0); m.pos['pelvis'] = q * (1 - 0.7 * k) + tgt * 0.7 * k
+    if high:
+        kk = np.ones(n0) if b - a > 0.9 * n0 else np.clip(smooth(k, 6.0)[:, 0], 0, 1); fw = np.array([math.cos(face), math.sin(face), 0.0])
+        short = edge + 0.02 - math.sqrt(max(G.thigh['l'] ** 2 - (0.05 * L / 0.9) ** 2, 0.0))             # the knees come to the cushion's edge
+        if short > 0: m.pos['pelvis'] = m.pos['pelvis'] + fw[None] * (min(short, 0.08) / L) * kk[:, None]
+        m = hang_legs(m, P, face, kk, seat=seat, edge=edge)
     return m
 
 # ---------------------------------------------------------------- CMU skeleton glb -> Motion
@@ -458,6 +513,26 @@ def upright(m, up=6.0):
         for b, k in (('neck_01', 0.5), ('head', 1.0)): m.q[b] = qfix(qmul(qaxis(side, np.radians(cut * k)), m.q[b]))
     return m
 
+def stand(m, side=0.6, fwd=0.6, sigma=16.0):
+    """how a standing person carries a weight shift. The takes' actors rock 8-13 cm from foot to foot every second or two and
+    the capture's stiff trunk goes along, so our figure tipped from the ankles like a plank. While both feet stand still:
+    the quick part of the rocking goes, `side` of the slow part stays, the hip on the free side drops (its knee softens by
+    itself), and the back curves over the standing leg so the shoulders travel only half as far as the hips."""
+    if m.marks.get('stood'): return m
+    m = m.copy(); m.marks = dict(m.marks, stood=1); n = m.n; p = m.pos['pelvis']; a, b = m.pos['ank_l'], m.pos['ank_r']
+    v = lambda x: np.linalg.norm(np.gradient(smooth(x, 3.0), axis=0), axis=1) * FPS
+    on = (m.con['l'].min(1) > 0) & (m.con['r'].min(1) > 0) & (p[:, 2] > 0.93) & (v(p) < 0.35) & (np.linalg.norm((a - b)[:, :2], axis=1) < 0.5)
+    if on.sum() < 12: return m
+    k = 12; on = np.min(np.stack([np.pad(on.astype(float), k, 'edge')[i:i + n] for i in range(2 * k + 1)]), 0)      # fades in after the last step, out before the next
+    w = smooth(on[:, None], 6.0)[:, 0]; h = m.heading(); L = np.stack([-np.sin(h), np.cos(h)], 1); F = np.stack([np.cos(h), np.sin(h)], 1)
+    c = (p - 0.5 * (a + b))[:, :2]; x = (c * L).sum(1); y = (c * F).sum(1)
+    slow = lambda z: smooth(z[:, None], sigma)[:, 0]
+    x1 = side * slow(x); y1 = FWD + fwd * (slow(y) - FWD)
+    p[:, :2] += (w * (x1 - x))[:, None] * L + (w * np.clip(y1 - y, -0.06, 0.06))[:, None] * F
+    t = w * np.clip(x1, -0.09, 0.09)
+    for bone, deg in (('pelvis', 60.0), ('spine_01', 85.0), ('spine_02', 70.0)): m = m.add_turn([bone], (1.0, 0, 0), t * deg)
+    return m
+
 _CACHE = {}
 def load(name):
     """a stored take (motions/takes/<name>.npz)"""
@@ -466,7 +541,7 @@ def load(name):
         if not f: raise FileNotFoundError('act: no take %r in %s' % (name, TAKES))
         z = np.load(f[0]); g = lambda p: {k[2:]: z[k].astype(float) for k in z.files if k.startswith(p)}
         m = Motion(g('p_'), {k: _n(v) for k, v in g('q_').items()}, {k: _n(v) for k, v in g('d_').items()}, g('c_'), name)
-        m.marks = json.loads(str(z['marks'])); _CACHE[name] = upright(m)
+        m.marks = json.loads(str(z['marks'])); _CACHE[name] = stand(upright(m))
     return _CACHE[name].copy()
 
 # ---------------------------------------------------------------- our figure's feet and legs
@@ -474,7 +549,8 @@ class Geom:
     """the few lengths of a figure the feet need (body space, metres, x forward)"""
     def __init__(self, P):
         import human
-        human._fk_setup(P); r = P['rest']; self.leg = P['leg']; self.ank = {}; self.heel = {}; self.ball = {}; self.toe = {}
+        keep = {k: P[k] for k in ('seated', 'bend', 't', '_kdir') if k in P}             # building a performance must not change the pose the figure is in
+        human._fk_setup(P); P.update(keep); r = P['rest']; self.leg = P['leg']; self.ank = {}; self.heel = {}; self.ball = {}; self.toe = {}
         self.thigh = {}; self.calf = {}
         self.hip = np.array(0.5 * (r['thigh_l'] + r['thigh_r'])); self.hipoff = {}
         for s in SIDES:
@@ -488,17 +564,32 @@ class Geom:
 def ankle_lift(m, G):
     """{side: metres} our ankle's height over a flat foot minus the actor's (heels, shoes): the whole leg rides on it"""
     out = {}
+    if 'lift' in m.con: return {s: float(np.median(m.con['lift'][:, i])) for i, s in enumerate(SIDES)}      # hanging legs (hang_legs): no flat foot to measure on
     for s in SIDES:
         z = m.pos['ank_' + s][:, 2] * G.leg; flat = m.con[s].min(1) > 0
         out[s] = float(G.ank[s][2] - (np.median(z[flat]) if flat.sum() > 5 else np.percentile(z, 5)))
     return out
 
+def soft_knees(pf, sigma=2.5, low=0.003):
+    """a leg stretched to its last millimetres turns 1 cm of length into 15 degrees of knee, so the knee snapped when a foot
+    landed. The knee's bend is smoothed over time and the ankle follows along the leg: 2-3 mm on a planted foot, about a
+    centimetre for the moment of a landing. (Found, measured and cured by the English long video, 23 Dec 2026.) Performance
+    calls it; low = how far down a foot may go (m)."""
+    G = pf.g; pq = pf.m.q['pelvis']
+    for s in SIDES:
+        a, b = G.thigh[s], G.calf[s]; v = pf.ank[s] - (pf.pel + qrot(pq, G.hipoff[s])); d = np.maximum(np.linalg.norm(v, axis=1), 1e-6)
+        f = np.pi - np.arccos(np.clip((a * a + b * b - np.minimum(d, (a + b) * 0.9999) ** 2) / (2 * a * b), -1, 1)); f = smooth(f[:, None], sigma)[:, 0]
+        d2 = np.sqrt(a * a + b * b + 2 * a * b * np.cos(f)); new = pf.ank[s] - v / d[:, None] * (d - d2)[:, None]
+        new[:, 2] = np.maximum(new[:, 2], pf.ank[s][:, 2] - low); pf.ank[s] = new
+    return pf
+
 class Performance:
     """a Motion fitted to a figure: feet locked to one footprint per stance, legs in reach, ready to pose.
     ground: f(x, y) -> floor height (steps, a bus floor). scale: stride scale on top of the leg length.
     yaw_free: degrees a planted foot may still turn (a pivot in a turn on the spot) before it is kept as one print."""
-    def __init__(self, P, m, ground=None, reach=0.9975, yaw_free=7.0, z_off=None, lock=True, knee_soft=0.0):
+    def __init__(self, P, m, ground=None, reach=0.9975, yaw_free=7.0, z_off=None, lock=True, knee_soft=0.0, base=None, floor_z=None):
         self.m = m; self.g = Geom(P); G = self.g; L = G.leg; n = m.n; self.n = n; self.ground = ground
+        if base is not None or floor_z: self.base = floor_base(base, floor_z)
         self.pel = m.pos['pelvis'] * L; self.ank = {s: m.pos['ank_' + s] * L for s in SIDES}
         # the actor's ankle height differs from ours: same height above the floor when flat
         dz = ankle_lift(m, G)
@@ -509,7 +600,7 @@ class Performance:
         self.prints = {s: [] for s in SIDES}
         if lock:
             for s in SIDES: self._lock(s, yaw_free)
-        self._legs(reach)
+        self._legs(reach); soft_knees(self)
         self.head = m.heading(); self.hang = hang_of(m)
 
     def _gz(self, x, y): return 0.0 if self.ground is None else float(self.ground(x, y))
@@ -623,10 +714,13 @@ class Performance:
                            **{'foot_' + s: Q(self.fq[s]) for s in SIDES}, **{'ball_' + s: Q(self.bq[s]) for s in SIDES}),
                     d={k: L(v) / max(np.linalg.norm(L(v)), 1e-9) for k, v in self.m.d.items()})
 
-    def pose(self, P, t, base=(0, 0, 0), eyes=True, hands=True, tense=None):
-        """put frame t on the figure. base = world offset (e.g. the floor the scene stands on). Afterwards the arms are free:
+    base = (0.0, 0.0, 0.0)      # where the whole performance is moved to (see floor_base); pose(base=...) overrides it for one call
+
+    def pose(self, P, t, base=None, eyes=True, hands=True, tense=None):
+        """put frame t on the figure. base = offset of the whole performance (e.g. the floor the scene stands on; default:
+        self.base). Afterwards the arms are free:
         hold_*, _arm_to, clip_arm ... may take one over (their body space is the root at the pelvis, turned to the heading)."""
-        apply(P, self.sample(t), t, base=base, eyes=eyes, hands=hands, tense=tense)
+        apply(P, self.sample(t), t, base=self.base if base is None else base, eyes=eyes, hands=hands, tense=tense)
 
 def _limit(q, deg):
     """a rotation held to deg (soft over the last quarter)"""
@@ -701,7 +795,7 @@ def set_arm(P, A, B, k, kf=None, lift=0.0, elbow=None):
     l1 = (A['lowerarm'].translation - A['upperarm'].translation).length; l2 = (A['hand'].translation - A['lowerarm'].translation).length
     ea = _swivel(A['upperarm'].translation, A['lowerarm'].translation, wa); eb = _swivel(B['upperarm'].translation, B['lowerarm'].translation, wb)
     for e, o in ((ea, eb), (eb, ea)):
-        if e.length < 0.02: e += (o.normalized() if o.length > 1e-6 else Vector((-1, 0, -0.3))) * 0.02
+        if e.length < 0.04: e += (o.normalized() if o.length > 1e-6 else Vector((-1, 0, -0.3))) * 0.02 * (1 - e.length / 0.04)      # fades in: a hard limit made the elbow snap
     e = ea.normalized().lerp(eb.normalized(), k)
     if elbow is not None: e = e + Vector(elbow) * math.sin(math.pi * k)
     v = W - S; d = min(v.length, (l1 + l2) * 0.9995); u = v.normalized(); e = e - u * e.dot(u); e.normalize()
@@ -839,7 +933,7 @@ def lap(P, side, k):
 class Gaze:
     """where a person looks: keys [(second, target)], target = world point, f(t) -> point, or None (where the body goes).
     The eyes jump first, the head follows about 0.15 s later and only as far as people turn it."""
-    def __init__(self, keys, head=0.8): self.keys = sorted(keys, key=lambda k: k[0]); self.head = head
+    def __init__(self, keys, head=0.8, space=None): self.keys = sorted(keys, key=lambda k: k[0]); self.head = head; self.space = space      # space: see to_world (a figure parented to a moving bus: plain points are the bus's own)
     def _pt(self, tg, t): return tg(t) if callable(tg) else tg
     def eyes(self, t):
         c = [k for k in self.keys if k[0] <= t]; return self._pt(c[-1][1], t) if c else None
@@ -854,7 +948,7 @@ class Gaze:
             """the captured head, turned part of the way to the target"""
             q0 = base.to_quaternion()
             if tg is None: return q0
-            v = (iW @ Vector(self._pt(tg, t))) - eye0; f = q0 @ Vector((1, 0, 0))
+            v = (iW @ to_world(P, tg, t, self.space)) - eye0; f = q0 @ Vector((1, 0, 0))
             y0, p0 = math.atan2(f.y, f.x), math.atan2(f.z, math.hypot(f.x, f.y)); y1, p1 = math.atan2(v.y, v.x), math.atan2(v.z, math.hypot(v.x, v.y))
             dy = (y1 - y0 + math.pi) % (2 * math.pi) - math.pi; dp = p1 - p0
             part = lambda d: math.copysign(max(0.0, abs(d) - math.radians(5)) * self.head, d)
@@ -873,9 +967,222 @@ class Gaze:
             m = Matrix.Translation(hd) @ r.to_4x4(); pb[b].rotation_mode = 'QUATERNION'
             pb[b].matrix_basis = (M0[pn].inverted() @ M0[b]).inverted() @ prev.inverted() @ m; M[b] = m; prev = m; pn = b
         bpy.context.view_layer.update()
-        e = self.eyes(t)
+        c = [k_ for k_ in self.keys if k_[0] <= t]; e = to_world(P, c[-1][1], t, self.space) if c and c[-1][1] is not None else None
         if e is None: e = W @ (human.eye(P) + (base.to_quaternion() @ Vector((4, 0, -0.35))))
         face.life(P, t, look_at=Vector(e), blinks=[k_[0] + 0.05 for k_ in self.keys if k_[0] > 0.3][::2])
+
+# ---------------------------------------------------------------- where: a raised floor, a moving bus (ONE way for every object)
+def floor_base(base=None, floor_z=None):
+    """-> (x, y, z), the offset a performance is posed with. Every object of this layer takes the same two arguments:
+      floor_z = z      the floor the figure stands on is at world height z; every point you give stays a world point
+                       (a seat's z too: the seat is then z_seat - floor_z above its floor)
+      base = (x, y, z) the whole action is moved by this: places, paths and seats are given relative to it
+    Both together add up. Look targets, readers, rails and other points the figure reaches for are never moved by base."""
+    b = [0.0, 0.0, 0.0]
+    if base is not None:
+        for i, v in enumerate(tuple(base)[:3]): b[i] = float(v)
+    if floor_z: b[2] += float(floor_z)
+    return tuple(b)
+
+def seat_local(seat, floor_z=None):
+    """a seat point as seat_fit wants it (over the performance's own floor) from the point a call was given: with
+    floor_z it was a world point, so its height comes down by floor_z; with base= it is relative already"""
+    return (seat[0], seat[1], seat[2] - (floor_z or 0.0))
+
+def space_of(P, space=None):
+    """the object in whose space plain points are given: space=None -> the figure's parent (a bus it rides on) or, with
+    no parent, the world; 'world' -> the world even for a parented figure; an object -> that object"""
+    if space is None: return P['root'].parent
+    return None if isinstance(space, str) else space
+
+def to_world(P, p, t=None, space=None):
+    """a target as given to this layer -> world point (Vector). A function f(t) is called and its answer taken as a WORLD
+    point (it usually reads a posed object: human.eye_world(other), hands.at(card)); a plain point is in `space`
+    (space_of: by default the figure's own parent, so on a moving bus you give the bus's own coordinates). Call
+    bpy.context.view_layer.update() after moving the bus and before posing."""
+    from mathutils import Vector
+    if callable(p): return Vector(p((P.get('t') or 0.0) if t is None else t))
+    o = space_of(P, space); p = Vector(p); return p if o is None else o.matrix_world @ p
+
+def to_world_dir(P, v, space=None):
+    """a direction given in `space` (see to_world) -> world"""
+    from mathutils import Vector
+    o = space_of(P, space); v = Vector(v); return v if o is None else (o.matrix_world.to_3x3() @ v)
+
+# ---------------------------------------------------------------- one performance after another on the same figure
+def _perf(obj):
+    """the act.Performance inside any object of this layer (a Walk, a Waiting, a hands.Actor, a doghand object, a Plus)"""
+    o = obj
+    for _ in range(5):
+        if isinstance(o, Performance): return o
+        o = getattr(o, 'perf', None) or getattr(o, 'pf', None) or getattr(o, 'obj', None)
+        if o is None: break
+    raise TypeError('act: %r has no Performance inside (expected a travel / meet body, a Waiting, a hands Actor ...)' % (obj,))
+
+def base_of(obj):
+    """the offset an object poses its body with (x, y, z)"""
+    b = getattr(obj, 'base', None)
+    if b is not None and not isinstance(b, dict):
+        try:
+            if len(b) == 3: return tuple(float(v) for v in b)
+        except TypeError: pass
+    return tuple(_perf(obj).base)
+
+def _pose_obj(obj, P, t):
+    f = obj.pose; co = getattr(getattr(f, '__func__', f), '__code__', None)
+    if co is not None:
+        names = [n for n in co.co_varnames[:co.co_argcount] if n != 'self']
+        return f(P, t) if names and names[0] == 'P' else f(t)
+    try: return f(P, t)
+    except TypeError: return f(t)
+
+def where(obj, t=None):
+    """(x, y, heading) of an object's body at its own second t (default: its end), base included: where the next one has
+    to start.   x, y, f = act.where(w);  v = waiting.stand(her, (x, y), f, 12.0)"""
+    pf = _perf(obj); b = base_of(obj); T = getattr(obj, 'seconds', pf.seconds); t = T if t is None else min(max(t, 0.0), T)
+    fr = pf.sample(t); return float(fr['pel'][0] + b[0]), float(fr['pel'][1] + b[1]), float(fr['head'])
+
+def start_at(obj, prev, t_prev=None, t=0.0):
+    """move `obj` (built at act.where(prev)) so that its hips at its own second t stand exactly where prev's are at
+    prev's second t_prev (default: prev's end): its base is shifted by the few centimetres a captured take starts off its
+    mark. -> (dx, dy, heading difference in degrees) that was left. Things obj reaches for (a seat, a reader) do not
+    move: use it for standing and walking, not for sitting."""
+    x, y, f = where(prev, t_prev); x1, y1, f1 = where(obj, t); b = base_of(obj); nb = (b[0] + x - x1, b[1] + y - y1, b[2])
+    if hasattr(obj, 'base') and not isinstance(getattr(obj, 'base'), dict) and not isinstance(obj, Performance): obj.base = nb
+    pf = _perf(obj)
+    if pf is obj or not hasattr(obj, 'base') or isinstance(getattr(obj, 'base'), dict): pf.base = nb
+    return x - x1, y - y1, math.degrees(unwrap_near(f1, f) - f)
+
+class Plus:
+    """an object of this layer + your own calls on top of it, as ONE thing for a Chain:
+        act.Plus(w, lambda P, t: gz.pose(P, t))        # a walk and its Gaze; t = the object's own second"""
+    def __init__(self, obj, *fns): self.obj = obj; self.fns = fns; self.seconds = getattr(obj, 'seconds', _perf(obj).seconds)
+    def pose(self, P, t):
+        _pose_obj(self.obj, P, t)
+        for f in self.fns: f(P, t)
+
+def _frame_of(obj, t):
+    """an object's body frame at its own second t, base added (so two objects' frames can be mixed)"""
+    pf = _perf(obj); b = np.array(base_of(obj)); T = getattr(obj, 'seconds', None); t = max(t, 0.0) if T is None else min(max(t, 0.0), T)
+    fr = dict(pf.sample(t)); fr['pel'] = fr['pel'] + b; fr['ank'] = {s: fr['ank'][s] + b for s in SIDES}; fr['_t'] = t
+    i = min(pf.n - 1, max(0, int(round(min(t, pf.seconds) * FPS)))); fr['_con'] = {s: bool(pf.m.con[s][i].max() > 0) for s in SIDES}
+    return fr
+
+def _speed(obj, t):
+    """m/s of an object's hips over the floor at its own second t"""
+    pf = _perf(obj); i = min(pf.n - 1, max(0, int(round(t * FPS)))); a, b = max(0, i - 6), min(pf.n - 1, i + 6)
+    return float(np.linalg.norm(pf.pel[b, :2] - pf.pel[a, :2])) * FPS / max(b - a, 1)
+
+def _lift_off(obj, s, t0, t1):
+    """the first second in t0..t1 (the object's own) at which its <s> foot is off the floor, or None"""
+    pf = _perf(obj); i0, i1 = (min(pf.n - 1, max(0, int(round(x * FPS)))) for x in (t0, t1)); off = np.flatnonzero(pf.m.con[s][i0:i1 + 1].max(1) <= 0)
+    return None if len(off) == 0 else (i0 + int(off[0])) / FPS
+
+class Chain:
+    """one performance after another on the same figure without a jump:
+        w = travel.go(her, [(0, 0), (3, 0)], seed=3); x, y, f = act.where(w)
+        v = waiting.stand(her, (x, y), f, 12.0, 'phone', seed=4)
+        ch = act.Chain(her, [(0.0, w), (w.seconds - 0.2, v)], blend=0.6);   ch.pose(t)      # every frame, any order
+    parts = [(start second, object[, the object's own second at that start])]: any object of this layer (a travel / meet
+    body, a Waiting, a hands Actor, a doghand object, another Chain's parts, act.Plus(object, your own calls)). From each
+    start the body cross-fades over `blend` seconds from the earlier object (which plays on meanwhile, so let it be that
+    much longer) to the new one, and each object's own additions are kept: BOTH are posed on the mixed body, then the
+    arms, fingers and head go from what the earlier one made of them to what the new one makes (a walker's swinging arm
+    comes up into the waiting one's phone hold; looks, props and lap hands are the objects' own).
+    Feet: a foot both have on the floor at nearly the same place (15 mm) stays; further apart it takes one small
+    settling step (the left first, then the right); a foot one of them has in the air simply goes over.
+    Build the next one where the last one ends (act.where, act.start_at): the mix does not move anybody across the floor.
+    Stateless: pose(t) depends on t alone. .seconds, .at(t) -> (object, its own second), .where(t) -> x, y, heading."""
+    def __init__(self, P, parts, blend=0.6, near=0.015, lift=0.03):
+        self.P = P; self.parts = sorted(((float(e[0]), e[1], float(e[2]) if len(e) > 2 else 0.0) for e in parts), key=lambda e: e[0])
+        self.blend = float(blend); self.near = near; self.lift = lift; t0, o, ti = self.parts[-1]
+        self.seconds = t0 + getattr(o, 'seconds', _perf(o).seconds) - ti; self.g = Geom(P)
+
+    def _win(self, i):
+        """(start, length) of the cross-fade into part i"""
+        t0 = self.parts[i][0]; nx = self.parts[i + 1][0] if i + 1 < len(self.parts) else 1e9
+        return t0, max(1e-3, min(self.blend, nx - t0))
+
+    def _part(self, t):
+        i = max([j for j, e in enumerate(self.parts) if e[0] <= t] or [0]); return i
+
+    def at(self, t):
+        i = self._part(t); t0, o, ti = self.parts[i]; return o, t - t0 + ti
+
+    def where(self, t):
+        fr = self._body(t)[0]; return float(fr['pel'][0]), float(fr['pel'][1]), float(fr['head'])
+
+    def _foot(self, s, A, B, tA0, tB0, bl, u, fa, fb):
+        """one ankle + foot rotations at share u of the window"""
+        a0 = _frame_of(A, tA0); b1 = _frame_of(B, tB0 + bl); both = a0['_con'][s] and _frame_of(B, tB0)['_con'][s]
+        d = float(np.linalg.norm(a0['ank'][s] - b1['ank'][s])) if b1['_con'][s] else float(np.linalg.norm(a0['ank'][s] - _frame_of(B, tB0)['ank'][s]))
+        yw = abs(float(unwrap_near(yaw_of(a0['q']['foot_' + s]), yaw_of(b1['q']['foot_' + s])) - yaw_of(b1['q']['foot_' + s])))
+        if not both or (d < self.near and yw < math.radians(4.0)) or _speed(A, tA0) > 0.35 or _speed(B, tB0) > 0.35: k = float(ss(u)); up = 0.0      # (walking into walking: the two strides are mixed; join where they match, act.best_cut)
+        else:
+            w0, w1 = {'l': (0.02, 0.54), 'r': (0.46, 0.98)}[s]; o = 'r' if s == 'l' else 'l'
+            oth = a0['_con'][o] and _frame_of(B, tB0)['_con'][o] and float(np.linalg.norm(a0['ank'][o] - b1['ank'][o])) >= self.near
+            if not oth: w0, w1 = 0.15, 0.85
+            tl = _lift_off(B, s, tB0, tB0 + bl)                      # the new one lifts this foot inside the window: be there before it does
+            if tl is not None:
+                e = (tl - tB0 - 0.04) / bl
+                if e - w0 < 0.2 / bl: w0 = max(0.0, e - 0.3 / bl)
+                w1 = min(w1, e)
+            v = min(1.0, max(0.0, (u - w0) / max(w1 - w0, 1e-3))); k = float(ss(v)); up = min(self.lift, 0.016 + 0.1 * d) * math.sin(math.pi * v) ** 2
+        ank = fa['ank'][s] * (1 - k) + fb['ank'][s] * k + np.array([0.0, 0.0, up])
+        return ank, qnlerp(fa['q']['foot_' + s], fb['q']['foot_' + s], np.array(k)), qnlerp(fa['q']['ball_' + s], fb['q']['ball_' + s], np.array(k)), k
+
+    def _body(self, t):
+        """(the body frame at second t with its base in it, A, tA, B, tB, k) ; A is None outside a cross-fade"""
+        i = self._part(t); t0, B, ti = self.parts[i]; tB = t - t0 + ti
+        if i == 0 or t < t0: return _frame_of(B, tB), None, 0.0, B, tB, 1.0
+        w0, bl = self._win(i)
+        if t >= w0 + bl: return _frame_of(B, tB), None, 0.0, B, tB, 1.0
+        ta, A, tia = self.parts[i - 1]; tA = t - ta + tia; u = (t - w0) / bl; k = float(ss(u))
+        fa, fb = _frame_of(A, tA), _frame_of(B, tB); fr = dict(_t=tB)
+        fr['pel'] = fa['pel'] * (1 - k) + fb['pel'] * k; fr['head'] = float(fa['head'] + (unwrap_near(fb['head'], fa['head']) - fa['head']) * k)
+        fr['q'] = {c: qnlerp(fa['q'][c], fb['q'][c], np.array(k)) for c in fa['q']}
+        fr['d'] = {c: _n(fa['d'][c] * (1 - k) + fb['d'][c] * k) for c in fa['d']}
+        ha, hb = (f.get('hang') or {s: float(_hanging(f['d']['lowerarm_' + s][2], f['d']['upperarm_' + s][2])) for s in SIDES} for f in (fa, fb))
+        fr['hang'] = {s: ha[s] * (1 - k) + hb[s] * k for s in SIDES}; fr['ank'] = {}
+        for s in SIDES:
+            fr['ank'][s], fr['q']['foot_' + s], fr['q']['ball_' + s], kf = self._foot(s, A, B, w0 - ta + tia, ti, bl, u, fa, fb)
+            fr['d']['knee_' + s] = _n(fa['d']['knee_' + s] * (1 - kf) + fb['d']['knee_' + s] * kf) if kf != k else fr['d']['knee_' + s]
+        G = self.g; need = 0.0                                       # a held foot and hips that have moved on: the hips come down before a leg would stretch
+        for s in SIDES:
+            v = fr['pel'] + qrot(fr['q']['pelvis'], G.hipoff[s]) - fr['ank'][s]; lim = 0.9975 * (G.thigh[s] + G.calf[s]); hor = float(np.linalg.norm(v[:2]))
+            if hor < lim: need = max(need, float(v[2]) - math.sqrt(lim * lim - hor * hor))
+        if need > 0: fr['pel'] = fr['pel'] - np.array([0.0, 0.0, need])
+        return fr, A, tA, B, tB, k
+
+    def _forced(self, obj, P, t, fr):
+        """pose obj at its own second t on the body frame fr instead of its own"""
+        pf = _perf(obj); b = np.array(base_of(obj)); f = dict(fr); f['pel'] = fr['pel'] - b; f['ank'] = {s: fr['ank'][s] - b for s in SIDES}
+        had = 'sample' in pf.__dict__; old = pf.__dict__.get('sample'); pf.sample = lambda t_, f=f: dict(f); pf._ts = min(max(t, 0.0), pf.seconds)
+        try: _pose_obj(obj, P, t)
+        finally:
+            if had: pf.sample = old
+            else: del pf.sample
+
+    def pose(self, *a):
+        """ch.pose(t) (or ch.pose(P, t))"""
+        import bpy
+        t = float(a[-1]); P = self.P; fr, A, tA, B, tB, k = self._body(t)
+        if A is None: _pose_obj(B, P, tB); return
+        pb = P['arm'].pose.bones
+        self._forced(A, P, tA, fr); SA = {s: arm_state(P, s) for s in SIDES}; HA = {b: pb[b].matrix_basis.to_quaternion() for b in ('neck_01', 'head')}
+        self._forced(B, P, tB, fr); SB = {s: arm_state(P, s) for s in SIDES}
+        for s in SIDES:
+            dw = (SA[s]['hand'].translation - SB[s]['hand'].translation).length; da = SA[s]['hand'].to_quaternion().rotation_difference(SB[s]['hand'].to_quaternion()).angle
+            df = max([q.rotation_difference(SB[s]['fing'][n]).angle for n, q in SA[s]['fing'].items() if n in SB[s]['fing']] or [0.0])
+            if dw < 5e-4 and da < 0.01 and df < 0.01: continue                  # the same arm either way: nothing to mix
+            set_arm(P, SA[s], SB[s], k, k, min(0.04, 0.15 * dw))
+        for b in ('neck_01', 'head'):
+            pb[b].rotation_mode = 'QUATERNION'; q = HA[b].slerp(pb[b].matrix_basis.to_quaternion(), k); pb[b].rotation_quaternion = q; pb[b].location = (0, 0, 0)
+        bpy.context.view_layer.update()
+
+def crossfade(P, a, b, t_join, blend=0.6, t_in=0.0):
+    """a, then from second t_join b (from its own second t_in), cross-faded over `blend` seconds: act.Chain with two parts"""
+    return Chain(P, [(0.0, a), (t_join, b, t_in)], blend=blend)
 
 # a hand at the end of a hanging arm: fingers together, curled deeper towards the little finger (the kit's relaxed hand is
 # made for a hand that rests or gestures and stands a little open; at the thigh it reads as spread)
