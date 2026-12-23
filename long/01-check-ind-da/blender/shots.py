@@ -526,10 +526,11 @@ def thumb_lift(P, k):
     h = pb.head.copy()
     pb.matrix = Matrix.Translation(h) @ rot @ Matrix.Translation(-h) @ pb.matrix
 def taps(t, at, n=1, gap=0.42):
-    """0..1 thumb lift for n taps starting at `at` (up 0.2 s, down 0.22 s: under 4 mm a frame, steady-check safe)"""
+    """0..1 thumb lift for n taps starting at `at` (up 0.24 s, down 0.26 s: steady found a 5.1 mm/frame thumb step at
+    0.2/0.22 s in tri1.metro; the limit is 5 mm)"""
     k = 0.0
     for i in range(n):
-        t0 = at + i * gap; k = max(k, eio(rm(t, t0, t0 + 0.2)) * (1.0 - eio(rm(t, t0 + 0.2, t0 + 0.42))))
+        t0 = at + i * gap; k = max(k, eio(rm(t, t0, t0 + 0.24)) * (1.0 - eio(rm(t, t0 + 0.24, t0 + 0.5))))
     return k
 def _alight(F, path, t, t0, ground=None, speed=1.2):
     """a passenger who stands in the door, steps off at t0 and walks away along path"""
