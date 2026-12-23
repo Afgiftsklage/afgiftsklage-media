@@ -55,7 +55,7 @@ FACE_TRAIN = math.radians(90); FACE_PLAT = math.radians(-90)
 READER = (HER_DOOR + 2.1, -2.75)            # the platform reader, screen towards the back of the platform
 WAVE_AT = (0.6, -2.45)                      # where she stands with the card when the conductor whistles
 CON_AT = (CON_DOOR - 0.95, -2.0)            # the conductor on the platform, just past her door (the door stays free)
-TAP_AT = (READER[0], READER[1] - 0.52)      # at the reader (the last shot)
+TAP_AT = (READER[0] + 0.10, READER[1] - 0.52)      # at the reader (the last shot), a little right of it: the elbow stays low and the camera sees the card
 DESK_PHONE = Vector((0.0, 0.0, 0.016))
 TINY = (1e-4, 1e-4, 1e-4)
 R25_SKY = 'kloofendal_48d_partly_cloudy_puresky.hdr'
@@ -476,26 +476,49 @@ def con_read(con):
     con_whistle(con, 0.0)
 def whistle_k(t, w):
     return eio(rm(t, w - 1.0, w - 0.35)) * (1 - eio(rm(t, w + 0.75, w + 1.25)))
+# How she holds the card to the reader (Mads 23 Dec 2026 on the kit's test clip: "the hand turns outward, while it should be
+# more inward"): the hand on the right of the ring with the palm in, the card pinched at its short end and pointing in over
+# the ring. Same hold as the kit's hands.edge_grip / tap_reader (PR 88); the numbers are fixed here, nothing is searched.
+EDGE_F = {'index': (54, 26, 12), 'middle': (57, 29, 13), 'ring': (65, 34, 15), 'pinky': (69, 40, 19)}
+EDGE_T = dict(swing=15.0, flat=10.0, j2=0.0, j3=0.0); EDGE_OVER = 0.016; EDGE_OPEN, EDGE_BACK = 0.0, 15.0
+TAP_TILT, TAP_TIP, TAP_OFF = -65.0, -29.0, 0.031      # the free end up and in; leaned to the glass, so the fingers clear it; card centre off the ring
+CARRY = dict(at=(0.27, -0.17, 0.09), x=(0.45, 0.80, -0.10), z=(0.75, -0.45, -0.35))     # before and after: carried at the waist (from the hip line)
+def edge_pinch(P, side='r', name='card'):
+    """the card by its short end between the thumb (behind) and the finger pads (in front), knuckles bent"""
+    keep = P.setdefault('_edge', {}); pb = P['arm'].pose.bones; c = P[name]; s_ = '_' + side
+    if side not in keep:
+        was = c.matrix_basis.copy(); old = H.ALIVE
+        def put(open_, back):
+            H.ALIVE = 0.0
+            for f, v in EDGE_F.items():
+                for j, a in zip((1, 2, 3), (v[0] - open_, v[1], v[2])): H._curl(P, '%s_0%d%s' % (f, j, s_), math.radians(a), side)
+            H._thumb_set(P, side, dict(EDGE_T, flat=EDGE_T['flat'] - back)); H.ALIVE = old; bpy.context.view_layer.update()
+        put(0.0, 0.0)
+        Hi = pb['hand' + s_].matrix.inverted(); L = pb['hand' + s_].length
+        F_ = Hi @ ((pb['index_03' + s_].tail + pb['middle_03' + s_].tail) * 0.5); T_ = Hi @ pb['thumb_03' + s_].tail
+        n = (F_ - T_).normalized(); z = Vector((0, 0, 1)); x = (z - n * z.dot(n)).normalized()
+        c.location = (F_ + T_) * 0.5 + x * (H.CARD[0] / 2 - EDGE_OVER) - Vector((0, L, 0)); c.rotation_euler = Matrix((x, n.cross(x), n)).transposed().to_euler()
+        put(EDGE_OPEN, EDGE_BACK)                          # the skin just off the card on both sides
+        keep[side] = ({b.name: b.matrix_basis.to_quaternion() for b in pb['hand' + s_].children_recursive}, c.matrix_basis.copy(), was)
+    q, m, _ = keep[side]; c.matrix_basis = m.copy()
+    for b, v in q.items(): pb[b].rotation_mode = 'QUATERNION'; pb[b].rotation_quaternion = v.copy()
+    P.setdefault('held', {})[side] = ([c], 'pinch')
+def edge_off(P, side='r', name='card'):
+    """the other shots: the card back where it lies in her hand"""
+    if side in P.get('_edge', {}): P[name].matrix_basis = P['_edge'][side][2].copy()
 def tap_flat(P, reader, normal, k=1.0, side='r', name='card'):
-    with human.kept_grip(P, side, 'card'): return _tap_flat(P, reader, normal, k, side, name)
-# How she holds the card to the reader. Its thumb side can't face the reader (the wrist would have to turn 150 deg past its
-# range) and flat with the finger side the fingers go into it, so the card leans over its corner towards the ring: card
-# 13 mm and fingers 8 mm off (measured, 36 holds tried)
-TAP_OFF, TAP_SIDE, TAP_TURN, TAP_TILT = 0.041, 1, 0.0, (40.0, 40.0)
-def _tap_flat(P, reader, normal, k, side, name):
-    """human.tap_card, measured from the reader's own face, wherever she stands"""
-    rest = P['rest']; sgn = 1 if side == 'l' else -1
-    bi = H._body_mw(P).inverted()
-    rb = bi @ Vector(reader); nb = (bi.to_3x3() @ Vector(normal)).normalized()
-    sh = H._torso(P, rest['upperarm_' + side]); co = H._card_off(P, name)
-    up = (Vector((0, 0, 1)) - nb * nb.z).normalized(); z1 = nb * TAP_SIDE
-    r1 = H._hand_r(P, name, H._frame(Matrix.Rotation(math.radians(TAP_TURN), 3, nb) @ up, z1) @ (Matrix.Rotation(math.radians(TAP_TILT[0]), 3, 'X') @ Matrix.Rotation(math.radians(TAP_TILT[1]), 3, 'Y')).inverted())
-    C1 = rb + nb * TAP_OFF                   # off the ring (contactless range): the fingertips stay clear of the face
-    H.hold_card(P, 0.0, side=side, name=name)
-    hd = P['T']['hd_' + side]; r0 = hd.rotation_euler.to_matrix(); w0 = hd.location.copy(); C0 = w0 + r0 @ co
-    u = H._ss(k); C_ = C0.lerp(C1, u) + nb * 0.06 * math.sin(math.pi * min(1.0, u)); r3 = H._mix_r(r0, r1, u)
-    H._arm_to(P, side, C_ - r3 @ co, r3, Vector((-0.2, sgn * 0.6, sh.z - 0.5)))
-    H._grip_card(P, side, name); H._fit(P, side, P[name], 'show')
+    """k 0 = carried at the waist, 1 = the card over the ring; measured from the reader's own face, wherever she stands"""
+    rest = P['rest']; sg = 1 if side == 'l' else -1; bi = H._body_mw(P).inverted(); edge_pinch(P, side, name)
+    rb = bi @ Vector(reader); n = (bi.to_3x3() @ Vector(normal)).normalized(); up = (Vector((0, 0, 1)) - n * n.z).normalized()
+    fr = lambda x, z: Matrix((x, z.cross(x), z)).transposed()
+    t = up.cross(n) * sg; a = math.radians(TAP_TILT)       # along the glass towards her own middle: the hand stays on its own side
+    x = (t * math.cos(a) - up * math.sin(a) + n * math.sin(math.radians(TAP_TIP))).normalized(); R1 = fr(x, -(n - x * n.dot(x)).normalized()); C1 = rb + n * TAP_OFF
+    x = Vector(CARRY['x']).normalized(); z = Vector(CARRY['z']); R0 = fr(x, (z - x * z.dot(x)).normalized()); C0 = Vector(CARRY['at']) + Vector((0, 0, 0.5 * (rest['thigh_l'].z + rest['spine_01'].z)))
+    co = H._card_off(P, name); r0, r1 = H._hand_r(P, name, R0), H._hand_r(P, name, R1); u = min(max(k, 0.0), 1.0); r3 = H._mix_r(r0, r1, u)      # k is eased already
+    C_ = C0.lerp(C1, u) + n * 0.05 * math.sin(math.pi * u); sh = H._torso(P, rest['upperarm_' + side])
+    def hold():
+        H._arm_to(P, side, C_ - r3 @ co, r3, Vector((-0.30, sg * 0.25, sh.z - 0.55)), free=(r3 @ Vector((0, 0, 1)), C_, 0.0)); edge_pinch(P, side, name)
+    kept_arm(P, side, ('carry', 'tap'), k, hold)
     return (rb - sh).length
 
 def doors(T, t, opened=1.0, shut_at=None, keep=None, shut_keep=None):
@@ -619,7 +642,7 @@ P_LATE = [R(-7.2, -3.7), R(-1.5, -3.2), R(2.35, -2.55)]; V_LATE = 3.2
 def s_next(t, rid):
     her = S['her']; T = S['rail']['train']; doors(T, t, 0.0)
     T['root'].location = RO + Vector((0.95 * max(0.0, t - C['depart']) ** 2, 0, 0))
-    tap = eio(rm(t, C['tapOk'] - 0.6, C['tapOk'] - 0.05)) * (1 - eio(rm(t, C['tapOk'] + 0.55, C['tapOk'] + 1.1)))
+    tap = eio(rm(t, C['tapOk'] - 0.85, C['tapOk'] - 0.05)) * (1 - eio(rm(t, C['tapOk'] + 0.55, C['tapOk'] + 1.3)))
     turn = eio(rm(t, C['late'] - 0.5, C['late'] + 0.3))         # then she turns to whoever comes running
     human.pose(her, R(*TAP_AT), FACE_TRAIN + math.radians(38) * turn, t, 0.0, arms='keep_r', bend=0.06, idle=1 - tap)
     ok = t >= C['tapOk']
@@ -694,8 +717,8 @@ F_DESK_A = F(QD(-0.165, -0.33, 0.56), QD(-0.165, 0.02, 0.0), 40, 4.0, QD(-0.165,
 F_DESK_B = F(QD(0.085, -0.84, 1.50), QD(0.085, -0.03, 0.0), 39, 5.6, QD(0.08, 0.0, 0.01), 0.08)
 F_DIAL = F(QC(0.0, -0.1, 2.85), tuple(DIAL), 38, 4.0, tuple(DIAL), 0.08)
 F_SCALE = F(QC(0.0, -2.45, 1.45), QC(0, 1.2, 1.30), 38, 5.6, QC(0, 1.15, 1.2), 0.08)
-F_NEXT_A = F(Q(READER[0] + 2.3, READER[1] - 2.1, 1.5), Q(READER[0] - 0.55, READER[1] - 0.2, 1.15), 30, 3.2, Q(TAP_AT[0], TAP_AT[1], 1.3), 0.15)
-F_NEXT_B = F(Q(READER[0] + 2.9, READER[1] - 2.6, 1.6), Q(READER[0] - 1.4, READER[1] - 0.1, 2.02), 28, 4.0, Q(TAP_AT[0], TAP_AT[1], 1.3), 0.15)
+F_NEXT_A = F(Q(READER[0] + 2.3, READER[1] - 2.1, 1.5), Q(READER[0] - 0.55, READER[1] - 0.2, 1.15), 30, 3.2, Q(READER[0], TAP_AT[1], 1.3), 0.15)
+F_NEXT_B = F(Q(READER[0] + 2.9, READER[1] - 2.6, 1.6), Q(READER[0] - 1.4, READER[1] - 0.1, 2.02), 28, 4.0, Q(READER[0], TAP_AT[1], 1.3), 0.15)
 def K(t, loc, tgt, lens, foc, fs=3.2): return (t, F(Q(*loc), Q(*tgt), lens, fs, Q(*foc), 0.15))
 T0 = {s_: a_ for s_, (a_, b_) in SH.items()}; T1 = {s_: b_ for s_, (a_, b_) in SH.items()}
 BOARD = keyed(
@@ -735,6 +758,7 @@ def pose(scene, *args):
     sid = RENDERS[rid][0]
     kind = 'dark' if sid in ('complaint', 'scale') else 'rail'
     park(); env(kind); sky(kind)
+    if sid != 'next': edge_off(S['her'])
     if sid in ('note', 'scan'): bpy.context.scene.view_settings.exposure += INSIDE_EV      # the light vestibule washed the screen and the skin out
     # the hands are solved from where the arms stand now, so the first frame of a shot (or after a restart) needs a second
     # pass: with one pass the handheld and her card jumped 25-29 px between the first two frames of note and scan
