@@ -235,7 +235,7 @@ best_cut` (one take into the next at the best-matching moment), `seated / seat_f
 `Gaze`, `bell` (a reach's timing), `Chain / crossfade / where / start_at / Plus` (one object after another),
 `floor_base / to_world / space_of` (floors and spaces), `hang_legs / seat_high` (legs too short for the seat). New takes: `python3 act.py convert clip.glb name [start end]`.
 
-Petting on the lap: `Lap(..., strokes=[...])` takes `(start, from, to, seconds)` tuples; an optional fifth value `'scratch'` (fingertips behind
+Petting on the lap: `Lap(..., strokes=[...])` takes `(start, seconds, from, to)` tuples (0 = between the ears, 1 = root of the tail); an optional fifth value `'scratch'` (fingertips behind
 the ears, hand still) or `'thumb'` changes the kind. Moments: read `x.t_*` / `w.marks`, never fixed seconds: 23 Dec the scan (`settle=0.42`,
 was 0.55) and the held card (`hold=0.9`, was 1.0) became shorter.
 
