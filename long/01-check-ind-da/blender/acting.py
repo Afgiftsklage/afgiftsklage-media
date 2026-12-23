@@ -62,6 +62,19 @@ def _soft_lift():
         up0(self, s, g0, g1); a = self.ank[s]; f = 30.0 / act.FPS; step = 0.0
         for i in range(max(1, g0), g1): step = min(step + 0.018 * f * f, 0.09 * f); a[i, 2] = min(a[i, 2], a[i - 1, 2] + step)
     up.soft = True; travel.Walk._up_swing = up
+    clear0 = travel.Walk._clear
+    def clear(self):
+        """and down a step: a foot let down 18 cm in one frame (tri10.bus, 325.80 s) starts down a few frames earlier"""
+        import numpy as np
+        clear0(self); f = 30.0 / act.FPS
+        for s in ('l', 'r'):
+            a = self.ank[s]; on = np.zeros(self.n, bool)
+            for c in self.prints[s]: on[int(c[0] * act.FPS + .5):int(c[1] * act.FPS + .5)] = True
+            for g0, g1 in act._runs(~on):
+                if g0 < 1 or g1 >= self.n or a[g0 - 1, 2] - a[g1, 2] < 0.10 or max(a[i - 1, 2] - a[i, 2] for i in range(g0, g1 + 1)) < 0.12 * f: continue
+                step = 0.03 * f
+                for i in range(g1, g0, -1): a[i - 1, 2] = min(a[i - 1, 2], a[i, 2] + step); step = min(step + 0.03 * f * f, 0.10 * f)
+    travel.Walk._clear = clear
 
 def name(P): return P['root'].name
 

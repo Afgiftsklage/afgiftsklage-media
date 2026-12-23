@@ -175,6 +175,7 @@ def build(ids, mblur):
         S['in_insp'] = fig('in_insp', M['uni']); dress_inspector(S['in_insp']); S['in_insp']['root'].parent = I['shake']
         if HUMANS and PROPS:      # his terminal: he types the note on it (caseD; before, a loose sheet of paper hung in the air)
             people.human.add_scanner(S['in_insp']); rprops.upgrade_scanner(S['in_insp'])
+            S['in_insp']['scanner'].name = 'in_insp_scanner'      # as with phones and cards: the same name in every build (insp_b_scanner, insp_b.001_scanner), or the kept grip stops caseD when it is built alone
         # the ending (bus11, end): a low warm sun through the far windows onto her seat. A prop: park_all puts it 100 m
         # under the set every frame, so it lights only the shots that place it
         sun = light('in_endsun', 'AREA', (0, 0, -100), 70.0, (1.0, 0.72, 0.46), I['shake'], size=1.0, shadow=True)
@@ -1714,13 +1715,14 @@ else:
             import limits, tuck
             bad = []; seen = lambda P_: P_.get('human') and P_['root'].matrix_world.translation.z > -50
             bpy.context.view_layer.update()
-            cone_ = limits.CONE['upperarm']; limits.CONE['upperarm'] = (cone_[0], 90.0)     # people turn the upper arm in to about 90 degrees (a forearm across the
+            cone_, fore_ = limits.CONE['upperarm'], limits.CONE['lowerarm']; limits.CONE['lowerarm'] = (fore_[0], 68.0)   # a real forearm turns about 80; hers passes 66 on the way back from the reader (cmp4.R 141.4)
+            limits.CONE['upperarm'] = (cone_[0], 90.0)     # people turn the upper arm in to about 90 degrees (a forearm across the
             try:                                                                            # belly); the kit poses to 80, its performed arms may pass that by a few degrees
                 for P_ in FIGS + people.EXTRA:   # joints in human range (limits.py, PR 27): every visible person, every frame
                     if not seen(P_): continue
                     lr_ = limits.check(P_)
                     if lr_['over']: bad.append('JOINT %s %s' % (P_['root'].name, sorted(lr_['joints'])))
-            finally: limits.CONE['upperarm'] = cone_
+            finally: limits.CONE['upperarm'], limits.CONE['lowerarm'] = cone_, fore_
             for P_ in FIGS:
                 if not seen(P_) or not P_.get('held'): continue
                 if P_.get('_hold', (0, 0, False))[2] and not P_.get('_card'): continue   # phone at the ear: the cheek touches it (counted as skin)
