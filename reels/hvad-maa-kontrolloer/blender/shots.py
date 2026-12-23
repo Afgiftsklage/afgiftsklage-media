@@ -25,7 +25,7 @@ sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'props'))
 from lkit import *
 import lkit, cam
 import human, props, limits, face
-from mathutils import Matrix
+from mathutils import Matrix, Quaternion
 human.CUFFS = True
 import cabin
 cabin.NO_HANDLE = {(2.85, -0.52)}                       # the grab loop that sat in front of the terminal in the argue shot (cabin rows are in the GLB's x: bus-local x + 1.295)                                      # skin inside the cuffs (main 3633968): no black gap between sleeve and wrist
@@ -342,25 +342,60 @@ def uncle_scene(t):
     term_show(S['tscr'], 'term.n0c%d' % (1 if blink(t) else 0))
 
 # ...... the reader (the flashback): his card on the ring, red; the inspector further back in the aisle, looking over
+# The tap (23 Dec 2026). This shot first used Reel 22's old tap_flat as it was: the card upright, fingers straight up, palm
+# to the reader. He reaches across the reader from the aisle side, and from there that is 170 degrees past what a wrist can
+# do, so the wrist limit turned the hand back: the card ended 45 degrees off the glass beside the ring, with the hand past
+# the ring on the far side (clear from above and from the side; the shot's own camera hid it). Mads on another clip, 23 Dec:
+# "the hand turns outward, while it should be more inward". Now the hand stays on his own side, palm to the reader, and the
+# card lies flat over the ring, pointing in.
+# That end pose is at the edge of the wrist's range, and the wrist rule, asked again on every frame, changed its answer
+# while the card should rest: a hop of 4 % of the frame width at 7.47 s (motion check; check, steady and clip were clean).
+# So the end pose is solved ONCE and kept here as numbers (TAP_END, in his body space, the wrist counted from the reader's
+# tap point), and every frame is a blend from the card at his waist to those numbers (arm_mix): no solving on the way, so
+# nothing can hop, on any machine, in any frame order. To solve again (he stands elsewhere, another figure):
+#   HMK_TAPSOLVE=1 <python> shots.py -- still 10 1 reader@7.6 look=1     prints a new TAP_END line; then look at stills
+# from the camera, from above and from the side (HMK_CAM) and run check, steady, clip and motion on the shot.
+TAP = dict(lean=130.0, over=0.0, gap=0.024, free=40.0, bow=0.06)    # the solve: lean = degrees from upright towards the far side, gap = metres off the tap point, free = degrees the card may turn in its own plane; bow = metres the hand swings out from the reader on the way
+if os.environ.get('HMK_TAP'): TAP.update({k_: float(v_) for k_, v_ in (q_.split('=') for q_ in os.environ['HMK_TAP'].split(','))})   # layout tests only
+TAP_END = {'d': (-0.11501, -0.06591, 0.05216), 'el': (-0.49262, -0.24907, 0.99803), 'fa': (0.866024, 0.0, 0.500002, 0.0), 'hand': (0.819491, -0.426596, 0.339444, -0.176713), 'r3': (0.614694, 0.111607, 0.658589, -0.41947)}   # solved 23 Dec 2026 at 7.6 s (wrist: 55 back, 45 turned, forearm rolled 60: all inside the limits); d lowered 28 mm by hand so the card's middle is on the ring's
+def arm_state(P, side):
+    """(wrist target, elbow pole, forearm roll, the hand's own turn) of the arm as it is posed now"""
+    bpy.context.view_layer.update(); pb = P['arm'].pose.bones; hb = pb['hand_' + side]
+    return (P['T']['hd_' + side].location.copy(), P['T']['el_' + side].location.copy(), pb['lowerarm_' + side].rotation_quaternion.copy(),
+            P['arm'].convert_space(pose_bone=hb, matrix=hb.matrix, from_space='POSE', to_space='LOCAL').to_quaternion())
+def arm_mix(P, side, A, B, u, r3, off=Vector((0, 0, 0))):
+    """the arm between two arm_state()s (Reel 22's): the wrist on a line between them (+ off), the joints turned from one
+    to the other, and the wrist rule switched off, because both ends are already within it"""
+    fa, hb = P['arm'].pose.bones['lowerarm_' + side], P['arm'].pose.bones['hand_' + side]; auto = limits.AUTO; limits.AUTO = False
+    try: human._arm_to(P, side, A[0].lerp(B[0], u) + off, r3, A[1].lerp(B[1], u))
+    finally: limits.AUTO = auto
+    fa.rotation_mode = 'QUATERNION'; fa.rotation_quaternion = A[2].slerp(B[2], u)
+    hb.constraints['Copy Rotation'].influence = 0.0; hb.matrix_basis = A[3].slerp(B[3], u).to_matrix().to_4x4()
+    bpy.context.view_layer.update()
+def tap_solve(P, rb, nb, side='r', name='card'):
+    """the end of the tap, solved by the kit with its wrist rule (see TAP); returns the numbers for TAP_END"""
+    H = human; sgn = 1 if side == 'l' else -1; sh = H._torso(P, P['rest']['upperarm_' + side]); co = H._card_off(P, name)
+    z1 = -nb; up = Vector((0, 0, 1)); h = up.cross(nb).normalized()
+    if h.dot(rb - sh) < 0: h = -h                      # along the reader's face, from his own side across the ring
+    a = math.radians(TAP['lean']); rc = H._frame(up * math.cos(a) + h * math.sin(a), z1); r1 = H._hand_r(P, name, rc)
+    C1 = rb - z1 * TAP['gap'] - (rc @ Vector((0, 1, 0))) * TAP['over']
+    H._arm_to(P, side, C1 - r1 @ co, r1, Vector((-0.2, sgn * 0.6, sh.z - 0.5)), free=(z1, C1, TAP['free']) if TAP['free'] else None)
+    B = arm_state(P, side); hb = P['arm'].pose.bones['hand_' + side]
+    r3 = (H._body_mw(P).inverted() @ P['arm'].matrix_world @ hb.matrix).to_quaternion()
+    print('DBGFIX', P.get('wrist_fix', {}).get(side), 'over now %.1f' % limits.wrist_over(P, side), 'angles', tuple(round(v, 1) for v in limits.wrist_angles(P, side)))
+    E = dict(d=tuple(round(c, 5) for c in B[0] - rb), el=tuple(round(c, 5) for c in B[1]), fa=tuple(round(c, 6) for c in B[2]), hand=tuple(round(c, 6) for c in B[3]), r3=tuple(round(c, 6) for c in r3))
+    print('TAP_END = ' + repr(E)); return E
 def tap_flat(P, reader, normal, k=1.0, side='r', name='card'):
-    """Reel 22: human.tap_card with the card flat on the reader's ring wherever he stands"""
-    H = human; rest = P['rest']; sgn = 1 if side == 'l' else -1
-    bi = H._body_mw(P).inverted()
-    rb = bi @ Vector(reader); nb = (bi.to_3x3() @ Vector(normal)).normalized()
-    sh = H._torso(P, rest['upperarm_' + side])
-    co = H._card_off(P, name)
-    z1 = -nb
-    r1 = H._hand_r(P, name, H._frame(Vector((0, 0, 1)) - z1 * 0.3, z1))
-    C1 = rb - z1 * 0.024
-    H.hold_card(P, 0.0, side=side, name=name)
-    T = P['T']; hd = T['hd_' + side]
-    r0 = hd.rotation_euler.to_matrix(); w0 = hd.location.copy(); C0 = w0 + r0 @ co
+    """lay his card flat on the reader's ring; k 0 = the card at his waist (hold_card 0), 1 = on the ring (see TAP_END)"""
+    H = human; bi = H._body_mw(P).inverted(); rb = bi @ Vector(reader); nb = (bi.to_3x3() @ Vector(normal)).normalized()
     u = H._ss(k)
-    C_ = C0.lerp(C1, u) - z1 * 0.06 * math.sin(math.pi * min(1.0, u))
-    r3 = H._mix_r(r0, r1, u)
-    H._arm_to(P, side, C_ - r3 @ co, r3, Vector((-0.2, sgn * 0.6, sh.z - 0.5)))
-    H._grip_card(P, side, name)
-    H._fit(P, side, P[name], 'show')
+    H.hold_card(P, 0.0, side=side, name=name)
+    if u > 0.0:
+        A = arm_state(P, side)
+        E = tap_solve(P, rb, nb, side, name) if os.environ.get('HMK_TAPSOLVE') else TAP_END
+        B = (rb + Vector(E['d']), Vector(E['el']), Quaternion(E['fa']), Quaternion(E['hand']))
+        arm_mix(P, side, A, B, u, Quaternion(E['r3']).to_matrix(), nb * TAP['bow'] * math.sin(math.pi * u))
+    H._grip_card(P, side, name); H._fit(P, side, P[name], 'show')
 def reader_scene(t):
     env('inside'); pose_bus(S['bus'], 0.0, 0.0, door=0.0)
     man = S['man']
@@ -369,7 +404,13 @@ def reader_scene(t):
     human.pose(man, P_RD, FACE_RD, t, walk_k=0.0, arms='keep_r', bend=0.06, idle=0.6 * (1 - tap))
     bpy.context.view_layer.update()
     nrm = (S['reader']['root'].matrix_world.to_3x3() @ Vector((1, 0, 0))).normalized()
-    with human.kept_grip(man, 'r', 'tap'): tap_flat(man, props.tap(S['reader']), nrm, tap)
+    with human.kept_grip(man, 'r', 'card'): tap_flat(man, props.tap(S['reader']), nrm, tap)      # the same hold as in the aisle (grips.json)
+    if os.environ.get('HMK_DBG'):
+        bpy.context.view_layer.update(); cw = man['card'].matrix_world; rp = props.tap(S['reader']); d = cw.translation - rp
+        cn = (cw.to_3x3() @ Vector((0, 0, 1))).normalized(); cy = (cw.to_3x3() @ Vector((0, 1, 0))).normalized()
+        hw = man['arm'].matrix_world @ man['arm'].pose.bones['hand_r'].head
+        print('DBGTAP t %.2f tap %.2f card-tap point out %.3f along-y %.3f up %.3f | card normal.reader %.2f | card y (%.2f %.2f %.2f) | wrist-tap point (%.3f %.3f %.3f) | wrist over %.1f' % (
+            t, tap, d.dot(nrm), d.y, d.z, cn.dot(nrm), cy.x, cy.y, cy.z, *(hw - rp), limits.wrist_over(man, 'r')))
     human.relax(man, 'l')
     human.look(man, 0.15 + 0.3 * tap, 0.0)
     red = rm(t, C['red'], C['red'] + 0.12)

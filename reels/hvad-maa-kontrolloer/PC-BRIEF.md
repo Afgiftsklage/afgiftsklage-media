@@ -27,6 +27,11 @@ Self-contained: the PC can't read the project's memory, so every rule it needs i
   black band with a ragged skin edge. Checked for the two faults found on Reel 22: no feet and no heels are in any
   frame, the hems are clean (so `tuck_layers` is NOT used here), and no person is seen through bus glass (every
   camera is inside the bus, so the thin-glass fix is NOT used either).
+- 23 Dec 2026, later: the card tap in the reader shot (frames 193-259) is new. Before, the card ended beside the
+  ring at about 45 degrees with the hand past the ring on the far side (clear from above and from the side, hidden
+  from the shot's camera). Now his hand stays on his own side (picture right), palm to the reader, and the card lies
+  flat over the middle of the ring. The end pose is stored as numbers in `shots.py` (`TAP_END`), so nothing is
+  solved on the PC and the card rests still from 6.83 s to the cut. No other shot changed.
 - The scene is built and framed in the cloud: `reels/hvad-maa-kontrolloer/blender/shots.py` on the shared runner
   (`pipeline3d/longform/lkit.py`, RUNNER.md), camera presets (`pipeline3d/blender/cam.py`), the GLB bus with the
   better cabin (`seats=1`), pro look (`look=1`), real people (`pipeline3d/humans`: `pax_m` the man, `insp_b` the
@@ -41,8 +46,8 @@ message (it is also the `kit=` value in `LKIT_EXPECT`).
 - `reels/hvad-maa-kontrolloer/blender/shots.py`: build, poses and the camera timeline (6 camera shots = 6 render
   ids). `blender/tex/` holds every screen and print as PNG, drawn in the cloud by `tools/make_tex.py`. Blender never
   draws text and never imports PIL. Don't re-run make_tex.py on the PC.
-- `blender/grips.json`: the four kept grips (the man's card in two hand shapes, his phone, the inspector's terminal),
-  fitted once in the cloud. The PC reads them and never fits its own (`grips=d167d4` in the settings gate). Don't
+- `blender/grips.json`: the three kept grips (the man's card, his phone, the inspector's terminal),
+  fitted once in the cloud. The PC reads them and never fits its own (`grips=e17710` in the settings gate). Don't
   delete or re-make the file.
 - `remotion/src/timeline.json`: the clock (shots and cues from the voice). Don't edit it.
 - `blender/segments.json`: frame span of each render id. `blender/make_plate.py` joins the frames into
@@ -81,9 +86,10 @@ stop and report on any non-zero exit.
    commit of the hand-over message.
 2. **Settings** (same PowerShell that starts Blender, kept for steps 3-6):
    `$env:SEQMB_PNGCOMP='0'; $env:SPEED_LIGHTTREE='0'; $env:SPEED_DENOISE_GPU='1'; $env:SEQMB_SUB='2'` (Mads's fast
-   set) and `$env:LKIT_EXPECT='kit=<commit> alive=0 pro=1 cuffs=1 grips=d167d4 humans=a9115529 sub=2 device=OPTIX cabin=1 look=1 seats=1'`
+   set) and `$env:LKIT_EXPECT='kit=<commit> alive=0 pro=1 cuffs=1 grips=e17710 humans=a9115529 sub=2 device=OPTIX cabin=1 look=1 seats=1'`
    with the commit of the hand-over message. Every run prints one `SETTINGS ...` line; with a wrong value the run
-   stops before anything renders. Don't set `AFK_ALIVE`, `HMK_CAM`, `HMK_RO` or `HMK_DBG`.
+   stops before anything renders. Don't set `AFK_ALIVE`, `HMK_CAM`, `HMK_RO`, `HMK_DBG`,
+   `HMK_TAP` or `HMK_TAPSOLVE`.
 3. **Smoke stills** at final settings:
    `-- still 100 256 hook@1.0 hook@5.2 reader@7.6 rules@12.5 rules@17.0 rules@23.2 argue@24.6 argue@27.0 table@29.5 table@33.0 uncle@35.6 uncle@39.9`.
    Then `log_still.json`: `look.device` OPTIX, `look.speed` shows `use_light_tree: False` and
@@ -96,8 +102,9 @@ stop and report on any non-zero exit.
    Then `-- sentinel 100 256 all` (first, middle and last frame of every id through the real render path; it prints
    seconds per frame and an ETA per id and fails on a dark frame). **Look gate:** a Claude session looks at the 12
    stills and the 18 sentinel frames before the final render starts (people's eyes lit, the terminal and its screen
-   readable, no hand through a prop, the cabin not too dark, and skin, not a black band, inside the open collars in
-   hook@5.2, argue@24.6 and uncle@35.6). Anything new or odd: stop and report.
+   readable, no hand through a prop, the cabin not too dark, skin, not a black band, inside the open collars in
+   hook@5.2, argue@24.6 and uncle@35.6, and in reader@7.6 his hand coming in from picture right with its back to the
+   camera and the card over the middle of the glowing ring, not beside it). Anything new or odd: stop and report.
 5. **Final render** (only after the hand-over message says the preview is approved):
    `-- seqmb 100 256 all`. It writes `out\<render id>\<frame>.jpg`, skips frames already on disk (a stopped run
    resumes when started again) and keeps `progress.json`. Cloud guess: 7-10 hours (1,200 frames; the 459 frames of
