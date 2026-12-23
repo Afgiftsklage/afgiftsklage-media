@@ -361,6 +361,9 @@ def _hold_act(P):
     """the same phone or card holds on a performing body (acting.py): the arm swings with the body while the phone hangs
     (reach -0.4) and comes over to the reading hold as the shot brings reach up to 0; the fingers hold it all the way"""
     lift, reach, ear = P['_hold']; act = acting.act; tp = P.get('tap') if P.get('_card') else None
+    key = (_now(), lift, reach, ear, bool(P.get('_card')), repr(tp))
+    if P.get('_held') == key: return                 # the same hold again in this frame
+    acting.free_arm(P); P['_held'] = key
     if P.get('_card'):
         def rest():
             with human.kept_grip(P, 'r', 'card'): human.hold_card(P, clamp(lift / 0.35))
