@@ -466,6 +466,11 @@ def _tree_meshes(M, rng):
         me = data(mb, 'hx_bush%d' % v); out['bush'].append([me, me])
     return out
 
+def _bg(o):
+    """far scenery: the lens, mirrors and shadows see it, diffuse bounce rays skip it and go on to the sky (render time;
+    nothing near the people changes)"""
+    o.visible_diffuse = False; return o
+
 def _inst(name, me, parent, loc, s, rz, sz=1.0):
     o = _obj(name, me, parent, loc, rz, (s, s, s * sz)); o['hx_inst'] = 1; return o
 
@@ -790,7 +795,7 @@ def upgrade_halt(st, **style):
             _house(mb, M, hx + w / 2, E + 15.0 + rng.uniform(-1, 1), w, 8.0, 5.9 if two else 3.3, 9.2 if two else 6.6, rng.choice((M['brick'], M['brick2'], M['white'])),
                    rng.choice((M['tile'], M['tile'], M['slate'])), ZG, windows=int(w // 2.6), floors=2 if two else 1, win=(M['frame'], M['pane']), chimney=True, fz=0.0)
             hx += w + rng.choice((0.0, 2.5, 4.0))
-        mb.make('hx_town', st)
+        _bg(mb.make('hx_town', st))
         blocked.append((-56.0, 56.0, 4.5, E + 22.0))
     elif T2:
         mb = MB(); yv = T2 + 3.4                                                         # a post-and-wire fence along the line
@@ -813,7 +818,7 @@ def upgrade_halt(st, **style):
     # shelter belts (laehegn) on both sides and woods at the ends close the view, a tree line stands on the horizon
     def plant(x, y, h, kinds=('broad', 'broad', 'broad', 'tall', 'fir')):
         if is_blocked(x, y): return
-        k = rng.choice(kinds); _inst('hx_treeX', rng.choice(TM[k])[1], st, (x, y, ZG), h, rng.uniform(0, 6.28)); X['trees'] += 1
+        k = rng.choice(kinds); _bg(_inst('hx_treeX', rng.choice(TM[k])[1], st, (x, y, ZG), h, rng.uniform(0, 6.28))); X['trees'] += 1
     for side, y0 in ((1, (T2 or 0) + (30.0 if far == 'platform' else 19.0)), (-1, -30.0)):
         x = -150.0
         while x < 150.0:
@@ -835,7 +840,7 @@ def upgrade_halt(st, **style):
         a = i * 6.2832 / 120; ring.append((math.cos(a) * 198.0, math.sin(a) * 148.0, 9.0 + 3.0 * math.sin(i * 0.9) + 2.0 * math.sin(i * 2.3 + 1) + rng.uniform(-1, 1)))
     for i in range(120):
         p, q = ring[i], ring[i + 1]; mb.face([(p[0], p[1], ZG), (q[0], q[1], ZG), (q[0], q[1], ZG + q[2]), (p[0], p[1], ZG + p[2])], M['hedge'], True)
-    mb.make('hx_treeline', st)
+    _bg(mb.make('hx_treeline', st))
     # farms, a village church and a mast far out in the fields
     mb = MB()
     for (x, y, ax) in ((-48.0, 78.0, 'x'), (66.0, 96.0, 'x'), (-78.0, -74.0, 'x'), (96.0, -66.0, 'y')):
@@ -848,7 +853,7 @@ def upgrade_halt(st, **style):
     mx, my = 118.0, 118.0
     mb.cyl((mx, my, ZG), (mx, my, ZG + 46.0), 0.55, M['galv'], 4, r1=0.16)
     for z in (30.0, 38.0, 43.0): mb.cyl((mx, my, ZG + z), (mx, my, ZG + z + 0.25), 1.1, M['galv'], 6); mb.box((mx - 0.2, my - 1.3, ZG + z + 0.3), (mx + 0.2, my - 1.0, ZG + z + 2.3), M['frame'])
-    mb.make('hx_far', st)
+    _bg(mb.make('hx_far', st))
 
     # ---- town dress: the canopy, an empty name-sign frame under it, a clock
     if cx:

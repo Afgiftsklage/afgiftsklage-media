@@ -150,6 +150,44 @@ help outdoors; in the hall the cost is the glossy tiles, the long light lines an
 `stations.dusk()` and the far platform have been built and rendered once each, not tuned. `dusk(st, 1.0)` is far too
 bright under a day sky; the test scene uses `dusk(st, 0.35)`. Start there and set `k` by eye for the Reel's own evening.
 
+## Checked 23 Dec 2026 (a second agent; measured unless it says otherwise)
+
+- **Names.** The hall's objects and materials are `mh_*` (`sx_` is `streets.py`'s prefix).
+- **Switch off.** The scene signature (every object, transform, mesh, material, light) built through `lkit.set_rail()` /
+  `lkit.set_metro()` is identical to a clean `git archive origin/main`: halt 1143 objects / 89 materials, hall 578 / 69.
+- **Trains moving through** (triangle-against-triangle test of the posed train against every new part, 23 poses at the
+  halt from x -250 to +250 and 34 in the hall from -150 to +150, doors shut / half / open at the stop):
+  the kit rail train, the new regional train (`train.py`: body and steps to y +-1.532, roof gear to z 3.39), the kit
+  metro train and the new metro train (`metrotrain.py`: y +-1.468, z 2.86) touch nothing new at the platform, under the
+  canopy, on the second track (y 4.3) or in the portal. Room to spare, sides and roof: kit trains 0.2..0.3 m; new metro
+  train 0.10..0.15 m in the portal and tunnel; new regional train 0.03..0.06 m at the platform edge (its own door steps
+  reach to 1.8 cm from the edge, exactly as on the kit's platform: the edge has not moved).
+  Two limits: the tunnel ends in a black wall 60 m beyond each end wall (x = +-100): start a metro train at |x| <= 80 or
+  out of sight, or raise `stations.HALL['tunnel']`. The far tree line crosses the track at x = +-198: start a train at
+  the halt at |x| <= 160.
+- **Reel 21's marks** (the only scene that builds either set: `reels/21-billetten-foerst` on its branch). The ticket
+  machine (`props.ticket_machine` at (-2.7, -5.6), box x -3.11..-2.29, y -5.88..-5.15) clears the canopy column base
+  behind it by 0.16 m (the Reel's own canopy post at (-3, -5.45) stood inside the machine). Under the designed canopy the
+  people at the Reel's marks render a little darker than under the Reel's own slab (face about -7 %, sweater about -18 %
+  in display values at the opening camera): the canopy is deeper and its lamps only glow by day. Lift the exposure a
+  little or give the canopy lamps some power (`canopy(power=...)`, not tried by day) if the shot needs it.
+- **Light.** By day no light is added. `dusk()` lights are below the soffits, point down and cast shadows.
+- **Render time.** Far scenery (the street of houses, belts, horizon trees, the tree line, farms) is skipped by diffuse
+  bounce rays (`_bg()`): the lens, mirrors and shadows still see it, the picture changes by about 1 %, and the people
+  under the canopy get a little of their sky light back. Measured with the set switched between its off and on state
+  inside one Blender process, alternating, 540x960, 32 samples, CPU, two people and the kit train:
+  Reel 21's opening camera, town dress: off 49.9 / 45.4 s, on 49.7 / 49.3 s = +4 % (0..+9 %); the same before `_bg()`:
+  55.2 / 52.9 s = +13 % (+11..+17 %). Hall, person at the edge: off 50.5 / 50.9 / 50.0 s, on 57.2 / 58.4 / 58.3 s =
+  +15 % (+13..+17 %). Separate runs on the shared box differed by up to 40 % from load alone, so the table above is rough.
+  In the Reel 21 camera the far platform and the houses are hidden by the train but still cost about 10 % of the frame
+  (in-process, hidden against shown); `stations.HALT['far'] = 'verge'` is the knob if a shot never sees across the tracks.
+- **Trees.** The spruce is a tree of drooping whorls (was stacked cones) and the narrow tree one column of foliage; every
+  tree stands exactly where it stood. The broad-leaved belt trees are still clusters of balls from 20..50 m.
+- **Sky.** `dhdri_rot=240` puts park trees and a low skyline behind a camera that looks along the platform towards -x
+  (the tower block is gone); 120 shows bigger blocks. A camera looking towards +x already sees trees at 0. No turn
+  clears every direction, and no plausible tree hides a tower block, so pick the turn per shot.
+- **Triangles drawn** after these changes: town dress 456,754 (79,270 unique), hall 28,664.
+
 ## Test scene
 
     cd pipeline3d/blender/test
