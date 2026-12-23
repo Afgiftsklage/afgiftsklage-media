@@ -56,7 +56,8 @@ Open-air platform (all relative to the halt's root, `PLAT_Y = -1.55`):
   the canopy at (-11.5, PLAT_Y-2.3), underside about 2.4 m.
 
 Measured with the test scene's `check` flag: platform top z = 0.0, edge y = -1.55, same footprint; no new vertex in
-the 2.5 m strip along the edge below 2.4 m; the lowest thing hanging over that strip is 2.42 m up (town dress; nothing
+the 2.5 m strip along the edge below 2.4 m and none in the train's way (y PLAT_Y..1.5, rail to 4.2 m, the whole length
+of the set); the lowest thing hanging over that strip is 2.42 m up (town dress; nothing
 in country dress); nearest new part to Reel 21's marks: 0.45 m (a canopy column base behind the machine), 1.5 m from
 the first place in the queue, 2.3 m or more from everyone else.
 
@@ -73,7 +74,7 @@ Metro hall (relative to the station's root):
   clock at x = -4 start 2.62 m up. The hall now ends in walls at x = +-40 (with a way out and a service door) and
   a portal over the track; the train passes through the portal (opening y PLAT_Y..1.7, up to z = 3.6).
   Measured: platform top z = 0.0, edge y = -1.55; nothing new in the 2.5 m edge strip except the end walls themselves
-  (their cladding and door frame, the last 3 cm at x = +-40); lowest hanging thing over the strip 2.6 m; the tunnel's
+  (their cladding and door frame, the last 3 cm at x = +-40); lowest hanging thing over the strip 2.6 m; no new vertex in the train's way (y PLAT_Y..1.5, rail to 3.55 m); the tunnel's
   cable trays sit at y >= 1.56 on the far wall (a train wider than +-1.5 m from the track centre would touch them).
 
 ## Style keys
@@ -123,8 +124,8 @@ and keep `img_plane('st_sign', 2.2, 0.35, ...)` exactly where it is: it lands in
 
 | set | triangles drawn off -> on | unique mesh triangles on | lights off -> on |
 | --- | --- | --- | --- |
-| open-air platform, country | 75,280 -> about 490,000 | about 64,000 | 0 -> 0 (day) |
-| open-air platform, town | 75,280 -> about 443,000 | about 79,000 | 0 -> 0 (day) |
+| open-air platform, country | 75,280 -> 489,538 | 63,812 | 0 -> 0 (day) |
+| open-air platform, town | 75,280 -> 453,391 | 79,042 | 0 -> 0 (day) |
 | metro hall | 2,324 -> 28,688 | 28,688 | 14 -> 14 |
 
 Most drawn triangles outdoors are instanced trees (one mesh, many places), so memory stays small.
@@ -146,7 +147,8 @@ The box was shared and loaded (the same still varied by 10 % between runs), so t
 real shot on the PC's GPU before a full render. If a shot is too slow: `stations.HALT['far'] = None` and fewer trees
 help outdoors; in the hall the cost is the glossy tiles, the long light lines and the lit tunnel.
 
-`stations.dusk()` and the far platform have been built and rendered once each (see the hand-over), not tuned.
+`stations.dusk()` and the far platform have been built and rendered once each, not tuned. `dusk(st, 1.0)` is far too
+bright under a day sky; the test scene uses `dusk(st, 0.35)`. Start there and set `k` by eye for the Reel's own evening.
 
 ## Test scene
 
