@@ -107,7 +107,7 @@ def build(name, char, style='real', tints=None, parent=None):
 # wrist. fill_openings() shows a band of forearm skin inside each sleeve again and pulls it in by a few millimetres so
 # it stays clear of the cloth. Opt-in: human.CUFFS = True or AFK_HUMAN_CUFFS=1 (the waiting videos were approved without).
 CUFFS = os.environ.get('AFK_HUMAN_CUFFS', '0') == '1'
-ARM_BONES = ('lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r')
+ARM_BONES = ('lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r', 'thumb_01_l', 'thumb_01_r')         # the thumb's root reaches up under the cuff on some of the cast (a hole there until 23 Dec 2026)
 NECK_BONES = ('neck_01', 'head', 'spine_03', 'clavicle_l', 'clavicle_r')
 def fill_neck(P, depth=0.10, pull=0.006):
     """the same for the collar: skin down to `depth` metres below the visible neck, so a camera that looks down into a collar
