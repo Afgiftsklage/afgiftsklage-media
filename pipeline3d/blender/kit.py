@@ -280,6 +280,8 @@ def pose_bus(B, x, wheel_dist, pitch=0.0, dz=0.0, door=0.0, door2=None):
         o = door if (i == 0 or door2 is None) else door2
         l.location.x = cx - w / 4 - o * (w / 2 - 0.03); r.location.x = cx + w / 4 + o * (w / 2 - 0.03)
         dl.data.energy = K['dlight'] * o
+    if B.get('kneel'):                          # busx.kneel(B, m): the door side lowered (opt-in, busx=1; see busx.py)
+        import busx; busx.pose(B, door, door2)
 
 # ---------- pawns ----------
 def build_pawn(name, m, scarf=False, phone=False, h=1.0):
