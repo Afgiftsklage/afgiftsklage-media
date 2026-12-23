@@ -69,6 +69,7 @@ def build(name, spec, phone=False, kid=False, inspector=None):
         m = lf.PH['mat'].copy(); m.name = name + '_scrm'; P['scrm'] = m
         P['screen'].data.materials[0] = m
         P['ph'].hide_render = P['screen'].hide_render = True
+    if os.environ.get('EN_TUCK', '1') == '1' and hasattr(human, 'tuck_layers'): human.tuck_layers(P)   # shoe shafts and waistbands came through the clothes over them (found on Reel 22)
     P['kid'] = kid
     P['scale'] = 1.0
     P['holding'] = False
@@ -393,6 +394,18 @@ def joint_check(rid, t):
             kit.LOG['joint_over'] = kit.LOG.get('joint_over', 0) + 1
             print('JOINTOVER %s %.2f %s %d %s' % (rid, t, P['arm'].name, r['over'], r['joints']))
 
+def layer_check(rid, t):
+    """JOINTCHECK=1: does a shoe show through a trouser leg or a waistband through a sweater in this picture? 3 or more seen
+    points are printed (CLOTHES) and counted in kit.LOG['clothes'] (want 0)"""
+    if not os.environ.get('JOINTCHECK'): return
+    import checks
+    for P in HUM:
+        if 'tuck' not in P or P['root'].scale.x < 0.05 or P['root'].matrix_world.translation.z < -40: continue
+        bad = {k: n for k, n in checks.layer_poke(P, bpy.context.scene.camera).items() if n >= 3}
+        if bad:
+            kit.LOG['clothes'] = kit.LOG.get('clothes', 0) + 1
+            print('CLOTHES %s %.2f %s %s' % (rid, t, P['arm'].name, bad))
+
 def thumb_press(P, press, side='r'):
     """the thumb comes over the screen and taps (press 0..1)"""
     import human
@@ -475,6 +488,7 @@ def install():
     if KEPT: human.GRIP_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'grips.json')
     kit.pose_pawn = pose_pawn
     if joint_check not in lkit.FRAME_CHECKS: lkit.FRAME_CHECKS.append(joint_check)
+    if layer_check not in lkit.FRAME_CHECKS: lkit.FRAME_CHECKS.append(layer_check)
     lf.pose_walker = pose_walker
     lf.pose_close_phone = pose_close_phone
     lf.close_rig = close_rig

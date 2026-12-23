@@ -397,12 +397,12 @@ def a_five_act(t):
     G = {1: [(0.0, scr), (1.9, her), (3.9, door), (6.2, None)], 2: [(0.0, scr), (0.8, him), (2.4, door), (4.6, None)],
          3: [(0.0, oldf), (1.6, her), (2.2, door), (4.2, None)], 4: [(0.0, scr), (1.75, her), (3.5, door), (5.6, None)]}
     for i in range(1, 5):
-        t0, f, mood = A_ACT[i]; w = lf.walk(t, t0, board_metro(QUEUE[i], 0.0, FIVE_BOARD[i][1], aisle=True), speed=1.7, face0=f, face1=math.pi / 2)
+        t0, f, mood = A_ACT[i]; w = lf.walk(t, t0, board_metro(QUEUE[i], 0.0, FIVE_BOARD[i][1], aisle=True), speed=1.35, face0=f, face1=math.pi / 2)
         w['kw'] = dict(mood=mood); lf.pose_walker(PW[i], w); AE.gaze(PW[i], t, G[i])
     P = PW[0]; t0 = A_ACT[0][0]; k = eio(rm(t, t0 - 0.1, t0 + 0.45)); S0 = None
     if k < 1: a_take(t); S0 = AE.snap(P)
     if k > 0:
-        w = lf.walk(t, t0, board_metro(A_HER, 0.0, FIVE_BOARD[0][1], aisle=True), speed=1.7, face0=A_HER_F, face1=math.pi / 2); w['kw'] = dict(pre=0.3)
+        w = lf.walk(t, t0, board_metro(A_HER, 0.0, FIVE_BOARD[0][1], aisle=True), speed=1.35, face0=A_HER_F, face1=math.pi / 2); w['kw'] = dict(pre=0.3)
         lf.pose_walker(P, w); AE.gaze(P, t, [(0.0, door), (t0 + 2.0, None)])
         if S0 is not None: AE.mix(P, S0, k)
 

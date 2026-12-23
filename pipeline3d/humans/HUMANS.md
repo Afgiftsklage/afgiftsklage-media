@@ -605,6 +605,12 @@ pose and no hand position. The runner's `SETTINGS` line prints `cuffs=`.
 - Not done: collars and trouser hems (no hole was seen there), and no other video's shots have been checked.
 - Test: `humans/test/cuff_test.py`. Stills: `/mnt/project-files/blender-review-2026-12-22/stills/cuffs/`.
 
+## Skin inside the collar, clothes under clothes (23 Dec 2026, opt-in, from Reel 22)
+- `human.fill_neck(P)` after `build()`: a camera that looks down into a collar sees neck and shoulders, not a black hole.
+- `human.tuck_layers(P)` after `build()`: on walking people the shaft of a shoe came through the trouser leg (pale ovals above the heel) and the waistband through the sweater (dark marks above the hem). It hides what lies deep under the next garment and draws in the last 3 cm. `human.tuck_show(P, on)` switches it per shot.
+- `checks.layer_poke(P, cam)` counts the points the camera sees (needs `tuck_layers`; 3 or more is a visible mark). Reel 22 raises it in its `check` mode.
+- Bus glass from the outside: one sheet shaded as solid glass bends the view, so a driver can show twice. Set the Principled input "Thin Wall" on `bus_glass` (Reel 22 `thin_glass()`).
+
 ## Inspectors (generic Danish look, no logos)
 Researched from photos of DSB, Metro and Movia staff (Dec 2026): Movia bus controllers wear black padded or softshell
 jackets, black trousers, a light-blue shirt, a yellow ID card on the chest and a body camera with a yellow tag, carry a

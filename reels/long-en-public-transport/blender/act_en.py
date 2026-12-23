@@ -72,25 +72,66 @@ def door_path(sp):
     return [f[:2], (dx + 0.12 * s, LSY + 0.75), (dx, ya), end] if far else [f[:2], (dx + 0.12 * s, LSY + 0.75), end]
 
 VMAX = 1.75             # m/s: brisk, not a run
+TUNE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'walks_en.json')       # the pace, step length and take picked for every walk
+_TUNE = {}
+def bounce(W, ground=None):
+    """how much the body goes up and down within 0.6 s of level walking (m): 4 to 6 cm is a person, 10 cm and more is
+    legs that do not reach (steps too long for them)"""
+    F = act.FPS; a = int(W.marks['go'] * F) + 15; b = int(W.marks['arrive'] * F) - 10; w = 36; r = 0.0
+    fl = None if ground is None else np.array([ground(*p) for p in W.pel[:, :2]])
+    for i in range(0, max(1, b - a - w), 2):
+        k = slice(a + i, a + i + w)
+        if fl is not None and np.ptp(fl[max(0, a + i - 20):a + i + w + 20]) > 0.01: continue
+        if W.pel[k, 2].size: r = max(r, float(np.ptp(W.pel[k, 2])))
+    return r
+
+def soft_knees(W, sigma=2.5, low=0.003):
+    """a leg that is stretched to its last millimetres turns 1 cm of length into 15 degrees of knee, so the knee snapped when
+    a foot landed (22 to 27 deg per picture squared; people about 10). The knee's bend is smoothed over time and the ankle
+    follows it along the leg: 2 to 3 mm on a planted foot, about 12 mm for the moment of a landing. Told to the kit thread."""
+    if getattr(W, 'soft_en', False) or hasattr(act, 'soft_knees'): return W
+    G = W.g; pq = W.m.q['pelvis']
+    for s in act.SIDES:
+        a, b = G.thigh[s], G.calf[s]; v = W.ank[s] - (W.pel + act.qrot(pq, G.hipoff[s])); d = np.linalg.norm(v, axis=1)
+        f = np.pi - np.arccos(np.clip((a * a + b * b - np.minimum(d, (a + b) * 0.9999) ** 2) / (2 * a * b), -1, 1)); f = act.smooth(f[:, None], sigma)[:, 0]
+        d2 = np.sqrt(a * a + b * b + 2 * a * b * np.cos(f)); new = W.ank[s] - v / d[:, None] * (d - d2)[:, None]
+        new[:, 2] = np.maximum(new[:, 2], W.ank[s][:, 2] - low); W.ank[s] = new
+    W.soft_en = True; return W
+
+def tune_key(P, sp, pts, dur): return '%s %s %.2f' % (P['arm'].name, ' '.join('%.2f,%.2f' % tuple(p[:2]) for p in pts), dur)
+
 def build(P, sp, ground=None, pre=0.4, post=0.8, path=None, **kw):
-    """the performed walk for one recipe: speed chosen so it takes as long as the old one"""
-    pts = path or door_path(sp) or tidy_path(sp['pts']); dur = sp['t1'] - sp['t0']; L = sum(math.dist(a, b) for a, b in zip(pts, pts[1:]))
-    v = min(VMAX, max(0.5, L / max(0.6, dur - 0.5))); best = None; seed = seed_of(P['arm'].name, sp['pts'])       # not the second: moving a start keeps the same walk
-    for _ in range(4):
-        W = travel.go(P, pts, face_end=sp['face1'], face_start=sp['face0'], t_go=pre, speed=v, seed=seed, ground=ground, after=post, person=P['arm'].name, **kw)
-        d = W.marks['arrive'] - W.marks['go']; e = abs(math.log(d / dur))
-        if best is None or e < best[0]: best = (e, W, d, v)
-        if e < 0.04: break
-        v2 = min(VMAX, max(0.45, v * d / dur))
-        if abs(v2 - v) < 0.02: break
-        v = v2
-    e, W, d, v = best; W.path_en = pts; W.seed_en = seed
-    REPORT.append(dict(who=P['arm'].name, t0=sp['t0'], dur=round(dur, 2), new=round(d, 2), L=round(L, 2), v=round(v, 2), stretch=[round(float(s), 2) for s in (W.info.get('stretch') or [])], path=pts))
+    """the performed walk for one recipe: about as long as the old one, with steps the figure's legs can take"""
+    pts = path or door_path(sp) or tidy_path(sp['pts']); dur = sp['t1'] - sp['t0']; who = P['arm'].name; key = tune_key(P, sp, pts, dur)
+    seed = seed_of(who, sp['pts'])       # not the second: moving a start keeps the same walk
+    def take(v, stride, sd):
+        per = travel.person(who); per['stride'] *= stride
+        return travel.go(P, pts, face_end=sp['face1'], face_start=sp['face0'], t_go=pre, speed=v, seed=sd, ground=ground, after=post, person=per, **kw)
+    if not _TUNE and os.path.exists(TUNE): _TUNE.update(json.load(open(TUNE)))
+    if key in _TUNE and not os.environ.get('EN_ACT_RETUNE'): e, v, stride, k = _TUNE[key]; W = take(v, stride, seed + k)
+    else:
+        L = sum(math.dist(a, b) for a, b in zip(pts, pts[1:])); v0 = min(VMAX, max(0.5, L / max(0.6, dur - 0.5))); best = None
+        for k in (0, 1, 2):
+            for stride in (0.85, 0.72, 1.0):
+                for v in sorted({round(min(VMAX, v0 * f), 2) for f in (1.22, 1.08, 0.95)}, reverse=True):
+                    try: W = take(v, stride, seed + k)
+                    except Exception: continue
+                    d = W.marks['arrive'] - W.marks['go']; st = [float(x) for x in (W.info.get('stretch') or [])]
+                    e = max(0.0, bounce(W, ground) - 0.06) / 0.02 + max(0.0, abs(math.log(d / dur)) - 0.09) / 0.18 + 2.0 * max([0.0] + [(math.log(x) if x > 1 else -0.6 * math.log(x)) - 0.15 for x in st if x > 0.05]) + 6.0 * max(0.0, W.drop - 0.04)
+                    if best is None or e < best[0] - 1e-6: best = (e, v, stride, k, W)
+                    if e < 0.3: break
+                if best and best[0] < 0.3: break
+            if best and best[0] < 0.3: break
+        e, v, stride, k, W = best; _TUNE[key] = [round(e, 2), v, stride, k]
+        old = json.load(open(TUNE)) if os.path.exists(TUNE) else {}; old[key] = _TUNE[key]
+        with open(TUNE, 'w') as fh: json.dump(old, fh, indent=0, sort_keys=True)
+    d = W.marks['arrive'] - W.marks['go']; W.path_en = pts; W.seed_en = seed + k
+    REPORT.append(dict(who=who, t0=round(sp['t0'], 2), dur=round(dur, 2), new=round(d, 2), v=v, stride=stride, k=k, cost=e, bounce=round(100 * bounce(W, ground), 1), drop=round(100 * W.drop, 1), stretch=[round(float(s), 2) for s in (W.info.get('stretch') or [])], path=[[round(float(c), 2) for c in p[:2]] for p in pts]))
     return W
 
 def real_t1(W, sp):
-    """the film second the performed walk arrives: the old arrival when a change of pace under 5 % reaches it, else its own"""
-    d = W.marks['arrive'] - W.marks['go']; old = sp['t1'] - sp['t0']; r = min(1.05, max(0.95, d / old)); return sp['t0'] + d / r, r
+    """the film second the performed walk arrives: the old arrival when a change of pace under 10 % reaches it, else its own"""
+    d = W.marks['arrive'] - W.marks['go']; old = sp['t1'] - sp['t0']; r = min(1.10, max(0.93, d / old)); return sp['t0'] + d / r, r
 
 def walk_time(W, sp, t):
     go_, ar = W.marks['go'], W.marks['arrive']; t1, r = real_t1(W, sp)
@@ -128,7 +169,7 @@ class Go:
             s = waiting.stand(P, W.path_en[-1], float(W.head[-1]), post + 2.0, mood, seed=seed + 1, acts_on=False)
             mk2 = dict(m.marks); m = act.join2(m, s.m, ta=min(end + 0.5, m.seconds - 0.35), tb=0.4, blend=0.6); m.marks = {**m.marks, **mk2}; ch = True
         if ch: m.info = info; W2 = travel.Walk(P, m, ground=ground); W2.info = dict(info, stop=False); W = W2
-        self.W = W
+        self.W = soft_knees(W)
         # where cameras, phones and looks think the person is: the body's way without the sway of each step
         F = act.FPS; w = max(1, int(0.30 * F)); self.xy = act.smooth(W.pel[:, :2], w); self.hd = act.smooth(np.unwrap(W.head)[:, None], w)[:, 0]
         if ground is None: self.z = None
@@ -202,7 +243,7 @@ class Stay:
             nxt = (turns[i + 1][0] if i + 1 < len(turns) else until) - since; te = min(ta + dur + 0.6, m.seconds - 0.3)
             if nxt > te + 0.5: m = act.join2(m, waiting.stand(P, xy, f1, nxt - te + 2.0, mood, seed=seed + 7 + i, acts_on=acts).m, ta=te, tb=0.4, blend=0.6)
             self.marks.append((tg, tg + dur, f, f1)); f = f1
-        self.W = travel.Walk(P, m, ground=None); self.xy = xy
+        self.W = soft_knees(travel.Walk(P, m, ground=None)); self.xy = xy
         F = act.FPS; self.hd = act.smooth(np.unwrap(self.W.head)[:, None], int(0.25 * F))[:, 0]
         self.f0 = f0; self.off = (0.0, 0.0)
         a, b = head or (max(since, until - 6.0) if turns else since, until); self.off = head_offset(P, lambda t: self.pose(P, t), np.linspace(a, b, 5), xy, self.heading(b))
