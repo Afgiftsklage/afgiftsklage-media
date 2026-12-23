@@ -489,13 +489,13 @@ def person(name):
                 take=r.randrange(60), mirror=r.random() < 0.5, start=r.randrange(60), width=0.085 + 0.035 * r.random())
 
 def plan(L, path, face_end=None, face_start=None, t_go=0.4, stop=True, speed=None, style='plain', seed=0, after=0.8,
-         turn_wait=0.0, swing=None, uneven=True, zones=(), person=None):
+         turn_wait=0.0, swing=None, uneven=True, zones=(), person=None, stride=1.0):
     """the Motion of go() for a leg length L (no figure needed): see go(). A path that comes out as no walk (hips far
     down, legs apart: corners or a stair too close to each other) is tried again with other takes, then with fewer
     corners; if nothing works a ValueError says where the path is too tight."""
     pts = [tuple(float(x) for x in p[:2]) for p in path]
     if len(pts) < 2: raise ValueError('travel.go: a path needs two points (use travel.turn to turn on the spot)')
-    kw = dict(face_end=face_end, face_start=face_start, t_go=t_go, stop=stop, speed=speed, style=style, after=after, turn_wait=turn_wait, swing=swing, uneven=uneven, zones=zones, person=person)
+    kw = dict(face_end=face_end, face_start=face_start, t_go=t_go, stop=stop, speed=speed, style=style, after=after, turn_wait=turn_wait, swing=swing, uneven=uneven, zones=zones, person=person, stride=stride)
     near = 0.14 * L; best = None; err = None
     while len(pts) > 2:                                                          # points on top of each other: one is enough
         d = [math.dist(a, b) for a, b in zip(pts[:-1], pts[1:])]; i = int(np.argmin(d))
@@ -576,7 +576,7 @@ def _strip(L, path, v, zones, sharp):
         runs.append([None, K, th, cv]); K = K + u * cv.len / L; out.append(K); last = cv.a[-1]
     return out, zs, runs, cut
 
-def _plan(L, path, face_end, face_start, t_go, stop, speed, style, after, turn_wait, swing, uneven, zones, person, seed):
+def _plan(L, path, face_end, face_start, t_go, stop, speed, style, after, turn_wait, swing, uneven, zones, person, seed, stride=1.0):
     """one try of plan()"""
     rng = random.Random(1000003 * (seed + 1) + 17)
     st = style.split(); kind = ([s for s in st if s in WALKS] or ['plain'])[0]
@@ -589,7 +589,7 @@ def _plan(L, path, face_end, face_start, t_go, stop, speed, style, after, turn_w
         wname = WALKS[kind][who['take'] % len(WALKS[kind])][0]; wmir = who['mirror']
         if speed is None: v *= who['speed']
     base = _loop(wname, wmir, 2); cyc_f, cyc_d = _cycle(base); vn = cyc_d / (cyc_f / FPS)
-    r = v / (REF_LEG * vn); ft = min(1.22, max(0.85, r ** 0.5 / (who['stride'] if who else 1.0))); sf = min(1.25, max(0.7, r / ft))      # pace: half steps, half cadence
+    r = v / (REF_LEG * vn); ft = min(1.22 / min(1.0, stride) ** 0.6, max(0.85, r ** 0.5 / ((who['stride'] if who else 1.0) * stride))); sf = min(1.25, max(0.55, r / ft))      # pace: half steps, half cadence
     tau = ft * math.sqrt(REF_LEG / L)                                                               # short legs step faster
     pts, zones, runs, cut = _strip(L, path, max(0.8, v * math.sqrt(L / REF_LEG)), zones, 'sharp' in st); a0, a1 = runs[0][3].a[0], runs[-1][3].a[-1] - runs[-1][2]      # the path pulled straight; bend() puts the corners back
     face_start = None if face_start is None else float(unwrap_near(face_start - a0, 0.0)); face_end = None if face_end is None else float(face_end - a1)
@@ -1027,8 +1027,27 @@ def go(P, path, face_end=None, face_start=None, t_go=0.4, stop=True, speed=None,
     person: a name (or True = the figure's name): this person's own gait, the same in every shot (see person())."""
     if person is True: person = P['root'].name
     if 'run' in style.split(): return run(P, path, face_end, face_start, t_go, stop, speed, seed, after=after, uneven=uneven, person=person, swing=swing, **perf)
-    L = _leg(P); m = plan(L, path, face_end, face_start, t_go, stop, speed, style, seed, after, turn_wait, swing, uneven, zones=getattr(ground, 'zones', ()), person=person)
-    return Walk(P, m, ground=ground, **perf)
+    L = _leg(P); best = None
+    for stride in (1.0, 0.88, 0.78, 0.7):                                         # steps too long for these legs make the body bob and dip: shorter, quicker ones then
+        try: m = plan(L, path, face_end, face_start, t_go, stop, speed, style, seed, after, turn_wait, swing, uneven, zones=getattr(ground, 'zones', ()), person=person, stride=stride)
+        except ValueError:
+            if best is None: raise
+            break
+        w = Walk(P, m, ground=ground, **perf); w.info['bob'] = round(bob(w), 3); w.info['stride'] = stride
+        if best is None or w.info['bob'] < best.info['bob'] - 0.004: best = w
+        if best.info['bob'] <= BOB: break
+    return best
+
+BOB = 0.065
+def bob(w):
+    """how much the body goes up and down within 0.6 s of level walking (m): 4-6 cm is a person, 10 cm is legs that do not
+    reach (steps too long for them)"""
+    a = int(w.marks.get('go', 0.0) * FPS) + 15; b = int(w.marks.get('arrive', w.seconds) * FPS) - 10; k = 36; r = 0.0
+    fl = None if w.ground is None else np.array([w._gz(*p) for p in w.pel[:, :2]])
+    for i in range(a, b - k, 2):
+        if fl is not None and np.ptp(fl[max(0, i - 20):i + k + 20]) > 0.01: continue
+        r = max(r, float(np.ptp(w.pel[i:i + k, 2])))
+    return r
 
 # ---------------------------------------------------------------- running (a jog for the bus, 23 Dec 2026)
 # One actor (CMU subject 104, also our 104_19 walk): stand -> jog, a jog loop, jog -> slowing steps -> stand.

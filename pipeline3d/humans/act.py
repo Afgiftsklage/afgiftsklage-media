@@ -549,7 +549,8 @@ class Geom:
     """the few lengths of a figure the feet need (body space, metres, x forward)"""
     def __init__(self, P):
         import human
-        human._fk_setup(P); r = P['rest']; self.leg = P['leg']; self.ank = {}; self.heel = {}; self.ball = {}; self.toe = {}
+        keep = {k: P[k] for k in ('seated', 'bend', 't', '_kdir') if k in P}             # building a performance must not change the pose the figure is in
+        human._fk_setup(P); P.update(keep); r = P['rest']; self.leg = P['leg']; self.ank = {}; self.heel = {}; self.ball = {}; self.toe = {}
         self.thigh = {}; self.calf = {}
         self.hip = np.array(0.5 * (r['thigh_l'] + r['thigh_r'])); self.hipoff = {}
         for s in SIDES:
@@ -569,6 +570,19 @@ def ankle_lift(m, G):
         out[s] = float(G.ank[s][2] - (np.median(z[flat]) if flat.sum() > 5 else np.percentile(z, 5)))
     return out
 
+def soft_knees(pf, sigma=2.5, low=0.003):
+    """a leg stretched to its last millimetres turns 1 cm of length into 15 degrees of knee, so the knee snapped when a foot
+    landed. The knee's bend is smoothed over time and the ankle follows along the leg: 2-3 mm on a planted foot, about a
+    centimetre for the moment of a landing. (Found, measured and cured by the English long video, 23 Dec 2026.) Performance
+    calls it; low = how far down a foot may go (m)."""
+    G = pf.g; pq = pf.m.q['pelvis']
+    for s in SIDES:
+        a, b = G.thigh[s], G.calf[s]; v = pf.ank[s] - (pf.pel + qrot(pq, G.hipoff[s])); d = np.maximum(np.linalg.norm(v, axis=1), 1e-6)
+        f = np.pi - np.arccos(np.clip((a * a + b * b - np.minimum(d, (a + b) * 0.9999) ** 2) / (2 * a * b), -1, 1)); f = smooth(f[:, None], sigma)[:, 0]
+        d2 = np.sqrt(a * a + b * b + 2 * a * b * np.cos(f)); new = pf.ank[s] - v / d[:, None] * (d - d2)[:, None]
+        new[:, 2] = np.maximum(new[:, 2], pf.ank[s][:, 2] - low); pf.ank[s] = new
+    return pf
+
 class Performance:
     """a Motion fitted to a figure: feet locked to one footprint per stance, legs in reach, ready to pose.
     ground: f(x, y) -> floor height (steps, a bus floor). scale: stride scale on top of the leg length.
@@ -586,7 +600,7 @@ class Performance:
         self.prints = {s: [] for s in SIDES}
         if lock:
             for s in SIDES: self._lock(s, yaw_free)
-        self._legs(reach)
+        self._legs(reach); soft_knees(self)
         self.head = m.heading(); self.hang = hang_of(m)
 
     def _gz(self, x, y): return 0.0 if self.ground is None else float(self.ground(x, y))
