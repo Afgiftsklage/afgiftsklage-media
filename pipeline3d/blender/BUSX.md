@@ -36,7 +36,7 @@ Style keys: set `busx.STYLE[...]` before `build_bus()` (the same way `cabin.SHIF
 | `skirt` | `#22272b` | skirt and bumpers |
 | `frame` | `#0d0f11` | door leaf frames |
 | `pod` | `#d8d9d4` | roof pods |
-| `glass`, `glass_door`, `glass_front` | 0.29 / 0.52 / 0.54 grey-green | what one pane lets through (side, door, windscreen) |
+| `glass`, `glass_door`, `glass_front` | 0.17 / 0.52 / 0.54 grey-green | what one pane lets through (side, door, windscreen); the side panes were 0.29 until the check: by day the cabin then read as unglazed. 0.10 is darker still for day-only scenes |
 | `grime` | 0.30 | road dirt low on the sides, 0 = clean |
 | `head`, `tail` | 30, 9 | lamp glow (the kit's two spot lamps still do the lighting) |
 | `display` | 1.6 | brightness of the destination dots, 0 = dark |

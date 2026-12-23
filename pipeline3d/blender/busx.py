@@ -49,7 +49,7 @@ STYLE = dict(
     skirt='#22272b',                   # low skirt, bumpers
     frame='#0d0f11',                   # door leaf frames
     pod='#d8d9d4',                     # roof pods (the kit's cooling unit colour)
-    glass=(0.29, 0.35, 0.36),          # side panes: what one pane lets through
+    glass=(0.17, 0.21, 0.22),          # side panes: what one pane lets through (0.29 read as unglazed by day)
     glass_door=(0.52, 0.58, 0.58),     # door panes (lighter: the entrance reads lit)
     glass_front=(0.54, 0.60, 0.60),    # windscreen and rear window (a darker sun band along the top)
     grime=0.30,                        # road dirt low on the sides (0 = factory clean)
