@@ -825,7 +825,14 @@ def set_arm(P, A, B, k, kf=None, lift=0.0, elbow=None):
         return mixr(qa, qb, k)
     Mu = Matrix.Translation(S) @ limb((E - S).normalized(), A['upperarm'], B['upperarm']).to_4x4()
     Ml = Matrix.Translation(E) @ limb((W - E).normalized(), A['lowerarm'], B['lowerarm']).to_4x4()
-    Mh = Matrix.Translation(W) @ mixr(A['hand'], B['hand'], k).to_4x4()
+    # the hand turns the short way round in space; but between two poses that are almost half a turn apart the short way flips from one
+    # frame to the next (a card carried in a swinging arm, then held flat to a reader: 13 cm in one frame): there it goes the way
+    # the forearm and the wrist can turn, which has only one answer
+    qa, qb = A['hand'].to_quaternion(), B['hand'].to_quaternion(); far = float(ss((math.degrees(2 * math.acos(min(1.0, abs(qa.dot(qb))))) - 115.0) / 40.0))
+    qh = qa.slerp(qb, k)
+    if far > 0.0:
+        ra, rb = (X['lowerarm'].to_quaternion().inverted() @ X['hand'].to_quaternion() for X in (A, B)); qh = qh.slerp(Ml.to_quaternion() @ ra.slerp(rb, k), far)
+    Mh = Matrix.Translation(W) @ qh.to_matrix().to_4x4()
     M0 = P['M0']; par = P['par']; prev = P['_M'][par['clavicle_' + s]]; pn = par['clavicle_' + s]
     for b, m in (('clavicle_' + s, Mc), ('upperarm_' + s, Mu), ('lowerarm_' + s, Ml), ('hand_' + s, Mh)):
         pb[b].matrix_basis = (M0[pn].inverted() @ M0[b]).inverted() @ prev.inverted() @ m

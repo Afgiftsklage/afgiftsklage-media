@@ -270,7 +270,7 @@ class Pickup:
     up and strokes the side of its neck twice (pet()); it answers with ears, eyes and tail. lively=False: none of that.
     plan: your own dog.Plan standing at .dog_loc / .dog_face (else one is made: looks, wag). Attributes: dur, t_grab
     (both hands are under it), t_hold (it is at her chest), perf, track, plan, carry."""
-    def __init__(self, P, D, at=(0.0, 0.0), face=0.0, head='l', reach=0.42, plan=None, hold=(0.225, 0.03, 0.05), base=(0, 0, 0), gaze=True, deeper=0.20, bend=34.0, heel=24.0, floor_z=None, lively=True, knees=(16.0, -4.0), shift=0.12, under=0.5, nose=3.0, pin=0.08):
+    def __init__(self, P, D, at=(0.0, 0.0), face=0.0, head='l', reach=0.40, plan=None, hold=(0.225, 0.03, 0.05), base=(0, 0, 0), gaze=True, deeper=0.174, bend=42.0, heel=24.0, floor_z=None, lively=True, knees=(16.0, -4.0), shift=0.12, under=0.5, nose=3.0, pin=0.08):
         base = act.floor_base(base, floor_z); self.P, self.D = P, D; L = act.Geom(P).leg; self.base = base; sg = 1.0 if head == 'l' else -1.0; self.sg = sg
         self.nose, self.pin = nose, pin
         self.under = under                                           # where the chest hand lifts: 0.5 under the middle of the chest, 2 nearer her
@@ -457,7 +457,7 @@ def still_legs(m, at=0.3, keep=0.25):
 
 STROKE_ELBOW = lambda u: (0.22 - 0.30 * u, 0.30 - 0.04 * u, -0.34 - 0.16 * u); STROKE_UP = 1.3; STROKE_SIDE = -0.5; LAP_FWD = 0.047; STROKE_F = lambda u: 0.1 + 1.0 * max(0.0, u - 0.3)
 SCRATCH = (0.78, 0.15, 0.011)      # Lap 'scratch': how much more the fingers bend, how much they work (shares of the curl), how far the palm lifts (m)
-LAP_ELBOW = (-0.25, 0.12, -0.60); HOLD_ELBOW = (-0.20, 0.16, -0.60); HOLD_N = (0.25, 0.25); HOLD_AL = (0.15, -0.10); HOLD_CURL = (20, 17, 10); HOLD_THUMB = 2.0     # seated with a dog on the lap: the elbows hang by the ribs (out to the side they pulled the shoulder up)
+LAP_ELBOW = (-0.25, 0.12, -0.60); HOLD_ELBOW = (-0.20, 0.16, -0.60); HOLD_N = (0.25, 0.25); HOLD_AL = (0.15, -0.10); HOLD_CURL = (20, 17, 10); HOLD_THUMB = 3.0; STROKE_THUMB = 2.5     # seated with a dog on the lap: the elbows hang by the ribs (out to the side they pulled the shoulder up)
 # what the stroking hand does by default: (start s, seconds, from, to[, 'stroke' | 'scratch' | 'thumb']): a long stroke, two short
 # ones in a row, a rest, the finger tips behind the ears with the hand still, only the thumb while she looks out, a slow half stroke
 LAP_PLAN = ((0.72, 1.00, 0.09, 0.72), (2.10, 0.50, 0.14, 0.41), (2.88, 0.62, 0.11, 0.50), (5.15, 1.45, 0.27, 0.31, 'scratch'), (7.35, 1.35, 0.52, 0.55, 'thumb'), (9.05, 1.25, 0.22, 0.60))
@@ -558,7 +558,7 @@ class Lap:
         al = f * STROKE_F(u) + l * sg * (1.0 - 0.45 * u)          # (fingers across her, not away from her: the wrist would come out of her belly)
         k = 1.0 + 0.38 * math.exp(-((u - 0.14) / 0.24) ** 2)   # fingers bend more over the round of the head and neck, lie flatter along the back
         scr, th = (float(v) for v in self._hp_at(t)[3:]); so = math.sin(2 * math.pi * 2.9 * t) * scr; c_ = 1.0 + SCRATCH[0] * scr + SCRATCH[1] * so      # finger tips that scratch: more bent, to and fro, the palm a little off the coat
-        tb = 0.55 + th * (0.35 + 0.58 * math.sin(2 * math.pi * 0.85 * t))
+        tb = STROKE_THUMB + th * (0.35 + 0.58 * math.sin(2 * math.pi * 0.85 * t))
         palm_on(P, self.stroke_hand, p + n * (h + SCRATCH[2] * scr) + al * (0.012 * so), n, al, curl=(11 * k * c_, 14 * k * c_, 9 * k * c_), spread=1.0, thumb=tb, wrap=0.15, on=D if self.fit else None, elbow=STROKE_ELBOW(u))      # (up by the head the elbow comes forward: the forearm crosses in front of her, not through her)
         P.setdefault('_pin', {}).update({self.hold_hand: 0.3, self.stroke_hand: 0.3})      # both hands are on the dog: clear.py moves only the elbows
 

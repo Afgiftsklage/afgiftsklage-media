@@ -1535,7 +1535,7 @@ class Pole:
         if k <= 0.0: return
         sg = 1.0 if self.side == 'l' else -1.0; a = -sg * R(30); c, s_ = math.cos(a), math.sin(a); d = self.palm
         z = np.array([c * d[0] - s_ * d[1], s_ * d[0] + c * d[1], 0.0]); up = np.array([0.0, 0.0, -sg]); y = np.cross(z, up)        # thumb up, the palm looks inward: the hand comes past the pole's outer side
-        p = np.array([self.xy[0], self.xy[1], self.z]) - z * (self.rad - 0.012)
+        p = np.array([self.xy[0], self.xy[1], self.z]) - z * (self.rad - 0.006)
         (p,), (y, z, ax) = _in_space(P, self.space, [p], [y, z, (0.0, 0.0, 1.0)])
         _hand_to(P, self.side, tuple(p), tuple(y), tuple(z), k, curl=0.5, free=(ax, 30.0), kf=_fade(t, self.a + 0.5, self.b - 0.55, 1.0, 0.95, soft=True))
         P.setdefault('_pin', {})[self.side] = float(k)

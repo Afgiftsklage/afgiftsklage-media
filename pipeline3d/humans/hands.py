@@ -1265,7 +1265,7 @@ def edge_grip(P, side='r', name='card', o=None):
     P.setdefault('grasp_placed', set()).add(c.name)
     keep[key] = dict(q=fingers(P, side), n=n, hits=left, open=op, back=bk, basis=c.matrix_basis.copy()); return keep[key]
 
-TAP_TILT = -7.0       # degrees the card's free end hangs below level on the reader (minus: it points a little up; +14 took the forearm 8 degrees past its turn)
+TAP_TILT = -7.0; TAP_TIP = -7.0       # degrees the card's free end hangs below level on the reader (minus: it points a little up; +14 took the forearm 8 degrees past its turn)
 def walk_stop_walk():
     """a calm walk up, a stop of about 1.2 s and a walk on, as one Motion: CMU 16_34 (slow walk, stop) into 82_08 (stand
     still; casual walk forward), joined while both stand. Stored as the take 'walk_stop_walk'; marks 'stop' (both feet
@@ -1310,7 +1310,7 @@ def tap_reader(P, reader, stop=(0, 0), face=0.0, side='r', name='card', touch=No
             human._arm_to(P, side, Cb - r3 @ human._card_off(P, name), r3, Vector((-0.30, sg * 0.25, s0.z - 0.55)), free=(Rb.col[2], Cb, 30.0))
             set_fingers(P, side, g['q']); P.setdefault('held', {})[side] = ([card], 'pinch')
         return f
-    tap = Kept(P, side, on(), prop=card); tap.q = g['q']
+    tap = Kept(P, side, on(0.006, 0.0, TAP_TIP), prop=card); tap.q = g['q']
     near = Kept(P, side, on(0.05, 0.03, 10.0), prop=card); near.q = g['q']
     A.marks['grip'] = (g['hits'], g['open'], g['back'])
     A.marks['reach_m'] = round(float((to_body(P, reader) - human._torso(P, P['rest']['upperarm_' + side])).length), 3)
