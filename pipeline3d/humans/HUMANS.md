@@ -605,6 +605,12 @@ pose and no hand position. The runner's `SETTINGS` line prints `cuffs=`.
 - Not done: collars and trouser hems (no hole was seen there), and no other video's shots have been checked.
 - Test: `humans/test/cuff_test.py`. Stills: `/mnt/project-files/blender-review-2026-12-22/stills/cuffs/`.
 
+## People who move like people: act.py and friends (23 Dec 2026, opt-in)
+Mads, 22 Dec 2026: "Make our humans act, walk, grab as naturally as possible ... grabbing cards, phones, sitting down,
+dogs, etc." Whole recorded actions (CMU motion capture, free licence) on these same figures: walk, stop, turn, run,
+stairs, board, sit down, stand up, wait, talk, card, ticket, phone, reader, handover, scan, dog. Nothing changes for a
+video that does not import them. **Start with ACT.md**: one copy-paste line per movement and the old call it replaces.
+
 ## Inspectors (generic Danish look, no logos)
 Researched from photos of DSB, Metro and Movia staff (Dec 2026): Movia bus controllers wear black padded or softshell
 jackets, black trousers, a light-blue shirt, a yellow ID card on the chest and a body camera with a yellow tag, carry a
