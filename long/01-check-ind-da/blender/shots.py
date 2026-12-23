@@ -866,6 +866,10 @@ def seated_alive(I, t):
             SEATED_HOME[e['root'].name] = (Vector((e['root'].location.x, e['root'].location.y, 0.87)), e['root'].rotation_euler.z)
         loc, fc = SEATED_HOME[e['root'].name]
         pose_pawn(e, loc, fc, t=t)
+_pose_bus_inside0 = pose_bus_inside
+def pose_bus_inside(I, t, *args, **kw):
+    """every bus-interior shot: the kit's bus, then the seated passengers come alive (ch4 proposal a, lead 23 Dec)"""
+    r = _pose_bus_inside0(I, t, *args, **kw); seated_alive(I, t); return r
 def plat_board(P, t, t0, wait, dx, seed=0):
     """someone waiting on the metro platform beside the door at train x dx: they stand (facing the track) until t0,
     then walk to the edge, step in through the door and on into the car, turning to stand by the far bench"""
@@ -1004,7 +1008,6 @@ def pose(scene, *args):
             if tq - 1.1 < t < tq + 0.3: people._gaze(Q, reader_screen(I['rA']) or pad_of(I['rA']))
             # the woman who already sits there, reading her phone; the seated passengers alive
             Ws = S['in_sit']; stand(Ws, Vector((0.56, 0.82, 0.87)), 0.0, t, 3.0); pose_arm(Ws, lift=0.2); phone_state(Ws, 'phone.idleBus', None, t)
-            seated_alive(I, t)
             ok = (tap <= t < tap + 2.0) or t >= tq; show(I['sA'], 'reader.ok' if ok else 'reader.idle')
             cam = (tuple(inbus((1.9, -2.7, 2.15)) + Vector((-0.3 * u, 0.25 * u, -0.1 * u))), tuple(inbus((-0.6, -0.7, 1.35))), 30, 2.2, tuple(inbus((-0.5, -0.75, 1.4))), 0.5)
         else:
@@ -1248,13 +1251,12 @@ def pose(scene, *args):
             sm = wmat(I['shake'])
             people.human.hand_on(P, 'l', sm @ (bag + Vector((0, 0, hb + 0.004))), sm.to_3x3() @ Vector((0, 0, 1)),
                                  sm.to_3x3() @ Vector((math.cos(face), math.sin(face), 0.0)), k=kh)
-        seated_alive(I, t)
         k = eio(rm(t, C['x4b'] - 0.45, C['x4b']))
         pose_arm(P, reach=-0.4 * (1 - k), lift=0.35 * k); phone_state(P, 'phone.idleBus', None, t)
         card_in_hand(P, t > C['x4b'] - 0.45)
         cam = (tuple(inbus(lerp3((0.2, -3.0, 2.2), (0.5, -2.7, 2.05), eio(u)))), tuple(inbus((1.1, 0.1, 1.2))), 30, 2.4, tuple(inbus((1.3, 0.2, 1.2))), 0.5)
     elif sid in ('won4', 'lost4', 'tips4'):
-        env('inside'); I = S['in']; pose_bus_inside(I, t, 0, False); seated_alive(I, t)     # the seated passengers breathe and blink
+        env('inside'); I = S['in']; pose_bus_inside(I, t, 0, False)     # the seated passengers breathe and blink (in pose_bus_inside)
         P = S['in_you']; at = Vector((RA.x + TAP_D, RA.y + 0.02, FL)); face = math.pi
         rscreen = inbus((RA.x + 0.13, RA.y, R_Z + 0.075))
         if reader_screen(I['rA']) is not None: rscreen = reader_screen(I['rA'])      # the real reader's display (smaller)

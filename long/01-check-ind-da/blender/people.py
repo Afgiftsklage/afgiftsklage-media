@@ -36,7 +36,7 @@ if ON:
     # ONE KEPT GRIP per simple hold (human.kept_grip): fitted once, kept in blender/grips.json (committed), so the cloud
     # and the PC pose the same fingers and no finger can tip between two fits. Taps and the phone at the ear are still
     # solved per frame. DA_KEEPGRIP=0 = fit every frame (A/B only).
-    if os.environ.get('DA_KEEPGRIP', '1') == '1': human.GRIP_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'grips.json')
+    if os.environ.get('DA_KEEPGRIP', '1') == '1': human.GRIP_FILE = os.environ.get('DA_GRIPFILE') or os.path.join(os.path.dirname(os.path.abspath(__file__)), 'grips.json')   # DA_GRIPFILE: a parallel fitting pass writes its own file, the lead merges them
     # forearm skin inside the cuffs (main PR 75): no black hole between sleeve and wrist when a hand reaches out.
     # DA_CUFFS=0 = off (A/B only).
     human.CUFFS = os.environ.get('DA_CUFFS', '1') == '1'
