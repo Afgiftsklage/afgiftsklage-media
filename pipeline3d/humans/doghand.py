@@ -457,7 +457,7 @@ def still_legs(m, at=0.3, keep=0.25):
 
 STROKE_ELBOW = lambda u: (0.22 - 0.30 * u, 0.30 - 0.04 * u, -0.34 - 0.16 * u); STROKE_UP = 1.3; STROKE_SIDE = -0.5; LAP_FWD = 0.047; STROKE_F = lambda u: 0.1 + 1.0 * max(0.0, u - 0.3)
 SCRATCH = (0.78, 0.15, 0.011)      # Lap 'scratch': how much more the fingers bend, how much they work (shares of the curl), how far the palm lifts (m)
-LAP_ELBOW = (-0.25, 0.12, -0.60); HOLD_ELBOW = (-0.20, 0.16, -0.60); HOLD_N = (0.25, 0.25); HOLD_AL = (0.15, -0.10); HOLD_CURL = (20, 17, 10); HOLD_THUMB = 3.0; STROKE_THUMB = 1.6     # seated with a dog on the lap: the elbows hang by the ribs (out to the side they pulled the shoulder up)
+LAP_ELBOW = (-0.25, 0.12, -0.60); HOLD_ELBOW = (-0.20, 0.16, -0.60); HOLD_N = (0.25, 0.25); HOLD_AL = (0.15, -0.10); HOLD_CURL = (20, 17, 10); HOLD_THUMB = 3.0; STROKE_THUMB = 0.2     # seated with a dog on the lap: the elbows hang by the ribs (out to the side they pulled the shoulder up)
 # what the stroking hand does by default: (start s, seconds, from, to[, 'stroke' | 'scratch' | 'thumb']): a long stroke, two short
 # ones in a row, a rest, the finger tips behind the ears with the hand still, only the thumb while she looks out, a slow half stroke
 LAP_PLAN = ((0.72, 1.00, 0.09, 0.72), (2.10, 0.50, 0.14, 0.41), (2.88, 0.62, 0.11, 0.50), (5.15, 1.45, 0.27, 0.31, 'scratch'), (7.35, 1.35, 0.52, 0.55, 'thumb'), (9.05, 1.25, 0.22, 0.60))

@@ -989,7 +989,7 @@ def _thigh_out(P, side):
     return c[side]
 
 def free_arm(P, side, t, drive=None, seed=0, k=1.0):
-    """the arm that has nothing to do while its owner stands: elbow 28-45 degrees bent (each person their own), the hand
+    """the arm that has nothing to do while its owner stands: elbow 18-30 degrees bent (each person their own; 28-45 read as an arm held out in front), the hand
     before or beside the thigh, never still: it drifts 2-4 cm, and every 3-6 s does something small (rubs the finger
     tips, brushes the thigh, is hung anew, closes and opens). It hangs from the shoulder, not from the trunk: it stays
     upright when the owner bows. drive = 0..1, how far the OTHER hand is out (a number, or f(t): then this arm answers
@@ -1005,8 +1005,8 @@ def free_arm(P, side, t, drive=None, seed=0, k=1.0):
     own, f, ph, acts = _idle_plan((zlib.crc32(P['arm'].name.encode()) * 2 + (side == 'l') + 7919 * int(seed)) & 0x7FFFFFFF)
     wave = lambda i: float(np.sin(2 * math.pi * f[i] * t + ph[i]) @ np.array([0.5, 0.32, 0.18]))                # -1..1, slow with a little quicker on top
     d = float(drive(t - 0.12) if callable(drive) else (drive or 0.0)); d = min(max(d, 0.0), 1.0)
-    bend = 36.0 + 7.0 * own[0] + 8.0 * wave(0) + 15.0 * d                 # elbow
-    fwd = -9.0 + 3.5 * own[1] + 5.0 * wave(1) - 11.0 * d                  # upper arm, forward of straight down
+    bend = 23.0 + 5.0 * own[0] + 5.0 * wave(0) + 13.0 * d                 # elbow
+    fwd = -6.0 + 3.0 * own[1] + 4.0 * wave(1) - 9.0 * d                  # upper arm, forward of straight down
     out = 9.5 + 2.0 * own[2] + 1.6 * wave(2) + 2.0 * d                    # upper arm, away from the body
     inn = 17.0 + 7.0 * own[3] + 7.0 * wave(3) + 9.0 * d                   # the forearm turned in before the body
     palm = 10.0 * own[4] + 9.0 * wave(4); cu = 1.0 + 0.16 * wave(5); rub = 0.0; tip = 0.0; press = 0.0
@@ -1019,7 +1019,7 @@ def free_arm(P, side, t, drive=None, seed=0, k=1.0):
         elif what == 'curl': cu += 0.42 * amp * e; bend += 5.0 * amp * e
         else:                                                             # hung anew: lifted, let go, one small swing after it
             e = float(ss(u / 0.40) * (1.0 - ss((u - 0.46) / 0.34))); after = math.exp(-3.5 * max(u - 0.80, 0.0)) * math.sin(5.2 * max(u - 0.80, 0.0)) * float(1.0 - ss((u - 1.2) / 0.4))
-            bend += 15.0 * amp * e - 6.0 * amp * after; fwd += 4.0 * amp * e - 3.0 * amp * after; out += 2.5 * amp * e; cu -= 0.18 * e
+            bend += 9.0 * amp * e - 5.0 * amp * after; fwd += 2.5 * amp * e - 3.0 * amp * after; out += 2.5 * amp * e; cu -= 0.18 * e
     M = P['_M']; M0 = P['M0']; yaw = 0.6 * yaw_of(np.array((M['spine_03'] @ M0['spine_03'].inverted()).to_quaternion())); R3 = np.array(Matrix.Rotation(float(yaw), 3, 'Z'))
     cb = P['clav_base'][side]; keep = cb.copy(); global SWIVEL; sw = SWIVEL
     if d > 0.0:                                                          # the shoulder goes back a little as the other one reaches
