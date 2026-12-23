@@ -186,7 +186,7 @@ def _read(P, prof):
                 n = '%s_0%d_%s' % (f, j, s); F.append(get(n)[:3, 3])
                 if j == 3: F.append(B[:3, :3] @ np.array(pb[n].tail) + B[:3, 3])
         q = (P.get('_in') or {}).get(s); S, E, W = (get(b + s)[:3, 3] for b in ('upperarm_', 'lowerarm_', 'hand_'))
-        r[s] = (S, E, W, np.array(F), min(max((P.get('_pin') or {}).get(s, 0.0), 0.0), 2.0), 0.0 if q is None else 1.0 - min(max((float(np.linalg.norm(W - np.array(q))) - 0.04) / 0.08, 0.0), 1.0))
+        r[s] = (S, E, W, np.array(F), min(max((P.get('_pin') or {}).get(s, 0.0), 0.0), 2.0), 0.0 if q is None else 1.0 - min(max((float(np.linalg.norm(W - np.array(q))) - 0.095) / 0.055, 0.0), 1.0))
     return r
 
 class _Arm:
