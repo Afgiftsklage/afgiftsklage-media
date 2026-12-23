@@ -51,6 +51,9 @@ Open-air platform (all relative to the halt's root, `PLAT_Y = -1.55`):
   frame and the clock hang above 2.4 m. Reel 21's marks (her path, the queue, the waiting people, the machine at
   (-2.7, -5.6)) are clear of all of them: the column at x = -3 stands 0.28 m behind the machine's back.
 - Trees are left out where the new buildings stand and on the second track.
+- Behind the platform (off it, beyond the fence): country dress has a bike shelter on a paved yard at x -20.5..-12.5;
+  town dress has a brick station building at x -31..-11, y PLAT_Y-18.5..PLAT_Y-10. In town dress the clock hangs from
+  the canopy at (-11.5, PLAT_Y-2.3), underside about 2.4 m.
 
 Metro hall (relative to the station's root):
 
@@ -107,6 +110,24 @@ and keep `img_plane('st_sign', 2.2, 0.35, ...)` exactly where it is: it lands in
 - The hall's end walls are at x = +-40. A shot that parked the camera or a figure beyond that must move inside.
 - The kit's fence was a solid 1 m wall; the new one is a mesh you can see through (the hedge is behind it).
 - `stations.X` remembers the last halt built (materials, lamp points, the sign frame) and `stations.XS` the last hall; `dusk()` works on the last halt.
+
+## Cost (measured 22-23 Dec 2026, cloud box, CPU, 540x960, 32 samples, same view and flags off and on)
+
+| set | triangles drawn off -> on | unique mesh triangles on | lights off -> on |
+| --- | --- | --- | --- |
+| open-air platform, country | 75,280 -> about 490,000 | about 64,000 | 0 -> 0 (day) |
+| open-air platform, town | 75,280 -> about 443,000 | about 79,000 | 0 -> 0 (day) |
+| metro hall | 2,324 -> 28,688 | 28,688 | 14 -> 14 |
+
+Most drawn triangles outdoors are instanced trees (one mesh, many places), so memory stays small.
+
+Render time is **above** the kit's "+15 %" aim: outdoors +21..+31 % in shots with a train and people (more in an empty
+shot that used to be nearly free), in the hall +11..+40 % depending on how much tiled floor and ceiling the shot sees.
+The box was shared and loaded, so take the numbers as rough; time one real shot on the PC's GPU before a full render.
+If a shot is too slow: `stations.HALT['far'] = None` and fewer trees help outdoors; in the hall the cost is the glossy
+tiles and the long light lines.
+
+`stations.dusk()` and the far platform have been built and rendered once each (see the hand-over), not tuned.
 
 ## Test scene
 
