@@ -34,6 +34,7 @@ def walk(t, t0, pts, speed=1.3, face0=None, face1=None, hop_h=0.16):
     return w
 
 STAIRS = travel.stairs((-1.0, LSY + 12.78), -math.pi / 2, 12, -0.2, 0.36, z0=2.4)      # shots.stairs(), walked down
+BUS_STEP = travel.stairs((2.85, -3.2), math.pi / 2, 1, 0.335, 0.45, z0=0.15)             # from the pavement up into the bus (its floor 0.485; it kneels only in r6_kids)
 
 def tidy_path(pts):
     """the points a person walks through: the boarding paths carry extra points for the old gliding root (in front of
@@ -112,11 +113,11 @@ def join_before(a, b, ta, tb=0.2, blend=0.6):
 
 class Go:
     """standing from <since>, then one walk, then standing till <until>: one motion, no change-over"""
-    def __init__(self, P, sp, ground, z0, since, until, path=None, mood='calm', **kw):
+    def __init__(self, P, sp, ground, z0, since, until, path=None, mood='calm', head=False, turned=0.0, **kw):
         pre = max(0.0, sp['t0'] - since); post = max(0.0, until - sp['t1']); L = P_leg(P)
         W = build(P, sp, ground=ground, pre=min(pre, 0.5) if pre > 0.05 else 0.3, post=0.9 if post > 0 else 0.4, path=path, **kw)
         m = W.m; info = W.info; seed = W.seed_en
-        self.z0 = z0; self.sp = sp; mk = dict(W.marks); ch = False
+        W0_path = W.path_en; self.z0 = z0; self.sp = sp; mk = dict(W.marks); ch = False
         if pre > 1.3:
             pts = W.path_en; f0 = sp['face0'] if sp['face0'] is not None else math.atan2(pts[1][1] - pts[0][1], pts[1][0] - pts[0][0])
             s = waiting.stand(P, pts[0], f0, pre + 1.0, mood, seed=seed, acts_on=False); g = m.marks['go']; tb = max(0.1, g - 0.35)
@@ -133,13 +134,18 @@ class Go:
         if ground is None: self.z = None
         else:
             g_ = np.array([ground(*p) for p in W.pel[:, :2]]); self.z = act.smooth(g_[:, None], int(0.12 * F))[:, 0]
+        self.off = (0.0, 0.0); self.turned = turned
+        if head and pre > 1.3:                 # she stands under a close phone camera first: her head where the rig expects it, the walk goes with it
+            f0 = sp['face0'] if sp['face0'] is not None else float(self.hd[0]); self.off = head_offset(P, lambda t: self.pose(P, t), np.linspace(max(since, sp['t0'] - 6.0), sp['t0'] - 0.4, 5), W0_path[0], f0 + turned)
+        i0, i1 = (int(max(0.0, self.s(x)) * F) for x in (max(since, sp['t0'] - 6.0), sp['t0'] - 0.3))
+        self.fix = np.array(W0_path[0][:2]) - self.xy[i0:max(i1, i0 + 1)].mean(0) if head and pre > 1.3 else np.array(self.off)       # until she goes, "where she stands" is the spot itself
     def s(self, t): return walk_time(self.W, self.sp, t)
     def at(self, t):
         x = min(max(self.s(t) * act.FPS, 0.0), len(self.xy) - 1.0); i = min(int(x), len(self.xy) - 2); f = x - i
         g = lambda a: a[i] * (1 - f) + a[i + 1] * f
-        p = g(self.xy); return Vector((float(p[0]), float(p[1]), self.z0 if self.z is None else float(g(self.z)))), float(g(self.hd))
+        u = min(1.0, max(0.0, t - self.sp['t0'])); u = u * u * (3 - 2 * u); p = g(self.xy) + self.fix * (1 - u) + np.array(self.off) * u; return Vector((float(p[0]), float(p[1]), self.z0 if self.z is None else float(g(self.z)))), float(g(self.hd)) + self.turned * (1 - u)
     def pose(self, P, t, off=(0, 0, 0)):
-        s = self.s(t); self.W.pose(P, s, base=(off[0], off[1], self.z0 + off[2]))
+        s = self.s(t); self.W.pose(P, s, base=(off[0] + self.off[0], off[1] + self.off[1], self.z0 + off[2]))
         # act counts time from the performance's start; breathing, blinks and living fingers run on the film's clock
         P['t'] = t
 
@@ -155,7 +161,9 @@ def go(P, t, sp, ground=None, z0=0.0, since=None, until=None, path=None, off=(0,
     """pose P at film second t on the performance of this recipe; returns (place, heading)"""
     key = (P['arm'].name, sp['t0'], sp['t1'], sp['face0'], sp['face1'], tuple(sp['pts']), since, until)
     if key not in W_:
-        W_[key] = Go(P, sp, ground, z0, since if since is not None else sp['t0'] - 0.3, until if until is not None else sp['t1'] + 0.5, path=path, **kw)
+        mk = lambda sp, turned=0.0: Go(P, sp, ground, z0, since if since is not None else sp['t0'] - 0.3, until if until is not None else sp['t1'] + 0.5, path=path, turned=turned, **kw)
+        P['en_yaw'] = 0.0; W_[key] = mk(sp); y = P['en_yaw']
+        if abs(y) > 0.03 and sp['face0'] is not None: W_[key] = mk(dict(sp, face0=sp['face0'] - y), y)            # as in stand()
         if os.environ.get('EN_ACT_LOG'): print('ACTWALK', json.dumps(REPORT[-1]), flush=True)
     G = W_[key]; G.pose(P, t, off); p, f = G.at(t); p = p + Vector(off); P['en_loc'] = p.copy(); P['en_go'] = G; return p, f
 
@@ -177,6 +185,55 @@ def walk_pose(P, w, offset=(0, 0, 0)):
     w['k'] = min(1.0, max(0.0, (w['t'] - sp['t0']) / (w['t1'] - sp['t0']))); w['moving'] = 0 < w['k'] < 1
     return True
 
+# ---------------------------------------------------------------- standing, with turns on the spot
+# shots whose people stand still under kit.pose_pawn at one spot and heading: they stand in a captured wait instead
+# (weight on one leg, small shifts); a shot that turns or moves them by itself is not in here
+STANDS = dict(in_car={'pax_m': 'bored', 'old_f': 'calm', 'pax_m2': 'bored'}, r2_slow='calm', r2_fwd='calm', r6_own='calm', r6_five='calm', wk_kinds='calm', wk_never='calm')
+class Stay:
+    """standing at xy from <since> to <until>; turns = [(film second it starts, heading)]: captured turns with their steps"""
+    def __init__(self, P, xy, z, f0, since, until, turns=(), mood='calm', seed=None, acts=False, head=None, turned=0.0):
+        self.turned = turned; P_leg(P); seed = seed_of(P['arm'].name, [round(float(c), 2) for c in xy], round(f0, 2)) if seed is None else seed; self.seed = seed; self.z = z; self.t0 = since; f = float(f0)
+        first = turns[0][0] if turns else until
+        m = waiting.stand(P, xy, f, max(1.5, first - since + 1.2), mood, seed=seed, acts_on=acts).m; self.marks = []; T = [0.0]
+        for i, (tg, f1) in enumerate(turns):
+            f1 = f + ((float(f1) - f + math.pi) % (2 * math.pi) - math.pi)
+            tn = travel.turn(P, xy, f, f1, t_go=0.5, after=1.2, seed=seed + i); dur = tn.marks['turned'] - tn.marks['go']; ta = tg - since
+            m = join_before(m, tn.m, ta=max(0.2, ta - 0.3), tb=0.2, blend=0.5) if ta > 0.35 else tn.m.cut(max(0.0, 0.5 - ta), tn.m.seconds)
+            nxt = (turns[i + 1][0] if i + 1 < len(turns) else until) - since; te = min(ta + dur + 0.6, m.seconds - 0.3)
+            if nxt > te + 0.5: m = act.join2(m, waiting.stand(P, xy, f1, nxt - te + 2.0, mood, seed=seed + 7 + i, acts_on=acts).m, ta=te, tb=0.4, blend=0.6)
+            self.marks.append((tg, tg + dur, f, f1)); f = f1
+        self.W = travel.Walk(P, m, ground=None); self.xy = xy
+        F = act.FPS; self.hd = act.smooth(np.unwrap(self.W.head)[:, None], int(0.25 * F))[:, 0]
+        self.f0 = f0; self.off = (0.0, 0.0)
+        a, b = head or (max(since, until - 6.0) if turns else since, until); self.off = head_offset(P, lambda t: self.pose(P, t), np.linspace(a, b, 5), xy, self.heading(b))
+    def heading(self, t):
+        """the asked heading, eased through each turn (what cameras and phones follow)"""
+        f = self.f0
+        for a, b, f0, f1 in self.marks:
+            u = min(1.0, max(0.0, (t - a) / max(0.1, b - a))); f = f0 + (f1 - f0) * u * u * (3 - 2 * u) if t > a else f
+        return f + self.turned
+    def pose(self, P, t): self.W.pose(P, min(max(0.0, t - self.t0), self.W.seconds), base=(self.off[0], self.off[1], self.z)); P['t'] = t
+
+def stand(P, loc, f0, t, turns=(), mood='calm', since=None, until=None, acts=False, seed=None, head=None):
+    """the figure stands at loc facing f0 (turning on the spot at <turns>) at film second t; returns its heading"""
+    a, b = span(t); a = a - 0.3 if since is None else since; b = b + 0.3 if until is None else until; loc = Vector(loc)
+    key = ('stand', P['arm'].name, tuple(round(c, 3) for c in loc), round(float(f0), 3), tuple((round(x, 3), round(float(y), 3)) for x, y in turns), round(a, 3), round(b, 3), mood)
+    if key not in W_:
+        W_[key] = S = Stay(P, (loc.x, loc.y), loc.z, f0, a, b, turns, mood, seed, acts, head)
+        if abs(P['en_yaw']) > 0.03:                # the shoulders square to where the shot thinks they are: a phone camera looks over one of them
+            y = P['en_yaw']; W_[key] = Stay(P, (loc.x, loc.y), loc.z, f0 - y, a, b, [(x, f - y) for x, f in turns], mood, S.seed, acts, head, turned=y)
+        if os.environ.get('EN_ACT_LOG'): print('ACTSTAND', P['arm'].name, 'from %.1f to %.1f' % (a, b), 'turns', [(round(x[0], 2), round(x[1], 2)) for x in W_[key].marks], flush=True)
+    P.pop('ground', None); G = W_[key]; G.pose(P, t); P['en_loc'] = loc.copy(); P['en_go'] = G; return G.heading(t)
+
+def stand_here(P, loc, face, t):
+    """kit.pose_pawn in a shot of STANDS"""
+    if P.get('kid'): return False
+    sid = kit.shot_at(lkit.TL['shot_list'], t)[0]; m = STANDS.get(sid)
+    if m is None or Vector(loc).z < -50: return False
+    if isinstance(m, dict): m = m.get(P['arm'].name.split('.')[0])
+    if m is None: return False
+    stand(P, loc, face, t, mood=m); return True
+
 def arm_part(P, side, hold, up):
     """a hold blended with what the captured arm does: up 1 = the hold, 0 = the arm of the body; the fingers keep the hold's grip"""
     k = act.bell(up)
@@ -192,8 +249,33 @@ def look(P, pitch=0.0, yaw=0.0, *a, **k):
     tg = e + Vector((math.cos(f) * math.cos(pitch), math.sin(f) * math.cos(pitch), -math.sin(pitch))) * 3.0
     act.Gaze([(0.0, tuple(tg))], head=1.0).pose(P, P.get('t') or 0.0, k=min(1.0, math.hypot(pitch, yaw) / 0.12))      # a turn that fades to nothing ends on the captured head
 
+_hand_on0 = human.hand_on
+def hand_on(P, side, point, normal, along=(0, 0, 1), k=1.0):
+    if P.get('act') is None or k >= 0.999: return _hand_on0(P, side, point, normal, along=along, k=k)
+    act.blend_to(P, side, lambda: _hand_on0(P, side, point, normal, along=along, k=1.0), k)       # from what the captured arm does, not from a hanging one
+
+_hold_scanner0 = human.hold_scanner
+def hold_scanner(P, raise_=0.0, target=None, side=None):
+    """a performed inspector carries the scanner in the arm as it swings and raises it from there (the kit's hold keeps
+    it at the waist with the elbow out, also while walking)"""
+    if P.get('act') is None: return _hold_scanner0(P, raise_, target, side)
+    import meet
+    sd = side or P.get('scanner_side', 'r'); meet.scanner_hang(P, sd); k = act.bell(raise_)
+    if k > 0.001: act.blend_to(P, sd, lambda: _hold_scanner0(P, 1.0, target, side), k, kf=1.0)
+
+def head_offset(P, pose, ts, xy, face):
+    """how far the performed head stands from where the shots' phone rig and cameras expect it (over the spot, facing
+    <face>), averaged over the seconds ts: a captured stand leans on one leg, up to 13 cm to the side"""
+    e = np.zeros(2); y = 0.0
+    for t in ts:
+        pose(t); v = human.eye_world(P); e += (v.x, v.y); M = P['_M']; d = human._body_mw(P).to_3x3() @ (M['upperarm_l'].translation - M['upperarm_r'].translation)
+        y += (math.atan2(d.y, d.x) - math.pi / 2 - face + math.pi) % (2 * math.pi) - math.pi
+    P['en_yaw'] = y / len(ts)                                         # and how far the shoulders are turned from <face>
+    e /= len(ts); x = P['rest']['head'].x + 0.09
+    return float(xy[0] + math.cos(face) * x - e[0]), float(xy[1] + math.sin(face) * x - e[1])
+
 def install():
-    lf.walk = walk; human.look = look
+    lf.walk = walk; human.look = look; human.hand_on = hand_on; human.hold_scanner = hold_scanner
 
 # ---------------------------------------------------------------- from an old pose into a performed one, without a jump
 def snap(P):

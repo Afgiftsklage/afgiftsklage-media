@@ -562,7 +562,8 @@ def sh_r1_stop(t):
     # one camera shot now (10 Dec): one phone the whole scene (the close-up rig), and she turns smoothly to look down
     # the street the bus comes from instead of snapping round at the old cut
     kf = eio(rm(t, 35.5, 36.3)); f = math.pi / 2 - 0.15 + 0.9 * kf
-    b, tl = idle(t); kit.pose_pawn(P, STOP_P, face=f, bob=max(0, b) * (1 - kf), tilt=tl * (1 - kf))
+    if hum_en.AE: f = hum_en.AE.stand(P, STOP_P, math.pi / 2 - 0.15, t, turns=[(35.4, math.pi / 2 + 0.75)], head=(36.8, 38.3))
+    else: b, tl = idle(t); kit.pose_pawn(P, STOP_P, face=f, bob=max(0, b) * (1 - kf), tilt=tl * (1 - kf))
     show_phone_parts(P, False)
     eye, tg, ph = lf.pose_close_phone(STOP_P, f, 1.0, t, 'ticket')
     if t < 36.3:
@@ -587,13 +588,14 @@ def stairs_z(y):
     if i < 11: z += 0.2 * eio(clamp((fr - 0.5) / 0.5))
     return z
 
-def stair_walker(P, t, t0, pts, speed=1.3, face1=None):
+def stair_walker(P, t, t0, pts, speed=1.3, face1=None, lane=-1.0):
     w = lf.walk(t, t0, pts, speed=speed, face1=face1)
     if hum_en.is_h(P):          # real people: feet land on the steps (human.pose ground=), the root stays at platform level
         w['loc'].z = LS.z
         if hum_en.AE is not None:            # performed: one footprint on every tread, then on to where they go
-            P['ground'] = hum_en.AE.STAIRS; e = [tuple(p[:2]) for p in pts[2:]]; e = e if abs(e[0][0] - LS.x + 1.0) > 0.05 or len(e) == 1 else e[1:]
-            w['path'] = [tuple(ls(-1.0, 13.25)[:2]), tuple(ls(-1.0, 8.2)[:2])] + e if abs(e[0][0] - LS.x + 1.0) > 0.05 else [tuple(ls(-1.0, 13.25)[:2])] + e
+            P['ground'] = hum_en.AE.STAIRS; e = [tuple(p[:2]) for p in pts[2:]]
+            while len(e) > 1 and abs(e[0][0] - LS.x + 1.0) < 0.05: e = e[1:]         # points straight ahead of the stairs are no corners
+            w['path'] = [tuple(ls(lane, 13.25)[:2]), tuple(ls(lane, 8.0 if lane != -1.0 else 4.5)[:2])] + e
         else: P['ground'] = STAIR_F
         lf.pose_walker(P, w); return w
     y = w['loc'].y - LS.y
@@ -608,13 +610,16 @@ def stairs_path(end):
     off = [tuple(ls(-1.0, 8.3, 0.0))] if hum_en.on() and end[1] < 8.3 and abs(end[0] + 1.0) > 0.3 else []
     return [tuple(ls(-1.0, 13.2, 2.45)), tuple(ls(-1.0, 9.0, 0.0))] + off + [tuple(ls(*end))]
 
+R1_ACT_T0 = [29.9, 31.1, 31.9, 33.2]; R1_ACT_HER = 34.1
 def sh_r1_open(t):
     station_env()
     k = eo(rm(t, 38.3, 41.0)); lf.pose_train(-45 * (1 - k), rm(t, 41.0, 41.6))
     ends = [(-4.6, 1.5), (5.6, 2.6), (-9.0, 1.8), (-5.6, 4.6)]     # (2.6, 2.7) walked through the camera, (4.6, 1.6) brushed it, (-6, 3.6) the machine
     t0s = [33.2, 34.2, 35.2, 36.4]     # 0.95 m or more apart all the way (2D walk simulation; two walked through each other)     # already spread down the stairs when the scene starts, she comes last (nobody waits stacked at the top)
+    lanes = [-1.0] * 4; t_her = 37.43
+    if hum_en.AE: t0s, lanes, t_her = R1_ACT_T0, [-1.6, -0.4, -1.6, -1.6], R1_ACT_HER      # performed: they come down two abreast, she last and through the gate
     for i, P in enumerate(PW[1:]):
-        stair_walker(P, t, t0s[i], stairs_path(ends[i]), speed=1.3, face1=-math.pi / 2)
+        stair_walker(P, t, t0s[i], stairs_path(ends[i]), speed=1.3, face1=-math.pi / 2, lane=lanes[i])
     g = SETS['gate']; gt = Wd(12, 'gates'); g['root'].location = ls(-1.0, 7.4)
     a = (1 - rm(t, gt, gt + 0.5)) * rm(t, 41.3, 41.6) if t < 43.0 else 0.0     # the gate that isn't there
     bs = g['mat'].node_tree.nodes.get('Principled BSDF'); bs.inputs['Alpha'].default_value = a; bs.inputs['Emission Strength'].default_value = 6 * a
@@ -624,7 +629,7 @@ def sh_r1_open(t):
         if o.name.startswith('gate_flap'):
             sx = 1.0 - 0.9 * op; o.scale.x = sx; o.location.x = math.copysign(0.54 - 0.25 * sx, o.location.x)     # outer edge stays at 0.54
     if t < 43.0:     # one camera shot now (10 Dec camera rules): she comes down the stairs first and walks through the gate
-        stair_walker(PW[0], t, 37.43, stairs_path((-1.0, 7.4)) + [tuple(ls(-1.0, 4.5)), tuple(ls(-0.4, 2.0))], speed=1.3)
+        stair_walker(PW[0], t, t_her, stairs_path((-1.0, 7.4)) + [tuple(ls(-1.0, 4.5)), tuple(ls(-0.4, 2.0))], speed=1.3)
     if t < 41.3:
         c = arc(t, 38.24, 41.3, ls(-10.5, 8.0, 2.6), ls(-9.8, 7.6, 2.4))
         shoot(c, ls(-0.5, 7.0, 1.0), 24, 5.0, ls(-1.0, 7.0, 0.8), t, 0.5)
@@ -633,10 +638,10 @@ def sh_r1_open(t):
     else:
         who = ls(-0.4, 1.7); f = -math.pi / 2 + 0.35      # left of the door: she walks off to the right, away from the camera at her left shoulder
         tw = Wd(13, 'get') - 1.35
-        if t < tw:
+        if t < tw and not hum_en.AE:
             kit.pose_pawn(PW[0], who, face=f); lf.pose_close_phone(who, f, 1.0, t, 'ticket')
         else:        # she walks on with the phone and lowers it as she reaches the door
-            w = walker(PW[0], t, tw, board_metro((-0.4, 1.7), 0.0, (0.5, -1.5)), speed=1.3, face1=math.pi / 2, face0=f)
+            w = lf.walk(t, tw, board_metro((-0.4, 1.7), 0.0, (0.5, -1.5)), speed=1.3, face1=math.pi / 2, face0=f); w['kw'] = dict(head=True); lf.pose_walker(PW[0], w)
             lf.pose_close_phone(w['loc'], w['face'], 1 - rm(t, tw + 0.2, tw + 0.9), t, 'ticket')
     if 43.0 <= t < 45.9:   # her phone: the ticket is there
         eye, tg, ph = lf.close_rig(who, f)[:3]
@@ -687,7 +692,8 @@ def _idle(P, loc, face, t, clip='mx_idle_shift', t0=0.0, speed=1.0, pitch=0.0, y
     """a waiting passenger: a Mixamo idle (weight shift or breathing), never two in the same phase"""
     if not hum_en.is_h(P): return stand(P, loc, face, t)
     import human
-    human.clip(P, Vector(loc), face, t, clip, k=1.0, t0=t0, speed=speed)
+    if hum_en.AE: hum_en.AE.stand(P, loc, face, t, mood='bored' if 'shift' in clip else 'calm', acts=True)
+    else: human.clip(P, Vector(loc), face, t, clip, k=1.0, t0=t0, speed=speed)
     human.look(P, pitch, yaw); hum_en._phone_off(P)
 
 def _glance(P, t, target, a, b):
@@ -1155,9 +1161,25 @@ def sh_st_3sec(t):
         desk_cam(t, 84.9, 87.37, (0.05, -1.25, 1.55), (0.05, -1.05, 1.4), (0.0, 0.0, 0), hits=[Wd(22, 'fine'), t1000])
 
 STOP2 = Vector((2.3, -4.6, 0.15))
+def st_wait_act(P, t, f):
+    """performed: she stands her ground with the failed app while the bus comes, waits and goes (no step back)"""
+    bus_arrive(t, 84.0, 88.0, door_t=88.3, leave_t=91.6)
+    f = hum_en.AE.stand(P, STOP_P, f, t, acts=False); show_phone_parts(P, False)
+    eye, tg, ph = lf.pose_close_phone(STOP_P, f, 1.0, t, 'error')
+    _glance(P, t, Vector((2.85, -3.2, 1.75)), 88.55, 89.9)      # up at the door that just opened, then back to the error
+    bx = 30 * rm(t, 91.6, 96.6) ** 2                             # her eyes follow the bus as it pulls away without her
+    _glance(P, t, Vector((3.5 + bx, -3.0, 1.6)), 91.75, 93.3)
+    _glance(P, t, Vector((4.6, -4.09, 2.25)), Wd(24, 'next') - 0.45, 97.0)      # and up at the departure sign: the next one
+    if t < 89.2: ots(eye, tg, ph, t, 87.4, 88.6)
+    elif t < 93.6: shoot(arc(t, 89.2, 93.6, Vector((8.8, -9.6, 1.25)), Vector((8.2, -9.2, 1.3))), Vector((1.5, -3.2, 1.3)), 30, 4.5, STOP2 + Vector((0, 0, 1)), t, 0.4)
+    else:
+        k = eio(rm(t, 93.6, 95.55))
+        shoot(Vector((4.2 + 0.1 * k, -5.6 + 0.25 * k, 2.15)), Vector((4.6, -4.09, 2.25)), 50, 2.0, Vector((4.6, -4.09, 2.25)), t, 0.25)
+
 def sh_st_wait(t):
     P2['dep'].location = (4.6, -4.09, 2.25)
     env('day'); P = F['you']; f = math.pi / 2 - 0.15
+    if hum_en.AE: return st_wait_act(P, t, f)
     if t < 89.2:          # the app fails
         bus_arrive(t, 84.0, 88.0, door_t=88.3)
         kit.pose_pawn(P, STOP_P, face=f); show_phone_parts(P, False)
@@ -1182,8 +1204,16 @@ def sh_st_wait(t):
         k = eio(rm(t, 93.6, 95.55))
         shoot(Vector((4.2 + 0.1 * k, -5.6 + 0.25 * k, 2.15)), Vector((4.6, -4.09, 2.25)), 50, 2.0, Vector((4.6, -4.09, 2.25)), t, 0.25)
 
+BUS_Y = -3.2          # the door sill of the bus at the stop
+def board_act(P, t, t_board, frm, inside, f):
+    """performed: from where she stands straight up the step into the bus, one motion; her foot is on the bus floor at t_board"""
+    AE = hum_en.AE; t_go = t_board - 1.75
+    w = lf.walk(t, t_go, [tuple(frm), tuple(inside)], speed=0.9, face0=f, face1=math.pi / 2)
+    w['kw'] = dict(head=True); P['ground'] = AE.BUS_STEP; w['path'] = [(frm.x, frm.y), (inside.x, inside.y)]; lf.pose_walker(P, w); return w['loc'], w['face']
+
 def walk_then_board(P, t, t_walk, t_board, frm, stand_p, inside, f):
     """walk to the door, then board; the walk is sped up if it would not finish before the boarding step (she jumped there)"""
+    if hum_en.AE: return board_act(P, t, t_board, Vector(frm), Vector(inside), f)
     d = (Vector(frm) - Vector(stand_p)).length
     t_walk = min(t_walk, t_board - d / 1.0 - 0.35)          # starts early enough to arrive at walking pace (r2_spin had 0.3 s)
     sp = max(1.0, d / max(0.1, t_board - t_walk - 0.3))
@@ -1199,7 +1229,9 @@ def sh_r2_spin(t):
     trec = Wd(27, 'received'); tget = Wd(27, 'get')
     bus_arrive(t, 96.0, 100.0, door_t=100.3)
     if t < 101.8:         # she buys as the bus pulls in: payment in progress
-        kit.pose_pawn(P, STOP_P, face=f); show_phone_parts(P, False)
+        if hum_en.AE: board_act(P, t, tget - 0.55, STOP_P, Vector((2.85, -2.45, 0.15)), f)
+        else: kit.pose_pawn(P, STOP_P, face=f)
+        show_phone_parts(P, False)
         scr = 'app' if t < 97.6 else 'paying'
         eye, tg, ph = lf.pose_close_phone(STOP_P, f, 1.0, t, scr, press=rm(t, 97.3, 97.75))
         ots(eye, tg, ph, t, 95.6, 97.3)
@@ -1956,7 +1988,7 @@ def sh_in_car(t):
         b, tl_ = idle(t, i + 1); kit.pose_pawn(P, ls(x, y, 0.06), face=f, bob=max(0, b), tilt=tl_)
     # the inspector: one walk, then he turns to her (0.9 s, not a snap)
     L_in = sum((Vector(b) - Vector(a)).length for a, b in zip(INSP_IN, INSP_IN[1:]))
-    w = lf.walk(t, tchk - 0.8 - (L_in / 1.0 + 0.25), [tuple(ls(*p)) for p in INSP_IN], speed=1.0)   # calm pace, arrives 0.8 s before 'check'; at the cut he is stepping in
+    w = lf.walk(t, tchk - 0.8 - (L_in / 1.0 + 0.25) - (0.8 if hum_en.AE else 0.0), [tuple(ls(*p)) for p in INSP_IN], speed=1.0, face1=2.15 if hum_en.AE else None)   # calm pace, arrives 0.8 s before 'check'; at the cut he is stepping in
     hp = ls(HER_CAR[0], HER_CAR[1], 0.06)
     f_to_her = face_to(w['loc'], hp) + 0.15       # squared up a little left of her: her phone comes out on his scanner (right) side
     if t > w['t1'] - 0.3: w['face'] = lf.ang_lerp(w['face'], f_to_her, eio(rm(t, w['t1'] - 0.3, w['t1'] + 0.9)))
@@ -1965,7 +1997,8 @@ def sh_in_car(t):
     i_eye = w['loc'] + Vector((0, 0, hum_en.eye_z(I)))
     # her: reads her phone; looks up as he comes down the aisle, holds the ticket out to him, then back to reading
     hf = lf.ang_lerp(-1.3, face_to(hp, ls(-2.2, -2.0)), eio(rm(t, tchk - 1.8, tchk - 0.9)))   # turns towards him as he arrives (38 deg)
-    b, tl_ = idle(t, 0); kit.pose_pawn(H, hp, face=hf, bob=max(0, b), tilt=tl_)
+    if hum_en.AE: hf = hum_en.AE.stand(H, hp, -1.3, t, turns=[(tchk - 1.9, face_to(hp, ls(-2.2, -2.0)))])
+    else: b, tl_ = idle(t, 0); kit.pose_pawn(H, hp, face=hf, bob=max(0, b), tilt=tl_)
     show = rm(t, tchk - 0.75, tchk - 0.15) * (1 - rm(t, twh, twh + 0.6))
     ph = _d_her_phone(H, hf, t, show, i_eye)
     up = eio(rm(t, tchk - 1.6, tchk - 1.2))                                # a glance up at him, then the phone (eyes lead)
@@ -2346,6 +2379,7 @@ def _end_people(t):
         if hum_en.AE: t0 = END_ACT_T0[i]
         f0 = HER_F if i == 0 else face_to(st, (0.0, -0.25)) + END_TURN[i]
         w = lf.walk(t, t0, board_metro(st, 0.0, spot, aisle=True), speed=1.2, face0=f0, face1=END_FACE1[i])
+        if i == 0: w['kw'] = dict(head=True)
         if w['k'] >= 1: w['loc'] = w['loc'] + Vector((xo, 0, 0))     # on board: they leave with the train
         lf.pose_walker(P, w)
         fade = 1 - eio(rm(t, t0 - 0.1, t0 + 0.5))                     # the walk's own straight-ahead look takes over

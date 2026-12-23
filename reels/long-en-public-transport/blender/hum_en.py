@@ -92,6 +92,8 @@ def pose_pawn(P, loc, face=0.0, bob=0.0, tilt=0.0, vis=1.0, squash=0.0):
         P['root'].location = loc; _phone_off(P); return
     import human
     P.pop('ground', None)
+    if AE is not None and AE.stand_here(P, loc, face, _now()):
+        _phone_off(P); _scanner(P); return
     human.pose(P, Vector(loc), face, _now(), 0.0, vis=vis * P['scale'], arms='keep_r' if 'scanner' in P else 'still')
     _hips(P)                         # the standing stance (PR 42: legs on IK, feet turned out) can roll a hip past range
     human.look(P, 0.0, 0.0)
