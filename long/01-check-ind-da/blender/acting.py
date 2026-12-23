@@ -37,6 +37,7 @@ def install(human_module):
     try: import act as a_, travel as t_, waiting as w_, meet as m_
     except ImportError as e: ON = False; print('ACT off:', e); return
     act, travel, waiting, meet = a_, t_, w_, m_; _soft_lift()
+    if os.environ.get('DA_TURN', '1') != '0': import armblend; armblend.install(act)      # no arm that whips round on its way to a reader
     pose0, clip0, sit0, look0 = human.pose, human.clip, human.sit, human.look
     for n in ('clip_arm', 'hands_on', 'hand_on', 'tap_card', 'hold_card', 'hold_phone', 'hold_scanner', 'read_scanner', 'phone_ear'):
         f = getattr(human, n, None)                    # the run-through poses nothing

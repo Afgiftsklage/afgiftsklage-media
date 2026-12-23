@@ -1305,7 +1305,8 @@ def pose(scene, *args):
         elif HUMANS: on_bag(bag, kh)
         S['in_bag'].location = bag; S['in_bag'].rotation_euler = (0, 0, yaw); S['in_bag'].scale = bs
         k = eio(rm(t, C['x4b'] - 0.7, C['x4b'] + 0.05))
-        pose_arm(P, reach=-0.4 * (1 - k), lift=0.35 * k); phone_state(P, 'phone.idleBus', None, t)
+        # her card ready at the waist, on our side of her (23 Dec: held up towards her left, as kit's hold_card does it at lift 1, her forearm went straight through her chest)
+        pose_arm(P, reach=-0.4 * (1 - k), lift=0.0 if HUMANS else 0.35 * k); phone_state(P, 'phone.idleBus', None, t)
         card_in_hand(P, t > C['x4b'] - 0.7)
         cam = (tuple(inbus(lerp3((0.2, -3.0, 2.2), (0.5, -2.7, 2.05), eio(u)))), tuple(inbus((1.1, 0.1, 1.2))), 30, 2.4, tuple(inbus((1.3, 0.2, 1.2))), 0.5)
     elif sid in ('won4', 'lost4', 'tips4'):
@@ -1700,13 +1701,16 @@ else:
     # readers stand parked until then, and what reads their matrix_world in the frame still finds them there. At 2:20 (cmp4.R)
     # her head hung 43 degrees down in that one frame. The same after any jump in time or to another id.
     _pose_once, _LAST = pose, [None, 0.0]
+    import arms                       # arms beside legs, bodies and poles, not in them (arms.json, worked out in the cloud)
     def pose(scene, *args):
         if DRY[0] or acting.REC is not None or T_OVR[0] is not None: return _pose_once(scene, *args)
         t_ = scene.frame_current_final / FPS
         if _LAST[0] != CUR['id'] or abs(t_ - _LAST[1]) > 0.1:
             _pose_once(scene, *args); bpy.context.view_layer.update()
         _LAST[0], _LAST[1] = CUR['id'], t_
-        return _pose_once(scene, *args)
+        r_ = _pose_once(scene, *args)
+        if HUMANS: arms.frame(CUR['id'], t_, FIGS + people.EXTRA, S['cam'], scene, FPS)
+        return r_
     if HUMANS and os.environ.get('HANDCHECK') == '1':
         # check runs only: a hand through what it holds (phone, card) or a joint past its human range is an error (BRIEF-CHECKLIST, 11 Dec)
         _pose_plain = pose
