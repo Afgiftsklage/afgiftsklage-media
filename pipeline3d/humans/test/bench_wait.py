@@ -127,7 +127,7 @@ def _(S):
 
 @bench.register('ride', 'act')
 def _(S):
-    F = S.figs; M = S.mark; D = S.dur; sw = waiting.Sway(D, seed=5, events=[(1.9, -2.0, 0.4), (5.2, 0.4, 1.9)]); win = (1.0, -3.0, 1.3)
+    F = S.figs; M = S.mark; D = S.dur; sw = waiting.Sway(D, seed=5, events=[(1.9, -2.4, 0.6), (5.2, 0.5, 2.5)]); win = (1.0, -3.0, 1.3)
     bag = bench.box('lap_bag', (0.13, 0.30, 0.22), (0.0, 0.0, -1.0), '#7a4a2a'); S.props['bag'] = [bag]
     # everybody's looks and small acts at their own moments; the bus brakes at 1.9 s and takes a bend at 5.2 s, and all four answer that together
     ks = lambda *k, **kw: dict(kw, window=win, keys=k)

@@ -279,7 +279,7 @@ POST = {
                 h=dict(x=-0.010, y=0.064, z=0.015, meta=(0.99, 0.08, -0.06), pole=(0.8, 0.38, 0.6), paw=(0.97, 0.12, -0.2))),
     'lie': dict(hip_z=0.071, hip_dx=-0.02, pitch=R_(10), spine=(R_(2), 0, 0, R_(-2)), neck=R_(10),
                 f=dict(x=0.225, y=0.046, z=0.014, meta=(1, 0, -0.04), pole=(-1, 0.25, -0.35), paw=(0.99, 0, -0.12)),
-                h=dict(x=0.020, y=0.078, z=0.015, meta=(0.98, 0.14, -0.05), pole=(0.75, 0.5, 0.5), paw=(0.97, 0.14, -0.2))),
+                h=dict(x=0.026, y=0.070, z=0.015, meta=(0.99, 0.10, -0.05), pole=(0.80, 0.36, 0.30), paw=(0.97, 0.12, -0.2))),
 }
 PNAMES = ('stand', 'sit', 'lie')
 
@@ -336,14 +336,15 @@ class Plan:
 
     # ---- overlays
     def _t(self, t): return self.t if t is None else float(t)
-    def look(self, at=None, yaw=0.0, pitch=0.0, t=None, hold=1.5, tilt=0.0):
+    def look(self, at=None, yaw=0.0, pitch=0.0, t=None, hold=1.5, tilt=0.0, turn=None):
         """turn the head: at = world point to look at (tracked; or a function t -> point, e.g. the owner's face as she
-        bends down), else yaw / pitch relative to the body (rad)"""
-        self.ev['look'].append(dict(t=self._t(t), hold=hold, at=None if at is None else (at if callable(at) else v3(*at)), yaw=yaw, pitch=pitch, tilt=tilt)); self._baked = False; return self
+        bends down), else yaw / pitch relative to the body (rad). turn = seconds the head takes to get there (default: a dog's
+        quick turn, 0.2-0.35 s; a calm one ~0.5)"""
+        self.ev['look'].append(dict(t=self._t(t), hold=hold, at=None if at is None else (at if callable(at) else v3(*at)), yaw=yaw, pitch=pitch, tilt=tilt, turn=turn)); self._baked = False; return self
     def wag(self, dur=2.0, amp=1.0, t=None): self.ev['wag'].append(dict(t=self._t(t), dur=dur, amp=amp)); return self
     def shake(self, dur=1.1, t=None): self.ev['shake'].append(dict(t=self._t(t), dur=dur)); return self
     def pant(self, dur=3.0, t=None): self.ev['pant'].append(dict(t=self._t(t), dur=dur)); return self
-    def sniff(self, dur=2.0, t=None): self.ev['sniff'].append(dict(t=self._t(t), dur=dur)); return self
+    def sniff(self, dur=2.0, t=None, fade=0.45): self.ev['sniff'].append(dict(t=self._t(t), dur=dur, fade=fade)); return self       # (fade: seconds the head takes down, and up again)
     def perk(self, dur=1.0, t=None): self.ev['perk'].append(dict(t=self._t(t), dur=dur)); return self
 
     # ---- baking
@@ -448,7 +449,7 @@ class Plan:
             t += hold; i += 1
         for e in self.ev['look']:
             fx = [f for f in fx if not (e['t'] - 0.25 <= f['t'] < e['t'] + e['hold'])]
-            fx.append(dict(t=e['t'], yaw=e['yaw'], pitch=e['pitch'], tilt=e['tilt'], at=e['at'], idle=False))
+            fx.append(dict(t=e['t'], yaw=e['yaw'], pitch=e['pitch'], tilt=e['tilt'], at=e['at'], idle=False, turn=e.get('turn')))
         fx.sort(key=lambda f: f['t']); self.fx = fx; self.fxt = np.array([f['t'] for f in fx])
         # blinks: every 2-6 s, plus one with every big head turn
         bl = []; t = 0.7 + hsh(0, self.seed + 9)
@@ -497,7 +498,7 @@ def _ev(evs, t, fade=0.25):
     """strength 0..1 of the overlay events at time t and the time since the active one started"""
     k = 0.0; tl = 0.0
     for e in evs:
-        a = sstep(e['t'], e['t'] + fade, t) * (1 - sstep(e['t'] + e['dur'] - fade, e['t'] + e['dur'], t)) * e.get('amp', 1.0)
+        fade = e.get('fade', fade); a = sstep(e['t'], e['t'] + fade, t) * (1 - sstep(e['t'] + e['dur'] - fade, e['t'] + e['dur'], t)) * e.get('amp', 1.0)
         if a > k: k, tl = a, t - e['t']
     return k, tl
 
@@ -586,7 +587,7 @@ def state(t, plan, carry=None, **over):
         hip = lerp(hip, hip_c, ck); R_pel = rslerp(R_pel, Rp_c, ck)
         spine = [tuple(lerp(np.array(a), np.array(b), ck)) for a, b in zip(spine, sp_c)]
         held.update(lag=lag, sup=sup, face=cf, pitch=cp, surface=c.get('surface'), settle=c.get('settle'), drape=_carry_get(c, 'drape', 0.0),
-                    tuck=_carry_get(c, 'tuck', 0.0), limp=clamp(_carry_get(c, 'limp', 0.0)), paddle=clamp(_carry_get(c, 'paddle', 0.0)))
+                    tuck=_carry_get(c, 'tuck', 0.0), limp=clamp(_carry_get(c, 'limp', 0.0)), paddle=clamp(_carry_get(c, 'paddle', 0.0)), loose=c.get('loose'), slack=clamp(_carry_get(c, 'slack', 0.0)))
         yaw = lerp(yaw, yaw + ((cf - yaw + math.pi) % (2 * math.pi) - math.pi), ck)
         fwd = v3(math.cos(yaw), math.sin(yaw), 0.0); left = v3(-math.sin(yaw), math.cos(yaw), 0.0)
     if cdict is not None and cdict.get('breath') is not None: chest_s = 1.0 + (chest_s - 1.0) * float(cdict['breath'])
@@ -647,6 +648,7 @@ def state(t, plan, carry=None, **over):
             Lmax = sum(BLEN[n] for n in LEGB[leg][1:4])
             reach = float(np.linalg.norm(p - base)) / Lmax
             g = ck * sstep(0.96, 1.10, reach) if ck < 1 else 1.0
+            if held['loose'] is not None: g = max(held['loose'], ck * sstep(0.90, 1.08, reach))      # (lifted slowly: each paw stays on the floor until the leg has run out)
             lag = held['lag']; cfw = v3(math.cos(held['face']), math.sin(held['face']), 0); clf = v3(-cfw[1], cfw[0], 0)
             body_dn = (Gc if fr else R_pel) @ v3(0, 0, -1)
             dn = unit(v3(0, 0, -1) * 0.88 + body_dn * 0.12)     # limbs hang by gravity, a little by habit
@@ -667,9 +669,11 @@ def state(t, plan, carry=None, **over):
                 if fr:
                     h2 = base + dn * (0.100 + 0.012 * sd * 0.6 + 0.008 * un) + cfw * (0.050 - 0.014 * sd) + clf * sd * 0.007 + lag * v3(1.4, 1.4, 0.3)
                     hm2 = unit(dn * 1.0 - cfw * 0.10); hp2 = unit(dn * 1.0 - cfw * 0.75)
+                    h2 = h2 + held['slack'] * (dn * 0.052 - cfw * (0.022 - 0.010 * sd))          # slack: the whole weight is on the hands, the legs hang almost at full length
                 else:
                     h2 = base + dn * (0.128 - 0.010 * sd * 0.6 + 0.008 * un) - cfw * (0.040 + 0.016 * sd) + clf * sd * 0.014 + lag * v3(1.7, 1.7, 0.3)
                     hm2 = unit(dn * 1.0 - cfw * 0.20); hp2 = unit(dn * 1.0 - cfw * 0.05)
+                    h2 = h2 + held['slack'] * (dn * 0.040 + cfw * (0.030 + 0.012 * sd))
                 hang = hang - lag * v3(0, 0, (1.0 if fr else 1.15) * lp_ * 0.7)          # (a limp leg is not pushed up into the body when the lift slows)
                 hang = lerp(hang, h2, lp_); hm = unit(lerp(hm, hm2, lp_)); hp_ = unit(lerp(hp_, hp2, lp_))
                 hang = hang + pdl * (cfw * (0.034 if fr else 0.030) * math.sin(ph_p) + dn * (-0.020) * max(0.0, math.cos(ph_p)))
@@ -704,7 +708,7 @@ def state(t, plan, carry=None, **over):
         return f['yaw'] * q, f['pitch'] * q, f['tilt']
     hp0 = hc + Gc @ (RH['head'] - RH['spine4'])
     y1, p1, r1 = aim(P.fx[j], hp0); y0, p0, r0 = aim(P.fx[j - 1], hp0) if j > 0 else (y1, p1, r1)
-    ang = math.degrees(math.hypot(y1 - y0, p1 - p0)); dur = 0.11 + 0.0028 * ang       # a 40 degree turn takes ~0.22 s
+    ang = math.degrees(math.hypot(y1 - y0, p1 - p0)); dur = P.fx[j].get('turn') or 0.11 + 0.0028 * ang       # a 40 degree turn takes ~0.22 s
     e = sstep5((t - P.fx[j]['t']) / dur)
     tl = t - P.fx[j]['t'] - dur
     if tl > 0: e += 0.05 * math.exp(-tl / 0.07) * math.sin(tl / 0.07 * 2.2)           # a small settle after the turn
@@ -890,7 +894,7 @@ def _weights(P, comp):
         if base in ('spine1', 'spine2', 'spine3', 'spine4', 'pelvis'): wj = wj * 1.0
         Wt[:, j] = wj
     Wt[comp != 0] = 0.0
-    Wt[comp == 1, BN.index('jaw')] = 1.0
+    Wt[comp == 1, BN.index('jaw')] = 1.0; Wt[comp == 4, BN.index('femur.L')] = 1.0; Wt[comp == 5, BN.index('femur.R')] = 1.0
     for cid, sn in ((2, 'L'), (3, 'R')):
         m = comp == cid
         if not m.any(): continue
@@ -900,6 +904,23 @@ def _weights(P, comp):
         Wt[m, BN.index('ear2.' + sn)] = k2 * (1 - kh); Wt[m, BN.index('ear1.' + sn)] = (1 - k2) * (1 - kh); Wt[m, BN.index('head')] = kh
     return Wt
 
+def _trunk_keeps(P, Wt, comp):
+    """(round 5) the belly, flank and breast stay with the trunk: by distance alone the skin of the belly was pulled by the
+    shin next to it, and with the hind leg folded (lying, on a lap) it went up with the knee like a web and left the flank
+    hollow. A point nearer the trunk's own shape than the leg's keeps only the trunk's bones."""
+    q = lambda c, r: np.linalg.norm((P - np.array(c)) / np.array(r), axis=1)
+    tr = np.minimum.reduce([q((0.055, 0, 0.203), (0.078, 0.058, 0.066)), q((-0.020, 0, 0.212), (0.075, 0.053, 0.051)), q((-0.090, 0, 0.212), (0.058, 0.053, 0.053))])
+    ay = np.abs(P[:, 1]); Q = np.stack([P[:, 0], ay, P[:, 2]], 1); ql = lambda c, r: np.linalg.norm((Q - np.array(c)) / np.array(r), axis=1)
+    hind = np.minimum.reduce([ql((-0.085, 0.043, 0.185), (0.048, 0.030, 0.060)), _seg_dist(Q, v3(-0.066, 0.045, 0.160), v3(-0.064, 0.045, 0.140)) / 0.0235,
+                              _seg_dist(Q, v3(-0.064, 0.045, 0.148), v3(-0.118, 0.045, 0.072)) / 0.0200])
+    k = np.clip((hind - tr) / TK_W + TK_0, 0, 1); k = k * k * (3 - 2 * k); k[(comp != 0) | (P[:, 2] < 0.12)] = 0.0
+    hj = [BN.index(n + sn) for n in ('femur', 'tibia', 'metatarsus', 'paw_h') for sn in ('.L', '.R')]
+    Wt = Wt.copy(); Wt[:, hj] *= (1 - k)[:, None]
+    lo = [j for j in hj if not BN[j].startswith('femur')]
+    return Wt
+
+TK_W, TK_0 = 0.35, 0.5
+THIGH = ((-0.069, 0.037, 0.169), (0.048, 0.027, 0.031))      # centre, half-sizes (along the femur, sideways, across)
 def _smooth_weights(Wt, edges, comp, it=4):
     n = len(Wt); a, b = edges[:, 0], edges[:, 1]
     keep = comp[a] == comp[b]; a, b = a[keep], b[keep]
@@ -930,7 +951,8 @@ def _tan(P, comp):
     k[blaze] = 0.0
     k[(z < 0.306) & (x > 0.185)] = 0.0                                                 # chin
     k[comp == 1] = 0.0
-    k[comp >= 2] = 1.0
+    k[(comp == 2) | (comp == 3)] = 1.0
+    th = comp >= 4; k[th] = np.clip((z[th] + e[th] - 0.160) / 0.006, 0, 1)            # (the haunch's patch goes on over the folded thigh)
     tail = (x < -0.14) & (z > 0.25); k[tail] = 1.0; k[tail & (z > 0.358)] = 0.0
     return k
 
@@ -971,7 +993,7 @@ def _add_fur(D, body, P, tris, comp, Wt, rng_seed, fur):
     cmp_t = comp[tris[:, 0]]
     head = (cen[:, 0] > 0.13) & (cen[:, 2] > 0.275) & (cmp_t <= 1)
     tail = (cen[:, 0] < -0.14) & (cen[:, 2] > 0.25)
-    dens = np.full(len(tris), 380000.0); dens[head] = 520000.0; dens[tail] = 420000.0; dens[cmp_t >= 2] = 700000.0
+    dens = np.full(len(tris), 380000.0); dens[head] = 520000.0; dens[tail] = 420000.0; dens[(cmp_t == 2) | (cmp_t == 3)] = 700000.0
     exp_n = area * dens * fur
     cnt = rng.poisson(exp_n); ti = np.repeat(np.arange(len(tris)), cnt); n = len(ti)
     u = rng.random(n); w_ = rng.random(n); fl = u + w_ > 1; u[fl] = 1 - u[fl]; w_[fl] = 1 - w_[fl]
@@ -981,13 +1003,13 @@ def _add_fur(D, body, P, tris, comp, Wt, rng_seed, fur):
     nn /= np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-9)
     x, y, z = root[:, 0], root[:, 1], root[:, 2]; c_ = cmp_t[ti]; hd = head[ti]; tl = tail[ti]
     # length and the way the coat lies (as realdog.py: short on paws and muzzle, longer on the body and tail)
-    L = np.full(n, 0.011); L[z < 0.06] = 0.006; L[hd] = 0.006; L[hd & (x > 0.225)] = 0.0035; L[c_ >= 2] = 0.0028; L[tl] = 0.013
+    L = np.full(n, 0.011); L[z < 0.06] = 0.006; L[hd] = 0.006; L[hd & (x > 0.225)] = 0.0035; L[(c_ == 2) | (c_ == 3)] = 0.0028; L[tl] = 0.013
     L *= 0.75 + 0.5 * rng.random(n)
     comb = np.tile(v3(-0.8, 0, -0.6), (n, 1))                                   # back and sides: back and down
     comb[z < 0.15] = v3(-0.2, 0, -1)                                            # legs: down
     comb[(x > 0.07) & (z < 0.235) & (z >= 0.15) & ~hd] = v3(-0.1, 0, -1)        # chest: down
     comb[hd] = v3(-1, 0, -0.35); comb[hd & (x > 0.215)] = v3(-1, 0, 0.1)        # head: back; muzzle hair lies back
-    comb[c_ >= 2] = v3(0.3, 0, 1.0)
+    comb[(c_ == 2) | (c_ == 3)] = v3(0.3, 0, 1.0)
     tdir = unit(RT['tail5'] - RH['tail1']); comb[tl] = v3(tdir[0] * 1.0 - 0.1, 0, tdir[2])
     comb = comb - nn * np.sum(comb * nn, axis=1, keepdims=True)
     comb /= np.maximum(np.linalg.norm(comb, axis=1, keepdims=True), 1e-9)
@@ -1028,6 +1050,12 @@ def build(name='dog', fur=None, lead=False, lead_len=1.3, collar='#7c2a24', seed
     for cid, s in ((2, 1), (3, -1)):
         eb = _ear_mesh(s); em = bpy.data.meshes.new('tmp'); eb.to_mesh(em); eb.free(); bm.from_mesh(em); bpy.data.meshes.remove(em)
         bm.verts.ensure_lookup_table(); comp += [cid] * (len(bm.verts) - len(comp))
+    for cid, s in ((4, 1), (5, -1)):                      # the thigh's own flesh, inside the skin: with the hind leg folded the skin between knee and flank is a hollow cup, and this fills it
+        eb = bmesh.new(); bmesh.ops.create_icosphere(eb, subdivisions=3, radius=1.0); fd = unit(RT['femur.L'] - RH['femur.L']); c_ = v3(*THIGH[0]) * v3(1, s, 1)
+        Rt = frame(fd, v3(0, 1, 0))
+        for v in eb.verts: v.co = Vector(tuple(c_ + Rt @ (np.array(v.co) * np.array(THIGH[1]))))
+        em = bpy.data.meshes.new('tmp'); eb.to_mesh(em); eb.free(); bm.from_mesh(em); bpy.data.meshes.remove(em)
+        bm.verts.ensure_lookup_table(); comp += [cid] * (len(bm.verts) - len(comp))
     bmesh.ops.triangulate(bm, faces=bm.faces[:])
     me = bpy.data.meshes.new(name + '_body'); bm.to_mesh(me); bm.free()
     nv = len(me.vertices); P = np.zeros(nv * 3); me.vertices.foreach_get('co', P); P = P.reshape(-1, 3)
@@ -1049,7 +1077,7 @@ def build(name='dog', fur=None, lead=False, lead_len=1.3, collar='#7c2a24', seed
     me.polygons.foreach_set('material_index', (tanv[tris].mean(axis=1) > 0.5).astype(np.int32))
     body = _link(bpy.data.objects.new(name + '_body', me), root); D['body'] = body
     body.add_rest_position_attribute = True
-    Wt = _smooth_weights(_weights(P, comp), edges, comp)
+    Wt = _weights(P, comp); Wt = _smooth_weights(_trunk_keeps(P, Wt / np.maximum(Wt.sum(axis=1, keepdims=True), 1e-12), comp), edges, comp)
     D['_P'], D['_W'], D['_tris'], D['_comp'] = P, Wt, tris, comp
     for j, nme in enumerate(BN):
         vg = body.vertex_groups.new(name=nme)
@@ -1170,6 +1198,7 @@ def pose(D, t, plan=None, carry=None, lead_to=None, **over):
     point under the chest where the hand lifts, k=0..1 how much it is carried, face=heading, pitch=nose-up angle,
     roll, support=0..1 rump supported (no sag), tuck=0..1 hind legs gathered, drape=0..1 front paws over a forearm,
     limp=0..1 hanging legs fold and dangle (not the standing pose), paddle=0..1 they tread the air, ears_back=0..1,
+    loose=0..1 the paws have left the floor (None: when they can no longer reach, or at k = 1), slack=0..1 limp legs hang at full length,
     blink=0..1 lids, tail_down=-1..1 the tail lowers (+) or lifts, breath= gain on the chest's breathing (new keys: absent = as before),
     surface=z of a lap it settles on, settle=0..1 (default: from the height above the surface)); lead_to: hand point.
     stroke=0..1 + stroke_side (it leans into a stroking hand); over: pant=0..1, wag=0..1, stroke=0..1. Returns the state (S)."""

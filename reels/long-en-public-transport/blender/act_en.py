@@ -87,25 +87,6 @@ def bounce(W, ground=None):
         if W.pel[k, 2].size: r = max(r, float(np.ptp(W.pel[k, 2])))
     return r
 
-def soft_steps(self, s, yaw_free, amax=22.0, most=0.34, lift=0.05):
-    """act.Performance._lock with time for every step: where two takes are joined, a foot can leave one print and stand on the
-    next, 20 cm away, a tenth of a second later (it snapped over the floor). The foot leaves earlier and lands later until the
-    step needs no more than <amax> m/s2, and it is lifted on the way. Ordinary steps are long enough and stay as they are."""
-    F = act.FPS; con = self.m.con[s].copy(); on = act._tidy((con[:, 0] > 0) | (con[:, 1] > 0), 3, 4); runs = act._runs(on); wide = []
-    ball = self.ank[s] + act.qrot(self.fq[s], self.g.ball[s])
-    def spot(i0, i1):                                                    # where _lock puts the print
-        both = np.flatnonzero((con[i0:i1] > 0).all(1)) + i0; return np.median(ball[both if len(both) else slice(i0, i1), :2], 0)
-    for (a0, a1), (b0, b1) in zip(runs[:-1], runs[1:]):
-        d = float(np.linalg.norm(spot(b0, b1) - spot(a0, a1))); need = int(math.ceil(F * min(most, math.sqrt(6 * d / amax)))); short = need - (b0 - a1)
-        if d < 0.02 or short <= 0: continue
-        x = min(short - short // 2, max(0, (a1 - a0) - 6)); y = min(short - x, max(0, (b1 - b0) - 6)); x = min(short - y, max(0, (a1 - a0) - 6))
-        con[a1 - x:b0 + y] = 0; wide.append((a1 - x, b0 + y, d))
-    if wide: self.m.con = dict(self.m.con); self.m.con[s] = con
-    _lock0(self, s, yaw_free)
-    for g0, g1, d in wide:
-        u = np.arange(1, g1 - g0 + 1) / (g1 - g0 + 1.0); self.ank[s][g0:g1, 2] += min(lift, 0.25 * d) * np.sin(np.pi * u) ** 2
-_lock0 = act.Performance._lock
-
 def soft_knees(W, sigma=2.5, low=0.003):
     """a leg that is stretched to its last millimetres turns 1 cm of length into 15 degrees of knee, so the knee snapped when
     a foot landed (22 to 27 deg per picture squared; people about 10). The knee's bend is smoothed over time and the ankle
@@ -190,7 +171,7 @@ class Go:
             s = waiting.stand(P, W.path_en[-1], float(W.head[-1]), post + 2.0, mood, seed=seed + 1, acts_on=False)
             mk2 = dict(m.marks); m = act.join2(m, s.m, ta=min(end + 0.5, m.seconds - 0.35), tb=0.4, blend=0.6); m.marks = {**m.marks, **mk2}; ch = True
         if ch: m.info = info; W2 = travel.Walk(P, m, ground=ground); W2.info = dict(info, stop=False); W = W2
-        self.W = soft_knees(W)
+        self.W = soft_knees(W); self.push = travel.Climb(P, self.W) if ground is not None else None       # a small child pushes on the knee at the bus step
         # where cameras, phones and looks think the person is: the body's way without the sway of each step
         F = act.FPS; w = max(1, int(0.30 * F)); self.xy = act.smooth(W.pel[:, :2], w); self.hd = act.smooth(np.unwrap(W.head)[:, None], w)[:, 0]
         if ground is None: self.z = None
@@ -208,6 +189,7 @@ class Go:
         u = min(1.0, max(0.0, t - self.sp['t0'])); u = u * u * (3 - 2 * u); p = g(self.xy) + self.fix * (1 - u) + np.array(self.off) * u; return Vector((float(p[0]), float(p[1]), self.z0 if self.z is None else float(g(self.z)))), float(g(self.hd)) + self.turned * (1 - u)
     def pose(self, P, t, off=(0, 0, 0)):
         s = self.s(t); self.W.pose(P, s, base=(off[0] + self.off[0], off[1] + self.off[1], self.z0 + off[2]))
+        if self.push is not None and self.push.on: self.push.pose(P, s)
         # act counts time from the performance's start; breathing, blinks and living fingers run on the film's clock
         P['t'] = t
 
@@ -344,18 +326,6 @@ def hold_scanner(P, raise_=0.0, target=None, side=None):
         d = (v.normalized() * u + Vector((1.0, -sg * 0.1, -0.3)).normalized() * (1 - u)); target = human._body_mw(P) @ (C1 + d.normalized() * max(v.length, 0.3))
     act.blend_to(P, sd, lambda: _scan_hold(P, sd, target, side), k, kf=1.0)
 
-_limit0 = human._limit_wrist
-HOLD_SWING = 8.0            # degrees the elbow may swing out
-def limit_wrist(P, side, free=None):
-    """holds that place the arm themselves (hold_phone) get the performances' steady arm solver too: the kit's wrist search
-    moved the elbow 6 cm for one frame while she walked with her phone"""
-    if P.get('act') is None: return _limit0(P, side, free)
-    T = P['T']; sw = act.SWIVEL; act.SWIVEL = sw[abs(sw) <= math.radians(HOLD_SWING) + 1e-6]       # the elbow stays down beside her, not out like a wing
-    w = T['hd_' + side].location.copy()
-    if free is None: free = ((human.eye(P) - w).normalized(), w, 20.0)              # a phone in the hand may lie a little turned in its own plane, as people hold it
-    try: act.arm_ik(P, side, w, T['hd_' + side].rotation_euler.to_matrix(), T['el_' + side].location.copy(), free)
-    finally: act.SWIVEL = sw
-
 def head_offset(P, pose, ts, xy, face):
     """how far the performed head stands from where the shots' phone rig and cameras expect it (over the spot, facing
     <face>), averaged over the seconds ts: a captured stand leans on one leg, up to 13 cm to the side"""
@@ -368,8 +338,7 @@ def head_offset(P, pose, ts, xy, face):
     return float(xy[0] + math.cos(face) * x - e[0]), float(xy[1] + math.sin(face) * x - e[1])
 
 def install():
-    lf.walk = walk; human.look = look; human.hand_on = hand_on; human.hold_scanner = hold_scanner; human._limit_wrist = limit_wrist
-    if os.environ.get('EN_STEPS', '1') == '1': act.Performance._lock = soft_steps
+    lf.walk = walk; human.look = look; human.hand_on = hand_on; human.hold_scanner = hold_scanner
 
 # ---------------------------------------------------------------- from an old pose into a performed one, without a jump
 def snap(P):

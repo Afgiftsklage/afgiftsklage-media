@@ -73,7 +73,7 @@ def _(S):
 @bench.register('turn_52', 'act')
 def _(S):
     him = S.figs['him']; M = S.mark
-    w = travel.go(him, [M['a'], M['b']], face_end=M['face1'], turn_wait=0.5, t_go=0.4, seed=int(os.environ.get('TV_SEED', 2)))
+    w = travel.go(him, [M['a'], M['b']], face_end=M['face1'], turn_wait=0.1, t_go=0.4, seed=int(os.environ.get('TV_SEED', 2)))
     S.perf = w; S.dur = w.seconds; print('travel', w.info, w.marks)
     gz = act.Gaze([(0.0, None), (w.marks['arrive'] + 0.25, M['look'])])
     def pose(t):
@@ -184,13 +184,13 @@ def _(S):
     """an adult, then a child, step up from the pavement (z = 0) through a door onto a bus floor 0.30 m up and walk on
     1.5 m"""
     S.cast('him', 'pax_m'); S.cast('kid', os.environ.get('TV_KID', 'kid_7'), {'tee': '#f2c14e'})
-    box('bus_floor', (4.0, 2.4, BUS_Z), (DOOR_X + 2.0, 0, BUS_Z / 2), '#6f747c')
+    box('bus_floor', (4.0, 1.92, BUS_Z), (DOOR_X + 2.0, 0.24, BUS_Z / 2), '#6f747c')          # its near side ends just past the door post: a wider one hid the legs of whoever climbs in (they seemed to kneel)
     for sy in (-1, 1):
         box('door_post%d' % sy, (0.08, 0.08, 2.1), (DOOR_X + 0.04, sy * 0.62, BUS_Z + 1.05), '#d6b43a')
     box('door_top', (0.08, 1.32, 0.08), (DOOR_X + 0.04, 0, BUS_Z + 2.14), '#d6b43a'); box('bus_wall', (0.06, 1.4, 2.1), (DOOR_X + 0.04, 1.36, BUS_Z + 1.05), '#c9ccd1')
     S.ground = travel.stairs((DOOR_X, 0), 0.0, 1, BUS_Z, 0.45)
-    S.mark = dict(a=Vector((-1.9, 0.25, 0)), b=Vector((DOOR_X + 1.5, 0.25, BUS_Z)), ka=Vector((-2.0, -0.25, 0)), kb=Vector((DOOR_X + 0.9, -0.2, BUS_Z)), t_kid=0.9,
-                  pole=(DOOR_X + 0.14, 0.50))
+    S.mark = dict(a=Vector((-1.9, 0.25, 0)), b=Vector((DOOR_X + 1.5, 0.25, BUS_Z)), ka=Vector((-2.0, -0.32, 0)), kb=Vector((DOOR_X + 0.9, -0.28, BUS_Z)), t_kid=0.9,
+                  pole=(DOOR_X + 0.14, 0.50), post=(DOOR_X + 0.04, -0.62))
     bpy.ops.mesh.primitive_cylinder_add(radius=0.017, depth=2.0, vertices=12, location=(DOOR_X + 0.14, 0.50, BUS_Z + 1.0)); bpy.context.active_object.name = 'grab_pole'
     S.dur = 7.0; S.cam = cam34([(-0.2, -0.3, 0), (DOOR_X + 1.2, 0.3, 2.0)], yaw=-62, lens=40, height=1.3)
 
@@ -213,10 +213,11 @@ def _(S):
     S.perf = wa; S.perf_kid = wk; S.dur = max(wa.seconds, wk.seconds); print('travel', wa.info, wa.marks, '\nkid', wk.info, wk.marks)
     ga = travel.look_steps(wa, S.ground); pole = travel.Pole(him, wa, 'l', M['pole'], radius=0.017) if os.environ.get('TV_POLE') == '1' else None
     gk = travel.look_steps(wk, S.ground, ahead=0.7); push = travel.Climb(kid, wk); push.on = push.on and os.environ.get('TV_PUSH') == '1'      # the hand on the thigh still snaps for a frame on the way: off unless asked
+    post = travel.Pole(kid, wk, 'r', M['post'], z=0.75, radius=0.035, when=(4.95, 5.3), palm=(1.0, -0.2)) if os.environ.get('TV_POST', '1') == '1' else None      # a child up a step of half its legs: a hand on the door post
     def pose(t):
         wa.pose(him, t)
         if pole: pole.pose(him, t)
-        ga.pose(him, t); wk.pose(kid, t); push.pose(kid, t); gk.pose(kid, t)
+        ga.pose(him, t); wk.pose(kid, t); push.pose(kid, t); post and post.pose(kid, t); gk.pose(kid, t)
     return pose
 
 # ------------------------------------------------------------------ alight: bus floor 0.30 m up -> pavement, through the door
