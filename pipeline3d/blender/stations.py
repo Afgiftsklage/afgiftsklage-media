@@ -175,6 +175,12 @@ class NT:
         if alpha is not None: s.put(b.inputs['Alpha'], alpha)
         return s.m
 
+def _glow_only(m, on=True):
+    """a small glowing part that should be seen but not used as a light source (keeps the render fast and clean)"""
+    try: m.cycles.emission_sampling = 'NONE' if on else 'AUTO'
+    except Exception: pass
+    return m
+
 def m_pbr(name, col, rough=0.5, metal=0.0, coat=0.0, emit=None, es=0.0, vary=0.0):
     """plain surface; vary > 0 adds a slow roughness and tone variation so big faces are not uniform"""
     s = NT(name); col = _c(col); s.set(col=col, rough=rough, metal=metal, coat=coat if coat else None, emit=_c(emit) if emit is not None else None, es=es if emit is not None else None)
@@ -272,7 +278,8 @@ def m_leaf(name, c0, c1, bump=0.9, unit=1.0, holes=0.16):
     if holes:
         lw = s.n('LayerWeight'); lw.inputs['Blend'].default_value = 0.5
         thr = s.math('SUBTRACT', 0.69, s.math('MULTIPLY', lw.outputs['Facing'], holes * 1.5))
-        s.set(alpha=s.math('LESS_THAN', s.noise(7.0 * k, 2.0, 0.6), thr))
+        lp = s.n('LightPath')                                   # only the lens sees the gaps: shadows and bounces take the crown as solid (cheaper)
+        s.set(alpha=s.math('MAXIMUM', s.math('LESS_THAN', s.noise(7.0 * k, 2.0, 0.6), thr), s.math('SUBTRACT', 1.0, lp.outputs['Is Camera Ray'])))
     s.bump(fine, bump, 0.1 * unit * 3.0)
     return s.m
 
@@ -314,7 +321,7 @@ def m_dots(name, col=(1.0, 0.62, 0.18), es=0.8, pitch=0.012, plane='xz'):
     wn = s.n('TexWhiteNoise', noise_dimensions='2D'); s.nt.links.new(s.vec(cu, cv, 0.0), wn.inputs['Vector'])
     row = s.math('LESS_THAN', s.math('ABSOLUTE', s.math('SUBTRACT', s.fract(v, pitch * 9.0), 0.5)), 0.33)
     on = s.math('MULTIPLY', s.math('MULTIPLY', dot, s.math('GREATER_THAN', wn.outputs['Value'], 0.62)), row)
-    s.set(col=(0.006, 0.006, 0.007), rough=0.15, coat=1.0, emit=col, es=s.math('MULTIPLY', on, es)); return s.m
+    s.set(col=(0.006, 0.006, 0.007), rough=0.15, coat=1.0, emit=col, es=s.math('MULTIPLY', on, es)); return _glow_only(s.m)
 
 def m_poster(name, a, b, c, seed=0.0, es=0.5):
     """an advertising panel with no message: soft abstract colour fields behind glass, dimly back-lit"""
@@ -322,7 +329,7 @@ def m_poster(name, a, b, c, seed=0.0, es=0.5):
     off = s.n('Mapping'); off.inputs['Location'].default_value = (seed * 7.3, seed * 3.1, seed * 5.7); s.nt.links.new(s.co, off.inputs['Vector'])
     n1 = s.noise(0.55, 1.0, 0.4, vec=off.outputs[0]); n2 = s.noise(1.1, 0.0, 0.5, vec=off.outputs[0])
     col = s.mix(s.rng(n1, 0.44, 0.50), _c(a), _c(b)); col = s.mix(s.rng(n2, 0.56, 0.60), col, _c(c))
-    s.set(col=col, rough=0.12, coat=1.0, emit=col, es=es); return s.m
+    s.set(col=col, rough=0.12, coat=1.0, emit=col, es=es); return _glow_only(s.m)
 
 def m_brick(name, col, col2, mortar=(0.55, 0.53, 0.5)):
     s = NT(name); x, y, z = s.xyz(); v = s.vec(s.math('ADD', x, y), z, 0.0)
@@ -412,7 +419,7 @@ def _tree_meshes(M, rng):
     for v in range(3):                                   # broad-leaved crowns: three different skeletons
         st_ = rng.getstate(); pair = []
         for lod in (0, 1):
-            rng.setstate(st_); mb = MB(); leaf = M['leaf'][v]
+            rng.setstate(st_); mb = MB(); leaf = (M['leafF'] if lod else M['leaf'])[v]
             mb.cyl((0, 0, 0), (0, 0, 0.36), 0.034, M['bark'], 8, r1=0.022); mb.cyl((0, 0, 0.36), (rng.uniform(-0.04, 0.04), rng.uniform(-0.04, 0.04), 0.74), 0.022, M['bark'], 6, r1=0.006)
             k = 5 + v % 2; a0 = rng.uniform(0, 6.28); ends = [(0, 0, 0.8)]
             for i in range(k):
@@ -429,7 +436,7 @@ def _tree_meshes(M, rng):
         out['broad'].append(pair)
     st_ = rng.getstate(); pair = []
     for lod in (0, 1):                                    # a spruce: tiers of drooping boughs
-        rng.setstate(st_); mb = MB(); leaf = M['leaf'][2]
+        rng.setstate(st_); mb = MB(); leaf = (M['leafF'] if lod else M['leaf'])[2]
         mb.cyl((0, 0, 0), (0, 0, 0.9), 0.02, M['bark'], 6, r1=0.004)
         for i in range(9):
             z = 0.12 + i * 0.09; r = 0.2 * (1 - i / 10.5)
@@ -439,7 +446,7 @@ def _tree_meshes(M, rng):
     out['fir'].append(pair)
     st_ = rng.getstate(); pair = []
     for lod in (0, 1):                                    # a tall narrow crown (poplar / birch)
-        rng.setstate(st_); mb = MB(); leaf = M['leaf'][3]
+        rng.setstate(st_); mb = MB(); leaf = (M['leafF'] if lod else M['leaf'])[3]
         mb.cyl((0, 0, 0), (0, 0, 0.8), 0.02, M['bark2'], 7, r1=0.006)
         for i in range(13):
             z = 0.3 + i * 0.052; r = 0.06 + 0.045 * math.sin(i / 12 * 3.0)
@@ -448,7 +455,7 @@ def _tree_meshes(M, rng):
         pair.append(data(mb, 'hx_treeT_%d' % lod))
     out['tall'].append(pair)
     for v in range(2):                                   # shrubs for hedgerows
-        mb = MB(); leaf = M['leaf'][v * 2]
+        mb = MB(); leaf = M['leafF'][v * 2]
         for i in range(14): mb.blob((rng.uniform(-0.5, 0.5), rng.uniform(-0.35, 0.35), rng.uniform(0.2, 0.7)), rng.uniform(0.22, 0.36), leaf, rng, 2, (1, 1, 0.85), 0.12)
         me = data(mb, 'hx_bush%d' % v); out['bush'].append([me, me])
     return out
@@ -461,7 +468,7 @@ def _halt_mats(S):
     M = {}
     M['steel'] = m_pbr('hx_steel', S['steel'], 0.42, 0.55, coat=0.2, vary=0.06); M['galv'] = m_pbr('hx_galv', S['galv'], 0.5, 0.8, vary=0.1)
     M['roof'] = m_pbr('hx_roof', S['roof'], 0.55, 0.3, vary=0.08); M['soffit'] = m_panels('hx_soffit', S['soffit'], 1.5, 0.6, 0.005, 0.5, 0.0, tone=0.03)
-    M['lens'] = m_pbr('hx_lens', (0.9, 0.9, 0.88), 0.3, emit=(1.0, 0.95, 0.86), es=1.2)
+    M['lens'] = _glow_only(m_pbr('hx_lens', (0.9, 0.9, 0.88), 0.3, emit=(1.0, 0.95, 0.86), es=1.2))
     M['void'] = m_pbr('hx_void', (0.01, 0.01, 0.012), 0.6); M['bin'] = m_pbr('hx_bin', S['galv'], 0.4, 0.85, vary=0.12)
     M['wood'] = m_wood('hx_wood', _mul(_c(S['wood']), 0.75), _mul(_c(S['wood']), 1.2))
     M['concrete'] = m_concrete('hx_concrete', (0.42, 0.42, 0.40), 0.0)
@@ -529,10 +536,10 @@ def name_sign(st, loc=(-6.0, PLAT_Y - 0.9, 2.72), w=2.2, h=0.35, top=None, M=Non
     mb.make(name, st)
     return {'loc': tuple(loc), 'rot': (math.radians(90), 0, 0), 'size': (w, h)}
 
-def clock(st, loc=(7.5, PLAT_Y - 2.3, 2.72), r=0.3, top=None, M=None, name='hx_clock'):
+def clock(st, loc=(-11.5, PLAT_Y - 2.3, 2.72), r=0.3, top=None, M=None, name='hx_clock'):
     """a round station clock with two faces along the platform: hour marks and two hands, no digits"""
     M = M or X.get('M') or _halt_mats(HALT); x, y, z = loc; top = z + 0.7 if top is None else top
-    face = m_pbr(name + '_face', (0.9, 0.9, 0.87), 0.35, emit=(1.0, 0.97, 0.9), es=0.35); mb = MB()
+    face = _glow_only(m_pbr(name + '_face', (0.9, 0.9, 0.87), 0.35, emit=(1.0, 0.97, 0.9), es=0.35)); mb = MB()
     mb.cyl((x - 0.07, y, z), (x + 0.07, y, z), r, M['steel'], 28); mb.cyl((x - 0.074, y, z), (x + 0.074, y, z), r - 0.03, face, 28)
     for sx in (-1, 1):
         xf = x + sx * 0.076
@@ -551,7 +558,7 @@ def dusk(st, k=1.0, post=600.0, shelter=60.0):
     for m in bpy.data.materials:
         if m.name.split('.')[0] in ('hx_lens', 'hx_shlight') and m.node_tree:
             b = m.node_tree.nodes.get('Principled BSDF')
-            if b: b.inputs['Emission Strength'].default_value = 9.0 * k
+            if b: b.inputs['Emission Strength'].default_value = 9.0 * k; _glow_only(m, False)
     out = []
     for (x, y, z) in X.get('lamps', []):
         l = kit.light('hx_lampl', 'SPOT', (x, y, z - 0.03), post * k, (1.0, 0.9, 0.75), st, spot_size=2.3, spot_blend=0.6, shadow_soft_size=0.12); out.append(l)
@@ -675,15 +682,16 @@ def upgrade_halt(st, **style):
     M['ballast'] = m_ballast('hx_ballast'); M['sleeper'] = m_concrete('hx_sleeper', (0.27, 0.26, 0.245), 0.0, rough=0.9, bumpy=0.4)
     M['railtop'] = m_rail('hx_railtop', False); M['railside'] = m_rail('hx_railside', True)
     M['clip'] = m_pbr('hx_clip', (0.09, 0.07, 0.06), 0.7, 0.5); M['pad'] = m_pbr('hx_pad', (0.03, 0.03, 0.03), 0.8)
-    M['glass'] = m_glass('hx_glass', band=(1.32, 1.5)); M['shlight'] = m_pbr('hx_shlight', (0.9, 0.9, 0.88), 0.3, emit=(1.0, 0.95, 0.86), es=1.0)
+    M['glass'] = m_glass('hx_glass', band=(1.32, 1.5)); M['shlight'] = _glow_only(m_pbr('hx_shlight', (0.9, 0.9, 0.88), 0.3, emit=(1.0, 0.95, 0.86), es=1.0))
     M['fence'] = m_pbr('hx_fence', S['steel'], 0.45, 0.6); M['mesh'] = m_mesh('hx_mesh', S['steel'])
     M['leaf'] = [m_leaf('hx_leaf%d' % i, _mul(_c(c), 0.62), _c(c), unit=0.1) for i, c in enumerate(S['leaf'])]
+    M['leafF'] = [m_leaf('hx_leafF%d' % i, _mul(_c(c), 0.62), _c(c), unit=0.1, holes=0.0) for i, c in enumerate(S['leaf'])]
     M['hedge'] = m_leaf('hx_hedgeleaf', _mul(_c(S['leaf'][2]), 0.6), _c(S['leaf'][2]), 1.0, 1.0, 0.0)
     M['bark'] = m_wood('hx_bark', (0.09, 0.07, 0.05), (0.17, 0.14, 0.11), 0.9, (6.0, 6.0, 0.6)); M['bark2'] = m_wood('hx_bark2', (0.5, 0.5, 0.47), (0.12, 0.12, 0.11), 0.8, (5.0, 5.0, 14.0))
     M['grass'] = m_grass('hx_grass', '#3f5f2c', '#55763a', '#7b7d48', 0.8)
     M['fields'] = [m_field('hx_field0', '#a89a5a', '#b7a868', 12.0, 0.3), m_field('hx_field1', '#5f8a3c', '#6f9a45', 16.0, 1.2),
                    m_field('hx_field2', '#6b5238', '#7a6044', 9.0, 0.1), m_field('hx_field3', '#8aa04a', '#9bb055', 14.0, 0.8)]
-    M['sigred'] = m_pbr('hx_sigred', (0.5, 0.02, 0.02), 0.3, emit=(1.0, 0.08, 0.05), es=5.0); M['sigoff'] = m_pbr('hx_sigoff', (0.02, 0.025, 0.02), 0.15, coat=1.0)
+    M['sigred'] = _glow_only(m_pbr('hx_sigred', (0.5, 0.02, 0.02), 0.3, emit=(1.0, 0.08, 0.05), es=5.0)); M['sigoff'] = m_pbr('hx_sigoff', (0.02, 0.025, 0.02), 0.15, coat=1.0)
     M['white'] = m_pbr('hx_white', S['render'], 0.8, vary=0.08); M['tile'] = m_pbr('hx_rooftile', S['rooftile'], 0.75, vary=0.15)
     M['barn'] = m_pbr('hx_barn', (0.07, 0.065, 0.06), 0.8, vary=0.1); M['slate'] = m_pbr('hx_slate', (0.2, 0.21, 0.23), 0.6, vary=0.1)
     M['brick'] = m_brick('hx_brick', S['brick'], _mul(_c(S['brick']), 0.7)); M['brick2'] = m_brick('hx_brick2', '#c9a66b', '#b08d55')
@@ -738,14 +746,14 @@ def upgrade_halt(st, **style):
     blocked = []                                                                        # (x0, x1, y0, y1) where no tree may stand
     mb = MB()
     if town:
-        bx0, bx1, by0, by1 = 5.0, 25.0, PY - 18.5, PY - 10.0
+        bx0, bx1, by0, by1 = -31.0, -11.0, PY - 18.5, PY - 10.0
         mb.box((bx0 - 4, by1 - 0.5, ZG), (bx1 + 4, PY - 6.9, -0.02), M['wall'], M['asphalt'])
         _house(mb, M, (bx0 + bx1) / 2, (by0 + by1) / 2, bx1 - bx0, by1 - by0, 6.4, 9.6, M['brick'], M['tile'], ZG, windows=7, floors=2, win=(M['frame'], M['pane']), fz=0.0)
         mb.box((bx0 - 0.1, by0 - 0.1, ZG), (bx1 + 0.1, by1 + 0.1, 0.35), M['cop'])                              # plinth
         mb.box((bx0 - 0.12, by0 - 0.12, 3.05), (bx1 + 0.12, by1 + 0.12, 3.2), M['cop'])                          # string course
         blocked.append((bx0 - 5, bx1 + 5, by0 - 3, PY - 6.5))
     else:
-        bx0, bx1, by0, by1 = 9.5, 17.5, PY - 9.6, PY - 7.3
+        bx0, bx1, by0, by1 = -20.5, -12.5, PY - 9.6, PY - 7.3
         mb.box((bx0 - 2.5, by0 - 0.6, ZG), (bx1 + 2.5, PY - 6.9, -0.02), M['wall'], M['asphalt'])
         for x in (bx0, (bx0 + bx1) / 2, bx1):
             for y in (by0 + 0.1, by1 - 0.1): mb.box((x - 0.04, y - 0.04, -0.02), (x + 0.04, y + 0.04, 2.15 if y < by0 + 0.5 else 2.45), M['steel'])
@@ -839,7 +847,7 @@ def upgrade_halt(st, **style):
         c = canopy(st, cx[0], cx[1], M=M)
         sg = S['sign'] if S['sign'] is not None else (-6.0, PY - 0.9, 2.72)
         X['sign'] = name_sign(st, sg, top=c['soffit_z'](sg[1] + 0.04) - 0.1, M=M)
-        clock(st, (7.5, PY - 2.3, 2.72), top=c['soffit_z'](PY - 2.3) - 0.1, M=M)
+        clock(st, (-11.5, PY - 2.3, 2.72), top=c['soffit_z'](PY - 2.3) - 0.1, M=M)
     X['root'] = st
     return st
 
@@ -863,10 +871,10 @@ def upgrade_station(st, **style):
     M['railtop'] = m_rail('sx_railtop', False); M['railside'] = m_pbr('sx_railside', (0.1, 0.075, 0.06), 0.7, 0.4)
     M['clip'] = m_pbr('sx_clip', (0.05, 0.045, 0.04), 0.6, 0.6); M['pad'] = m_pbr('sx_pad', (0.02, 0.02, 0.02), 0.8); M['cable'] = m_pbr('sx_cable', (0.015, 0.015, 0.017), 0.5)
     M['lline'] = m_pbr('sx_lline', (1, 1, 1), 0.3, emit=(0.86, 0.95, 1.0), es=8.3)          # same light per metre of hall as the kit's tubes (13 x 3.6 m at 14)
-    M['gap'] = m_pbr('sx_gap', (1, 1, 1), 0.3, emit=(0.75, 0.9, 1.0), es=1.2); M['svc'] = m_pbr('sx_svc', (1, 1, 1), 0.3, emit=(0.8, 0.9, 1.0), es=4.0)
+    M['gap'] = _glow_only(m_pbr('sx_gap', (1, 1, 1), 0.3, emit=(0.75, 0.9, 1.0), es=1.2)); M['svc'] = _glow_only(m_pbr('sx_svc', (1, 1, 1), 0.3, emit=(0.8, 0.9, 1.0), es=4.0))
     M['dots'] = m_dots('sx_dots', plane='yz'); M['pass'] = m_panels('sx_pass', S['wall2'], 1.2, 0.6, 0.006, 0.35, 0.3, tone=0.03)
     M['passl'] = m_pbr('sx_passl', (1, 1, 1), 0.3, emit=(1.0, 0.96, 0.9), es=5.0); M['door'] = m_pbr('sx_door', (0.42, 0.44, 0.46), 0.4, 0.5, vary=0.05)
-    M['help'] = m_pbr('sx_help', (1, 1, 1), 0.3, emit=srgb('#3fb6a8'), es=2.5)
+    M['help'] = _glow_only(m_pbr('sx_help', (1, 1, 1), 0.3, emit=srgb('#3fb6a8'), es=2.5))
     pal = (('#274a55', '#c8b27a', '#d8d4c8'), ('#7a3b34', '#d9cfc0', '#2f5f63'), ('#3b5a3a', '#e0d8c4', '#b8743a'), ('#2b3550', '#b9c4cc', '#c99a3d'))
     M['poster'] = [m_poster('sx_poster%d' % i, *pal[i % 4], seed=i + 1.0) for i in range(6)]
 
