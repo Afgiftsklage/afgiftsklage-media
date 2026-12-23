@@ -44,7 +44,8 @@ Style keys: set `busx.STYLE[...]` before `build_bus()` (the same way `cabin.SHIF
 
 ## What does not move
 Position, length (10.4 m), width, height, floor (0.40 m), wheel places and radius (0.48 m), door centres (front 4.15,
-middle 0.10 in bus.py coordinates) and the clear openings (1.20 m and 1.36 m wide, 0.33 to 2.48 m), the cabin (seats,
+middle 0.10 in bus.py coordinates) and the clear openings (1.20 m and 1.36 m wide; the cut in the shell runs 0.30 to
+2.46 m, the floor is at 0.40 and the leaves reach 2.44 as before), the cabin (seats,
 poles, driver, ceiling strips), the kit's lights (`b_spot`, `bus_strip` / `bus_cabin`, `d_light`), the `B` dict
 (`root`, `body`, `wheels`, `doors`, `parts`) and the arguments of `pose_bus` / `pose_glb_bus`. The shell mesh keeps
 every face of the hull, floor, walls and wheel housings; only its loose detail boxes (old lamps, mirrors, bumpers,
