@@ -36,7 +36,7 @@ def walk(t, t0, pts, speed=1.3, face0=None, face1=None, hop_h=0.16):
     return w
 
 STAIRS = travel.stairs((-1.0, LSY + 12.78), -math.pi / 2, 12, -0.2, 0.36, z0=2.4)      # shots.stairs(), walked down
-BUS_STEP = travel.stairs((2.85, -3.2), math.pi / 2, 1, 0.335, 0.45, z0=0.15)             # from the pavement up into the bus (its floor 0.485; it kneels only in r6_kids)
+BUS_STEP = travel.stairs((2.85, -3.2), math.pi / 2, 1, 0.25 if os.environ.get('EN_BUS', '1') == '1' else 0.335, 0.45, z0=0.15)             # from the pavement up into the bus (its floor 0.485; it kneels only in r6_kids)
 
 def tidy_path(pts):
     """the points a person walks through: the boarding paths carry extra points for the old gliding root (in front of

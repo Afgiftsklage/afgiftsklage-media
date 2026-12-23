@@ -33,6 +33,14 @@ def Wd(n, word, k=0):
     return hits[k]['s']
 
 NEW_METRO = os.environ.get('EN_METRO', '1') == '1'
+NEW_BUS = os.environ.get('EN_BUS', '1') == '1'                    # the shared kit's better bus, stop and street (23 Dec) instead of the box bus; EN_BUS=0: as before
+if NEW_BUS:
+    for k_ in ('glbbus', 'busx', 'seats', 'glbstop', 'streetx'): kit.K.setdefault(k_, 1)
+BUS_FLOOR = 0.40 if NEW_BUS else 0.485
+DEP_POS = (4.5, -4.09, 2.165) if NEW_BUS else (4.6, -4.09, 2.25)      # the 5C display fills the dark lower half of the stop flag
+if NEW_BUS:
+    import bus_en; lkit.ENV['day'] = dict(lkit.ENV['day'], **bus_en.DAY); _env0 = env
+    def env(kind): _env0(kind); bus_en.day_sun(kind)
 DOOR2 = 6.8 if NEW_METRO else 4.6                                 # the doors on either side of the one at x = 0
 NEXT_DOOR = -5.6 if NEW_METRO else -4.6
 AISLE = -1.45 if NEW_METRO else -0.95                             # the way down the carriage
@@ -138,10 +146,12 @@ def build(ids, mblur):
         F['you'] = hum_en.build('fyou', hum_en.HER, phone=True)
         F['tour'] = hum_en.build('ftour', hum_en.TOUR, phone=True)
         F['case_a'] = hum_en.pull_rig(F['tour'], F['case'], 'l')     # she pulls her case with her left hand
-    SETS['bus'] = build_bus('Bus'); cut_bus_doors(SETS['bus'])
+    SETS['bus'] = build_bus('Bus')
+    if not SETS['bus'].get('glb'): cut_bus_doors(SETS['bus'])
     SETS['desk'] = set_desk(); desk_props()
     if hum_en.on(): F['insp'] = hum_en.build('insp', ('insp_b', {}), inspector='bus')     # black jacket, ID card, body camera (bus + metro)
     else: insp = build_pawn('insp', M['uni']); dress_inspector(insp); F['insp'] = insp
+    if NEW_BUS and hum_en.on() and SETS['bus'].get('glb'): import bus_en; bus_en.upgrade(SETS['bus'], PW[3])
     build2(); build3()
 
 def fix_phone(P):
@@ -271,6 +281,7 @@ def bus_arrive(t, t0, t1, door_t=None, leave_t=None):
     door = 0.0
     if door_t is not None: door = eio(rm(t, door_t, door_t + 0.6)) * (1 - (eio(rm(t, leave_t - 1.0, leave_t - 0.4)) if leave_t else 0))
     pose_bus(SETS['bus'], x, x + 48, pitch=pitch, door=door)
+    if NEW_BUS and hum_en.on() and abs(x) < 60: import bus_en; bus_en.driver(x, t, look=-0.75 * door)      # looks over at the open door
     return x, door
 
 CAM = {}
@@ -923,7 +934,7 @@ def build2():
     SETS['bin'] = set_bus_inside()
     if hum_en.props_on(): hum_en.real_readers(SETS['bin'])
     # departure display on the stop pole
-    P2['dep'] = img_plane('dep_disp', 0.62, 0.23, 'dep_next', None, (4.6, -4.09, 2.25), (math.pi / 2, 0, 0), strength=1.6); PARK.append(P2['dep'])
+    P2['dep'] = img_plane('dep_disp', 0.62, 0.23, 'dep_next', None, DEP_POS, (math.pi / 2, 0, 0), strength=1.6); PARK.append(P2['dep'])
     box('dep_case', (0.7, 0.06, 0.3), (4.6, -4.03, 2.25), M['dark'])
     # desk props
     P2['phA'], P2['phA_s'] = desk_phone('dphA', 'ph_ticket'); P2['phB'], P2['phB_s'] = desk_phone('dphB', 'ph_checkin')
@@ -1137,6 +1148,8 @@ def sh_st_field(t):
         shoot(CO + Vector((-9 + 4 * k, -6 + 1 * k, 4.5 - 0.8 * k)), CO + Vector((1, 7, 0.6)), 32, 5.0, CO + Vector((0, 6, 0)), t, 0.4, jolt=slam(t, [t63, t216], 0.04))
 
 def bus_inside_her(t, phone_screen=None, press=0.0):
+    if NEW_BUS and hum_en.on():       # in the same bus that stands at the stop and drives off (80.9 s)
+        import bus_en; return bus_en.her_place(bus_arrive(t, 70.0, 75.0, leave_t=80.9)[0])
     I = SETS['bin']; I['shake'].location = (0, 0, 0.008 * math.sin(t * 27) if t > 80.9 else 0)
     who = BO + Vector((0.2, -0.35, 0.45)); f = math.pi - 0.2
     return who, f
@@ -1145,6 +1158,7 @@ def _bus_rider(t):
     """one seated passenger on the far side, looking out of the window (the bus is not empty around her)"""
     if not hum_en.on(): return
     import human
+    if NEW_BUS: import bus_en; bus_en.rider(PW[2], bus_arrive(t, 70.0, 75.0, leave_t=80.9)[0], t); return
     P = PW[2]; human.sit(P, BO + Vector((1.4, 0.82, 0.87)), 0.0, t, BO.z + 0.45, hands='lap')
     human.look(P, math.radians(6), math.radians(50) + 0.06 * math.sin(t * 0.4))
 
@@ -1153,7 +1167,7 @@ def sh_st_3sec(t):
     if t < 79.6:          # she is already on the bus, phone in hand
         env('inside'); P = F['you']; who, f = bus_inside_her(t); _bus_rider(t)
         b, tl_ = idle(t); kit.pose_pawn(P, who, face=f, bob=max(0, b), tilt=tl_); pose_arm(P, 0.0, 0.5); phone_state(P, 'ph_checkin', None, t)
-        c = arc(t, 77.41, 79.6, BO + Vector((-2.6, 0.7, 1.9)), BO + Vector((-2.3, 0.6, 1.85)))
+        c = arc(t, 77.41, 79.6, BO + Vector((-2.6, 0.7, 1.9)), BO + Vector((-2.3, 0.6, 1.85))) if not NEW_BUS else arc(t, 77.41, 79.6, Vector((0.75, -1.78, 1.98)), Vector((0.5, -1.8, 1.94)))      # from the aisle
         shoot(c, who + Vector((0, 0, 1.0)), 30, 3.0, who + Vector((0, 0, 1.0)), t, 0.4)
     elif t < 83.0:        # outside: the bus leaves the stop
         env('day'); bus_arrive(t, 70.0, 75.0, door_t=None, leave_t=dep)
@@ -1176,15 +1190,15 @@ def st_wait_act(P, t, f):
     _glance(P, t, Vector((2.85, -3.2, 1.75)), 88.55, 89.9)      # up at the door that just opened, then back to the error
     bx = 30 * rm(t, 91.6, 96.6) ** 2                             # her eyes follow the bus as it pulls away without her
     _glance(P, t, Vector((3.5 + bx, -3.0, 1.6)), 91.75, 93.3)
-    _glance(P, t, Vector((4.6, -4.09, 2.25)), Wd(24, 'next') - 0.45, 97.0)      # and up at the departure sign: the next one
+    _glance(P, t, Vector(DEP_POS), Wd(24, 'next') - 0.45, 97.0)      # and up at the departure sign: the next one
     if t < 89.2: ots(eye, tg, ph, t, 87.4, 88.6)
     elif t < 93.6: shoot(arc(t, 89.2, 93.6, Vector((8.8, -9.6, 1.25)), Vector((8.2, -9.2, 1.3))), Vector((1.5, -3.2, 1.3)), 30, 4.5, STOP2 + Vector((0, 0, 1)), t, 0.4)
     else:
         k = eio(rm(t, 93.6, 95.55))
-        shoot(Vector((4.2 + 0.1 * k, -5.6 + 0.25 * k, 2.15)), Vector((4.6, -4.09, 2.25)), 50, 2.0, Vector((4.6, -4.09, 2.25)), t, 0.25)
+        shoot(Vector((4.2 + 0.1 * k, -5.6 + 0.25 * k, 2.15)), Vector(DEP_POS), 50, 2.0, Vector(DEP_POS), t, 0.25)
 
 def sh_st_wait(t):
-    P2['dep'].location = (4.6, -4.09, 2.25)
+    P2['dep'].location = DEP_POS
     env('day'); P = F['you']; f = math.pi / 2 - 0.15
     if hum_en.AE: return st_wait_act(P, t, f)
     if t < 89.2:          # the app fails
@@ -1207,9 +1221,9 @@ def sh_st_wait(t):
         bus_arrive(t, 84.0, 88.0, door_t=88.3, leave_t=91.6)
         b, tl_ = idle(t); kit.pose_pawn(P, STOP2, face=math.pi / 2 + 0.3, bob=max(0, b) * rm(t, 93.6, 94.4))
         show_phone_parts(P, False); lf.pose_close_phone(STOP2, math.pi / 2 + 0.3, 1.0, t, 'error')
-        _glance(P, t, Vector((4.6, -4.09, 2.25)), Wd(24, 'next') - 0.45, 97.0)   # and up at the departure sign: the next one
+        _glance(P, t, Vector(DEP_POS), Wd(24, 'next') - 0.45, 97.0)   # and up at the departure sign: the next one
         k = eio(rm(t, 93.6, 95.55))
-        shoot(Vector((4.2 + 0.1 * k, -5.6 + 0.25 * k, 2.15)), Vector((4.6, -4.09, 2.25)), 50, 2.0, Vector((4.6, -4.09, 2.25)), t, 0.25)
+        shoot(Vector((4.2 + 0.1 * k, -5.6 + 0.25 * k, 2.15)), Vector(DEP_POS), 50, 2.0, Vector(DEP_POS), t, 0.25)
 
 BUS_Y = -3.2          # the door sill of the bus at the stop
 def board_act(P, t, t_board, frm, inside, f):
@@ -1718,12 +1732,13 @@ def sh_r6_five(t):
         if t < 205.8: desk_cam(t, 202.3, 205.8, (0.1, -1.55, 2.1), (0.1, -1.35, 1.9), (0.05, 0.1, 0), hits=[t750])
         else: desk_cam(t, 205.8, 212.0, (0.0, -1.2, 1.6), (0.05, -1.0, 1.4), (0.0, 0.05, 0), hits=[t3000, tstand])
 
-KNEEL = 0.08          # the bus kneels at the stop (lowers its door side, as Danish city buses do): the step from the
+KNEEL = 0.0 if NEW_BUS else 0.08          # (the new bus has a low floor: 0.25 m up from the pavement without kneeling)
+                      # the bus kneels at the stop (lowers its door side, as Danish city buses do): the step from the
                       # pavement is 0.255 m, not 0.335 m (a 0.335 m step bent the children's hips and knees past range)
 def _d_bus_floor(x, y):
     """floor under (x, y) at the bus stop while the bus stands (x 0) and kneels: the doorway pocket behind the front
     door (cut_bus_doors: x 2.3-3.4, y -3.2 to -1.65, floor top 0.485 - KNEEL) or the pavement (0.15)"""
-    return 0.485 - KNEEL if (2.3 <= x <= 3.4 and -3.2 <= y <= -1.65) else 0.15
+    return BUS_FLOOR - KNEEL if (2.3 <= x <= 3.4 and -3.2 <= y <= -1.65) else 0.15
 
 # who walks when and where (a 2D walk simulation, lf.walk pacing: every pair keeps 0.25 m or more between bodies the
 # whole way through the one door, and climb the step at about 1.1 m/s, not 1.4; the kids go first, the adult steps on at 'paying adult'; last: facing inside). Start times are seconds
@@ -1779,7 +1794,7 @@ def sh_r6_kids(t):
             sp = max(1.1, L / max(0.1, t0 - ws - 0.3))      # arrive at the door before the boarding step (they jumped there)
             if t < t0: w = lf.walk(t, ws, [tuple(p_) for p_ in pts], speed=sp, face1=math.pi / 2); lf.pose_walker(P, w)
             elif spot is not None and t > t0 + 0.84 and spot.length > 0.01:     # on into the bus, to their own spot
-                up_ = inside + Vector((0, 0, 0.32))      # on the bus floor (board() ends there)
+                up_ = inside + Vector((0, 0, BUS_FLOOR - 0.165))      # on the bus floor (board() ends there)
                 w = lf.walk(t, t0 + 0.84, [tuple(up_), tuple(up_ + spot)], speed=0.9, face0=math.pi / 2, face1=math.pi / 2 + (0.5 if spot.x > 0 else -0.5)); lf.pose_walker(P, w)
             else:
                 loc, bob, sq, iu = board(t, t0, stand_p, inside if spot is None or spot.length > 0.01 else inside + spot)
