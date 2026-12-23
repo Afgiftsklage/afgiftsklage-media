@@ -52,6 +52,12 @@ def day_sun(kind):
 DAY = dict(sun=9.0, exp=0.0)
 
 ARM = ('clavicle', 'upperarm', 'lowerarm', 'hand', 'thumb', 'index', 'middle', 'ring', 'pinky')
+def _arm_set(P):
+    """what the arms hang on besides their bones: constraint settings, and the hand and elbow points they follow"""
+    cs = [c for b in P['arm'].pose.bones if b.name.startswith(ARM) for c in b.constraints]
+    obs = {o for c in cs for o in (getattr(c, 'target', None), getattr(c, 'pole_target', None)) if o is not None and o is not P['arm']}
+    return ([(c, {k: getattr(c, k) for k in ('influence', 'mute', 'pole_angle', 'chain_count') if hasattr(c, k)}) for c in cs],
+            [(o, o.matrix_basis.copy()) for o in obs])
 def driver(x, t, look=0.0):
     """sits at the wheel, both hands on it; look: turns the head towards the door (radians, + = to the left, - = the door).
     The grip is solved once, with the bus at x 0, and kept: it is the same in every frame, and solving it took 1.3 s a frame"""
@@ -66,9 +72,13 @@ def driver(x, t, look=0.0):
         for sd, sy in (('l', 0.19), ('r', -0.19)) * 2:
             human.hand_on(P, sd, WHEEL + Vector((0, sy, 0.03)), Vector((-1, 0, 0)), along=Vector((0.15, 0, 1)))
         D['grip'] = {b.name: b.matrix_basis.copy() for b in pb if b.name.startswith(ARM)}
+        D['arm_set'] = _arm_set(P)
     human.sit(P, SEAT + Vector((x, 0, 0)), 0.0, t, 0.55, hands='keep')
     human.look(P, math.radians(4), look)
     for n, m in D['grip'].items(): pb[n].matrix_basis = m
+    for c, v in D['arm_set'][0]:             # the arms follow helper points (hand, elbow): another scene leaves them elsewhere, he
+        for k, x in v.items(): setattr(c, k, x)   # also plays a passenger who holds up a ticket (his right hand was 20 cm off the wheel after it)
+    for o, m in D['arm_set'][1]: o.matrix_basis = m
 
 HER = Vector((-1.2, -2.2, FLOOR)); HER_F = 0.35                      # inside: by the middle door, facing forward and a little to the aisle
 def her_place(x): return HER + Vector((x, 0, 0)), HER_F
