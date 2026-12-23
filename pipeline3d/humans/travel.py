@@ -760,6 +760,12 @@ class Walk(act.Performance):
         if self.ground is None: act.Performance._legs(self, reach)
         else: self._legs_steps(reach)
         self._rise(reach)
+    def _tall(self):
+        """1 where the figure is up on its legs, 0 where it sits or goes down to a seat (0.45 s to each side): the walker's leg
+        rules are for people on their feet, so a walk that ends on a seat can be a Walk too (meet.walk_sit)"""
+        G = self.g; n = self.n; pq = self.m.q['pelvis']; hh = np.max(np.stack([(self.pel + act.qrot(pq, G.hipoff[s]) - self.ank[s])[:, 2] / (G.thigh[s] + G.calf[s]) for s in SIDES]), 0)
+        k = int(0.45 * FPS); lo = np.min(np.stack([np.pad(hh, k, 'edge')[i:i + n] for i in range(0, 2 * k + 1, 3)]), 0)
+        return smooth(ss((lo - 0.84) / 0.06)[:, None], 6.0)[:, 0]
     TOE, HEEL_UP, ROLL, FORWARD, CLIMB, BACK = 34.0, 30.0, 0.24, 0.07, 0.64, 0.2; PUSH = 42.0; EARLY = 0.24
     def _toe_first(self):
         """down a step people reach for the lower floor with the ball of the foot (toes first, the ankle stretched),
@@ -880,7 +886,7 @@ class Walk(act.Performance):
             v = self.pel + act.qrot(pq, G.hipoff[s]) - self.ank[s]; ll = G.thigh[s] + G.calf[s]; hor = np.linalg.norm(v[:, :2], axis=1)
             up = np.minimum(up, np.sqrt(np.maximum((thr * ll) ** 2 - hor * hor, 0.0)) - v[:, 2]); room = np.minimum(room, np.sqrt(np.maximum((reach * ll) ** 2 - hor * hor, 0.0)) - v[:, 2])
             if self.ground is not None: gz[s] = np.array([self._gz(a[0], a[1]) for a in self.ank[s]])
-        up = np.clip(up, 0.0, cap)
+        self.tall = self._tall(); up = np.clip(up, 0.0, cap) * self.tall
         if self.ground is not None:
             flat = (np.abs(gz['l'] - gz['r']) < 1e-3).astype(float); k = 14; pad = np.pad(flat, k, 'edge'); up = up * ss(smooth(np.min(np.stack([pad[i:i + n] for i in range(2 * k + 1)]), 0)[:, None], 5.0)[:, 0])
         up = np.minimum(smooth(up[:, None], 5.0)[:, 0], np.maximum(room, 0.0)); up = smooth(up[:, None], 2.0)[:, 0]
@@ -894,7 +900,7 @@ class Walk(act.Performance):
         body is carried at the height that gives the standing leg this knee. Once the hip is HEEL_OFF (leg lengths) past
         the ankle the foot rolls up over its ball as far as its leg needs (the push-off), the knee bent TOE_OFF degrees when it leaves."""
         G = self.g; n = self.n; pq = self.m.q['pelvis']; pel = self.pel; X = np.array([1.0, 0, 0]); Y = (0.0, 1.0, 0.0); reach = max(reach, 0.9985)
-        wk = smooth(ss((speed_of(self.m, 8.0) * G.leg / (G.leg / REF_LEG) ** 0.5 - 0.3) / 0.4)[:, None], 10.0)[:, 0]
+        wk = smooth(ss((speed_of(self.m, 8.0) * G.leg / (G.leg / REF_LEG) ** 0.5 - 0.3) / 0.4)[:, None], 10.0)[:, 0] * self.tall
         if gz is not None:
             flat = (np.abs(gz['l'] - gz['r']) < 1e-3).astype(float); k = 14; pad = np.pad(flat, k, 'edge'); wk = wk * ss(smooth(np.min(np.stack([pad[i:i + n] for i in range(2 * k + 1)]), 0)[:, None], 5.0)[:, 0])
         if wk.max() < 0.05: return

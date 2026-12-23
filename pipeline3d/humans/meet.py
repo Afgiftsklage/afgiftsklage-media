@@ -43,7 +43,7 @@ Takes: CMU Graphics Lab Motion Capture Database (mocap.cs.cmu.edu), cut short in
 """
 import math
 import numpy as np
-import act
+import act, travel
 from act import ss, bell, FPS
 
 # ---------------------------------------------------------------- takes
@@ -235,7 +235,7 @@ def walk_up(P, start, stop, to, seconds, say=None, hand='r', stand='calm', gestu
         g = take('gesture'); o = g.resample(np.clip(np.arange(m.n) - int(pf_say * FPS), 0, g.n - 1).astype(float))
         m = m.overlay(o, 'arm_' + hand, gesture * _win(m.n, pf_say, pf_say + g.seconds, 0.4))
     kd = dict(arms=0.0, loose=0.0); kd.update(dress); m = _breathe(_dress(m, P, L, **kd), P)
-    pf = act.Performance(P, m, base=base, floor_z=floor_z); pf.t_stop = w.seconds - 0.2; pf.t_say = pf_say; pf.t_said = pf_say + (g.seconds if gesture else 0.0)
+    pf = travel.Walk(P, m, base=base, floor_z=floor_z); pf.t_stop = w.seconds - 0.2; pf.t_say = pf_say; pf.t_said = pf_say + (g.seconds if gesture else 0.0)
     return pf
 
 # ---------------------------------------------------------------- sitting down, standing up (ready calls)
@@ -290,15 +290,15 @@ def _hand_life(side, t, t0, seed=0):
     u = (x - o - n * P_) / 0.75; al = pos[n % 4] + (pos[(n + 1) % 4] - pos[n % 4]) * float(ss(u)); li = math.sin(math.pi * min(u, 1.0)) ** 2
     return al, li
 
-class Sitter(act.Performance):
-    """the body of sit_down() / stand_up() / walk_sit(): an act.Performance whose pose() also lays the hands on the
+class Sitter(travel.Walk):
+    """the body of sit_down() / stand_up() / walk_sit(): a travel.Walk whose pose() also lays the hands on the
     thighs while seated. Seconds: t0 (starts to move), t_sit (hips on the seat) or t_up (hips leave it), t_stand
     (upright again), marks (the walk's own, if any). The arms are taken over with weight ~0 from 1.6 s before sitting (until
     1.6 s after rising): a hand that pushes on the seat is bent further than our wrist goes, and the wrist's limit
     must not come in with a jump when the hand starts for the thigh."""
     lap_k = None; lean_deg = None; t_hands = None      # t_hands: the second from which the seated hands stir (None = never)
     def pose(self, P, t, **kw):
-        act.Performance.pose(self, P, t, **kw)
+        travel.Walk.pose(self, P, t, **kw)
         if self.lap_k is not None:
             k = float(self.lap_k(t)); a = 0.0
             if self.lean_deg is not None: a = float(np.interp(t * FPS, np.arange(len(self.lean_deg)), self.lean_deg))
@@ -445,7 +445,6 @@ def walk_sit(P, path, seat, face, seconds=10.0, t_go=0.3, lean=40.0, mirror=None
     sit take starts, in front of the seat), stops, turns the back to the seat, sits down and stays seated.
     go = more arguments for travel.plan (speed, style, seed). -> Sitter: .t_arrive, .t_sit, .marks (the walk's).
         b = meet.walk_sit(her, [(1.9, 0.5)], seat, 0.0, seconds=9.0);  b.pose(her, t)"""
-    import travel
     L = act.Geom(P).leg; pts = [np.array(p[:2], float) for p in path]; seat = act.seat_local(seat, perf.get('floor_z')); _too_high(P, seat, 'walk_sit')
     probe, i_sit, _ = _sit_take(P, seat, face, lean, None, False)             # where the sit starts, to know the way in
     for _ in range(2):                                                       # the arriving heading decides the turn, the turn decides the spot
@@ -455,7 +454,7 @@ def walk_sit(P, path, seat, face, seconds=10.0, t_go=0.3, lean=40.0, mirror=None
         probe, i_sit, _ = _sit_take(P, seat, face, lean, come, mirror, most=max(80.0 - turn_in, 10.0) + 25.0)
     p0 = probe.pos['pelvis'][0, :2] * L; h = probe.heading(); h0 = float(act.unwrap_near(h[0], come))
     fe = come + max(-math.radians(turn_in), min(math.radians(turn_in), h0 - come))      # the walk's last steps turn up to turn_in degrees, the sit's own steps the rest
-    w = travel.plan(L, [tuple(p) for p in pts] + [tuple(p0)], face_end=fe, t_go=t_go, stop=True, after=0.4, **(go or {}))
+    w = travel.go(P, [tuple(p) for p in pts] + [tuple(p0)], **dict(dict(face_end=fe, t_go=t_go, stop=True, after=0.4), **(go or {}))).m      # go(), not plan(): it picks steps these legs can take
     pv = np.linalg.norm(np.diff(act.smooth(probe.pos['pelvis'][:, :2], 3.0), axis=0), axis=1) * FPS * L
     i_go = int(np.argmax((pv > 0.12) | (np.abs(h[1:] - h[0]) > math.radians(3.0))))       # the sit take's own first move: she does not stand and wait in front of the seat
     ta = min(w.seconds - 0.1, w.marks.get('arrive', w.seconds) - 0.08); tb = max(0.2, i_go / FPS); m = act.join2(w, probe, ta=ta, tb=tb, blend=0.4)
@@ -511,9 +510,8 @@ def stand_up(P, seat, face, t0=1.0, seconds=8.0, then=None, lean=None, mirror=Fa
             m = arm_life(m, sum(map(ord, P['arm'].name)) % 89, [(ts + 0.55, 'l' if sd == 'r' else 'r', 18.0), (ts + 2.0, 'l' if sd == 'r' else 'r', 0.0)])
             xy1 = xy1 + 0.5 * (d1 + d2) * L * np.array([c, s_])
     else:
-        import travel
         kw = dict(t_go=0.0, after=1.0); kw.update(go or {})
-        w = travel.plan(L, [tuple(xy1)] + [tuple(p[:2]) for p in then], face_start=f1, **kw)
+        w = travel.go(P, [tuple(xy1)] + [tuple(p[:2]) for p in then], face_start=f1, **kw).m
         m = act.join2(q, w, ta=q.seconds - 0.2, tb=0.2, blend=0.5); m.marks.update({k: v + q.seconds - 0.4 for k, v in w.marks.items()})
     n0 = int(round(t0 * FPS)); x = np.arange(n0, 0, -1); y = x % (2 * i_on) if i_on else x * 0      # before t0: the seated part, to and fro, ending where the move begins
     head = i_on - np.where(y < i_on, y, 2 * i_on - y); idx = np.concatenate([head, np.arange(i_on, m.n)]).astype(float)

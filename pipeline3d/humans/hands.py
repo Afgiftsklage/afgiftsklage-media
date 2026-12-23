@@ -1015,13 +1015,13 @@ def tap_reader(P, reader, stop=(0, 0), face=0.0, side='r', name='card', touch=No
         a = hands.tap_reader(P, reader_point, stop=(0, 0), face=0.0); a.pose(t); a.marks['touch'], a.marks['off']
     A raised floor / a moving bus: floor_z=, base=, space= (act.floor_base, act.to_world).
     """
-    import human, meet
+    import human, meet, travel
     from mathutils import Vector, Matrix
     sg = SG[side]; L = act.Geom(P).leg; card = P[name]; m = motion or walk_stop_walk(); t_stop = m.marks['stop']; touch = t_stop + 0.15 if touch is None else touch
     m = calm_head(m, 0.5).place((stop[0] / L, stop[1] / L), face, at=0.5 * (t_stop + m.marks['go']))
     off = touch + hold; T = dict(reach=touch - 0.94, touch=touch, off=off, away=off + 0.95, stop=t_stop, go=m.marks['go'])
     m = body(m, P, touch - 0.9, 0.6, hold + 0.35, 0.7, turn=7.0 * sg, lean=4.0, tip=-2.0 * sg)       # the chest turns the card side to the reader
-    A = Actor(P, m, space=space, base=base, floor_z=floor_z); A.marks = T; A.body_only(t_stop + 0.3)
+    A = Actor(P, m, space=space, perf=travel.Walk(P, m, base=base, floor_z=floor_z)); A.marks = T; A.body_only(t_stop + 0.3)
     g = edge_grip(P, side, name); up = Vector((0, 0, 1))
     def on(gap=0.004, back=0.0, tip=0.0):
         """the card flat over the reader, its free half on the screen, the hand beside the reader on the far side from her;

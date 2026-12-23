@@ -553,7 +553,7 @@ class Lead:
         if perf is None:
             m = (motion or _lead_motion()).place((start[0] / L, start[1] / L), face, at=0.0)
             v_ = act.smooth(np.linalg.norm(np.gradient(m.pos['pelvis'][:, :2], axis=0), axis=1)[:, None], 3.0)[:, 0] * act.FPS * L; te = np.flatnonzero(v_ > 0.25)[-1] / act.FPS
-            m = _weigh(m, [(te + 0.75, -0.9 * sg), (te + 2.9, 0.8 * sg)], face, L); perf = act.Performance(P, m)       # stands on the far leg, later on the other
+            m = _weigh(m, [(te + 0.75, -0.9 * sg), (te + 2.9, 0.8 * sg)], face, L); import travel; perf = travel.Walk(P, m)       # stands on the far leg, later on the other
         if base is not None or floor_z: perf.base = act.floor_base(base, floor_z)      # a raised floor (act.floor_base); a ready perf= keeps its own base otherwise
         B = tuple(perf.base); self.base = B
         self.perf = pf = steady_hang(perf); self.dur = pf.seconds; self.track = tr = Track(P, pf, base=B)
