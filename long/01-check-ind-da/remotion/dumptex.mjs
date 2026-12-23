@@ -11,7 +11,9 @@ let keys = null;
 await selectComposition({ serveUrl, id: 'TexDump', inputProps: { k: '__list' }, puppeteerInstance: browser, browserExecutable: exe,
   onBrowserLog: (l) => { if (l.text.startsWith('KEYS ')) keys = JSON.parse(l.text.slice(5)); } });
 if (!keys) throw new Error('no key list');
+const only = process.argv[3]?.split(',');      // optional: just these keys
 for (const [k] of keys) {
+  if (only && !only.includes(k)) continue;
   const composition = await selectComposition({ serveUrl, id: 'TexDump', inputProps: { k }, puppeteerInstance: browser, browserExecutable: exe });
   await renderStill({ composition, serveUrl, output: path.join(out, k + '.png'), frame: 0, inputProps: { k }, puppeteerInstance: browser, imageFormat: 'png' });
 }

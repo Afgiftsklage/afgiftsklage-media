@@ -12,7 +12,7 @@
 #   (screen faces local -x, top +z) are the pawn ones the camera and screen checks already use.
 # - walk() notes how far along its path the figure is; the next pose_pawn() for a human uses that distance for the
 #   motion-capture walk, so the planted foot stays put. A human posed without a walk stands (with a slow breath).
-import os, sys, math, re
+import json, os, sys, math, re
 import bpy
 from mathutils import Vector, Matrix, Quaternion
 _D = os.path.dirname(os.path.abspath(__file__))
@@ -20,6 +20,7 @@ sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'humans'))
 import lkit
 from lkit import empty, box, img_plane, light, M, S, rm, eio, clamp
 import kit
+import acting                       # recorded human movement on the shots' own timing (DA_ACT=0 = the old poses)
 
 ON = os.environ.get('DA_HUMANS', '1') != '0'
 human = None
@@ -40,6 +41,7 @@ if ON:
     # forearm skin inside the cuffs (main PR 75): no black hole between sleeve and wrist when a hand reaches out.
     # DA_CUFFS=0 = off (A/B only).
     human.CUFFS = os.environ.get('DA_CUFFS', '1') == '1'
+    acting.install(human)
 EYES_ALIVE = 0.0 if os.environ.get('DA_ALIVE') == '0' else 1.0      # gaze/blink life; off only for cloud dry runs
 
 # pawn material key -> (cast member, garment tints). One look per role across the whole video; no two people that
@@ -138,13 +140,25 @@ def _tuck_waist(P, pull=0.028, ramp=0.024):
     leg.data.update()
     return n
 
+POLES = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'poles.json')
+def _tune_poles(P):
+    """human.tune_poles() once per cast member, kept in poles.json (whole degrees, the same for every copy of that person):
+    it updates the whole scene 96 times, which was most of the build time with 20 people. Delete the file to measure again."""
+    st = json.load(open(POLES)) if os.path.exists(POLES) else {}
+    k = P['char']
+    if k in st:
+        for n, a in st[k].items(): P['arm'].pose.bones[n].constraints['IK'].pole_angle = math.radians(a)
+        P['poles'] = dict(st[k]); bpy.context.view_layer.update(); return
+    human.tune_poles(P); st[k] = dict(P['poles'])
+    with open(POLES, 'w') as fh: json.dump(st, fh, indent=0, sort_keys=True)
+
 def person(name, m, scarf=False, phone=False, h=1.0, arm_m=None, char=None, tints=None):
     key = _key_of(m)
     c0, t0 = CAST.get(key, ('pax_m', {}))
     P = human.build(name, char or c0, 'real', tints=t0 if tints is None else tints)
     _fill_deep(P); _tuck_waist(P)
     lkit.FIGURES.append(P)          # the runner's steady mode and the FACE lines of every still read this list
-    human.tune_poles(P)
+    _tune_poles(P)
     P['h'] = h; P['key'] = key
     # a plain empty at her eyes under the body (the camera code reads it with wmat; the constraint-driven head empty
     # human.build makes is not readable inside the frame handler)
@@ -157,12 +171,18 @@ def person(name, m, scarf=False, phone=False, h=1.0, arm_m=None, char=None, tint
         # phone (with the story screens) copies its place every frame
         human.PHONE = (PH[1], PH[2], PH[0])
         scr0 = P.get('screen'); hph = human.add_phone(P)
+        hph.name = name + '_phone'      # kept grips check the prop's name: the kit's (pax_f_phone, pax_f.001_phone) depends on who else was built
         P['hph'] = hph; P['ph'] = ph
         if PH_GRIP != 'read':           # the shared kit's one-hand hold from below (main PR 41, from this video)
             P['ph'] = hph; human.phone_grip(P, PH_GRIP); P['ph'] = ph
         if scr0 is None: P.pop('screen', None)
         for o in (hph, hph.children[0] if hph.children else None):
-            if o is not None: o.hide_render = True; o.visible_camera = False; o.visible_shadow = False
+            # never seen, but "shown": the grip fit and the hand check skip meshes that are hidden from the render, so with
+            # hide_render every phone hold went unfitted and unchecked (23 Dec: two of the teenager's fingers stood
+            # through the glass in caseB while the check said 0)
+            if o is not None:
+                o.hide_render = False
+                for f_ in ('camera', 'shadow', 'diffuse', 'glossy', 'transmission', 'volume_scatter'): setattr(o, 'visible_' + f_, False)
         P['screen'] = img_plane(name + '_scr', SCR[0], SCR[1], 'phone.idleBus', ph, (-PH[0] / 2 - 0.0005, 0, 0),
                                 (math.radians(90), 0, math.radians(-90)), strength=1.4)
         P['plight'] = light(name + '_pl', 'POINT', (-0.12, 0, 0.03), 1.2, (0.75, 0.85, 1.0), ph, shadow=False, shadow_soft_size=0.05)
@@ -211,6 +231,7 @@ def door_ground(edge, inside, step_h, floor_h):
     def f(x, y):
         u = (Vector((x, y)) - e).dot(d) / L2
         return z0 + (floor_h if u >= 0.62 else (step_h if u >= 0.28 else 0.0))
+    f.door = (tuple(edge), tuple(inside), step_h, floor_h)
     return f
 
 _board0 = lkit.board
@@ -234,7 +255,7 @@ def _now():           # the frame's time (s): living fingers + breath need a mov
 def lap_left(P, k=1.0):
     """seated with the phone in the right hand: the left hand rests on her thigh (23 Dec; sit(hands='keep') left it
     stretched out in the air beside the seat, caseD). k 0..1 brings it there from where the pose left it."""
-    if k <= 0.0: return
+    if k <= 0.0 or acting.REC is not None or acting.driven(P): return      # a performing body lays its own hand down
     hd = P['T']['hd_l']; w0 = hd.location.copy(); r0 = hd.rotation_euler.to_matrix()
     human._lap_hand(P, 'l')
     if k >= 1.0: return
@@ -305,6 +326,10 @@ def pose_arm(P, reach=0.0, lift=0.0, side=-1, ear=False):
 PH_GRIP = os.environ.get('DA_GRIP', 'corner')
 
 def _apply_hold(P):
+    if acting.REC is not None:
+        if P['_hold'][2] and not P.get('_card'): acting.mark_pov(P)
+        return
+    if acting.driven(P): return _hold_act(P)
     lift, reach, ear = P['_hold']
     if P.get('_card'):
         tp = P.get('tap')                                # (reader pad world point, k) set by the shot this frame
@@ -318,7 +343,7 @@ def _apply_hold(P):
     if P.get('hph') is not None: P['ph'] = P['hph']
     try:
         if ear:
-            human.phone_ear(P, 1.0)
+            with human.kept_grip(P, 'r', 'ear'): human.phone_ear(P, 1.0)      # one fit, kept (a fit per frame costs ~20 s now that the phone counts)
         else:
             with human.kept_grip(P, 'r', 'phone'):          # the kept fingers go back on after _low too
                 human.hold_phone(P, lift, max(0.0, reach))
@@ -331,11 +356,36 @@ def _apply_hold(P):
     if not ear and reach >= 0 and lift >= 0.15:              # phone up to read: her eyes converge on the screen
         _gaze(P, human._body_mw(P) @ P['ph'].location, reading=True)
 
+def _hold_act(P):
+    """the same phone or card holds on a performing body (acting.py): the arm swings with the body while the phone hangs
+    (reach -0.4) and comes over to the reading hold as the shot brings reach up to 0; the fingers hold it all the way"""
+    lift, reach, ear = P['_hold']; act = acting.act; tp = P.get('tap') if P.get('_card') else None
+    if P.get('_card'):
+        def rest():
+            with human.kept_grip(P, 'r', 'card'): human.hold_card(P, clamp(lift / 0.35))
+        if tp is None or clamp(tp[1]) <= 0.0: act.blend_to(P, 'r', rest, 1.0); return
+        if len(tp) > 2: P['tap_reach'] = tap_flat(P, tp[0], tp[2], clamp(tp[1]))
+        else: P['tap_reach'] = human.tap_card(P, tp[0], clamp(tp[1]))
+        if clamp(tp[1]) > 0.2: _gaze(P, tp[0])
+        return
+    ph = P.pop('ph'); P['ph'] = P['hph'] if P.get('hph') is not None else ph
+    try:
+        def hold():
+            with human.kept_grip(P, 'r', 'phone'): human.hold_phone(P, lift, max(0.0, reach), look=False)
+        k = 1.0 - clamp(-reach / 0.4)
+        act.blend_to(P, 'r', hold, max(k, 1e-3), kf=1.0)
+    finally:
+        P['ph'] = ph
+    sync_phone(P)
+    if reach >= 0 and lift >= 0.15: _gaze(P, human._body_mw(P) @ P['ph'].location, reading=True)
+
 # living eyes (main PR 42): pose()/sit() already blink and dart every frame; where she looks at something real (her
 # phone up to read, the reader as her card goes in) the eyes aim at it, converge and hold it while the head moves.
 # DA_GAZE=0: no aimed gaze (A/B only).
 GAZE = os.environ.get('DA_GAZE', '1') != '0'
 def _gaze(P, point, reading=False):
+    if acting.REC is not None: return
+    if acting.driven(P): return acting.gaze_to(P, point)
     if not (GAZE and P.get('human')) or P['root'].location.z < -50: return
     import face
     face.life(P, _now(), look_at=Vector(point), reading=reading, alive=EYES_ALIVE)
@@ -343,6 +393,7 @@ def _gaze(P, point, reading=False):
 def tap_flat(P, reader, normal, k=1.0, side='r', name='card'):
     """human.tap_card, but the card lies flat on the reader's face (normal = world direction out of the reader)
     instead of facing along the line from her shoulder: seen from behind her, the card no longer reads edge-on"""
+    if acting.REC is not None: return 0.0
     H = human; rest = P['rest']; sgn = 1 if side == 'l' else -1
     Bi = H._body_mw(P).inverted()
     rb = Bi @ Vector(reader); nb = (Bi.to_3x3() @ Vector(normal)).normalized()
@@ -386,7 +437,7 @@ def dress_inspector(P, kind='bus'):
 def scanner(P, k=0.0, up=0.45, look_k=None):
     """the inspector's handheld terminal in his right hand (the kit's, props.upgrade_scanner's model): k 0 = carried at the
     waist, 1 = up in front of him while he types the note, head and eyes on its screen. Call after pose_pawn."""
-    if P.get('scanner') is None or P['root'].location.z < -50: return
+    if P.get('scanner') is None or P['root'].location.z < -50 or acting.REC is not None: return
     human.hold_scanner(P, up * k)
     lk = k if look_k is None else look_k
     if lk > 0.0:

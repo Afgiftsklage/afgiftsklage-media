@@ -1,0 +1,277 @@
+"""acting.py: the film's people move with real motion capture (pipeline3d/humans/ACT.md, 23 Dec 2026).
+
+The shots say where a person is at second t (pose_pawn / stand / walk / human.sit) and the old kit blends between posed
+states there. This file keeps every shot as it is and changes what the bodies do:
+
+1. the first time a render id is posed, its frames are run through once with nothing posed: that gives every person's
+   track (place, heading, seated or not, carried along by a vehicle or not);
+2. each track becomes ONE performance for the whole shot: waiting.stand / waiting.sit for somebody who stays put,
+   travel.go / travel.run for each walk, arriving on the same spot at the same second, joined with cross-fades;
+3. pose_pawn & co. then put that performance on the figure at second t. Every frame can be posed on its own (a render
+   split over machines or restarted gives the same picture).
+
+Kept on the old poses: whoever the camera looks out of (pov: her hand and phone are framed to the pixel), sitting down
+and getting up inside a shot, and anything this file cannot fit (it says so: ACT lines in the log). DA_ACT=0 = all old.
+"""
+import math, os, zlib
+import bpy
+from mathutils import Vector
+
+ON = os.environ.get('DA_ACT', '1') == '1'
+act = travel = waiting = human = None
+HZ = 15.0                    # track samples a second
+PAD = 0.3                    # seconds a performance lasts beyond the shot (motion blur reads a little outside it)
+REC = None                   # while a shot is run through: {figure name: [sample]}
+SCORE = {}                   # render id -> {figure name: Part}
+NOW = [0.0]; RID = [None]; CAR = [0.0]      # CAR: how far the vehicle outside has rolled this frame
+FIGS = {}
+OLD = set((os.environ.get('DA_ACT_OLD') or '').split(',')) - {''}      # figure names or rid:name kept on the old poses
+
+def install(human_module):
+    """human.pose / clip / sit / look go through this file (the performances themselves never call them)"""
+    global act, travel, waiting, human, ON
+    if not ON: return
+    human = human_module
+    try: import act as a_, travel as t_, waiting as w_
+    except ImportError as e: ON = False; print('ACT off:', e); return
+    act, travel, waiting = a_, t_, w_
+    pose0, clip0, sit0, look0 = human.pose, human.clip, human.sit, human.look
+    for n in ('clip_arm', 'hands_on', 'hand_on', 'tap_card', 'hold_card', 'hold_phone', 'hold_scanner', 'read_scanner', 'phone_ear'):
+        f = getattr(human, n, None)                    # the run-through poses nothing
+        if f is not None: setattr(human, n, (lambda *a, _f=f, **kw: _f(*a, **kw) if REC is None else 0.0))
+    def pose(P, loc, face=0.0, t=0.0, *a, **kw):
+        if not take(P, loc, face, 'on', ground=kw.get('ground')): pose0(P, loc, face, t, *a, **kw)
+    def clip(P, loc, face, t, *a, **kw):
+        if not take(P, loc, face, 'on'): clip0(P, loc, face, t, *a, **kw)
+    def sit(P, seat, face=0.0, t=0.0, floor_z=0.0, k=1.0, *a, **kw):
+        if not take(P, seat, face, 'sit', floor_z, k): sit0(P, seat, face, t, floor_z, k, *a, **kw)
+    def look(P, pitch=0.0, yaw=0.0):
+        if REC is not None: return
+        if P.get('act') is None: return look0(P, pitch, yaw)
+        glance(P, pitch, yaw)
+    human.pose, human.clip, human.sit, human.look = pose, clip, sit, look
+
+def name(P): return P['root'].name
+
+# ---------------------------------------------------------------- 1. the run-through
+def note(P, loc, face, kind, floor=0.0, k=1.0, ground=None):
+    P['root'].location = loc; P['root'].rotation_euler = (0, 0, face); P['root'].scale = (1, 1, 1)
+    FIGS[name(P)] = P; REC['now'][name(P)] = [Vector(loc), float(face), kind, float(floor), float(k)]
+    if getattr(ground, 'door', None): REC['door'].setdefault(name(P), ground.door)
+
+def mark_pov(P):
+    """this figure keeps its old poses in this shot: the camera looks out of its eyes, or the phone is at its ear (the
+    captured body can't hold that yet: ACT.md)"""
+    if REC is not None: REC['pov'].add(name(P))
+
+def record(rid, a, b, run):
+    """run(t) poses render id rid at second t (nothing is really posed while REC is set)"""
+    global REC
+    REC = dict(now={}, pov=set(), tr={}, door={}); n = max(2, int(math.ceil((b - a) * HZ)) + 1)
+    try:
+        for i in range(n):
+            t = a + (b - a) * i / (n - 1); REC['now'] = {}; CAR[0] = 0.0; NOW[0] = t; run(t)
+            for k, s in REC['now'].items(): REC['tr'].setdefault(k, []).append([t] + s + [CAR[0]])
+        rec = REC
+    finally: REC = None
+    return rec
+
+def begin(rid, a, b, run):
+    """compile render id rid once"""
+    if not ON or REC is not None or rid in SCORE: return
+    import time
+    t0 = time.time(); now = NOW[0]; rec = record(rid, a, b, run); NOW[0] = now; SCORE[rid] = out = {}; t1 = time.time(); why = {}
+    for k, tr in rec['tr'].items():
+        P = FIGS[k]
+        if k in rec['pov']: why[k] = 'pov'; continue
+        if k in OLD or rid + ':' + k in OLD: why[k] = 'kept old'; continue
+        if tr[0][0] - a > 0.2 or b - tr[-1][0] > 0.2: pass            # on screen for a part of the shot only: fine
+        try: out[k] = part(P, rid, tr, rec['door'].get(k))
+        except Exception as e: why[k] = '%s: %s' % (type(e).__name__, str(e)[:90])
+    print('ACT', rid, 'frames %.1f s, performances %.1f s' % (t1 - t0, time.time() - t1), {k: v.say for k, v in out.items()}, 'OLD', why, flush=True)
+
+# ---------------------------------------------------------------- 2. a track becomes a performance
+def seed_of(rid, k): return zlib.crc32((rid.split('.')[0] + k).encode()) % 9973
+
+class Part:
+    """one figure in one shot: .pose(P, t, loc) at shot second t"""
+    def __init__(self, perf, t0, base, say, wait=None, gaze=None, seat=False): self.perf, self.t0, self.base, self.say, self.wait, self.gaze, self.seat = perf, t0, base, say, wait, gaze, seat
+    def pose(self, P, t):
+        u = t - self.t0; b = self.base(t)
+        if self.wait is not None: self.wait.base = b; self.wait.pose(P, u)
+        else:
+            self.perf.pose(P, u, base=b, eyes=self.gaze is None)
+            if self.gaze is not None: self.gaze.pose(P, u)
+
+def _interp(ts, xs):
+    import numpy as np
+    return lambda t: float(np.interp(t, ts, xs))
+
+def _simplify(pts, tol=0.06):
+    """the few points that keep the path within tol metres (Douglas-Peucker)"""
+    if len(pts) < 3: return pts
+    a, b = pts[0], pts[-1]; d = b - a; L = d.length; best = (0.0, 0)
+    for i in range(1, len(pts) - 1):
+        p = pts[i] - a; e = abs(p.x * d.y - p.y * d.x) / L if L > 1e-6 else p.length
+        if e > best[0]: best = (e, i)
+    if best[0] <= tol: return [a, b]
+    return _simplify(pts[:best[1] + 1], tol)[:-1] + _simplify(pts[best[1]:], tol)
+
+def part(P, rid, tr, door=None):
+    import numpy as np
+    k = name(P); sd = seed_of(rid, k); T = np.array([s[0] for s in tr]); car = np.array([s[6] for s in tr])
+    kinds = [s[3] for s in tr]; a, b = T[0], T[-1]; dur = b - a + 2 * PAD; t0 = a - PAD
+    face = np.unwrap([s[2] for s in tr]); xy = np.array([[s[1].x, s[1].y] for s in tr]); z = np.array([s[1].z for s in tr])
+    if 'sit' in kinds:
+        if any(s[3] != 'sit' or s[5] < 0.999 for s in tr): raise ValueError('sits down or gets up in the shot')
+        if np.ptp(xy, axis=0).max() > 0.02: raise ValueError('the seat moves')
+        fl = tr[0][4]; seat = Vector((xy[0][0], xy[0][1], z[0] - fl)); near = P['root'].parent
+        w = waiting.sit(P, seat, float(face[0]), dur, 'calm', seed=sd, sway=waiting.Sway(dur + 1.0, seed=zlib.crc32(rid.encode()) % 97, amount=0.5) if near is not None else None,
+                        look={'window': _rel(seat, face[0], 2.0, 3.0 if seat.y > 0 else -3.0, 1.3)}, style=[None, 'apart', None, 'crossed'][sd % 4])
+        _local_looks(P, w); _free_hand(P, w); return Part(w.perf, t0, lambda t: (0.0, 0.0, fl), 'sit', wait=w, seat=True)
+    # carried along by a vehicle: whichever of loc and loc - car stays closer to where they were
+    off = np.zeros(len(T))
+    for i in range(1, len(T)):
+        p = xy[i - 1][0] - off[i - 1]
+        if car[i] > 0.002 and abs(xy[i][0] - car[i] - p) < abs(xy[i][0] - p): off[i] = car[i]
+    xy = xy.copy(); xy[:, 0] -= off; cx = _interp(T, off)
+    v = np.zeros(len(T)); v[1:-1] = np.linalg.norm(xy[2:] - xy[:-2], axis=1) / (T[2:] - T[:-2])
+    if len(T) > 1: v[0] = np.linalg.norm(xy[1] - xy[0]) / (T[1] - T[0]); v[-1] = np.linalg.norm(xy[-1] - xy[-2]) / (T[-1] - T[-2])
+    on = v > 0.15; seg = []
+    for i in range(len(T)):
+        if on[i]:
+            if seg and T[i] - T[seg[-1][1]] < 0.55: seg[-1][1] = i
+            else: seg.append([i, i])
+    path = lambda i, j: float(np.linalg.norm(np.diff(xy[i:j + 1], axis=0), axis=1).sum())
+    seg = [s for s in ([max(0, i - 1), min(len(T) - 1, j + 1)] for i, j in seg) if path(*s) > 0.2]
+    # the door they go through, if any: steps under the feet
+    ground = None; z0 = float(np.median(z))
+    if door is not None and P['root'].parent is None: ground, z0 = _door(xy, door)
+    elif np.ptp(z) > 0.05: raise ValueError('the floor changes height (%.2f m) outside a known door' % np.ptp(z))
+    base = lambda t: (cx(t), 0.0, z0)
+    if not seg:
+        w = waiting.stand(P, tuple(np.median(xy, axis=0)), float(np.median(face)), dur, ['calm', 'watch', 'bored', 'calm'][sd % 4], seed=sd, first_act=(0.5, 3.0)); _local_looks(P, w); _free_hand(P, w)
+        return Part(w.perf, t0, base, 'wait', wait=w)
+    if door is not None and ground is not None and len(seg) == 1 and path(*seg[0]) / max(T[seg[0][1]] - T[seg[0][0]], 0.1) > 1.9:
+        return _run_aboard(P, k, sd, T, xy, face, seg[0], door, ground, base, t0, b)
+    L = travel._leg(P); M = None; tm = t0; says = []               # M: the motion so far, its frame 0 at shot second t0
+    for n_, (i, j) in enumerate(seg):
+        first, last = n_ == 0, n_ == len(seg) - 1
+        moving_in = first and i == 0; moving_out = last and j == len(T) - 1 and v[-1] > 0.4
+        ts, te = T[i], T[j]; ln = path(i, j); vm = ln / max(te - ts, 0.1); run = vm > 2.1
+        pts = _simplify([Vector((x, y)) for x, y in xy[i:j + 1]], 0.12 if run else 0.06)
+        if moving_out: d = (pts[-1] - pts[-2]).normalized(); pts[-1] = pts[-1] + d * (vm * (PAD + 0.6))
+        if moving_in: d = (pts[1] - pts[0]).normalized(); pts[0] = pts[0] - d * (vm * (PAD + 0.1))
+        pre = (ts - t0) if first else 0.5 * (ts - T[seg[n_ - 1][1]]) + 0.4
+        post = (b + PAD - te) if last else 0.5 * (T[seg[n_ + 1][0]] - te) + 0.4
+        wait_pre = first and not moving_in and pre > 2.2; wait_post = last and not moving_out and post > 2.2
+        j2 = min(len(T) - 1, j + int(0.6 * HZ)); fe = float(face[j2] if j2 > j else face[j]); dl = math.atan2(*(pts[-1] - pts[-2])[::-1])
+        kw = dict(face_end=None if moving_out else fe, face_start=None if moving_in else float(face[max(0, i - 1)]),
+                  t_go=None if moving_in else (1.0 if wait_pre else max(0.15, pre)), stop=not moving_out, seed=sd + n_, after=1.2 if wait_post else max(0.2, post))
+        want = te - ts + (PAD + 0.6 if moving_out else 0.0) + (PAD + 0.1 if moving_in else 0.0); sp = vm * (1.0 if moving_in or moving_out else 1.12); best = None
+        zones = getattr(ground, 'zones', ()) if ground is not None else ()
+        for _ in range(5):                                          # the pace that arrives in the time the voice gives
+            if run: kr = {q: v_ for q, v_ in kw.items()}; m = travel.run_plan(L, [tuple(p) for p in pts], speed=sp, **kr)
+            else: m = travel.plan(L, [tuple(p) for p in pts], speed=sp, zones=zones, person=k, **kw)
+            got = m.marks['arrive'] - m.marks.get('go', 0.0); e = abs(math.log(got / want))
+            if best is None or e < best[0]: best = (e, m, got)
+            if e < 0.03: break
+            sp = min(4.2 if run else 2.0, max(1.5 if run else 0.45, sp * got / want))
+        e, m, got = best; f = min(1.3, max(0.8, got / want))
+        if abs(f - 1) > 0.01: mk = dict(m.marks); inf = getattr(m, 'info', {}); m = m.speed(f); m.info = inf
+        ta = te + (PAD + 0.6 if moving_out else 0.0) - m.marks['arrive']          # this walk's frame 0 at that shot second: it arrives on time
+        info = getattr(m, 'info', {}); says.append('%s %.1f m %.2f m/s%s' % ('run' if run else 'walk', ln, ln / want, '' if abs(got / f - want) < 0.12 else ' (%.1f s for %.1f)' % (got / f, want)))
+        if first:
+            if wait_pre:
+                w = waiting.stand(P, tuple(xy[max(0, i - 1)]), float(face[max(0, i - 1)]), pre + 1.5, 'watch', seed=sd, first_act=(0.5, 3.0))
+                M, tm = _join(w.m, t0, m, ta, ta + m.marks['go'] - 0.45, info)
+            else: M, tm = m, ta
+        else: M, tm = _join(M, tm, m, ta, 0.5 * (ts + T[seg[n_ - 1][1]]), info)
+        if wait_post:
+            w = waiting.stand(P, tuple(xy[-1]), fe, post + 1.5, 'calm', seed=sd + 1, first_act=(0.8, 4.0)); M, tm = _join(M, tm, w.m, te + 0.2, te + 0.75, info)
+        M.info = info
+    cls = travel.Run if any(s.startswith('run') for s in says) and ground is None else travel.Walk
+    M.info = dict(getattr(M, 'info', {}) or {}); W = cls(P, M, ground=ground) if cls is travel.Walk else cls(P, M)
+    t0w = tm; gz = act.Gaze([(0.0, None)])
+    return Part(W, t0w, base, ' + '.join(says) + (' door' if ground is not None else ''), gaze=gz)
+
+def _run_aboard(P, k, sd, T, xy, face, seg, door, ground, base, t0, b):
+    """somebody runs along the bus and in through its door: a real run with the last metres bending round to the door
+    (a runner can't take the track's square corner), a stop at the kerb, then the step up and in at a walk"""
+    import numpy as np
+    e, ins = Vector(door[0][:2]), Vector(door[1][:2]); n = (ins - e).normalized(); s0 = Vector(xy[seg[0]]); i, j = seg
+    al = Vector((-n.y, n.x)); al = al if (e - s0).dot(al) > 0 else -al; R_ = 1.2                         # along the side of the bus
+    arc = [e - al * R_ + al * (R_ * math.sin(q)) - n * (R_ * math.cos(q)) for q in (0.0, math.pi / 6, math.pi / 3)] + [e]
+    q = np.array([(Vector(p) - e).dot(n) for p in xy]); near = np.array([(Vector(p) - e).length for p in xy]); tk = float(T[int(np.argmin(near))]) - 0.35
+    moving = i == 0; pts = [s0] + [p for p in arc if (p - s0).dot(al) > 0.5]; ln = sum((y - x).length for x, y in zip(pts, pts[1:])); v = ln / (tk - T[i])
+    want = tk - T[i]
+    if moving: d = (pts[1] - pts[0]).normalized(); pts[0] = pts[0] - d * (v * (PAD + 0.1)); want += PAD + 0.1
+    L = travel._leg(P); best = None; sp = min(4.2, max(2.2, v * 1.15))
+    for _ in range(6):
+        m = travel.run_plan(L, [tuple(p) for p in pts], face_end=math.atan2(n.y, n.x), t_go=None if moving else 0.4, speed=sp, seed=sd, after=0.6)
+        got = m.marks['arrive'] - m.marks.get('go', 0.0); er = abs(math.log(got / want))
+        if best is None or er < best[0]: best = (er, m, got)
+        if er < 0.02: break
+        sp = min(4.4, max(1.8, sp * got / want))
+    er, m, got = best; f = min(1.25, max(0.85, got / want)); inf = m.info; m = m.speed(f); m.info = inf; ta = tk - m.marks['arrive']
+    end = Vector(xy[-1]) if q[-1] > 0.5 else ins
+    w = travel.plan(L, [tuple(e), tuple(end)], face_end=float(face[-1]), face_start=math.atan2(n.y, n.x), t_go=0.25, speed=1.3, seed=sd + 1, after=max(0.3, b + PAD - tk - 1.4), zones=ground.zones, person=k)
+    M, tm = _join(m, ta, w, tk - 0.05 - w.marks['go'] + 0.12, tk + 0.02, inf); M.info = dict(inf)
+    say = 'run %.1f m %.2f m/s, stops %.2f, aboard %.2f' % (ln, ln / (tk - T[i]), tk, tk + 0.07 + w.marks['arrive'] - w.marks['go'])
+    return Part(travel.Run(P, M, ground=ground), tm, base, say, gaze=act.Gaze([(0.0, None)]))
+
+def _join(A, ta0, B, tb0, at, info):
+    """motion A (frame 0 at shot second ta0), then B (frame 0 at tb0) from shot second `at` on"""
+    a = min(max(at - ta0, 0.1), A.seconds - 0.1); b = min(max(at - tb0, 0.1), B.seconds - 0.1)
+    m = act.join2(A, B, ta=a, tb=b, blend=0.6); m.info = info; return m, ta0
+
+def _free_hand(P, w):
+    """a figure with a phone or card in the right hand: only the left hand goes to a pocket, scratches and so on"""
+    if 'ph' in P: w.arms = [a for a in w.arms if a[1] == 'l' and a[0] == 'pocket']; w.gest = [g for g in w.gest if g[1] == 'l' and g[0] == 'chin']
+
+def _rel(p, face, fwd, left, z): c, s = math.cos(face), math.sin(face); return (p[0] + c * fwd - s * left, p[1] + s * fwd + c * left, z)
+
+def _local_looks(P, w):
+    """waiting's look targets are world points; ours are in the vehicle's own space when the figure rides in one"""
+    par = P['root'].parent
+    if par is None or w.look is None: return
+    for i, key in enumerate(list(w.look.keys)):
+        tg = key[1]
+        if tg is None or callable(tg): continue
+        w.look.keys[i] = (key[0], (lambda t, p=Vector(tg): par.matrix_world @ p)) + tuple(key[2:])
+
+def _door(xy, door):
+    """(floor heights over the base, base height) for a track through a vehicle door (people.door_ground's own numbers),
+    with .zones like travel.stairs() so the walk puts its feet on the step instead of across its edge"""
+    edge, ins, h1, h2 = door; e = Vector(edge[:2]); d = Vector(ins[:2]) - e; L = d.length
+    q = lambda p: (Vector((p[0], p[1])) - e).dot(d) / (L * L)
+    up = q(xy[-1]) > q(xy[0]); f0 = math.atan2(d.y, d.x); one = h2 - h1 < 0.02; n = 1 if one else 2
+    def f(x, y): u = q((x, y)); return h2 if u >= 0.62 else (h1 if u >= 0.28 else 0.0)
+    at = e + d * (0.28 if up or one else 0.62)
+    f.zones = [dict(at=(at.x, at.y), face=f0 if up else f0 + math.pi, n=n, rise=(h2 / n) * (1 if up else -1), going=0.34 * L)]
+    return f, float(edge[2])
+
+# ---------------------------------------------------------------- 3. in the frame
+def take(P, loc, face, kind, floor=0.0, k=1.0, ground=None):
+    """called instead of the old pose: True when this file has dealt with it"""
+    if not ON: return False
+    if REC is not None: note(P, loc, face, kind, floor, k, ground); return True
+    pt = SCORE.get(RID[0], {}).get(name(P))
+    if pt is None: return False
+    pt.pose(P, NOW[0]); return True
+
+def driven(P): return ON and P.get('act') is not None
+
+def gaze_to(P, point, k=1.0):
+    """eyes on a world point, head and neck after them by k (on top of the captured head)"""
+    if k <= 0.02: return
+    act.Gaze([(-9.0, tuple(point))]).pose(P, NOW[0], min(1.0, k))
+
+def glance(P, pitch, yaw):
+    """human.look() on a performing body: the same direction, as a place to look at"""
+    a = math.hypot(pitch, yaw)
+    if a < 0.02: return
+    f = P['root'].rotation_euler.z + yaw; W = human._body_mw(P); e = W @ human.eye(P); par = P['root'].parent
+    d = Vector((math.cos(f), math.sin(f), -math.tan(max(-1.2, min(1.2, pitch))))) * 2.0
+    if par is not None: d = par.matrix_world.to_3x3() @ d
+    gaze_to(P, e + d, min(1.0, a / 0.3))

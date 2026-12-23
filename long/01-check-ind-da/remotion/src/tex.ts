@@ -94,11 +94,11 @@ export const makeTextures = () => {
     if (when) ctext(c, 'kl. ' + when, 660, 64, 800, '#ffd15c');
   }, '#0c2219');
   /* a message screen: an icon and up to three lines. Generic, no real app. */
-  const msg = (clock: string, icon: 'tick' | 'dots' | 'none', lines: string[], bg = '#12313b', col = '#ffffff') => scr((c) => {
+  const msg = (clock: string, icon: 'tick' | 'dots' | 'none', lines: string[], bg = '#12313b', col = '#ffffff', y0 = 560) => scr((c) => {
     status(c, clock);
     if (icon === 'tick') tick(c);
     if (icon === 'dots') { for (let i = 0; i < 3; i++) { c.fillStyle = i === 1 ? '#ffffff' : '#5f8a93'; c.beginPath(); c.arc(150 + i * 80, 330, 26, 0, 7); c.fill(); } }
-    lines.forEach((l, i) => ctext(c, l, 560 + i * 84, 66, i ? 700 : 900, i ? '#bfd6da' : col));
+    lines.forEach((l, i) => ctext(c, l, y0 + i * 84, 66, i ? 700 : 900, i ? '#bfd6da' : col));
   }, bg);
   const lock = (clock: string) => scr((c) => { ctext(c, clock, 330, 130, 800, '#dfe7ea'); }, '#05090c');
   const dead = scr((c) => {                                   // flat battery: an empty outline with one red sliver
@@ -111,11 +111,11 @@ export const makeTextures = () => {
     idle41: appIdle('09:06'), done41: appDone('09:06', '09:06:56'), idle8: appIdle('13:38'), done8: appDone('13:38', '13:38:31'),
     idle4: appIdle('13:38'), done4: appDone('13:38', '13:38:29'), idleD: appIdle('15:25'), doneD: appDone('15:25', '15:25:55'),
     idleFix: appIdle('08:14'), doneFix: appDone('08:14'), lock: lock('08:14'), dead,
-    buying: msg('08:14', 'dots', ['Køber billet', 'vent ...']), ticket: msg('08:14', 'tick', ['Billet modtaget'], '#0c2219'),
-    slow: msg('11:28', 'dots', ['Checker ind', 'vent ...']), zones: msg('08:14', 'tick', ['Alle zoner', 'på turen'], '#0c2219'),
+    buying: msg('08:14', 'dots', ['Køber billet', 'vent ...'], '#12313b', '#ffffff', 520), ticket: msg('08:14', 'tick', ['Billet modtaget'], '#0c2219'),
+    slow: msg('11:28', 'dots', ['Checker ind', 'vent ...'], '#12313b', '#ffffff', 520), zones: msg('08:14', 'tick', ['Alle zoner', 'på turen'], '#0c2219', '#ffffff', 525),
     pendler: msg('08:14', 'tick', ['Pendlerkort', 'gyldigt'], '#0c2219'), klage: msg('08:14', 'none', ['Klag til', 'selskabet først'], '#12313b'),
     paid: msg('17:40', 'tick', ['Rejsen er betalt'], '#0c2219'),
-    note: msg('08:14', 'none', ['Kl. 08:14', 'Linje 12'], '#12313b'),
+    note: msg('08:14', 'none', ['Kl. 08:14', 'Linje 12'], '#12313b', '#ffffff', 380),   // high up: her thumb covered the line number (tips4)
   };
   /* the card reader's small screen */
   const rscr = (label: string, bg: string, col = '#ffffff') => make(256, 160, (c) => { c.fillStyle = bg; c.fillRect(0, 0, 256, 160); let size = 60; c.font = `900 ${size}px ${F}`; while (c.measureText(label).width > 226 && size > 20) { size -= 2; c.font = `900 ${size}px ${F}`; } text(c, label, 128, 80 + size * 0.36, size, 900, col, 'center'); });

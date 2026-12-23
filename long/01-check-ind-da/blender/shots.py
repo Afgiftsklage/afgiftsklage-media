@@ -14,6 +14,7 @@ sys.path.insert(0, _D)                      # camplan.py lives next to this file
 os.environ.setdefault('SEQMB_ONCE', 'caseC:2329')   # the runner on main defaults to none; caseC 2329 swaps 'Check ind' inside the shutter
 from lkit import *
 import lf
+import acting
 import people                               # real people (pipeline3d/humans) behind the pawn calls; DA_HUMANS=0 = pawns
 PROPS = os.environ.get('DA_PROPS', '1') != '0'   # the real-looking readers (pipeline3d/props, Mads yes 10 Dec 2026)
 if PROPS:
@@ -201,7 +202,7 @@ def build(ids, mblur):
         S['r_wait'] = [fig('r_w%d' % i, M[mm]) for i, mm in enumerate(('pB', 'pE'))]
         P = fig('rc_you', M['you'], scarf=True, phone=True); P['root'].parent = R['car']['shake']; S['rc_you'] = P
         for (sx, sy), mm in zip(((-3.95, 0.72), (1.75, 0.72), (-2.65, 0.72)), ('pE', 'pB', 'pC')):
-            e = build_pawn('ex_rc', M[mm], h=0.72); e['root'].parent = R['car']['shake']; slim(e); pose_pawn(e, (sx, sy, 0.88), 0.0 if sx < -3 or sx > 1.5 else math.pi)
+            e = build_pawn('ex_rc', M[mm], h=0.72); e['root'].parent = R['car']['shake']; slim(e); pose_pawn(e, (sx, sy, 0.88), 0.0 if sx < -3 else math.pi)     # 23 Dec: the man at 1.75 sat with his legs through the back rest
     if 'stage' in need:
         # the 253 decisions (checked sheet of 17 Dec 2026, Aug 2025 - Oct 2026; was 216 before 22 Dec): 23 x 11
         S['st'] = set_stage({'f216': (23, 11, NDEC, (0, 0, 0), 1.12), 'f100': (10, 10, 100, (60, 0, 0), 1.12)})
@@ -267,6 +268,7 @@ def _sensor_h():
     r = bpy.context.scene.render; return 36.0 * r.resolution_y / r.resolution_x if r.resolution_x >= r.resolution_y else 36.0
 def pov(P, u=0.0, fill=0.5, push=0.06, fstop=4.0, shift=0.0, cx=None):
     """her point of view of the phone in her hand: square on, the screen `fill` of the frame height at the start"""
+    acting.mark_pov(P)
     mw = wmat(P['ph']); R = mw.to_3x3().normalized()
     n = (R @ Vector((-1, 0, 0))).normalized(); c = mw @ Vector((P.get('scr_off', -0.0145), 0, 0))
     hc = wmat(P['head']).translation
@@ -378,6 +380,10 @@ def settle(t, t0):
 def doors_for(t, close_at):
     """open until close_at, then they close over 0.35 s"""
     return 1.0 - eio(rm(t, close_at, close_at + 0.35))
+_pose_train0, _lf_train0 = pose_train, lf.pose_train
+def pose_train(T, x, *a, **kw): acting.CAR[0] = x; return _pose_train0(T, x, *a, **kw)       # acting.py follows people it carries along
+def _metro_train(x, *a, **kw): acting.CAR[0] = x; return _lf_train0(x, *a, **kw)
+lf.pose_train = _metro_train
 def pose_street_bus(t, go=None, close=None, open0=1.0, arrive=None):
     """the bus at the stop (x = 0). arrive: it rolls in and stops at that time. go: it pulls away."""
     x = 0.0; pitch = 0.0
@@ -385,6 +391,7 @@ def pose_street_bus(t, go=None, close=None, open0=1.0, arrive=None):
     if go is not None and t >= go: x = bus_go_x(t, go); pitch = -0.014 * math.sin(rm(t, go, go + 1.0) * math.pi)
     door = open0 if close is None else open0 * doors_for(t, close)
     if arrive is not None: door *= eio(rm(t, arrive + 0.1, arrive + 0.5))
+    acting.CAR[0] = x
     pose_bus(S['bus'], x, x, pitch=pitch, dz=settle(t, arrive) if arrive else 0.0, door=door)
     return x
 def stand(P, loc, face, t, seed=0.0, vis=1.0):
@@ -516,7 +523,7 @@ def thumb_lift(P, k):
     """her thumb lifts off the glass (k 0..1, ~1.5 cm at 1) about its base, straight up out of the screen, and comes
     back to the same spot: a tap you can see from her eyes. Only the thumb moves (the kept grip of the other fingers
     stays) and it moves away from the phone, so it can never go into it"""
-    if not P.get('human') or k <= 1e-4: return
+    if not P.get('human') or k <= 1e-4 or acting.REC is not None: return
     pb = P['arm'].pose.bones.get('thumb_01_r'); tip = P['arm'].pose.bones.get('thumb_03_r')
     if pb is None or tip is None: return
     bpy.context.view_layer.update()
@@ -786,7 +793,8 @@ def cam_only(rid2, t2):
 def ch12_look(P, t, face, pt, k):
     """eyes on a world point now, head and neck after them by k (0..1, eased by the caller). The head turn is set for
     this frame only (look_py is popped, so no other shot inherits it); a soft limit (tanh) instead of a hard clamp."""
-    if k <= 0.0 or pt is None: return
+    if k <= 0.0 or pt is None or acting.REC is not None: return
+    if acting.driven(P): return acting.gaze_to(P, pt, k)
     H = people.human; pt = Vector(pt)
     d = pt - wmat(P['head']).translation; yaw = math.atan2(d.y, d.x) - face
     yaw = (yaw + math.pi) % (2 * math.pi) - math.pi
@@ -895,7 +903,7 @@ def kept_tap(P, hb, k, thumb_open=0.0):
     whose key breaks when the card's object name differs between runs) and this after the last one.
     The tag carries the card's name for the same reason. thumb_open (deg) turns the thumb's middle joint back off the
     card (a graze of the kept grip at one frame). (ch4 swarm, 22 Dec)"""
-    if not (HUMANS and P.get('human') and P.get('_card')): return
+    if not (HUMANS and P.get('human') and P.get('_card')) or acting.REC is not None: return
     tag = 'tap.' + P['card'].name; H = people.human
     st = H._grip_store(); key = '%s r %s' % (P['root'].name, tag)
     if st is not None and key not in st:
@@ -932,6 +940,9 @@ def pose(scene, *args):
             prev_end = ENDCAM[prv]
     sid = RENDERS[rid][0]; a, b = shot(sid); u = rm(t, a, b)
     CURSID[0] = sid
+    if HUMANS:
+        acting.begin(rid, a, b, lambda t_: cam_only(rid, t_))
+        acting.RID[0], acting.NOW[0] = rid, t
     park_all(); POVUP[0] = None; POVCAM[0] = None; CAMSHIFT[0] = CAMSHIFT[1] = 0.0
     if 'dk' in S: flash(t, [])
     cam = None
@@ -1537,7 +1548,7 @@ def pose(scene, *args):
 # to white and blooms. Every phone.* image becomes a display: black glass, the image only as light, at SCRK; the light
 # the screen throws on hand and face is turned down to match, and it no longer shows as a disc in the glass.
 import lkit as _lk
-SCRK = float(os.environ.get('DA_SCRK', '0.42')); PLK = float(os.environ.get('DA_PLK', '0.35')); SCRGLOSS = float(os.environ.get('DA_SCRGLOSS', '0.25'))
+SCRK = float(os.environ.get('DA_SCRK', '0.42')); PLK = float(os.environ.get('DA_PLK', '0.35')); SCRGLOSS = float(os.environ.get('DA_SCRGLOSS', '0.08'))
 _tex_mat0 = _lk.tex_mat
 def _screen_mat(key, strength=1.0, rough=0.35):
     if not key.startswith('phone'): return _tex_mat0(key, strength, rough)
@@ -1551,7 +1562,7 @@ def _screen_mat(key, strength=1.0, rough=0.35):
     bs.inputs['Emission Strength'].default_value = SCRK
     # 23 Dec: under the bus's ceiling strips the glass mirrored a white band over the screen and washed out the green
     # tick and the time (case1 12.64, caseA 62.58: "Checket ind" is the point of those shots). A real screen has an
-    # anti-reflection coating: about a quarter of the old mirror, the soft glass feel stays. DA_SCRGLOSS=1 = the old glass.
+    # anti-reflection coating: a twelfth of the old mirror (a quarter left tips4 grey). DA_SCRGLOSS=1 = the old glass.
     for k_, v_ in (('Coat Weight', 0.35), ('Specular IOR Level', 0.6)):
         try: bs.inputs[k_].default_value = v_ * SCRGLOSS
         except Exception: pass
@@ -1570,7 +1581,11 @@ def build_da(ids, mblur):
         if o.type == 'LIGHT' and o.parent is not None and ('_ph' in o.parent.name or o.parent.name.startswith('dk_')):
             try: o.visible_glossy = False
             except Exception: pass
+    crew = [P['col'] for P in FIGS + people.EXTRA if P.get('human')]     # out of the depsgraph while the sets go up (every part added re-evaluated all the people)
+    for c in crew: c.hide_viewport = True
     import sets_da; sets_da.apply(S, lambda: FIGS + people.EXTRA)     # the set look (sets_da.py); DA_SETS=0 = the kit sets as before
+    for c in crew: c.hide_viewport = False
+    bpy.context.view_layer.update()
     return r
 
 def screens_mode():
