@@ -127,5 +127,5 @@ for v in views:
     st = sys.modules.get('streets')
     if st is not None and hasattr(st, 'sync'): st.sync(sc)
     sc.render.filepath = os.path.join(outdir, '%s-%s-%s.jpg' % (mode, tod, v))
-    t1 = time.time(); bpy.ops.render.render(write_still=True)
-    print('STREETTEST still %s %s %s %.1fs' % (mode, tod, v, time.time() - t1))
+    t1 = time.time(); c1 = time.process_time(); bpy.ops.render.render(write_still=True)
+    print('STREETTEST still %s %s %s %.1fs cpu %.1fs' % (mode, tod, v, time.time() - t1, time.process_time() - c1))   # cpu: all threads, steadier than wall time on a shared box

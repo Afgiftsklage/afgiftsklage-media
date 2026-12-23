@@ -17,7 +17,8 @@
 #                 doors and abstract sign shapes, brick or render upper floors with recessed windows, sills, rooms
 #                 that are lit, dim, curtained or dark, cornices, gutters, downpipes, roofs with dormers and chimneys
 # Generic on purpose: no names, no logos, no readable text, no real shop or operator design.
-# Keys (kit.K): streetx (0), sx_seed (11), sx_fronts (1), sx_near (1), sx_cars (1), sx_furn (1), sx_stop (1), sx_win (1.0), sx_lens (3.0)
+# Keys (kit.K): streetx (0), sx_seed (11), sx_fronts (1), sx_near (1), sx_cars (1), sx_furn (1), sx_stop (1), sx_win (1.0), sx_lens (3.0),
+#   sx_matte (1: the fronts are a self-lit backdrop, 0: really lit, about twice the render time), sx_amb (1.0), sx_moon (0.55)
 import bpy, bmesh, math, random
 from mathutils import Vector, Quaternion
 
@@ -25,6 +26,7 @@ LOG = {}
 FRONTS = []
 EM = []          # (material, node, input, night strength, day factor): emission that follows the shot's world (sync)
 _ST = {'mode': None}
+MATTE = {}       # material name -> its self-lit twin (sx_matte=1)
 
 def srgb(h):
     h = h.lstrip('#'); c = [int(h[i:i + 2], 16) / 255 for i in (0, 2, 4)]
@@ -370,23 +372,150 @@ def _K(key, default):
 
 # ---------------------------------------------------------------- day / night
 def sync(sc=None, *args):
-    """lit rooms, signs and lamp lenses follow the shot's world (the same rule look.py uses); changes only on a switch"""
+    """lit rooms, signs and lamp lenses follow the shot's world (the same rule look.py uses); changes only on a switch.
+    With sx_matte=1 it also keeps the fronts' own light (street lamps, sun / moon, sky) in step with the shot's lights."""
     try:
         import look
-        mode = look._classify(sc or bpy.context.scene)
+        sc = sc or bpy.context.scene; mode = look._classify(sc)
     except Exception: return
     c = bpy.data.collections.get('sx_sunpass')
     if c is not None and not _ST.get('suns'):
         for o in bpy.data.objects:
             if o.type == 'LIGHT' and o.data.type == 'SUN':
-                try: o.light_linking.blocker_collection = c; _ST['suns'] = _ST.get('suns', 0) + 1
+                try: o.light_linking.blocker_collection = c; _ST['suns'] = _ST.get('suns', 0) + 1; _ST['sun'] = o.name
                 except Exception as e: LOG['sunpass_err'] = str(e)
-    if mode == _ST['mode']: return
-    _ST['mode'] = mode
-    for mn, nn, inp, es, day in EM:
-        m = bpy.data.materials.get(mn)
-        if m is None or m.node_tree is None or nn not in m.node_tree.nodes: continue
-        m.node_tree.nodes[nn].inputs[inp].default_value = es * (day if mode == 'day' else 1.0)
+    if mode != _ST['mode']:
+        _ST['mode'] = mode
+        for mn, nn, inp, es, day in EM:
+            m = bpy.data.materials.get(mn)
+            if m is None or m.node_tree is None or nn not in m.node_tree.nodes: continue
+            m.node_tree.nodes[nn].inputs[inp].default_value = es * (day if mode == 'day' else 1.0)
+    g = bpy.data.node_groups.get('sx_frontlight')
+    if g is not None:
+        try: look.sync(sc)        # look.py's handler comes after this one: its day sun must be in place before the fronts' light is read
+        except Exception: pass
+        _frontlight_values(sc, mode, g)
+
+# ---------------------------------------------------------------- the fronts as a self-lit backdrop (sx_matte=1)
+# A front that takes real light costs a full light path per pixel where the city photo used to end the ray at once
+# (measured: about twice the render time). As a backdrop, each front material shows its own procedural colour times
+# the light it would get: the kit's two rows of street lamps (inverse square, by the surface normal), the sun / moon and
+# the sky, with a little shade in window reveals. No shadows fall on the fronts and they bounce nothing; the pavement,
+# the stop, the cars and the people keep real light. sx_matte=0 brings the really lit fronts back for a hero shot.
+def _frontlight():
+    g = bpy.data.node_groups.get('sx_frontlight')
+    if g is not None: bpy.data.node_groups.remove(g)
+    g = bpy.data.node_groups.new('sx_frontlight', 'ShaderNodeTree')
+    g.interface.new_socket(name='Light', in_out='OUTPUT', socket_type='NodeSocketColor')
+    N = g.nodes.new; L = g.links.new
+    def M(op, a, b=None):
+        n = N('ShaderNodeMath'); n.operation = op
+        for i, v in enumerate((a, b)):
+            if v is None: continue
+            if isinstance(v, (int, float)): n.inputs[i].default_value = v
+            else: L(v, n.inputs[i])
+        return n.outputs[0]
+    def rgb(name):
+        n = N('ShaderNodeRGB'); n.name = name; n.outputs[0].default_value = (0, 0, 0, 1); return n.outputs[0]
+    def scale(col, fac):
+        n = N('ShaderNodeVectorMath'); n.operation = 'SCALE'; L(col, n.inputs[0]); L(fac, n.inputs['Scale']); return n.outputs[0]
+    def add(a, b):
+        n = N('ShaderNodeVectorMath'); n.operation = 'ADD'; L(a, n.inputs[0]); L(b, n.inputs[1]); return n.outputs[0]
+    ge = N('ShaderNodeNewGeometry'); sp = N('ShaderNodeSeparateXYZ'); L(ge.outputs['Position'], sp.inputs[0])
+    sn = N('ShaderNodeSeparateXYZ'); L(ge.outputs['Normal'], sn.inputs[0])
+    # sky: more on faces that look up, a little on faces that look down
+    total = scale(rgb('sx_amb'), M('ADD', M('MULTIPLY', sn.outputs['Z'], 0.42), 0.57))
+    # sun / moon: no shadow (the kit's sun passes the fronts anyway)
+    sd = N('ShaderNodeCombineXYZ'); sd.name = 'sx_sund'; sd.inputs['Z'].default_value = 1.0
+    dt = N('ShaderNodeVectorMath'); dt.operation = 'DOT_PRODUCT'; L(ge.outputs['Normal'], dt.inputs[0]); L(sd.outputs[0], dt.inputs[1])
+    total = add(total, scale(rgb('sx_sun'), M('MAXIMUM', dt.outputs['Value'], 0.0)))
+    # street lamps: per row the nearest lamp and its two neighbours
+    lamps = [o for o in bpy.data.objects if o.type == 'LIGHT' and o.name.split('.')[0] == 'lpl']
+    _ST['lamp'] = lamps[0].name if lamps else None
+    acc = None
+    for near in (True, False):
+        row = sorted([o.location.copy() for o in lamps if (o.location.y < 0) == near], key=lambda v: v.x)
+        if len(row) < 2: continue
+        x0, step, ly, lz = row[0].x, row[1].x - row[0].x, row[0].y, row[0].z
+        u = M('SUBTRACT', sp.outputs['X'], x0); dxn = M('SUBTRACT', u, M('MULTIPLY', M('ROUND', M('DIVIDE', u, step)), step))
+        dy = M('SUBTRACT', ly, sp.outputs['Y']); dz = M('SUBTRACT', lz, sp.outputs['Z']); rsum = None
+        for k in (-step, 0.0, step):
+            lv = N('ShaderNodeCombineXYZ'); L(M('SUBTRACT', k, dxn), lv.inputs['X']); L(dy, lv.inputs['Y']); L(dz, lv.inputs['Z'])
+            d2 = N('ShaderNodeVectorMath'); d2.operation = 'DOT_PRODUCT'; L(lv.outputs[0], d2.inputs[0]); L(lv.outputs[0], d2.inputs[1])
+            nl = N('ShaderNodeVectorMath'); nl.operation = 'DOT_PRODUCT'; L(ge.outputs['Normal'], nl.inputs[0]); L(lv.outputs[0], nl.inputs[1])
+            t = M('DIVIDE', M('MAXIMUM', nl.outputs['Value'], 0.0), M('POWER', M('MAXIMUM', d2.outputs['Value'], 0.5), 1.5))
+            rsum = t if rsum is None else M('ADD', rsum, t)
+        rsum = M('MULTIPLY', rsum, M('MULTIPLY', M('GREATER_THAN', sp.outputs['X'], row[0].x - step / 2), M('LESS_THAN', sp.outputs['X'], row[-1].x + step / 2)))
+        acc = rsum if acc is None else M('ADD', acc, rsum)
+    if acc is not None: total = add(total, scale(rgb('sx_lamp'), acc))
+    else: rgb('sx_lamp')
+    out = N('NodeGroupOutput'); L(total, out.inputs[0])
+    return g
+def _frontlight_values(sc, mode, g):
+    """the four values of the fronts' own light, read from the shot: lamp and sun / moon energy and colour, sun direction, sky"""
+    import look
+    k = look.K(); la = bpy.data.objects.get(_ST.get('lamp') or ''); su = bpy.data.objects.get(_ST.get('sun') or '')
+    if su is None:                                            # the kit makes its sun / moon after the street
+        su = next((o for o in bpy.data.objects if o.type == 'LIGHT' and o.data.type == 'SUN'), None); _ST['sun'] = su.name if su else None
+    lamp = [la.data.energy * c / (4 * math.pi ** 2) for c in la.data.color] if la is not None and not la.hide_render else [0, 0, 0]
+    sun = [0, 0, 0]; sd = (0, 0, 1)
+    if su is not None and not su.hide_render:
+        f = 1.0 if mode == 'day' else _K('sx_moon', 0.55)       # the moon on a whole row of fronts reads flat: tone it down
+        sun = [su.data.energy * c * f / math.pi for c in su.data.color]; sd = tuple(su.matrix_world.to_3x3() @ Vector((0, 0, 1)))
+    bg = sc.world.node_tree.nodes.get('Background') if sc.world and sc.world.node_tree else None
+    photo = sc.world is not None and sc.world.node_tree is not None and sc.world.node_tree.nodes.get('pro_env') is not None and sc.world.node_tree.nodes['pro_env'].image is not None and mode in ('day', 'night')
+    if photo: amb = [v * k['dhdri'] / 0.9 for v in AMB_DAY] if mode == 'day' else [v * k['hdri'] / 0.35 for v in AMB_NIGHT]
+    elif bg is not None: amb = [bg.inputs[0].default_value[i] * bg.inputs[1].default_value for i in range(3)]
+    else: amb = [0, 0, 0]
+    amb = [v * _K('sx_amb', 1.0) for v in amb]
+    vals = tuple(round(v, 5) for v in (*lamp, *sun, *sd, *amb))
+    if vals == _ST.get('lv'): return
+    _ST['lv'] = vals
+    g.nodes['sx_lamp'].outputs[0].default_value = (*lamp, 1); g.nodes['sx_sun'].outputs[0].default_value = (*sun, 1)
+    g.nodes['sx_amb'].outputs[0].default_value = (*amb, 1)
+    for i, a in enumerate('XYZ'): g.nodes['sx_sund'].inputs[a].default_value = sd[i]
+AMB_NIGHT = (0.022, 0.027, 0.04)     # mean sky light of the night / day city photo at look.py's default strength
+AMB_DAY = (0.5, 0.56, 0.68)
+def _twin(m, g):
+    """the self-lit twin of a front material: its colour (the same procedural nodes) x the fronts' light, as emission"""
+    if m is None or m.node_tree is None: return m
+    if m.name in MATTE: return MATTE[m.name]
+    b = m.node_tree.nodes.get('Principled BSDF')
+    if b is None: MATTE[m.name] = m; return m               # glass, lit rooms: as they are
+    t = m.copy(); t.name = m.name + '_mt'; t['afk_pro'] = 1; nt = t.node_tree; N = nt.nodes.new; L = nt.links.new
+    b = nt.nodes['Principled BSDF']; out = [n for n in nt.nodes if n.type == 'OUTPUT_MATERIAL'][0]
+    gn = N('ShaderNodeGroup'); gn.node_tree = g
+    at = N('ShaderNodeAttribute'); at.attribute_name = 'sx_ao'
+    li = N('ShaderNodeVectorMath'); li.operation = 'SCALE'; L(gn.outputs[0], li.inputs[0]); L(at.outputs['Fac'], li.inputs['Scale'])
+    mx = N('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs['Factor'].default_value = 1.0
+    bc = b.inputs['Base Color']
+    if bc.is_linked: L(bc.links[0].from_socket, mx.inputs['A'])
+    else: mx.inputs['A'].default_value = bc.default_value[:]
+    L(li.outputs[0], mx.inputs['B'])
+    em = N('ShaderNodeEmission'); L(mx.outputs['Result'], em.inputs['Color']); last = em.outputs[0]
+    es = b.inputs['Emission Strength'].default_value
+    if es > 0:                                              # a lit sign keeps its glow (and follows day / night)
+        e2 = N('ShaderNodeEmission'); e2.name = 'sx_glow'; e2.inputs['Color'].default_value = b.inputs['Emission Color'].default_value[:]; e2.inputs['Strength'].default_value = es
+        for mn, nn, inp, es0, day in list(EM):
+            if mn == m.name: EM.append((t.name, 'sx_glow', 'Strength', es0, day))
+        ad = N('ShaderNodeAddShader'); L(last, ad.inputs[0]); L(e2.outputs[0], ad.inputs[1]); last = ad.outputs[0]
+    L(last, out.inputs['Surface']); nt.nodes.remove(b); _nolamp(t)
+    MATTE[m.name] = t; return t
+def _matte(o, g):
+    """one front becomes a backdrop: twins in its material slots and a face value 'sx_ao' (shade in reveals and recesses)"""
+    me = o.data; w = o.get('sx_w', 1e9); fl = o.get('sx_flank', 0); dp = o.get('sx_depth', 1e9); vals = []
+    V = me.vertices
+    for p in me.polygons:
+        c = p.center; n = p.normal; ao = 1.0
+        for axis in ('f',) + (('l',) if fl < 0 else ('r',) if fl > 0 else ()):      # the front, and a corner building's side
+            if axis == 'f': d = c.y; nd = -n.y; ds = [V[i].co.y for i in p.vertices]; along = c.x; ln = w
+            elif axis == 'l': d = c.x; nd = -n.x; ds = [V[i].co.x for i in p.vertices]; along = dp - c.y; ln = dp
+            else: d = w - c.x; nd = n.x; ds = [w - V[i].co.x for i in p.vertices]; along = c.y; ln = dp
+            if nd > 0.7 and d > 0.02 and max(ds) < 3.2: ao = min(ao, 1.0 - 0.45 * min(1.0, d / 0.75))             # set-back faces
+            elif abs(nd) < 0.3 and min(ds) > -0.01 and max(ds) < 0.9 and 0.01 < along < ln - 0.01: ao = min(ao, 0.62)   # reveals
+        vals.append(ao)
+    a = me.attributes.new('sx_ao', 'FLOAT', 'FACE'); a.data.foreach_set('value', vals)
+    for sl in o.material_slots: sl.material = _twin(sl.material, g)
 
 # ---------------------------------------------------------------- the stop
 GLB_SHELTER = dict(x0=-5.11, x1=-1.17, yb=-6.855, yf=-5.655, roof=(-5.39, -0.89, -7.005, -5.005, 2.44, 2.54), bench=(-3.44, 2.6, -6.69, -6.32, 0.6375),
@@ -753,7 +882,7 @@ def _front(X, rng, name, w, floors, style, ground, loc, rz, depth=10.0, flank=0,
         cuts = [0.0] + [v for h in sorted(holes) for v in h] + [w]                                                        # the wall under the windows, open at the door and the gate
         for a_, b_ in zip(cuts[0::2], cuts[1::2]):
             if b_ - a_ > 0.01: bx(a_, b_, -DP, 0, 0, gsill, wall); bx(a_, b_, 0, 0.04, 0, ph, X['plinth'])
-    o = mb.make(name, loc=loc, rz=rz); FRONTS.append(o); return o
+    o = mb.make(name, loc=loc, rz=rz); o['sx_w'] = w; o['sx_flank'] = flank; o['sx_depth'] = depth; FRONTS.append(o); return o
 
 def _row(X, rng, tag, x0, x1, place, grounds, lit, flank_at=None, last=None):
     """buildings from x0 to x1 along a line; place(xa, w) -> (loc, rz). No two neighbours share a style."""
@@ -775,7 +904,7 @@ def _row(X, rng, tag, x0, x1, place, grounds, lit, flank_at=None, last=None):
 def upgrade():
     """called once from kit.build_street() when streetx=1"""
     import kit
-    K = kit.K; LOG.clear(); del EM[:]; del FRONTS[:]; _ST['mode'] = None; _ST['suns'] = 0
+    K = kit.K; LOG.clear(); del EM[:]; del FRONTS[:]; MATTE.clear(); _ST.clear(); _ST['mode'] = None; _ST['suns'] = 0
     if K.get('look', 0) < 1:
         LOG['skipped'] = 'streetx needs look=1'; kit.LOG['streets'] = dict(LOG); return None
     seed = int(K.get('sx_seed', 11)); rng = random.Random(seed)       # own generator: the kit's random stream is not touched
@@ -867,11 +996,20 @@ def upgrade():
         if _K('sx_fronts', 1) >= 1: spots += [(-8.05, 14.0, math.pi / 2, 0.03), (-8.05, 24.6, math.pi / 2, 0.03), (-3.95, 19.5, -math.pi / 2, 0.03), (-3.95, 30.5, -math.pi / 2, 0.03)]
         for i, (cx, cy, rz, cz) in enumerate(spots): _obj('sx_car', meshes[cr.randrange(4)], loc=(cx, cy, cz), rz=rz + cr.uniform(-0.02, 0.02))
     # The fronts must not change the light the Reels were approved with: bounce rays pass them and still find the city
-    # photo (as before, and cheaper), and the kit's sun / moon is told not to be blocked by them (set in sync(), since
-    # the kit makes its sun after the street). Lamps still cast shadows on and from them.
-    if FRONTS:
-        c = bpy.data.collections.get('sx_sunpass')
-        if c is not None: bpy.data.collections.remove(c)
+    # photo (as before, and cheaper), and the kit's sun / moon is not blocked by them.
+    c = bpy.data.collections.get('sx_sunpass')
+    if c is not None: bpy.data.collections.remove(c)
+    if FRONTS and _K('sx_matte', 1) >= 1:
+        # the backdrop: self-lit (see _frontlight), unseen by bounce rays and by shadow rays. The kit's sun / moon so
+        # passes them without Cycles shadow linking, which cost about a fifth of the render time on its own
+        # (measured) and is one thing less to prove on the PC's GPU. The price: a street lamp is not shaded by a
+        # front either; the only place that shows is a dim spill on the side street's pavement behind the corners.
+        g = _frontlight()
+        for o in FRONTS: o.visible_diffuse = False; o.visible_shadow = False; _matte(o, g)
+        LOG['matte'] = len([m for m in MATTE.values() if m.name.endswith('_mt')])
+    elif FRONTS:
+        # really lit fronts (sx_matte=0): the kit's sun / moon is told not to be blocked by them (shadow linking, set
+        # in sync(), since the kit makes its sun after the street); lamps still cast shadows on and from them
         c = bpy.data.collections.new('sx_sunpass')
         for o in FRONTS: o.visible_diffuse = False; c.objects.link(o)
         try:

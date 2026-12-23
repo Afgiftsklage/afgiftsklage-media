@@ -45,6 +45,9 @@ Generic on purpose: no names, logos, operator design or readable text anywhere. 
 | `sx_seed` | 11 | another street: widths, styles, lit windows, signs |
 | `sx_win` | 1.0 | scales every lit room and shop (0 = all dark) |
 | `sx_lens` | 3.0 | glow of the street lamps' lenses (seen and reflected only; the kit's point lights do the lighting) |
+| `sx_matte` | 1 | 1 = the fronts are a self-lit backdrop (cheap, see Light); 0 = really lit fronts for a hero shot of the street (about twice the render time) |
+| `sx_amb` | 1.0 | backdrop only: scales the sky light on the fronts |
+| `sx_moon` | 0.55 | backdrop only: how much of the kit's moon the fronts take at night (1 = all of it: a whole row evenly lit, reads flat) |
 
 ## What does not move (and how that is kept)
 Road, kerbs, pavement boxes, the yellow stop line, the stop pole, flag and timetable, every kit light (street lamps,
@@ -62,17 +65,31 @@ The kit's far-side blocks, their window cards and ball trees are **removed** whe
 them anyway when the city photo is there); nothing in the kit keeps a reference to them.
 
 ## Light: the approved look stays
+- **The fronts are a backdrop (`sx_matte=1`, the default).** Like a matte painting, every front material shows its own
+  procedural colour times the light it would get, as emission: the kit's two rows of street lamps (inverse square,
+  by the surface normal, read from the kit's `lpl` lights), the kit's sun / moon (direction, colour and energy read
+  from the light) and the sky, with a little shade in window reveals and recesses. One shared node group
+  (`sx_frontlight`) holds that light; `streets.sync` keeps its values in step with the shot. A ray that reaches a
+  front ends there, as it used to end at the city photo, so the fronts cost little (see Numbers). Window glass and the
+  lit rooms behind it are unchanged. What is lost against really lit fronts: shadows that fall ON the fronts (a
+  tree's or a lamp mast's), the bounce between a lit shop and its doorway, the gloss of doors and gutters.
 - The fronts are invisible to diffuse (bounce) rays, so bounce light on people still comes from the city photo, as
   before; they are seen by the camera, in reflections and through glass.
-- The kit's sun / moon is told not to be blocked by the fronts (Cycles shadow linking, collection `sx_sunpass`, set by
-  `streets.sync` on the first frame because the kit makes its sun after the street). Otherwise 20 m houses on the near
-  side would put the whole stop in shade by day and the far side would block the moon rim at night. Street lamps and
-  every other light cast normal shadows on and from the fronts.
-- Nothing new is sampled as a lamp. Lit rooms, shop interiors, sign shapes, lamp lenses, the shelter strip and the
-  light box are glow only (strength at most 3, `emission_sampling = NONE`): seen and reflected in the wet ground, no
+- The fronts are also invisible to shadow rays in backdrop mode, so the kit's sun / moon is not blocked by them:
+  20 m houses on the near side would otherwise put the whole stop in shade by day and the far side would block the
+  moon rim at night. No Cycles shadow linking is used in this mode (it cost about a fifth of the render time on its
+  own here, and it would have had to be proven on the PC's OptiX first). The price: a street lamp is not shaded by a
+  front either. Nothing behind a front is seen, so the one place this shows is the side street: the two far-side
+  lamps next to it put a dim spill on its pavement behind the corner houses, where a real corner would shade it.
+- `sx_matte=0` brings the really lit fronts back: then they take the kit's lights, cast lamp shadows, and the sun /
+  moon is told not to be blocked by them with Cycles shadow linking (collection `sx_sunpass`, set by `streets.sync`
+  on the first frame because the kit makes its sun after the street). Render one test still on the PC before a video
+  uses this mode: shadow linking was only ever run on the CPU here.
+- Nothing new is sampled as a lamp. The backdrop, lit rooms, shop interiors, sign shapes, lamp lenses, the shelter
+  strip and the light box are glow only (`emission_sampling = NONE`): seen and reflected in the wet ground, no
   fireflies, no new entries in the light list. The kit's real lights do the lighting.
-- `streets.sync` (a `frame_change_post` handler; it does work only when the world changes) follows the same day / night
-  rule as look.py: by day rooms fall to 10 %, lamp lenses and door lamps go dark, the shelter strip to 15 %.
+- `streets.sync` (one `frame_change_post` handler) follows the same day / night rule as look.py: by day rooms fall
+  to 10 %, lamp lenses and door lamps go dark, the shelter strip to 15 %. It writes only when something changed.
 
 ## Limits
 - Made for the stop at the kit's place and the cameras of the template and Reel 1. A Reel with a camera or a walk
