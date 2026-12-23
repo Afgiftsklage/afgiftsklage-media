@@ -1556,6 +1556,7 @@ def build_da(ids, mblur):
         if o.type == 'LIGHT' and o.parent is not None and ('_ph' in o.parent.name or o.parent.name.startswith('dk_')):
             try: o.visible_glossy = False
             except Exception: pass
+    import sets_da; sets_da.apply(S, lambda: FIGS + people.EXTRA)     # the set look (sets_da.py); DA_SETS=0 = the kit sets as before
     return r
 
 def screens_mode():
