@@ -447,27 +447,32 @@ def still_legs(m, at=0.3, keep=0.25):
     return m
 
 STROKE_ELBOW = lambda u: (0.22 - 0.30 * u, 0.30 - 0.04 * u, -0.34 - 0.16 * u); STROKE_UP = 1.3; STROKE_SIDE = -0.5; LAP_FWD = 0.047; STROKE_F = lambda u: 0.1 + 1.0 * max(0.0, u - 0.3)
+SCRATCH = (0.78, 0.15, 0.011)      # Lap 'scratch': how much more the fingers bend, how much they work (shares of the curl), how far the palm lifts (m)
 LAP_ELBOW = (-0.25, 0.12, -0.60); HOLD_ELBOW = (-0.20, 0.16, -0.60); HOLD_N = (0.25, 0.25); HOLD_AL = (0.15, -0.10); HOLD_CURL = (20, 17, 10); HOLD_THUMB = 2.0     # seated with a dog on the lap: the elbows hang by the ribs (out to the side they pulled the shoulder up)
+# what the stroking hand does by default: (start s, seconds, from, to[, 'stroke' | 'scratch' | 'thumb']): a long stroke, two short
+# ones in a row, a rest, the finger tips behind the ears with the hand still, only the thumb while she looks out, a slow half stroke
+LAP_PLAN = ((0.72, 1.00, 0.09, 0.72), (2.10, 0.50, 0.14, 0.41), (2.88, 0.62, 0.11, 0.50), (5.15, 1.45, 0.27, 0.31, 'scratch'), (7.35, 1.35, 0.52, 0.55, 'thumb'), (9.05, 1.25, 0.22, 0.60))
 class Lap:
     """she sits on `seat` (world point on the cushion under the hips, as human.sit) facing `face`; the dog lies across
     her lap, head to her left (head='l'). One hand lies round its shoulders, the other strokes it: strokes = [(start s,
-    seconds, from, to)] along dog.stroke_path (0 = between the ears, 1 = the tail's root). She looks down at it, then
+    seconds, from, to)] along dog.stroke_path (0 = between the ears, 1 = the tail's root), with a fifth value 'scratch' (the
+    hand lies still, the finger tips work) or 'thumb' (only the thumb moves); None = LAP_PLAN, a mix in which no two are alike. She looks down at it, then
     (t_window) up at `window` (world point; default out to her left). The dog leans into the hand, half shuts its eyes,
     lays the ears back, wags, looks up at her and then where she looks; at t_shift it gets up a little and lies down again.
     upright = degrees the lounging actor is sat up."""
-    def __init__(self, P, D, seat, face=0.0, head='l', strokes=((1.0, 1.25, 0.03, 0.66), (2.95, 1.15, 0.06, 0.72), (5.15, 1.4, 0.0, 0.62), (8.75, 1.5, 0.02, 0.55)),
+    def __init__(self, P, D, seat, face=0.0, head='l', strokes=None,
                  window=None, t_window=None, floor_z=0.0, plan=None, rest_u=0.62, gaze=True, fit=False, base=None, upright=14.0):
         self.P, self.D = P, D; sg = 1.0 if head == 'l' else -1.0; self.sg = sg; self.fit = fit   # fit=True: each finger is fitted to the coat every frame (closer, but the fingers flutter)
         B = act.floor_base(base, floor_z)                         # a raised floor: floor_z (the seat stays a world point) or base (the seat is relative to it), see act.floor_base
         m = still_legs(act.seat_fit(_sit_motion(), P, act.seat_local(tuple(seat), floor_z), face))
-        strokes = list(strokes); i3 = min(2, len(strokes) - 1)
+        own = strokes is None; strokes = list(LAP_PLAN if own else strokes); i3 = min(3 if own else 2, len(strokes) - 1); i1 = min(2 if own else 1, len(strokes) - 1)
         self.t_window = tw = strokes[i3][0] + strokes[i3][1] + 0.35 if t_window is None else t_window
-        self.t_shift = ts = strokes[min(1, len(strokes) - 1)][0] + strokes[min(1, len(strokes) - 1)][1] - 0.05          # the dog gets up a little, turns and lies down again
+        self.t_shift = ts = strokes[i1][0] + strokes[i1][1] - 0.05 + (0.55 if own else 0.0)          # the dog gets up a little, turns and lies down again
         # the actor lounged 19 deg back (with the head bowed to the dog that read as asleep): she sits up, a little over the dog, and back when she looks out
         tt = np.arange(m.n) / act.FPS; e_ = lambda a, b: act.ss(np.clip((tt - a) / (b - a), 0, 1)); out_ = e_(tw + 0.1, tw + 1.3) - e_(tw + 2.4, tw + 3.7)
         m = m.calm_head(0.4, 0.5, 0.15); m = m.add_turn('chest', (0, 1, 0), upright - 6.0 * out_ + 2.0 * (e_(ts, ts + 0.7) - e_(ts + 1.2, ts + 2.4)) + 1.2 * act.smooth(np.sin(tt * 0.9 + 0.7)[:, None], 6.0)[:, 0])
         self.perf = pf = act.Performance(P, m, base=B); self.base = B; self.dur = pf.seconds; self.track = tr = Track(P, pf, base=B)
-        self.strokes = strokes; self.rest_u = rest_u; self.stroke_hand = 'r' if sg > 0 else 'l'; self.hold_hand = 'l' if sg > 0 else 'r'
+        self.strokes = strokes; self.rest_u = rest_u; self._hand_plan(); self.stroke_hand = 'r' if sg > 0 else 'l'; self.hold_hand = 'l' if sg > 0 else 'r'
         # the lap: the top of the thighs, 45 % of the way to the knees (smoothed: it carries the dog)
         Ls = P['leg'] / 0.9; top = 0.5 * (tr.d['thigh_l'] * 0.55 + tr.d['calf_l'] * 0.45 + tr.d['thigh_r'] * 0.55 + tr.d['calf_r'] * 0.45) + np.array([0, 0, 0.078 * Ls])
         self.lap = act.smooth(top, 6.0)
@@ -476,42 +481,50 @@ class Lap:
         self.dog_face = face + sg * math.pi / 2
         if plan is None:
             plan = dog.Plan(loc=tuple(self.lap[0][:2]), face=self.dog_face); plan.stand(self.dur + 1.0)
-            eye = lambda t: tr.at('head', t); s0 = strokes[0]; s3 = strokes[-1]
+            eye = lambda t: tr.at('head', t); s3 = strokes[-1]; tq = strokes[i1 if own else 0][0] + strokes[i1 if own else 0][1]          # tq: the hand stops
             plan.look(yaw=R_(24) * sg, pitch=R_(-4), t=0.0, hold=1.0)
-            plan.look(at=eye, t=s0[0] + s0[1] + 0.05, hold=1.5, tilt=R_(9) * sg); plan.perk(dur=0.5, t=s0[0] + s0[1] + 0.05)      # the hand stops: more?
+            plan.look(at=eye, t=tq + 0.05, hold=min(1.5, max(0.4, ts - tq - 0.1)) if own else 1.5, tilt=R_(9) * sg); plan.perk(dur=0.5, t=tq + 0.05)      # the hand stops: more?
             plan.look(yaw=R_(-18) * sg, pitch=R_(-14), t=ts - 0.05, hold=0.75)                                            # looks where it is going to lie
             plan.look(yaw=R_(12) * sg, pitch=R_(-9), t=ts + 0.75, hold=tw - ts - 0.75)
             plan.look(at=eye, t=tw - 0.2, hold=1.15, tilt=R_(-7) * sg)
             plan.look(at=tuple(self.window), t=tw + 0.95, hold=1.35); plan.perk(dur=1.0, t=tw + 0.95)                      # what is out there?
             plan.look(at=eye, t=max(tw + 2.35, s3[0] - 0.45) if len(strokes) > i3 + 1 else tw + 2.6, hold=1.1, tilt=R_(8) * sg)
             plan.look(yaw=R_(10) * sg, pitch=R_(-16), t=max(tw + 3.4, s3[0] + 0.55), hold=self.dur)                       # and puts the head down under the hand
-            plan.wag(dur=1.7, amp=0.7, t=s0[0] + s0[1] - 0.1); plan.wag(dur=1.3, amp=0.35, t=strokes[i3][0] + 0.2); plan.wag(dur=1.5, amp=0.7, t=tw - 0.1); plan.wag(dur=1.8, amp=0.5, t=max(tw + 2.4, s3[0] - 0.4))
+            plan.wag(dur=1.7, amp=0.7, t=tq - 0.1); plan.wag(dur=1.3, amp=0.35, t=strokes[i3][0] + 0.2); plan.wag(dur=1.5, amp=0.7, t=tw - 0.1); plan.wag(dur=1.8, amp=0.5, t=max(tw + 2.4, s3[0] - 0.4))
         self.plan = plan.bake(); self.carry = self._carry
         self.gz = None
         if gaze:
             dh = lambda t: np.array(self.D['last']['out']['head'][1]) if self.D.get('last') else self.lap[0]
             dn = lambda t: dh(t) * 0.45 + (self._lap(t) + np.array([0, 0, 0.10])) * 0.55 + self.f * 0.10          # chin down to the middle of the dog, not an ear to the shoulder
-            ahead = tr.at('head', 1.0) + self.f * 4.0 - self.l * sg * 0.7 + np.array([0, 0, -0.15]); s1 = strokes[min(1, len(strokes) - 1)]; self._dn = dn
-            self.gz = act.Gaze([(0.0, dn), (s1[0] + 0.15, tuple(ahead)), (ts + 0.1, dn), (tw, tuple(self.window)), (tw + 2.35, dn)], head=0.58, space='world')
+            ahead = tr.at('head', 1.0) + self.f * 4.0 - self.l * sg * 0.7 + np.array([0, 0, -0.15]); s1 = strokes[min(1, len(strokes) - 1)]; self._dn = dn; back = tq + 0.10 if own else ts + 0.1
+            self.gz = act.Gaze([(0.0, dn), (s1[0] + 0.15 - (0.35 if own else 0.0), tuple(ahead)), (back, dn), (tw, tuple(self.window)), (tw + 2.35, dn)], head=0.58, space='world')
 
     def _lap(self, t):
         x = min(max(t * self.track.fps, 0.0), self.track.n - 1.001); i = int(x); w = x - i; return self.lap[i] * (1 - w) + self.lap[i + 1] * w
 
+    HP_FPS = 60.0
+    def _hand_plan(self):
+        """the stroking hand over the whole performance as tables (so that every second can be read by itself): place along
+        the path, height over the coat, pressure, how much the finger tips scratch, how much the thumb strokes"""
+        n = int((self.dur + 1.0) * self.HP_FPS); tt = np.arange(n) / self.HP_FPS; u = np.full(n, float(self.rest_u)); h = np.zeros(n); pr = np.full(n, 0.3); scr = np.zeros(n); th = np.zeros(n); end, pu = -9.0, float(self.rest_u)
+        for e in self.strokes:
+            t0, d, u0, u1 = e[:4]; kind = e[4] if len(e) > 4 else 'stroke'
+            air = min(0.66, 0.30 + 0.55 * abs(u0 - pu), max(t0 - end, 0.10)); i = (tt >= t0 - air) & (tt < t0); x = (tt[i] - t0 + air) / air      # a short way back takes a short time
+            u[i] = pu + (u0 - pu) * x * x * (3 - 2 * x); h[i] = (0.012 + 0.036 * min(1.0, abs(u0 - pu) / 0.5)) * np.sin(math.pi * x) ** 1.3; pr[i] = 0.0
+            i = (tt >= t0) & (tt < t0 + d); x = (tt[i] - t0) / d; w = x ** 0.62; u[i] = u0 + (u1 - u0) * w * w * (3 - 2 * w)                    # off at once, eases out
+            edge = np.minimum(1.0, 4 * x) * np.minimum(1.0, 5 * (1 - x) + 0.3); pr[i] = edge if kind == 'stroke' else 0.3 + (0.45 if kind == 'scratch' else 0.08) * edge
+            if kind == 'scratch': scr[i] = np.sin(math.pi * np.clip(x / 0.56, 0, 1)) ** 0.6 + 0.8 * np.sin(math.pi * np.clip((x - 0.64) / 0.36, 0, 1)) ** 0.6      # two goes, a breath between them
+            elif kind == 'thumb': th[i] = np.sin(math.pi * x) ** 0.5
+            j = tt >= t0 + d; u[j] = u1; h[j] = 0.0; pr[j] = 0.3; end, pu = t0 + d, u1
+        sm = lambda v, s: act.smooth(v[:, None], s * self.HP_FPS)[:, 0]
+        self._hp = np.stack([sm(u, 0.055), sm(h, 0.03), sm(pr, 0.05), sm(scr, 0.09), sm(th, 0.10)])
+
+    def _hp_at(self, t):
+        x = min(max(t * self.HP_FPS, 0.0), self._hp.shape[1] - 1.001); i = int(x); w = x - i; return self._hp[:, i] * (1 - w) + self._hp[:, i + 1] * w
+
     def touch(self, t):
         """(u along the stroke path, height over the coat in metres, pressure 0..1) of the stroking hand"""
-        S = self.strokes; ru = self.rest_u; AIR = 0.62                # seconds through the air back to the head
-        if t <= S[0][0] - AIR: return ru, 0.0, 0.3
-        prev_u = ru
-        for i, (t0, d, u0, u1) in enumerate(S):
-            if t < t0:                                               # through the air to the start of this stroke
-                a = act.bell((t - (t0 - AIR)) / AIR); return prev_u + (u0 - prev_u) * a, 0.035 * math.sin(math.pi * a) ** 1.6, 0.3 * (1 - a) if i == 0 else 0.0
-            if t <= t0 + d:
-                x = (t - t0) / d; a = x * x * (3 - 2 * x)                                # sets down, runs along, eases off (no sudden start: the elbow snapped)
-                return u0 + (u1 - u0) * a, 0.0, min(1.0, 4 * x) * min(1.0, 5 * (1 - x) + 0.3)
-            prev_u = u1
-            nxt = S[i + 1][0] - AIR if i + 1 < len(S) else None
-            if nxt is not None and t < nxt: return u1, 0.0, 0.3     # rests where the stroke ended
-        return prev_u, 0.0, 0.3
+        return tuple(float(v) for v in self._hp_at(t)[:3])
 
     def _carry(self, t):
         sg = self.sg; lp = self._lap(t); u, h, pr = self.touch(t - 0.12)     # the dog answers the hand a moment later
@@ -535,7 +548,9 @@ class Lap:
         n = _u(n + np.array([0, 0, STROKE_UP]))                           # a hand lies on top of a dog, it does not turn right round its neck
         al = f * STROKE_F(u) + l * sg * (1.0 - 0.45 * u)          # (fingers across her, not away from her: the wrist would come out of her belly)
         k = 1.0 + 0.38 * math.exp(-((u - 0.14) / 0.24) ** 2)   # fingers bend more over the round of the head and neck, lie flatter along the back
-        palm_on(P, self.stroke_hand, p + n * h, n, al, curl=(11 * k, 14 * k, 9 * k), spread=1.0, thumb=0.55, wrap=0.15, on=D if self.fit else None, elbow=STROKE_ELBOW(u))      # (up by the head the elbow comes forward: the forearm crosses in front of her, not through her)
+        scr, th = (float(v) for v in self._hp_at(t)[3:]); so = math.sin(2 * math.pi * 2.9 * t) * scr; c_ = 1.0 + SCRATCH[0] * scr + SCRATCH[1] * so      # finger tips that scratch: more bent, to and fro, the palm a little off the coat
+        tb = 0.55 + th * (0.35 + 0.58 * math.sin(2 * math.pi * 0.85 * t))
+        palm_on(P, self.stroke_hand, p + n * (h + SCRATCH[2] * scr) + al * (0.012 * so), n, al, curl=(11 * k * c_, 14 * k * c_, 9 * k * c_), spread=1.0, thumb=tb, wrap=0.15, on=D if self.fit else None, elbow=STROKE_ELBOW(u))      # (up by the head the elbow comes forward: the forearm crosses in front of her, not through her)
 
     def pose(self, t):
         self.perf.pose(self.P, t); shoulders_breathe(self.P, t); S = dog.pose(self.D, t, self.plan, self.carry); self.hands(t)

@@ -558,7 +558,7 @@ def hold_sleeve(P, side, t=0.0, part='hand'):
     arm = side if part == 'arm' else ('r' if side == 'l' else 'l'); sa = 1.0 if arm == 'l' else -1.0
     fr = P.setdefault('_clasp_x', {})
     if 'x' not in fr: hold_clasp(P, side)                                        # (reads how far the clothes stand out)
-    tug = 0.012 * (math.sin(2 * math.pi * 1.6 * max(0.0, t - 0.9)) if 0.9 < t < 0.9 + 2 / 1.6 else 0.0)
+    x = (t - 0.62) / 1.15; tug = 0.017 * math.sin(2 * math.pi * 2 * x) * math.sin(math.pi * x) ** 0.7 if 0.0 < x < 1.0 else 0.0       # two pulls, the first the bigger one
     ya = Vector((0.30, -sa * 1.0, 0.22)).normalized()                             # the cuffed forearm points across the body and a little up
     wa = Vector((hip.x + fr['x'] + 0.075 * k, sa * 0.035 * k, hip.z + 0.14 * k)) + ya * tug
     if part == 'arm':
@@ -570,33 +570,66 @@ def hold_sleeve(P, side, t=0.0, part='hand'):
     human._arm_to(P, side, T @ wr, T.to_3x3() @ r3, Vector((sh.x - 0.25, sh.y + sb * 0.22, sh.z - 0.75))); human.relax(P, side, 1.5)
 
 CHIN = 1.35            # seconds from the hand's start to its leaving again: a quick scratch (0.7 s on the skin); held longer it read as smoking
+CHIN_CURL = {'index': (18, 34, 18), 'middle': (24, 40, 22), 'ring': (42, 54, 28), 'pinky': (48, 58, 30)}       # a loose half-closed hand: two fingers reach, the other two stay in
+def _chin_hand(P, side):
+    """the scratching hand's fingers; returns where the tip of the middle finger is, in the hand bone's own frame"""
+    import human
+    fr = P.setdefault('_chin_tip', {})
+    human.relax(P, side, 1.0)
+    for f, an in CHIN_CURL.items():
+        for q, a in zip((1, 2, 3), an): human._curl(P, '%s_0%d_%s' % (f, q, side), math.radians(a), side)
+    if side not in fr:
+        B = P['arm'].data.bones; nm = ['%s_0%d_%s' % (f, q, side) for f in ('index', 'middle') for q in (1, 2, 3)]; st = P.get('still', {})
+        fk = human._hand_fk(P, side, {n: st[n][1] for n in nm if n in st}); iv = B['hand_' + side].matrix_local.inverted()
+        fr[side] = 0.5 * ((iv @ fk['index_03_' + side][1]) + (iv @ fk['middle_03_' + side][1]))
+    return fr[side]
+
 def hold_chin(P, side, t=0.0):
-    """a hand comes up and scratches just behind the ear with the finger tips, quickly (elbow in front of the chest, not out)"""
+    """a hand comes up and scratches just behind the ear with two finger tips, quickly (elbow in front of the chest, not
+    out). Up: the forearm folds in front of the shoulder with the palm turned in, and only then goes back to the ear; away:
+    the hand leaves forward and out, and falls from there (another way than it came)."""
     import human
     from mathutils import Vector
     sg = 1.0 if side == 'l' else -1.0; k = P['leg'] / 0.9; r = P['rest']; H = _M(P, 'head') @ P['M0']['head'].inverted()
+    T = _M(P, 'spine_03') @ P['M0']['spine_03'].inverted(); loc = _chin_hand(P, side)
     y = Vector((-0.62, -sg * 0.22, 0.75)).normalized(); r3 = human._frame(y, Vector((-0.45, -sg * 0.88, -0.10)))
     sc = 0.011 * math.sin(2 * math.pi * 3.2 * t) * math.sin(math.pi * min(max((t - 0.5) / 0.95, 0.0), 1.0)) ** 0.5
     tip = r['head'] + Vector((-0.012 * k, sg * 0.074 * k, 0.020 * k + sc))      # behind the ear lobe
-    B = P['arm'].data.bones; reach = (B['middle_03_' + side].tail_local - B['hand_' + side].head_local).length * 0.90
-    wr = (H @ tip) - (H.to_3x3() @ r3).col[1] * reach - (H.to_3x3() @ r3).col[2] * 0.012; sh = human._torso(P, r['upperarm_' + side])
-    bow = math.sin(math.pi * min(max(t / 0.8, 0.0), 1.0)) + math.sin(math.pi * min(max((t - CHIN) / 0.70, 0.0), 1.0))      # the hand comes up in front of the chest in an arc, and goes down in one
-    wr = wr + Vector((0.085 * bow, sg * 0.03 * bow, 0.0))
-    human._arm_to(P, side, wr, H.to_3x3() @ r3, Vector((sh.x + 0.25, sh.y + sg * 0.12, sh.z - 0.6))); human.relax(P, side, 1.2)
+    q1 = (H.to_3x3() @ r3); w1 = (H @ tip) - q1 @ loc; q1 = q1.to_quaternion(); sh = r['upperarm_' + side]
+    def way(d, y_, z_): return T @ (sh + Vector((d[0], sg * d[1], d[2])) * k), (T.to_3x3() @ human._frame(Vector((y_[0], sg * y_[1], y_[2])), Vector((z_[0], sg * z_[1], z_[2])))).to_quaternion()
+    a = float(ss((t - 0.10) / 0.62)); b = float(ss((t - CHIN + 0.10) / 0.46))
+    w0, q0 = way((0.23, -0.03, -0.10), (0.42, -0.25, 0.86), (-0.35, -0.93, 0.0))        # on the way up: before the shoulder, finger tips up, palm in
+    w2, q2 = way((0.25, 0.20, -0.29), (0.84, 0.18, -0.25), (0.10, -0.94, -0.30))         # on the way out: lower, further out, finger tips forward, palm in and down
+    wr = w0.lerp(w1, a); q = q0.slerp(q1, a); wr = wr.lerp(w2, b); q = q.slerp(q2, b); s0 = human._torso(P, sh)
+    human._arm_to(P, side, wr, q.to_matrix(), Vector((s0.x + 0.25 - 0.30 * b, s0.y + sg * (0.12 + 0.10 * b), s0.z - 0.6))); _chin_hand(P, side)
 
 TALK_ELBOW = (-0.16, 0.08, -0.60)
-def hold_talk(P, side, beat=0.0, high=0.0):
+def hold_talk(P, side, beat=0.0, high=0.0, at=(0.0, 0.0, 0.0)):
     """a talker's hand: the forearm lifted from a hanging elbow, the hand between waist and chest, half open, palm in and
-    up. beat = -0.4 .. 1 (drawn back .. the stroke's end), high = 0..1 (waist .. lower chest)"""
+    up. beat = -0.4 .. 1 (drawn back .. the stroke's end), high = 0..1 (waist .. lower chest), at = (towards the listener,
+    out, up) in metres: this beat's own place (_beat_at)"""
     import human
     from mathutils import Vector
     sg = 1.0 if side == 'l' else -1.0; k = P['leg'] / 0.9; T = _M(P, 'spine_02') @ P['M0']['spine_02'].inverted(); r = P['rest']; hip = 0.5 * (r['thigh_l'] + r['thigh_r'])
     d = _drift(P, 41 if side == 'l' else 42, 0.012)
-    wr = Vector((hip.x + (0.165 + 0.035 * beat) * k, sg * (0.150 + 0.015 * beat) * k, hip.z + (0.275 + 0.07 * high - 0.055 * beat) * k)) + d
-    y = Vector((0.80, -sg * 0.25, 0.62 - 0.40 * beat)); z = Vector((0.10, -sg * (0.80 - 0.25 * max(beat, 0.0)), 0.42 + 0.30 * max(beat, 0.0)))
+    wr = Vector((hip.x + (0.165 + 0.035 * beat) * k, sg * (0.150 + 0.015 * beat) * k, hip.z + (0.275 + 0.07 * high - 0.055 * beat) * k)) + d + Vector((at[0], sg * at[1], at[2])) * k; op = at[0] / 0.12      # a hand that goes out to the listener opens
+    y = Vector((0.80, -sg * 0.25 * (1.0 - op), 0.62 - 0.40 * beat - 0.15 * op)); z = Vector((0.10, -sg * (0.80 - 0.25 * max(beat, 0.0) - 0.25 * op), 0.42 + 0.30 * max(beat, 0.0) + 0.25 * op))
     sh = human._torso(P, r['upperarm_' + side])
-    human._arm_to(P, side, T @ wr, T.to_3x3() @ human._frame(y, z), Vector((sh.x + TALK_ELBOW[0], sh.y + sg * TALK_ELBOW[1], sh.z + TALK_ELBOW[2])))
+    keep = act.SWIVEL                                                              # the elbow stays by the ribs: a free search jumped 5-7 cm between two answers on a beat (as act.held_wrist)
+    act.SWIVEL = keep[np.abs(keep) <= math.radians(16.0) + 1e-6]
+    try: human._arm_to(P, side, T @ wr, T.to_3x3() @ human._frame(y, z), Vector((sh.x + TALK_ELBOW[0], sh.y + sg * TALK_ELBOW[1], sh.z + TALK_ELBOW[2])))
+    finally: act.SWIVEL = keep
     human.relax(P, side, 0.6)
+
+def _beat_at(beats, t):
+    """where the talking hand is at second t (hold_talk's at): every beat has its own place, a big one goes out to the
+    listener, a small one stays by the waist; between two it wanders over"""
+    if not beats: return (0.0, 0.0, 0.0)
+    w = np.array([math.exp(-0.5 * ((t - tb) / 0.26) ** 2) + 1e-6 for tb, a in beats]); w /= w.sum(); o = []
+    for tb, a in beats:
+        r = np.random.default_rng(int(abs(tb) * 1000) + 5); big = min(max((a - 0.5) / 0.7, 0.0), 1.0)
+        o.append((0.115 * big + r.uniform(-0.015, 0.015), r.uniform(-0.035, 0.045), 0.075 * big + r.uniform(-0.055, 0.015)))
+    return tuple(float(x) for x in w @ np.array(o))
 
 def _stroke(x):
     """one beat of a talking hand over time (x = seconds from the beat): drawn back a little, down quickly, eased out"""
@@ -623,6 +656,12 @@ def talk_plan(seconds, seed, hands=('r', 'r')):
         x = t + rng.uniform(0.8, 1.8)
         while x < t + d - 0.3: nods[1 - who].append((x, int(rng.integers(1, 3)), rng.uniform(0.06, 0.10))); x += rng.uniform(1.6, 3.4)
         t += d + rng.uniform(0.15, 0.6); who = 1 - who
+    # no two beats alike: in every phrase one beat is the big one, the others are small (its own dice: the turns stay as they were)
+    r2 = np.random.default_rng(seed + 171)
+    for who in (0, 1):
+        for i, (a, b, s, bs, hi) in enumerate(ph[who]):
+            if not bs: continue
+            j = int(r2.integers(0, len(bs))); ph[who][i] = (a, b, s, [(x, float(r2.uniform(1.0, 1.3) if n == j else r2.uniform(0.22, 0.6))) for n, (x, z) in enumerate(bs)], hi)
     return turns, ph, nods
 
 GEST = {'sleeve_arm': lambda P, s, t: hold_sleeve(P, s, t, 'arm'), 'sleeve': lambda P, s, t: hold_sleeve(P, s, t, 'hand'), 'chin': hold_chin}
@@ -661,7 +700,7 @@ class Sway:
 def _ride_stand(m, sw, rng, G, rail_side=None):
     """a standing passenger answers the sway: the feet stay, the hips move over the ankles against the push, the knees
     give, the chest and head follow later"""
-    n = m.n; L = G.leg; g = rng.uniform(0.8, 1.25); fw = g * sw.fw[:n]; sd = g * sw.sd[:n]
+    n = m.n; L = G.leg; g = 1.3 * rng.uniform(0.8, 1.25); fw = g * sw.fw[:n]; sd = g * sw.sd[:n]
     px = sw._lag(fw, 0.35); py = sw._lag(sd, 0.35); m = m.copy()
     # the push throws the body the other way; ankles let the hips go about 20 mm per m/s2, the trunk leans back into it
     m.pos['pelvis'][:, 0] += -0.019 * px / L; m.pos['pelvis'][:, 1] += -0.021 * py / L
@@ -676,7 +715,7 @@ def _ride_stand(m, sw, rng, G, rail_side=None):
 def _ride_sit(m, sw, rng):
     """a seated passenger: the seat carries the hips, the trunk sways over it at the same moment as everybody else's (a
     little smaller than a stander's), the shoulders go further than the hips and the head comes after them"""
-    n = m.n; g = rng.uniform(0.85, 1.2); ts = rng.uniform(0.85, 1.2); fw = g * sw.fw[:n]; sd = g * sw.sd[:n]; m = m.copy()      # everybody gets the same push, and answers it in nearly their own size and time
+    n = m.n; g = 1.3 * rng.uniform(0.85, 1.2); ts = rng.uniform(0.85, 1.2); fw = g * sw.fw[:n]; sd = g * sw.sd[:n]; m = m.copy()      # everybody gets the same push, and answers it in nearly their own size and time
     cx = sw._lag(fw, 0.38 * ts); cy = sw._lag(sd, 0.38 * ts); hx = sw._lag(cx, 0.32 * ts); hy = sw._lag(cy, 0.32 * ts); px = sw._lag(fw, 0.25); py = sw._lag(sd, 0.25)
     m = m.add_turn(['pelvis'], (1, 0, 0), -1.5 * py).add_turn('chest', (0, 1, 0), -4.6 * cx).add_turn('chest', (1, 0, 0), -5.6 * cy)
     m = m.add_turn('head', (0, 1, 0), 4.6 * (cx - hx) + 1.4 * hx).add_turn('head', (1, 0, 0), 5.6 * (cy - hy) + 2.2 * hy)      # the head follows the trunk late and stays more level
@@ -771,10 +810,13 @@ class Waiting:
             if what != 'chin' and t0 - 0.05 < t < t1 + 0.9:
                 k = act.bell((t - t0) / 0.75) * (1.0 - act.bell((t - t1) / 0.85))
                 if k > 0.0: act.blend_to(P, s, lambda: GEST[what](P, s, t - t0), k, lift=0.07)
-        for t0, t1, s, beats, high in self.talk:                         # a talker's hand
-            if t0 < t < t1 + 0.9:
-                k = act.bell((t - t0) / 0.7) * (1.0 - act.bell((t - t1) / 0.85)); b = sum(a * _stroke(t - tb) for tb, a in beats)
-                if k > 0.0: act.blend_to(P, s, lambda: hold_talk(P, s, b, high), k, lift=0.012)
+        for s in SIDES:                                                  # a talker's hand (one hold per side: where two phrases overlap the hand goes from one to the next, it is not laid over itself: the elbow jumped)
+            now = [(act.bell((t - t0 - 0.07) / 0.7) * (1.0 - act.bell((t - t1) / 0.85)), beats, high) for t0, t1, s_, beats, high in self.talk if s_ == s and t0 < t < t1 + 0.9]
+            now = [x for x in now if x[0] > 0.0]
+            if not now: continue
+            k = 1.0 - math.prod(1.0 - x[0] for x in now); W_ = sum(x[0] for x in now); beats = [x for _, bs, _ in now for x in bs]
+            b = sum(x[0] * sum(a * _stroke(t - tb) for tb, a in x[1]) for x in now) / W_; high = sum(x[0] * x[2] for x in now) / W_
+            act.blend_to(P, s, lambda: hold_talk(P, s, b, high, _beat_at(beats, t)), k, lift=0.012, elbow=(-0.35, 0.0, -0.10))
         if self.rail is not None:
             s, pt = self.rail; _rail_hand(P, s, pt, self.space)
         if self.phone_side: hold_phone(P, self.phone_side, self.phone_lift, self.phone_reach)
@@ -782,8 +824,8 @@ class Waiting:
         if self.look is not None: self.look.pose(P, t, nod=self._nod(t) + 0.10 * abs(d_), tip=0.15 * d_)
         for what, s, t0, t1 in self.gest:                                # a scratch: after the look, the hand goes to where the head really is (it dips to the hand)
             if what == 'chin' and t0 - 0.05 < t < t1 + 0.75:
-                k = act.bell((t - t0) / 0.62) * (1.0 - act.bell((t - t1) / 0.70))
-                if k > 0.0: act.blend_to(P, s, lambda: hold_chin(P, s, t - t0), k, lift=0.05)
+                k = act.bell((t - t0) / 0.62) * (1.0 - float(ss((t - t1 - 0.06) / 0.56)))
+                if k > 0.0: act.blend_to(P, s, lambda: hold_chin(P, s, t - t0), k, kf=float(ss((t - t0) / 0.62) * (1.0 - ss((t - t1 + 0.15) / 0.75))), lift=0.0)
 
 def _lap(P, side, along=0.5, top=None):
     """a hand resting on its thigh, `along` of the way from hip to knee (act.lap with the spot to choose); top = the
@@ -842,6 +884,11 @@ def _finish(P, m, xy, face, seconds, seed, mood, look, phone, arms_start=None, *
         if what == 'hang' or s_ != plan[[p[0:1] + p[2:3] for p in plan].index((what, t0))][1]: continue
         for tc, sg in ((t0 + 0.45, 1.0), (t1 + 0.4, -0.7)):
             if tc > 0.3: bump += sg * rs.uniform(1.8, 3.0) * np.exp(-0.5 * ((tt - tc) / 0.42) ** 2)
+    for t0, what, s_, d in acts:                                               # an arm that dropped from the ear swings out: back past the hip, a little forward, done
+        if what != 'chin': continue
+        for c, a, lg in (('upperarm_' + s_, 1.0, 0.0), ('lowerarm_' + s_, 1.5, 0.07), ('hand_' + s_, 1.7, 0.11), ('palm_' + s_, 1.7, 0.11)):
+            x = np.maximum(tt - lg - (t0 + CHIN + 0.36), 0.0); m.d[c] = _n(qrot(qaxis((0, 1, 0), np.radians(7.0 * a) * ss(x / 0.25) * np.exp(-x / 0.50) * np.sin(2 * math.pi * 0.95 * x)), m.d[c]))
+            x = np.maximum(tt - lg - (t0 + CHIN - 0.15), 0.0); o_ = ss(x / 0.40) * (1.0 - ss((x - 0.95) / 0.9)); m.d[c] = _n(qrot(qaxis((1, 0, 0), np.radians((8.0 if s_ == 'l' else -8.0) * a) * o_), m.d[c]))       # (clear of the thigh)
     if np.abs(bump).max() > 0: m = m.add_turn('chest', (0, 1, 0), bump).add_turn('head', (0, 1, 0), -0.4 * bump)
     m = m._turn(face, (0, 0), (xy[0] / L, xy[1] / L)); m.steps = st; m.pieces = pcs
     B = kw.get('base', (0, 0, 0)); xyw = (xy[0] + B[0], xy[1] + B[1]); xy = xyw
@@ -850,9 +897,9 @@ def _finish(P, m, xy, face, seconds, seed, mood, look, phone, arms_start=None, *
     lk.names = ks; gest = []; c, s_ = math.cos(face), math.sin(face)
     for t0, what, sd, d in acts:
         o = 'r' if sd == 'l' else 'l'
-        if what == 'sleeve':                                                 # they look down at the cuff while they pull it straight
-            gest += [('sleeve_arm', o, t0, t0 + 2.5), ('sleeve', sd, t0 + 0.18, t0 + 2.4)]
-            lk.keys = sorted(lk.keys + [(t0 + 0.2, (xy[0] + 0.45 * c, xy[1] + 0.45 * s_, 0.95 * P['leg'] / 0.9 + B[2]), 0.5), (t0 + 2.2, lk.key(t0 + 2.2)[1], lk.key(t0 + 2.2)[2])], key=lambda k: k[0])
+        if what == 'sleeve':                                                 # they look down at the cuff, and up again while the hands finish
+            gest += [('sleeve_arm', o, t0, t0 + 1.95), ('sleeve', sd, t0 + 0.16, t0 + 1.72)]
+            lk.keys = sorted(lk.keys + [(t0 + 0.2, (xy[0] + 0.45 * c, xy[1] + 0.45 * s_, 0.95 * P['leg'] / 0.9 + B[2]), 0.5), (t0 + 1.25, lk.key(t0 + 1.25)[1], lk.key(t0 + 1.25)[2])], key=lambda k: k[0])
         elif what == 'chin': gest.append(('chin', sd, t0, t0 + CHIN))
     return Waiting(P, m, lk, plan, mood, seed, phone_side=side, gest=gest, acts=acts, **kw)
 
