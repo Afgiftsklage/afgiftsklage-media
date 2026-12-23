@@ -71,6 +71,7 @@ def sets_for(rid):
     if sid in ('tr1', 'glemt8', 'zone7', 'add7'): need |= {'rail'}
     if sid in ('me1',): need |= {'metro'}
     if sid.startswith('field') or sid in ('movia10', 'dsb10', 'not10'): need |= {'stage'}
+    if sid in ('bus11', 'end'): need = (need - {'bus'}) | {'busin'}     # the ending: her in her seat inside the bus (22 Dec swarm)
     if not need or sid in ('hook', 'log2', 'fyn6'): need |= {'desk'}
     return need
 
@@ -164,6 +165,10 @@ def build(ids, mblur):
         box('in_card_s', (0.009 * cs, 0.2 * cs, 0.025 * cs), (0, 0, 0.037 * cs), M['scarf'], ic)
         ic.scale = (1e-4, 1e-4, 1e-4)
         S['in_insp'] = fig('in_insp', M['uni']); dress_inspector(S['in_insp']); S['in_insp']['root'].parent = I['shake']
+        # the ending (bus11, end): a low warm sun through the far windows onto her seat. A prop: park_all puts it 100 m
+        # under the set every frame, so it lights only the shots that place it
+        sun = light('in_endsun', 'AREA', (0, 0, -100), 70.0, (1.0, 0.72, 0.46), I['shake'], size=1.0, shadow=True)
+        S['in_endsun'] = sun; S['props'].append(sun)
         pad = box('in_pad', (0.13, 0.03, 0.17), (0, 0, -100), M['paper'], I['shake'], bevel=0.005); S['in_pad'] = pad; S['props'].append(pad)
         bag = box('in_bag', (0.5, 0.3, 0.38), (0, 0, -100), M['dark'], I['shake'], bevel=0.06); S['in_bag'] = bag; S['props'].append(bag)
         for (sx, sy), mm in zip(((-2.3, 0.82), (1.5, 0.82), (-3.2, -0.78)), ('pC', 'pB', 'pD')):
@@ -215,6 +220,11 @@ def build(ids, mblur):
         S['dk_scr'] = img_plane('dkp_scr', 0.19, 0.4, 'phone.ticket', ph, (0, 0, 0.0125), strength=1.3)
         S['dk_pl'] = light('dkp_l', 'POINT', (0, 0, 0.25), 8, (0.75, 0.85, 1.0), ph, shadow=False)
         S['dk_phone'] = ph; S['props'].append(ph)
+        if HUMANS and any(RENDERS[r][0] == 'write10' for r in ids):
+            # her, at the desk (22 Dec swarm, ch9to11): the desk props are about 2.6 x real size (the phone is 42 cm tall),
+            # so she sits at their scale. The top camera is at her eyes, so only her right arm and hand come into the
+            # picture, from below: she slides the slip in beside the phone on "Vedlæg det, du har"
+            S['dk_you'] = fig('dk_you', M['you'], scarf=True)
         S['coins'] = []
         for k in range(6):
             co = cyl('coin%d' % k, 0.05, 0.012, (0, 0, -100), M['coin'] if 'coin' in M else mat('coin', srgb('#e9b949'), 0.3, 0.8, emit=srgb('#e9b949'), es=0.15), verts=24)
@@ -385,6 +395,26 @@ def slip_on_desk(o, t, t_land, p_land, yaw=0.0, scale=0.62):
     loc, rot, u = drop(t, t_land - 0.32, DO + p_land + Vector((0.1, -0.4, 1.1)), DO + p_land, rot_air=(0.6, -0.4, yaw + 1.0), rot_land=(0, 0, yaw))
     if t < t_land - 0.32: o.location = (0, 0, -100); return
     o.location = loc; o.rotation_euler = rot; o.scale = (scale, scale, scale)
+DK_S = 2.6                                  # the desk world's scale against a real person (phone 0.42 / 0.162 m)
+DK_SEAT = Vector((-0.25, -1.25, -0.70))     # her seat (desk space, z = cushion top) and the floor under the desk
+def slip_by_hand(o, t, t0, t1, p_land, yaw=0.0, scale=0.55, out=None):
+    """her right hand slides a slip in from below the picture (t0..t1) onto p_land and rests on it about a second
+    (rule: after putting something down the hand stays ~1 s), then lifts off and goes back out of the picture (out:
+    when it starts). Returns nothing; poses the slip and her (S['dk_you']). Without the desk person the slip just
+    lies there from t0"""
+    P = S.get('dk_you'); H = people.human if HUMANS else None
+    u = eio5(rm(t, t0, t1))
+    p0 = p_land + Vector((0.07, -0.72, 0.0))
+    o.location = DO + p0.lerp(p_land, u) + Vector((0, 0, 0.0)); o.rotation_euler = (0, 0, lerp(yaw - 0.22, yaw, eo(rm(t, t0, t1))))
+    o.scale = (scale, scale, scale)
+    if P is None or H is None: return
+    out = out if out is not None else t1 + 1.0
+    w = eio(rm(t, out, out + 0.7))                                   # lifting off and back out
+    P['root'].scale = (DK_S, DK_S, DK_S)
+    H.sit(P, DO + DK_SEAT, math.radians(90), t, DO.z - 0.73 * DK_S, hands='still', recline=-0.1)
+    palm = Vector(o.location) + Vector((0.01, -0.11, 0.001))                # the lower half of the slip, on its face
+    palm = palm.lerp(DO + Vector((p_land.x + 0.12, -0.95, 0.0)), w) + Vector((0, 0, 0.16 * math.sin(w * math.pi)))
+    H.hand_on(P, 'r', palm, Vector((0, 0, 1)), along=Vector((-0.22, 1.0, 0.0)), k=1.0)
 def desk_cam(t, a, b, hits=(), wide=False, tgt=Vector((0, 0, 0)), top=None, near=False):
     """the desk from the front, or with top = the x to centre on: straight down, so a phone lying there is square to
     the camera (Mads 10 Dec) and its screen ~60 % of the frame height; one eased push down"""
@@ -434,17 +464,22 @@ FG = {'late': (0, 72), 'mobil': (72, 105), 'exp': (105, 127), 'show': (127, 141)
 LATE_WON = [9, 31, 58]; LATE_METRO = [3, 8, 14, 20, 26, 33, 39, 45, 51, 57, 63, 69]
 SHOW_REDUCED = [131, 137]; OTHER_CANCELLED = [212]
 AMB2 = (1.0, 0.72, 0.18, 1.3); PINK = (1.0, 0.42, 0.34, 1.4)
+LIT_LEAD, RED_LEAD = 0.35, 0.3     # the waves start this much before the spoken number, so the group is lit as it is said
 def pose_216(t, group=None, t_lit=None, t_red=None, special=None):
-    """only the current group lights (a wave, column by column), then turns red; special(i) can give another colour"""
+    """only the current group lights (a wave, column by column), then turns red; special(i) can give another colour.
+    t_lit / t_red are the onsets of the spoken numbers ("72", "69", ...): each wave starts a beat before the word and
+    the last of the group lands with the word itself (22 Dec swarm: before, the wave started on the word and ran on for
+    up to 1.5 s into the next words)"""
     for i in range(NDEC):
         o = S['idx'][i]; col = DIM; z = 0.0; s = 1.0
         if group and FG[group][0] <= i < FG[group][1]:
-            n = i - FG[group][0]
-            ta = t_lit + n * min(0.035, 1.3 / (FG[group][1] - FG[group][0]))
+            n = i - FG[group][0]; N = FG[group][1] - FG[group][0]
+            lead = max(0.0, min(LIT_LEAD, t_lit - shot(CURSID[0])[0] - 0.15)) if CURSID[0] else LIT_LEAD   # never lit at the cut
+            ta = t_lit - lead + n * min(0.035, 0.85 / N)
             u = rm(t, ta, ta + 0.25)
             if u > 0: col = mix4(DIM, LIT, eo(u)); z = hop(rm(t, ta, ta + 0.4), 0.3)
             if t_red is not None:
-                tb = t_red + n * min(0.02, 0.8 / (FG[group][1] - FG[group][0])); v = rm(t, tb, tb + 0.3)
+                tb = t_red - RED_LEAD + n * min(0.02, 0.6 / N); v = rm(t, tb, tb + 0.3)
                 if v > 0:
                     c2 = special(i) if special else None
                     col = mix4(LIT, c2 or HELD, eo(v)); z = max(z, hop(rm(t, tb, tb + 0.4), 0.18))
@@ -1360,7 +1395,9 @@ def pose(scene, *args):
         if sid in ('form10', 'write10', 'reason10'):
             o = S['dk_phone']; o.location = DO + Vector((-0.28, 0, 0.012)); o.rotation_euler = (0, 0, 0.0)
             show(S['dk_scr'], 'phone.klage' if sid == 'form10' else 'phone.note'); S['dk_pl'].data.energy = 9
-        if sid in ('route10', 'write10', 'reason10', 'gaeld10'):
+        if sid == 'write10':      # attach what you have: her hand brings the slip in beside the phone (22 Dec swarm)
+            vt = W('c10_8', 'Vedlæg'); slip_by_hand(S['slips'][0], t, vt - 0.2, vt + 0.65, Vector((0.03, 0.02, 0.006)), -0.04, 0.55)
+        elif sid in ('route10', 'reason10', 'gaeld10'):
             slip_on_desk(S['slips'][0], t, a - 1.0, Vector((0.03 if sid in ('write10', 'reason10') else 0.3 if sid != 'route10' else 0.0, 0.02, 0.006)), -0.04 if sid in ('write10', 'reason10') else -0.06, 0.55)
         hits = []
         if sid == 'gaeld10':
@@ -1428,13 +1465,31 @@ def pose(scene, *args):
         cam = field_cam(t, a, b, hits, keys=keys)
     # ---------------- 11 Det vigtigste
     elif sid in ('bus11', 'end'):
-        env('day'); go = C['endGo']; x = pose_street_bus(t, go=go, close=go - 0.45)
-        for i, w in enumerate(S['st_wait']): stand(w, Vector((-3.4 - 1.6 * i, -5.65 + 0.15 * i, 0.15)), math.radians(70 + 20 * i), t, i)
-        if sid == 'bus11':
-            cam = (lerp3((7.4, -10.6, 2.1), (6.4, -10.8, 2.3), rm(t, a, b)), (2.4 + soft20(x) * 0.6, -2.6, 1.5), 30, 2.6, (2.8 + soft20(x) * 0.5, -2.6, 1.3), 0.6)
-        else:
-            e = eio(rm(t, a, a + 9.0))
-            cam = (lerp3((6.4, -10.8, 2.3), (4.0, -16.0, 9.0), e), lerp3((2.4 + soft20(x) * 0.6, -2.6, 1.5), (14.0, 6.0, 3.0), e), 30, 4.0, (12.0, 0, 2.0), 0.4)
+        # the closing image (22 Dec swarm, ch9to11): she is on the bus, checked in. She sits by the far window, the green
+        # "Checket ind" glow on her phone; on "Du kan læse mere" she lowers it into her lap and looks up and ahead while
+        # the town slides past in a low warm sun. ONE camera move over both shots (the same place, so no cut): it starts
+        # close on her and eases back through the near wall to the whole bus (pull out = the journey goes on, the end)
+        a0 = shot('bus11')[0]; e0 = shot('end')[0]; e1 = shot('end')[1]
+        env('inside'); I = S['in']; pose_bus_inside(I, t, 5.5 * (t - a0), True)
+        for o in I['pass']:      # the low-poly trees filled the window behind her head: out of the way (x only, which
+            if o.name.startswith('in_tree'): o.location.x = 300.0      # pose_bus_inside sets again in every other shot)
+        P = S['in_you']; P['seated'] = True; P['floor_z'] = FL
+        pose_pawn(P, Vector((0.56, 0.82, 0.87)), 0.0, t=t)
+        down = eio(rm(t, e0 + 0.5, e0 + 2.0))                      # the phone goes down into her lap, no snap
+        pose_arm(P, lift=0.3 - 0.22 * down); phone_state(P, 'phone.done', 'ok', t)
+        P['plight'].data.energy *= 1.0 - 0.6 * down
+        up = eio(rm(t, e0 + 1.0, e0 + 2.6))
+        if P.get('human'):      # head down to the green "Checket ind", then up, a little towards the window
+            people.human.look(P, lerp(math.radians(24), math.radians(-3), up), lerp(math.radians(-4), math.radians(14), up))
+            P.pop('look_py', None)          # the bones keep it this frame; no other shot turns her head, so it must not carry over
+            if up > 0: people._gaze(P, inbus((6.0, 2.6, 1.7)))       # out of the windscreen side, far away
+        P.pop('seated', None); P.pop('floor_z', None)                # in_you stands in every other shot
+        sn = S['in_endsun']; sn.location = (2.7, 0.25, 1.95)          # low sun through the windscreen, onto her face
+        sn.rotation_euler = (Vector((0.62, 0.8, 1.55)) - Vector(sn.location)).to_track_quat('-Z', 'Y').to_euler()
+        k = eio(rm(t, a0, e1 - 2.0))
+        c0, c1 = Vector((1.28, -0.80, 1.38)), Vector((0.05, -3.35, 1.95))
+        g0, g1 = Vector((0.60, 0.80, 1.40)), Vector((0.75, 0.55, 1.25))
+        cam = (tuple(inbus(c0.lerp(c1, k))), tuple(inbus(g0.lerp(g1, k))), 35.0, lerp(2.4, 3.2, k), tuple(inbus(Vector((0.6, 0.8, 1.45)))), 0.35)
     # ---------------- chapter cards and everything else: the dark desk, the light moving slowly
     else:
         env('dark'); cam = desk_cam(t, a, b, wide=True)
