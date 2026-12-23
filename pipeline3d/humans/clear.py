@@ -92,6 +92,7 @@ def _inside(prof, X, pts, rad, parts):
         push += out * (d * d)[..., None]; deep = np.maximum(deep, d)
     return deep, push / np.maximum(np.linalg.norm(push, axis=2), 1e-12)[..., None]
 
+SWING = 0.5                 # ... an elbow whose hand is held may swing this much less: a wrist at its limit takes the hand along
 SINK = 0.012                # an arm may press this far into a thing: sleeves and fur give way
 def _meshes(things, near):
     """the things of one moment as numbers: [(vertices, triangles, object -> world, name)]; a rigid mesh keeps the same two arrays, of one
@@ -123,7 +124,11 @@ def _arms(figs):
         A = P['arm']
         for s in 'lr': e, w = (np.array(A.matrix_world @ A.pose.bones[b + s].head) for b in ('lowerarm_', 'hand_')); h = np.array(A.matrix_world @ A.pose.bones['middle_01_' + s].head); p.append(np.concatenate([e + (w - e) * np.linspace(0, 1, 13)[:, None], w + (h - w) * np.linspace(0.2, 2, 9)[:, None]]))
     return np.concatenate(p)
-def _held(P): return {o.name for objs, _ in P.get('held', {}).values() for o in (objs if isinstance(objs, (list, tuple)) else [objs]) if o is not None}
+def _held(P, figs=()):
+    """names of the things a figure has in its hands; and the small ones anyone else holds out: a hand that takes a card must reach it"""
+    import bpy
+    small = {n for Q in figs if Q is not P for n in _held(Q) if max(bpy.data.objects[n].dimensions) < 0.25} if figs else set()
+    return small | {o.name for objs, _ in P.get('held', {}).values() for o in (objs if isinstance(objs, (list, tuple)) else [objs]) if o is not None}
 
 class _Things:
     """how deep points are in the things around, at each moment"""
@@ -231,7 +236,7 @@ def _solve(rec, s, prof, thick, smooth, rounds, c=None):
     p = pts(c); d, nr = a.deep(p)
     if d.max() < 0.002: return None
     if c0 is not None: c = c0.copy(); p = pts(c); d, nr = a.deep(p)
-    hold = np.maximum(pin, pocket); keep = np.empty((K, 5)); keep[:, :3] = (0.004 + 40.0 * hold ** 2)[:, None]; keep[:, 3] = 0.008 + 40.0 * hold ** 2; keep[:, 4] = 0.006
+    hold = np.maximum(pin, pocket); keep = np.empty((K, 5)); keep[:, :3] = (0.004 + 40.0 * hold ** 2)[:, None]; keep[:, 3] = 0.008 + 40.0 * hold ** 2; keep[:, 4] = 0.006 + SWING * hold ** 2
     D = np.zeros((max(K - 2, 0), K)); i = np.arange(max(K - 2, 0)); D[i, i] = 1; D[i, i + 1] = -2; D[i, i + 2] = 1; D1 = np.zeros((K - 1, K)); i = np.arange(K - 1); D1[i, i] = -1; D1[i, i + 1] = 1
     sm = np.kron(smooth * D.T @ D + 0.02 * smooth * D1.T @ D1, np.eye(5)); best = None
     bend = np.arccos(np.clip((_unit(E - S) * _unit(W - E)).sum(1), -1, 1))
@@ -271,7 +276,7 @@ class keep:
             T = _meshes(self.things, _arms(self.figs)) if self.things else ()
             for i, P in enumerate(self.figs):
                 if P.get('act') is None or '_M' not in P: rec[i].append(None); continue
-                rec[i].append(dict(_read(P, _profile(P)[0]), T=[x[:3] for x in T if x[3] not in _held(P)], B=np.array(P['body'].matrix_world)))
+                held = _held(P, self.figs); rec[i].append(dict(_read(P, _profile(P)[0]), T=[x[:3] for x in T if x[3] not in held], B=np.array(P['body'].matrix_world)))
         self.c = []; _TREE.clear()
         for i, P in enumerate(self.figs):
             if any(r is None for r in rec[i]): continue

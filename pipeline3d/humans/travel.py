@@ -860,6 +860,8 @@ class Walk(act.Performance):
         self.hang = {s: smooth((ss((-act._n(m.d['lowerarm_' + s])[:, 2] - 0.72 + 0.34 * wk) / 0.16) * ss((-act._n(m.d['upperarm_' + s])[:, 2] - 0.75) / 0.15))[:, None], 8.0)[:, 0] for s in SIDES}
     def pose(self, P, t, base=None, eyes=True, hands=True, tense=None):
         fr = self.sample(t); act.apply(P, fr, t, base=self.base if base is None else base, eyes=eyes, hands=False, tense=tense)
+        if self.ground is not None:                                                                      # going up a high step the hand rests on the raised thigh: clear.py lets it lie there instead of sending it round the leg
+            up = max(P['_M']['thigh_l'].col[1][2], P['_M']['thigh_r'].col[1][2]); P['_pin'].update({s: 0.04 * float(ss((up + 0.72) / 0.25)) for s in SIDES})
         if hands:
             x = min(max(self._ts * FPS, 0.0), self.n - 1.0); i = min(int(x), self.n - 2); f = x - i
             for s in SIDES: act._hang(P, s, float(self.hang[s][i] * (1 - f) + self.hang[s][i + 1] * f), tense)
@@ -1530,15 +1532,16 @@ class Pole:
         i = idx[len(idx) // 2] if len(idx) else 0; self.palm = act._n(np.array([v[i, 0], v[i, 1], 0.0])[None])[0]          # the palm looks at the pole from where the body passes
         if when is not None: self.a, self.b = float(when[0]), float(when[1])
         if palm is not None: self.palm = act._n(np.array([palm[0], palm[1], 0.0], float)[None])[0]
+        self.off = 0.07 if radius < 0.03 else 0.12
     def pose(self, P, t, k=1.0):
         k = k * _fade(t, self.a, self.b, 0.5, 0.45)
         if k <= 0.0: return
         sg = 1.0 if self.side == 'l' else -1.0; a = -sg * R(30); c, s_ = math.cos(a), math.sin(a); d = self.palm
         z = np.array([c * d[0] - s_ * d[1], s_ * d[0] + c * d[1], 0.0]); up = np.array([0.0, 0.0, -sg]); y = np.cross(z, up)        # thumb up, the palm looks inward: the hand comes past the pole's outer side
-        p = np.array([self.xy[0], self.xy[1], self.z]) - z * (self.rad - 0.006)
+        p = np.array([self.xy[0], self.xy[1], self.z]) - z * (self.rad - 0.006 + self.off * float(ss((t - self.b + 0.05) / 0.25)))      # letting go, it comes off the pole before it goes with the body
         (p,), (y, z, ax) = _in_space(P, self.space, [p], [y, z, (0.0, 0.0, 1.0)])
         _hand_to(P, self.side, tuple(p), tuple(y), tuple(z), k, curl=0.5, free=(ax, 30.0), kf=_fade(t, self.a + 0.5, self.b - 0.55, 1.0, 0.95, soft=True))
-        P.setdefault('_pin', {})[self.side] = float(k)
+        P.setdefault('_pin', {})[self.side] = float(ss((k - 0.75) / 0.25))            # (letting go, clear.py may lead the hand round the pole)
 
 # ---------------------------------------------------------------- a pulled two-wheeled cabin case
 def _between(a, b): return math.acos(max(-1.0, min(1.0, a.dot(b))))

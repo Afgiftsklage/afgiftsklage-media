@@ -309,7 +309,7 @@ def cuff_poke(P, depth=0.008, cam=None, scene=None):
     from mathutils.bvhtree import BVHTree
     o = P.get('skin')
     if o is None or not P.get('cuff_skin') or o.vertex_groups.get('afk_cuff_skin') is None: return (0, 0) if cam else 0
-    gix = o.vertex_groups['afk_cuff_skin'].index; scene = scene or bpy.context.scene
+    gix = o.vertex_groups['afk_cuff_skin'].index; full = 0.99 / o.get('afk_cuff_skin_top', 1.0); scene = scene or bpy.context.scene
     dg = bpy.context.evaluated_depsgraph_get(); trees = []
     for g in P['own']:
         if g is o or human._kind(g) != 'garment' or g.hide_render: continue
@@ -319,7 +319,7 @@ def cuff_poke(P, depth=0.008, cam=None, scene=None):
     ev = o.evaluated_get(dg); me = ev.to_mesh(); mw = ev.matrix_world; n3 = mw.to_3x3(); n = 0; seen = 0
     eye = cam.matrix_world.translation if cam else None
     for v in me.vertices:
-        if not any(g.group == gix and g.weight > 0.99 for g in v.groups): continue
+        if not any(g.group == gix and g.weight > full for g in v.groups): continue
         p = mw @ v.co; nr = (n3 @ v.normal).normalized()
         if not any(t.ray_cast(p + nr * 0.0003, -nr, depth)[0] is not None for t in trees): continue      # deeper hits are the far side of a thin wrist
         n += 1

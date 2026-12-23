@@ -714,7 +714,7 @@ def card_from_pocket(P, at=(0, 0), face=0.0, show_to=(1.1, 0.0, 1.5), t0=0.6, si
     A.after.append(lambda t: meet.nod(P, t, [rp + 0.18], 5.0, 0.5)); T['side'] = side; _OFFERS[card.name] = A
     return A
 
-def hold_end(P, card, side='r', back=0.0, up=0.0, open_=0.0, turn=R(68.0), elbow=(-0.20, 0.30, -0.55), free=20.0):
+def hold_end(P, card, side='r', back=0.0, up=0.0, open_=0.0, turn=R(68.0), elbow=(0.10, 0.90, -0.20), free=20.0):
     """<side> hand takes the free end of a card that ANOTHER person is holding (card = their object, already posed this
     frame): thumb pad on top, index finger under it, as they hold their own end. back / up = metres short of it (towards
     himself) / above it, open_ 0..1 = thumb lifted. The grip is the figure's own key pinch (pinch), worked out once on a
@@ -795,6 +795,9 @@ def answer_offer(P, at, face, offer, look, eyes, t0, seconds=7.6, side=None, gap
     D_ = T['near'] - T['reach'] - (0.12 if giver is not None else 0.0); E_ = 0.24; arm.to(T['reach'] - E_, D_ + E_, up, lift=0.03, elbow=(-0.25, 0.25 * sg, -0.2), grip=(0.0, 1.0), curve=lambda u: act.bell((u * (D_ + E_) - E_) / D_))      # the fingers uncurl a moment before the hand leaves
     arm.to(done, 1.0, None, lift=0.0, elbow=(-0.25, 0.2 * sg, -0.2))
     A.gaze = act.Gaze([(0.0, eyes), (T['look'], look), (T['nod'] - 0.35, eyes), (done + 0.55, look), (done + 1.25, eyes)], head=0.6, space=space)
+    if giver is not None:                                                                                  # both hands are on one card: clear.py moves only the elbows
+        on = lambda t: float(ss((t - T['touch'] + 0.45) / 0.35) - ss((t - T['release'] - 0.10) / 0.40)); gs = giver.marks.get('side', 'r')
+        A.extra.append(lambda t: P.setdefault('_pin', {}).update({side: on(t)})); giver.extra.append(lambda t: giver.P.setdefault('_pin', {}).update({gs: on(t)}))
     A.after.append(lambda t: meet.nod(P, t, [T['nod']], 8.0, 0.6))
     return A
 

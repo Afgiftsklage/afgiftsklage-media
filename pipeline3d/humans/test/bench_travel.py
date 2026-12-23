@@ -213,7 +213,7 @@ def _(S):
     S.perf = wa; S.perf_kid = wk; S.dur = max(wa.seconds, wk.seconds); print('travel', wa.info, wa.marks, '\nkid', wk.info, wk.marks)
     ga = travel.look_steps(wa, S.ground); pole = travel.Pole(him, wa, 'l', M['pole'], radius=0.017) if os.environ.get('TV_POLE') == '1' else None
     gk = travel.look_steps(wk, S.ground, ahead=0.7); push = travel.Climb(kid, wk); push.on = push.on and os.environ.get('TV_PUSH') == '1'      # the hand on the thigh still snaps for a frame on the way: off unless asked
-    post = travel.Pole(kid, wk, 'r', M['post'], z=0.78, radius=0.074, when=(4.85, 5.18), palm=(1.0, -0.2)) if os.environ.get('TV_POST', '1') == '1' else None      # a child up a step of half its legs: a hand on the door post
+    post = travel.Pole(kid, wk, 'r', M['post'], z=0.78, radius=0.067, when=(4.85, 5.18), palm=(1.0, -0.2)) if os.environ.get('TV_POST', '1') == '1' else None      # a child up a step of half its legs: a hand on the door post
     def pose(t):
         wa.pose(him, t)
         if pole: pole.pose(him, t)
