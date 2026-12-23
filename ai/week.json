@@ -1,119 +1,7 @@
 {
- "updated": "2026-12-22",
+ "updated": "2026-12-23",
  "days": 8,
  "items": [
-  {
-   "title": "15 Mind Blowing Ways to Use Claude in 2027",
-   "link": "https://www.youtube.com/watch?v=8ccw0DznyRQ",
-   "summary": "",
-   "published": "2026-12-14T14:16:45+00:00",
-   "source": "Nate Herk YouTube",
-   "kind": "curated",
-   "systems": [
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": true,
-   "key": "5ad090a99ae2ed5f"
-  },
-  {
-   "title": "v4.0.550",
-   "link": "https://github.com/remotion-dev/remotion/releases/tag/v4.0.550",
-   "summary": "",
-   "published": "2026-12-14T14:19:08+00:00",
-   "source": "Remotion releases",
-   "kind": "stack",
-   "systems": [
-    "Remotion"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "1405947cf36dba78"
-  },
-  {
-   "title": "Welcome to Anthropic",
-   "link": "https://www.youtube.com/watch?v=RgXOg5SzkWM",
-   "summary": "",
-   "published": "2026-12-14T19:05:52+00:00",
-   "source": "Anthropic YouTube",
-   "kind": "stack",
-   "systems": [
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "5ad090a99ae2ed5f"
-  },
-  {
-   "title": "v2.1.347",
-   "link": "https://github.com/anthropics/claude-code/releases/tag/v2.1.347",
-   "summary": "",
-   "published": "2026-12-14T19:55:28+00:00",
-   "source": "Claude Code releases",
-   "kind": "stack",
-   "systems": [
-    "Claude Code"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "60144e50963f3493"
-  },
-  {
-   "title": "Where Do Your Claude Prompts Actually Go?",
-   "link": "https://www.youtube.com/shorts/2JkwwF5GUXo",
-   "summary": "",
-   "published": "2026-12-14T21:56:33+00:00",
-   "source": "Nate Herk YouTube",
-   "kind": "curated",
-   "systems": [
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "e881c6a4ac88e7a4"
-  },
-  {
-   "title": "Security Update: Multiple vulnerabilities in Next.js (December 2026)",
-   "link": "https://www.netlify.com/changelog/2026-12-15-nextjs-security-vulnerabilities/",
-   "summary": "The Next.js team has disclosed eight security vulnerabilities in Next.js, patched in 16.5.2 and 15.5.31. They include a way to skip Next.js Middleware, request headers being passed on to other sites, and build files becoming public in an unusual setup. Several don't affect sites hosted on Netlify, b",
-   "published": "2026-12-15T00:00:00+00:00",
-   "source": "Netlify changelog",
-   "kind": "stack",
-   "systems": [
-    "Netlify"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "0c7124e2db5e1f0e"
-  },
-  {
-   "title": "Connect and deploy Entire repositories",
-   "link": "https://www.netlify.com/changelog/connect-and-deploy-entire-repositories/",
-   "summary": "You can now connect repositories hosted on Entire to Netlify, so every push deploys an updated version of your project at a preview URL or a production URL. The Import from Git screen in Netlify with GitHub and Entire listed as providers, each with a Connect button. Once your repository is connected",
-   "published": "2026-12-15T00:00:00+00:00",
-   "source": "Netlify changelog",
-   "kind": "stack",
-   "systems": [
-    "Netlify"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "9326f046f87793b1"
-  },
-  {
-   "title": "Giving Tuesday 2026 on Stripe, and four new ways nonprofits can build for 2027",
-   "link": "https://stripe.com/blog/giving-tuesday-2026-on-stripe-and-four-new-ways-nonprofits-can-build-for-2027",
-   "summary": "More than 3.5 million donors gave to 157,000 organizations on Stripe this Giving Tuesday. We’ve also added new features to help nonprofits accept agentic donations, distribute money globally, and expand their impact.",
-   "published": "2026-12-15T00:00:00+00:00",
-   "source": "Stripe blog",
-   "kind": "stack",
-   "systems": [
-    "Stripe"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "a3a525c5d2a04394"
-  },
   {
    "title": "v2.1.348",
    "link": "https://github.com/anthropics/claude-code/releases/tag/v2.1.348",
@@ -994,6 +882,48 @@
    "bucket": "stack",
    "hype": false,
    "key": "a2efa55866a771d0"
+  },
+  {
+   "title": "Blender Fundraiser Results: €270,000 for 2027!",
+   "link": "https://www.blender.org/news/blender-2027-fundraiser-results/",
+   "summary": "The Blender Foundation presents the results of it's annual fundraiser.",
+   "published": "2026-12-22T11:27:01+00:00",
+   "source": "Blender news",
+   "kind": "stack",
+   "systems": [
+    "Blender"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "b98af171776a58fd"
+  },
+  {
+   "title": "v2.1.356",
+   "link": "https://github.com/anthropics/claude-code/releases/tag/v2.1.356",
+   "summary": "",
+   "published": "2026-12-22T18:45:18+00:00",
+   "source": "Claude Code releases",
+   "kind": "stack",
+   "systems": [
+    "Claude Code"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "9feebb4248e9937e"
+  },
+  {
+   "title": "v2.1.357",
+   "link": "https://github.com/anthropics/claude-code/releases/tag/v2.1.357",
+   "summary": "",
+   "published": "2026-12-23T03:05:04+00:00",
+   "source": "Claude Code releases",
+   "kind": "stack",
+   "systems": [
+    "Claude Code"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "d0b57d59807bfced"
   },
   {
    "title": "[AINews] OpenAI’s Skydive makes for 10x-26x faster Realtime Computer Use",
