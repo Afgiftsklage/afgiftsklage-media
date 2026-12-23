@@ -881,9 +881,22 @@ def desk(t, sid):
         s = lerp(1.6, 1.0, eo(st)); S['stamp'].location = D + DK_SLIP + Vector((0.0, 0.05, 0.012 + 0.2 * (1 - st)))
         S['stamp'].rotation_euler = (0, 0, math.radians(12)); S['stamp'].scale = (s, s, s)
 
+OUTSIDE = {'board', 'tip', 'send'}      # the bus seen from the street
+
+def thin_glass(on):
+    """23 Dec (found on Reel 22, its commit 986a564): from outside, the bus glass as a thin pane. Shaded as solid glass
+    (one sheet without a back side) it bent everything behind it, so a person inside showed twice (the man in the door
+    and a ghost of him behind the front window, board 6.6 s, tip 33.5 s). The inside shots keep the look they were
+    checked with."""
+    if S.get('_thin') == on: return
+    S['_thin'] = on; m = bpy.data.materials.get('bus_glass')
+    for n in (m.node_tree.nodes if m else ()):
+        if n.type == 'BSDF_PRINCIPLED' and 'Thin Wall' in n.inputs: n.inputs['Thin Wall'].default_value = on
+
 def pose(scene, *args):
     t = scene.frame_current_final / FPS
     sid = kit.shot_at(TL['shot_list'], t)[0]
+    thin_glass(sid in OUTSIDE)
     if CHECKWIN and not (CHECKWIN[0] <= t <= CHECKWIN[1]): return     # CHECKWIN=t0,t1: check only a time window (debugging)
     park()
     if sid in DESK: desk(t, sid)
