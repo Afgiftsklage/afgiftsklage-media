@@ -2106,7 +2106,7 @@ def sh_in_off(t):
     ph = _d_her_phone(H, w['face'], t, show, i_eye)
     lk = eio(rm(t, tl_ - 0.4, tl_ + 0.1))
     _d_look(H, w['face'], ph.lerp(i_eye, lk * (1 - 0.5 * eio(rm(t, tma, tma + 0.5)))), k=0.6, t=t, reading=lk < 0.5)
-    rs = eio(rm(t, tma + 0.1, tma + 0.6))
+    rs = rm(t, tma, tma + 0.75) if hum_en.AE else eio(rm(t, tma + 0.1, tma + 0.6))        # (the performed raise eases by itself: eased twice, the arm shot up in a quarter of a second)
     if rs > 0.001: human.hold_scanner(I, rs, target=ph); hum_en.hand_check(I, t)
     _d_palm_down(I, math.sin(math.pi * rm(t, tpl - 0.15, tpl + 0.85)) ** 2, t)
     if t > tl_ - 0.9: _d_look(I, iw['face'], h_eye.lerp(ph, rs), k=0.6 * eio(rm(t, tl_ - 0.9, tl_ - 0.3)), t=t)

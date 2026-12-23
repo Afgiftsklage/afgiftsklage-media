@@ -100,6 +100,26 @@ def soft_knees(W, sigma=2.5, low=0.003):
         new[:, 2] = np.maximum(new[:, 2], W.ank[s][:, 2] - low); W.ank[s] = new
     W.soft_en = True; return W
 
+def even_steps(W, amax=20.0, far=0.30):
+    """a short step whose foot is in the air for a third of a second can still do all its sideways travel in a tenth of it
+    (a turn on the spot, 3:46 and 6:31: 8 cm between two pictures). The kit's _time_steps looks at the time in the air only.
+    The travel is spread over the whole step, and the lift goes with it. Steps of a walk (longer than <far>) stay as they are."""
+    if getattr(W, 'even_en', False): return W
+    F = act.FPS; W.evened = []
+    for s in act.SIDES:
+        con = W.m.con[s]; runs = act._runs(act._tidy((con[:, 0] > 0) | (con[:, 1] > 0), 3, 4)); a = W.ank[s].copy()
+        for (_, g0), (g1, _) in zip(runs[:-1], runs[1:]):
+            i = np.arange(g0 - 1, g1 + 1); n = len(i)
+            if g0 < 2 or g1 > len(a) - 2 or n < 8 or abs(W._gz(*a[g0 - 1, :2]) - W._gz(*a[g1, :2])) > 0.02: continue      # up or down a step: not ours
+            d = float(np.linalg.norm(a[g1, :2] - a[g0 - 1, :2])); acc = float(np.linalg.norm(np.diff(a[g0 - 2:g1 + 2, :2], 2, axis=0), axis=1).max()) * F * F
+            if not 0.02 < d < far or acc <= amax: continue
+            u = np.linspace(0, 1, n); e = u ** 3 * (10 - 15 * u + 6 * u * u)
+            xy = a[g0 - 1, :2] * (1 - e)[:, None] + a[g1, :2] * e[:, None]
+            soft = act.smooth(a[i, 2][:, None], 3.0)[:, 0]; k = np.sin(np.pi * u) ** 0.5                       # the ends keep their footprint
+            a[i, :2] = xy; a[i, 2] = a[i, 2] * (1 - k) + soft * k; W.evened.append((s, round(g0 / F, 2), round(d, 2), round(acc)))
+        W.ank[s] = a
+    W.even_en = True; return W
+
 def tune_key(P, sp, pts, dur): return '%s %s %.2f' % (P['arm'].name, ' '.join('%.2f,%.2f' % tuple(p[:2]) for p in pts), dur)
 
 def build(P, sp, ground=None, pre=0.4, post=0.8, path=None, **kw):
@@ -171,7 +191,7 @@ class Go:
             s = waiting.stand(P, W.path_en[-1], float(W.head[-1]), post + 2.0, mood, seed=seed + 1, acts_on=False)
             mk2 = dict(m.marks); m = act.join2(m, s.m, ta=min(end + 0.5, m.seconds - 0.35), tb=0.4, blend=0.6); m.marks = {**m.marks, **mk2}; ch = True
         if ch: m.info = info; W2 = travel.Walk(P, m, ground=ground); W2.info = dict(info, stop=False); W = W2
-        self.W = soft_knees(W); self.push = travel.Climb(P, self.W) if ground is not None else None       # a small child pushes on the knee at the bus step
+        self.W = soft_knees(even_steps(W)); self.push = travel.Climb(P, self.W) if ground is not None else None       # a small child pushes on the knee at the bus step
         # where cameras, phones and looks think the person is: the body's way without the sway of each step
         F = act.FPS; w = max(1, int(0.30 * F)); self.xy = act.smooth(W.pel[:, :2], w); self.hd = act.smooth(np.unwrap(W.head)[:, None], w)[:, 0]
         if ground is None: self.z = None
@@ -246,7 +266,7 @@ class Stay:
             nxt = (turns[i + 1][0] if i + 1 < len(turns) else until) - since; te = min(ta + dur + 0.6, m.seconds - 0.3)
             if nxt > te + 0.5: m = act.join2(m, waiting.stand(P, xy, f1, nxt - te + 2.0, mood, seed=seed + 7 + i, acts_on=acts).m, ta=te, tb=0.4, blend=0.6)
             self.marks.append((tg, tg + dur, f, f1)); f = f1
-        self.W = soft_knees(travel.Walk(P, m, ground=None)); self.xy = xy
+        self.W = soft_knees(even_steps(travel.Walk(P, m, ground=None))); self.xy = xy
         F = act.FPS; self.hd = act.smooth(np.unwrap(self.W.head)[:, None], int(0.25 * F))[:, 0]
         self.f0 = f0; self.off = (0.0, 0.0)
         a, b = head or (max(since, until - 6.0) if turns else since, until); self.off = head_offset(P, lambda t: self.pose(P, t), np.linspace(a, b, 5), xy, self.heading(b))
@@ -314,9 +334,9 @@ def hold_scanner(P, raise_=0.0, target=None, side=None):
     it at the waist with the elbow out, also while walking)"""
     sd = side or P.get('scanner_side', 'r')
     if P.get('act') is None:
-        if target is None or raise_ <= 0.0: return _hold_scanner0(P, raise_, target, side)
+        if target is None: return _hold_scanner0(P, raise_, target, side)
         _hold_scanner0(P, 0.0, None, side)                      # on the way up: from hold to hold in one arc (solved anew each frame the elbow twitched twice, 2:41)
-        act.blend_to(P, sd, lambda: _scan_hold(P, sd, target, side), raise_, kf=1.0); return
+        act.blend_to(P, sd, lambda: _scan_hold(P, sd, target, side), max(raise_, 1e-4), kf=1.0); return
     import meet
     meet.scanner_hang(P, sd); k = act.bell(raise_)
     if k <= 0.001: return

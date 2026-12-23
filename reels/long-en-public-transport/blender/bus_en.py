@@ -57,8 +57,13 @@ def driver(x, t, look=0.0):
     The grip is solved once, with the bus at x 0, and kept: it is the same in every frame, and solving it took 1.3 s a frame"""
     P = D['P']; pb = P['arm'].pose.bones
     if 'grip' not in D:
-        human.sit(P, SEAT, 0.0, 0.0, 0.55, hands='keep')
-        for sd, sy in (('l', 0.19), ('r', -0.19)):
+        # from the same start every time: on the seat (not still at the parking spot) and with clean arms. Solved from whatever
+        # the frame before had left, the right hand came out 20 cm off in one render and right in the next (0:58, 1:37)
+        P['act'] = None
+        for b in pb:
+            if b.name.startswith(ARM): b.matrix_basis.identity()
+        for _ in range(2): human.sit(P, SEAT, 0.0, 0.0, 0.55, hands='keep'); bpy.context.view_layer.update()
+        for sd, sy in (('l', 0.19), ('r', -0.19)) * 2:
             human.hand_on(P, sd, WHEEL + Vector((0, sy, 0.03)), Vector((-1, 0, 0)), along=Vector((0.15, 0, 1)))
         D['grip'] = {b.name: b.matrix_basis.copy() for b in pb if b.name.startswith(ARM)}
     human.sit(P, SEAT + Vector((x, 0, 0)), 0.0, t, 0.55, hands='keep')

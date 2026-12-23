@@ -34,7 +34,7 @@ Moves only happen between composed holds inside one place; cuts only for a new p
 | 145.27-149.93 | station 145.27 | static (drift) | static: check your route (hold) |
 | 149.93-159.00 | train 149.93 | push in, to a new subject (3.0 m) | push to the dead phone: no battery, no ticket |
 | 159.00-161.00 | desk:batt 159.00 | small move | near-static: the section reference (hold) |
-| 161.00-165.23 | desk:crack 161.00 | small move | near-static: the cracked screen (hold) |
+| 161.00-165.23 | train:crack 161.00 | slow push in (20 cm) | over the inspector's left shoulder: the cracked phone and the scanner that says no |
 | 165.23-180.30 | desk:later 165.23 | small move | near-static desk: rule five (hold through the lines) |
 | 180.30-184.77 | train 180.30 | small move | near-static: the two travellers (hold) |
 | 184.77-188.93 | desk:pass 184.77 | small move | near-static: both fines stood (hold) |
