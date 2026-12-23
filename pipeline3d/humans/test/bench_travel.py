@@ -286,3 +286,33 @@ def _(S):
     def pose(t):
         w.pose(her, t); case.pose(her, t); gz.pose(her, t)
     return pose
+
+# ------------------------------------------------------------------ run_bus: stands, sees the bus, jogs 9 m, slows, stops at the door
+RUN_WHO = {'pax_m': dict(speed=2.8, seed=2), 'old_f': dict(speed=2.1, seed=3), 'kid_7': dict(speed=2.9, seed=4), 'pax_f': dict(speed=2.7, seed=5)}
+@bench.stage('run_bus')
+def _(S):
+    """a passenger stands 9 m from the bus door, sees the bus, jogs to it (a gentle bend on the way), slows over a few
+    steps and stops on the door mark. TV_CHAR = pax_m (default) | old_f (a slow, hurried jog) | kid_7 | pax_f"""
+    ch = os.environ.get('TV_CHAR', 'pax_m'); S.cast('who', ch); S.char = ch
+    box('bus', (6.0, 0.10, 2.6), (1.2, 1.25, 1.3), '#d6b43a'); box('door', (1.1, 0.04, 2.0), (0.0, 1.19, 1.05), '#3b4048'); box('mark_door', (0.30, 0.30, 0.004), (0, 0.45, 0.002), '#d94f3a')
+    S.mark = dict(a=Vector((-9.0, -0.4, 0)), mid=Vector((-3.5, -0.1, 0)), b=Vector((0.0, 0.45, 0)), door=Vector((0.0, 1.2, 1.5)))
+    S.dur = 7.0; S.cam = bench.cam_with(S, 'who', yaw=float(os.environ.get('TV_YAW', -75)), dist=4.4)
+
+@bench.register('run_bus', 'old')
+def _(S):
+    P = S.figs['who']; M = S.mark; sp = RUN_WHO[S.char]['speed']
+    T = walk_to(M['a'], M['b'], 0.0, 0.6, speed=sp)[3]; S.dur = T + 1.0
+    def pose(t):
+        loc, k, d, _ = walk_to(M['a'], M['b'], t, 0.6, speed=sp); face = math.atan2(M['b'].y - M['a'].y, M['b'].x - M['a'].x)
+        human.pose(P, loc, face, t, walk_k=k, speed=3.3, dist=d, gait='run'); _eyes(P, t, M['door'])
+    return pose
+
+@bench.register('run_bus', 'act')
+def _(S):
+    P = S.figs['who']; M = S.mark; o = RUN_WHO[S.char]
+    w = travel.go(P, [M['a'], M['mid'], M['b']], style='run', t_go=0.6, speed=float(os.environ.get('TV_SPEED', o['speed'])), seed=int(os.environ.get('TV_SEED', o['seed'])), after=1.0)
+    S.perf = w; S.dur = w.seconds; print('travel', {k: v for k, v in w.info.items() if k != 'person'}, w.marks, 'flights', len(w.flights), 'rise %.3f drop %.3f' % (w.rise, w.drop_run))
+    gz = act.Gaze([(0.0, M['door'])], head=0.6)                                   # eyes on the door all the way
+    def pose(t):
+        w.pose(P, t); gz.pose(P, t)
+    return pose
