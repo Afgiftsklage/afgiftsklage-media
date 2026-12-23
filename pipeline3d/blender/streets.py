@@ -17,7 +17,7 @@
 #                 doors and abstract sign shapes, brick or render upper floors with recessed windows, sills, rooms
 #                 that are lit, dim, curtained or dark, cornices, gutters, downpipes, roofs with dormers and chimneys
 # Generic on purpose: no names, no logos, no readable text, no real shop or operator design.
-# Keys (kit.K): streetx (0), sx_seed (11), sx_fronts (1), sx_near (1), sx_cars (1), sx_furn (1), sx_stop (1), sx_win (1.0)
+# Keys (kit.K): streetx (0), sx_seed (11), sx_fronts (1), sx_near (1), sx_cars (1), sx_furn (1), sx_stop (1), sx_win (1.0), sx_lens (3.0)
 import bpy, bmesh, math, random
 from mathutils import Vector, Quaternion
 
@@ -305,7 +305,7 @@ def _materials():
     X['boxglass'] = _glass('sx_boxglass', (0.97, 0.97, 0.97), r0=0.05)
     X['poster'] = _poster('sx_poster', 1.2, 0.0); X['poster2'] = _poster('sx_poster2', 1.1, 3.7)
     X['led'] = _emit('sx_led', (1.0, 0.9, 0.78), 3.0, day=0.15, lights=True)
-    X['lens'] = _emit('sx_lens', (1.0, 0.78, 0.48), 3.0, day=0.0, lights=True)
+    X['lens'] = _emit('sx_lens', (1.0, 0.78, 0.48), _K('sx_lens', 3.0), day=0.0)
     X['bin'] = _pbr('sx_bin', srgb('#2c3a34'), 0.45, 0.3, coat=0.3, mottle=0.15, low=0.3)
     X['black'] = _pbr('sx_black', (0.01, 0.01, 0.011), 0.6)
     X['rubber'] = _pbr('sx_rubber', (0.012, 0.012, 0.012), 0.85)

@@ -44,6 +44,7 @@ Generic on purpose: no names, logos, operator design or readable text anywhere. 
 | `sx_cars` | 1 | 0 = no parked cars |
 | `sx_seed` | 11 | another street: widths, styles, lit windows, signs |
 | `sx_win` | 1.0 | scales every lit room and shop (0 = all dark) |
+| `sx_lens` | 3.0 | glow of the street lamps' lenses (seen and reflected only; the kit's point lights do the lighting) |
 
 ## What does not move (and how that is kept)
 Road, kerbs, pavement boxes, the yellow stop line, the stop pole, flag and timetable, every kit light (street lamps,
