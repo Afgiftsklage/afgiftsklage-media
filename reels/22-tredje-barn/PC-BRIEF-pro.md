@@ -169,3 +169,15 @@ Steps, after `stop3` has finished on deeef62 (never change the commit under a ru
 2. In `out\bench3` rename `00696.jpg` to `00712.jpg` and `00764.jpg` to `00777.jpg` to `*.deeef62`. Rename, never delete, and check that exactly 31 files were renamed.
 3. `seqmb 100 256 bench3` renders the 31 missing frames. Then `make_plate.py` (1196 of 1196) as `plate-v2.mp4`. If a plate-v2 was already made without them, rename that one to `plate-v2-before-9f.mp4`.
 4. Look at frames 694-714 and 762-779: one smooth move down and up, no ghost, and no jump where new frames meet old ones.
+
+## 9g. Addition to 9f: 35 frames of stop3 (23 Dec 2026, late evening; found in the frame check of the finished stop3)
+Render again ONLY `stop3` frames 1052-1086 (35 frames, about 20 minutes) on the commit in the hand-over message, together with what is left of 9f (`bench3` 774-777, same pictures on both commits). Every other frame stays.
+- **What was wrong:** at the last tap (35.1-36.2 s) her hand was turned outward and the card stood about 10 cm short of the reader (the old `tap_flat`; the first tap was fixed in 9c). She now holds the card as in the first tap: hand from the right, thumb in front, card pointing in over the ring (`tap_edge_from`).
+- Cloud checks: check 0 errors on every frame of 34.95-36.35 s; `clip` on all of stop3 only the known items; poses outside 1052-1086 and in the reader shot compared with c2070af at 18 frames: the same.
+- **`steady` on stop3 is NOT 0 here, on purpose:** about 75 hits on her right hand in frames 1053-1064 and 1077-1086, up to 27 mm. She regrips the card in 0.45 s while lifting it, an even ramp up and down, no single jump. Hits on any other frame, hand or figure are real.
+
+Steps, together with 9f:
+1. Check out the new commit, `LKIT_EXPECT` with the new `kit=`, the rest as in 9e.
+2. In `out\stop3` rename `01052.jpg` to `01086.jpg` to `*.deeef62` (exactly 35 files). In `out\bench3` only `00774.jpg` to `00777.jpg` may be missing.
+3. `seqmb 100 256 bench3 stop3`, then `make_plate.py` (1196 of 1196) as `plate-v2.mp4`.
+4. Look at frames 1050-1090: the card goes up in front of her, lies on the ring as it turns green, and goes down again; no jump at 1051/1052 and 1086/1087.
