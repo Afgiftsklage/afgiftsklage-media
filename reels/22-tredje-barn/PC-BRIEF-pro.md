@@ -158,3 +158,14 @@ The redo is now `stop1`, `reader`, `bench2` (291-385, 95 frames), `stop2`, `benc
 - Cloud checks: steady 0 hits on every frame of bench2 and bench3, check 0 errors.
 
 Steps as in 9d, plus: rename `out\bench2` to `out\bench2_ba995cb`; copy `out\bench1` to `out\bench1_ba995cb`, then rename only `00104.jpg` to `00108.jpg` in `out\bench1` to `*.ba995cb` (seqmb renders only what is missing); run `seqmb` on `bench1 stop1 reader bench2 stop2 bench3 stop3`. Look at frames 100-112 of the plate: the blur grows and falls evenly.
+
+## 9f. Addition to 9e: 31 frames of bench3 (23 Dec 2026, evening; found in the frame check of the 725 finished frames)
+Render again ONLY `bench3` frames 696-712 and 764-777 (31 frames, about 20 minutes) on the commit in the hand-over message. Every other frame from deeef62 stays, also all of `stop3`: this commit changes nothing outside these frames.
+- **What was wrong:** when she puts the slip down (23.4 s) and picks it up again (25.7 s), her left arm was solved anew on every frame and hopped 17 cm for one frame, a grey ghost over her lap at frames 702 and 772-773. The arm is now blended between two solved poses, with the wrist kept in its range (`arm_mix(..., keep=True)`).
+- Cloud checks on every frame of 23.1-25.95 s: steady 0 hits, check 0 errors, no hand step over 34 mm per half frame. `clip` on all of bench3, every 2nd frame: 14 items, all on the known lists in 6e and 9b. Checked on the CPU in the cloud, not yet on the PC.
+
+Steps, after `stop3` has finished on deeef62 (never change the commit under a running render):
+1. `git fetch origin claude/project-thread-94zka7`, `git checkout --detach <commit>`, `LKIT_EXPECT` with the new `kit=`; the rest as in 9e.
+2. In `out\bench3` rename `00696.jpg` to `00712.jpg` and `00764.jpg` to `00777.jpg` to `*.deeef62`. Rename, never delete, and check that exactly 31 files were renamed.
+3. `seqmb 100 256 bench3` renders the 31 missing frames. Then `make_plate.py` (1196 of 1196) as `plate-v2.mp4`. If a plate-v2 was already made without them, rename that one to `plate-v2-before-9f.mp4`.
+4. Look at frames 694-714 and 762-779: one smooth move down and up, no ghost, and no jump where new frames meet old ones.
