@@ -1,4 +1,4 @@
-# A better street and bus stop, opt-in (`streetx=1`, streets.py, 22 Dec 2026)
+# A better street and bus stop, opt-in (`streetx=1`, streets.py, 22 Dec 2026; checked and made cheaper 23 Dec)
 
 The street with the bus stop is where most Reels happen. With the pro look it was a wet plane to the horizon with a
 city photo behind it: nothing between the person and the backdrop, a thin shelter with a blank white light box, lamps
@@ -97,32 +97,45 @@ them anyway when the city photo is there); nothing in the kit keeps a reference 
 - The far side is a closed row: the city photo is then only sky, roofs' backdrop and what shows in the side street.
   `city=0` no longer brings the kit blocks back when `sx_fronts=1`.
 - Long camera moves down the street see the fronts repeat nothing, but the row ends at x = -61 and x = 99.
-- **Render time: the fronts are over the kit's +15 % budget.** Measured on the shared CPU box (540x960, 32 samples,
-  no person, same run, off -> on): night `wait` 43.7 -> 83.5 s, night `door` 28.9 -> 79.6 s; a second round
-  27.3 -> 65.2 s and 20.2 -> 80.1 s; day `wait` 31.0 -> 53.0 s, day `far` 13.8 -> 49.4 s. Where the sky used to end a
-  ray, a house now keeps it going. The stop and the street furniture alone are free: `sx_fronts=0` gave 42.5 s and
-  32.3 s (-3 %, +12 %). Far side only (`sx_near=0`): 66.0 s and 36.9 s (+51 %, +28 %). Not measured on the PC's GPU.
-  Use the fronts for the shots that show the street, `sx_near=0` when no shot looks back from the road, and
-  `sx_fronts=0` when only the stop is in frame.
-- The fronts are invisible to bounce rays (see Light), so they put no soft contact shade on the pavement at their
-  feet and throw no coloured bounce on it. Their shadows from the street lamps are real.
-- By day the near fronts stand in their own shade (the sun comes from behind them) and the wet pavement mirrors them
-  instead of the sky, so a view from the road back at the stop is darker than before. `sx_near=0` keeps the open sky.
+- **Render time: about +15 % in the `wait` view and about +25 % in the `door` view, over the kit's +15 % aim in
+  views that are mostly street.** Measured by the checker on the shared CPU box as CPU seconds per still (all
+  threads; wall time is noise there), 378x672, 32 samples, no person, off and on alternating inside one render slot:
+  night `wait` off 39.5 / 40.4 / 38.2, on 47.9 / 42.1 / 46.7 (+16 %, pairs +4 to +22 %); night `door` off 28.9 / 30.2 /
+  26.3, on 36.5 / 33.1 / 38.9 (+27 %, pairs +10 to +48 %); day `wait` off 30.5 / 31.3, on 35.3 / 34.5 (+13 %); day
+  `door` off 22.3 / 21.9, on 28.0 / 26.8 (+24 %). Roughly half of that is the stop and the furniture, half the fronts.
+  Really lit fronts (`sx_matte=0`) in the same session: night `wait` 80.7 and `door` 78.3 CPU s (about +90 % and
+  +150 %), day `far` 49.1 against 18.0 as a backdrop. Where the time went (one switch at a time, same scene): a ray
+  that met a really lit front went on bouncing where the city photo used to end it (fronts hidden: about half the
+  time gone), and shadow linking for the sun cost about 19 % on its own; glass, lit windows, parked cars, trees, the
+  lawn and "hidden from glossy rays" made no measurable difference. Not measured on the PC's GPU, and not at final
+  sample counts (at 32 samples look.py's adaptive sampling does not act yet). `sx_near=0` or `sx_fronts=0` still
+  make a shot cheaper when the street is not in frame.
+- The backdrop takes no shadows and no bounce (see Light): no soft contact shade on the pavement at the fronts' feet,
+  no tree shadow on a wall, no lamp shade in the side street behind the corner houses. A close shot OF a front
+  (nearer than about 8 m, the front filling the frame) should use `sx_matte=0`.
+- At night the fronts take 55 % of the kit's moon (`sx_moon`): with all of it a whole row was evenly lit and read as
+  day. By day the near fronts stand in their own shade (the sun comes from behind them) and the wet pavement mirrors
+  them instead of the sky, so a view from the road back at the stop is darker than before. `sx_near=0` keeps the
+  open sky.
+- The city photo stays behind everything: over the side street's end house it shows a building at a larger scale
+  than the houses in front of it. Brick courses on the far fronts can read as boards at a distance at low test
+  resolutions.
 - With the kit's own stop (`glbstop=0`) the shelter is rebuilt on the kit shelter's lines without the light box
   (that stop has no poster box, so it would be a new upright next to people). It has a glass end wall at x = -4.9
   that the kit shelter does not have.
-- Shadow linking was tested here on the CPU with the light tree on and off; on the PC's GPU it is assumed to work
-  the same (Blender has had it since 4.0).
+- `sx_matte=0` only: shadow linking was run on the CPU here; Blender's notes do not name a device limit, but nobody
+  has rendered it on the PC's OptiX. One PC test still first.
 
 ## Test scene
 `pipeline3d/blender/test/streets_test.py` builds the street as a Reel does (kit.build_base, pro look, GLB bus and
 stop), one person at the stop, and renders the views a Reel uses:
 ```
-/home/user/tools/bl.sh pipeline3d/blender/test/streets_test.py -- on  50 32 <outdir> night wait approach close door wide shelter far back
+/home/user/tools/bl.sh pipeline3d/blender/test/streets_test.py -- on  50 32 <outdir> night wait approach close door wide shelter far back side
 /home/user/tools/bl.sh pipeline3d/blender/test/streets_test.py -- off 50 32 <outdir> day wait door
 /home/user/tools/bl.sh pipeline3d/blender/test/streets_test.py -- off 50 8 <outdir> night sig      # scene signature (objects, meshes, materials, lights)
 ```
-It prints `STREETTEST` lines with triangles, objects and seconds per still.
+It prints `STREETTEST` lines with triangles, objects and seconds per still (wall and CPU; compare CPU seconds on a
+shared box, and alternate off and on in one run). The view `side` looks into the side street.
 
 ## Numbers (seed 11, GLB stop, no person)
 | | objects | rendered triangles |
@@ -133,5 +146,8 @@ It prints `STREETTEST` lines with triangles, objects and seconds per still.
 | on, `sx_fronts=0` | 522 | 55,566 |
 
 Switch off = unchanged: `streets_test.py -- off 50 8 <dir> night sig` built with origin/main's kit and with this
-branch gives the same signature (495 objects, 140 materials: transforms, mesh sizes, bounds, material node
-fingerprints, lights).
+branch gives the same signature (objects, transforms, mesh sizes, bounds, material node fingerprints, lights). The
+checker repeated it against a clean `git archive origin/main` on 23 Dec: identical with the GLB stop at night and by
+day (495 objects, 140 materials), with the kit's own stop (478, 103), and with `look=0 streetx=1` (527, 54: a no-op).
+With the switch on, no kit object moves, no kit light and no kit material changes; 49 kit objects are hidden (51 with
+the kit stop), 316 removed, the 3 near trees (6 objects) get new meshes, 88 objects are new, all named `sx_*`.

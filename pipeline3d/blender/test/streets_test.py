@@ -10,6 +10,7 @@
 #              wide    the template's wide shot from behind the pavement
 #              shelter the shelter at 4 m, eye level        far  the fronts across the street, no bus
 #              back    from the road side at the far kerb, looking at the stop and what stands behind it
+#              side    from the far kerb into the side street (the far lamps' spill behind the corners, the end house)
 #   flags    : noperson (no human figure), nobus, kitstop (glbstop=0: the kit's own stop), sig (only write the scene
 #              signature <outdir>/sig-<off|on>.json and render nothing)
 #   key=value: any kit / look / streets key (e.g. wet=0, sx_seed=3)
@@ -101,6 +102,7 @@ VIEWS = {   # camera, target, lens, f-stop, focus point, bus x (None = away), do
     'shelter':  ((0.9, -3.95, 1.6), (-3.1, -6.3, 1.15), 28, 4.0, (-3.1, -6.3, 1.2), None, 0.0),
     'far':      ((3.5, -6.5, 1.65), (-2.0, 7.6, 4.0), 24, 5.6, (0, 7.6, 3), None, 0.0),
     'back':     ((0.5, 2.9, 1.65), (-0.8, -6.5, 1.5), 24, 4.0, (-1.0, -6.0, 1.3), None, 0.0),
+    'side':     ((-4.2, 3.0, 1.65), (-6.2, 22.0, 2.2), 24, 4.0, (-6.0, 14.0, 1.5), None, 0.0),
 }
 def set_view(v):
     c, tg, lens, fs, fp, bx, door = VIEWS[v]
