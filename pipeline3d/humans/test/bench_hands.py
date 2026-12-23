@@ -26,18 +26,29 @@ def _(S):
     S.dur = min(8.4, a.seconds); S.act = a; S.mark['taps'] = (4.3, 4.78)
     return a.pose
 
+def ticket_machine(front=0.40, y=0.0, tray_y=-0.12, tray_z=0.875):
+    """a ticket machine whose front stands at x = front (it faces -x) with an open tray bin under a dark recess: floor,
+    two cheeks and a 4.5 cm lip. Returns the world matrix of a 7.5 x 10.5 cm slip that fell into it: one end on the
+    floor of the bin, leaning on the lip, 2.5 cm of it over the lip towards the passenger."""
+    f = front; B = bench.box
+    B('machine', (0.30, 0.56, 1.70), (f + 0.15, y, 0.85), '#2f4f8f'); B('machine_screen', (0.01, 0.30, 0.22), (f - 0.003, y, 1.36), '#1d2733')
+    B('machine_recess', (0.006, 0.172, 0.13), (f - 0.001, tray_y, tray_z + 0.065), '#0d1014')
+    B('machine_tray', (0.10, 0.18, 0.015), (f - 0.05, tray_y, tray_z - 0.0075), '#3a3f47')
+    B('machine_lip', (0.008, 0.18, 0.06), (f - 0.096, tray_y, tray_z + 0.015), '#4a505a')
+    for s in (-1, 1): B('machine_cheek%d' % s, (0.10, 0.008, 0.075), (f - 0.05, tray_y + s * 0.094, tray_z + 0.0225), '#4a505a')
+    c, n = math.cos(R(29)), math.sin(R(29)); far = Vector((f - 0.03, tray_y, tray_z + 0.007))
+    yv = Vector((c, 0, -n)); M = Matrix((Vector((0, -1, 0)), yv, Vector((n, 0, c)))).transposed().to_4x4()
+    M.translation = far - yv * 0.0525
+    return M
+
 @bench.stage('ticket')
 def _(S):
-    """she stands at a ticket machine; a paper ticket lies in its tray at 0.80 m, half over the lip. She reaches down,
-    takes it with a pinch, brings it up and looks at it"""
+    """she stands in front of a ticket machine; a paper slip lies in its tray bin (0.88 m), leaning on the lip. She looks
+    down, reaches, pinches the end that sticks out, pulls it out towards her, brings it up and reads it"""
     her = S.cast('her', 'pax_f', {'sweater': '#f6c419', 'pants': '#283040'})
-    human.add_card(her, 'r', size=(0.085, 0.054, 0.0006), color='#f7e39a', grip='edge'); S.props['card'] = [her['card']]
-    bench.box('machine', (0.30, 0.56, 1.70), (0.62, -0.02, 0.85), '#2f4f8f'); bench.box('machine_screen', (0.01, 0.30, 0.22), (0.467, -0.02, 1.32), '#1d2733')
-    bench.box('machine_slot', (0.02, 0.13, 0.012), (0.462, -0.13, 0.86), '#11151b')
-    bench.box('machine_tray', (0.12, 0.16, 0.02), (0.41, -0.13, 0.79), '#3a3f47')
-    tray = Matrix.Translation((0.352, -0.13, 0.8004)) @ Matrix(((0, 1, 0), (-1, 0, 0), (0, 0, 1))).to_4x4()      # long side across, 2.5 cm over the lip
-    S.mark = dict(her=Vector((0, 0, 0)), tray=tray)
-    S.dur = 6.0; S.cam = bench.cam34(bench._stand_pts((0, 0)) + [(0.78, 0.3, 1.7), (0.78, -0.3, 0)], yaw=-62, lens=50)
+    human.add_card(her, 'r', size=(0.075, 0.105, 0.0006), color='#fbf3c4', grip='edge'); S.props['card'] = [her['card']]
+    S.mark = dict(her=Vector((0, 0, 0)), tray=ticket_machine())
+    S.dur = 6.0; S.cam = bench.cam34([(-0.30, -0.3, 0.50), (0.25, 0.3, 1.72), (0.45, -0.28, 0.8)], yaw=-76, lens=50)
 
 @bench.register('ticket', 'act')
 def _(S):
@@ -58,7 +69,7 @@ def _(S):
 @bench.register('tap_reader', 'act')
 def _(S):
     her = S.figs['her']; M = S.mark
-    a = hands.tap_reader(her, M['reader'], stop=(M['stop'].x + 0.06, M['stop'].y - 0.05), face=0.0)
+    a = hands.tap_reader(her, M['reader'], stop=(M['stop'].x + 0.06, M['stop'].y - 0.05), face=0.0, face_n=(math.cos(R(155)), math.sin(R(155)), 0.0))   # the stage's pole looks along 155 degrees
     S.dur = min(6.3, a.seconds); S.act = a; print('tap_reader marks', a.marks)
     return a.pose
 

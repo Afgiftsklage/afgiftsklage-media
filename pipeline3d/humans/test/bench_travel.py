@@ -93,7 +93,7 @@ def _(S):
 def _(S):
     sd = int(os.environ.get('TV_SEED', 1)); st = os.environ.get('TV_STYLE', 'plain'); who = os.environ.get('TV_WHO', '')
     W = {n: travel.go(S.figs[n], [a, b], t_go=t0, seed=sd + i, style=st, person=(who + n) if who != '-' else None) for i, (n, (a, b, t0)) in enumerate(S.mark.items())}
-    S.perf = W['her']; S.dur = max(w.seconds for w in W.values())
+    S.perf = W['her']; S.walks = W; S.dur = max(w.seconds for w in W.values())
     for n, w in W.items(): print('travel', n, {k: (round(v, 2) if isinstance(v, float) else v) for k, v in w.info.items() if k != 'log'}, 'arrive %.2f' % w.marks['arrive'])
     gz = {n: act.Gaze([(0.0, None)]) for n in W}
     def pose(t):
@@ -164,7 +164,7 @@ def _act_steps(S):
     her = S.figs['her']; M = S.mark
     w = travel.go(her, [M['a'], M['b']], t_go=0.4, ground=S.ground, seed=int(os.environ.get('TV_SEED', 1)))
     S.perf = w; S.dur = w.seconds; print('travel', w.info, w.marks)
-    gz = travel.look_steps(w, S.ground); rail = travel.Rail(her, w, 'r', S.rail) if os.environ.get('TV_RAIL') == '1' else None
+    gz = travel.look_steps(w, S.ground); rail = travel.Rail(her, w, 'r', S.rail) if os.environ.get('TV_RAIL', '1' if M['a'].z > M['b'].z else '0') == '1' else None      # down: a hand on the rail; up it still fails the joint check (TV_RAIL=1 to see)
     def pose(t):
         w.pose(her, t)
         if rail: rail.pose(her, t)
@@ -205,13 +205,13 @@ def _(S):
     him, kid = S.figs['him'], S.figs['kid']; M = S.mark; sd = int(os.environ.get('TV_SEED', 1))
     wa = travel.go(him, [M['a'], M['b']], t_go=0.4, ground=S.ground, seed=sd, speed=1.1, after=1.9)
     wk = travel.go(kid, [M['ka'], M['kb']], t_go=M['t_kid'], ground=S.ground, seed=sd + 4, speed=1.15)
-    S.perf = wa; S.dur = max(wa.seconds, wk.seconds); print('travel', wa.info, wa.marks, '\nkid', wk.info, wk.marks)
+    S.perf = wa; S.perf_kid = wk; S.dur = max(wa.seconds, wk.seconds); print('travel', wa.info, wa.marks, '\nkid', wk.info, wk.marks)
     ga = travel.look_steps(wa, S.ground); pole = travel.Pole(him, wa, 'l', M['pole'], radius=0.017) if os.environ.get('TV_POLE') == '1' else None
-    gk = travel.look_steps(wk, S.ground, ahead=1.0, keys=[(0.0, lambda t: human.eye_world(him) - Vector((0, 0, 0.5)))])
+    gk = travel.look_steps(wk, S.ground, ahead=0.7); push = travel.Climb(kid, wk); push.on = push.on and os.environ.get('TV_PUSH') == '1'      # the hand on the thigh still snaps for a frame on the way: off unless asked
     def pose(t):
         wa.pose(him, t)
         if pole: pole.pose(him, t)
-        ga.pose(him, t); wk.pose(kid, t); gk.pose(kid, t)
+        ga.pose(him, t); wk.pose(kid, t); push.pose(kid, t); gk.pose(kid, t)
     return pose
 
 # ------------------------------------------------------------------ alight: bus floor 0.30 m up -> pavement, through the door

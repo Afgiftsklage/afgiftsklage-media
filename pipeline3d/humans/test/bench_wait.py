@@ -26,10 +26,12 @@ def _(S):
 def _(S):
     her, him, old = S.figs['her'], S.figs['him'], S.figs['old']; M = S.mark
     bus = (6.0, 6.0, 1.4)
-    w = [waiting.stand(her, M['her'][:2], 0.0, S.dur, 'calm', seed=1, look=dict(bus=bus)),
-         waiting.stand(him, M['him'][:2], 0.0, S.dur, 'phone', seed=2, look=dict(bus=bus, near=[her])),
-         waiting.stand(old, M['old'][:2], 0.0, S.dur, 'calm', seed=3, look=dict(bus=bus, near=[him]))]
+    sd = [int(x) for x in os.environ.get('QUEUE_SEEDS', '3 7 1').split()]
+    w = [waiting.stand(her, M['her'][:2], 0.0, S.dur, 'calm', seed=sd[0], look=dict(bus=bus)),
+         waiting.stand(him, M['him'][:2], 0.0, S.dur, 'phone', seed=sd[1], look=dict(bus=bus, near=[her])),
+         waiting.stand(old, M['old'][:2], 0.0, S.dur, 'calm', seed=sd[2], look=dict(bus=bus, near=[him]))]
     S.wait = w
+    if os.environ.get('WAIT_DEBUG'): print('ACTS', [[(round(a[0], 1), a[1], a[2]) for a in x.acts] for x in w])
     def pose(t):
         for x, P in zip(w, (her, him, old)): x.pose(P, t)
     return pose
@@ -51,7 +53,7 @@ def _(S):
     kw = dict(sway=waiting.Sway(S.dur, seed=5), rail=('l', (0.40, 0.22, float(E('WAIT_RAIL'))))) if E('WAIT_RAIL') else {}
     w = waiting.stand(P, (0, 0), 0.0, S.dur, E('WAIT_MOOD', 'calm'), seed=int(E('WAIT_SEED', '1')), look=dict(bus=(5, 6, 1.4)), arms=E('WAIT_ARMS') or None, **kw)
     print('STEPS', [(round(t, 1), s) for t, s in w.steps]); print('ARMS', [(a, s, round(t0, 1), round(t1, 1)) for a, s, t0, t1 in w.arms])
-    print('PIECES', w.m.pieces)
+    print('PIECES', w.m.pieces); print('ACTS', [(round(a[0], 1), a[1], a[2]) for a in w.acts])
     print('LOOKS', [(round(k[0], 1), k[3]) for k in w.look.names])
     return lambda t: w.pose(P, t)
 
@@ -77,6 +79,9 @@ def _(S):
          'kid': waiting.stand(F['kid'], M['kid'][:2], M['kid'][2], D, 'fidget', seed=14, look=dict(bus=BUS, near=[F['old'], F['ta'], F['phone']]))}
     w['ta'], w['tb'] = waiting.talk(F['ta'], F['tb'], M['talk'][:2], M['talk'][2], D, seed=15, look=dict(bus=BUS))
     S.wait = w
+    if os.environ.get('WAIT_DEBUG'):
+        print('ACTS', {k: [(round(a[0], 1), a[1], a[2]) for a in x.acts] for k, x in w.items()}); print('TURNS', [(round(a, 1), round(b, 1), c) for a, b, c in w['ta'].turns])
+        print('PHRASES', [[(round(p[0], 1), round(p[1], 1), p[2], len(p[3])) for p in w[k].talk] for k in ('ta', 'tb')])
     def pose(t):
         for k, x in w.items(): x.pose(F[k], t)
     return pose
@@ -123,9 +128,10 @@ def _(S):
 @bench.register('ride', 'act')
 def _(S):
     F = S.figs; M = S.mark; D = S.dur; sw = waiting.Sway(D, seed=5); win = (1.0, -3.0, 1.3)
-    w = {'a': waiting.sit(F['a'], M['a'], 0.0, D, 'window', seed=21, sway=sw, look=dict(window=win, near=[F['st']])),
-         'b': waiting.sit(F['b'], M['b'], 0.0, D, 'phone', seed=22, sway=sw, look=dict(window=win)),
-         'c': waiting.sit(F['c'], M['c'], 0.0, D, 'calm', seed=23, sway=sw, look=dict(window=win)),
+    bag = bench.box('lap_bag', (0.13, 0.30, 0.22), (0.0, 0.0, -1.0), '#7a4a2a'); S.props['bag'] = [bag]
+    w = {'a': waiting.sit(F['a'], M['a'], 0.0, D, 'calm', seed=21, sway=sw, look=dict(window=win, near=[F['st']]), lean=0.0, bag=bag),      # upright, a bag on the lap
+         'b': waiting.sit(F['b'], M['b'], 0.0, D, 'phone', seed=22, sway=sw, look=dict(window=win), style='apart'),                         # reads, feet apart
+         'c': waiting.sit(F['c'], M['c'], 0.0, D, 'window', seed=23, sway=sw, look=dict(window=win), style='window'),                       # leans to the window
          'st': waiting.stand(F['st'], M['st'][:2], M['st'][2], D, 'calm', seed=24, sway=sw, rail=('l', tuple(M['rail'])), look=dict(window=win, near=[F['a']]))}
     S.wait = w
     def pose(t):

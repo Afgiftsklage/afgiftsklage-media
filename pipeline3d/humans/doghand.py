@@ -410,8 +410,12 @@ class Lead:
     """she walks from `start` along `face` with the dog on the lead at her `side` ('l'), and stops (captured walk and
     stop; motion= another act.Motion; perf= a ready act.Performance instead, e.g. a walk of any length from travel.py:
     Lead(P, D, face=0.0, perf=travel.go(P, [(-3, 0), (1.5, 0)], seed=3)); the path must be fairly straight along face). The dog trots half a step ahead, stops a moment after her, looks round at her and sits.
-    The lead (D built with lead=True, lead_len ~1.05) hangs from her fist to the collar."""
-    def __init__(self, P, D, start=(0.0, 0.0), face=0.0, side='l', motion=None, lag=0.32, ahead=0.50, out=0.40, sit=0.9, plan=None, gaze=True, perf=None):
+    The lead (D built with lead=True, lead_len ~1.05) hangs from her fist to the collar. The dog walks beside her (ahead,
+    out: metres in front of / out from her hips; it keeps clear of her path, so from a front 3/4 camera the lead does not
+    cross her legs); her lead arm hangs on the dog's side; slack = metres of sag in the lead, loop = the loop held below
+    the fist: both swing with her steps (swing()), and the lead comes tight for a moment as they set off and when she
+    has stopped and the dog has not (pull())."""
+    def __init__(self, P, D, start=(0.0, 0.0), face=0.0, side='l', motion=None, lag=0.22, ahead=-0.04, out=0.52, sit=0.9, plan=None, gaze=True, perf=None, slack=0.12, loop=0.15):
         self.P, self.D, self.side = P, D, side; L = act.Geom(P).leg; sg = 1.0 if side == 'l' else -1.0; self.sg = sg
         if perf is None:
             m = (motion or _lead_motion()).place((start[0] / L, start[1] / L), face, at=0.0); perf = act.Performance(P, m)
@@ -419,6 +423,8 @@ class Lead:
         f = np.array([math.cos(face), math.sin(face), 0.0]); l = np.array([-f[1], f[0], 0.0]); p0 = tr.d['pelvis'][0]
         s = act.smooth(((tr.d['pelvis'] - p0) @ f)[:, None], 2.0)[:, 0]; s = np.maximum.accumulate(s - s[0]); tt = np.arange(tr.n) / tr.fps
         v = np.gradient(s, tt); mv = np.flatnonzero(v > 0.25); self.t_go = tt[mv[0]]; self.t_stop = tt[mv[-1]]
+        drift = float(((tr.d['pelvis'] - p0) @ l).max() if sg > 0 else -((tr.d['pelvis'] - p0) @ l).min())      # she does not walk dead straight: the dog keeps clear of her nearest pass
+        out = out + 0.55 * max(0.0, drift); self.out = out
         self.dog_face = face; self.dog_loc = tuple((p0 + f * ahead + l * sg * out)[:2])
         if plan is None:
             plan = dog.Plan(loc=self.dog_loc, face=face)
@@ -430,11 +436,30 @@ class Lead:
             plan.look(at=eye, t=max(0.1, self.t_go - 0.35), hold=0.8); plan.wag(dur=1.2, amp=0.7, t=max(0.0, self.t_go - 0.4))
             plan.look(at=eye, t=self.t_stop + lag + 0.15, hold=self.dur, tilt=R_(6) * sg); plan.perk(dur=0.8, t=self.t_stop + lag + 0.15)
             plan.wag(dur=2.0, amp=0.6, t=t_end + sit + 0.6)
-        self.plan = plan.bake()
+        self.plan = plan.bake(); self.slack = slack; self.loop_len = loop; self.lag = lag
+        # the lead swings: the loop below the fist and the sag of the lead are two small pendulums driven by the hand's
+        # own path (worked out once over the whole walk, so any second can be posed by itself)
+        hp = tr.d['hand_' + side]; fs = 120.0; tq = np.arange(0.0, (tr.n - 1) / tr.fps, 1.0 / fs)
+        hq = np.stack([np.interp(tq, tt, act.smooth(hp, 1.2)[:, i]) for i in range(2)], 1); acc = np.gradient(np.gradient(hq, 1.0 / fs, axis=0), 1.0 / fs, axis=0)
+        acc = np.clip(act.smooth(acc, 3.0), -9.0, 9.0); self._sw = {}
+        for key, ln_, zeta in (('loop', max(0.5 * loop, 0.05) + 0.03, 0.22), ('sag', 0.30, 0.30)):
+            w2 = 9.81 / ln_; x = np.zeros(2); v = np.zeros(2); out_ = np.zeros((len(tq), 2))
+            for i in range(len(tq)):
+                v += (-w2 * x - 2 * zeta * math.sqrt(w2) * v - acc[i]) / fs; x += v / fs; out_[i] = x
+            self._sw[key] = (tq, np.clip(out_, -0.6 * ln_, 0.6 * ln_))
         self.gz = None
         if gaze:
             dh = lambda t: np.array(self.D['last']['out']['head'][1])
             self.gz = act.Gaze([(0.0, dh), (self.t_go + 0.2, None), (self.t_stop - 0.1, dh)], head=0.6)
+
+    def swing(self, key, t):
+        """metres (world x, y) the lead's loop ('loop') or its sag ('sag') hangs away from straight down at second t"""
+        tq, x = self._sw[key]; return np.array([np.interp(t, tq, x[:, 0]), np.interp(t, tq, x[:, 1]), 0.0])
+
+    def pull(self, t):
+        """0..1: the lead comes tight for a moment as they set off (the dog is first) and when she has stopped and the dog has not"""
+        b = lambda c, w: math.exp(-0.5 * ((t - c) / w) ** 2)
+        return min(1.0, 0.75 * b(self.t_go + 0.25, 0.22) + 1.0 * b(self.t_stop + 0.5 * self.lag + 0.12, 0.26))
 
     def hand(self, t):
         """the lead arm: carried a little bent and quieter than a free arm; gives towards the dog when the lead comes taut.
@@ -444,14 +469,15 @@ class Lead:
         P, D, side, sg = self.P, self.D, self.side, self.sg
         ring = np.array(D['last']['ring']); ln = D.get('lead_len', 1.3)
         A = act.arm_state(P, side); Wb = human._body_mw(P); sh = P['_M']['upperarm_' + side].translation; sc = P['leg'] / 0.9
-        w0 = np.array(Wb @ A['hand'].translation); taut = dog.sstep(0.80, 1.0, float(np.linalg.norm(ring - w0)) / ln)
+        w0 = np.array(Wb @ A['hand'].translation); taut = max(dog.sstep(0.80, 1.0, float(np.linalg.norm(ring - w0)) / ln), self.pull(getattr(self, '_t', P.get('t') or 0.0)))
         d = np.array(Wb.inverted().to_3x3() @ Vector(tuple(_u(ring - w0))))
-        wrist = Vector((sh.x + 0.10, sh.y + sg * 0.065, sh.z - 0.47 * sc)) + Vector(tuple(d * 0.10 * taut))
-        r3 = human._frame(Vector((0.45, 0, -0.9)), Vector((0, -sg, 0.15)))
+        # the arm hangs at her side, a little out on the dog's side, and swings less than the free one; a pull draws the hand towards the dog
+        wrist = Vector((sh.x + 0.035, sh.y + sg * 0.085, sh.z - 0.535 * sc)) + Vector(tuple(d * 0.13 * taut))
+        r3 = human._frame(Vector((0.22 + 0.5 * taut * d[0], sg * 0.05 + 0.5 * taut * d[1], -0.97)), Vector((-0.25, -sg, 0.0)))
         def hold():
-            human._arm_to(P, side, wrist, r3, Vector((sh.x - 0.4, sh.y + sg * 0.3, sh.z - 0.45)))
-        act.blend_to(P, side, hold, 0.55 + 0.35 * taut, lift=0.0)
-        human.fist(P, side, 0.85)
+            human._arm_to(P, side, wrist, r3, Vector((sh.x - 0.4, sh.y + sg * 0.25, sh.z - 0.45)))
+        act.blend_to(P, side, hold, 0.45 + 0.45 * taut, lift=0.0)
+        human.fist(P, side, 0.72 + 0.2 * taut)
         bpy.context.view_layer.update()
         pp, pn = palm_point(P, side); return pp + pn * 0.012
 
@@ -459,11 +485,15 @@ class Lead:
         """the lead as people carry it: the length that isn't needed is held as a loop in the fist (it hangs a hand's
         length below it), and the rest runs to the collar in a soft curve instead of dropping down the trouser leg"""
         D = self.D; a = np.asarray(D['last']['ring'], float); b = np.asarray(h, float); ln = D.get('lead_len', 1.3); ch = float(np.linalg.norm(b - a))
-        free = min(ln, ch + 0.035 + 0.10 * ch * dog.sstep(0.2, 0.9, ch)); spare = max(0.0, ln - free)
+        t = getattr(self, '_t', self.P.get('t') or 0.0); pl = self.pull(t)
+        free = min(ln, ch + 0.012 + self.slack * (1.0 - pl) * dog.sstep(0.15, 0.6, ch)); spare = max(0.0, ln - free)      # a pull takes the sag out
         cat = dog.catenary(a, b, free, n - nl, D['last']['S'].get('ground', 0.0) + 0.004)
-        hl = min(0.5 * spare, 0.11) * dog.sstep(0.0, 0.08, spare); d = a - b; d[2] = 0.0; d = _u(d) if np.linalg.norm(d) > 1e-6 else np.array([1.0, 0, 0])
+        sag = self.swing('sag', t) * min(1.0, (free - ch) / 0.10); k = np.linspace(0.0, 1.0, n - nl)
+        cat = cat + (np.sin(math.pi * k) ** 1.2 * k ** 0.4)[:, None] * 0.55 * sag[None]                 # the sag swings, most near her hand
+        hl = min(0.5 * spare, self.loop_len) * dog.sstep(0.0, 0.08, spare); d = a - b; d[2] = 0.0; d = _u(d) if np.linalg.norm(d) > 1e-6 else np.array([1.0, 0, 0])
         u = np.linspace(0.0, 2 * math.pi, nl + 1)[1:]                       # a teardrop hanging from the fist, in the lead's own plane
-        loop = b[None] + d[None] * (0.32 * hl * np.sin(u) * np.sin(u / 2))[:, None] + np.array([0, 0, -1.0])[None] * (0.5 * hl * (1 - np.cos(u)))[:, None]
+        dep = 0.5 * (1 - np.cos(u)); sw = self.swing('loop', t) * (hl / max(self.loop_len, 1e-6))
+        loop = b[None] + d[None] * (0.32 * hl * np.sin(u) * np.sin(u / 2))[:, None] + np.array([0, 0, -1.0])[None] * (hl * dep * (1.0 - 0.5 * float(sw @ sw) / max(hl * hl, 1e-6)))[:, None] + dep[:, None] * sw[None]
         pts = np.concatenate([cat, loop]); D['last']['lead'] = pts
         if D.get('lead') is not None:
             sp = D['lead'].data.splines[0]
@@ -471,6 +501,6 @@ class Lead:
         return pts
 
     def pose(self, t):
-        self.perf.pose(self.P, t); shoulders_breathe(self.P, t); S = dog.pose(self.D, t, self.plan); h = self.hand(t); self.lead(h)
+        self._t = t; self.perf.pose(self.P, t); shoulders_breathe(self.P, t); S = dog.pose(self.D, t, self.plan); h = self.hand(t); self.lead(h)
         if self.gz: self.gz.pose(self.P, t)
         return S
