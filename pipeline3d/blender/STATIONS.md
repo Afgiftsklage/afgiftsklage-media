@@ -186,7 +186,7 @@ bright under a day sky; the test scene uses `dusk(st, 0.35)`. Start there and se
 - **Sky.** `dhdri_rot=240` puts park trees and a low skyline behind a camera that looks along the platform towards -x
   (the tower block is gone); 120 shows bigger blocks. A camera looking towards +x already sees trees at 0. No turn
   clears every direction, and no plausible tree hides a tower block, so pick the turn per shot.
-- **Triangles drawn** after these changes: town dress 456,754 (79,270 unique), hall 28,664.
+- **Triangles drawn** after these changes: country 492,730 (64,040 unique), town dress 456,754 (79,270 unique), hall 28,664.
 
 ## Test scene
 
