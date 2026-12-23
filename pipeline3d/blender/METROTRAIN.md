@@ -65,25 +65,39 @@ What is different on purpose:
 
 ## Style keys (keyword arguments; defaults are the kit's colours)
 `body` `door` `stripe` `band` `skirt` `roof` `liner` `liner2` `seat` `shell` `floor` `contrast` `pole` (hex colours),
-`glass` and `wind` (tint of the side windows and the windscreen), `light` (interior light colour), `light_w` (watt per
+`glass` and `wind` (tint of the side windows and the windscreen), `wind_rough` (how soft the windscreen mirrors the
+hall lights: 0.25; at 0.01 the light tubes show as hard white slabs on the curved glass), `light` (interior light colour), `light_w` (watt per
 car), `strip` (glow of the ceiling strips), `head_w` (the beam on the track ahead, 0 = no light), `grime` (0 = clean),
 `pole_r`, `car_w` / `car_open_w` / `car_fill_w` (the carriage's three lights).
 
 ## Limits
 - Two doors per side per car at the kit's places; a third door would shrink the windows on a 12 m car.
 - The far-side doors of the train and the carriage's doors do not open.
-- The windscreen is tinted see-through glass: from the front the lit saloon shows faintly behind it.
-- The tunnel outside the carriage is a still wall with cable runs; only the lights move (as in the kit).
+- The windscreen is tinted see-through glass with a soft sheen: from the front the lit saloon shows faintly behind it.
+- The tunnel outside the carriage is a still wall with cable runs that takes no light (a dim backdrop, so it shows no
+  shadow or light pool, and the track bed under the open side is plain dark); only the lights move (as in the kit).
 - Not checked against the Reels on their own branches (7, 9, 19, 23, 27): anything there that reaches into the kit
   train's parts by name (`tr_body`, `tr_dgap`, ...) finds nothing with the switch on.
 - Budget: about 75,000 triangles for a two-car train (37,000 per car) and 17,000 for the carriage (shared mesh data for everything that
   repeats), no modifiers, no volumes, no texture files, three lights on the train (two area, one spot), three on the
   carriage. The glowing strips, lamps and displays show to the camera (also through glass and in reflections) but
   light nothing, so they add no noise; the area lights do the lighting.
-- Render time is NOT within the kit's +15 % aim: on the cloud CPU (540 x 960, 48 samples, the two stills rendered
-  one after the other) the open door from the platform took 98 s against 83 s with the kit train (+19 %), and the
-  seated passenger in the carriage 84 s against 47 s (+79 %: glass, a lit room with a ceiling, two shadow-casting
-  lights instead of one open set). Never measured on the PC's GPU: do that before a full render.
+- Render time is NOT within the kit's +15 % aim, and the carriage cannot be. Measured by the checker on the cloud CPU
+  (540 x 960, 32 and 48 samples, the kit and the new set rendered in turn inside one process; CPU seconds, because
+  other jobs share the box, and the runs still spread by about 10 %):
+  - seated passenger in the carriage: kit 76-80 s, new 112-137 s, that is +43 to +63 % (as first built, with a lit
+    tunnel: +64 to +79 %). The tunnel outside the windows is now an unlit backdrop where light paths end.
+  - where the rest goes: switching off, one at a time, the shadows of both lights, the window glass, all gloss, the
+    procedural shaders or the tunnel lights changed the time by less than the spread. The cost is the room itself:
+    in the kit's frame a third of the pixels are sky and bounced light escapes at once; in the new one every pixel
+    ends on a lit surface under a ceiling. With no bounce light at all off the carriage (walls and ceiling hidden
+    from diffuse rays, not adopted: the ceiling goes dark and blue) the same frame still costs +22 %.
+  - open door from the platform: the builder's single pair gave 98 s against 83 s (+19 %); see the checker's report for a repeat.
+  Never measured on the PC's GPU: do that before a full render.
+- Faces in the carriage come out brighter than in the kit carriage, not equal: in the seated still the face reads 160
+  against 138 (8-bit), the hands 162 against 149, the shirt 72 against 60. For an approved shot that must match, call
+  `metrotrain.build_carriage(IO, car_w=..., car_open_w=...)` with both about a quarter lower and compare.
+- A one-car train (`cars=1`) has a closed rear panel and no tail lamps; the kit's trains are two cars.
 
 ## Test
 ```
