@@ -427,7 +427,9 @@ def hold_phone(P, side, lift=0.45, reach=0.0):
         try: human.hold_phone(P, lift=lift, reach=reach, side=side, look=False)
         finally: human.ALIVE = al
         bpy.context.view_layer.update()
-        g[side] = ({n: pb[n].rotation_quaternion.copy() for n in grasp._bones(side)[1:]}, P['ph'].location.copy())
+        import hands
+        if hands.WRAP_ON: hands.phone_home(P, side); hands.wrap(P, side, P['ph'], human.PHONE, o=dict(thumb=dict(inset=0.014)))      # all five fingers really round it (as in meet.py)
+        g[side] = ({n: pb[n].rotation_quaternion.copy() for n in grasp._bones(side)[1:]}, P['ph'].location.copy(), P['ph'].rotation_euler.copy())
         return
     P.setdefault('_kept', {})[side] = True
     try: human.hold_phone(P, lift=lift, reach=reach, side=side, look=False)
@@ -445,9 +447,9 @@ def hold_phone(P, side, lift=0.45, reach=0.0):
     qz = Quaternion((0.0, 0.0, 1.0), math.atan2(fw.y, fw.x)); w0 = c1 + qz @ (w0 - c); r3 = qz.to_matrix() @ r3; c = c1
     ax = (human.eye(P) - c).normalized(); q = Quaternion(ax, math.radians(-sg * PHONE_TURN)); w0 = c + q @ (w0 - c); r3 = q.to_matrix() @ r3
     act.arm_ik(P, side, w0, r3, Vector((PHONE_POLE[0], sh.y + sg * PHONE_POLE[1], sh.z + PHONE_POLE[2])), free=(ax, c, 25.0))
-    q, loc = g[side]
+    q, loc, rot = g[side]
     for n, v in q.items(): pb[n].rotation_mode = 'QUATERNION'; pb[n].rotation_quaternion = v
-    P['ph'].location = loc; P.setdefault('grasp_placed', set()).add(P['ph'].name)
+    P['ph'].location = loc; P['ph'].rotation_euler = rot; P.setdefault('grasp_placed', set()).add(P['ph'].name)
 
 HOLDS = {'pocket': hold_pocket, 'clasp': hold_clasp, 'fold': hold_fold}
 PHONE_NECK = 30.0     # degrees a reader's head bows from level (20-35 in people; the eyes look down the rest of the way)
