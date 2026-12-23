@@ -586,9 +586,10 @@ def state(t, plan, carry=None, **over):
         hip = lerp(hip, hip_c, ck); R_pel = rslerp(R_pel, Rp_c, ck)
         spine = [tuple(lerp(np.array(a), np.array(b), ck)) for a, b in zip(spine, sp_c)]
         held.update(lag=lag, sup=sup, face=cf, pitch=cp, surface=c.get('surface'), settle=c.get('settle'), drape=_carry_get(c, 'drape', 0.0),
-                    tuck=_carry_get(c, 'tuck', 0.0))
+                    tuck=_carry_get(c, 'tuck', 0.0), limp=clamp(_carry_get(c, 'limp', 0.0)), paddle=clamp(_carry_get(c, 'paddle', 0.0)))
         yaw = lerp(yaw, yaw + ((cf - yaw + math.pi) % (2 * math.pi) - math.pi), ck)
         fwd = v3(math.cos(yaw), math.sin(yaw), 0.0); left = v3(-math.sin(yaw), math.cos(yaw), 0.0)
+    if cdict is not None and cdict.get('breath') is not None: chest_s = 1.0 + (chest_s - 1.0) * float(cdict['breath'])
     tr = _trunk(hip, R_pel, spine); Gc, hc = tr['spine4']
     # ---- legs
     legs = {}
@@ -658,6 +659,21 @@ def state(t, plan, carry=None, **over):
                 hang = base + dn * lerp(0.150, 0.085, tk) + cfw * lerp(0.030, 0.085, tk) + clf * sd * lerp(0.0, 0.02, tk) + lag * 1.15
                 hm = unit(dn * 1.0 + cfw * lerp(0.45, 1.3, tk)); hp_ = unit(dn * 0.9 + cfw * 0.5)
                 hpole = cfw + clf * sd * lerp(0.15, 0.6, tk) + v3(0, 0, 0.3)
+            # (new keys, 0 = as before) limp: the hanging legs are not the standing ones: the fore legs fold at elbow and
+            # wrist, the hind legs trail down and back with the toes pointed, no two alike; paddle: they tread the air
+            lp_ = held['limp']; pdl = held['paddle']
+            if lp_ > 0 or pdl > 0:
+                un = vnoise(t * 0.5 + 3.1 * i, 77.0); ph_p = 2 * math.pi * 3.1 * t + (0.0 if leg in ('LF', 'RH') else math.pi) + (0.5 if fr else 0.0)
+                if fr:
+                    h2 = base + dn * (0.100 + 0.012 * sd * 0.6 + 0.008 * un) + cfw * (0.050 - 0.014 * sd) + clf * sd * 0.007 + lag * v3(1.4, 1.4, 0.3)
+                    hm2 = unit(dn * 1.0 - cfw * 0.10); hp2 = unit(dn * 1.0 - cfw * 0.75)
+                else:
+                    h2 = base + dn * (0.128 - 0.010 * sd * 0.6 + 0.008 * un) - cfw * (0.040 + 0.016 * sd) + clf * sd * 0.014 + lag * v3(1.7, 1.7, 0.3)
+                    hm2 = unit(dn * 1.0 - cfw * 0.20); hp2 = unit(dn * 1.0 - cfw * 0.05)
+                hang = hang - lag * v3(0, 0, (1.0 if fr else 1.15) * lp_ * 0.7)          # (a limp leg is not pushed up into the body when the lift slows)
+                hang = lerp(hang, h2, lp_); hm = unit(lerp(hm, hm2, lp_)); hp_ = unit(lerp(hp_, hp2, lp_))
+                hang = hang + pdl * (cfw * (0.034 if fr else 0.030) * math.sin(ph_p) + dn * (-0.020) * max(0.0, math.cos(ph_p)))
+                hp_ = unit(hp_ + cfw * 0.5 * pdl * math.cos(ph_p))
             # settling on a surface (a lap): the paws find it and the legs fold as if lying down
             sf = held['surface']
             if sf is not None:
@@ -724,7 +740,7 @@ def state(t, plan, carry=None, **over):
         lift = R_(14) * perk; turn = 0.0
         for (tf, es) in P.flicks:
             if es == sn_ and 0 <= t - tf < 0.22: lift += R_(26) * math.sin(math.pi * (t - tf) / 0.22) ** 2
-        lift += -shk(0.03, R_(30)) * (1 if sn_ == 'L' else -1) - R_(10) * stroke
+        lift += -shk(0.03, R_(30)) * (1 if sn_ == 'L' else -1) - R_(10) * stroke - R_(24) * clamp(_carry_get(cdict, 'ears_back', 0.0))
         if abs(hy) > R_(20) and not P.fx[j]['idle']: lift += R_(8)
         ears[sn_] = (lift, turn)
     jaw = R_(17) * pant + R_(2.5) * pant * br
@@ -733,12 +749,12 @@ def state(t, plan, carry=None, **over):
     if jb >= 0:
         tb = t - P.blinks[jb]
         if tb < 0.2: blink = math.sin(math.pi * tb / 0.2) ** 0.7
-    blink = max(blink, shake, 0.55 * stroke)
+    blink = max(blink, shake, 0.55 * stroke, clamp(_carry_get(cdict, 'blink', 0.0)))
     sit_k = w['sit'] + w['lie']
     tail = []
     wf = 5.0
     for q in range(5):
-        base_p = (R_(14) * sit_k if q == 0 else R_(-6) * sit_k) + R_(-5) * gk * (1 if q < 2 else 0) + R_(3) * wag
+        base_p = (R_(14) * sit_k if q == 0 else R_(-6) * sit_k) + R_(-5) * gk * (1 if q < 2 else 0) + R_(3) * wag + R_(15) * _carry_get(cdict, 'tail_down', 0.0)
         sway_y = R_(5) * gk * math.sin(2 * math.pi * (uL - 0.12 * q)) + R_(5.0) * vnoise(t * 0.7 - q * 0.22, P.seed + 40) * idle
         wag_y = wag * R_(9 + 4.5 * q) * math.sin(2 * math.pi * wf * t - 0.55 * q)
         tail.append((base_p, sway_y + wag_y + shk(0.34 + 0.03 * q, R_(16))))
@@ -1153,6 +1169,8 @@ def pose(D, t, plan=None, carry=None, lead_to=None, **over):
     """pose the dog for time t (seconds). plan: a Plan; carry: None or a function t -> None | dict(chest=(x, y, z) the
     point under the chest where the hand lifts, k=0..1 how much it is carried, face=heading, pitch=nose-up angle,
     roll, support=0..1 rump supported (no sag), tuck=0..1 hind legs gathered, drape=0..1 front paws over a forearm,
+    limp=0..1 hanging legs fold and dangle (not the standing pose), paddle=0..1 they tread the air, ears_back=0..1,
+    blink=0..1 lids, tail_down=-1..1 the tail lowers (+) or lifts, breath= gain on the chest's breathing (new keys: absent = as before),
     surface=z of a lap it settles on, settle=0..1 (default: from the height above the surface)); lead_to: hand point.
     stroke=0..1 + stroke_side (it leans into a stroking hand); over: pant=0..1, wag=0..1, stroke=0..1. Returns the state (S)."""
     if plan is None:                                     # no timeline: it just stands (or is carried) and looks about

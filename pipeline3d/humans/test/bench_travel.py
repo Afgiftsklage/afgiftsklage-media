@@ -178,7 +178,7 @@ BUS_Z, DOOR_X = 0.30, 1.0
 def _(S):
     """an adult, then a child, step up from the pavement (z = 0) through a door onto a bus floor 0.30 m up and walk on
     1.5 m"""
-    S.cast('him', 'pax_m'); S.cast('kid', 'kid_5', {'tee': '#f2c14e'})
+    S.cast('him', 'pax_m'); S.cast('kid', os.environ.get('TV_KID', 'kid_7'), {'tee': '#f2c14e'})
     box('bus_floor', (4.0, 2.4, BUS_Z), (DOOR_X + 2.0, 0, BUS_Z / 2), '#6f747c')
     for sy in (-1, 1):
         box('door_post%d' % sy, (0.08, 0.08, 2.1), (DOOR_X + 0.04, sy * 0.62, BUS_Z + 1.05), '#d6b43a')
@@ -279,10 +279,10 @@ def _(S):
 @bench.register('suitcase', 'act')
 def _(S):
     her = S.figs['her']; M = S.mark
-    w = travel.go(her, [M['a'], M['b'], M['c']], t_go=0.5, seed=int(os.environ.get('TV_SEED', 3)), speed=1.1, swing=0.8)
+    w = travel.go(her, [M['a'], M['b'], M['c']], t_go=1.2, seed=int(os.environ.get('TV_SEED', 3)), speed=1.1, swing=0.8)
     case = travel.Suitcase(her, w, side='r'); S.props['case'] = [case.root]
     S.perf = w; S.dur = w.seconds; print('travel', w.info, w.marks)
-    gz = act.Gaze([(0.0, None)])
+    gz = case.look()
     def pose(t):
         w.pose(her, t); case.pose(her, t); gz.pose(her, t)
     return pose

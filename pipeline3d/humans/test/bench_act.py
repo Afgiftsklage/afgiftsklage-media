@@ -34,7 +34,7 @@ def _(S):
 def _(S):
     import meet
     her = S.figs['her']; M = S.mark
-    pf = meet.stand_up(her, M['seat'], 0.0, t0=1.2, seconds=S.dur); S.perf = pf
+    pf = meet.stand_up(her, M['seat'], 0.0, t0=1.2, seconds=S.dur); S.perf = pf; print('MARKS up %.2f stand %.2f' % (pf.t_up, pf.t_stand))
     S.cam = bench.cam34([(-0.45, -0.3, 0), (1.0, 0.4, 0), (0.3, 0.0, 1.78)], yaw=-52, lens=45)      # the stage's own camera also holds the walk of the old variant: too far
     gz = act.Gaze([(0.0, (4, 1.5, 1.2)), (pf.t0 + 0.1, None), (pf.t_up + 0.5, (3.0, -1.6, 1.4)), (pf.t_stand + 1.3, (4, 0.2, 1.45))])     # up: a look down the aisle she will take, then ahead
     def pose(t):

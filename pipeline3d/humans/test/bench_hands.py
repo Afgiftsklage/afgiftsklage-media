@@ -22,8 +22,8 @@ def _(S):
 @bench.register('phone_tap', 'act')
 def _(S):
     him = S.figs['him']; M = S.mark
-    a = hands.phone_check(him, M['him'][:2], 0.0, t0=0.4, taps=(4.3, 4.78), away=5.7)
-    S.dur = min(8.4, a.seconds); S.act = a; S.mark['taps'] = (4.3, 4.78)
+    a = hands.phone_check(him, M['him'][:2], 0.0, t0=0.4, away=5.9, glance=4.2)
+    S.dur = min(8.4, a.seconds); S.act = a; S.mark['taps'] = a.marks['taps']; print('phone_tap marks', a.marks)
     return a.pose
 
 def ticket_machine(front=0.40, y=0.0, tray_y=-0.12, tray_z=0.875):

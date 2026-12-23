@@ -247,7 +247,7 @@ if 'bench' in sys.modules and __name__ != '__main__':
     @bench.register('dog_pickup', 'act')
     def _pickup_act(S):
         import doghand
-        S.act = doghand.Pickup(S.figs['her'], S.dog, S.mark['at'], S.mark['face']); S.dur = min(7.0, S.act.dur); return S.act.pose
+        S.act = doghand.Pickup(S.figs['her'], S.dog, S.mark['at'], S.mark['face']); S.dur = min(9.6, S.act.dur); return S.act.pose
 
     @bench.stage('dog_lap')
     def _lap_stage(S):

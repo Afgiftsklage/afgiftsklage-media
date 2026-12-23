@@ -427,11 +427,55 @@ def card_from_pocket(P, at=(0, 0), face=0.0, show_to=(1.1, 0.0, 1.5), t0=0.6, si
 CARD_POCKET = dict(down=0.02, fwd=0.005, out=0.045, down0=-0.09, fy=(-0.38, -0.50, 1.0), fy0=(0.6, 0.0, 0.6), out0=0.10, fwd0=0.085)   # at the opening the fingers point forward and down: the pose the arm solver is at ease in (cost 0.3, was 7)
 PHONE_POCKET = dict(down0=-0.075, fwd0=0.085, out0=0.065, pz0=(-0.25, -0.97, 0.0), fy0=(0.6, 0.0, 0.6), elbow=(-0.50, 0.18, -0.30), pz=(-0.5, -0.6, 0.0), fwd=0.01, out=0.045, down=0.04, fy=(0.0, -0.40, 1.0))   # in: searched so the phone in the fingers is inside the leg (hands.outside 0.12)
 PHONE_IN = (-0.015, 0.03, -0.004, 0.0)      # in the pocket the phone lies along the fingers: shift in the hand bone (m), turn about the palm's normal (deg)
-def phone_check(P, at=(0, 0), face=0.0, t0=0.4, taps=(4.3, 4.78), away=5.7, side='r', take='wait_18_08', a=0.0, seconds=8.6, lift=0.45,
-                pocket_o=None, grip='corner', reach=0.5, head=0.62, mirror=False, span=(0.3, 6.0), base=None, floor_z=None, space=None):
+PALM = dict(turn=35.0, along=0.015)
+def phone_seat(P, grip='palm', side='r'):
+    """how the phone sits in the hand for one-thumb use: the kit's grips (human.phone_grip: 'corner', 'read', 'thumb') or
+    'palm': like 'corner' (turned in the palm, the forearm comes up from below) but not slid out to its corner, so the
+    palm is under the phone's lower half and the thumb reaches the lower middle of the glass, not only one corner"""
+    import human, os
+    if grip != 'palm': return human.phone_grip(P, grip, side)
+    old = human.PHONE_CORNER; human.PHONE_CORNER = dict(PALM, along=float(os.environ.get('HALONG', PALM['along'])), turn=float(os.environ.get('HTURN', PALM['turn'])))
+    try: human.phone_grip(P, 'corner', side)
+    finally: human.PHONE_CORNER = old
+
+READ = dict(drop=0.42, out=0.40, inn=0.075, elbow=(0.05, 0.27, -0.50))
+def phone_low(P, side='r', dz=0.0, dx=0.0, o=None):
+    """the phone held the way people read one standing: in front of the lower chest, about 35-40 cm from the eyes, the
+    forearm coming up from an elbow that hangs a little in front of the ribs, the glass tipped to the (bowed) eyes. It
+    hangs from the chest (meet._eye0), not from the head, so a look up does not carry it. dz / dx = metres up / forward
+    on top (a drift, a bob under the thumb, the arm sinking while he looks up). A pose function like the kit's holds
+    (fingers and thumb by human.hold_phone).
+
+        hands.phone_low(P, 'r', dz=-0.04)"""
+    import human, meet
+    from mathutils import Vector, Matrix
+    o = dict(READ, **(o or {})); sg = SG[side]; k = P['leg'] / 0.9; ph = P['ph']
+    human.hold_phone(P, lift=0.45, reach=0.5, side=side)                       # the kit's grip; its arm is replaced below
+    e = meet._eye0(P); sh = human._torso(P, P['rest']['upperarm_' + side])
+    C = Vector(((o['out'] + dx) * k, sg * o['inn'], e.z + (dz - o['drop']) * k)); z = (e + Vector((0.05, 0.0, -0.03)) - C).normalized()
+    across = Vector((0.35, -sg, 0.12)).normalized(); y = (across - z * across.dot(z)).normalized(); x = y.cross(z)
+    M3 = Matrix((x, y, z)).transposed() @ Matrix.Rotation(math.radians(-90), 3, 'Z') @ ph.rotation_euler.to_matrix().inverted()
+    el = o['elbow']; human._arm_to(P, side, C - M3 @ human._phone_off(P, side), M3, Vector((el[0], sg * el[1], sh.z + el[2])))
+
+def tap_rhythm(a, b, seed=0, gap=0.38):
+    """seconds of one-thumb taps between a and b: bursts of 2-5 taps about `gap` apart (people: 0.38 s, +-0.03), a
+    pause of 0.7-1.3 s between bursts"""
+    rng = np.random.default_rng(seed + 11); out = []; x = a
+    while x < b:
+        for _ in range(int(rng.integers(2, 6))):
+            if x >= b: break
+            out.append(round(float(x), 3)); x += gap + 0.06 * (rng.random() - 0.5)
+        x += 0.45 + 0.6 * rng.random()
+    return tuple(out)
+
+def phone_check(P, at=(0, 0), face=0.0, t0=0.4, taps=None, away=5.7, side='r', take='wait_18_08', a=0.0, seconds=8.6, lift=0.45,
+                pocket_o=None, grip='palm', reach=0.5, head=0.5, mirror=False, span=(0.3, 6.0), base=None, floor_z=None, space=None, glance=None, seed=3):
     """he stands, takes the phone out of his trouser pocket, reads it (neck about 38 degrees down, phone about 35 cm from
     the eyes, a small drift), taps with the thumb at the seconds in `taps` (a lift, a press of about 0.1 s, a lift), and
-    from `away` puts it back in the pocket. P needs human.add_phone(P, side).
+    from `away` puts it back in the pocket. P needs human.add_phone(P, side). taps=None: a typing rhythm from the
+    moment he reads until 0.5 s before `away` (tap_rhythm). The thumb's tip travels 2-4 cm over the glass between taps,
+    the phone gives a few millimetres under each one, he glances up once (glance=second, None = none) and the arm sinks
+    a little while he does. The phone is held by phone_low (lower chest, 35-40 cm from the eyes).
 
         a = hands.phone_check(P, (0, 0), 0.0, t0=0.4, taps=(4.3, 4.8), away=5.7); a.pose(t); a.marks['read']
     A raised floor / a moving bus: floor_z=, base=, space= (act.floor_base, act.to_world).
@@ -443,17 +487,20 @@ def phone_check(P, at=(0, 0), face=0.0, t0=0.4, taps=(4.3, 4.78), away=5.7, side
     m = body(m, P, t0, 0.45, 1.1, 0.8, tip=-4.0 * sg, turn=5.0 * sg, shift=(0.0, -0.022 * sg), lean=2.0)       # weight off the pocket leg, shoulder down
     m = body(m, P, T['out'] + 0.1, 0.8, away - T['out'] - 0.5, 0.9, lean=4.0, shift=(-0.012, 0.0))             # over the phone
     m = body(m, P, away + 0.25, 0.5, 0.9, 0.8, tip=-4.0 * sg, turn=4.0 * sg, shift=(0.0, -0.02 * sg), lean=1.5)
+    if taps is None: taps = tap_rhythm(T['read'] + 0.35, away - 0.5, seed)
+    taps = tuple(x for x in taps if glance is None or not glance - 0.2 < x < glance + 0.85); T['taps'] = taps; T['glance'] = glance
+    if glance is not None: m = body(m, P, glance - 0.1, 0.45, 0.4, 0.6, lean=-2.5)
     A = Actor(P, m, space=space, base=base, floor_z=floor_z); A.marks = T; A.body_only(0.0)
+    up = (lambda t: env(t, glance + 0.12, 0.45, 0.35, 0.6)) if glance is not None else (lambda t: 0.0)
     def held():
         t = P.get('t') or 0.0; w = 0.6 * math.sin(0.9 * t + 0.4) + 0.4 * math.sin(2.1 * t)
-        press = max([math.exp(-((t - x - 0.40) / 0.07) ** 2) for x in taps] + [0.0])                           # the phone gives a little under the thumb
-        human.hold_phone(P, lift=lift + 0.035 * w - 0.02 * press, reach=reach + 0.03 * math.sin(0.6 * t + 2.0), side=side)
-        hd = P['T']['hd_' + side]; sh = human._torso(P, P['rest']['upperarm_' + side])                         # the same hold, the elbow down at the side:
-        human._arm_to(P, side, hd.location.copy(), hd.rotation_euler.to_matrix(), Vector((-0.05, sg * 0.30, sh.z - 0.50)))   # act's steady solver, no watch-reading arm
+        press = sum(math.exp(-((t - x - 0.02) / 0.07) ** 2) for x in taps)                                     # the phone gives a little under the thumb
+        phone_low(P, side, dz=0.16 * (lift - 0.45) + 0.007 * w - 0.005 * press - 0.055 * up(t), dx=0.17 * (reach - 0.5) + 0.006 * math.sin(0.6 * t + 2.0) + 0.015 * up(t))
     loc0 = ph.location.copy()
-    if grip: human.phone_grip(P, grip, side)
+    if grip: phone_seat(P, grip, side)
     read = Kept(P, side, held, prop=ph).fit(); pr = Prop(P, ph, side, 'phone'); pr.keep(); A.props.append(pr)
-    th = _Thumb(P, side, read)
+    th = _Glass(P, side, read, seed); T['thumb_err'] = round(th.err, 4); T['thumb_span'] = round(th.span, 4)
+    rt = np.random.default_rng(seed + 5); tp = [(x, (0.12 if i % 2 else 0.88) + 0.24 * (float(rt.random()) - 0.5), float(rt.random())) for i, x in enumerate(taps)]      # far keys in turn: the tip travels 2-3 cm between taps
     flat = {n: q.slerp(shape(P, side, 'open')[n], 0.45) for n, q in read.q.items()}
     def inside(d, f=None): return lambda: (pocket(P, side, d, po), set_fingers(P, side, f or flat))
     deep = inside(1.0)                                                                  # it lies where the fingers will have it: inside the leg, full size
@@ -470,13 +517,17 @@ def phone_check(P, at=(0, 0), face=0.0, t0=0.4, taps=(4.3, 4.78), away=5.7, side
     arm.to(away + 0.70, 0.60, inside(1.0), lift=0.0)                                                        # in
     arm.to(T['let'] + 0.05, 0.35, inside(0.75), lift=0.0)                             # lets go, hand out
     arm.to(T['let'] + 0.30, 0.85, None, lift=0.0, elbow=(-0.4, 0.2 * sg, 0.0), grip=(0.0, 1.0))
-    A.extra.append(lambda t: th.pose(t, [(x, 'tap') for x in taps]) if T['read'] - 0.2 < t < away + 0.3 else None)
+    def thumb(t):
+        k = ss((t - T['read'] + 0.45) / 0.4) * (1.0 - ss((t - away + 0.05) / 0.35))
+        if k > 0.0: keep = {n: q for n, q in fingers(P, side).items() if n.startswith('thumb')}; th.pose(t, (), tp); (k < 1.0) and set_fingers(P, side, {n: fingers(P, side)[n].slerp(q, 1.0 - k) for n, q in keep.items()})
+    A.extra.append(thumb)
     hip = lambda t: tuple(human._body_mw(P) @ (P['_M']['thigh_' + side].translation + Vector((0.12, 0.10 * sg, 0.0))))
     spot = lambda t: human._body_mw(P) @ (human.eye(P) + Vector((0.22, 0.0, -0.30)))
     def scr(t):                                                       # the screen; not followed down into the pocket
         k = ss((t - away) / 0.3); return tuple(ph.matrix_world.translation.lerp(spot(t), k))
     far = lambda t: tuple(human._body_mw(P) @ Vector((4.0, 0.6, 1.5)))
-    A.gaze = act.Gaze([(0.0, far), (T['grab'] + 0.45, scr), (away - 0.15, far)], head=head)
+    K = [(0.0, far), (T['grab'] + 0.45, scr)] + ([(glance, far), (glance + 0.8, scr)] if glance is not None else []) + [(away - 0.15, far)]
+    A.gaze = act.Gaze(K, head=head)
     return A
 
 class _Thumb:
@@ -526,7 +577,8 @@ class _Glass:
     strokes = [(second, length 0..1, side 0..1)]: the pad comes down low, slides up the glass in about 0.4 s, lifts
     off while still moving and goes back through the air; between strokes it hovers and drifts. err = the worst
     miss of the eight solved points (m)."""
-    LOW, HIGH, MID, SIDE, ON, OVER = 0.044, 0.008, 0.010, 0.022, 0.0065, 0.016      # metres from the screen's centre: towards the wrist (low, high), towards the thumb's side, off the glass
+    LOW, HIGH, MID, SIDE, ON, OVER = 0.044, 0.008, 0.010, 0.022, 0.0065, 0.020      # (LOW..SIDE are only used if the thumb reaches nothing: see reach below)
+    SPAN = 0.042                                                                     # the longest stroke (m)      # metres from the screen's centre: towards the wrist (low, high), towards the thumb's side, off the glass
     def __init__(self, P, side, read, seed=0):
         import human, itertools
         from mathutils import Vector
@@ -548,8 +600,24 @@ class _Glass:
             return M @ tipv
         grid = [(p, tip(p)) for p in itertools.product(range(-70, 41, 10), range(-60, 71, 10), (0, 15, 30, 45), (0, 15, 30))]
         self.key = {}; self.err = 0.0
-        for iu, lo in enumerate((self.LOW, self.HIGH)):
-            for il, la in enumerate((self.MID, self.SIDE)):
+        # where on the glass this thumb gets at all in this grip (a hand that holds a phone by its lower corner reaches the
+        # lower third only): the stroke is laid inside that, not on points chosen by hand
+        Mpi = Mp.inverted(); half = 0.5 * dim[an]; rc = []
+        for p, x in grid:
+            v = Mpi @ x - ctr; a_ = v.dot(low); b_ = v.dot(th); h_ = v.dot(n) - half
+            if abs(h_ - self.ON) < 0.004 and abs(a_) < 0.5 * dim[al] - 0.008 and abs(b_) < 0.5 * dim[ax] - 0.006: rc.append((a_, b_))
+        zone = {(0, 0): (self.LOW, self.MID), (0, 1): (self.LOW, self.SIDE), (1, 0): (self.HIGH, self.MID), (1, 1): (self.HIGH, self.SIDE)}
+        if len(rc) >= 12:
+            A_ = np.array(rc); c_ = np.median(A_, 0); w_, v_ = np.linalg.eigh(np.cov((A_ - c_).T)); d1 = v_[:, 1] * (1.0 if v_[0, 1] > 0 else -1.0); d2 = np.array([-d1[1], d1[0]])
+            s1 = (A_ - c_) @ d1; s2 = (A_ - c_) @ d2; mid = np.abs(s2) < 0.008; hi_, lo_ = float(np.percentile(s1[mid], 90)), float(np.percentile(s1[mid], 10))      # the thumb's own sweep (an arc about its base), not the phone's length
+            m_ = 0.5 * (hi_ + lo_); hi_ = min(hi_, m_ + 0.5 * self.SPAN); lo_ = max(lo_, m_ - 0.5 * self.SPAN)
+            for iu, sv in enumerate((hi_, lo_)):
+                row = s2[np.abs(s1 - sv) < 0.006]; e2 = (float(np.percentile(row, 30)), float(np.percentile(row, 80))) if len(row) >= 4 else (0.0, 0.0)
+                for il in (0, 1): zone[(iu, il)] = tuple(c_ + d1 * sv + d2 * e2[il])
+        self.zone = zone; self.span = zone[(0, 0)][0] - zone[(1, 0)][0]
+        for iu in (0, 1):
+            for il in (0, 1):
+                lo, la = zone[(iu, il)]
                 for ih, up in enumerate((self.ON, self.OVER)):
                     tg = Mp @ (ctr + low * lo + th * la + n * (0.5 * dim[an] + up))
                     cost = lambda p, x: (x - tg).length + 0.00006 * (abs(p[2] - 12) + abs(p[3] - 8))        # the end joints stay nearly straight: a pad, not a claw
@@ -571,7 +639,9 @@ class _Glass:
         f = lambda iu, il: m(K[(iu, il, 1)], K[(iu, il, 0)], d); g = lambda iu: m(f(iu, 0), f(iu, 1), l)
         for n, q in m(g(0), g(1), u).items(): pb[n].rotation_mode = 'QUATERNION'; pb[n].rotation_quaternion = q
 
-    def pose(self, t, strokes):
+    def pose(self, t, strokes, taps=()):
+        """taps = [(second, u 0..1 up the glass, l 0..1 to the thumb's side)]: the tip goes there through the air, comes
+        down at that second for about 0.1 s and lifts"""
         sd = self.seed; u = 0.30 + 0.10 * math.sin(0.9 * t + sd) + 0.06 * math.sin(2.3 * t + 2.0 * sd); l = 0.45 + 0.3 * math.sin(0.5 * t + 1.3 * sd); d = 0.0; w = 0.0
         for x, ln, sdw in strokes:
             v = t - x
@@ -580,10 +650,15 @@ class _Glass:
             go = ss((v + 0.02) / 0.48) - ss((v - 0.56) / 0.62)                                          # up the glass, back through the air
             u += k * ((0.08 - u) + (0.32 + 0.40 * ln) * go); l += k * (sdw - l)
             d = max(d, ss((v + 0.18) / 0.16) * (1.0 - ss((v - 0.30) / 0.15)))                            # down before it moves, off while still moving
+        for x, tu, tl in taps:
+            v = t - x
+            if not -0.36 < v < 0.5: continue
+            k = ss((v + 0.32) / 0.22) * (1.0 - ss((v - 0.14) / 0.34)); u += k * (tu - u); l += k * (tl - l)
+            d = max(d, ss((v + 0.10) / 0.09) * (1.0 - ss((v - 0.03) / 0.09)))
         self.at(min(max(u, 0.0), 1.0), min(max(l, 0.0), 1.0), d)
 
 def phone_read(P, at=(0, 0), face=0.0, seconds=8.0, scrolls=None, glances=(), side='r', take='113_21_stand', a=1.6, mirror=False, span=None,
-               lift=0.45, reach=0.5, grip='corner', head=0.62, seed=1, base=None, floor_z=None, space=None):
+               lift=0.45, reach=0.5, grip='palm', head=0.5, seed=1, base=None, floor_z=None, space=None):
     """he stands and reads the phone he already holds in one hand: head down, the phone drifting a little, the thumb
     waiting over the glass and scrolling now and then (scrolls = the seconds; None = an uneven rhythm from `seed`,
     every 1.2-3 s, sometimes two in a row). glances = seconds at which he looks up for a moment (about 0.9 s) and back.
@@ -608,12 +683,11 @@ def phone_read(P, at=(0, 0), face=0.0, seconds=8.0, scrolls=None, glances=(), si
     def held():
         t = P.get('t') or 0.0; w = 0.6 * math.sin(0.9 * t + 0.4 + seed) + 0.4 * math.sin(2.1 * t + 2.0 * seed)
         push = sum(math.exp(-((t - x - 0.15) / 0.12) ** 2) for x in scrolls)                                  # the phone gives a little under the thumb
-        human.hold_phone(P, lift=lift + 0.035 * w - 0.012 * push, reach=reach + 0.03 * math.sin(0.6 * t + 2.0 + seed), side=side)
-        hd = P['T']['hd_' + side]; sh = human._torso(P, P['rest']['upperarm_' + side])
-        human._arm_to(P, side, hd.location.copy(), hd.rotation_euler.to_matrix(), Vector((-0.05, sg * 0.30, sh.z - 0.50)))
-    if grip: human.phone_grip(P, grip, side)
+        up = sum(env(t, g + 0.12, 0.45, 0.35, 0.6) for g in glances)                                           # the arm sinks a little while he looks up
+        phone_low(P, side, dz=0.16 * (lift - 0.45) + 0.007 * w - 0.004 * push - 0.055 * up, dx=0.17 * (reach - 0.5) + 0.006 * math.sin(0.6 * t + 2.0 + seed) + 0.015 * up)
+    if grip: phone_seat(P, grip, side)
     read = Kept(P, side, held, prop=ph).fit(); pr = Prop(P, ph, side, 'phone'); pr.keep(); A.props.append(pr)
-    th = _Glass(P, side, read, seed); A.marks['thumb_err'] = round(th.err, 4)
+    th = _Glass(P, side, read, seed); A.marks['thumb_err'] = round(th.err, 4); A.marks['thumb_span'] = round(th.span, 4)
     rs = np.random.default_rng(seed + 7); st = [(x, float(rs.random()), float(rs.random())) for x in scrolls]      # no two strokes alike
     A.arm(side).to(-1.0, 0.5, read)                                                                           # in the hand from the first frame
     A.extra.append(lambda t: th.pose(t, st))

@@ -19,7 +19,7 @@ def _(S):
     her, insp = S.figs['her'], S.figs['insp']; M = S.mark
     _light(insp)
     give = meet.Handover(her, insp, t0=1.0, after=meet.card_read)
-    back = meet.Handover(insp, her, t0=give.t_end + 1.3, before=meet.card_read)
+    back = meet.Handover(insp, her, t0=give.t_end + 1.1, before=meet.card_read, after=meet.card_rest)
     S.dur = back.t_end + 0.9; S.h = (give, back)
     b_her = meet.standing(her, M['her'][:2], 0.0, S.dur, 'listen', leans=[give, back], toward=M['insp'][:2], sway=1.0,
                           shifts=[(0.15, -0.035), (give.t_end + 0.5, 0.05), (back.t_end - 0.35, -0.04)])
@@ -27,13 +27,14 @@ def _(S):
     S.props['card'] = [her['card'], insp['card']]
     eye_i = lambda t: human.eye_world(insp); eye_h = lambda t: human.eye_world(her)
     card = lambda t: (give if t < back.t0 - 0.3 else back).card_point()
-    g_her = act.Gaze([(0.0, eye_i), (give.t0 - 0.25, card), (give.t_swap + 0.15, eye_i), (give.t_end + 0.2, card), (back.t0 - 0.5, eye_i),
-                      (back.t0 + 0.35, card), (back.t_release + 0.3, eye_i)], head=0.55)     # a card in the hand is looked at with the eyes more than with the head
-    g_in = act.Gaze([(0.0, eye_h), (give.t0 + 0.6, card), (back.t0 - 0.4, eye_h), (back.t_touch - 0.4, card), (back.t_swap + 0.1, eye_h)], head=0.6)
+    g_her = act.Gaze([(0.0, eye_i), (give.t0 - 0.25, card), (give.t_swap + 0.1, eye_i), (give.t_end - 0.1, card), (back.t0 - 0.45, eye_i),
+                      (back.t0 + 0.35, card), (back.t_swap + 0.25, eye_i), (back.t_end - 0.15, card), (back.t_end + 0.45, eye_i)], head=0.5)     # a card in the hand is looked at with the eyes more than with the head
+    g_in = act.Gaze([(0.0, eye_h), (give.t0 + 0.45, card), (give.t_end + 0.55, eye_h), (give.t_end + 0.95, card), (back.t_swap - 0.05, eye_h), (back.t_end + 0.3, (-3.0, 2.5, 1.4))], head=0.6)
     def pose(t):
         b_her.pose(her, t); b_in.pose(insp, t)
         (give if t < back.t0 - 0.3 else back).pose(t)
         g_her.pose(her, t); g_in.pose(insp, t)
+        meet.nod(insp, t, [give.t_end + 0.1, back.t_release + 0.05], 6.0); meet.nod(her, t, back.t_release + 0.45, 7.0)       # he: 'fine'; she: 'thanks', a beat after him
     return pose
 
 @bench.register('scan', 'act')
