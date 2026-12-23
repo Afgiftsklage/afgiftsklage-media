@@ -1697,4 +1697,22 @@ else:
             loc = c + n_o * 0.45 if os.environ['DBGSIDE'] == 'front' else c + n_o * 0.25 + up.cross(n_o).normalized() * 0.4
             cam.location = loc; cam.rotation_euler = (c - loc).to_track_quat('-Z', 'Y').to_euler()
             cam.data.lens = 40; cam.data.shift_x = cam.data.shift_y = 0.0
+    if os.environ.get('DA_CAMDUMP'):
+        # the camera path as a by-product of a run that poses every frame anyway (steady): folder for tools/camaudit.py,
+        # so the 13,000 frames are not posed once more by a motion run
+        import atexit, json
+        CAMREC, _pose_cam = {}, pose
+        def pose(scene, *args):
+            r_ = _pose_cam(scene, *args)
+            if not DRY[0] and acting.REC is None:
+                bpy.context.view_layer.update()
+                c_ = scene.camera; m_ = c_.matrix_world
+                CAMREC.setdefault(CUR['id'], {})[scene.frame_current] = [round(v, 7) for v in (*m_.translation, *(m_.to_quaternion() @ Vector((0, 0, -1))), c_.data.lens)]
+            return r_
+        def _write_cams():
+            os.makedirs(os.environ['DA_CAMDUMP'], exist_ok=True)
+            for rid, fr in CAMREC.items():
+                with open(os.path.join(os.environ['DA_CAMDUMP'], rid + '.json'), 'w') as fh:
+                    json.dump({'fr': sorted(fr), 'cam': [fr[f] for f in sorted(fr)], 'obj': {}}, fh)
+        atexit.register(_write_cams)
     run_long(build_da, pose, RENDERS, HERE)
