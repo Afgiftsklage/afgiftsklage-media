@@ -312,6 +312,13 @@ class Arm:
         self.segs.append(dict(t=t, dur=dur, pose=pose, lift=lift, elbow=elbow, open=open, grip=grip, curve=curve or act.bell))
         self.segs.sort(key=lambda g: g['t']); return self
 
+    def out(self, t):
+        """0..1: how far this hand is from hanging at second t (what the other arm answers to)"""
+        x = 0.0
+        for g in self.segs:
+            if t > g['t']: x += ((0.0 if g['pose'] is None else 1.0) - x) * g['curve'](min((t - g['t']) / g['dur'], 1.0))
+        return x
+
     def _state(self, fn):
         if fn is None: return self.base
         fn(); return act.arm_state(self.P, self.side)
@@ -336,9 +343,10 @@ class Arm:
 class Actor:
     """the performance underneath, then the arms, the props, last the eyes: a.pose(t) for any frame in any order.
     a.arm('r') -> Arm; a.props (list of Prop); a.gaze (act.Gaze or None); a.extra (functions f(t) run after the arms,
-    e.g. a thumb); a.marks {name: second}."""
+    e.g. a thumb); a.marks {name: second}. An arm with nothing to do lives by itself (act.free_arm: a.idle = 'lr', the sides it may
+    take; '' = the take's own arms) and answers what the other one does; a hand that has worked goes back to it."""
     def __init__(self, P, motion, space=None, perf=None, **kw):
-        self.P = P; self.space = space; self.pf = perf or act.Performance(P, motion, **kw); self.arms = {}; self.props = []; self.gaze = None; self.extra = []; self.marks = {}
+        self.P = P; self.space = space; self.pf = perf or act.Performance(P, motion, **kw); self.arms = {}; self.props = []; self.gaze = None; self.extra = []; self.marks = {}; self.idle = 'lr' if perf is None else ''
         self.pre = []                                              # functions f(t) run on the body's own pose, before the arms (e.g. fingers that carry a card)
         self.after = []                                            # functions f(t) run after the gaze (a nod)
 
@@ -356,6 +364,7 @@ class Actor:
 
     def pose(self, t):
         P = self.P; self.body_only(t)
+        for s in self.idle: o = self.arms.get('r' if s == 'l' else 'l'); act.free_arm(P, s, t, drive=o.out if o is not None else None)
         for f in self.pre: f(t)
         for a in self.arms.values(): a.base = act.arm_state(P, a.side)
         rest = [p.rest(t) for p in self.props]
@@ -510,6 +519,7 @@ def card_from_pocket(P, at=(0, 0), face=0.0, show_to=(1.1, 0.0, 1.5), t0=0.6, si
     m = body(m, P, t0, 0.45, 1.20, 0.7, tip=-4.0 * sg, turn=5.0 * sg, shift=(0.0, -0.018 * sg), lean=2.5)      # weight off the pocket leg, shoulder down after the hand
     m = body(m, P, t0 + 1.75, 0.7, rp - t0 - 2.35, 0.9, turn=-7.0 * sg, lean=5.0, shift=(0.03, 0.0))        # into the offer: that shoulder comes forward with the arm
     m = meet.weight_shift(m, sh + 0.95, 0.022 * sg, dur=1.0); m = meet.weight_shift(m, rp + 0.9, -0.03 * sg, dur=1.2)
+    if rp < 1e5: m = meet.sigh(m, rp + 0.35)
     A = Actor(P, m, space=space, base=base, floor_z=floor_z); A.marks = T; card = P[name]; A.body_only(0.0)
     def held():                                               # shown, not frozen
         t = P.get('t') or 0.0; w = 0.5 * math.sin(1.7 * t) + 0.5 * math.sin(0.83 * t + 1.0); g = 0.0; tk = T.get('taken')
@@ -599,9 +609,13 @@ def answer_offer(P, at, face, offer, look, eyes, t0, seconds=7.6, side=None, gap
     step = (min(0.42, max(0.04, 0.27 + math.hypot(offer[0] - at[0], offer[1] - at[1]) - 0.60)) if giver is not None else 0.15) if step is None else step; deg = (10.0 if giver is not None else 8.0) if deg is None else deg
     done = t0 + 2.35 if done is None else done; T.update(done=done, end=done + 1.0)
     v = Vector((offer[0] - at[0], offer[1] - at[1])); v = v.normalized() * step; L_ = act.Geom(P).leg
-    pf = meet.standing(P, at, face, seconds, take, leans=[SimpleNamespace(t0=T['look'] + 0.1, t_end=done + 0.35)], toward=(offer[0], offer[1]), deg=deg, shift=0.03, start=start, mirror=mirror,
-                       life=(lambda m: meet.step_in(m, side, t0 + 0.38, (v.x / L_, v.y / L_), dur=0.48, lift=0.030, hips=0.6)) if step else None, shifts=[(max(0.2, t0 - 2.2), 0.02 * sg), (done + 0.5, -0.03 * sg)], turn=-5.0 * sg, base=base, floor_z=floor_z)
-    A = Actor(P, None, space=space, perf=pf); A.marks = T; A.body_only(0.0)
+    def life(m):
+        if step: m = meet.step_in(m, side, t0 + 0.38, (v.x / L_, v.y / L_), dur=0.48, lift=0.030, hips=0.6)
+        if giver is not None: m = meet.step_in(m, side, T['release'] + 0.42, (-0.75 * v.x / L_, -0.75 * v.y / L_), dur=0.52, hips=0.75)      # done: up straight, and half a step back out of her space
+        return meet.sigh(m, done + 0.30)
+    pf = meet.standing(P, at, face, seconds, take, leans=[SimpleNamespace(t0=T['look'] + 0.1, t_end=done + (0.15 if giver is not None else 0.35))], toward=(offer[0], offer[1]), deg=deg, shift=0.03, start=start, mirror=mirror,
+                       life=life, free=True, drive={('r' if side == 'l' else 'l'): lambda t: arm.out(t)}, shifts=[(max(0.2, t0 - 2.2), 0.02 * sg), (done + 0.5, -0.03 * sg)], turn=-5.0 * sg, base=base, floor_z=floor_z)
+    A = Actor(P, None, space=space, perf=pf); A.marks = T; arm = A.arm(side); A.body_only(0.0)
     def up():
         t = P.get('t') or 0.0
         if giver is not None:                                                                              # onto the real card: short of it and open, in over it, shut; opens, draws back
@@ -614,7 +628,8 @@ def answer_offer(P, at, face, offer, look, eyes, t0, seconds=7.6, side=None, gap
         human._arm_to(P, side, C - r3 @ Vector((0.0, 1.75 * L, 0.0)), r3, Vector((-0.20, sg * 0.30, s0.z - 0.60))); set_fingers(P, side, half)
     half = {n: q.slerp(shape(P, side, 'open')[n], 0.45) for n, q in shape(P, side, 'relaxed').items()}
     if giver is not None: _feel(P, card, side); half = None
-    arm = A.arm(side); arm.to(T['reach'], T['near'] - T['reach'] - (0.12 if giver is not None else 0.0), up, lift=0.03, elbow=(-0.25, 0.25 * sg, -0.2), grip=(0.0, 1.0) if giver is not None else (0.1, 0.8)); arm.to(done, 1.0, None, lift=0.0, elbow=(-0.25, 0.2 * sg, -0.2))
+    D_ = T['near'] - T['reach'] - (0.12 if giver is not None else 0.0); E_ = 0.24; arm.to(T['reach'] - E_, D_ + E_, up, lift=0.03, elbow=(-0.25, 0.25 * sg, -0.2), grip=(0.0, 1.0), curve=lambda u: act.bell((u * (D_ + E_) - E_) / D_))      # the fingers uncurl a moment before the hand leaves
+    arm.to(done, 1.0, None, lift=0.0, elbow=(-0.25, 0.2 * sg, -0.2))
     A.gaze = act.Gaze([(0.0, eyes), (T['look'], look), (T['nod'] - 0.35, eyes), (done + 0.55, look), (done + 1.25, eyes)], head=0.6, space=space)
     A.after.append(lambda t: meet.nod(P, t, [T['nod']], 8.0, 0.6))
     return A
@@ -703,6 +718,7 @@ def phone_check(P, at=(0, 0), face=0.0, t0=0.4, taps=None, away=5.7, side='r', t
     if glance is not None: m = body(m, P, glance - 0.1, 0.45, 0.4, 0.6, lean=-2.5)
     import meet
     for x in np.arange(T['read'] + 0.35, away - 0.9, 2.3): m = meet.weight_shift(m, float(x), 0.042 * sg * (1.0 if round((x - T['read']) / 2.3) % 2 == 0 else -1.0), dur=1.2)      # nobody reads for four seconds on both legs: over to one, later back to the other
+    m = meet.weight_shift(meet.sigh(m, T['let'] + 0.45), T['let'] + 0.55, 0.03 * sg, dur=1.0)                    # away with it: a breath out, back on both feet
     A = Actor(P, m, space=space, base=base, floor_z=floor_z); A.marks = T; A.body_only(0.0)
     up = (lambda t: env(t, glance + 0.12, 0.45, 0.35, 0.6)) if glance is not None else (lambda t: 0.0)
     def held():
@@ -918,7 +934,7 @@ def phone_read(P, at=(0, 0), face=0.0, seconds=8.0, scrolls=None, glances=(), si
     from mathutils import Vector
     sg = SG[side]; ph = P['ph']; m = stand(P, at, face, take, a, a + seconds, mirror=mirror, span=span)
     m = body(m, P, -2.0, 1.0, seconds + 4.0, 1.0, lean=4.0, shift=(-0.012, 0.0))                              # over the phone all the time
-    for g in glances: m = body(m, P, g - 0.1, 0.45, 0.5, 0.6, lean=-2.5)                                      # the chest comes up a little with the eyes
+    for g in glances: m = meet.sigh(body(m, P, g - 0.1, 0.45, 0.5, 0.6, lean=-2.5), g + 0.1)                                      # the chest comes up a little with the eyes
     A = Actor(P, m, space=space, base=base, floor_z=floor_z); A.body_only(0.0)
     if scrolls is None:
         rng = np.random.default_rng(seed); scrolls = []; x = 0.9 + 0.8 * rng.random()
@@ -989,7 +1005,7 @@ def take_ticket(P, at=(0, 0), face=0.0, ticket=None, t0=0.5, side='r', name='car
     m = body(m, P, t0 + 0.05, 0.75, 0.50, 0.9, lean=3.0 + 6.0 * far, turn=-(6.0 + 5.0 * far) * sg, tip=1.5 * sg, shift=(0.02 + 0.03 * far, 0.01 * sg))   # that shoulder comes forward with the arm, the back stays long
     m = body(m, P, T['up'] + 0.2, 0.8, 9.0 if keepit else away - T['up'] - 1.0, 0.8, lean=2.0)
     m = meet.weight_shift(m, T['read'] - 0.3, 0.025 * sg, dur=1.1)
-    if not keepit: m = body(m, P, away + 0.1, 0.5, 0.75, 0.8, tip=-3.5 * sg, turn=5.0 * sg, shift=(0.0, -0.015 * sg), lean=2.0)
+    if not keepit: m = body(m, P, away + 0.1, 0.5, 0.75, 0.8, tip=-3.5 * sg, turn=5.0 * sg, shift=(0.0, -0.015 * sg), lean=2.0); m = meet.weight_shift(meet.sigh(m, T['let'] + 0.35), T['let'] + 0.40, -0.03 * sg, dur=1.0)      # put away: a breath out, the weight over
     A = Actor(P, m, space=space, base=base, floor_z=floor_z); A.marks = T; A.body_only(0.0)
     sh = lambda: human._torso(P, P['rest']['upperarm_' + side]); pin = lambda o=0.0: pinch(P, side, name, 'y', o)
     pin()
@@ -1085,8 +1101,9 @@ def tap_reader(P, reader, stop=(0, 0), face=0.0, side='r', name='card', touch=No
     import human, meet, travel
     from mathutils import Vector, Matrix
     sg = SG[side]; L = act.Geom(P).leg; card = P[name]; m = motion or walk_stop_walk(); t_stop = m.marks['stop']; touch = t_stop + 0.15 if touch is None else touch
-    m = calm_head(m, 0.5).place((stop[0] / L, stop[1] / L), face, at=0.5 * (t_stop + m.marks['go']))
-    off = touch + hold; T = dict(reach=touch - 0.94, touch=touch, off=off, away=off + 0.95, stop=t_stop, go=m.marks['go'])
+    t_go_ = m.marks['go']; m = calm_head(m, 0.5).place((stop[0] / L, stop[1] / L), face, at=0.5 * (t_stop + t_go_))
+    m = travel.pass_wide(m, t_go_ + 0.1, side, 0.10 / L)                                            # room to the post as she walks on
+    off = touch + hold; T = dict(reach=touch - 0.94, touch=touch, off=off, away=off + 0.95, stop=t_stop, go=t_go_)
     m = body(m, P, touch - 0.9, 0.6, hold + 0.35, 0.7, turn=7.0 * sg, lean=4.0, tip=-2.0 * sg)       # the chest turns the card side to the reader
     A = Actor(P, m, space=space, perf=travel.Walk(P, m, base=base, floor_z=floor_z)); A.marks = T; A.body_only(t_stop + 0.3)
     g = edge_grip(P, side, name); up = Vector((0, 0, 1))

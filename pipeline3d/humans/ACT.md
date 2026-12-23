@@ -235,6 +235,11 @@ best_cut` (one take into the next at the best-matching moment), `seated / seat_f
 `Gaze`, `bell` (a reach's timing), `Chain / crossfade / where / start_at / Plus` (one object after another),
 `floor_base / to_world / space_of` (floors and spaces), `hang_legs / seat_high` (legs too short for the seat). New takes: `python3 act.py convert clip.glb name [start end]`.
 
+Living idle arm (round 7, 23 Dec): an arm with nothing to do bends, drifts and answers the busy hand by itself: `act.free_arm(P, side, t, drive=, seed=)`.
+Everything in `waiting`, `meet`, `hands` and the dog lead uses it. Off: `meet.standing(..., free=False)`, `meet.walk_up(..., free=False)`, `a.idle = ''` on
+a `hands` action. After an action people breathe out (`meet.sigh(m, t)`) and the inspector of `answer_offer` ends about 3/4 step further back. After
+`travel.run` he stands bent and breathes hard; the rail hand goes ahead of the body; a parked `Suitcase` waits up to 14 cm further back until she takes it.
+
 Petting on the lap: `Lap(..., strokes=[...])` takes `(start, seconds, from, to)` tuples (0 = between the ears, 1 = root of the tail); an optional fifth value `'scratch'` (fingertips behind
 the ears, hand still) or `'thumb'` changes the kind. Moments: read `x.t_*` / `w.marks`, never fixed seconds: 23 Dec the scan (`settle=0.42`,
 was 0.55) and the held card (`hold=0.9`, was 1.0) became shorter.

@@ -726,7 +726,9 @@ class Performance:
     def sample(self, t):
         x = min(max(t * FPS, 0.0), self.n - 1.0); i = min(int(x), self.n - 2) if self.n > 1 else 0; w = x - i; j = min(i + 1, self.n - 1)
         L = lambda a: a[i] * (1 - w) + a[j] * w; Q = lambda a: qnlerp(a[i], a[j], np.array(w))
-        return dict(hang={s: float(self.hang[s][i] * (1 - w) + self.hang[s][j] * w) for s in SIDES}, pel=L(self.pel), ank={s: L(self.ank[s]) for s in SIDES}, head=float(self.head[i] * (1 - w) + self.head[j] * w),
+        if self.__dict__.get('_spd') is None:                            # m/s of the hips over the floor, seen 0.2 s ahead and back (free_arm lets go before the first step)
+            v = np.linalg.norm(np.gradient(smooth(self.pel[:, :2], 6.0), axis=0), axis=1) * FPS if self.n > 2 else np.zeros(self.n); e = 12; q = np.pad(v, e, 'edge'); self._spd = smooth(np.max(np.stack([q[j_:j_ + self.n] for j_ in range(0, 2 * e + 1, 3)]), 0)[:, None], 4.0)[:, 0]
+        return dict(spd=float(L(self._spd)), hang={s: float(self.hang[s][i] * (1 - w) + self.hang[s][j] * w) for s in SIDES}, pel=L(self.pel), ank={s: L(self.ank[s]) for s in SIDES}, head=float(self.head[i] * (1 - w) + self.head[j] * w),
                     q=dict({k: Q(v) for k, v in self.m.q.items() if k[:4] not in ('foot', 'ball')},
                            **{'foot_' + s: Q(self.fq[s]) for s in SIDES}, **{'ball_' + s: Q(self.bq[s]) for s in SIDES}),
                     d={k: L(v) / max(np.linalg.norm(L(v)), 1e-9) for k, v in self.m.d.items()})
@@ -948,6 +950,99 @@ def blend_to(P, side, hold, k, kf=None, lift=0.03, elbow=None):
     if k >= 1.0 and (kf is None or kf >= 1.0): return
     set_arm(P, A, arm_state(P, side), k, kf, lift, elbow)
 
+# ---------------------------------------------------------------- the arm that has nothing to do
+IDLE_KINDS = ('rub', 'brush', 'rehang', 'curl', 'rehang')
+def _idle_plan(key, end=600.0):
+    """(own angles, wave speeds, wave phases, [(second, what, seconds, size)]) of one idle arm: drawn once from the seed, so any second can be posed by itself"""
+    c = _IDLE.get(key)
+    if c is None:
+        r = np.random.default_rng(key); own = r.uniform(-1, 1, 8); f = r.uniform((0.08, 0.22, 0.42), (0.16, 0.36, 0.62), (6, 3)); ph = r.uniform(0, 2 * math.pi, (6, 3)); acts = []; t = r.uniform(0.6, 3.4); last = None
+        while t < end:
+            k = IDLE_KINDS[int(r.integers(0, len(IDLE_KINDS)))]
+            if k == last: k = 'rehang' if last != 'rehang' else 'rub'
+            d = float(r.uniform(*dict(rub=(1.0, 1.7), brush=(1.1, 1.6), rehang=(1.1, 1.6), curl=(1.3, 1.9))[k])); acts.append((float(t), k, d, float(r.uniform(0.7, 1.15)))); last = k; t += d + r.uniform(2.2, 4.8)
+        c = _IDLE[key] = (own, f, ph, acts)
+    return c
+_IDLE = {}
+
+def _thigh_out(P, side):
+    """how far the clothes stand out from the thigh's axis (rest pose, front and outer side): (shares of the thigh's length, metres), read once"""
+    c = P.setdefault('_thigh_out', {})
+    if side not in c:
+        import human
+        sg = 1.0 if side == 'l' else -1.0; M0 = P['M0']; a = np.array(M0['thigh_' + side].translation); b = np.array(M0['calf_' + side].translation); L = float(np.linalg.norm(b - a)); x = (b - a) / L; W = P['body'].matrix_world.inverted(); pts = []
+        for o in P['mesh']:
+            if o.type != 'MESH' or human._kind(o) not in ('garment', 'skin'): continue
+            n = len(o.data.vertices); v = np.empty(3 * n); o.data.vertices.foreach_get('co', v); m = np.array(W @ o.matrix_world); pts.append(v.reshape(-1, 3) @ m[:3, :3].T + m[:3, 3])
+        v = np.concatenate(pts) - a; u = v @ x; d = v - u[:, None] * x; r = np.linalg.norm(d, axis=1); ok = (r < 0.24 * P['leg'] / 0.9) & (d[:, 1] * sg > -0.25 * r) & (d[:, 0] > -0.5 * r)
+        at = np.linspace(-0.5, 1.0, 13); k = P['leg'] / 0.9; out = []
+        for s in at:
+            w = ok & (np.abs(u / L - s) < 0.09); out.append(float(np.percentile(r[w], 92)) if w.sum() > 8 else 0.09 * k)
+        c[side] = (at, np.clip(np.array(out), 0.07 * k, 0.19 * k))
+    return c[side]
+
+def free_arm(P, side, t, drive=None, seed=0, k=1.0):
+    """the arm that has nothing to do while its owner stands: elbow 28-45 degrees bent (each person their own), the hand
+    before or beside the thigh, never still: it drifts 2-4 cm, and every 3-6 s does something small (rubs the finger
+    tips, brushes the thigh, is hung anew, closes and opens). It hangs from the shoulder, not from the trunk: it stays
+    upright when the owner bows. drive = 0..1, how far the OTHER hand is out (a number, or f(t): then this arm answers
+    0.12 s late): the elbow bends, the hand goes 4-8 cm back and in, the shoulder gives a little. When the figure walks
+    it fades out by itself (the captured swing takes over). k = 0..1 for coming in and out. Call it after the body is
+    posed and before the other hand's hold; stateless. The hand is held clear of the thigh and of a skirt or coat.
+        b.pose(her, t); act.free_arm(her, 'l', t, drive=lambda x: act.bell((x - 1.0) / 0.8), seed=3); human.hold_card(her, 1.0)"""
+    import human, zlib
+    from mathutils import Matrix, Vector
+    fr = P.get('act') or {}; k = k * float(1.0 - ss((fr.get('spd', 0.0) - 0.22) / 0.28))
+    if k <= 0.002: return
+    sg = 1.0 if side == 'l' else -1.0; S_ = P['leg'] / 0.9
+    own, f, ph, acts = _idle_plan((zlib.crc32(P['arm'].name.encode()) * 2 + (side == 'l') + 7919 * int(seed)) & 0x7FFFFFFF)
+    wave = lambda i: float(np.sin(2 * math.pi * f[i] * t + ph[i]) @ np.array([0.5, 0.32, 0.18]))                # -1..1, slow with a little quicker on top
+    d = float(drive(t - 0.12) if callable(drive) else (drive or 0.0)); d = min(max(d, 0.0), 1.0)
+    bend = 36.0 + 7.0 * own[0] + 8.0 * wave(0) + 15.0 * d                 # elbow
+    fwd = -9.0 + 3.5 * own[1] + 5.0 * wave(1) - 11.0 * d                  # upper arm, forward of straight down
+    out = 9.5 + 2.0 * own[2] + 1.6 * wave(2) + 2.0 * d                    # upper arm, away from the body
+    inn = 17.0 + 7.0 * own[3] + 7.0 * wave(3) + 9.0 * d                   # the forearm turned in before the body
+    palm = 10.0 * own[4] + 9.0 * wave(4); cu = 1.0 + 0.16 * wave(5); rub = 0.0; tip = 0.0; press = 0.0
+    for t0, what, dur, amp in acts:
+        u = (t - t0) / dur
+        if u >= 1.6 or u <= 0.0: continue
+        e = float(ss(u / 0.42) * (1.0 - ss((u - 0.55) / 0.45)))           # up a little slower than down
+        if what == 'rub': bend += 9.0 * amp * e; rub = e; tip = math.sin(2 * math.pi * 1.7 * (t - t0)) * e; inn += 4.0 * e
+        elif what == 'brush': x = math.sin(2 * math.pi * min(u, 1.0)) * (1.0 - 0.25 * u if u < 1 else 0.0); fwd += 7.0 * amp * x; bend -= 7.0 * amp * e; press = e; cu -= 0.22 * e
+        elif what == 'curl': cu += 0.42 * amp * e; bend += 5.0 * amp * e
+        else:                                                             # hung anew: lifted, let go, one small swing after it
+            e = float(ss(u / 0.40) * (1.0 - ss((u - 0.46) / 0.34))); after = math.exp(-3.5 * max(u - 0.80, 0.0)) * math.sin(5.2 * max(u - 0.80, 0.0)) * float(1.0 - ss((u - 1.2) / 0.4))
+            bend += 15.0 * amp * e - 6.0 * amp * after; fwd += 4.0 * amp * e - 3.0 * amp * after; out += 2.5 * amp * e; cu -= 0.18 * e
+    M = P['_M']; M0 = P['M0']; yaw = 0.6 * yaw_of(np.array((M['spine_03'] @ M0['spine_03'].inverted()).to_quaternion())); R3 = np.array(Matrix.Rotation(float(yaw), 3, 'Z'))
+    cb = P['clav_base'][side]; keep = cb.copy(); global SWIVEL; sw = SWIVEL
+    if d > 0.0:                                                          # the shoulder goes back a little as the other one reaches
+        iv = M['clavicle_' + side].to_3x3().inverted(); P['clav_base'][side] = cb @ Matrix.Rotation(math.radians(sg * 4.5 * d), 4, (iv @ Vector((0, 0, 1))).normalized())
+    p = P['par']['clavicle_' + side]; Mc = M[p] @ M0[p].inverted() @ M0['clavicle_' + side] @ P['clav_base'][side]; S = np.array((Mc @ M0['clavicle_' + side].inverted() @ M0['upperarm_' + side]).translation)
+    l1 = (M0['lowerarm_' + side].translation - M0['upperarm_' + side].translation).length; l2 = (M0['hand_' + side].translation - M0['lowerarm_' + side].translation).length
+    r_ = math.radians; up = _n(np.array([math.sin(r_(fwd)), sg * math.sin(r_(out)), -math.cos(r_(fwd)) * math.cos(r_(out))])); a = r_(fwd + bend)
+    lo = np.array([math.sin(a) * math.cos(r_(inn)), sg * (0.35 * math.sin(r_(out)) - math.sin(a) * math.sin(r_(inn))), -math.cos(a)]); up = R3 @ up; lo = R3 @ _n(lo)
+    E = S + l1 * up; W = E + l2 * lo; hang = _n(lo + np.array([0, 0, -0.22])); hl = human._knuckle_len(P, side)
+    th = np.array(M['thigh_' + side].translation); kn = np.array(M['calf_' + side].translation); ax = kn - th; lt = float(np.linalg.norm(ax)); ax = ax / lt; at, ro = _thigh_out(P, side)
+    for q, half in ((0.0, 0.026), (0.95 * hl, 0.021), (1.75 * hl, 0.013)):      # wrist, knuckles, finger tips: outside the cloth
+        c = W + hang * q - th; u = float(c @ ax); v = c - ax * u; n = float(np.linalg.norm(v)); need = float(np.interp(u / lt, at, ro)) + half * S_ + (0.004 - 0.010 * press) + P.get('pocket_out', 0.0)
+        x = (need - n) / 0.007; W = W + v / max(n, 1e-6) * 0.007 * (math.log1p(math.exp(min(x, 40.0))) if x > -30 else 0.0)
+    pal = R3 @ np.array([-0.30 + 0.012 * palm, -sg * 0.95, 0.0])
+    def hold():
+        global SWIVEL
+        SWIVEL = sw[np.abs(sw) <= r_(10.0) + 1e-6]
+        P['T']['hd_' + side].location = Vector(W)
+        try: arm_ik(P, side, W, np.array(human._frame(Vector(hang), Vector(pal))), E)
+        finally: SWIVEL = sw
+        _hang(P, side, 1.0)
+        for fg in ('index', 'middle', 'ring', 'pinky'):
+            for j, g in zip((1, 2, 3), HANG['curl'][fg]):
+                g = g * cu
+                if rub and fg in ('index', 'middle'): g = g + rub * (9.0 if j < 3 else 4.0) + (4.5 if j == 2 else 2.5) * tip * (1.0 if fg == 'index' else 0.6)
+                human._curl(P, '%s_0%d_%s' % (fg, j, side), r_(g), side)
+        if rub: human._thumb_soft(P, side, dict(swing=12.0 + 12.0 * rub, flat=-26.0 - 10.0 * rub, j2=12.0 + 8.0 * rub - 6.0 * tip, j3=16.0 + 10.0 * rub - 8.0 * tip))
+    try: blend_to(P, side, hold, k, lift=0.0)
+    finally: P['clav_base'][side] = keep
+
 def lap(P, side, k):
     """a seated hand resting on its thigh, k = 0..1"""
     import human
@@ -1168,7 +1263,7 @@ class Chain:
         if t >= w0 + bl: return _frame_of(B, tB), None, 0.0, B, tB, 1.0
         ta, A, tia = self.parts[i - 1]; tA = t - ta + tia; u = (t - w0) / bl; k = float(ss(u))
         fa, fb = _frame_of(A, tA), _frame_of(B, tB); fr = dict(_t=tB)
-        fr['pel'] = fa['pel'] * (1 - k) + fb['pel'] * k; fr['head'] = float(fa['head'] + (unwrap_near(fb['head'], fa['head']) - fa['head']) * k)
+        fr['spd'] = fa.get('spd', 0.0) * (1 - k) + fb.get('spd', 0.0) * k; fr['pel'] = fa['pel'] * (1 - k) + fb['pel'] * k; fr['head'] = float(fa['head'] + (unwrap_near(fb['head'], fa['head']) - fa['head']) * k)
         fr['q'] = {c: qnlerp(fa['q'][c], fb['q'][c], np.array(k)) for c in fa['q']}
         fr['d'] = {c: _n(fa['d'][c] * (1 - k) + fb['d'][c] * k) for c in fa['d']}
         ha, hb = (f.get('hang') or {s: float(_hanging(f['d']['lowerarm_' + s][2], f['d']['upperarm_' + s][2])) for s in SIDES} for f in (fa, fb))

@@ -23,6 +23,8 @@ new stance every 2-5 s, the head goes everywhere). Two people talking: talk().
 look: {'bus': point the bus comes from, 'near': [waiting figures or points], 'ahead': point, 'window': point}; all optional.
 Other arguments of stand(): arms='clasp' | 'pocket' | 'fold' (the hold to start in), first='still_a' ... (the stretch to
 start with, see STAND), rail=(side, point) + sway=Sway (holding on in a bus).
+An arm that only hangs is act.free_arm (bent 28-45 deg, drifting, small acts of its own, answering the other hand); the
+trunk settles into another carriage every few seconds (live_trunk).
 What it is made of: compose() (the stretches and the steps between them; the hips stay within about 12 cm of the mark),
 tone() (the acting taken out of the trunk), breathe(), looks() + Look (eyes and head; blinks come from face.life: about
 17 a minute, fewer while reading), arm_plan() + hold_clasp / hold_pocket / hold_fold / hold_phone, Sway.
@@ -191,6 +193,26 @@ def _quiet(m, G, twist=0.35, rock=0.45, side=0.4, sigma=22.0, back=1.0):
     for k, v_ in keep.items(): setattr(m, k, v_)
     return m
 
+def live_trunk(m, seed, L, amount=1.0, env=None):
+    """a standing trunk that lives: every 2-4.5 s it settles into another carriage (a little taller, a little sunk or bowed
+    forward, a little to a side, a little turned; sd about 2-3 deg), eased over 1-2 s and bent from the hips up, never a
+    plank over the ankles: the hips go back as the chest comes forward, the pelvis takes a fifth. The head keeps its place
+    in space (it looks at something), the arms hang. env = (n,) 0..1: where it applies (a walk that stops: 0 while it walks)."""
+    rng = np.random.default_rng(seed + 97); n = m.n; tt = np.arange(n) / FPS; v = np.zeros((n, 3)); cur = np.zeros(3); t = rng.uniform(-1.5, 0.8); side = float(rng.choice([-1.0, 1.0])); up = bool(rng.integers(0, 2))
+    keep = {k: getattr(m, k, []) for k in ('steps', 'joins', 'pieces')}
+    while t < tt[-1]:
+        new = np.array([rng.uniform(-3.2, -0.8) if up else rng.uniform(2.2, 5.2), side * rng.uniform(0.3, 2.2), rng.uniform(-3.0, 3.0)]) * amount
+        d = rng.uniform(1.0, 1.9); v += (new - cur) * _ease_at(tt, t, d)[:, None]; cur = new; up = not up if rng.random() < 0.8 else up; side = -side if rng.random() < 0.6 else side; t += d + rng.uniform(0.8, 2.8)
+    if n and tt[-1] > 0: v -= np.median(v, 0) * np.array([0.5, 1.0, 1.0])
+    f, w = rng.uniform(0.10, 0.22, 3), rng.uniform(0, 6.28, 3); v += 0.45 * amount * np.sin(2 * math.pi * f * tt[:, None] + w)
+    if env is not None: v = v * np.asarray(env)[:, None]
+    for i, ax in enumerate(((0, 1, 0), (1, 0, 0), (0, 0, 1))):
+        for b, k in (('pelvis', 0.2), ('spine_01', 0.45), ('spine_02', 0.75), ('spine_03', 1.0), ('clavicle_l', 1.0), ('clavicle_r', 1.0), ('neck_01', 0.5)): m = m.add_turn([b], ax, k * v[:, i])
+    h = m.heading(); x = -0.0035 / L * v[:, 0]
+    m.pos['pelvis'][:, 0] += x * np.cos(h); m.pos['pelvis'][:, 1] += x * np.sin(h)
+    for k, a in keep.items(): setattr(m, k, a)
+    return m
+
 STANCE = 0.235     # metres between the ankles at most
 def compose(G, seconds, seed, mood='calm', pool=None, first=None):
     """a standing Motion of `seconds` at the origin, facing +x: calm stretches in a seeded order with steps between"""
@@ -224,7 +246,7 @@ def breathe(m, seed, rate=0.25, deg=0.7):
     rng = np.random.default_rng(seed + 5); t = np.arange(m.n) / FPS; ph = np.cumsum(np.full(m.n, rate / FPS) * (1 + 0.12 * np.sin(t * 0.21 + rng.uniform(0, 6))))
     u = (ph + rng.uniform(0, 1)) % 1.0; v = np.where(u < 0.42, 0.5 - 0.5 * np.cos(math.pi * u / 0.42), 0.5 + 0.5 * np.cos(math.pi * (u - 0.42) / 0.58))
     m = m.add_turn(['spine_02', 'spine_03', 'neck_01', 'head', 'clavicle_l', 'clavicle_r'], (0, 1, 0), -deg * (v - 0.4))
-    for s, sg in (('l', 1.0), ('r', -1.0)): m = m.add_turn(['clavicle_' + s], (1, 0, 0), -sg * 1.3 * deg * (v - 0.4))
+    for s, sg in (('l', 1.0), ('r', -1.0)): m = m.add_turn(['clavicle_' + s], (1, 0, 0), sg * 1.3 * deg * (v - 0.4))
     return m
 
 # ---------------------------------------------------------------- where they look
@@ -347,7 +369,7 @@ def hold_pocket(P, side):
     sg = 1.0 if side == 'l' else -1.0; k = P['leg'] / 0.9
     th, kn = _M(P, 'thigh_' + side).translation, _M(P, 'calf_' + side).translation; ax = (kn - th).normalized()
     out = Vector((0.55, sg * 0.83, 0.0)); out = (out - ax * out.dot(ax)).normalized()
-    pt = th + ax * (0.085 * k + _drift(P, 7 if side == 'l' else 8, 0.008).x) + out * (0.098 * k + P.get('pocket_out', 0.0))       # P['pocket_out'] = metres more for a thick coat
+    pt = th + ax * (0.030 * k + _drift(P, 7 if side == 'l' else 8, 0.014).x) + out * (0.098 * k + P.get('pocket_out', 0.0))       # P['pocket_out'] = metres more for a thick coat
     W = human._body_mw(P)
     human.hand_on(P, side, W @ pt, W.to_3x3() @ out, along=W.to_3x3() @ (ax + Vector((0.25, 0, 0))), k=1.0)
     human.relax(P, side, 0.7)
@@ -601,7 +623,11 @@ def hold_chin(P, side, t=0.0):
     w0, q0 = way((0.23, -0.03, -0.10), (0.42, -0.25, 0.86), (-0.35, -0.93, 0.0))        # on the way up: before the shoulder, finger tips up, palm in
     w2, q2 = way((0.25, 0.20, -0.29), (0.84, 0.18, -0.25), (0.10, -0.94, -0.30))         # on the way out: lower, further out, finger tips forward, palm in and down
     wr = w0.lerp(w1, a); q = q0.slerp(q1, a); wr = wr.lerp(w2, b); q = q.slerp(q2, b); s0 = human._torso(P, sh)
-    human._arm_to(P, side, wr, q.to_matrix(), Vector((s0.x + 0.25 - 0.30 * b, s0.y + sg * (0.12 + 0.10 * b), s0.z - 0.6))); _chin_hand(P, side)
+    e = float(ss((t - CHIN - 0.02) / 0.52)); keep = act.SWIVEL                        # the elbow stays in front until the hand is clear of the shoulder, then sinks (with the hand at the neck a small turn of the pole threw it 12 cm back in one frame)
+    act.SWIVEL = keep[np.abs(keep) <= math.radians(24.0) + 1e-6]
+    try: human._arm_to(P, side, wr, q.to_matrix(), Vector((s0.x + 0.25 - 0.30 * e, s0.y + sg * (0.12 + 0.10 * e), s0.z - 0.6)))
+    finally: act.SWIVEL = keep
+    _chin_hand(P, side)
 
 TALK_ELBOW = (-0.16, 0.08, -0.60)
 def hold_talk(P, side, beat=0.0, high=0.0, at=(0.0, 0.0, 0.0)):
@@ -792,6 +818,27 @@ class Waiting:
             if 0.0 < u < 1.0: v += amp * math.sin(math.pi * u) ** 0.7 * 0.5 * (1 - math.cos(2 * math.pi * n * u))
         return v
 
+    def _busy(self, s, t):
+        """0..1: how far this side's hand is out in a hold of its own at second t (a scratch, a cuff, a talker's phrase, one hand at the pocket)"""
+        v = 0.0
+        for what, s_, t0, t1 in self.gest:
+            if s_ == s: v = max(v, act.bell((t - t0) / 0.75) * (1.0 - act.bell((t - t1) / 0.85)))
+        for t0, t1, s_, beats, high in self.talk:
+            if s_ == s: v = max(v, act.bell((t - t0 - 0.07) / 0.7) * (1.0 - act.bell((t - t1) / 0.85)))
+        return v
+
+    def _idle(self, s, t):
+        """0..1: how much this side's arm has nothing to do at second t"""
+        if s == self.phone_side or (self.rail is not None and self.rail[0] == s): return 0.0
+        k = 1.0
+        for what, s_, t0, t1 in self.arms:
+            if s_ != s or what == 'hang': continue
+            if what == 'swing': k *= 1.0 - float(ss((t - t0) / 0.7) * (1.0 - ss((t - t1) / 0.7)))       # (a child's swinging arm is the captured one)
+            elif (t0 + 1.15 < t or t0 <= 0.0) and t0 < t < t1: return 0.0                                # wholly in a hold: nothing to see
+        for what, s_, t0, t1 in self.gest:                               # after a scratch the captured arm falls and swings out by itself
+            if what == 'chin' and s_ == s: k *= 1.0 - float(ss((t - t0 - 0.1) / 0.5) * (1.0 - ss((t - t0 - CHIN - 1.5) / 1.1)))
+        return k
+
     def pose(self, P, t):
         import human
         t = min(max(t, 0.0), self.seconds); self.perf.pose(P, t, base=self.base, eyes=False)
@@ -801,6 +848,10 @@ class Waiting:
             go = 0.011 * float(np.interp(t * FPS, np.arange(len(self._fwd)), self._fwd))
             for s in SIDES:
                 if s != self.phone_side: _lap(P, s, self.lap_at + go + 0.17 * sum(h(a) for a in self.acts if a[1] == 'hand' and a[2] == s), top)
+        if not self.seated:                                              # an arm that only hangs lives, and answers what the other one does (act.free_arm)
+            for s in SIDES:
+                k = self._idle(s, t)
+                if k > 0.0: act.free_arm(P, s, t, drive=lambda x, o='r' if s == 'l' else 'l': 0.8 * self._busy(o, x), seed=self.seed % 9973, k=k)
         for what, s, t0, t1 in self.arms:
             if what in ('hang', 'swing') or t < t0 or t > t1 + 1.3: continue
             k = act.bell((t - t0) / 1.15) * (1.0 - act.bell((t - t1) / 0.95))
@@ -926,6 +977,7 @@ def stand(P, xy, face, seconds, mood='calm', seed=None, look=None, phone=None, s
     if mood == 'phone' and P.get('ph') is not None: side = phone if phone in SIDES else ('l' if P['ph'].parent_bone.endswith('_l') else 'r')
     plan = arm_plan(seconds, seed, md, side, arms, getattr(m, 'joins', [])); own = acts; acts = []
     if side: m = _unhunch(m)
+    m = live_trunk(m, seed, G.leg, 0.6 if sway is not None else 1.0 if side else 1.35)
     if acts_on:                                                            # the small things: a weight shift, a half step, a cuff, a scratch
         for t0, what, sd, d in (own if own is not None else small_acts(seconds, seed, md, first=first_act, busy=[j + 0.6 for j in getattr(m, 'joins', [])])):
             if what == 'sleeve' and not (_arm_free(plan, 'l', t0, side, rail) and _arm_free(plan, 'r', t0, side, rail)): what = 'shift'
@@ -1074,6 +1126,7 @@ def talk(Pa, Pb, xy, face, seconds, seed=None, apart=1.05, look=None, calm=0.9, 
     for i, (P, m) in enumerate(zip((Pa, Pb), out)):
         sg = -1.0 if i == 0 else 1.0; L = act.Geom(P).leg; m = _straight(m, act.Geom(P))
         if gestures: m = _plumb(m, L)
+        m = live_trunk(m, seed + 5 * i, L, 1.1)
         if gestures: m = shift_weight(m, act.Geom(P), small_acts(seconds, seed + 5 * i, 'talk', first=(1.0, 6.5)), seed + 5 * i, amount=0.85)
         pos = (xy[0] + sg * c * apart / 2, xy[1] + sg * s * apart / 2); f = face if i == 0 else face + math.pi
         m = breathe(m, seed + i)._turn(f, (0, 0), (pos[0] / L, pos[1] / L)); other = (Pa, Pb)[1 - i]
