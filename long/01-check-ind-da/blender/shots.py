@@ -1298,7 +1298,7 @@ def pose(scene, *args):
         if acting.driven(P):
             # the bag hangs from her own swinging hand and goes with it to the seat; there her palm stays on it a moment. (A bag
             # posed on its own beside her left the captured arm behind: it turned over at 143.67 s, 10 cm at the elbow in a frame)
-            acting.act.blend_to(P, 'l', lambda: on_bag(on_seat, 1.0), ub * kh, lift=0.05)
+            acting.act.blend_to(P, 'l', lambda: on_bag(on_seat, 1.0), ub * kh, kf=eio(rm(t, tb0, tb1 + 0.5)) * kh, lift=0.05)      # the fingers flatten on it a little after the palm (6 mm a frame at the arm's own pace)
             Wb = wmat(I['shake']).inverted() @ people.human._body_mw(P); M_ = P['_M']; v = Wb.to_3x3() @ (M_['thigh_l'].translation - M_['thigh_r'].translation)
             yaw = smooth_angle(math.atan2(-v.x, v.y), 0.0, ub); bag = (Wb @ M_['hand_l'] @ Vector((0.0, 0.11, 0.02)) - Vector((0, 0, hb))).lerp(on_seat, ub) if ub < 1 else on_seat
         elif HUMANS: on_bag(bag, kh)
