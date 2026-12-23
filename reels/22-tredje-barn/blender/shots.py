@@ -293,7 +293,9 @@ def thin_glass(on):
     if S.get('_thin') == on: return
     S['_thin'] = on; m = bpy.data.materials.get('bus_glass')
     for n in (m.node_tree.nodes if m else ()):
-        if n.type == 'BSDF_PRINCIPLED': n.inputs['Thin Wall'].default_value = on
+        if n.type != 'BSDF_PRINCIPLED': continue
+        # solid glass tints by the square root of its colour per surface, a thin pane by the full colour: without this the panes go darker
+        n.inputs['Thin Wall'].default_value = on; n.inputs['Base Color'].default_value = (*(c_ ** 0.5 if on else c_ for c_ in GLASS_TINT), 1)
 def rd_ring(k):
     """the reader's card ring flashes green with the check-in (k 0..1); only the ring's colour values change (the screen
     words are lkit layer planes), and only when k changes"""

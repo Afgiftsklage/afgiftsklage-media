@@ -581,7 +581,7 @@ pose and no hand position. The runner's `SETTINGS` line prints `cuffs=`.
 - `human.fill_neck(P)` after `build()`: a camera that looks down into a collar sees neck and shoulders, not a black hole.
 - `human.tuck_layers(P)` after `build()`: on walking people the shaft of a shoe came through the trouser leg (pale ovals above the heel) and the waistband through the sweater (dark marks above the hem). It hides what lies deep under the next garment and draws in the last 3 cm. `human.tuck_show(P, on)` switches it per shot.
 - `checks.layer_poke(P, cam)` counts the points the camera sees (needs `tuck_layers`; 3 or more is a visible mark). Reel 22 raises it in its `check` mode.
-- Bus glass from the outside: one sheet shaded as solid glass bends the view, so a driver can show twice. Set the Principled input "Thin Wall" on `bus_glass` (Reel 22 `thin_glass()`).
+- Bus glass from the outside: one sheet shaded as solid glass bends the view, so a driver can show twice. Set the Principled input "Thin Wall" on `bus_glass` (Reel 22 `thin_glass()`). Set its Base Color to the square root of the old colour at the same time: a thin pane tints by the full colour, solid glass by the square root, so the kit's dark tint (0.02) turns almost black without it.
 
 ## Inspectors (generic Danish look, no logos)
 Researched from photos of DSB, Metro and Movia staff (Dec 2026): Movia bus controllers wear black padded or softshell
