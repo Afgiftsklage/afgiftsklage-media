@@ -92,7 +92,8 @@ car), `strip` (glow of the ceiling strips), `head_w` (the beam on the track ahea
     in the kit's frame a third of the pixels are sky and bounced light escapes at once; in the new one every pixel
     ends on a lit surface under a ceiling. With no bounce light at all off the carriage (walls and ceiling hidden
     from diffuse rays, not adopted: the ceiling goes dark and blue) the same frame still costs +22 %.
-  - open door from the platform: the builder's single pair gave 98 s against 83 s (+19 %); see the checker's report for a repeat.
+  - open door from the platform (24 samples, two pairs): kit 80 and 86 s, new 97 and 99 s, that is +16 to +20 %
+    (the builder's single pair: +19 %).
   Never measured on the PC's GPU: do that before a full render.
 - Faces in the carriage come out brighter than in the kit carriage, not equal: in the seated still the face reads 160
   against 138 (8-bit), the hands 162 against 149, the shirt 72 against 60. For an approved shot that must match, call
