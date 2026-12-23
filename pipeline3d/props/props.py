@@ -490,7 +490,7 @@ def scanner(name='scanner', parent=None, size=SCANNER, image='scanner_scan'):
         x, y = (i % 3 - 1) * w * 0.26, -L * 0.24 - (i // 3) * 0.016
         rbox(name + '_k', (w * 0.2, 0.011, 0.003), M['key_grey' if i % 3 != 1 else 'abs_dark'], root, (x, y, FZ + 0.001), r=0.003, seg=2, edge=0.0008)
     rbox(name + '_scanbtn', (w * 0.42, 0.014, 0.004), M['key_yel'], root, (0, -L * 0.33, FZ + 0.001), r=0.006, seg=3, edge=0.001)
-    tube(name + '_loop', 0.007, 0.0045, 0.004, M['rubber'], root, (0, -L * 0.5 - 0.004, -t * 0.2), (math.pi / 2, 0, 0), seg=20)
+    tube(name + '_loop', 0.007, 0.0045, 0.004, M['rubber'], root, (0, -L * 0.47 - 0.004, -t * 0.2), (math.pi / 2, 0, 0), seg=20)   # the shell ends at -0.47 L (at -0.5 L the ring hung 2 mm off it)
     R['window'] = win
     R['states'] = {'idle': 'scanner_scan', 'ok': 'scanner_ok', 'bad': 'scanner_bad'}
     return R

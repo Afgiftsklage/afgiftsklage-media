@@ -153,6 +153,8 @@ def build(ids, mblur):
     else: insp = build_pawn('insp', M['uni']); dress_inspector(insp); F['insp'] = insp
     if NEW_BUS and not SETS['bus'].get('glb'): raise RuntimeError('the new bus needs look=1 on the command line (or EN_BUS=0 for the old box bus)')
     if NEW_BUS and hum_en.on(): bus_en.upgrade(SETS['bus'], PW[3])
+    if hum_en.on():                  # soft warm light on the camera side of faces on the platform (face_fill)
+        L = kit.light('st_face', 'AREA', (0, 0, -90), 0.0, (1.0, 0.88, 0.74), shape='DISK', size=2.2); L.rotation_mode = 'XYZ'; L.visible_camera = L.visible_glossy = False
     build2(); build3()
 
 def fix_phone(P):
@@ -315,6 +317,13 @@ def arc(t, a, b, p0, p1):
 # ------------------------------------------------------------------ shots
 def station_env():
     env('metro'); bpy.context.scene.view_settings.exposure = 0.45
+    face_fill(0.0)
+def face_fill(watt, pos=(0.0, 0.0, -90.0), aim=(0.0, 1.0, -90.0)):
+    """a soft warm light over the camera's shoulder (station frame), off in every station shot that doesn't ask for it: seen
+    from the train side, faces only got the hall's teal fill lamps and turned dark and greenish (r6_own, wk_card, r1_open)"""
+    L = bpy.data.objects.get('st_face')
+    if L is None: return
+    L.data.energy = watt; L.location = ls(*pos); L.rotation_euler = (ls(*aim) - L.location).to_track_quat('-Z', 'Y').to_euler()
 
 # ---- the opening's people (swarm A, 22 Dec 2026). The hook frame showed one of the five; the others stood frozen in
 # the same hanging-arm pose with their heads straight ahead, and the first ticket floated out of the tray by itself.
@@ -634,6 +643,7 @@ def stairs_path(end):
 R1_ACT_T0 = [29.9, 31.1, 31.9, 33.2]; R1_ACT_HER = 34.1
 def sh_r1_open(t):
     station_env()
+    if t < 43.0: face_fill(110, (0.83, 3.59, 3.0), (0.07, 7.4, 1.45))      # the walk from the stairs
     k = eo(rm(t, 38.3, 41.0)); lf.pose_train(-45 * (1 - k), rm(t, 41.0, 41.6))
     ends = [(-4.6, 1.5), (5.6, 2.6), (-9.0, 1.8), (-5.6, 4.6)]     # (2.6, 2.7) walked through the camera, (4.6, 1.6) brushed it, (-6, 3.6) the machine
     t0s = [33.2, 34.2, 35.2, 36.4]     # 0.95 m or more apart all the way (2D walk simulation; two walked through each other)     # already spread down the stairs when the scene starts, she comes last (nobody waits stacked at the top)
@@ -1662,7 +1672,7 @@ def sh_r6_own(t):
     """'Every traveller needs their own ticket, in hand': five people waiting on the platform, each with their own
     ticket in their own hand (it floated beside them before), raised one after another on 'own ticket', looked at,
     not shown to us. She has hers on her phone. Camera unchanged (legacy)."""
-    station_env(); lf.pose_train(0, 0)
+    station_env(); lf.pose_train(0, 0); face_fill(120, (-2.4, -0.4, 3.0), (0.0, 3.0, 1.45))
     town = Wd(55, 'own'); thand = Wd(55, 'hand')
     # a loose group in depth (not a line-up): (x, y, face) in the station frame; nobody closer than 1.1 m
     GRP = [(-1.85, 2.75, -1.25), (-0.15, 2.05, -1.75), (0.3, 3.7, -1.35), (2.15, 2.7, -1.95), (1.85, 4.65, -1.5)]
@@ -2329,7 +2339,7 @@ def sh_wk_card(t):
         eye, tg, ph = lf.pose_close_phone(who, f, 1.0, t, 'cards1')
         ots(eye, tg, ph, t, tonly - 1.1, tonly + 0.5, amt=0.6)        # a slow push onto the app as she says "only one": this matters
     elif t < 328.5:    # on the way to get help, they are checked
-        station_env(); lf.pose_train(0, 0)
+        station_env(); lf.pose_train(0, 0); face_fill(110, (-1.73, 0.94, 3.0), (0.74, 3.95, 1.45))
         for i, P in enumerate(PW[:2]):
             walker(P, t, (324.9 if hum_en.AE else 326.2) + i * 0.15, [tuple(ls(-4.0 + i * 0.3, 2.3 + i * 0.85)), tuple(ls(0.2 + i * 0.3, 2.3 + i * 0.85))], speed=1.25, face1=0.0)     # 0.9 m apart (0.72 overlapped)
         stand(F['insp'], ls(1.3, 2.6), math.pi, t, 3)
