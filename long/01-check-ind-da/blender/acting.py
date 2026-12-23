@@ -334,7 +334,7 @@ def _part(P, rid, tr, door, zoned, again, leg, taps):
             else: M, tm = m, ta
         else: M, tm = _join(M, tm, m, ta, ta + 0.45 * m.marks['go'] / 0.8, info, None if moving_out else (ta + m.marks['go'], done))
         if wait_post:
-            w = waiting.stand(P, tuple(xy[-1]), fe, post + 1.5, 'calm', seed=sd + 1, first_act=(0.8, 4.0)); M, tm = _join(M, tm, w.m, te + 0.2, te + 0.75, info)
+            w = waiting.stand(P, tuple(xy[-1]), fe, post + 1.5, 'calm', seed=sd + 1, first_act=(0.8, 4.0)); at = max(te, done); M, tm = _join(M, tm, w.m, at + 0.2, at + 0.75, info) if at < b else (M, tm)      # not before they have really arrived: a walk that sets off on time and takes longer than the shot's was swallowed whole (the man at the reader, 2:20)
         M.info = info
     cls = travel.Run if any(s.startswith('run') for s in says) and ground is None else travel.Walk
     if sit is not None:

@@ -158,7 +158,10 @@ def person(name, m, scarf=False, phone=False, h=1.0, arm_m=None, char=None, tint
     c0, t0 = CAST.get(key, ('pax_m', {}))
     P = human.build(name, char or c0, 'real', tints=t0 if tints is None else tints)
     _fill_deep(P); _tuck_waist(P)
-    if os.environ.get('DA_TUCK', '1') == '1': tuck.tuck_layers(P)      # shoes stay under the trousers, waistbands under the sweater, in every pose (checked standing, walking and seated)
+    w_ = float(os.environ.get('DA_WAIST', '0.10'))      # trousers keep 10 cm under a top: a walking or bending body lifts the hem more than 3 cm (seen in Reels 22, 23 and 25)
+    if os.environ.get('DA_TUCK', '1') == '1':
+        tuck.tuck_layers(P, waist=w_ or None, waist_pull=(0.022 if P['char'] == 'pax_m2' else 0.012) if w_ else None); tuck.fill_neck(P)      # shoes stay under the trousers, waistbands under the sweater, in every pose (checked standing, walking and seated)
+        if P['char'] == 'pax_f2': tuck.fill_waist(P)
     lkit.FIGURES.append(P)          # the runner's steady mode and the FACE lines of every still read this list
     _tune_poles(P)
     P['h'] = h; P['key'] = key
@@ -397,7 +400,7 @@ def _gaze(P, point, reading=False):
     import face
     face.life(P, _now(), look_at=Vector(point), reading=reading, alive=EYES_ALIVE)
 
-TAP = {'m_you': (-7.0, 15.0, -23.0)}      # figure name -> (roll, yaw, pitch) of the card at the ring, degrees off "fingers up, card flat on it"
+TAP = {'m_you': (-7.0, 15.0, -23.0), 'in_man': (-60.0, -35.0, -40.0)}      # figure name -> (roll, yaw, pitch) of the card at the ring, degrees off "fingers up, card flat on it"
 TAP_ANY = (-30.0, 15.0, -40.0)            # everybody else. Found by trying them at the tap (23 Dec): the elbow stays down, the wrist in its range, and the
                                           # card's far edge meets the ring, as people do it; flat on the ring the elbow rose to the shoulder
 def tap_flat(P, reader, normal, k=1.0, side='r', name='card'):
