@@ -135,14 +135,14 @@ def part(P, rid, tr, door=None):
         if any(s[5] < 0.999 for s in tr): raise ValueError('gets up in the shot')
         if np.ptp(xy, axis=0).max() > 0.02: raise ValueError('the seat moves')
         fl = tr[0][4]; seat = Vector((xy[0][0], xy[0][1], z[0] - fl)); near = P['root'].parent
-        w = waiting.sit(P, seat, float(face[0]), dur, 'calm', seed=sd, sway=waiting.Sway(dur + 1.0, seed=zlib.crc32(rid.encode()) % 97, amount=0.5) if near is not None else None,
+        w = _sit(P, seat, float(face[0]), dur, 'calm', seed=sd, sway=waiting.Sway(dur + 1.0, seed=zlib.crc32(rid.encode()) % 97, amount=0.5) if near is not None else None,
                         look={'window': _rel(seat, face[0], 2.0, 3.0 if seat.y > 0 else -3.0, 1.3)}, style=[None, 'apart', None, 'crossed'][sd % 4])
         _local_looks(P, w); _free_hand(P, w); return Part(w.perf, t0, lambda t: (0.0, 0.0, fl), 'sit', wait=w, seat=True)
-    # carried along by a vehicle: whichever of loc and loc - car stays closer to where they were
-    off = np.zeros(len(T))
-    for i in range(1, len(T)):
-        p = xy[i - 1][0] - off[i - 1]
-        if car[i] > 0.002 and abs(xy[i][0] - car[i] - p) < abs(xy[i][0] - p): off[i] = car[i]
+    # carried along by a vehicle from (or until) one moment: the moment that leaves the least walking of their own
+    off = np.zeros(len(T)); own = lambda o: float(np.hypot(np.diff(xy[:, 0] - o), np.diff(xy[:, 1])).sum())
+    if np.ptp(car) > 0.05:
+        n = np.arange(len(T)); rides = [np.where(n >= j, car - car[j], 0.0) for j in n] + [np.where(n <= j, car - car[j], 0.0) for j in n]
+        best = min(rides, key=own); off = best if own(best) < own(off) - 0.1 else off
     xy = xy.copy(); xy[:, 0] -= off; cx = _interp(T, off)
     v = np.zeros(len(T)); v[1:-1] = np.linalg.norm(xy[2:] - xy[:-2], axis=1) / (T[2:] - T[:-2])
     if len(T) > 1: v[0] = np.linalg.norm(xy[1] - xy[0]) / (T[1] - T[0]); v[-1] = np.linalg.norm(xy[-1] - xy[-2]) / (T[-1] - T[-2])
@@ -245,6 +245,13 @@ def _run_aboard(P, k, sd, T, xy, face, seg, door, ground, base, t0, b):
     M, tm = _join(m, ta, w, ta + sj - 0.3, ta + sj, inf); M.info = dict(inf)
     say = 'run %.1f m %.2f m/s, walks from %.2f, aboard %.2f' % (ln, ln / (tk - T[i]), ta + sj, ta + sj - 0.3 + w.marks['arrive'])
     return Part(travel.Run(P, M, ground=ground), tm, base, say, gaze=act.Gaze([(0.0, None)]))
+
+def _sit(P, *a, seed=0, **kw):
+    """waiting.sit; a few of its cuts begin before the actor sits (seat_fit finds no seated stretch): then the next cut"""
+    for q in range(5):
+        try: return waiting.sit(P, *a, seed=seed + q * 101, **kw)
+        except IndexError: pass
+    raise ValueError('no seated take fits')
 
 def _join(A, ta0, B, tb0, at, info):
     """motion A (frame 0 at shot second ta0), then B (frame 0 at tb0) from shot second `at` on"""

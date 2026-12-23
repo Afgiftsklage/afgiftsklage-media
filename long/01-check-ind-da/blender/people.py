@@ -190,6 +190,7 @@ def person(name, m, scarf=False, phone=False, h=1.0, arm_m=None, char=None, tint
         # her Basiskort in the same hand, shown instead of the phone when she taps a reader
         if 'card' in M: human.add_card(P, face_mat=M['card'])
         else: human.add_card(P, color='#f2f0ea')
+        P['card'].name = name + '_card'      # as with the phone: the same name in every build
         P['card'].scale = (1e-4, 1e-4, 1e-4); P['_card'] = False
         human.hide_head(P, True); human.hide_head(P, False)      # makes the head mask now (never while rendering)
         P['_hold'] = (0.0, 0.0, False)

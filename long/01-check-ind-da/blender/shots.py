@@ -973,6 +973,7 @@ def pose(scene, *args):
             seat = Vector((-2.34, -0.78, 0.87)); p_front = Vector((-1.86, -0.72, FL))     # in front of the free near-side seat, back to it
             path_s = [p_rd, Vector((-0.58, -0.24, FL)), Vector((-1.3, -0.18, FL)), Vector((-2.0, -0.32, FL)), p_front]   # round the pole, a U into the seat
             t_go = tap + 1.25; t_arr = t_go + 2.4; t_sit = t_arr + 0.55                 # she leaves once the card is back; sits once there
+            if acting.ON: path_s = [p_rd, Vector((-0.95, -0.45, FL)), p_front]; t_sit = t_arr + 1.3      # a captured walk-and-sit: one soft bend past the pole, and a real person needs about 4.5 s for it
             if t < t0 + 0.84: loc, bob, sq, _ = board(t, t0, p_in, p_door, 0.12, 0.2); face = math.radians(90)
             elif t < t_go:
                 loc, face, bob, tilt, mv = walk([p_door, p_rd], t, t0 + 0.84, 1.1, face0=math.radians(90)); sq = 0.0
@@ -1002,12 +1003,14 @@ def pose(scene, *args):
             # the man behind her: on through the same door, waits a step behind, taps when she has gone, goes forward
             Q = S['in_man']; tq = tap + 2.55; q0 = t0 + 1.0; p_q = Vector((0.12, -0.8, FL))
             w_q = [Vector((-0.75, -2.05, 0.25)), Vector((-0.3, -2.0, 0.25)), p_in]   # outside, next in line at the door (beyond her from the lens)
-            if t < q0: lq, fq, bq, tlq, mvq = walk(w_q, t, q0 - 1.0, 0.75, face0=math.radians(30)); sqq = 0.0
+            p_dq = p_door
+            if acting.ON: w_q = [Vector((-0.37, -2.32, 0.25)), p_in]; p_dq = Vector((0.07, -0.95, FL))      # right behind her, then straight in: no corner on the step
+            if t < q0: lq, fq, bq, tlq, mvq = walk(w_q, t, q0 - 1.0, 0.75, face0=math.radians(72 if acting.ON else 30)); sqq = 0.0
             elif t < q0 + 0.84:
-                lq, bq, sqq, _ = board(t, q0, p_in, p_door, 0.12, 0.2)
-                fq = smooth_angle(math.atan2(p_in.y - w_q[1].y, p_in.x - w_q[1].x), math.radians(90), eio(rm(t, q0 - 0.1, q0 + 0.35)))
+                lq, bq, sqq, _ = board(t, q0, p_in, p_dq, 0.12, 0.2)
+                fq = smooth_angle(math.atan2(p_in.y - w_q[-2].y, p_in.x - w_q[-2].x), math.radians(90), eio(rm(t, q0 - 0.1, q0 + 0.35)))
             elif t < tq - 1.7:
-                lq, fq, bq, tlq, mvq = walk([p_door, p_q], t, q0 + 0.84, 0.9, face0=math.radians(90)); sqq = 0.0
+                lq, fq, bq, tlq, mvq = walk([p_dq, p_q], t, q0 + 0.84, 0.9, face0=math.radians(90)); sqq = 0.0
                 fq = smooth_angle(fq, math.pi, eio(rm(t, q0 + 1.1, q0 + 1.8)))
             elif t < tq + 1.35:
                 lq, fq, bq, tlq, mvq = walk([p_q, p_rd], t, tq - 1.7, 0.8, face0=math.pi); sqq = 0.0
