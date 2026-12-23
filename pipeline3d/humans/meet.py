@@ -1020,11 +1020,13 @@ class Scan:
     (human.add_phone). t0 = the second the passenger starts to raise the phone. The scanner hand leaves 0.35 s later, comes
     up from the hip, points at the screen, settles, is pressed (t_press), goes to the chest to be read (t_read .. t_look:
     eyes on the result, then on the passenger), and down again (t_end). The passenger lowers the phone after the press.
+    card='card': a card instead of the phone; the passenger holds it out themselves (hands.card_from_pocket, posed first)
+    and only the inspector's side is done here: near=0.13 brings the handheld's window about 3 cm from the card.
     Call pose(t) after both bodies are posed. Gaze targets (after pose): phone_point(), scanner_point().
         sc = meet.Scan(insp, him, t0=1.0);  ...bodies...;  sc.pose(t)"""
-    def __init__(self, insp, pax, t0=1.0, pax_side='r', side=None, up=0.75, lag=0.35, reach=0.95, settle=0.42, read=1.7, near=0.185, lower=True, tip=0.24, tap=True, out=0.46,
+    def __init__(self, insp, pax, t0=1.0, pax_side='r', side=None, up=0.75, lag=0.35, reach=0.95, settle=0.42, read=1.7, near=0.185, lower=True, tip=0.24, tap=True, out=0.46, card=None,
                  base=None, floor_z=None, space=None):                    # (the last three: accepted like everywhere, not needed: a Scan follows the two bodies)
-        self.i, self.p = insp, pax; self.tip = tip; self.tap = tap; self.ps = pax_side; self.s = side or insp.get('scanner_side', 'r'); self.near = near; self.lower = lower; self.out = out
+        self.i, self.p = insp, pax; self.tip = tip; self.tap = tap; self.ps = pax_side; self.s = side or insp.get('scanner_side', 'r'); self.near = near; self.lower = lower; self.out = out; self.what = card or 'ph'
         self.t0 = t0; self.up = up; self.reach = reach; self.t_start = t0 + lag; self.t_aim = self.t_start + reach
         self.t_press = self.t_aim + settle; self.t_back = self.t_press + 0.16; self.t_read = self.t_back + 0.85
         self.t_look = self.t_read + read; self.t_down = self.t_look + 0.25; self.t_end = self.t_down + 1.0
@@ -1036,7 +1038,7 @@ class Scan:
         if P is self.p: return bell((t - self.t0) / self.up) * (1.0 - bell((t - self.t_pax_down) / 0.95))
         return bell((t - self.t_start) / self.reach) * (1.0 - 0.4 * bell((t - self.t_back) / 0.85)) * (1.0 - bell((t - self.t_down) / 1.0))
 
-    def phone_point(self, t=None): return self.p['ph'].matrix_world.translation.copy()
+    def phone_point(self, t=None): return self.p[self.what].matrix_world.translation.copy()
     def scanner_point(self, t=None): return self.i['scanner_screen'].matrix_world.translation.copy()
 
     def pose(self, t):
@@ -1047,10 +1049,10 @@ class Scan:
         Wi = human._body_mw(i); to = Wi @ human._torso(i, i['rest']['upperarm_' + self.s] + Vector((0.25, 0, -0.25)))
         k = bell((t - self.t0) / self.up) * (1 - bell((t - self.t_pax_down) / 0.95) if self.lower else 1.0)
         ta = -0.24 + self.tip * float(ss((t - self.t_aim + 0.40) / 0.7)) + 0.16 * float(ss((t - self.t_aim - 0.04) / 0.30) * (1 - ss((t - self.t_press - 0.10) / 0.5)))           # he turns the glass to the scanner once he sees where it comes from, and a little more as it hunts for the code
-        phone_up(p, to, k, self.ps, t, out=self.out, flat=1.0, tip=ta)
+        if self.what == 'ph': phone_up(p, to, k, self.ps, t, out=self.out, flat=1.0, tip=ta)
         bpy.context.view_layer.update()
         # ---- the inspector: hip -> aimed at the screen (settles, press) -> chest (reads) -> hip
-        ph = p['ph'].matrix_world; pc = ph.translation.copy(); pn = (ph.to_3x3() @ Vector((0, 0, 1))).normalized()
+        ph = p[self.what].matrix_world; pc = ph.translation.copy(); pn = (ph.to_3x3() @ Vector((0, 0, 1))).normalized()
         if pn.dot(human.eye_world(i) - pc) < 0: pn = -pn                  # the glass side
         W3 = Wi.to_3x3(); sg = 1 if self.s == 'l' else -1; kk = i['leg'] / 0.9; ey = human.eye_world(i)
         shb = human._torso(i, i['rest']['upperarm_' + self.s])

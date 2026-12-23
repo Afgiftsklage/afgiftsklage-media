@@ -661,9 +661,23 @@ def offer_card(P, to, side='r', name='card', reach=1.0, height=0.0, turn=0.0, op
     human._arm_to(P, side, C - r3 @ human._card_off(P, name), r3, Vector((e[0], sg * e[1], sh.z + e[2])), free=(z, C, o['free']))
     meet._pinch(P, side, name, open_); shut(P, side); set_fingers(P, side, thumb_on(P, side, name)); _upd()
 
+VIEWER = dict(up=0.04, fwd=0.05, out=0.30, tilt=0.0, free=20.0, elbow=(-0.05, 0.05, -0.80))
+def view_card(P, to, side='r', name='card', reach=1.0, height=0.0, turn=0.0, o=None):
+    """a card held up to the camera (to = the lens, world) beside the collar, the elbow down: its lower edge between the
+    thumb (on the print) and the side of the index finger, the other fingers shut, the card level above the hand. A pose
+    function like the kit's holds.     hands.view_card(P, lens)"""
+    import human
+    from mathutils import Vector
+    o = dict(VIEWER, **(o or {})); sg = SG[side]; pinch(P, side, name, 'y'); sh = human._torso(P, P['rest']['upperarm_' + side])
+    tb = to_body(P, to); a = math.atan2(tb.y, tb.x) + turn; d = Vector((math.cos(a), math.sin(a), 0.0))
+    C = sh + (Vector((o['fwd'], 0.0, o['up'] + height)) + d * (o['out'] * reach)) * (P['leg'] / 0.9); z = (tb - C).normalized()
+    r3 = human._hand_r(P, name, human._frame(Vector((0, 0, 1)) - d * o['tilt'], z)); e = o['elbow']
+    human._arm_to(P, side, C - r3 @ human._card_off(P, name), r3, Vector((e[0], sg * e[1], sh.z + e[2])), free=(r3 @ (P[name].rotation_euler.to_matrix() @ Vector((0, 0, 1))), C, o['free']))
+    pinch(P, side, name, 'y')
+
 # ---------------------------------------------------------------- ready actions
 def card_from_pocket(P, at=(0, 0), face=0.0, show_to=(1.1, 0.0, 1.5), t0=0.6, side='r', name='card', take='113_21_stand', a=0.0,
-                     seconds=7.6, glance=True, reach=1.0, pocket_o=None, reply=None, base=None, floor_z=None, space=None):
+                     seconds=7.6, glance=True, reach=1.0, pocket_o=None, reply=None, viewer=False, base=None, floor_z=None, space=None):
     """she stands, digs her card out of the trouser pocket of `side` (thumb outside, a small feel for it) and holds it out
     to someone at the world point show_to (their eyes). t0 = when the body starts (weight to the other leg); the hand
     starts 0.15 s later, is in the pocket 0.75 s after that, out again at about t0 + 1.75 and the card is held out at about
@@ -672,6 +686,8 @@ def card_from_pocket(P, at=(0, 0), face=0.0, show_to=(1.1, 0.0, 1.5), t0=0.6, si
     False = never) she nods back and the arm sinks to a low rest in front of the belly.
 
         a = hands.card_from_pocket(P, (0, 0), 0.0, show_to=human.eye_world(insp), t0=0.6); a.pose(t); a.marks['shown']
+    viewer=True with show_to = the camera's place: she holds it up to the viewer instead, beside the collar with the
+    elbow down (view_card).
     The other person's side of it: hands.answer_offer. A raised floor / a moving bus: floor_z=, base=, space=
     (act.floor_base, act.to_world).
     """
@@ -690,6 +706,7 @@ def card_from_pocket(P, at=(0, 0), face=0.0, show_to=(1.1, 0.0, 1.5), t0=0.6, si
         if tk: h_ = tk[1] - tk[0]; off_ = env(t, tk[0] - 0.75, 0.70, h_ + 0.05, 0.80); g = env(t, tk[0] + 0.02, 0.40, max(0.05, h_ - 0.42), 0.50); g2 = env(t, tk[0] + 0.40 * h_, 0.30, max(0.0, 0.6 * h_ - 0.45), 0.35); dip = math.exp(-((t - tk[0] - 0.05) / 0.09) ** 2) + 0.6 * math.exp(-((t - tk[1] - 0.05) / 0.10) ** 2)      # the other one has hold of it: her arm gives, the card comes up and turns to his eyes, then a second, smaller tilt; a small dip as he closes on it and as he lets go
         nud = env(t, sh + 0.75, 0.35, 0.45, 0.5) if not tk else 0.0; low = ss((t - (rp + 0.25 if not tk else min(rp + 0.25, tk[1] + 0.35))) / 1.05); sag = ss((t - sh - 1.0) / 1.4) * (1.0 - low)      # nudged nearer; the arm tires a little; lowered when it has been seen
         if tk: sag *= 0.4
+        if viewer: view_card(P, show_to, side, name, reach=1.0 - 0.25 * low + 0.02 * w + 0.10 * nud, height=0.006 * math.sin(1.1 * t + 2.0) + 0.01 * nud - 0.015 * sag - 0.20 * low, turn=-0.3 * sg + 0.03 * w, o=VIEWER); return
         offer_card(P, show_to, side, name, reach=reach * (0.95 - 0.37 * low) + 0.02 * w + 0.06 * nud + (0.05 * off_ + 0.13 * g - 0.055 * g2 if tk else 0.0), height=0.006 * math.sin(1.1 * t + 2.0) + 0.018 * nud - 0.02 * sag - 0.05 * low + (0.032 * g + 0.018 * g2 + 0.075 * off_ - 0.006 * dip if tk else 0.0),
                    turn=0.03 * w - sg * 0.55 * low, o=dict(up=OFFER['up'] * (1.0 - 0.95 * g + 0.35 * g2), roll=OFFER['roll'] * (1.0 - 0.60 * g - 0.5 * g2)) if g > 0.0 else None)
     meet.give_grip(P, side, name); _home(P, card, 'give_' + side)
