@@ -1277,7 +1277,7 @@ def pose(scene, *args):
         if HUMANS:
             sm = wmat(I['shake'])
             people.human.hand_on(P, 'l', sm @ (bag + Vector((0, 0, hb + 0.004))), sm.to_3x3() @ Vector((0, 0, 1)),
-                                 sm.to_3x3() @ Vector((math.cos(face), math.sin(face), 0.0)), k=kh)
+                                 sm.to_3x3() @ Vector((math.cos(face - 0.52), math.sin(face - 0.52), 0.0)), k=kh)      # fingers 30 deg in across the bag: straight ahead rolled her shoulder 90-177 deg (hand check)
         k = eio(rm(t, C['x4b'] - 0.45, C['x4b']))
         pose_arm(P, reach=-0.4 * (1 - k), lift=0.35 * k); phone_state(P, 'phone.idleBus', None, t)
         card_in_hand(P, t > C['x4b'] - 0.45)
@@ -1658,6 +1658,17 @@ def screens_mode():
 
 if kit.argv and kit.argv[0] == 'screens': screens_mode()
 else:
+    # The first frame a process poses (the PC starts one process per render id, and again after a stop) is posed twice: people and
+    # readers stand parked until then, and what reads their matrix_world in the frame still finds them there. At 2:20 (cmp4.R)
+    # her head hung 43 degrees down in that one frame. The same after any jump in time or to another id.
+    _pose_once, _LAST = pose, [None, 0.0]
+    def pose(scene, *args):
+        if DRY[0] or acting.REC is not None or T_OVR[0] is not None: return _pose_once(scene, *args)
+        t_ = scene.frame_current_final / FPS
+        if _LAST[0] != CUR['id'] or abs(t_ - _LAST[1]) > 0.1:
+            _pose_once(scene, *args); bpy.context.view_layer.update()
+        _LAST[0], _LAST[1] = CUR['id'], t_
+        return _pose_once(scene, *args)
     if HUMANS and os.environ.get('HANDCHECK') == '1':
         # check runs only: a hand through what it holds (phone, card) or a joint past its human range is an error (BRIEF-CHECKLIST, 11 Dec)
         _pose_plain = pose
