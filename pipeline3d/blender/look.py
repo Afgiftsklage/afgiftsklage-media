@@ -548,6 +548,8 @@ def glb_bus(name):
     B['parts'] = parts
     if float(kit.K.get('seats', 0)) >= 1:      # the modelled seats, moquette and worn surfaces (cabin.py); off by default
         import cabin; B['cabin'] = cabin.upgrade(B, rich=float(kit.K['seats']) >= 2)
+    if float(kit.K.get('busx', 0)) >= 1:       # the better exterior: doors, glazing, lamps, wheels, roof (busx.py); off by default
+        import busx; busx.upgrade(B)
     return B
 def pose_glb_bus(B, x, wheel_dist, pitch=0.0, dz=0.0, door=0.0, door2=None):
     import kit
@@ -559,6 +561,8 @@ def pose_glb_bus(B, x, wheel_dist, pitch=0.0, dz=0.0, door=0.0, door2=None):
         for lf in (la, lb):
             e0 = lf['e0']; lf.rotation_euler = (e0[0], e0[1], e0[2] + lf['open_rot'] * d)
         dl.data.energy = kit.K['dlight'] * d
+    if B.get('busx'):                          # busx.py's gliding leaves and the kneel follow the same door values
+        import busx; busx.pose(B, door, door2)
 
 def glb_stop():
     """our GLB stop (pole, BUS plate, timetable, shelter) where the kit's stop pole and shelter stand"""
