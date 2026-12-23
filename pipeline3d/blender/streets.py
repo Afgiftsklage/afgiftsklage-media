@@ -209,7 +209,12 @@ def _brick(name, c1, c2, mortar):
     hm = N('ShaderNodeMapRange'); hm.inputs['From Min'].default_value = 0.0; hm.inputs['From Max'].default_value = 1.6; hm.inputs['To Min'].default_value = 0.72; hm.inputs['To Max'].default_value = 1.0; L(z, hm.inputs['Value'])
     mu = N('ShaderNodeMath'); mu.operation = 'MULTIPLY'; L(mr.outputs[0], mu.inputs[0]); L(hm.outputs[0], mu.inputs[1])
     mx = N('ShaderNodeMix'); mx.data_type = 'RGBA'; mx.blend_type = 'MULTIPLY'; mx.inputs['Factor'].default_value = 1.0
-    L(br.outputs['Color'], mx.inputs['A']); L(mu.outputs[0], mx.inputs['B']); L(mx.outputs['Result'], b.inputs['Base Color'])
+    # far away a course of bricks is thinner than a pixel and the mortar lines beat into bands that read as boards:
+    # from 12 to 28 m the pattern fades into its mean colour
+    lp = N('ShaderNodeLightPath'); fd = N('ShaderNodeMapRange'); fd.inputs['From Min'].default_value = 12.0; fd.inputs['From Max'].default_value = 28.0; L(lp.outputs['Ray Length'], fd.inputs['Value'])
+    far = N('ShaderNodeMix'); far.data_type = 'RGBA'; L(fd.outputs[0], far.inputs['Factor']); L(br.outputs['Color'], far.inputs['A'])
+    far.inputs['B'].default_value = (*[0.46 * c1[i] + 0.46 * c2[i] + 0.08 * mortar[i] for i in range(3)], 1)
+    L(far.outputs['Result'], mx.inputs['A']); L(mu.outputs[0], mx.inputs['B']); L(mx.outputs['Result'], b.inputs['Base Color'])
     b.inputs['Roughness'].default_value = 0.82
     bp = N('ShaderNodeBump'); bp.inputs['Strength'].default_value = 0.15; bp.inputs['Distance'].default_value = 0.003; bp.invert = True
     L(br.outputs['Fac'], bp.inputs['Height']); L(bp.outputs[0], b.inputs['Normal'])
