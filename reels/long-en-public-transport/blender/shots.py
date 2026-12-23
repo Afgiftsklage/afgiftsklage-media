@@ -1615,13 +1615,15 @@ def _d_ticket(P, tk, lift, aim, t, side='r', reach=0.85, height=0.0):
     C = C0.lerp(C1, u) + Vector((0, 0, 0.04 * math.sin(math.pi * u)))
     r3 = human._mix_r(r0, r1, u) @ Matrix.Rotation(rot, 3, 'Z').transposed()
     human._arm_to(P, side, C - r3 @ co, r3, Vector((-0.3 + 0.2 * u, sgn * 0.55, sh.z - 0.55)), free=(r3 @ Vector((0, 0, 1)), C, 60.0 * u))
-    human._grip_card(P, side)
-    bpy.context.view_layer.update()
-    pb = P['arm'].pose.bones['hand_' + side]
-    tk.matrix_world = (P['arm'].matrix_world @ pb.matrix @ Matrix.Translation((0, L, 0)) @ Matrix.Translation(loc)
-                       @ Matrix.Rotation(rot, 4, 'Z') @ Matrix.Diagonal((TK_S, TK_S, 0.5, 1.0)))
-    P.setdefault('grasp_placed', set()).add(tk.name)      # the ticket never shifts in the hand: same fit on every frame
-    human._fit(P, side, tk, 'show')
+    # fitted once per person and kept in grips.json (the ticket never moves in the hand): the fit cost 9 s a hand and frame
+    with (human.kept_grip(P, side, 'ticket') if hum_en.KEPT else hum_en._Null()):
+        human._grip_card(P, side)
+        bpy.context.view_layer.update()
+        pb = P['arm'].pose.bones['hand_' + side]
+        tk.matrix_world = (P['arm'].matrix_world @ pb.matrix @ Matrix.Translation((0, L, 0)) @ Matrix.Translation(loc)
+                           @ Matrix.Rotation(rot, 4, 'Z') @ Matrix.Diagonal((TK_S, TK_S, 0.5, 1.0)))
+        P.setdefault('grasp_placed', set()).add(tk.name)      # the ticket never shifts in the hand: same fit on every frame
+        human._fit(P, side, tk, 'show')
     hum_en.hand_check(P, t)
     return tk.matrix_world.translation.copy()
 
