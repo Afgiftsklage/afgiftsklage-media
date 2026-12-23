@@ -1149,8 +1149,8 @@ def sh_st_field(t):
         shoot(CO + Vector((-9 + 4 * k, -6 + 1 * k, 4.5 - 0.8 * k)), CO + Vector((1, 7, 0.6)), 32, 5.0, CO + Vector((0, 6, 0)), t, 0.4, jolt=slam(t, [t63, t216], 0.04))
 
 def bus_inside_her(t, phone_screen=None, press=0.0):
-    if NEW_BUS and hum_en.on():       # in the same bus that stands at the stop and drives off (80.9 s)
-        import bus_en; return bus_en.her_place(bus_arrive(t, 70.0, 75.0, leave_t=80.9)[0])
+    if NEW_BUS and hum_en.on():       # in the same bus. It stays at the stop in the second shot too: no window is in frame, and a camera riding along at 10 m/s reads as cuts to the camera plan
+        import bus_en; return bus_en.her_place(bus_arrive(min(t, 80.0), 70.0, 75.0)[0])
     I = SETS['bin']; I['shake'].location = (0, 0, 0.008 * math.sin(t * 27) if t > 80.9 else 0)
     who = BO + Vector((0.2, -0.35, 0.45)); f = math.pi - 0.2
     return who, f
@@ -1159,7 +1159,7 @@ def _bus_rider(t):
     """one seated passenger on the far side, looking out of the window (the bus is not empty around her)"""
     if not hum_en.on(): return
     import human
-    if NEW_BUS: import bus_en; bus_en.rider(PW[2], bus_arrive(t, 70.0, 75.0, leave_t=80.9)[0], t); return
+    if NEW_BUS: import bus_en; bus_en.rider(PW[2], bus_arrive(min(t, 80.0), 70.0, 75.0)[0], t); return
     P = PW[2]; human.sit(P, BO + Vector((1.4, 0.82, 0.87)), 0.0, t, BO.z + 0.45, hands='lap')
     human.look(P, math.radians(6), math.radians(50) + 0.06 * math.sin(t * 0.4))
 
