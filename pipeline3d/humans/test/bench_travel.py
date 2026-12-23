@@ -16,7 +16,7 @@ def _(S):
     S.cast('her', 'pax_f', {'sweater': '#f6c419', 'pants': '#283040'})
     S.mark = dict(a=Vector((-3.0, 0, 0)), b=Vector((0, 0, 0)), c=Vector((0, 2.0, 0)))
     box('mark_c', (0.30, 0.30, 0.004), (0, 2.0, 0.002), '#d94f3a')
-    S.dur = 7.5; S.cam = cam_follow(S, 'her', (0.4, 0.6), yaw=40, dist=6.0, lead=(0, 0.0))
+    S.dur = 7.5; S.cam = bench.cam_with(S, 'her', yaw=-48, dist=3.9)
 
 @bench.register('walk_turn_go', 'old')
 def _(S):
@@ -80,7 +80,7 @@ def _(S):
     """a man, a woman and a child each walk 5 m and stop, side by side but not together: three people, three gaits"""
     S.cast('him', 'pax_m'); S.cast('her', 'pax_f', {'sweater': '#f6c419', 'pants': '#283040'}); S.cast('kid', 'kid_5', {'tee': '#f2c14e'})
     S.mark = dict(him=(Vector((-5.0, 0.9, 0)), Vector((0.0, 0.9, 0)), 0.3), her=(Vector((-5.0, 0.0, 0)), Vector((0.2, 0.0, 0)), 0.7), kid=(Vector((-4.2, -0.9, 0)), Vector((0.1, -0.9, 0)), 0.5))
-    S.dur = 6.5; S.cam = cam_follow(S, 'her', (-1.0, 0), yaw=-75, dist=7.5, lead=(0, 0.0))
+    S.dur = 6.5; S.cam = bench.cam_with(S, 'her', yaw=-60, dist=4.2)
 
 @bench.register('walk_people', 'old')
 def _(S):

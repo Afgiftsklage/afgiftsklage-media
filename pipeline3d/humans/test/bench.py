@@ -169,6 +169,12 @@ def cam_follow(S, fig, at, yaw=15.0, dist=4.6, lens=45.0, height=1.2, z=0.92, le
     return dict(loc=tuple(loc), look=look, lens=lens)
 
 
+def cam_with(S, fig, yaw=-50.0, dist=3.6, lens=45.0, height=1.15, z=0.92):
+    """a camera that travels along with a walking figure (same size in the frame all the way)"""
+    p = lambda t: S.figs[fig]['root'].matrix_world.translation
+    return dict(loc=lambda t: (p(t).x + math.cos(R(yaw)) * dist, p(t).y + math.sin(R(yaw)) * dist, height), look=lambda t: (p(t).x, p(t).y, z), lens=lens)
+
+
 # ---------- scene, camera, render ----------
 def _scene():
     bpy.ops.wm.read_factory_settings(use_empty=True)

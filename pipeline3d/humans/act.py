@@ -497,7 +497,7 @@ class Performance:
     """a Motion fitted to a figure: feet locked to one footprint per stance, legs in reach, ready to pose.
     ground: f(x, y) -> floor height (steps, a bus floor). scale: stride scale on top of the leg length.
     yaw_free: degrees a planted foot may still turn (a pivot in a turn on the spot) before it is kept as one print."""
-    def __init__(self, P, m, ground=None, reach=0.995, yaw_free=7.0, z_off=None, lock=True, knee_soft=0.0):
+    def __init__(self, P, m, ground=None, reach=0.9975, yaw_free=7.0, z_off=None, lock=True, knee_soft=0.0):
         self.m = m; self.g = Geom(P); G = self.g; L = G.leg; n = m.n; self.n = n; self.ground = ground
         self.pel = m.pos['pelvis'] * L; self.ank = {s: m.pos['ank_' + s] * L for s in SIDES}
         # the actor's ankle height differs from ours: same height above the floor when flat
@@ -510,7 +510,7 @@ class Performance:
         if lock:
             for s in SIDES: self._lock(s, yaw_free)
         self._legs(reach)
-        self.head = m.heading()
+        self.head = m.heading(); self.hang = hang_of(m)
 
     def _gz(self, x, y): return 0.0 if self.ground is None else float(self.ground(x, y))
 
@@ -583,6 +583,7 @@ class Performance:
                 idx = np.flatnonzero(~np.isnan(z[s]))
                 z[s] = np.interp(np.arange(n), idx, z[s][idx]) if len(idx) else np.zeros(n)
             base = smooth((0.5 * (z['l'] + z['r']))[:, None], 9.0)[:, 0]; pel[:, 2] += base
+        pel = pel + self._upright(pel)
         need = np.zeros(n); pq = self.m.q['pelvis']
         still = smooth(quiet(self.m).astype(float)[:, None], 10.0)[:, 0]                 # who stands, stands on straight legs
         for s in SIDES:
@@ -594,13 +595,30 @@ class Performance:
             pel[:, 2] -= smooth(mx[:, None], 3.5)[:, 0]
         self.drop = float(need.max()); self.pel = pel
 
+    def _upright(self, pel, ext=0.998, cap=0.07, half=0.45):
+        """people stand and walk on straight legs: where the hips ride so low that no leg gets straight within a step's
+        time (the actor's leg was measured short, or a stride was shortened), the body comes up until one does. Nothing
+        happens while somebody sits, squats or stands on two different levels."""
+        G = self.g; n = self.n; pq = self.m.q['pelvis']; up = np.full(n, 9.0); hh = np.zeros(n); L = 0.5 * sum(G.thigh[s] + G.calf[s] for s in SIDES); zz = {}
+        for s in SIDES:
+            v = pel + qrot(pq, G.hipoff[s]) - self.ank[s]; lim = ext * (G.thigh[s] + G.calf[s]); hor = np.minimum(np.linalg.norm(v[:, :2], axis=1), lim * 0.999)
+            on = self.m.con[s].max(1) > 0; up = np.minimum(up, np.where(on, np.sqrt(lim * lim - hor * hor) - v[:, 2], 9.0)); hh = np.maximum(hh, v[:, 2])
+            zz[s] = np.array([self._gz(a[0], a[1]) for a in self.ank[s]]) if self.ground is not None else np.zeros(n)
+        up = np.where(up > 8.0, np.nan, up); idx = np.flatnonzero(~np.isnan(up))
+        if len(idx) == 0: return np.zeros((n, 3))
+        up = np.clip(np.interp(np.arange(n), idx, up[idx]), 0.0, cap * L); k = int(half * FPS)
+        run = lambda a, f: f(np.stack([np.pad(a, k, 'edge')[i:i + n] for i in range(0, 2 * k + 1, 3)]), 0)
+        w = ss((run(hh, np.min) / L - 0.88) / 0.06) * (run(np.abs(zz['l'] - zz['r']), np.max) < 1e-3)
+        up = smooth((run(up, np.min) * w)[:, None], 9.0)[:, 0]; self.rise = float(up.max())
+        return np.stack([0 * up, 0 * up, up], 1)
+
     @property
     def seconds(self): return (self.n - 1) / FPS
 
     def sample(self, t):
         x = min(max(t * FPS, 0.0), self.n - 1.0); i = min(int(x), self.n - 2) if self.n > 1 else 0; w = x - i; j = min(i + 1, self.n - 1)
         L = lambda a: a[i] * (1 - w) + a[j] * w; Q = lambda a: qnlerp(a[i], a[j], np.array(w))
-        return dict(pel=L(self.pel), ank={s: L(self.ank[s]) for s in SIDES}, head=float(self.head[i] * (1 - w) + self.head[j] * w),
+        return dict(hang={s: float(self.hang[s][i] * (1 - w) + self.hang[s][j] * w) for s in SIDES}, pel=L(self.pel), ank={s: L(self.ank[s]) for s in SIDES}, head=float(self.head[i] * (1 - w) + self.head[j] * w),
                     q=dict({k: Q(v) for k, v in self.m.q.items() if k[:4] not in ('foot', 'ball')},
                            **{'foot_' + s: Q(self.fq[s]) for s in SIDES}, **{'ball_' + s: Q(self.bq[s]) for s in SIDES}),
                     d={k: L(v) / max(np.linalg.norm(L(v)), 1e-9) for k, v in self.m.d.items()})
@@ -643,6 +661,10 @@ def _pron(a):
     palm the capture lost for a moment cannot flip the hand over"""
     m = math.radians(80.0); x = abs(a)
     return math.copysign(x if x <= m else m * (math.pi - x) / (math.pi - m), a)
+
+def _seen(r3, want):
+    """how well a palm direction tells a turn about the bone (0 when it points along it: the angle would then jump)"""
+    y = r3.col[1].normalized(); return float(ss((want - y * want.dot(y)).length / 0.55))
 
 # ---------------------------------------------------------------- hands: from the body's own arm to a hold and back
 def _bs(P):
@@ -859,6 +881,11 @@ class Gaze:
 # made for a hand that rests or gestures and stands a little open; at the thigh it reads as spread)
 HANG = dict(curl={'index': (20, 27, 13), 'middle': (24, 33, 16), 'ring': (28, 36, 18), 'pinky': (31, 37, 18)},
             spread={'index': 10.0, 'middle': 0.0, 'ring': -9.0, 'pinky': -12.0}, thumb=dict(swing=12.0, flat=-26.0, j2=12.0, j3=16.0))
+def _hanging(low, up): return ss((-low - 0.72) / 0.16) * ss((-up - 0.75) / 0.15)      # z of the two arm bones' directions -> 0..1
+def hang_of(m, sigma=8.0):
+    """{side: (n,)} how much each arm simply hangs, eased over time: read frame by frame the fingers would flick with
+    every swing of a walk"""
+    return {s: smooth(_hanging(_n(m.d['lowerarm_' + s])[:, 2], _n(m.d['upperarm_' + s])[:, 2])[:, None], sigma)[:, 0] for s in SIDES}
 def _hang(P, side, k, tense=None):
     import human
     A = human.RELAX
@@ -886,7 +913,7 @@ def apply(P, fr, t, base=(0, 0, 0), eyes=True, hands=True, tense=None):
         rel = M0[b] if p is None else M0[p].inverted() @ M0[b]; bs = Matrix.Identity(4) if p is None else M[p]
         pb[b].matrix_basis = rel.inverted() @ bs.inverted() @ M[b]
     def prop3(b): p = par[b]; return (M[p] @ M0[p].inverted() @ M0[b]).to_3x3()
-    hang = fr.get('hang') or {s: float(ss((-fr['d']['lowerarm_' + s][2] - 0.72) / 0.16) * ss((-fr['d']['upperarm_' + s][2] - 0.75) / 0.15)) for s in SIDES}     # an arm that simply hangs (fr['hang'] = {side: 0..1}: the caller's own, e.g. smoothed over time)
+    hang = fr.get('hang') or {s: float(_hanging(fr['d']['lowerarm_' + s][2], fr['d']['upperarm_' + s][2])) for s in SIDES}     # an arm that simply hangs (fr['hang'] = {side: 0..1}: the caller's own, e.g. smoothed over time)
     # pelvis: turned about the point between the hips, which the body empty then carries to its height
     Rp = loc(Q['pelvis'])
     for b in P['order']:
@@ -901,8 +928,8 @@ def apply(P, fr, t, base=(0, 0, 0), eyes=True, hands=True, tense=None):
             if nb == 'lowerarm':                                      # half the turn of the palm in the forearm, half in the wrist
                 hp = (Matrix(r) @ M0[b].to_3x3().inverted() @ M0['hand_' + s].to_3x3())
                 hp = hp.col[1].normalized().rotation_difference(vec(fr['d']['hand_' + s])).to_matrix() @ hp
-                a = _pron(human._twist_angle(hp, pw)); r = Matrix.Rotation(max(-0.95, min(0.95, 0.6 * a)), 3, r.col[1].normalized()) @ r
-            elif nb == 'hand': r = Matrix.Rotation(max(-0.8, min(0.8, _pron(human._twist_angle(r, pw)))), 3, r.col[1].normalized()) @ r
+                a = _pron(human._twist_angle(hp, pw)) * _seen(hp, pw); r = Matrix.Rotation(max(-0.95, min(0.95, 0.6 * a)), 3, r.col[1].normalized()) @ r
+            elif nb == 'hand': r = Matrix.Rotation(max(-0.8, min(0.8, _pron(human._twist_angle(r, pw)) * _seen(r, pw))), 3, r.col[1].normalized()) @ r
             put(b, r)
         elif nb in ('thigh', 'calf', 'foot', 'ball'): put(b, prop3(b))
         else:
