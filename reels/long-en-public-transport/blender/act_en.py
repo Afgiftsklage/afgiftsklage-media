@@ -12,7 +12,7 @@ import os, math, json, zlib
 from mathutils import Vector, Matrix
 import numpy as np
 import human, act, travel, waiting
-import kit, lf, lkit
+import kit, lf, lkit, arms_en
 
 ON = os.environ.get('EN_ACT', '1') == '1'
 LSY = 800.0             # the station's y (shots.LS)
@@ -315,6 +315,7 @@ def look(P, pitch=0.0, yaw=0.0, *a, **k):
 
 _hand_on0 = human.hand_on
 def hand_on(P, side, point, normal, along=(0, 0, 1), k=1.0):
+    arms_en.pin(P, side, k)
     if P.get('act') is None or k >= 0.999: return _hand_on0(P, side, point, normal, along=along, k=k)
     act.blend_to(P, side, lambda: _hand_on0(P, side, point, normal, along=along, k=1.0), k)       # from what the captured arm does, not from a hanging one
 
@@ -332,7 +333,7 @@ def _scan_hold(P, sd, target, side):
 def hold_scanner(P, raise_=0.0, target=None, side=None):
     """a performed inspector carries the scanner in the arm as it swings and raises it from there (the kit's hold keeps
     it at the waist with the elbow out, also while walking)"""
-    sd = side or P.get('scanner_side', 'r')
+    sd = side or P.get('scanner_side', 'r'); arms_en.pin(P, sd, max(0.0, raise_ - 0.6) / 0.4 if target is not None else 0.0)       # aimed at a phone: the hand stays
     if P.get('act') is None:
         if target is None: return _hold_scanner0(P, raise_, target, side)
         _hold_scanner0(P, 0.0, None, side)                      # on the way up: from hold to hold in one arc (solved anew each frame the elbow twitched twice, 2:41)

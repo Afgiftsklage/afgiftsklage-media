@@ -2,16 +2,30 @@
 # hand / joint / clothes faults (printed by hum_en's own checks to the log). Any number of workers may run together.
 import sys,os,json,math,time,traceback,pickle,glob
 OUT=sys.argv[1]; HERE=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); B=os.path.abspath(HERE+'/../../..')+'/'
-os.environ.update(HANDCHECK='1',JOINTCHECK='1',CAMPLAN='0',CAMLOG='/dev/null',EN_ACT_LOG='1',AFK_HUMANS='/tmp/hum/humans.blend')
+os.environ.update(HANDCHECK='1',JOINTCHECK='1',CAMLOG='/dev/null',EN_ACT_LOG='1',AFK_HUMANS='/tmp/hum/humans.blend')
 sys.argv=['shots.py','--','still','25','8','c_five@1','look=1']
 sys.path[:0]=[HERE,B+'pipeline3d/longform',B+'pipeline3d/blender',B+'pipeline3d/humans']
 import lkit; cap={}
 lkit.run_long=lambda b,p,r,w: cap.update(build=b,pose=p,renders=r)
 g={'__file__':HERE+'/shots.py','__name__':'shots'}; exec(compile(open(HERE+'/shots.py').read(),HERE+'/shots.py','exec'),g)
-import bpy,kit,hum_en,numpy as np
+import bpy,kit,hum_en,checks,numpy as np
+from bpy_extras.object_utils import world_to_camera_view
+THRU=int(os.environ.get('THRU','10'))      # every so many frames: do arms go through anything? (exact, on the clothes; 0 = off)
 cap['build'](list(cap['renders']),False); lkit.preload(); sc=bpy.context.scene
 BN=('head','hand_l','hand_r','lowerarm_l','lowerarm_r','foot_l','foot_r','calf_l','calf_r','pelvis')
 print('READY',flush=True)
+def through(sid,f):
+    dg=bpy.context.evaluated_depsgraph_get(); Ps=[P for P in hum_en.HUM if P['root'].scale.x>=0.05 and P['root'].matrix_world.translation.z>-40 and not P['root'].hide_render]
+    for P in Ps:
+        r=P['arm'].evaluated_get(dg); v={}
+        for s in 'lr':
+            for b in ('hand_','lowerarm_'):
+                q=world_to_camera_view(sc,sc.camera,(r.matrix_world@r.pose.bones[b+s].matrix).translation)
+                if q.z>0.05 and -0.05<q.x<1.05 and -0.08<q.y<1.08: v[s]=960/(q.z*math.tan(sc.camera.data.angle_x/2)); break
+        if not v: continue
+        near=[Q for Q in Ps if Q is not P and (Q['root'].matrix_world.translation-P['root'].matrix_world.translation).length<1.3]
+        for (s,w),mm in checks.arm_through(P,near,sides=tuple(v))['hits'].items():
+            if mm>20: print('THROUGH %s@%.2f %s arm %s in %s %.0f mm, %.0f px'%(sid,f/30,P['arm'].name,s,w,mm,mm/1000*v[s]),flush=True)
 def one(sid,f):
     lkit.CUR['id']=sid; sc.frame_set(f); g['_pose'](sc)
 while True:
@@ -29,6 +43,7 @@ while True:
         try:
             one(sid,f)
             for fc in lkit.FRAME_CHECKS: fc(sid,f/30)
+            if THRU and (f-f0)%THRU==0: through(sid,f)
         except Exception: R['err'][f]=traceback.format_exc()[-600:]; continue
         if g['CAMLOG']: R['cam'][f]=g['CAMLOG'][-1]
         dg=bpy.context.evaluated_depsgraph_get(); o={}

@@ -347,7 +347,8 @@ EL_LOW, EL_SWING = (-0.22, 0.5, -0.57), 32.0
 def hold_at(P, phone_w, look_w, up=1.0, side='r', top=(0, 0, 1)):
     """put her right hand where the phone centre lands on phone_w, screen facing look_w; up 0..1 blends from her hanging
     arm (phone away) to holding it; top = where the phone's top end points (world), as far as the screen's direction allows"""
-    import human
+    import human, arms_en
+    arms_en.pin(P, side, min(1.0, max(0.0, up - 0.6) / 0.3))       # the camera aims at a raised phone: only the elbow may give way; on its way down the arm is free
     rest, T = P['rest'], P['T']; sgn = -1 if side == 'r' else 1
     Mb = P['body'].matrix_world.inverted()
     bpy.context.view_layer.update(); Mb = P['body'].matrix_world.inverted()

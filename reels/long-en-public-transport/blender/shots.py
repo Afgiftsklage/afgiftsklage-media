@@ -14,6 +14,7 @@ import lkit
 from lkit import *
 import lf, bpy
 import hum_en          # real people instead of pawns (Mads 10 Dec, option A); humans=0 keeps the pawns
+import arms_en         # arms that do not go through legs and bodies (arms_en.json)
 hum_en.install()
 pose_arm = hum_en.pose_arm
 
@@ -367,6 +368,7 @@ def a_reach(P, side, point, normal, along, k):
     pb = P['arm'].pose.bones; Mb = P['body'].matrix_world.inverted() @ P['arm'].matrix_world
     h0 = Mb @ pb['hand_' + side].matrix; el0 = (Mb @ pb['lowerarm_' + side].matrix).translation
     sh0 = (Mb @ pb['upperarm_' + side].matrix).translation
+    arms_en.pin(P, side, k)
     p_ = human._to_body(P, point=point); n = human._to_body(P, vec=normal); a = human._to_body(P, vec=along)
     r1 = human._frame(a, -n); L = human._knuckle_len(P, side)
     w1 = p_ + n * 0.004 - r1 @ Vector((0.0, 0.70 * L, human.PALM_SKIN * L)); r1 = r1 @ human._palm_off(P, side)
@@ -699,6 +701,7 @@ def _finger_to(P, tip_w, n_w, k, side='r'):
     import human
     u = human._ss(k)
     if u <= 0.001: return
+    arms_en.pin(P, side, u)
     sgn = 1 if side == 'l' else -1
     tip = human._to_body(P, point=tip_w); n = human._to_body(P, vec=n_w)
     inward = Vector((0, -sgn, 0))                       # towards her middle
@@ -1665,6 +1668,7 @@ def _d_ticket(P, tk, lift, aim, t, side='r', reach=0.85, height=0.0):
                            @ Matrix.Rotation(rot, 4, 'Z') @ Matrix.Diagonal((TK_S, TK_S, 0.5, 1.0)))
         P.setdefault('grasp_placed', set()).add(tk.name)      # the ticket never shifts in the hand: same fit on every frame
         human._fit(P, side, tk, 'show')
+    P.setdefault('_along', {})[side] = [tk]        # not parented: goes along if arms_en turns the arm
     hum_en.hand_check(P, t)
     return tk.matrix_world.translation.copy()
 
@@ -2493,6 +2497,7 @@ def _pose(scene):
     sid = kit.shot_at(lkit.TL['shot_list'], t)[0]
     park(); show_phone_parts(F['you'], True); show_phone_parts(F['tour'], True); lf.PH['arm'].data.materials[0] = M['skinhand']
     fn = SHOT_FN.get(sid) or SHOT_FN2.get(sid) or SHOT_FN3.get(sid)
+    arms_en.before(hum_en.HUM)
     if fn:
         # a figure that goes from a captured performance back to the kit's own pose (a cut, or a render that starts here)
         # is posed twice: the kit's wrist search leans on the arm of the frame before, once
@@ -2502,6 +2507,7 @@ def _pose(scene):
         if cut: bpy.context.view_layer.update()
         if cut or any(a and q.get('act') is None for a, q in zip(was, figs)): fn(t)
         LAST_SID[:] = [sid, t]
+        arms_en.after(sid, t, hum_en.HUM)
     else: shoot(Vector((0, -10, 2)), Vector((0, 0, 1)), 30, 4, Vector((0, 0, 1)), t)
     _aim_from_plan(t)
     for k in ('you', 'tour'):         # a phone screen lights her face a little, it is not a lamp
