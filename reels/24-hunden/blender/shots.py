@@ -891,7 +891,11 @@ def thin_glass(on):
     if S.get('_thin') == on: return
     S['_thin'] = on; m = bpy.data.materials.get('bus_glass')
     for n in (m.node_tree.nodes if m else ()):
-        if n.type == 'BSDF_PRINCIPLED' and 'Thin Wall' in n.inputs: n.inputs['Thin Wall'].default_value = on
+        if n.type != 'BSDF_PRINCIPLED' or 'Thin Wall' not in n.inputs: continue
+        n.inputs['Thin Wall'].default_value = on
+        # a thin pane tints by its full base colour, solid glass by about its square root: the square root keeps the
+        # windows as bright as the solid glass was (Reel 22, 87d8dcc)
+        n.inputs['Base Color'].default_value = (*[(c ** 0.5 if on else c) for c in GLASS_TINT], 1)
 
 def pose(scene, *args):
     t = scene.frame_current_final / FPS
