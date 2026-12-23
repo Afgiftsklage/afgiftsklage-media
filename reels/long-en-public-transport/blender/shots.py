@@ -367,7 +367,9 @@ def a_reach(P, side, point, normal, along, k):
     pole0 = el0 + (el0 - mid).normalized() * 0.35 if (el0 - mid).length > 1e-4 else el0 + Vector((-0.3, 0, -0.2))
     sgn = 1 if side == 'l' else -1; sh = human._torso(P, P['rest']['upperarm_' + side])
     pole = pole0.lerp(Vector((-0.35, sgn * 0.6, sh.z - 0.45)), u)
-    human._arm_to(P, side, w, r, pole)
+    was = P.get('act'); P['act'] = was or 1        # the steady arm solver of the performances: the kit's search flipped the elbow 2-4 cm between frames
+    try: human._arm_to(P, side, w, r, pole)
+    finally: P['act'] = was
 
 def a_take(t):
     """she reaches into the tray on 'took', picks up the first ticket and keeps it in her hand"""
@@ -690,7 +692,7 @@ def _finger_to(P, tip_w, n_w, k, side='r'):
     sgn = 1 if side == 'l' else -1
     tip = human._to_body(P, point=tip_w); n = human._to_body(P, vec=n_w)
     inward = Vector((0, -sgn, 0))                       # towards her middle
-    y = (-n + Vector((0, 0, -0.35)) + 0.15 * inward).normalized()       # the finger points into the glass, a little down
+    y = (-n + Vector((0, 0, 0.05)) + 0.15 * inward).normalized()        # the finger points into the glass, level: the forearm comes from below (pointing down bent the wrist past its range)
     z = (Vector((0, 0, -1)) + 0.8 * inward).normalized()               # palm down and turned in (3/4, not a paddle)
     r1 = human._frame(y, z) @ human._palm_off(P, side)
     w0, r0 = human._hang(P, side); r3 = human._mix_r(r0, r1, u)
@@ -699,13 +701,17 @@ def _finger_to(P, tip_w, n_w, k, side='r'):
     B = P['arm'].data.bones
     off = B['hand_' + side].matrix_local.inverted() @ B['index_03_' + side].tail_local
     w1 = tip - r3 @ off
-    human._arm_to(P, side, w0.lerp(w1, u), r3, el)
+    turn = lambda w: (r3 @ off.normalized(), w + r3 @ off, 40.0)      # the hand may roll about the finger, so the wrist stays easy
+    was = P.get('act'); P['act'] = was or 1             # the steady arm solver, as in a_reach
+    human._arm_to(P, side, w0.lerp(w1, u), r3, el, turn(w0.lerp(w1, u)))
     human.hand_shape(P, side, 'point', u)
     if u > 0.5:
         bpy.context.view_layer.update()
         got = human._to_body(P, point=P['arm'].matrix_world @ P['arm'].pose.bones['index_03_' + side].tail)
-        human._arm_to(P, side, w0.lerp(w1, u) + (tip - got), r3, el)
+        w = w0.lerp(w1, u); miss = w + r3 @ off - got       # against where the tip should be by now (measured against the glass, the hand jumped 40 cm there)
+        w = w + miss * human._ss(rm(u, 0.5, 0.9)); human._arm_to(P, side, w, r3, el, turn(w))
         human.hand_shape(P, side, 'point', u)
+    P['act'] = was
 
 def _idle(P, loc, face, t, clip='mx_idle_shift', t0=0.0, speed=1.0, pitch=0.0, yaw=0.0):
     """a waiting passenger: a Mixamo idle (weight shift or breathing), never two in the same phase"""
@@ -741,7 +747,7 @@ def sh_r1_buy(t):
         if tapping:      # she stands at the screen; her right hand comes into the frame, follows "single", taps "day"
             spot = ls(-3.12, 4.30); f = face_to(spot, ls(-3.4, 4.84))
             kit.pose_pawn(PW[0], spot, face=f)
-            ka = eio(rm(t, 47.95, tsg - 0.05)) * (1 - eio(rm(t, 50.75, 51.5)))
+            ka = eio(rm(t, 47.45, tsg - 0.05)) * (1 - eio(rm(t, 50.75, 51.65)))      # already on its way at the cut: 0.3 s for the whole reach was a snap
             v = 0.31 + 0.255 * eio(rm(t, tsg + 0.4, tday - 0.16))
             d = 0.03 - 0.03 * eo(rm(t, tday - 0.08, tday)) + 0.016 * eio(rm(t, tday + 0.1, tday + 0.38))   # in fast, holds, eases half back
             d += 0.004 * math.sin(t * 2.3) * (1 - rm(t, tday - 0.3, tday - 0.08)) + 0.004   # tip pad on the glass, never in
