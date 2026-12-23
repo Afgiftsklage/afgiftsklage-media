@@ -1530,7 +1530,7 @@ def pose(scene, *args):
 # to white and blooms. Every phone.* image becomes a display: black glass, the image only as light, at SCRK; the light
 # the screen throws on hand and face is turned down to match, and it no longer shows as a disc in the glass.
 import lkit as _lk
-SCRK = float(os.environ.get('DA_SCRK', '0.42')); PLK = float(os.environ.get('DA_PLK', '0.35'))
+SCRK = float(os.environ.get('DA_SCRK', '0.42')); PLK = float(os.environ.get('DA_PLK', '0.35')); SCRGLOSS = float(os.environ.get('DA_SCRGLOSS', '0.25'))
 _tex_mat0 = _lk.tex_mat
 def _screen_mat(key, strength=1.0, rough=0.35):
     if not key.startswith('phone'): return _tex_mat0(key, strength, rough)
@@ -1542,8 +1542,12 @@ def _screen_mat(key, strength=1.0, rough=0.35):
         if l.to_node == bs and l.to_socket.name == 'Base Color': nt.links.remove(l)
     bs.inputs['Base Color'].default_value = (0.004, 0.004, 0.005, 1); bs.inputs['Roughness'].default_value = 0.12
     bs.inputs['Emission Strength'].default_value = SCRK
-    try: bs.inputs['Coat Weight'].default_value = 0.35
-    except Exception: pass
+    # 23 Dec: under the bus's ceiling strips the glass mirrored a white band over the screen and washed out the green
+    # tick and the time (case1 12.64, caseA 62.58: "Checket ind" is the point of those shots). A real screen has an
+    # anti-reflection coating: about a quarter of the old mirror, the soft glass feel stays. DA_SCRGLOSS=1 = the old glass.
+    for k_, v_ in (('Coat Weight', 0.35), ('Specular IOR Level', 0.6)):
+        try: bs.inputs[k_].default_value = v_ * SCRGLOSS
+        except Exception: pass
     m['afk_pro'] = 1; _lk.IMG[name] = m
     return m
 _lk.tex_mat = _screen_mat; tex_mat = _screen_mat

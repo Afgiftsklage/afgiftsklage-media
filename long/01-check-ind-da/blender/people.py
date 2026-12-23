@@ -81,10 +81,38 @@ def _dedupe_images():
             im.user_remap(by[k]); bpy.data.images.remove(im)
         else: by[k] = im
 
+def _fill_deep(P, near=0.02, far=0.075, pull=0.008):
+    """23 Dec: two holes the kit's cuff fill (human.CUFFS) leaves on a raised arm seen from the passenger's own eyes:
+    1. a hidden skin point that follows the THUMB (the kit only looks at forearm and hand points): on pax_m one such
+       point at the heel of the hand took every face around it away, a brown heart-shaped hole (caseA 62.60, caseB 71.42);
+    2. forearm points up to 7.5 cm above the wrist that lie outside the cloth in the REST pose ("tight"): the sleeve
+       slides back when the arm bends. They come back 8 mm deeper than the kit's 4 mm, so they stay under a hanging sleeve,
+       and join the kit's 'afk_cuff_skin' group, so checks.cuff_poke (steady mode) watches them.
+    DA_CUFFDEEP=0 = off (A/B only)."""
+    o = P.get('skin')
+    if o is None or not P.get('cuff_skin') or os.environ.get('DA_CUFFDEEP', '1') != '1': return 0
+    bones = P['arm'].data.bones; mw = P['arm'].matrix_world; gi = {g.index: g.name for g in o.vertex_groups}
+    dels = [g for g in o.vertex_groups if g.name.startswith('Delete.')]; di = {g.index for g in dels}; show = []; hand = []
+    for side in 'lr':
+        h, l = bones['hand_' + side], bones['lowerarm_' + side]; w = mw @ h.head_local; ax = ((mw @ l.head_local) - w).normalized()
+        for v in o.data.vertices:
+            if not any(g.group in di and g.weight > 0 for g in v.groups): continue
+            dom = max(((g.weight, gi.get(g.group, '')) for g in v.groups if gi.get(g.group, '') in bones), default=(0, ''))[1]
+            if dom.endswith('_' + side) and dom.startswith(('thumb', 'hand', 'index', 'middle', 'ring', 'pinky')): hand.append(v.index)
+            elif dom.startswith('lowerarm') and dom.endswith('_' + side) and near <= ((o.matrix_world @ v.co) - w).dot(ax) <= far: show.append(v.index)
+    for g in dels: g.remove(hand + show)
+    if not show: return len(hand)
+    o.vertex_groups['afk_cuff_skin'].add(show, 1.0, 'REPLACE')
+    o.vertex_groups.new(name='da_cuff_deep').add(show, 1.0, 'REPLACE')
+    md = o.modifiers.new('da_cuff_deep', 'DISPLACE'); md.direction = 'NORMAL'; md.mid_level = 0.0; md.strength = -pull; md.vertex_group = 'da_cuff_deep'
+    o.modifiers.move(o.modifiers.find(md.name), o.modifiers.find('afk_cuff_skin') + 1)
+    return len(hand) + len(show)
+
 def person(name, m, scarf=False, phone=False, h=1.0, arm_m=None, char=None, tints=None):
     key = _key_of(m)
     c0, t0 = CAST.get(key, ('pax_m', {}))
     P = human.build(name, char or c0, 'real', tints=t0 if tints is None else tints)
+    _fill_deep(P)
     lkit.FIGURES.append(P)          # the runner's steady mode and the FACE lines of every still read this list
     human.tune_poles(P)
     P['h'] = h; P['key'] = key
