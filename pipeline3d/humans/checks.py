@@ -330,3 +330,28 @@ def cuff_poke(P, depth=0.008, cam=None, scene=None):
                 if hit[0] and (hit[1] - p).length < 0.0015: seen += 1
     ev.to_mesh_clear()
     return (n, seen) if cam else n
+
+def layer_poke(P, cam, depth=0.03, scene=None):
+    """does a shoe show through a trouser leg, or a waistband through a sweater, in the picture? Counts the vertices of an inner
+    garment (well under the next one in the rest pose: human.tuck_layers' group) that lie outside it in this pose and that the
+    camera sees. Returns {garment: count}, empty = clean."""
+    import human
+    from mathutils.bvhtree import BVHTree
+    scene = scene or bpy.context.scene; dg = bpy.context.evaluated_depsgraph_get(); gs = [o for o in P['own'] if human._kind(o) == 'garment' and not o.hide_render]
+    eye = cam.matrix_world.translation; tree = {}; out = {}
+    for g in gs:
+        e = g.evaluated_get(dg); me = e.to_mesh(); mw = e.matrix_world
+        tree[g] = BVHTree.FromPolygons([mw @ v.co for v in me.vertices], [tuple(q.vertices) for q in me.polygons]); e.to_mesh_clear()
+    for g in gs:
+        vg = g.vertex_groups.get('afk_tuck_pull'); over = [tree[h] for h in gs if human._layer_rank(h) > human._layer_rank(g)]
+        if vg is None or not over: continue
+        e = g.evaluated_get(dg); me = e.to_mesh(); mw = e.matrix_world; n3 = mw.to_3x3(); n = 0
+        for v in me.vertices:
+            if not any(q.group == vg.index and q.weight > 0.99 for q in v.groups): continue
+            p = mw @ v.co; nr = (n3 @ v.normal).normalized(); d = p - eye; L = d.length
+            if nr.dot(d) >= 0.0 or not any(t.ray_cast(p + nr * 0.0003, -nr, depth)[0] is not None for t in over): continue
+            hit = scene.ray_cast(dg, eye, d / L, distance=L + 0.01)
+            if hit[0] and (hit[1] - p).length < 0.0015: n += 1
+        e.to_mesh_clear()
+        if n: out[human._base(g.name)] = n
+    return out

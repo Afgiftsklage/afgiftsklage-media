@@ -17,7 +17,7 @@ import lkit, lf, metro, hand, cam
 from mathutils import Matrix, Vector
 # the real people (pipeline3d/humans, media main): her = pax_f, the conductor = insp_f (a woman, as in the case)
 sys.path.insert(0, os.path.join(_P, 'humans')); sys.path.insert(0, os.path.join(_P, 'props'))
-import human, limits, face as hface, props
+import human, limits, face as hface, props, checks as body_checks
 # steady hands (as Reels 21 and 22): hand-set fingers, each grip fitted once; eyes, blinks and the standing sway stay alive
 STEADY = os.environ.get('R25_STEADY', '1') == '1'
 if STEADY: human.ALIVE = 0.0
@@ -60,6 +60,7 @@ DESK_PHONE = Vector((0.0, 0.0, 0.016))
 TINY = (1e-4, 1e-4, 1e-4)
 R25_SKY = 'kloofendal_48d_partly_cloudy_puresky.hdr'
 
+WAIST = dict(waist=0.10, waist_pull=0.012)       # she runs: 3 cm (the kit's default) opened a gap under the sweater
 FIGS = []; lkit.FIGURES = FIGS                # shared runner: `steady` counts finger jumps, stills print FACE lines
 def fig(name, m, **kw):
     P = figure(name, m, **kw); FIGS.append(P); return P
@@ -148,6 +149,8 @@ def build(ids, mblur):
     # our own screen on the handheld (IKKE CHECKET IND kl. 16:37 / NOTAT kl. 16:44), top towards the scan window
     S['hscr'] = img_plane('con_hscr', 0.058, 0.084, 'hand.scan', sc_, (0, 0.012, human.SCANNER[2] / 2 + 0.0012), (0, 0, 0), strength=0.85)
     if 'rail' in need: S['wait'] = [hfig('w0', 'pax_m', {}), hfig('w1', 'old_f', {})]
+    # shoes stay under the trousers and waistbands under the sweater (they came through on walking people: Reel 22's plate, 23 Dec)
+    LOG['tuck'] = {P['root'].name: human.tuck_layers(P, pull=0.02 if P in S.get('wait', ()) else 0.012, **WAIST) for P in FIGS}      # the one who comes running in the last shot bends the ankles most
     # what each hand holds, known from the start: a replayed run (LKIT_REPLAY=1) never calls the hold functions that record it
     S['her']['held'] = {'r': ([S['card']], 'card')}
     S['con']['held'] = {'r': ([sc_], 'scanner'), 'l': ([S['con']['whistle']], 'whistle')}
@@ -290,7 +293,7 @@ def build_scale():
         box('sc_cross', (0.50, 0.02, 0.02), (0, 0, B['hang'] - 0.065), M['brass'], p, bevel=0.006)
         B['pans'].append(p)
     mini = human.build('sc_her', 'pax_f', 'real', tints={'sweater': '#f6c419', 'pants': '#283040'}, parent=B['pans'][0])
-    human.tune_poles(mini); B['mini'] = mini
+    human.tune_poles(mini); B['mini'] = mini; LOG['tuck']['sc_her'] = human.tuck_layers(mini, **WAIST)
     B['word'] = decal('sc_word', 0.27, 0.21, 'bubble', B['pans'][0], (0.10, -0.12, 0.80), (math.radians(90), 0, 0), 0.75)
     B['note'], B['nscr'] = handheld('sc_note', 'hand.note', B['pans'][1], (0, 0, 0.018 + 0.135 * NOTE_K))
     B['note'].rotation_euler = (0, 0, math.radians(90)); B['note'].scale = (NOTE_K,) * 3
@@ -760,6 +763,8 @@ def checks(rid, t):
         if 'check' in kit.argv:                    # hands_checked in the log says how many holds were really measured
             if r['hits']: raise RuntimeError('HAND %s holds through %s' % (nm, ', '.join(sorted(k for k, v in r['per'].items() if v))))
             if lc['over']: raise RuntimeError('JOINT %s past range: %s' % (nm, ', '.join(sorted(lc['joints']))))
+            bad = {k: n for k, n in body_checks.layer_poke(P, bpy.context.scene.camera).items() if n >= 3}       # 1 or 2 points are a pinprick
+            if bad: raise RuntimeError('CLOTHES %s through the layer over it: %s' % (nm, bad))
         elif r['hits'] or lc['over']: hc['%s@%.2f %s' % (rid, t, nm)] = [r['hits'], sorted(lc['joints']) if lc['over'] else 0]
 
 if 'check' in kit.argv: lkit.FRAME_CHECKS.append(checks)      # after every posed OR replayed frame
