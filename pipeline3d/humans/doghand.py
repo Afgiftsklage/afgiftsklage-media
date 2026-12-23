@@ -456,11 +456,11 @@ def still_legs(m, at=0.3, keep=0.25):
     return m
 
 STROKE_ELBOW = lambda u: (0.22 - 0.30 * u, 0.30 - 0.04 * u, -0.34 - 0.16 * u); STROKE_UP = 1.3; STROKE_SIDE = -0.5; LAP_FWD = 0.047; STROKE_F = lambda u: 0.1 + 1.0 * max(0.0, u - 0.3)
-SCRATCH = (0.78, 0.15, 0.011)      # Lap 'scratch': how much more the fingers bend, how much they work (shares of the curl), how far the palm lifts (m)
+SCRATCH = (0.68, 0.12, 0.011)      # Lap 'scratch': how much more the fingers bend, how much they work (shares of the curl), how far the palm lifts (m)
 LAP_ELBOW = (-0.25, 0.12, -0.60); HOLD_ELBOW = (-0.20, 0.16, -0.60); HOLD_N = (0.25, 0.25); HOLD_AL = (0.15, -0.10); HOLD_CURL = (20, 17, 10); HOLD_THUMB = 3.0; STROKE_THUMB = 0.2     # seated with a dog on the lap: the elbows hang by the ribs (out to the side they pulled the shoulder up)
 # what the stroking hand does by default: (start s, seconds, from, to[, 'stroke' | 'scratch' | 'thumb']): a long stroke, two short
 # ones in a row, a rest, the finger tips behind the ears with the hand still, only the thumb while she looks out, a slow half stroke
-LAP_PLAN = ((0.72, 1.00, 0.09, 0.72), (2.10, 0.50, 0.14, 0.41), (2.88, 0.62, 0.11, 0.50), (5.15, 1.45, 0.27, 0.31, 'scratch'), (7.35, 1.35, 0.52, 0.55, 'thumb'), (9.05, 1.25, 0.22, 0.60))
+LAP_PLAN = ((0.72, 1.35, 0.09, 0.72), (2.80, 0.72, 0.14, 0.41), (4.02, 1.00, 0.11, 0.56), (5.70, 1.35, 0.27, 0.31, 'scratch'), (7.50, 1.15, 0.52, 0.55, 'thumb'), (9.20, 1.45, 0.22, 0.60))
 class Lap:
     """she sits on `seat` (world point on the cushion under the hips, as human.sit) facing `face`; the dog lies across
     her lap, head to her left (head='l'). One hand lies round its shoulders, the other strokes it: strokes = [(start s,
@@ -518,7 +518,7 @@ class Lap:
         n = int((self.dur + 1.0) * self.HP_FPS); tt = np.arange(n) / self.HP_FPS; u = np.full(n, float(self.rest_u)); h = np.zeros(n); pr = np.full(n, 0.3); scr = np.zeros(n); th = np.zeros(n); end, pu = -9.0, float(self.rest_u)
         for e in self.strokes:
             t0, d, u0, u1 = e[:4]; kind = e[4] if len(e) > 4 else 'stroke'
-            air = min(0.66, 0.30 + 0.55 * abs(u0 - pu), max(t0 - end, 0.10)); i = (tt >= t0 - air) & (tt < t0); x = (tt[i] - t0 + air) / air      # a short way back takes a short time
+            air = min(0.85, 0.34 + 0.75 * abs(u0 - pu), max(t0 - end, 0.10)); i = (tt >= t0 - air) & (tt < t0); x = (tt[i] - t0 + air) / air      # a short way back takes a short time
             u[i] = pu + (u0 - pu) * x * x * (3 - 2 * x); h[i] = (0.012 + 0.036 * min(1.0, abs(u0 - pu) / 0.5)) * np.sin(math.pi * x) ** 1.3; pr[i] = 0.0
             i = (tt >= t0) & (tt < t0 + d); x = (tt[i] - t0) / d; w = x ** 0.62; u[i] = u0 + (u1 - u0) * w * w * (3 - 2 * w)                    # off at once, eases out
             edge = np.minimum(1.0, 4 * x) * np.minimum(1.0, 5 * (1 - x) + 0.3); pr[i] = edge if kind == 'stroke' else 0.3 + (0.45 if kind == 'scratch' else 0.08) * edge
@@ -526,7 +526,7 @@ class Lap:
             elif kind == 'thumb': th[i] = np.sin(math.pi * x) ** 0.5
             j = tt >= t0 + d; u[j] = u1; h[j] = 0.0; pr[j] = 0.3; end, pu = t0 + d, u1
         sm = lambda v, s: act.smooth(v[:, None], s * self.HP_FPS)[:, 0]
-        self._hp = np.stack([sm(u, 0.055), sm(h, 0.03), sm(pr, 0.05), sm(scr, 0.09), sm(th, 0.10)])
+        self._hp = np.stack([sm(u, 0.075), sm(h, 0.03), sm(pr, 0.05), sm(scr, 0.09), sm(th, 0.10)])
 
     def _hp_at(self, t):
         x = min(max(t * self.HP_FPS, 0.0), self._hp.shape[1] - 1.001); i = int(x); w = x - i; return self._hp[:, i] * (1 - w) + self._hp[:, i + 1] * w

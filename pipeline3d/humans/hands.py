@@ -700,11 +700,14 @@ def card_from_pocket(P, at=(0, 0), face=0.0, show_to=(1.1, 0.0, 1.5), t0=0.6, si
     def inside(d, f=None, **k): return lambda: (pocket(P, side, d, dict(po, **k)), set_fingers(P, side, f or show.q))
     pr.plan = [(-1e9, inside(1.0)), (T['grab'], 'hand')]             # it lies where the fingers will close on it, under the cloth
     arm = A.arm(side)
-    arm.to(t1, 0.75, inside(0.75, flat), lift=0.0, elbow=(-0.5, 0.25 * sg, 0.0), open=0.3, grip=(0.2, 0.9))        # to the hip, fingers flat, then in
-    arm.to(t1 + 0.72, 0.26, inside(1.0, flat, down=po['down'] + 0.014), lift=0.0, curve=ss)                    # down to the bottom
+    mouth, half = (inside(1.0, flat, **o_) for o_ in POCKET_IN)
+    arm.to(t1, 0.58, mouth, lift=0.0, elbow=(-0.5, 0.25 * sg, 0.0), grip=(0.1, 0.8))                              # up to the pocket's mouth at the waist, fingers flat and pointing down
+    arm.to(t1 + 0.42, 0.38, half, lift=0.0, elbow=(-0.8, 0.1 * sg, 0.0), curve=ss)                                                         # the finger tips first, along the thigh
+    arm.to(t1 + 0.60, 0.46, inside(1.0, flat, down=po['down'] + 0.014), lift=0.0, elbow=(-0.8, 0.1 * sg, 0.0), curve=ss)                    # down to the bottom
     arm.to(t1 + 0.92, 0.36, inside(1.0), lift=0.0, grip=(0.0, 1.0), curve=ss)                                 # feels for it, closes on it
-    arm.to(T['grab'] + 0.08, 0.48, inside(0.0), lift=0.0, curve=ss)                                            # out, straight up along the pocket line, unhurried
-    arm.to(T['grab'] + 0.30, sh - T['grab'] - 0.30, show, lift=0.02, elbow=(-0.3, 0.2 * sg, -0.2))           # forward from the elbow
+    arm.to(T['grab'] + 0.04, 0.26, inside(1.0, **POCKET_IN[1]), lift=0.0, curve=ss)                            # out the way it came in, wrist first
+    arm.to(T['grab'] + 0.18, 0.30, inside(1.0, **POCKET_IN[0]), lift=0.0, curve=ss)
+    arm.to(T['grab'] + 0.36, sh - T['grab'] - 0.36, show, lift=0.02, elbow=(-0.3, 0.2 * sg, -0.2))           # forward from the elbow
     K = [(0.0, show_to)]; cd = globals()['at'](card)
     if glance: K += [(t1 - 0.05, lambda t: tuple(human._body_mw(P) @ (P['_M']['thigh_' + side].translation + Vector((0.45, 0.02 * sg, 0.0))))),      # a glance down towards the pocket, not a stare at the hip
                      (T['grab'] + 0.25, cd)]
@@ -802,6 +805,8 @@ def answer_offer(P, at, face, offer, look, eyes, t0, seconds=7.6, side=None, gap
     return A
 
 CARD_POCKET = dict(down=0.02, fwd=0.005, out=0.021, down0=-0.09, fy=(-0.38, -0.50, 1.0), fy0=(0.6, 0.0, 0.6), out0=0.10, fwd0=0.085)   # at the opening the fingers point forward and down: the pose the arm solver is at ease in (cost 0.3, was 7); out: 2.4 cm deeper than first fitted, so the whole hand is under the cloth (a patch of thumb and palm showed through)
+POCKET_IN = (dict(down=-0.115, fwd=0.055, out=0.092, fy=(0.55, -0.22, 0.85), pz=(-0.15, -0.98, 0.0), elbow=(-0.75, 0.08, -0.22)),      # a hand on its way in or out: at the pocket's mouth, outside the cloth, fingers down
+             dict(down=-0.070, fwd=0.030, out=0.058, fy=(0.25, -0.62, 1.0), pz=(-0.30, -0.93, 0.0), elbow=(-0.65, 0.08, -0.30)))      # half in: the fingers under the cloth, the palm still out
 PHONE_POCKET = dict(down0=-0.075, fwd0=0.085, out0=0.065, pz0=(-0.25, -0.97, 0.0), fy0=(0.6, 0.0, 0.6), elbow=(-0.50, 0.18, -0.30), pz=(-0.5, -0.6, 0.0), fwd=0.01, out=0.021, down=0.04, fy=(0.0, -0.40, 1.0))   # in: searched so the phone in the fingers is inside the leg (hands.outside 0.12)
 PHONE_SLIDE = (dict(down=-0.030, fwd=0.035, out=0.062, fy=(-0.30, -0.55, 1.0), pz=(-0.50, -0.80, 0.0), elbow=(-0.45, 0.32, -0.40)),
                dict(down=-0.080, fwd=0.060, out=0.072, fy=(0.10, -0.32, 1.0), pz=(-0.35, -0.93, 0.0), elbow=(-0.60, 0.08, -0.35)),
@@ -910,8 +915,10 @@ def phone_check(P, at=(0, 0), face=0.0, t0=0.4, taps=None, away=5.7, side='r', t
     pv = loc0 + Vector((0.0, -0.035, 0.0)); alt = Matrix.Translation(pv) @ Matrix.Rotation(R(PHONE_HANG), 4, 'X') @ Matrix.Translation(-pv) @ alt      # between thumb and fingertips it hangs a little away from the palm: the tail is still in the cloth when the hand is out
     pr.regrip(alt, lambda t: ss((t - T['out'] - 0.02) / 0.5) * (1.0 - ss((t - away - 0.1) / 0.6)))
     arm = A.arm(side)
-    arm.to(t1, 0.70, inside(0.8, flat), lift=0.0, elbow=(-0.5, 0.25 * sg, 0.0), open=0.2, grip=(0.05, 1.0))
-    arm.to(t1 + 0.70, 0.35, inside(1.0), lift=0.0, grip=(0.0, 1.0))
+    mouth, half = (inside(1.0, flat, **o_) for o_ in POCKET_IN)
+    arm.to(t1, 0.58, mouth, lift=0.0, elbow=(-0.5, 0.25 * sg, 0.0), grip=(0.05, 0.9))                              # up to the pocket's mouth, then down into it, finger tips first
+    arm.to(t1 + 0.44, 0.34, half, lift=0.0, curve=ss)
+    arm.to(t1 + 0.68, 0.37, inside(1.0), lift=0.0, grip=(0.0, 1.0))
     arm.to(T['grab'] + 0.02, 0.28, up1, lift=0.0, curve=ss)
     arm.to(T['grab'] + 0.18, 0.30, up2, lift=0.0, curve=ss)
     arm.to(T['grab'] + 0.34, 0.34, up3, lift=0.0, curve=ss)
