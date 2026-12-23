@@ -9,6 +9,12 @@ R = math.radians
 
 def _eyes(P, t, at, **kw): hface.life(P, t, look_at=Vector(at), **kw)
 
+def _cam_climb(S, fig, yaw, dist, lens=45.0):
+    """bench.cam_with for stairs: the camera rises and sinks with the hips"""
+    def at(t):
+        P = S.figs[fig]; return P['arm'].matrix_world @ P['arm'].pose.bones['pelvis'].head
+    return dict(loc=lambda t: (at(t).x + math.cos(R(yaw)) * dist, at(t).y + math.sin(R(yaw)) * dist, at(t).z + 0.2), look=lambda t: (at(t).x, at(t).y, at(t).z - 0.05), lens=lens)
+
 # ------------------------------------------------------------------ walk_turn_go: 3 m, a 90 degree corner, 2 m, stop
 @bench.stage('walk_turn_go')
 def _(S):
@@ -67,7 +73,7 @@ def _(S):
 @bench.register('turn_52', 'act')
 def _(S):
     him = S.figs['him']; M = S.mark
-    w = travel.go(him, [M['a'], M['b']], face_end=M['face1'], turn_wait=0.5, t_go=0.4, seed=int(os.environ.get('TV_SEED', 2)))
+    w = travel.go(him, [M['a'], M['b']], face_end=M['face1'], turn_wait=0.1, t_go=0.4, seed=int(os.environ.get('TV_SEED', 2)))
     S.perf = w; S.dur = w.seconds; print('travel', w.info, w.marks)
     gz = act.Gaze([(0.0, None), (w.marks['arrive'] + 0.25, M['look'])])
     def pose(t):
@@ -137,8 +143,7 @@ def _steps_stage(S, up):
     S.cast('her', 'pax_f', {'sweater': '#f6c419', 'pants': '#283040'}); _stair_boxes(up); H = NSTEP * RISE
     S.ground = travel.stairs((X0, 0), 0.0, NSTEP, RISE if up else -RISE, GOING, z0=0.0 if up else H); S.rail = _rail(up)
     S.mark = dict(a=Vector((-1.2, 0, 0.0 if up else H)), b=Vector((X0 + NSTEP * GOING + 1.3, 0, H if up else 0.0)))
-    S.dur = 8.0; S.cam = cam_follow(S, 'her', (1.6, 0), yaw=-62, dist=6.2, z=0.9 + 0.5 * H, height=1.5, lead=(0, 0))
-    S.cam['look'] = lambda t, S=S: (S.figs['her']['root'].matrix_world.translation.x, 0, 0.5 * H + 0.75)
+    S.dur = 8.0; S.cam = _cam_climb(S, 'her', yaw=-62, dist=4.6)
 
 @bench.stage('steps_down')
 def _(S):
@@ -178,14 +183,14 @@ BUS_Z, DOOR_X = 0.30, 1.0
 def _(S):
     """an adult, then a child, step up from the pavement (z = 0) through a door onto a bus floor 0.30 m up and walk on
     1.5 m"""
-    S.cast('him', 'pax_m'); S.cast('kid', 'kid_5', {'tee': '#f2c14e'})
-    box('bus_floor', (4.0, 2.4, BUS_Z), (DOOR_X + 2.0, 0, BUS_Z / 2), '#6f747c')
+    S.cast('him', 'pax_m'); S.cast('kid', os.environ.get('TV_KID', 'kid_7'), {'tee': '#f2c14e'})
+    box('bus_floor', (4.0, 1.92, BUS_Z), (DOOR_X + 2.0, 0.24, BUS_Z / 2), '#6f747c')          # its near side ends just past the door post: a wider one hid the legs of whoever climbs in (they seemed to kneel)
     for sy in (-1, 1):
         box('door_post%d' % sy, (0.08, 0.08, 2.1), (DOOR_X + 0.04, sy * 0.62, BUS_Z + 1.05), '#d6b43a')
     box('door_top', (0.08, 1.32, 0.08), (DOOR_X + 0.04, 0, BUS_Z + 2.14), '#d6b43a'); box('bus_wall', (0.06, 1.4, 2.1), (DOOR_X + 0.04, 1.36, BUS_Z + 1.05), '#c9ccd1')
     S.ground = travel.stairs((DOOR_X, 0), 0.0, 1, BUS_Z, 0.45)
-    S.mark = dict(a=Vector((-1.9, 0.25, 0)), b=Vector((DOOR_X + 1.5, 0.25, BUS_Z)), ka=Vector((-2.0, -0.25, 0)), kb=Vector((DOOR_X + 0.9, -0.2, BUS_Z)), t_kid=0.9,
-                  pole=(DOOR_X + 0.14, 0.50))
+    S.mark = dict(a=Vector((-1.9, 0.25, 0)), b=Vector((DOOR_X + 1.5, 0.25, BUS_Z)), ka=Vector((-2.0, -0.32, 0)), kb=Vector((DOOR_X + 0.9, -0.28, BUS_Z)), t_kid=0.9,
+                  pole=(DOOR_X + 0.14, 0.50), post=(DOOR_X + 0.04, -0.62))
     bpy.ops.mesh.primitive_cylinder_add(radius=0.017, depth=2.0, vertices=12, location=(DOOR_X + 0.14, 0.50, BUS_Z + 1.0)); bpy.context.active_object.name = 'grab_pole'
     S.dur = 7.0; S.cam = cam34([(-0.2, -0.3, 0), (DOOR_X + 1.2, 0.3, 2.0)], yaw=-62, lens=40, height=1.3)
 
@@ -208,10 +213,11 @@ def _(S):
     S.perf = wa; S.perf_kid = wk; S.dur = max(wa.seconds, wk.seconds); print('travel', wa.info, wa.marks, '\nkid', wk.info, wk.marks)
     ga = travel.look_steps(wa, S.ground); pole = travel.Pole(him, wa, 'l', M['pole'], radius=0.017) if os.environ.get('TV_POLE') == '1' else None
     gk = travel.look_steps(wk, S.ground, ahead=0.7); push = travel.Climb(kid, wk); push.on = push.on and os.environ.get('TV_PUSH') == '1'      # the hand on the thigh still snaps for a frame on the way: off unless asked
+    post = travel.Pole(kid, wk, 'r', M['post'], z=0.78, radius=0.035, when=(4.85, 5.18), palm=(1.0, -0.2)) if os.environ.get('TV_POST', '1') == '1' else None      # a child up a step of half its legs: a hand on the door post
     def pose(t):
         wa.pose(him, t)
         if pole: pole.pose(him, t)
-        ga.pose(him, t); wk.pose(kid, t); push.pose(kid, t); gk.pose(kid, t)
+        ga.pose(him, t); wk.pose(kid, t); push.pose(kid, t); post and post.pose(kid, t); gk.pose(kid, t)
     return pose
 
 # ------------------------------------------------------------------ alight: bus floor 0.30 m up -> pavement, through the door
@@ -256,7 +262,7 @@ def _(S):
     """she stands with a cabin case, pulls it 3 m, round a corner to her left, 2 m more, stops and stands it up"""
     S.cast('her', 'com_f', {'suit': '#a8814f'})
     S.mark = dict(a=Vector((-3.0, 0, 0)), b=Vector((0, 0, 0)), c=Vector((0, 2.0, 0)))
-    S.dur = 8.0; S.cam = cam_follow(S, 'her', (0.4, 0.6), yaw=-35, dist=6.0, lead=(0, 0.0))
+    S.dur = 8.0; S.cam = bench.cam_with(S, 'her', yaw=-35, dist=4.0)
 
 def _old_case(P):
     c = box('old_case', (0.23, 0.36, 0.55), (0, 0, 0.3), '#2f5d8a'); return c
@@ -279,10 +285,10 @@ def _(S):
 @bench.register('suitcase', 'act')
 def _(S):
     her = S.figs['her']; M = S.mark
-    w = travel.go(her, [M['a'], M['b'], M['c']], t_go=0.5, seed=int(os.environ.get('TV_SEED', 3)), speed=1.1, swing=0.8)
+    w = travel.go(her, [M['a'], M['b'], M['c']], t_go=1.2, seed=int(os.environ.get('TV_SEED', 3)), speed=1.1, swing=0.8, after=1.7)
     case = travel.Suitcase(her, w, side='r'); S.props['case'] = [case.root]
     S.perf = w; S.dur = w.seconds; print('travel', w.info, w.marks)
-    gz = act.Gaze([(0.0, None)])
+    gz = case.look()
     def pose(t):
         w.pose(her, t); case.pose(her, t); gz.pose(her, t)
     return pose

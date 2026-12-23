@@ -113,7 +113,7 @@ def reader_screen(hb):
 def tap_to(P, hb, k):
     """a real person holds the card flat on the reader's pad (k 0..1); pawns keep their reach ramp"""
     if not P.get('human'): return
-    if acting.REC is not None and k > 0.02: acting.note_tap(P)
+    if acting.REC is not None and k > 0.25: acting.note_tap(P)
     R = READER.get(hb.name)
     if R is None: P['tap'] = (pad_of(hb), k)
     else: P['tap'] = (pad_of(hb), k, pad_n(hb))      # the card lies flat on the ring
@@ -901,6 +901,10 @@ def plat_board(P, t, t0, wait, dx, seed=0):
     else:
         loc, face, bob, tilt, mv = walk([wait, edge, ins + Vector((0, 0, md['floor']))], t, t0, 1.15, face0=math.radians(-90)); pose_pawn(P, loc, face, bob, tilt)
 
+def tap_look(P, hb, t, tap):
+    """eyes on the reader before the hand goes, and off it again as the hand comes down"""
+    people._gaze(P, reader_screen(hb) or pad_of(hb), k=eio(rm(t, tap - 1.35, tap - 0.85)) * (1 - eio(rm(t, tap + 0.75, tap + 1.3))))
+
 def kept_tap(P, hb, k, thumb_open=0.0):
     """tap_to, but the fingers end as a kept grip (human.kept_grip): the per-frame card fit in people.tap_flat tipped her
     right ring finger 47 mm and back from frame to frame at the metro reader (steady: 101 hits, cmp4.R 141.1-142.4 s),
@@ -918,8 +922,10 @@ def kept_tap(P, hb, k, thumb_open=0.0):
         with H.kept_grip(P, 'r', tag): H.hold_card(P, 0.0)
     g = st.get(key) if st else None
     if g and 'loc' in g: P['card'].location = Vector(g['loc'])      # where the kept grip holds it (a per-frame fit may have moved it)
-    with H.kept_grip(P, 'r', tag):
-        P['tap_reach'] = people.tap_flat(P, pad_of(hb), pad_n(hb), clamp(k))
+    def hold(k_=1.0):
+        with H.kept_grip(P, 'r', tag): P['tap_reach'] = people.tap_flat(P, pad_of(hb), pad_n(hb), k_)
+    if acting.act is not None: people.from_hang(P, hold, k)      # from the hanging arm to the ring (people._hold_act)
+    else: hold(clamp(k))
     if thumb_open:
         from mathutils import Quaternion
         B = P['arm'].data.bones; b = B['thumb_02_r']; n = B['hand_r'].matrix_local.to_3x3().col[2]
@@ -933,7 +939,8 @@ def kept_tap(P, hb, k, thumb_open=0.0):
     # them off it: every frame it starts from the same kept fingers, so it carries no history from frame to frame
     import grasp
     grasp.settle(P, 'r', grasp._meshes([P['card']])); bpy.context.view_layer.update()
-    if k > 0.2: people._gaze(P, pad_of(hb))
+    if acting.driven(P): people._gaze(P, pad_of(hb), k=k)
+    elif k > 0.2: people._gaze(P, pad_of(hb))
 
 def pose(scene, *args):
     t = scene.frame_current_final / FPS if T_OVR[0] is None else T_OVR[0]
@@ -994,7 +1001,7 @@ def pose(scene, *args):
                 people.human.sit(P, p_front.lerp(seat, sk), face, t, FL, k=sk, hands='keep')
                 people.lap_left(P, sk); people._apply_hold(P)
             else: pose_pawn(P, loc, face, bob, 0.0, 1.0, sq)
-            k = eio(rm(t, tap - 0.45, tap - 0.05)) * (1 - eio(rm(t, tap + 0.65, tap + 1.05)))   # the card rests on the ring until the beep has sounded
+            k = eio(rm(t, tap - 0.95, tap - 0.05)) * (1 - eio(rm(t, tap + 0.6, tap + 1.25)))   # the card rests on the ring until the beep has sounded
             # the card only for the tap (as in won4): a card carried on a walk or a sit is fitted every frame (tap_flat) and its
             # little finger flipped (steady 56 hits); outside it the phone, low in her hand, up to read once she sits
             card = tap - 1.0 < t < t_go
@@ -1005,7 +1012,7 @@ def pose(scene, *args):
             phone_state(P, 'phone.idleBus', None, t); card_in_hand(P, card)
             if card: kept_tap(P, I['rA'], k); P['plight'].data.energy = 0      # flat on the ring, the kept fingers round it
             P['seated'] = 0.0      # sit() leaves its k here; people.pose_pawn would make her sit in the next shot
-            if tap - 1.1 < t < tap + 0.3: people._gaze(P, reader_screen(I['rA']) or pad_of(I['rA']))   # eyes on the reader before the hand goes
+            tap_look(P, I['rA'], t, tap)
             # the man behind her: on through the same door, waits a step behind, taps when she has gone, goes forward
             Q = S['in_man']; tq = tap + (3.4 if acting.ON else 2.55); q0 = t0 + 1.0; p_q = Vector((0.12, -0.8, FL))
             w_q = [Vector((-0.75, -2.05, 0.25)), Vector((-0.3, -2.0, 0.25)), p_in]   # outside, next in line at the door (beyond her from the lens)
@@ -1023,13 +1030,13 @@ def pose(scene, *args):
             else:
                 lq, fq, bq, tlq, mvq = walk([p_q, Vector((-0.8, 0.25, FL))] if acting.ON else [p_rd, Vector((-0.1, -0.2, FL)), Vector((0.75, 0.05, FL)), Vector((1.6, 0.1, FL))], t, tq + 1.35, 1.1, face0=math.pi); sqq = 0.0
             pose_pawn(Q, lq, fq, bq, 0.0, 1.0, sqq)
-            kq = eio(rm(t, tq - 0.45, tq - 0.05)) * (1 - eio(rm(t, tq + 0.6, tq + 1.0)))
+            kq = eio(rm(t, tq - 0.92, tq - 0.05)) * (1 - eio(rm(t, tq + 0.6, tq + 1.28)))
             cq = tq - 0.95 < t < tq + 1.3                     # his card out only at the reader (standing), the phone low otherwise
             if cq: tap_to(Q, I['rA'], kq)
             card_in_hand(Q, cq)
             pose_arm(Q, reach=kq if cq else -0.4, lift=0.55 * kq if cq else 0.0); phone_state(Q, 'phone.idleBus', None, t); card_in_hand(Q, cq)
             if cq: kept_tap(Q, I['rA'], kq); Q['plight'].data.energy = 0      # his thumb tipped 5.4 mm a frame with the per-frame fit
-            if tq - 1.1 < t < tq + 0.3: people._gaze(Q, reader_screen(I['rA']) or pad_of(I['rA']))
+            tap_look(Q, I['rA'], t, tq)
             # the woman who already sits there, reading her phone; the seated passengers alive
             Ws = S['in_sit']; stand(Ws, Vector((0.56, 0.82, 0.87)), 0.0, t, 3.0); pose_arm(Ws, lift=0.2); phone_state(Ws, 'phone.idleBus', None, t)
             ok = (tap <= t < tap + 2.0) or t >= tq; show(I['sA'], 'reader.ok' if ok else 'reader.idle')
@@ -1050,7 +1057,7 @@ def pose(scene, *args):
                     loc, bob, sq, ub = board(t, t1 + 1.45, md['edge'], md['inside'], md['step'], md['floor'])
                     pose_pawn(P, loc, md['face'], bob, 0.0, 1.0, sq)
                 else: pose_pawn(P, loc, face, bob, tilt)
-            reach = 0.85 * eio(rm(t, tap - 0.45, tap - 0.05)) * (1 - eio(rm(t, tap + 0.45, tap + 0.8)))
+            reach = 0.85 * eio(rm(t, tap - 0.7, tap - 0.05)) * (1 - eio(rm(t, tap + 0.4, tap + 0.9)))
             # the card only at the reader (22 Dec, ch4 swarm): carried on the walk it was fitted every frame and her ring finger
             # flipped 53 mm (steady: 304 hits, all hers, 138.8-141.9 s); before it the phone hangs low in her hand
             card = tap - 0.7 < t < tap + 0.9            # she stands at the reader from tap - 0.77
@@ -1058,7 +1065,7 @@ def pose(scene, *args):
             card_in_hand(P, card)
             if card: pose_arm(P, reach=reach, lift=max(0.55 * reach, 0.25 * eio(rm(t, tap + 0.5, tap + 0.9)))); phone_state(P, 'phone.idleMetro', None, t); P['plight'].data.energy = 0
             elif t < tap: pose_arm(P, reach=-0.4); phone_state(P, 'phone.idleMetro', None, t)
-            else: pose_arm(P, lift=0.25); phone_state(P, 'phone.idleMetro', None, t)
+            else: m = eio(rm(t, tap + 0.95, tap + 1.7)); pose_arm(P, reach=-0.4 * (1 - m), lift=0.25 * m); phone_state(P, 'phone.idleMetro', None, t)
             card_in_hand(P, card)
             if card: kept_tap(P, S['m_reader'], reach / 0.85)      # the card flat on the ring, the kept fingers round it
             show(S['m_rscr'], 'reader.ok' if t >= tap else 'reader.idle')
@@ -1273,14 +1280,22 @@ def pose(scene, *args):
         carry = Vector((loc.x, loc.y, FL + 0.80 - hb)) + fz * 0.29      # its top at her hanging palm, clear of her hip
         on_seat = Vector((0.70, 0.70, 0.87 + hb))                         # on the free seat's cushion (0.34..0.86 x 0.57..1.07)
         ub = eio(rm(t, tb0, tb1)); bag = carry.lerp(on_seat, ub) + Vector((0, 0, 0.05 * math.sin(math.pi * ub)))
-        S['in_bag'].location = bag; S['in_bag'].rotation_euler = (0, 0, face); S['in_bag'].scale = bs
-        if HUMANS:
+        def on_bag(b_, k_):
             sm = wmat(I['shake'])
-            people.human.hand_on(P, 'l', sm @ (bag + Vector((0, 0, hb + 0.004))), sm.to_3x3() @ Vector((0, 0, 1)),
-                                 sm.to_3x3() @ Vector((math.cos(face - 0.52), math.sin(face - 0.52), 0.0)), k=kh)      # fingers 30 deg in across the bag: straight ahead rolled her shoulder 90-177 deg (hand check)
-        k = eio(rm(t, C['x4b'] - 0.45, C['x4b']))
+            people.human.hand_on(P, 'l', sm @ (b_ + Vector((0, 0, hb + 0.004))), sm.to_3x3() @ Vector((0, 0, 1)),
+                                 sm.to_3x3() @ Vector((math.cos(face - 0.52), math.sin(face - 0.52), 0.0)), k=k_)      # fingers 30 deg in across the bag: straight ahead rolled her shoulder 90-177 deg (hand check)
+        yaw = face
+        if acting.driven(P):
+            # the bag hangs from her own swinging hand and goes with it to the seat; there her palm stays on it a moment. (A bag
+            # posed on its own beside her left the captured arm behind: it turned over at 143.67 s, 10 cm at the elbow in a frame)
+            acting.act.blend_to(P, 'l', lambda: on_bag(on_seat, 1.0), ub * kh, lift=0.05)
+            W = wmat(I['shake']).inverted() @ people.human._body_mw(P); M_ = P['_M']; v = W.to_3x3() @ (M_['thigh_l'].translation - M_['thigh_r'].translation)
+            yaw = smooth_angle(math.atan2(-v.x, v.y), 0.0, ub); bag = (W @ M_['hand_l'] @ Vector((0.0, 0.11, 0.02)) - Vector((0, 0, hb))).lerp(on_seat, ub) if ub < 1 else on_seat
+        elif HUMANS: on_bag(bag, kh)
+        S['in_bag'].location = bag; S['in_bag'].rotation_euler = (0, 0, yaw); S['in_bag'].scale = bs
+        k = eio(rm(t, C['x4b'] - 0.7, C['x4b'] + 0.05))
         pose_arm(P, reach=-0.4 * (1 - k), lift=0.35 * k); phone_state(P, 'phone.idleBus', None, t)
-        card_in_hand(P, t > C['x4b'] - 0.45)
+        card_in_hand(P, t > C['x4b'] - 0.7)
         cam = (tuple(inbus(lerp3((0.2, -3.0, 2.2), (0.5, -2.7, 2.05), eio(u)))), tuple(inbus((1.1, 0.1, 1.2))), 30, 2.4, tuple(inbus((1.3, 0.2, 1.2))), 0.5)
     elif sid in ('won4', 'lost4', 'tips4'):
         env('inside'); I = S['in']; pose_bus_inside(I, t, 0, False)     # the seated passengers breathe and blink (in pose_bus_inside)
@@ -1312,15 +1327,15 @@ def pose(scene, *args):
             nod = 0.06 * math.sin(rm(t, t2 + 0.6, t2 + 1.2) * math.pi) ** 2
             pose_pawn(P, loc, f2, bob, tilt + nod)
             okB = t >= t1 + 0.6; show(I['sB'], 'reader.ok' if okB else 'reader.idle')
-            kB = eio(rm(t, t1 + 0.15, t1 + 0.55)) * (1 - eio(rm(t, t1 + 1.0, t1 + 1.4)))
+            kB = eio(rm(t, t1 - 0.25, t1 + 0.55)) * (1 - eio(rm(t, t1 + 1.0, t1 + 1.75)))
             if t1 - 0.6 < t < t1 + 1.9: tapk = kB; card = True
             phone_up = t >= t3 - 0.2
         show(I['sA'], scr)
         if tap is not None:      # the card in her hand goes to the reader and back (the phone is away meanwhile)
-            tapk = eio(rm(t, tap - 0.45, tap - 0.05)) * (1 - eio(rm(t, tap + 0.6, tap + 1.0)))
+            tapk = eio(rm(t, tap - 0.95, tap - 0.05)) * (1 - eio(rm(t, tap + 0.6, tap + 1.4)))
             card = tap - 1.0 < t < tap + 1.5
         up_t = (C['app4'] - 0.3) if sid == 'won4' else ((C['tip3'] - 0.2) if sid == 'tips4' else None)
-        wu = eio(rm(t, up_t - 0.3, up_t + 0.1)) if up_t is not None else 0.0     # the phone comes up, no snap
+        wu = eio(rm(t, up_t - 0.45, up_t + 0.25)) if up_t is not None else 0.0     # the phone comes up, no snap
         if card: tap_to(P, I['rB'] if sid == 'tips4' else I['rA'], tapk)
         card_in_hand(P, card)
         if card: pose_arm(P, reach=-0.4 + 1.4 * tapk, lift=0.55 * tapk)     # from the lowered arm (-0.4) up to the reader, no pop
@@ -1510,9 +1525,13 @@ def pose(scene, *args):
         P['plight'].data.energy *= 1.0 - 0.6 * down
         up = eio(rm(t, e0 + 1.0, e0 + 2.6))
         if P.get('human'):      # head down to the green "Checket ind", then up, a little towards the window
-            people.human.look(P, lerp(math.radians(24), math.radians(-3), up), lerp(math.radians(-4), math.radians(14), up))
-            P.pop('look_py', None)          # the bones keep it this frame; no other shot turns her head, so it must not carry over
-            if up > 0: people._gaze(P, inbus((6.0, 2.6, 1.7)))       # out of the windscreen side, far away
+            if acting.driven(P):        # one look that wanders from the screen to the windscreen side; two looks, one after the other, turned her head in one frame
+                e_ = people.human._body_mw(P) @ people.human.eye(P); d0 = P['ph'].matrix_world.translation - e_; d1 = Vector(inbus((6.0, 2.6, 1.7))) - e_
+                people._gaze(P, e_ + d0.normalized().slerp(d1.normalized(), up) * lerp(d0.length, d1.length, up ** 3))
+            else:
+                people.human.look(P, lerp(math.radians(24), math.radians(-3), up), lerp(math.radians(-4), math.radians(14), up))
+                P.pop('look_py', None)          # the bones keep it this frame; no other shot turns her head, so it must not carry over
+                if up > 0: people._gaze(P, inbus((6.0, 2.6, 1.7)))       # out of the windscreen side, far away
         P.pop('seated', None); P.pop('floor_z', None)                # in_you stands in every other shot
         sn = S['in_endsun']; sn.location = (2.7, 0.25, 1.95)          # low sun through the windscreen, onto her face
         sn.rotation_euler = (Vector((0.62, 0.8, 1.55)) - Vector(sn.location)).to_track_quat('-Z', 'Y').to_euler()
@@ -1750,18 +1769,24 @@ else:
         # the camera path as a by-product of a run that poses every frame anyway (steady): folder for tools/camaudit.py,
         # so the 13,000 frames are not posed once more by a motion run
         import atexit, json
-        CAMREC, _pose_cam = {}, pose
+        CAMREC, JREC, _pose_cam = {}, {}, pose
+        JOINTS = ('pelvis', 'head', 'hand_l', 'hand_r', 'lowerarm_l', 'lowerarm_r', 'foot_l', 'foot_r', 'nose'); NOSE = Vector((0.06, 0.08, 0.10))      # nose: a point off the head's axes, moves with every turn of it
         def pose(scene, *args):
             r_ = _pose_cam(scene, *args)
             if not DRY[0] and acting.REC is None:
+                if CAMREC and CUR['id'] not in CAMREC: _write_cams()       # what is done can be read while the run goes on
                 bpy.context.view_layer.update()
                 c_ = scene.camera; m_ = c_.matrix_world
                 CAMREC.setdefault(CUR['id'], {})[scene.frame_current] = [round(v, 7) for v in (*m_.translation, *(m_.to_quaternion() @ Vector((0, 0, -1))), c_.data.lens)]
+                for P_ in FIGS + people.EXTRA:      # and where everybody's joints are: tools/jointaudit.py looks for one-frame jumps
+                    if not P_.get('human') or P_['root'].matrix_world.translation.z < -50: continue
+                    mw_, pb_ = P_['arm'].matrix_world, P_['arm'].pose.bones
+                    JREC.setdefault(CUR['id'], {}).setdefault(P_['root'].name, {})[scene.frame_current] = [round(v, 4) for n_ in JOINTS for v in (mw_ @ pb_[n_].head if n_ != 'nose' else mw_ @ pb_['head'].matrix @ NOSE)]
             return r_
         def _write_cams():
             os.makedirs(os.environ['DA_CAMDUMP'], exist_ok=True)
             for rid, fr in CAMREC.items():
                 with open(os.path.join(os.environ['DA_CAMDUMP'], rid + '.json'), 'w') as fh:
-                    json.dump({'fr': sorted(fr), 'cam': [fr[f] for f in sorted(fr)], 'obj': {}}, fh)
+                    json.dump({'fr': sorted(fr), 'cam': [fr[f] for f in sorted(fr)], 'obj': {}, 'joints': JOINTS, 'people': JREC.get(rid, {})}, fh)
         atexit.register(_write_cams)
     run_long(build_da, pose, RENDERS, HERE)

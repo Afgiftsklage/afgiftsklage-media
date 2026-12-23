@@ -112,7 +112,8 @@ def _arm_bones(P):
 def _keep_arm(P):
     """the arm as the performance left it. A shot can lay several holds on it in one frame (people.pose_pawn takes the last
     frame's hold, then pose_arm this one's); each starts from here, or the frame would depend on the one before it"""
-    P['_held'] = None
+    P['_held'] = None; P['_held_look'] = False; M = P['_M']; pb = P['arm'].pose.bones
+    P['_free_head'] = [(b, M[b].copy(), pb[b].matrix_basis.copy(), pb[b].rotation_mode) for b in ('neck_01', 'head')]
     if 'ph' not in P: return
     c = P['arm'].pose.bones
     P['_free'] = ([(b, b.matrix_basis.copy(), b.rotation_mode) for b in _arm_bones(P)], {k: v.copy() for k, v in P['_M'].items() if k.endswith('_r')},
@@ -123,6 +124,21 @@ def free_arm(P):
     for b, m, r in P['_free'][0]: b.rotation_mode = r; b.matrix_basis = m
     for k, v in P['_free'][1].items(): P['_M'][k] = v.copy()
     for c, i in P['_free'][2]: c.influence = i
+
+def free_head(P):
+    """neck and head as the performance left them, before any look of this frame"""
+    pb = P['arm'].pose.bones
+    for b, m, q, r in P.get('_free_head') or (): pb[b].rotation_mode = r; pb[b].matrix_basis = q; P['_M'][b] = m.copy()
+
+class body_head:
+    """with body_head(P): a phone is held where the body's own head reads it. A hold that is worked out a second time in the
+    frame (pose_pawn takes the last frame's, pose_arm this one's) found her head already bent to the screen and came out 6 cm
+    lower: her hand fell in the first frame of every phone move (6:55, 23 Dec)"""
+    def __init__(self, P): self.P = P
+    def __enter__(self):
+        M = self.P['_M']; self.now = M['head']; k = self.P.get('_free_head')
+        if k: M['head'] = k[1][1].copy()
+    def __exit__(self, *a): self.P['_M']['head'] = self.now
 
 class Part:
     """one figure in one shot: .pose(P, t, loc) at shot second t"""

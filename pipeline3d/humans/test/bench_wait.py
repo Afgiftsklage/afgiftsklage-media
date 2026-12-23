@@ -67,15 +67,15 @@ def _(S):
     human.add_phone(S.figs['phone'], 'r'); S.props['phone'] = [S.figs['phone']['ph']]
     bench.box('stop_post', (0.05, 0.05, 2.3), (2.3, -0.75, 1.15), '#c9ccd1'); bench.box('stop_sign', (0.03, 0.42, 0.42), (2.3, -0.75, 2.2), '#f2c230')
     bench.box('kerb', (9.0, 0.12, 0.02), (0.0, -1.05, 0.01), '#8d9096')
-    S.mark = dict(watch=(1.55, -0.45, R(-25)), phone=(0.55, 0.1, R(-80)), old=(-0.15, -0.5, R(-70)), talk=(-2.0, 0.45, R(10)), kid=(-0.75, -0.6, R(-75)))
-    S.dur = float(os.environ.get('GROUP_DUR', 10.0)); S.alive = 1.0; S.cam = dict(loc=(0.3, -6.3, 1.5), look=(0.0, 0.0, 0.95), lens=40.0)
+    S.mark = dict(watch=(1.55, -0.45, R(-25)), phone=(0.55, 0.1, R(-80)), old=(-0.15, -0.5, R(-70)), talk=(-1.75, 0.55, R(25)), kid=(-0.75, -0.6, R(-75)))
+    S.dur = float(os.environ.get('GROUP_DUR', 10.0)); S.alive = 1.0; S.cam = dict(loc=(-0.1, -6.3, 1.5), look=(-0.2, 0.0, 0.95), lens=34.0)      # (both talkers in the picture)
 
 @bench.register('group', 'act')
 def _(S):
     F = S.figs; M = S.mark; D = S.dur
-    w = {'watch': waiting.stand(F['watch'], M['watch'][:2], M['watch'][2], D, 'watch', seed=11, look=dict(bus=BUS, near=[F['phone']])),
-         'phone': waiting.stand(F['phone'], M['phone'][:2], M['phone'][2], D, 'phone', seed=12, look=dict(bus=BUS, near=[F['kid']])),
-         'old': waiting.stand(F['old'], M['old'][:2], M['old'][2], D, 'calm', seed=13, look=dict(bus=BUS, near=[F['kid'], F['phone']])),
+    w = {'watch': waiting.stand(F['watch'], M['watch'][:2], M['watch'][2], D, 'watch', seed=11, look=dict(bus=BUS, near=[F['phone']]), arms='hang', acts=[(1.5, 'shift', 'l', 1.3), (6.3, 'sleeve', 'l', 2.4)]),
+         'phone': waiting.stand(F['phone'], M['phone'][:2], M['phone'][2], D, 'phone', seed=12, look=dict(bus=BUS, near=[F['kid']], keys=[(0, 'phone'), (5.3, 'bus'), (7.0, 'phone')]), acts=[(3.4, 'step', 'l', 1.3), (8.6, 'shift', 'l', 1.3)]),
+         'old': waiting.stand(F['old'], M['old'][:2], M['old'][2], D, 'calm', seed=13, look=dict(bus=BUS, near=[F['kid'], F['phone']]), acts=[(2.5, 'shift', 'l', 1.4), (7.9, 'step', 'r', 1.3)]),
          'kid': waiting.stand(F['kid'], M['kid'][:2], M['kid'][2], D, 'fidget', seed=14, look=dict(bus=BUS, near=[F['old'], F['ta'], F['phone']]))}
     w['ta'], w['tb'] = waiting.talk(F['ta'], F['tb'], M['talk'][:2], M['talk'][2], D, seed=15, look=dict(bus=BUS))
     S.wait = w
@@ -123,16 +123,21 @@ def _(S):
     human.add_phone(S.figs['b'], 'r'); S.props['phone'] = [S.figs['b']['ph']]
     S.mark = dict(a=S.seat((0.0, 0.0), 0.0, 'seat_a'), b=S.seat((0.0, -0.5), 0.0, 'seat_b'), c=S.seat((-0.85, -0.5), 0.0, 'seat_c'), st=(0.30, 0.95, R(-35)), rail=RAIL)
     bench.box('pole', (0.034, 0.034, 2.1), (RAIL.x, RAIL.y, 1.05), '#e8c21a'); bench.box('wall', (3.0, 0.04, 0.8), (0.0, -0.80, 0.4), '#9aa0a8')
-    S.dur = 8.0; S.alive = 1.0; S.cam = dict(loc=(3.9, 1.1, 1.75), look=(-0.1, 0.15, 0.9), lens=40.0)
+    S.dur = 8.0; S.alive = 1.0; S.cam = dict(loc=(3.7, 2.15, 1.7), look=(-0.1, 0.22, 0.80), lens=47.0)
 
 @bench.register('ride', 'act')
 def _(S):
-    F = S.figs; M = S.mark; D = S.dur; sw = waiting.Sway(D, seed=5); win = (1.0, -3.0, 1.3)
+    F = S.figs; M = S.mark; D = S.dur; sw = waiting.Sway(D, seed=5, events=[(1.9, -2.4, 0.6), (5.2, 0.5, 2.5)]); win = (1.0, -3.0, 1.3)
     bag = bench.box('lap_bag', (0.13, 0.30, 0.22), (0.0, 0.0, -1.0), '#7a4a2a'); S.props['bag'] = [bag]
-    w = {'a': waiting.sit(F['a'], M['a'], 0.0, D, 'calm', seed=21, sway=sw, look=dict(window=win, near=[F['st']]), lean=0.0, bag=bag),      # upright, a bag on the lap
-         'b': waiting.sit(F['b'], M['b'], 0.0, D, 'phone', seed=22, sway=sw, look=dict(window=win), style='apart'),                         # reads, feet apart
-         'c': waiting.sit(F['c'], M['c'], 0.0, D, 'window', seed=23, sway=sw, look=dict(window=win), style='window'),                       # leans to the window
-         'st': waiting.stand(F['st'], M['st'][:2], M['st'][2], D, 'calm', seed=24, sway=sw, rail=('l', tuple(M['rail'])), look=dict(window=win, near=[F['a']]))}
+    # everybody's looks and small acts at their own moments; the bus brakes at 1.9 s and takes a bend at 5.2 s, and all four answer that together
+    ks = lambda *k, **kw: dict(kw, window=win, keys=k)
+    w = {'a': waiting.sit(F['a'], M['a'], 0.0, D, 'calm', seed=21, sway=sw, look=ks((0, 'ahead'), (0.7, 'window'), (3.1, 'lap'), (4.7, 'ahead'), (6.6, 'near'), near=[F['st']]), lean=0.0, bag=bag,
+                          acts=[(3.3, 'bag', 'r', 1.5)]),                                                                             # upright, a bag on the lap: pulls it in
+         'b': waiting.sit(F['b'], M['b'], 0.0, D, 'phone', seed=22, sway=sw, look=ks((0, 'phone'), (4.2, 'window', 0.6), (5.9, 'phone')), style='apart',
+                          acts=[(1.0, 'hand', 'l', 1.5), (6.4, 'settle', 'r', 1.6)]),                                                   # reads, feet apart, looks up once, sits better
+         'c': waiting.sit(F['c'], M['c'], 0.0, D, 'window', seed=23, sway=sw, look=ks((0, 'window'), (2.6, 'ahead'), (5.4, 'window')), style='window', acts=[(2.4, 'settle', 'l', 1.6)]),
+         'st': waiting.stand(F['st'], M['st'][:2], M['st'][2], D, 'calm', seed=24, sway=sw, rail=('l', tuple(M['rail'])), look=ks((0, 'window'), (2.3, 'ahead'), (5.0, 'window'), (7.2, 'near'), near=[F['a']]),
+                             acts=[(3.9, 'shift', 'l', 1.3)])}
     S.wait = w
     def pose(t):
         for k, x in w.items(): x.pose(F[k], t)

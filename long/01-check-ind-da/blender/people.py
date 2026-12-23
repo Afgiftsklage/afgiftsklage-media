@@ -344,7 +344,7 @@ def _apply_hold(P):
     P['_held_old'] = key                                                                # times): a second search for her wrist finds the same arm, 1-2 s later
     if P.get('_card'):
         tp = P.get('tap')                                # (reader pad world point, k) set by the shot this frame
-        if tp is not None and len(tp) > 2: P['tap_reach'] = tap_flat(P, tp[0], tp[2], clamp(tp[1]))
+        if tp is not None and len(tp) > 2: return        # shots.kept_tap lays the card on the ring once a frame, after the last hold (each search costs 1-2 s)
         elif tp is not None: P['tap_reach'] = human.tap_card(P, tp[0], clamp(tp[1]))
         else:
             with human.kept_grip(P, 'r', 'card'): human.hold_card(P, clamp(lift / 0.35))     # resting at the waist, or shown (lift) to someone
@@ -378,6 +378,14 @@ def phone_press(P, side='r'):
         if abs(q.x) < hx and abs(q.y) < hy and abs(q.z) < hz: deep = max(deep, min(hx - abs(q.x), hy - abs(q.y), hz - abs(q.z)))
     e.to_mesh_clear(); return deep
 
+def from_hang(P, hold, k):
+    """her arm k of the way (0..1) from hanging, where the phone hangs or as the performance swings it, to a hold with the card"""
+    if acting.driven(P): acting.free_arm(P)
+    else: _low(P, 1.0)
+    acting.act.blend_to(P, 'r', hold, max(clamp(k), 1e-3), kf=1.0)
+
+def _ss01(x): x = clamp(x); return x * x * (3 - 2 * x)
+
 def _hold_act(P):
     """the same phone or card holds on a performing body (acting.py): the arm swings with the body while the phone hangs
     (reach -0.4) and comes over to the reading hold as the shot brings reach up to 0; the fingers hold it all the way"""
@@ -385,13 +393,16 @@ def _hold_act(P):
     key = (_now(), lift, reach, ear, bool(P.get('_card')), repr(tp))
     if P.get('_held') == key: return                 # the same hold again in this frame
     acting.free_arm(P); P['_held'] = key
+    if P.pop('_held_look', False): acting.free_head(P)      # pose_pawn holds as in the last frame first: its look at the phone goes with it (142.57 s: her head dipped for two frames)
     if P.get('_card'):
         def rest():
             with human.kept_grip(P, 'r', 'card'): human.hold_card(P, clamp(lift / 0.35))
-        if tp is None or clamp(tp[1]) <= 0.0: act.blend_to(P, 'r', rest, 1.0); return
-        if len(tp) > 2: P['tap_reach'] = tap_flat(P, tp[0], tp[2], clamp(tp[1]))
-        else: P['tap_reach'] = human.tap_card(P, tp[0], clamp(tp[1]))
-        if clamp(tp[1]) > 0.2: _gaze(P, tp[0])
+        def tapping(): P['tap_reach'] = human.tap_card(P, tp[0])
+        # the card comes up from the swinging arm itself, as the phone does: by way of the waist the arm sprang 15 cm in the
+        # frame the card took the phone's place, and halfway to the ring the solver turned her elbow over (17 cm in a frame)
+        if tp is None: from_hang(P, rest, 1.0 - clamp(-reach / 0.4)); return
+        if len(tp) > 2: return                       # shots.kept_tap, see _apply_hold
+        k = clamp(tp[1]); from_hang(P, tapping, k); _gaze(P, tp[0], k=k)
         return
     ph = P.pop('ph'); P['ph'] = P['hph'] if P.get('hph') is not None else ph; import limits; auto = limits.AUTO
     try:
@@ -399,19 +410,26 @@ def _hold_act(P):
             with human.kept_grip(P, 'r', 'phone'): human.hold_phone(P, lift, max(0.0, reach), look=False)
         k = 1.0 - clamp(-reach / 0.4)
         limits.AUTO = auto and k > 0.0      # a phone that hangs: only the fingers of this hold are used, so no search for its wrist (0.35 s a person and frame)
-        act.blend_to(P, 'r', hold, max(k, 1e-3), kf=1.0)
+        with acting.body_head(P): act.blend_to(P, 'r', hold, max(k, 1e-3), kf=1.0)
     finally:
         P['ph'] = ph; limits.AUTO = auto
     sync_phone(P)
-    if reach >= 0 and lift >= 0.15: _gaze(P, human._body_mw(P) @ P['ph'].location, reading=True)
+    P['_held_look'] = True; _gaze(P, human._body_mw(P) @ P['ph'].location, reading=True, k=k * _ss01((lift - 0.03) / 0.17))      # her eyes come down to it as it comes up (switched on at lift 0.15 the head sprang)
 
 # living eyes (main PR 42): pose()/sit() already blink and dart every frame; where she looks at something real (her
 # phone up to read, the reader as her card goes in) the eyes aim at it, converge and hold it while the head moves.
 # DA_GAZE=0: no aimed gaze (A/B only).
 GAZE = os.environ.get('DA_GAZE', '1') != '0'
-def _gaze(P, point, reading=False):
-    if acting.REC is not None: return
-    if acting.driven(P): return acting.gaze_to(P, point)
+def _gaze(P, point, reading=False, k=1.0):
+    """k 0..1: how far the look has come (a performing body only; bring it up and down over ~0.4 s, a look switched on
+    turned the head 15 cm at the nose in one frame). The last look of the frame counts."""
+    if acting.REC is not None or k <= 0.02: return
+    if acting.driven(P) and reading:
+        # as she leans over to sit, the phone passes right under her eyes and "towards it" swings from one side to the other
+        # (141.57 s: the nose 11 cm in a frame): the look stays a hand's breadth ahead of her
+        acting.free_head(P); B = human._body_mw(P); v = B.inverted() @ Vector(point) - human.eye(P)
+        v.x = 0.5 * (v.x + math.hypot(v.x, 0.24)); point = B @ (human.eye(P) + v)
+    if acting.driven(P): acting.free_head(P); return acting.gaze_to(P, point, k)      # from the body's own head: the same look twice in a frame bent it twice
     if not (GAZE and P.get('human')) or P['root'].location.z < -50: return
     import face
     face.life(P, _now(), look_at=Vector(point), reading=reading, alive=EYES_ALIVE)
