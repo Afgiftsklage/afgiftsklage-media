@@ -581,6 +581,8 @@ def tri_pane(t, mode, a, b, screen0, screen1=None, t_ok=None, t_hop=None, t_go=N
     P = {'bus': S.get('st_you'), 'train': S.get('r_you'), 'metro': S.get('m_you')}[mode]
     if t_hop is not None and t >= t_hop:
         loc, face, bob, tilt, sq, ub = go_board(t, t_hop, mode)
+        w = people.WALK[0] if HUMANS and POV and acting.REC is None and not acting.driven(P) else None
+        if w is not None and w.get('ground') is not None: w['ground'] = people.door_ramp(*w['ground'].door)      # only her eyes and the phone are seen
         pose_pawn(P, loc, face, bob, tilt, 1.0, sq)
         if mode == 'metro' and ub >= 1.0:   # inside the lit train: turn and stand
             k = 0.0 if POV else eio(rm(t, board_done(t_hop), board_done(t_hop) + 0.5)); pose_pawn(P, md['inside'] + Vector((0.6 * k, -0.25 * k, md['floor'])), lerp(md['face'], math.radians(-180), k), 0.0, 0.0)
@@ -687,7 +689,7 @@ def seat_life(t, look=()):
             lp, ly = _look_angles(P, q); pitch = lerp(pitch, lp, w); yaw = lerp(yaw, ly, w)
             if t0 <= t < t1 + 0.4: tgt = q
         people.human.look(P, math.radians(pitch), math.radians(yaw))
-        if tgt is not None: people._gaze(P, tgt)
+        if tgt is not None and not acting.driven(P): people._gaze(P, tgt)      # a performing head already turns there with look() above; a second, full look switched on sprang
 
 # each of the four chapter-3 cases is a different person in a different hurry, and each street half has its own camera
 # with one meaning (22 Dec swarm ch3; CAMERA.md "every move has one meaning"; HUMANS.md shot rules 7, 8):
@@ -713,10 +715,10 @@ def story_case(t, a, b, who, t_run, t_on, t_go, t_ok, scr0, scr1, phone_ear=Fals
         env('day')
         x = pose_street_bus(t, go=t_go, close=t_on + 0.88)
         run = t_run is not None
+        path = [Vector((run_from, -4.45, 0.15)), Vector((2.3, -4.3, 0.15)), KERB]
+        plen = sum((path[i + 1] - path[i]).length for i in range(2))
         if t < t_on:
             speed = (3.4 if style == 'run' and HUMANS else 4.2) if run else 1.3
-            path = [Vector((run_from, -4.45, 0.15)), Vector((2.3, -4.3, 0.15)), KERB]
-            plen = sum((path[i + 1] - path[i]).length for i in range(2))
             loc, face, bob, tilt, mv = walk(path, t, t_on - plen / speed - (0.5 / speed), speed=speed)
             if style == 'run' and HUMANS:   # the real run: the CMU run take, its phase from the distance covered
                 w = people.WALK[0]; people.WALK[0] = None
@@ -728,11 +730,18 @@ def story_case(t, a, b, who, t_run, t_on, t_go, t_ok, scr0, scr1, phone_ear=Fals
         else:
             loc, bob, sq, ub = board(t, t_on, KERB, INBUS, 0.2, 0.32)
             loc = loc + Vector((x, 0, 0))       # once on, he rides with the bus as it pulls away
-            pose_pawn(P, loc, math.radians(90), bob, -0.12 * math.sin(ub * math.pi), 1.0, sq)
+            w = people.WALK[0] if HUMANS else None; face = math.radians(90)
+            if w is not None and acting.REC is None and not acting.driven(P):
+                # the old poses (caseA, a phone at the ear): his step goes on from the walk's own stride, and the floor under his
+                # feet comes up with it; both began at once and lifted all of him 11 cm in one frame (60.17 s)
+                w['d'] += plen; w['k'] *= eio(rm(t, t_on, t_on + 0.2)); g_, up_ = w['ground'], eio(rm(t, t_on, t_on + 0.4))
+                w['ground'] = lambda gx, gy: KERB.z + (g_(gx, gy) - KERB.z) * up_
+                d_ = path[-1] - path[-2]; face = smooth_angle(math.atan2(d_.y, d_.x), face, eio(rm(t, t_on, t_on + 0.4)))      # and he turns to the door over the step
+            pose_pawn(P, loc, face, bob, -0.12 * math.sin(ub * math.pi), 1.0, sq)
         if style == 'card' and HUMANS:          # the card out of habit: low at the waist, a little up as they step in
             card_in_hand(P, True); pose_arm(P, lift=0.12 * eio(rm(t, t_on - 0.3, t_on + 0.3)))
         elif not (style == 'run' and HUMANS and t < t_on):
-            pose_arm(P, ear=phone_ear)
+            pose_arm(P, lift=0.12 * (1.0 - eio(rm(t, t_on, t_on + 0.6))) if style == 'run' else 0.0, ear=phone_ear)      # the runner's phone (and his eyes on it) sinks as he steps in, not in one frame
         if style == 'call' and HUMANS:          # the free hand talks along with the call, and lets go to step up
             # arm only: the clip's own finger curls flicked 9 mm in one frame (steady check, 22 Dec); the hand stays relaxed
             people.human.clip_arm(P, t, 'mx_talk', 'l', 0.6 * eio(rm(t, a - 0.6, a)) * (1.0 - eio(rm(t, t_on - 0.5, t_on))), t0=a - 0.9, fingers=False)
@@ -743,7 +752,7 @@ def story_case(t, a, b, who, t_run, t_on, t_go, t_ok, scr0, scr1, phone_ear=Fals
             if style == 'run' and HUMANS and i == 0:     # she turns to watch him run past (her neighbour does not)
                 hp = wmat(P['head']).translation; lw = eio(rm(t, a + 0.25, a + 0.8)) * (1 - eio(rm(t, t_on + 0.2, t_on + 0.9)))
                 lp, ly = _look_angles(w, hp); people.human.look(w, math.radians(lp * lw), math.radians(ly * lw))
-                if lw > 0.3: people._gaze(w, hp)
+                if lw > 0.3 and not acting.driven(w): people._gaze(w, hp)      # (75.60 s: her head sprang 5 cm as this look let go)
         u = rm(t, a, cut)
         if style in CASE_CAM:
             c0, c1, x0, x1, ty, tz, lens = CASE_CAM[style]
@@ -1225,7 +1234,8 @@ def pose(scene, *args):
                 lp, ly = _look_angles(P, ihead(t)) if lw > 0 else (0.0, 0.0)
                 dn = eio(rm(t, t_dn + 0.1, t_dn + 0.7))
                 people.human.look(P, math.radians(lerp(lerp(lerp(14.0, 3.0, w0), lp, lw), 24.0, dn)), math.radians(lerp(lerp(lerp(8.0, 34.0, w0), ly, lw), 4.0, dn)))
-                if lw > 0.0 or t >= t_up: people._gaze(P, ihead(t) if lw > 0.3 and t < t_dn else wmat(P['ph']).translation)
+                if acting.driven(P): pass            # look() is the whole look of a performing body; these switch on and off
+                elif lw > 0.0 or t >= t_up: people._gaze(P, ihead(t) if lw > 0.3 and t < t_dn else wmat(P['ph']).translation)
                 elif w0 > 0.5: people._gaze(P, wmat(P['head']).translation + wmat(P['root']).to_3x3() @ Vector((1.2, 1.7, 0.05)))   # out of the far window, not into the lens
                 # the other passengers look up at the inspector as he comes past and stands there, each in their own time
                 seat_life(t, look=[(on + 3.0, on + 7.6, ihead, (1,)), (on + 4.4, note + 0.4, ihead, (0,)), (on + 5.2, L1('c3_15') - 0.2, ihead, (2,))])
@@ -1272,7 +1282,7 @@ def pose(scene, *args):
         if HUMANS:
             w = people.WALK[0]; people.WALK[0] = None
             bend = 0.3 * eio(rm(t, tb0 - 0.25, tb0 + 0.3)) * (1 - eio(rm(t, C['x4a'] + 0.5, C['x4a'] + 1.05)))
-            kh = 1.0 - eio(rm(t, C['x4a'] + 0.45, C['x4a'] + 1.25))                 # her left hand on the bag's top (a slow let-go: the thumb jumped 8 mm/frame at 0.35 s)
+            kh = 1.0 - eio(rm(t, C['x4a'] + 0.4, C['x4a'] + 1.6))                  # her left hand on the bag's top (a slow let-go: the thumb jumped 8 mm/frame at 0.35 s, the fingers 6 at 0.8 s)
             people.human.pose(P, loc, face, t=t, walk_k=w['k'] if w else 0.0, speed=w['speed'] if w else 1.0, dist=w['d'] if w else None,
                               arms='keep', bend=bend)     # left arm stays on IK (hand_on k 0 = its hang): a switch to FK made its fingers jump 45 mm (steady)
         else: pose_pawn(P, loc, face, bob, tilt)
@@ -1289,8 +1299,8 @@ def pose(scene, *args):
             # the bag hangs from her own swinging hand and goes with it to the seat; there her palm stays on it a moment. (A bag
             # posed on its own beside her left the captured arm behind: it turned over at 143.67 s, 10 cm at the elbow in a frame)
             acting.act.blend_to(P, 'l', lambda: on_bag(on_seat, 1.0), ub * kh, lift=0.05)
-            W = wmat(I['shake']).inverted() @ people.human._body_mw(P); M_ = P['_M']; v = W.to_3x3() @ (M_['thigh_l'].translation - M_['thigh_r'].translation)
-            yaw = smooth_angle(math.atan2(-v.x, v.y), 0.0, ub); bag = (W @ M_['hand_l'] @ Vector((0.0, 0.11, 0.02)) - Vector((0, 0, hb))).lerp(on_seat, ub) if ub < 1 else on_seat
+            Wb = wmat(I['shake']).inverted() @ people.human._body_mw(P); M_ = P['_M']; v = Wb.to_3x3() @ (M_['thigh_l'].translation - M_['thigh_r'].translation)
+            yaw = smooth_angle(math.atan2(-v.x, v.y), 0.0, ub); bag = (Wb @ M_['hand_l'] @ Vector((0.0, 0.11, 0.02)) - Vector((0, 0, hb))).lerp(on_seat, ub) if ub < 1 else on_seat
         elif HUMANS: on_bag(bag, kh)
         S['in_bag'].location = bag; S['in_bag'].rotation_euler = (0, 0, yaw); S['in_bag'].scale = bs
         k = eio(rm(t, C['x4b'] - 0.7, C['x4b'] + 0.05))

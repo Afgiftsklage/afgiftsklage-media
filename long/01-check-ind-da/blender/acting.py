@@ -294,7 +294,7 @@ def _part(P, rid, tr, door, zoned, again, leg, taps):
     elif np.ptp(z) > 0.05: raise ValueError('the floor changes height (%.2f m) outside a known door' % np.ptp(z))
     base = lambda t: (cx(t), 0.0, z0)
     if not seg:
-        w = waiting.stand(P, tuple(np.median(xy, axis=0)), float(np.median(face)), dur, ['calm', 'watch', 'bored', 'calm'][sd % 4], seed=sd, first_act=(0.5, 3.0)); _local_looks(P, w); _free_hand(P, w)
+        w = waiting.stand(P, tuple(np.median(xy, axis=0)), float(np.median(face)), dur, ['calm', 'watch', 'bored', 'calm'][sd % 4], seed=sd, first_act=(0.5, 3.0)); _local_looks(P, w, (lambda u: cx(u + t0)) if np.ptp(off) > 0.05 else None); _free_hand(P, w)
         return Part(w.perf, t0, base, 'wait', wait=w)
     if door is not None and ground is not None and len(seg) == 1 and path(*seg[0]) / max(T[seg[0][1]] - T[seg[0][0]], 0.1) > 1.9:
         return _run_aboard(P, k, sd, T, xy, face, seg[0], door, ground, base, t0, b)
@@ -417,14 +417,17 @@ def _free_hand(P, w):
 
 def _rel(p, face, fwd, left, z): c, s = math.cos(face), math.sin(face); return (p[0] + c * fwd - s * left, p[1] + s * fwd + c * left, z)
 
-def _local_looks(P, w):
-    """waiting's look targets are world points; ours are in the vehicle's own space when the figure rides in one"""
+def _local_looks(P, w, ride=None):
+    """waiting's look targets are world points; ours are in the vehicle's own space when the figure rides in one. ride(t) = how far
+    (m, along x) a vehicle it is not parented to has carried it: what it looks at rides along (a rider's head turned 28 degrees in
+    one frame as the metro carried her past the point, 21.23 s)"""
     par = P['root'].parent
-    if par is None or w.look is None: return
+    if w.look is None or (par is None and ride is None): return
     for i, key in enumerate(list(w.look.keys)):
         tg = key[1]
         if tg is None or callable(tg): continue
-        w.look.keys[i] = (key[0], (lambda t, p=Vector(tg): par.matrix_world @ p)) + tuple(key[2:])
+        if par is None: w.look.keys[i] = (key[0], (lambda t, p=Vector(tg): p + Vector((ride(t), 0.0, 0.0)))) + tuple(key[2:])
+        else: w.look.keys[i] = (key[0], (lambda t, p=Vector(tg): par.matrix_world @ p)) + tuple(key[2:])
 
 def _door(xy, door):
     """(floor heights over the base, base height) for a track through a vehicle door (people.door_ground's own numbers),

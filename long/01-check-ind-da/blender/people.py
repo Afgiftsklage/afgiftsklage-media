@@ -240,6 +240,12 @@ def door_ground(edge, inside, step_h, floor_h):
     f.door = (tuple(edge), tuple(inside), step_h, floor_h)
     return f
 
+def door_ramp(edge, inside, step_h, floor_h):
+    """door_ground as one soft slope, for a body the camera looks out of: over the real steps the old poses lift her eyes, and so
+    the camera, up to 5 cm in one frame (tri1.metro, 19.47 s)"""
+    e = Vector((edge[0], edge[1])); d = Vector((inside[0] - edge[0], inside[1] - edge[1])); L2 = max(d.length_squared, 1e-6)
+    return lambda x, y: edge[2] + floor_h * _ss01(((Vector((x, y)) - e).dot(d) / L2 + 0.1) / 0.8)
+
 _board0 = lkit.board
 def board(t, t0, stand, inside, step_h=0.2, floor_h=0.32):
     """the pawn's two steps through a door, for a real person: she walks on through the door at her base height and
@@ -504,9 +510,10 @@ def scanner(P, k=0.0, up=0.45, look_k=None):
     """the inspector's handheld terminal in his right hand (the kit's, props.upgrade_scanner's model): k 0 = carried at the
     waist, 1 = up in front of him while he types the note, head and eyes on its screen. Call after pose_pawn."""
     if P.get('scanner') is None or P['root'].location.z < -50 or acting.REC is not None: return
-    human.hold_scanner(P, up * k)
+    with human.kept_grip(P, P.get('scanner_side', 'r'), 'scanner'): human.hold_scanner(P, up * k)      # one grip, kept: fitted every frame his thumb went 8 mm to and fro (dead6, 213.4 s)
     lk = k if look_k is None else look_k
-    if lk > 0.0:
+    if acting.driven(P): _gaze(P, human._body_mw(P) @ (P['T']['hd_r'].location + Vector((0.05, 0.0, 0.05))), reading=True, k=lk)      # one look, coming and going with lk
+    elif lk > 0.0:
         human.look(P, math.radians(30.0 * lk), math.radians(-7.0 * lk))
         if lk > 0.5: _gaze(P, human._body_mw(P) @ (P['T']['hd_r'].location + Vector((0.05, 0.0, 0.05))), reading=True)
 
