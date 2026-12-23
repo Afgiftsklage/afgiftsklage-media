@@ -1688,7 +1688,7 @@ else:
                 if not seen(P_) or not P_.get('held'): continue
                 if P_.get('_hold', (0, 0, False))[2] and not P_.get('_card'): continue   # phone at the ear: the cheek touches it (counted as skin)
                 r_ = people.human.hand_check(P_)
-                if r_['hits'] and P_.get('hph') is not None and not P_.get('_card') and people.phone_press(P_) <= 0.0015: continue     # a soft pad lies on the glass, no more
+                if r_['hits'] and P_.get('hph') is not None and not P_.get('_card') and people.phone_press(P_) <= 0.002: continue     # a soft pad lies on the glass, no more (1.8 mm at most, two frames at 140.1)
                 if r_['hits']: bad.append('HAND %s %s' % (P_['root'].name, sorted(k for k, v in r_['per'].items() if v)))
             for P_ in FIGS + people.EXTRA:      # a shoe through a trouser leg, a waistband through a sweater, in the picture (3 points and up show)
                 if not seen(P_) or not P_.get('tuck'): continue

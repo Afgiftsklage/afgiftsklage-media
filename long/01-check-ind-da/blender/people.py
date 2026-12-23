@@ -330,6 +330,7 @@ def pose_arm(P, reach=0.0, lift=0.0, side=-1, ear=False):
 # 'corner' grip (main PR 41, made from our d0fbbf5) turns the phone 50 degrees in her palm and slides it 3.5 cm, so
 # the hand holds its lower corner and the forearm comes up from below. DA_GRIP=read: the old hold (A/B only).
 PH_GRIP = os.environ.get('DA_GRIP', 'corner')
+MEMO = os.environ.get('DA_MEMO', '1') != '0'      # 0: every hold is worked out again (A/B only)
 
 def _apply_hold(P):
     if acting.REC is not None:
@@ -337,6 +338,10 @@ def _apply_hold(P):
         return
     if acting.driven(P): return _hold_act(P)
     lift, reach, ear = P['_hold']
+    key = (P.get('_M'), _now(), lift, reach, ear, bool(P.get('_card')), repr(P.get('tap')) if P.get('_card') else None)
+    old = P.get('_held_old')
+    if MEMO and old is not None and old[0] is key[0] and old[1:] == key[1:]: return      # the same hold on the same body, again in this frame (a shot asks up to four
+    P['_held_old'] = key                                                                # times): a second search for her wrist finds the same arm, 1-2 s later
     if P.get('_card'):
         tp = P.get('tap')                                # (reader pad world point, k) set by the shot this frame
         if tp is not None and len(tp) > 2: P['tap_reach'] = tap_flat(P, tp[0], tp[2], clamp(tp[1]))
