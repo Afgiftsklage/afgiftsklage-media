@@ -386,7 +386,26 @@ def a_ticket_in_hand(P, t, t_on, side='l'):
     l0, q0, s = M0.decompose(); u = clamp(eio(rm(t, t_on, t_on + 0.25)))
     tk.matrix_world = Matrix.LocRotScale(l0.lerp(c, u), q0.slerp(M3.to_quaternion(), u), s)
 
+# 23 Dec 2026, performed walks: people need the real time to turn and walk to the door, so the friends set off one by one
+# while she still takes her ticket (the first two step on at 'got on'); (leaves at, faces while waiting, mood)
+A_ACT = {3: (2.6, -1.15, 'calm'), 2: (3.0, -0.55, 'bored'), 4: (3.7, 0.55, 'watch'), 1: (4.45, 0.9, 'calm'), 0: (5.35, None, 'calm')}
+def a_five_act(t):
+    AE = hum_en.AE; her = ls(*A_HER) + Vector((0, 0, 1.55)); scr = mw(hum_en.remap('scr', (0, 0.31, 1.36))); door = ls(0.2, -0.6, 1.5)
+    oldf = ls(*QUEUE[2]) + Vector((0, 0, 1.5)); him = ls(*QUEUE[3]) + Vector((0, 0, 1.6))
+    G = {1: [(0.0, scr), (1.9, her), (3.9, door), (6.2, None)], 2: [(0.0, scr), (0.8, him), (2.4, door), (4.6, None)],
+         3: [(0.0, oldf), (1.6, her), (2.2, door), (4.2, None)], 4: [(0.0, scr), (1.75, her), (3.5, door), (5.6, None)]}
+    for i in range(1, 5):
+        t0, f, mood = A_ACT[i]; w = lf.walk(t, t0, board_metro(QUEUE[i], 0.0, FIVE_BOARD[i][1], aisle=True), speed=1.7, face0=f, face1=math.pi / 2)
+        w['kw'] = dict(mood=mood); lf.pose_walker(PW[i], w); AE.gaze(PW[i], t, G[i])
+    P = PW[0]; t0 = A_ACT[0][0]; k = eio(rm(t, t0 - 0.1, t0 + 0.45)); S0 = None
+    if k < 1: a_take(t); S0 = AE.snap(P)
+    if k > 0:
+        w = lf.walk(t, t0, board_metro(A_HER, 0.0, FIVE_BOARD[0][1], aisle=True), speed=1.7, face0=A_HER_F, face1=math.pi / 2); w['kw'] = dict(pre=0.3)
+        lf.pose_walker(P, w); AE.gaze(P, t, [(0.0, door), (t0 + 2.0, None)])
+        if S0 is not None: AE.mix(P, S0, k)
+
 def a_five(t):
+    if hum_en.AE is not None: return a_five_act(t)
     import human
     t_hold = a_take(t) if t < FIVE_GO + FIVE_BOARD[0][0] - 0.35 else None
     if t_hold is None:                  # she walks to the door with the ticket in her hand
@@ -571,7 +590,12 @@ def stairs_z(y):
 def stair_walker(P, t, t0, pts, speed=1.3, face1=None):
     w = lf.walk(t, t0, pts, speed=speed, face1=face1)
     if hum_en.is_h(P):          # real people: feet land on the steps (human.pose ground=), the root stays at platform level
-        w['loc'].z = LS.z; P['ground'] = STAIR_F; lf.pose_walker(P, w); return w
+        w['loc'].z = LS.z
+        if hum_en.AE is not None:            # performed: one footprint on every tread, then on to where they go
+            P['ground'] = hum_en.AE.STAIRS; e = [tuple(p[:2]) for p in pts[2:]]; e = e if abs(e[0][0] - LS.x + 1.0) > 0.05 or len(e) == 1 else e[1:]
+            w['path'] = [tuple(ls(-1.0, 13.25)[:2]), tuple(ls(-1.0, 8.2)[:2])] + e if abs(e[0][0] - LS.x + 1.0) > 0.05 else [tuple(ls(-1.0, 13.25)[:2])] + e
+        else: P['ground'] = STAIR_F
+        lf.pose_walker(P, w); return w
     y = w['loc'].y - LS.y
     if 8.3 < y < 13.4 and abs(w['loc'].x - LS.x + 1.0) < 1.7:
         z = stairs_z(y) if y >= 8.6 else 0.2 * eio(clamp((y - 8.3) / 0.3))     # eased off the last step (was a 0.2 m drop in one frame)
@@ -1215,6 +1239,8 @@ def sh_r2_fwd(t):
         # (the clip check had two of them walking through each other and one standing inside a pole)
         starts = [(-0.6, 2.0), (-1.7, 2.6), (0.5, 2.7), (-0.6, 3.4)]
         board = {0: (116.2, INSIDE[0]), 2: (116.4, INSIDE[3]), 1: (116.8, INSIDE[1]), 3: (117.3, INSIDE[4])}
+        if hum_en.AE:         # performed walks: 0.8 m or more between any two
+            board = {i: (a, board[i][1]) for i, a in {0: 115.9, 2: 116.8, 1: 117.7, 3: 118.5}.items()}
         for i, P in enumerate(PW[:4]):
             t0, spot = board[i]; walker(P, t, t0, board_metro(starts[i], 0.0, spot, aisle=True), speed=1.3, face1=math.pi / 2)
         shoot(arc(t, 115.9, 120.0, ls(4.6, 3.4, 1.6), ls(4.0, 2.9, 1.55)), ls(-0.4, 0.4, 1.05), 30, 4.0, ls(0, 0.8, 1.0), t, 0.45)
@@ -1934,6 +1960,7 @@ def sh_in_car(t):
     hp = ls(HER_CAR[0], HER_CAR[1], 0.06)
     f_to_her = face_to(w['loc'], hp) + 0.15       # squared up a little left of her: her phone comes out on his scanner (right) side
     if t > w['t1'] - 0.3: w['face'] = lf.ang_lerp(w['face'], f_to_her, eio(rm(t, w['t1'] - 0.3, w['t1'] + 0.9)))
+    w['path'] = [tuple(ls(*p)[:2]) for p in ((-1.2, 1.9), (0.1, -1.7), (-2.2, -2.0))]     # the performed walk: one line through the door, behind the pole, up to her (act_en)
     lf.pose_walker(I, w)
     i_eye = w['loc'] + Vector((0, 0, hum_en.eye_z(I)))
     # her: reads her phone; looks up as he comes down the aisle, holds the ticket out to him, then back to reading
@@ -1985,6 +2012,7 @@ def sh_in_off(t):
     import human
     H = PW[0]; I = F['insp']
     w = lf.walk(t, tg - 1.37, [tuple(ls(*p)) for p in HER_OFF], speed=1.15, face1=face_to(ls(*HER_OFF[-1][:2]), ls(*INSP_OFF[-1][:2])))
+    w['path'] = [tuple(ls(*HER_OFF[0][:2])[:2]), tuple(ls(*HER_OFF[-1][:2])[:2])]        # performed: one line from the seat aisle through the door
     lf.pose_walker(H, w)
     iw = lf.walk(t, tl_ - 0.3, [tuple(ls(*p)) for p in INSP_OFF], speed=0.75, face0=-1.9, face1=face_to(ls(*INSP_OFF[-1][:2]), ls(*HER_OFF[-1][:2])))   # he watches the doors, then steps to her
     lf.pose_walker(I, iw)
@@ -2297,6 +2325,7 @@ def sh_od_field(t):
 # the same five people with the same code: nobody pops in or turns at the 384.81 shot change (they were parked in
 # su_plat and stood up facing the door in su_end; her phone and arm vanished on that frame)
 END_START = [(-1.2, 1.9), (-2.0, 2.7), (-0.4, 2.6), (-2.6, 3.3), (-1.5, 3.6)]
+END_ACT_T0 = {0: 385.1, 2: 385.7, 1: 386.4, 4: 386.9, 3: 388.3}      # with performed walks: 0.73 m or more between any two (2D check of the real paths)
 END_TURN = [0.0, 0.25, -0.2, 0.3, -0.15]                          # waiting: roughly towards the door, nobody the same
 END_FACE1 = [math.pi / 2 + 0.3, math.pi / 2 - 0.25, math.pi / 2 + 0.15, math.pi / 2 - 0.4, math.pi / 2 + 0.35]   # on board
 END_LOOK = [None, (379.0, 0.06), (379.9, 0.1), (382.7, 0.04), (380.5, 0.12)]    # when each one turns to watch the door come in, head pitch
@@ -2314,6 +2343,7 @@ def _end_people(t):
     out = None
     for i, P in enumerate(PW):
         t0, spot = END_BOARD[i]; st = END_START[i]
+        if hum_en.AE: t0 = END_ACT_T0[i]
         f0 = HER_F if i == 0 else face_to(st, (0.0, -0.25)) + END_TURN[i]
         w = lf.walk(t, t0, board_metro(st, 0.0, spot, aisle=True), speed=1.2, face0=f0, face1=END_FACE1[i])
         if w['k'] >= 1: w['loc'] = w['loc'] + Vector((xo, 0, 0))     # on board: they leave with the train

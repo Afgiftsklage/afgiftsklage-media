@@ -15,6 +15,12 @@ from mathutils import Vector, Matrix, Quaternion
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', '..', 'pipeline3d', 'humans'))
 import kit, lf, lkit
+ACT = os.environ.get('EN_ACT', '1') == '1' and kit.K.get('humans', 1) >= 1      # 23 Dec 2026: walks and waits from motion capture (act_en.py, ACT.md)
+AE = None               # act_en, once install() has run
+
+def acting(P):
+    """a captured performance poses this figure on this frame"""
+    return ACT and P.get('act') is not None
 
 def on():
     return kit.K.get('humans', 1) >= 1
@@ -75,6 +81,7 @@ def is_h(P): return isinstance(P, dict) and P.get('human')
 
 def eye_z(P):
     import human
+    if acting(P): return human.eye_world(P).z - P['en_loc'].z     # the captured body carries its height itself
     return human.eye(P).z * P['scale']
 
 # ---------------------------------------------------------------- posing under the pawn calls
@@ -180,6 +187,9 @@ def _knees(P):
 def pose_walker(P, w, offset=(0, 0, 0), vis=1.0):
     if not is_h(P): return _pose_walker0(P, w, offset=offset, vis=vis)
     import human
+    if AE is not None and AE.walk_pose(P, w, offset):
+        if P.get('carry'): human.carry(P, P['carry'])
+        _phone_off(P); _scanner(P); return
     wk = lf.eio(min(1.0, w.get('ramp', 1.0 if w['moving'] else 0.0) * 1.0)) if w['moving'] else 0.0
     arms = 'keep_r' if 'scanner' in P else ('carry_' + P['carry'] if P.get('carry') else 'swing')
     human.pose(P, w['loc'] + Vector(offset), w['face'], _now(), wk, vis=vis * P['scale'], arms=arms,
@@ -235,7 +245,7 @@ def find_at(loc, tol=0.05):
     if L.z < -50: return None
     best = None
     for P in HUM:
-        r = P['root'].location
+        r = P['en_loc'] if acting(P) and P['root'].location.z > -50 else P['root'].location
         d = math.hypot(r.x - L.x, r.y - L.y)
         if d < tol and 'ph' in P and (best is None or d < best[0]): best = (d, P)
     return best[1] if best else None
@@ -293,6 +303,16 @@ def hold_at(P, phone_w, look_w, up=1.0, side='r'):
     hd.location = C - M3 @ off - x * GRIP_LOW     # as human.hold_phone; the hand holds the lower part: the screen stays clear
     hd.rotation_euler = M3.to_euler()
     pb = P['arm'].pose.bones
+    if acting(P):
+        # a captured body: act's own arm solver takes the hand there; as the phone goes down (up 1 -> 0) the arm swings
+        # back into the walk with the phone still in the hand (it used to vanish when it reached her side)
+        def hold():
+            human._arm_to(P, side, hd.location.copy(), M3, Vector((-0.25, sgn * 0.55, rest['upperarm_' + side].z - 0.5)), free=(tuple(z), tuple(C), WRIST_SPIN))
+            with (human.kept_grip(P, side, 'phone') if KEPT else _Null()):
+                human.grip(P, side, FINGER_CURL); _phone_on(P); human._fit(P, side, P['ph'], 'phone')
+                if not os.environ.get('NOWRAP'): human._wrap_thumb(P, side, P['ph'], human.PHONE, human.PHONE_T)
+            _unpress(P, side)
+        AE.arm_part(P, side, hold, up); return
     k = 1.0 if up > 0.001 else 0.0      # she keeps hold all the way: pose_close_phone raises and lowers the phone itself
     pb['lowerarm_' + side].constraints['IK'].influence = k
     pb['hand_' + side].constraints['Copy Rotation'].influence = k
@@ -388,14 +408,15 @@ def pose_close_phone(who_loc, face, up, t, screen=None, side=1.0, press=0.0, pre
     lf.PH['root'].location = (0, 0, -50); lf.PH['arm'].location = (0, 0, -50)     # the old floating hand stays away
     eye, target, phone, head = rig_h(P, who_loc, face, side)
     if screen: lf.set_image(P['scrm'], lf.PH['screens'][screen])
-    if up <= 0.001:
+    if up <= 0.001 and not acting(P):
         _phone_off(P); return eye, target, phone
-    raise_ = (1 - lf.eo(max(0.0, min(1.0, up)))) * 0.22
+    raise_ = (1 - lf.eo(max(0.0, min(1.0, up)))) * (0.0 if acting(P) else 0.22)
     p = phone + Vector((math.sin(t * 1.3) * 0.003, 0, math.sin(t * 1.7 + 1) * 0.003 - raise_))
     look = (head + Vector((0, 0, 0.02))).lerp(eye, float(square))
     hold_at(P, p, look, up)
     thumb_press(P, press)
     import human, face
+    if acting(P) and up < 0.5: hand_check(P, t); return eye, target, phone      # the phone is down: she looks where she goes
     human.look(P, math.radians(28), 0.0)          # she reads it
     bpy.context.view_layer.update()
     face.life(P, t, look_at=P['ph'].matrix_world.translation.copy(), reading=True)   # PR 42: both eyes on the screen, fewer blinks
@@ -448,6 +469,9 @@ def install():
     lf.pose_walker = pose_walker
     lf.pose_close_phone = pose_close_phone
     lf.close_rig = close_rig
+    if ACT:
+        global AE
+        import act_en; AE = act_en; act_en.install()
 
 # ---------------------------------------------------------------- stairs: feet on the steps
 def stair_ground(LS, step_y0=8.82, tread=0.36, rise=0.2, n=12, x0=-1.0, half_w=1.6):

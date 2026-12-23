@@ -1,0 +1,226 @@
+"""English long video: the captured movement layer (pipeline3d/humans ACT.md, 23 Dec 2026) under the calls the shots
+already make. EN_ACT=1 turns it on, EN_ACT=0 is the walk and the stances of 22 Dec (nothing here is imported then).
+
+  lf.walk(...)            -> the same dict, plus its own recipe (w['spec']), so the walk can be performed instead
+  hum_en.pose_walker(P,w) -> walk_pose(): travel.go along the same points, starting and arriving at the same seconds; the
+                             place and heading the performance really has go back into w['loc'] / w['face'], so cameras,
+                             phones and looks follow the person
+  human.look(P, ...)      -> on a performed body an act.Gaze (the captured head turned towards the point), never a reset head
+  hum_en.hold_at          -> on a performed body the act arm solver
+"""
+import os, math, json, zlib
+from mathutils import Vector, Matrix
+import numpy as np
+import human, act, travel, waiting
+import kit, lf, lkit
+
+ON = os.environ.get('EN_ACT', '1') == '1'
+LSY = 800.0             # the station's y (shots.LS)
+W_ = {}                 # (figure, recipe) -> the built walk
+REPORT = []             # one line per built walk (EN_ACT_LOG=1 prints them)
+
+def seed_of(*a): return zlib.crc32(json.dumps(a).encode()) % 9973
+
+def metro_floor(x, y):
+    """platform 0, carriage floor 6 cm up behind the door line"""
+    return 0.06 if y < LSY - 0.25 else 0.0
+
+_walk0 = lf.walk
+def walk(t, t0, pts, speed=1.3, face0=None, face1=None, hop_h=0.16):
+    w = _walk0(t, t0, pts, speed=speed, face0=face0, face1=face1, hop_h=hop_h)
+    w['spec'] = dict(t0=float(t0), t1=float(w['t1']), pts=[tuple(round(float(c), 4) for c in p) for p in pts],
+                     face0=None if face0 is None else round(float(face0), 5), face1=None if face1 is None else round(float(face1), 5))
+    w['t'] = t; w['loc0'] = w['loc'].copy()
+    return w
+
+STAIRS = travel.stairs((-1.0, LSY + 12.78), -math.pi / 2, 12, -0.2, 0.36, z0=2.4)      # shots.stairs(), walked down
+
+def tidy_path(pts):
+    """the points a person walks through: the boarding paths carry extra points for the old gliding root (in front of
+    the door, in the doorway, inside) that lie closer together than a stride. A point goes when the way hardly bends there or
+    when it is nearer than 0.5 m to the last kept one."""
+    P = [np.array(p[:2], float) for p in pts]; out = [P[0]]
+    for i in range(1, len(P) - 1):
+        a, b, c = out[-1], P[i], P[i + 1]
+        if np.linalg.norm(b - a) < 0.5 or np.linalg.norm(P[-1] - b) < 0.35: continue
+        u, v = b - a, c - b; bend = abs((math.atan2(v[1], v[0]) - math.atan2(u[1], u[0]) + math.pi) % (2 * math.pi) - math.pi)
+        if bend < math.radians(8) and np.linalg.norm(v) > 0.3: continue
+        out.append(b)
+    out.append(P[-1]); return [tuple(map(float, p)) for p in out]
+
+def door_path(sp):
+    """on or off the metro (lf.metro_in's points, five or six of them, either way round): one line through the door and
+    one turn in the carriage, as people walk it, instead of three right angles inside two metres. None: not a door path"""
+    p = [tuple(q) for q in sp['pts']]
+    if len(p) < 5: return None
+    up = abs(p[0][2]) < 1e-3 and abs(p[3][2] - 0.06) < 1e-3 and abs(p[2][0] - p[3][0]) < 1e-3
+    if not up: return None
+    dx = p[2][0]; f = p[0]; i = p[-1]; yl = LSY - 0.25; ya = LSY - 0.95
+    cross = lambda a, b: a[0] + (b[0] - a[0]) * (a[1] - yl) / max(1e-6, a[1] - b[1])
+    far = len(p) >= 6 and abs(p[4][1] - (LSY - 0.95)) < 1e-3                # board_metro(aisle=True)
+    if not far and len(p) != 5: return None
+    end = (i[0], LSY - 0.9) if far else (i[0], i[1])                     # down the aisle on the door side of the poles (door +-1.0, y -1.3)
+    best = None
+    for c in np.arange(-0.5, 0.51, 0.05):                                # where the turn into the aisle is
+        b = (dx + float(c), ya if far else LSY - 0.75); o = abs(cross(f, b) - dx)
+        cost = 4 * max(0.0, o - 0.12) + 0.3 * abs(c) - (0.2 * abs(c) if far and c * (i[0] - dx) > 0 else 0)
+        if best is None or cost < best[0]: best = (cost, b, o)
+    _, b, o = best
+    if o <= 0.33: return [f[:2], b, end]
+    s = 1.0 if f[0] > dx else -1.0                                       # too flat an angle: round in front of the door first
+    return [f[:2], (dx + 0.12 * s, LSY + 0.75), (dx, ya), end] if far else [f[:2], (dx + 0.12 * s, LSY + 0.75), end]
+
+VMAX = 1.75             # m/s: brisk, not a run
+def build(P, sp, ground=None, pre=0.4, post=0.8, path=None, **kw):
+    """the performed walk for one recipe: speed chosen so it takes as long as the old one"""
+    pts = path or door_path(sp) or tidy_path(sp['pts']); dur = sp['t1'] - sp['t0']; L = sum(math.dist(a, b) for a, b in zip(pts, pts[1:]))
+    v = min(VMAX, max(0.5, L / max(0.6, dur - 0.5))); best = None; seed = seed_of(P['arm'].name, sp['pts'])       # not the second: moving a start keeps the same walk
+    for _ in range(4):
+        W = travel.go(P, pts, face_end=sp['face1'], face_start=sp['face0'], t_go=pre, speed=v, seed=seed, ground=ground, after=post, person=P['arm'].name, **kw)
+        d = W.marks['arrive'] - W.marks['go']; e = abs(math.log(d / dur))
+        if best is None or e < best[0]: best = (e, W, d, v)
+        if e < 0.04: break
+        v2 = min(VMAX, max(0.45, v * d / dur))
+        if abs(v2 - v) < 0.02: break
+        v = v2
+    e, W, d, v = best; W.path_en = pts; W.seed_en = seed
+    REPORT.append(dict(who=P['arm'].name, t0=sp['t0'], dur=round(dur, 2), new=round(d, 2), L=round(L, 2), v=round(v, 2), stretch=[round(float(s), 2) for s in (W.info.get('stretch') or [])], path=pts))
+    return W
+
+def real_t1(W, sp):
+    """the film second the performed walk arrives: the old arrival when a change of pace under 5 % reaches it, else its own"""
+    d = W.marks['arrive'] - W.marks['go']; old = sp['t1'] - sp['t0']; r = min(1.05, max(0.95, d / old)); return sp['t0'] + d / r, r
+
+def walk_time(W, sp, t):
+    go_, ar = W.marks['go'], W.marks['arrive']; t1, r = real_t1(W, sp)
+    if t <= sp['t0']: return go_ + (t - sp['t0'])
+    if t >= t1: return ar + (t - t1)
+    return go_ + (t - sp['t0']) * r
+
+def ground_for(sp):
+    zs = [p[2] if len(p) > 2 else 0.0 for p in sp['pts']]
+    if max(zs) - min(zs) < 0.005: return None, zs[0]
+    return metro_floor, 0.0
+
+def join_before(a, b, ta, tb=0.2, blend=0.6):
+    """a (standing) then b (the walk): act.join2, but b keeps its place in the world (join2 moves b onto a) and its marks"""
+    m = act.join2(a, b, ta=ta, tb=tb, blend=blend); F = act.FPS
+    ia, ib = int(round(ta * F)), int(round(tb * F)); k = m.n - 5; kb = min(b.n - 1, ib + (k - ia)); k = ia + kb - ib
+    pm, pb = m.pos['pelvis'][k, :2].copy(), b.pos['pelvis'][kb, :2]
+    m2 = m._turn(float(b.heading()[kb] - m.heading()[k]), pm, (0, 0))
+    m2 = m2._turn(0.0, (0, 0), pb - m2.pos['pelvis'][k, :2]); m2.marks = dict(m.marks); m2.info = getattr(b, 'info', {}); return m2
+
+class Go:
+    """standing from <since>, then one walk, then standing till <until>: one motion, no change-over"""
+    def __init__(self, P, sp, ground, z0, since, until, path=None, mood='calm', **kw):
+        pre = max(0.0, sp['t0'] - since); post = max(0.0, until - sp['t1']); L = P_leg(P)
+        W = build(P, sp, ground=ground, pre=min(pre, 0.5) if pre > 0.05 else 0.3, post=0.9 if post > 0 else 0.4, path=path, **kw)
+        m = W.m; info = W.info; seed = W.seed_en
+        self.z0 = z0; self.sp = sp; mk = dict(W.marks); ch = False
+        if pre > 1.3:
+            pts = W.path_en; f0 = sp['face0'] if sp['face0'] is not None else math.atan2(pts[1][1] - pts[0][1], pts[1][0] - pts[0][0])
+            s = waiting.stand(P, pts[0], f0, pre + 1.0, mood, seed=seed, acts_on=False); g = m.marks['go']; tb = max(0.1, g - 0.35)
+            m = join_before(s.m, m, ta=pre - 0.35, tb=tb, blend=0.6); ch = True
+        end = m.marks.get('turned', m.marks['arrive'])
+        if post > 2.0 and info.get('stop', True):
+            x, y = sp['pts'][-1][:2] if path is None else path[-1][:2]
+            s = waiting.stand(P, W.path_en[-1], float(W.head[-1]), post + 2.0, mood, seed=seed + 1, acts_on=False)
+            mk2 = dict(m.marks); m = act.join2(m, s.m, ta=min(end + 0.5, m.seconds - 0.35), tb=0.4, blend=0.6); m.marks = {**m.marks, **mk2}; ch = True
+        if ch: m.info = info; W2 = travel.Walk(P, m, ground=ground); W2.info = dict(info, stop=False); W = W2
+        self.W = W
+        # where cameras, phones and looks think the person is: the body's way without the sway of each step
+        F = act.FPS; w = max(1, int(0.30 * F)); self.xy = act.smooth(W.pel[:, :2], w); self.hd = act.smooth(np.unwrap(W.head)[:, None], w)[:, 0]
+        if ground is None: self.z = None
+        else:
+            g_ = np.array([ground(*p) for p in W.pel[:, :2]]); self.z = act.smooth(g_[:, None], int(0.12 * F))[:, 0]
+    def s(self, t): return walk_time(self.W, self.sp, t)
+    def at(self, t):
+        x = min(max(self.s(t) * act.FPS, 0.0), len(self.xy) - 1.0); i = min(int(x), len(self.xy) - 2); f = x - i
+        g = lambda a: a[i] * (1 - f) + a[i + 1] * f
+        p = g(self.xy); return Vector((float(p[0]), float(p[1]), self.z0 if self.z is None else float(g(self.z)))), float(g(self.hd))
+    def pose(self, P, t, off=(0, 0, 0)):
+        s = self.s(t); self.W.pose(P, s, base=(off[0], off[1], self.z0 + off[2]))
+        # act counts time from the performance's start; breathing, blinks and living fingers run on the film's clock
+        P['t'] = t
+
+def P_leg(P): human._fk_setup(P); return P['leg']
+
+def span(t):
+    sid = kit.shot_at(lkit.TL['shot_list'], t)[0]
+    for i, a, b in lkit.TL['shot_list']:
+        if i == sid: return a, b
+    return t - 1, t + 1
+
+def go(P, t, sp, ground=None, z0=0.0, since=None, until=None, path=None, off=(0, 0, 0), **kw):
+    """pose P at film second t on the performance of this recipe; returns (place, heading)"""
+    key = (P['arm'].name, sp['t0'], sp['t1'], sp['face0'], sp['face1'], tuple(sp['pts']), since, until)
+    if key not in W_:
+        W_[key] = Go(P, sp, ground, z0, since if since is not None else sp['t0'] - 0.3, until if until is not None else sp['t1'] + 0.5, path=path, **kw)
+        if os.environ.get('EN_ACT_LOG'): print('ACTWALK', json.dumps(REPORT[-1]), flush=True)
+    G = W_[key]; G.pose(P, t, off); p, f = G.at(t); p = p + Vector(off); P['en_loc'] = p.copy(); P['en_go'] = G; return p, f
+
+def walk_pose(P, w, offset=(0, 0, 0)):
+    """hum_en.pose_walker on a performed walk; False = not ours (the old path poses it)"""
+    sp = w.get('spec')
+    if sp is None or P.pop('noact', False): return False
+    a, b = span(w['t'])
+    d = w['loc'] - w['loc0']; off = Vector((d.x, d.y, 0.0)) + Vector(offset)          # what the shot added itself (she leaves with the train)
+    g = P.get('ground')
+    if g is not None and not getattr(g, 'zones', None): return False
+    P.pop('ground', None)
+    gr, z0 = ground_for(sp) if g is None else (g, 0.0)
+    kw = dict(w.get('kw', {})); since = max(a - 0.2, sp['t0'] - 30) if sp['t0'] > a else None
+    if 'pre' in kw: since = sp['t0'] - kw.pop('pre')
+    until = b + 0.2 if sp['t1'] < b else None
+    p, f = go(P, w['t'], sp, gr, z0, since, until, off=off, path=w.get('path'), **kw)
+    w['loc'], w['face'] = p, f; G = P['en_go']; w['t1'] = real_t1(G.W, sp)[0]
+    w['k'] = min(1.0, max(0.0, (w['t'] - sp['t0']) / (w['t1'] - sp['t0']))); w['moving'] = 0 < w['k'] < 1
+    return True
+
+def arm_part(P, side, hold, up):
+    """a hold blended with what the captured arm does: up 1 = the hold, 0 = the arm of the body; the fingers keep the hold's grip"""
+    k = act.bell(up)
+    A = act.arm_state(P, side); hold()
+    if k >= 0.999: return
+    B = act.arm_state(P, side); act.set_arm(P, A, B, k, kf=1.0, lift=0.03)
+
+_look0 = human.look
+def look(P, pitch=0.0, yaw=0.0, *a, **k):
+    if P.get('act') is None: return _look0(P, pitch, yaw, *a, **k)
+    if abs(pitch) < 1e-6 and abs(yaw) < 1e-6: return
+    f = P['root'].rotation_euler.z + yaw; e = human.eye_world(P)
+    tg = e + Vector((math.cos(f) * math.cos(pitch), math.sin(f) * math.cos(pitch), -math.sin(pitch))) * 3.0
+    act.Gaze([(0.0, tuple(tg))], head=1.0).pose(P, P.get('t') or 0.0, k=min(1.0, math.hypot(pitch, yaw) / 0.12))      # a turn that fades to nothing ends on the captured head
+
+def install():
+    lf.walk = walk; human.look = look
+
+# ---------------------------------------------------------------- from an old pose into a performed one, without a jump
+def snap(P):
+    """the figure as it stands now, however it was posed (IK, clips, holds): every bone in world space"""
+    import bpy
+    bpy.context.view_layer.update(); A = P['arm'].matrix_world.copy()
+    return {b.name: A @ b.matrix for b in P['arm'].pose.bones}
+
+def mix(P, S, k):
+    """k of the way from the snapshot S to the performed pose the figure has now (0 = S, 1 = now); bone by bone, each in
+    its parent, so limbs keep their length. Ends with everything on FK, as a performance is."""
+    import bpy
+    if k >= 0.999: return
+    bpy.context.view_layer.update(); pb = P['arm'].pose.bones; A = P['arm'].matrix_world; iA = A.inverted(); M0, par = P['M0'], P['par']
+    now = {b.name: b.matrix.copy() for b in pb}; old = {n: iA @ m for n, m in S.items()}; prev = {}
+    Bs = act._bs(P)
+    for b in P['order']:
+        p = par[b]
+        if p is None: prev[b] = now[b]; continue              # the rig's root bone belongs to nobody: a turn left on it would stay on every later frame
+        top = par[p] is None; lo = old[b] if top else old[p].inverted() @ old[b]; ln = now[b] if top else now[p].inverted() @ now[b]
+        l0, q0, _ = lo.decompose(); l1, q1, s1 = ln.decompose(); m = Matrix.LocRotScale(l0.lerp(l1, k), q0.slerp(q1, k), s1)
+        rest = P['arm'].data.bones[p].matrix_local.inverted() @ P['arm'].data.bones[b].matrix_local
+        if top: m = prev[p].inverted() @ m
+        pb[b].matrix_basis = rest.inverted() @ m; prev[b] = prev[p] @ m
+        if b in P['_M']: P['_M'][b] = Bs @ prev[b]
+    bpy.context.view_layer.update()
+
+def gaze(P, t, keys, head=0.8):
+    """[(film second, world point | f(t) | None = where the body goes)]: eyes first, the head after"""
+    act.Gaze([(k[0], None if k[1] is None else (k[1] if callable(k[1]) else tuple(k[1]))) for k in keys], head=head).pose(P, t)
