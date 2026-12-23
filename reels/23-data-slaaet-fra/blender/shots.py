@@ -1031,7 +1031,7 @@ def build(ids, mblur):
     if HUM:   # 23 Dec 2026 (Reel 22's find, kit copy from 986a564): shoe shafts through trouser legs, waistbands through
         # sweaters on walking and standing people. tuck_layers marks what lies deep under the next garment (rest pose,
         # so before any posing); R23_TUCK switches the fix (the check mode counts what the camera sees either way).
-        LOG['tuck'] = {P['root'].name: human.tuck_layers(P) for P in FIGS}
+        LOG["tuck"] = {P["root"].name: human.tuck_layers(P, waist=0.10, waist_pull=0.012) for P in FIGS}   # waist: trousers keep 10 cm under the top (Reel 22 ffa3c65: no gap under a lifting sweater hem)
         for P in FIGS: human.tuck_show(P, TUCK)
 
 run_long(build, pose, RENDERS, HERE)
