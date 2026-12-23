@@ -1543,6 +1543,14 @@ def pose(scene, *args):
                     hh = (0.9 - 0.3) if outside else o['h0']
                     o.scale.z = hh / o['h0']; o.location.z = 0.3 + hh / 2 if outside else o['z0']
                 else: o.visible_camera = not outside
+        # cmp4: people come in through that doorway, and the leaves the camera doesn't see still shade what is inside them:
+        # a black band ran down the man's jeans as his leg went through (136.9-137.2). Open doors there.
+        if S['in'].get('dopen') != (sid == 'cmp4'):
+            S['in']['dopen'] = sid == 'cmp4'
+            for o in S['in']['near']:
+                if o.name.startswith('in_door'):
+                    if 'dz0' not in o: o['dz0'] = o.location.z
+                    o.location.z = o['dz0'] - (100.0 if sid == 'cmp4' else 0.0)
     aim(S['cam'], loc, tgt, lens, fs, foc, t, shake=shk, jolt=jolt)
     if POVUP[0] is not None: level_on_screen(S['cam'], max(0.0, min(1.0, 1.0 - ((Vector(loc) - POVCAM[0]).length - 0.05) / 0.5)))
     if camplan.LEVEL[0] is not None:     # a match cut: the object's top is the picture's top while it fills the frame
