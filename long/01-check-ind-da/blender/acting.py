@@ -425,7 +425,7 @@ def driven(P): return ON and P.get('act') is not None
 def gaze_to(P, point, k=1.0):
     """eyes on a world point, head and neck after them by k (on top of the captured head)"""
     if k <= 0.02: return
-    act.Gaze([(-9.0, tuple(point))]).pose(P, NOW[0], min(1.0, k))
+    p = Vector(point); act.Gaze([(-9.0, lambda t: p)]).pose(P, NOW[0], min(1.0, k))      # as a function: the newer kit reads a plain point in the space of the bus the figure rides in, and everybody aboard looked out of the window
 
 def glance(P, pitch, yaw):
     """human.look() on a performing body: the same direction, as a place to look at"""
