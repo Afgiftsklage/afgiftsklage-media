@@ -36,7 +36,7 @@ def install(human_module):
     human = human_module
     try: import act as a_, travel as t_, waiting as w_, meet as m_
     except ImportError as e: ON = False; print('ACT off:', e); return
-    act, travel, waiting, meet = a_, t_, w_, m_
+    act, travel, waiting, meet = a_, t_, w_, m_; _soft_lift()
     pose0, clip0, sit0, look0 = human.pose, human.clip, human.sit, human.look
     for n in ('clip_arm', 'hands_on', 'hand_on', 'tap_card', 'hold_card', 'hold_phone', 'hold_scanner', 'read_scanner', 'phone_ear'):
         f = getattr(human, n, None)                    # the run-through poses nothing
@@ -52,6 +52,16 @@ def install(human_module):
         if P.get('act') is None: return look0(P, pitch, yaw)
         glance(P, pitch, yaw)
     human.pose, human.clip, human.sit, human.look = pose, clip, sit, look
+
+def _soft_lift():
+    """up a step a foot whose toes already stand under the next edge was lifted clear of it at once (hook, 1.20 s: 9 cm in one
+    frame): it speeds up over a few frames instead, 18 mm a frame faster each frame of 30 a second"""
+    up0 = travel.Walk._up_swing
+    if getattr(up0, 'soft', False): return
+    def up(self, s, g0, g1):
+        up0(self, s, g0, g1); a = self.ank[s]; f = 30.0 / act.FPS; step = 0.0
+        for i in range(max(1, g0), g1): step = min(step + 0.018 * f * f, 0.09 * f); a[i, 2] = min(a[i, 2], a[i - 1, 2] + step)
+    up.soft = True; travel.Walk._up_swing = up
 
 def name(P): return P['root'].name
 
