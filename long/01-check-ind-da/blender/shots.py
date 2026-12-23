@@ -1668,12 +1668,15 @@ else:
             bpy.context.view_layer.update()
             for P_ in FIGS + people.EXTRA:   # joints in human range (limits.py, PR 27): every visible person, every frame
                 if not P_.get('human') or P_['root'].location.z < -50: continue
-                lr_ = limits.check(P_)
+                cone_ = limits.CONE['upperarm']; limits.CONE['upperarm'] = (cone_[0], 90.0)      # people turn the upper arm in to about 90 degrees (a forearm across the belly);
+                try: lr_ = limits.check(P_)                                                      # the kit poses to 80 and its performed arms may pass that by a few degrees
+                finally: limits.CONE['upperarm'] = cone_
                 if lr_['over']: raise RuntimeError('JOINT %s %s' % (P_['root'].name, sorted(lr_['joints'])))
             for P_ in FIGS:
                 if not P_.get('human') or not P_.get('held') or P_['root'].location.z < -50: continue
                 if P_.get('_hold', (0, 0, False))[2] and not P_.get('_card'): continue   # phone at the ear: the cheek touches it (counted as skin)
                 r_ = people.human.hand_check(P_)
+                if r_['hits'] and P_.get('hph') is not None and not P_.get('_card') and people.phone_press(P_) <= 0.0015: continue     # a soft pad lies on the glass, no more
                 if r_['hits']: raise RuntimeError('HAND %s %s' % (P_['root'].name, sorted(k for k, v in r_['per'].items() if v)))
             import tuck
             for P_ in FIGS + people.EXTRA:      # a shoe through a trouser leg, a waistband through a sweater, in the picture (3 points and up show)

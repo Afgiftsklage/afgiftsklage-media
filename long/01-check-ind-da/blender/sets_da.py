@@ -253,8 +253,8 @@ def bus_inside(I, M):
     for o in list(shake.children):
         if o.name.split('.')[0] != 'in_pole': continue
         hh = o.dimensions.z
-        for nm, z in (('da_flange_f', -hh / 2 + 0.006), ('da_flange_c', hh / 2 - 0.03)):
-            f = cyl(nm, 0.036, 0.012, (0, 0, z), PM['alu'], o, verts=24); _reg(f)
+        for nm, z, th in (('da_flange_f', -hh / 2 + 0.003, 0.006), ('da_flange_c', hh / 2 - 0.03, 0.012)):    # a thin foot plate: a shoe beside the pole rests on it (caseB)
+            f = cyl(nm, 0.036, th, (0, 0, z), PM['alu'], o, verts=24); _reg(f)
     # 4. the far wall (the side every interior camera looks at): window frames, a transom bar, a ledge of ad frames
     #    and a route strip above the windows, stop buttons on the pillars. All in the wall plane (y 1.11..1.19).
     SILL, TOP = 1.45, 2.45; yw = 1.15

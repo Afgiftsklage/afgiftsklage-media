@@ -67,6 +67,11 @@ def tuck_show(P, on):
     for g, n in P.get('tuck_cut', ()):
         m = g.modifiers[n]
         if m.show_render == on: m.show_render = not on; m.show_viewport = not on
+def _framed(cam, scene, p, edge=0.05):
+    """is world point p in the camera's picture (plus a small edge)?"""
+    from bpy_extras.object_utils import world_to_camera_view
+    x, y, z = world_to_camera_view(scene, cam, p)
+    return z > 0.0 and -edge <= x <= 1.0 + edge and -edge <= y <= 1.0 + edge
 def layer_poke(P, cam, depth=0.03, scene=None):
     """does a shoe show through a trouser leg, or a waistband through a sweater, in the picture? Counts the vertices of an inner
     garment (well under the next one in the rest pose: human.tuck_layers' group) that lie outside it in this pose and that the
@@ -85,6 +90,7 @@ def layer_poke(P, cam, depth=0.03, scene=None):
             if not any(q.group == vg.index and q.weight > 0.99 for q in v.groups): continue
             p = mw @ v.co; nr = (n3 @ v.normal).normalized(); d = p - eye; L = d.length
             if nr.dot(d) >= 0.0 or not any(t.ray_cast(p + nr * 0.0003, -nr, depth)[0] is not None for t in over): continue
+            if not _framed(cam, scene, p): continue          # outside the picture (glemt8: a commuter beside her phone's view)
             hit = scene.ray_cast(dg, eye, d / L, distance=L + 0.01)
             if hit[0] and (hit[1] - p).length < 0.0015: n += 1
         e.to_mesh_clear()

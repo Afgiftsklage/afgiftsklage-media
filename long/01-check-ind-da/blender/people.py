@@ -362,6 +362,17 @@ def _apply_hold(P):
     if not ear and reach >= 0 and lift >= 0.15:              # phone up to read: her eyes converge on the screen
         _gaze(P, human._body_mw(P) @ P['ph'].location, reading=True)
 
+def phone_press(P, side='r'):
+    """how deep (m) the skin of her hand goes into the phone she holds. The skin of the thumb moves 1-2 mm with the turn of
+    the wrist while the bones of the kept grip stand still, so a pad that lies on the glass goes up to 1 mm into it: that is
+    what a real pad does. A finger through the phone is several mm."""
+    ph = P['hph']; hx, hy, hz = (d / 2 for d in ph.dimensions); dg = bpy.context.evaluated_depsgraph_get()
+    e = P['skin'].evaluated_get(dg); me = e.to_mesh(); M = ph.matrix_world.inverted() @ e.matrix_world; deep = 0.0
+    for v in me.vertices:
+        q = M @ v.co
+        if abs(q.x) < hx and abs(q.y) < hy and abs(q.z) < hz: deep = max(deep, min(hx - abs(q.x), hy - abs(q.y), hz - abs(q.z)))
+    e.to_mesh_clear(); return deep
+
 def _hold_act(P):
     """the same phone or card holds on a performing body (acting.py): the arm swings with the body while the phone hangs
     (reach -0.4) and comes over to the reading hold as the shot brings reach up to 0; the fingers hold it all the way"""
