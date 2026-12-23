@@ -1661,28 +1661,48 @@ else:
     if HUMANS and os.environ.get('HANDCHECK') == '1':
         # check runs only: a hand through what it holds (phone, card) or a joint past its human range is an error (BRIEF-CHECKLIST, 11 Dec)
         _pose_plain = pose
-        def pose(scene, *args):
-            _pose_plain(scene, *args)
-            if acting.REC is not None: return     # the planning pass (acting.record): nobody is posed, nothing to check
-            import limits
+        def frame_faults(scene):
+            """everything wrong with the people in the posed frame, as messages"""
+            import limits, tuck
+            bad = []; seen = lambda P_: P_.get('human') and P_['root'].matrix_world.translation.z > -50
             bpy.context.view_layer.update()
-            for P_ in FIGS + people.EXTRA:   # joints in human range (limits.py, PR 27): every visible person, every frame
-                if not P_.get('human') or P_['root'].location.z < -50: continue
-                cone_ = limits.CONE['upperarm']; limits.CONE['upperarm'] = (cone_[0], 90.0)      # people turn the upper arm in to about 90 degrees (a forearm across the belly);
-                try: lr_ = limits.check(P_)                                                      # the kit poses to 80 and its performed arms may pass that by a few degrees
-                finally: limits.CONE['upperarm'] = cone_
-                if lr_['over']: raise RuntimeError('JOINT %s %s' % (P_['root'].name, sorted(lr_['joints'])))
+            cone_ = limits.CONE['upperarm']; limits.CONE['upperarm'] = (cone_[0], 90.0)     # people turn the upper arm in to about 90 degrees (a forearm across the
+            try:                                                                            # belly); the kit poses to 80, its performed arms may pass that by a few degrees
+                for P_ in FIGS + people.EXTRA:   # joints in human range (limits.py, PR 27): every visible person, every frame
+                    if not seen(P_): continue
+                    lr_ = limits.check(P_)
+                    if lr_['over']: bad.append('JOINT %s %s' % (P_['root'].name, sorted(lr_['joints'])))
+            finally: limits.CONE['upperarm'] = cone_
             for P_ in FIGS:
-                if not P_.get('human') or not P_.get('held') or P_['root'].location.z < -50: continue
+                if not seen(P_) or not P_.get('held'): continue
                 if P_.get('_hold', (0, 0, False))[2] and not P_.get('_card'): continue   # phone at the ear: the cheek touches it (counted as skin)
                 r_ = people.human.hand_check(P_)
                 if r_['hits'] and P_.get('hph') is not None and not P_.get('_card') and people.phone_press(P_) <= 0.0015: continue     # a soft pad lies on the glass, no more
-                if r_['hits']: raise RuntimeError('HAND %s %s' % (P_['root'].name, sorted(k for k, v in r_['per'].items() if v)))
-            import tuck
+                if r_['hits']: bad.append('HAND %s %s' % (P_['root'].name, sorted(k for k, v in r_['per'].items() if v)))
             for P_ in FIGS + people.EXTRA:      # a shoe through a trouser leg, a waistband through a sweater, in the picture (3 points and up show)
-                if not P_.get('human') or not P_.get('tuck') or P_['root'].matrix_world.translation.z < -50: continue
-                bad = {k_: n_ for k_, n_ in tuck.layer_poke(P_, S['cam'], scene=scene).items() if n_ >= 3}
-                if bad: raise RuntimeError('CLOTHES %s %s' % (P_['root'].name, bad))
+                if not seen(P_) or not P_.get('tuck'): continue
+                n3 = {k_: n_ for k_, n_ in tuck.layer_poke(P_, S['cam'], scene=scene).items() if n_ >= 3}
+                if n3: bad.append('CLOTHES %s %s' % (P_['root'].name, sorted(n3)))
+            return bad
+        FAULTS, FAULT_LOG = {}, os.environ.get('DA_FAULTS')
+        def pose(scene, *args):
+            _pose_plain(scene, *args)
+            if acting.REC is not None: return     # the planning pass (acting.record): nobody is posed, nothing to check
+            if not FAULT_LOG:
+                bad = frame_faults(scene)
+                if bad: raise RuntimeError(bad[0])
+            elif scene.frame_current % 2 == 0:
+                # DA_FAULTS=<file>: write every fault down and go on, so the steady run (every frame) does this check on the way
+                bad = frame_faults(scene)
+                for fc in _lk.FRAME_CHECKS:        # sets_da's test of people against the new seats, poles and walls (the check mode calls it itself)
+                    try: fc(CUR['id'], scene.frame_current / FPS)
+                    except RuntimeError as e: bad.append(str(e)[:120])
+                for m in bad: FAULTS.setdefault(m, []).append('%s@%.2f' % (CUR['id'], scene.frame_current / FPS))
+        if FAULT_LOG:
+            import atexit, json
+            def _write_faults():
+                with open(FAULT_LOG, 'w') as fh: json.dump({k: [len(v)] + v for k, v in FAULTS.items()}, fh, indent=1)
+            atexit.register(_write_faults)
     if HUMANS and os.environ.get('DBGSIDE'):
         # debug stills only: look at her phone hand from outside (DBGSIDE=front|side) and print our phone vs the held one
         _pose_dbg = pose
