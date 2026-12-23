@@ -107,7 +107,7 @@ def build(name, char, style='real', tints=None, parent=None):
 # wrist. fill_openings() shows a band of forearm skin inside each sleeve again and pulls it in by a few millimetres so
 # it stays clear of the cloth. Opt-in: human.CUFFS = True or AFK_HUMAN_CUFFS=1 (the waiting videos were approved without).
 CUFFS = os.environ.get('AFK_HUMAN_CUFFS', '0') == '1'
-ARM_BONES = ('lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r')
+ARM_BONES = ('lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r', 'thumb_01_l', 'thumb_01_r')         # the thumb's root reaches up under the cuff on some of the cast (a hole there until 23 Dec 2026)
 NECK_BONES = ('neck_01', 'head', 'spine_03', 'clavicle_l', 'clavicle_r')
 def fill_neck(P, depth=0.10, pull=0.006):
     """the same for the collar: skin down to `depth` metres below the visible neck, so a camera that looks down into a collar
@@ -156,18 +156,23 @@ def fill_openings(P, wrist=0.07, pull=0.004, region=ARM_BONES, tag='afk_cuff_ski
             if j not in fore or j not in hidden: continue
             nd = d + L
             if nd <= wrist and nd < dist.get(j, 1e9): dist[j] = nd; heapq.heappush(heap, (nd, j))
-    def under_cloth(i):      # once pulled in, is there still cloth beneath this bit of skin?
+    def under_cloth(i, pull):      # once pulled in, is there still cloth beneath this bit of skin?
         k = pull * min(1.0, dist[i] / 0.015); q = co[i] - nr[i] * k
         return any(t.ray_cast(q + nr[i] * 0.002, -nr[i], 0.02)[0] is not None for t in trees)
-    tight = {i for i, d in dist.items() if d > 0.0 and under_cloth(i)}
+    tight = {i for i, d in dist.items() if d > 0.0 and under_cloth(i, pull)}
     tight |= {j for i in tight for j, _ in nb.get(i, ())}       # and the ring around them: the cloth crosses between vertices
-    show = [i for i, d in dist.items() if d > 0.0 and i not in tight]
+    far = {}                                                    # where a stiff cuff lies closer to the wrist (the inspectors' suits: a hole beside the thumb until 23 Dec 2026) the skin is pulled in two or three times as far
+    for f in (2.0, 3.0):
+        t2 = {i for i in tight if dist.get(i, 0.0) > 0.0 and i not in far and under_cloth(i, f * pull)}; t2 |= {j for i in t2 for j, _ in nb.get(i, ()) if j not in far}
+        far.update({i: f for i in tight if dist.get(i, 0.0) > 0.0 and i not in far and i not in t2})
+    show = [i for i, d in dist.items() if d > 0.0 and (i not in tight or i in far)]; top = max(far.values(), default=1.0)
     if not show: P[key] = 0; return 0
     for g in dels: g.remove(show)
     vg = o.vertex_groups.get(tag) or o.vertex_groups.new(name=tag)
-    for i in show: vg.add([i], min(1.0, dist[i] / 0.015), 'REPLACE')      # eases in over the first 15 mm inside the cuff
+    for i in show: vg.add([i], min(1.0, dist[i] / 0.015) * far.get(i, 1.0) / top, 'REPLACE')      # eases in over the first 15 mm inside the cuff
     md = o.modifiers.get(tag) or o.modifiers.new(tag, 'DISPLACE')
-    md.direction = 'NORMAL'; md.mid_level = 0.0; md.strength = -pull; md.vertex_group = tag
+    md.direction = 'NORMAL'; md.mid_level = 0.0; md.strength = -pull * top; md.vertex_group = tag
+    o[tag + '_top'] = top                                     # (checks.cuff_poke: a weight of 1 / top is a pull of `pull`)
     k = next((i for i, m in enumerate(o.modifiers) if m.type == 'ARMATURE'), -1)
     o.modifiers.move(o.modifiers.find(md.name), k + 1)       # right after the armature, before the masks and the subdivision
     P[key] = len(show); return len(show)

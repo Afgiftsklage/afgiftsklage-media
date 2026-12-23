@@ -213,7 +213,7 @@ def _(S):
     S.perf = wa; S.perf_kid = wk; S.dur = max(wa.seconds, wk.seconds); print('travel', wa.info, wa.marks, '\nkid', wk.info, wk.marks)
     ga = travel.look_steps(wa, S.ground); pole = travel.Pole(him, wa, 'l', M['pole'], radius=0.017) if os.environ.get('TV_POLE') == '1' else None
     gk = travel.look_steps(wk, S.ground, ahead=0.7); push = travel.Climb(kid, wk); push.on = push.on and os.environ.get('TV_PUSH') == '1'      # the hand on the thigh still snaps for a frame on the way: off unless asked
-    post = travel.Pole(kid, wk, 'r', M['post'], z=0.78, radius=0.035, when=(4.85, 5.18), palm=(1.0, -0.2)) if os.environ.get('TV_POST', '1') == '1' else None      # a child up a step of half its legs: a hand on the door post
+    post = travel.Pole(kid, wk, 'r', M['post'], z=0.78, radius=0.067, when=(4.85, 5.18), palm=(1.0, -0.2)) if os.environ.get('TV_POST', '1') == '1' else None      # a child up a step of half its legs: a hand on the door post
     def pose(t):
         wa.pose(him, t)
         if pole: pole.pose(him, t)
@@ -316,9 +316,9 @@ def _(S):
 @bench.register('run_bus', 'act')
 def _(S):
     P = S.figs['who']; M = S.mark; o = RUN_WHO[S.char]
-    w = travel.go(P, [M['a'], M['mid'], M['b']], style='run', t_go=0.6, speed=float(os.environ.get('TV_SPEED', o['speed'])), seed=int(os.environ.get('TV_SEED', o['seed'])), after=1.0)
+    w = travel.go(P, [M['a'], M['mid'], M['b']], style='run', t_go=0.6, speed=float(os.environ.get('TV_SPEED', o['speed'])), seed=int(os.environ.get('TV_SEED', o['seed'])), after=3.6)
     S.perf = w; S.dur = w.seconds; print('travel', {k: v for k, v in w.info.items() if k != 'person'}, w.marks, 'flights', len(w.flights), 'rise %.3f drop %.3f' % (w.rise, w.drop_run))
-    gz = act.Gaze([(0.0, M['door'])], head=0.6)                                   # eyes on the door all the way
+    gz = act.Gaze([(0.0, M['door']), (w.marks['arrive'] + 0.55, (0.9, 1.2, 1.0)), (w.marks['arrive'] + 1.75, (2.6, 1.0, 1.6)), (w.marks['arrive'] + 2.75, M['door'])], head=0.6)      # eyes on the door all the way, then down for a breath, along the bus, back
     def pose(t):
         w.pose(P, t); gz.pose(P, t)
     return pose

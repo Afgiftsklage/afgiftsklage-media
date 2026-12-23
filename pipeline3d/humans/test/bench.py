@@ -209,6 +209,11 @@ def _cam(S, t):
     cam.location = loc; cam.data.lens = c.get('lens', 45.0)
     cam.rotation_euler = (look - loc).to_track_quat('-Z', 'Y').to_euler()
 
+def solids(S):
+    """every mesh of the stage that an arm could go through: not the people, not the floor"""
+    own = {id(o) for P in S.figs.values() for o in P['own']}
+    return [o for o in bpy.context.scene.objects if o.type == 'MESH' and id(o) not in own and not o.name.startswith(('bench_floor', 'bench_line'))]
+
 def setup(shot, variant='old', alive=None):
     """build the stage and the variant's moves: a Shot with figs, props, pose(t), dur, cam (also unpacks as that tuple)"""
     _plugins()
@@ -219,6 +224,7 @@ def setup(shot, variant='old', alive=None):
     if pose is not None: S.pose = pose
     if alive is not None: S.alive = alive
     human.ALIVE = S.alive
+    if variant != 'old': import clear; S.pose = clear.keep(S.pose, S.figs, S.dur, things=solids(S))      # arms don't go through their owner or a thing
     return S
 
 def _dirs(shot, variant):

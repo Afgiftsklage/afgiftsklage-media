@@ -12,7 +12,7 @@ for ch in sorted(human.EYES):
     P = human.build(ch, ch, 'real'); n = human.fill_openings(P); bpy.context.view_layer.update(); clean = checks.cuff_poke(P)
     pushed = 0
     if n:
-        P['skin'].modifiers['afk_cuff_skin'].strength = 0.04; bpy.context.view_layer.update(); pushed = checks.cuff_poke(P, depth=0.05)
+        md = P['skin'].modifiers['afk_cuff_skin']; md.strength *= -10.0; bpy.context.view_layer.update(); pushed = checks.cuff_poke(P, depth=0.05)
     rows.append('%s %d/%d/%d' % (ch, n, clean, pushed))
     if clean: fails.append('%s: %d shown skin points have cloth beneath them in the rest pose' % (ch, clean))
     if n and not pushed: fails.append('%s: the check did not see skin pushed out through the sleeve' % ch)

@@ -15,6 +15,7 @@ def _(S):
     b = hands.answer_offer(insp, M['insp'][:2], R(180), c, hands.at(her['card']), eye_h, t0=a.marks['shown'] - 0.75, start=0.4)
     b.gaze.keys = sorted(b.gaze.keys + [(a.marks['reach'] + 0.45, lambda t: tuple(human._body_mw(her) @ Vector((0.25, -0.1, 0.95)))), (a.marks['grab'] - 0.25, eye_h)], key=lambda k: k[0])   # he notices what she is doing
     S.dur = min(7.2, a.seconds, b.seconds); S.act = a; S.act2 = b
+    b.after.append(lambda t: meet.nod(insp, t, [0.08], 6.0, 0.6))      # 'your ticket, please'
     def pose(t):
         a.pose(t); b.pose(t)
     return pose

@@ -11,6 +11,7 @@ same figures instead: weight shifts, trunk lean, steps, eyes before hands. Use i
 | `hands.py` | card, reader, ticket, phone | an Actor (body, arm, prop and gaze in one) | `a.pose(t)` |
 | `doghand.py` | dog on a lead, picked up, on the lap | one object for person and dog | `x.pose(t)` |
 | `act.py` | the engine under all of them, and `Gaze` | | |
+| `clear.py` | arms that go round legs, bodies and things | your pose function, wrapped | `pose = clear.keep(pose, figures, seconds)` |
 
 ## 1. Turning it on
 
@@ -89,6 +90,25 @@ ch = act.Chain(her, [(0.0, w), (w.seconds - 0.4, v)], blend=0.6)     # (second i
 * Weak: joining INTO something that walks (`tap_reader` walks in) mixes two strides for 0.6 s; join mid-stride where they
   match (`act.best_cut`) and look at it. Sitting -> standing objects only through `meet.stand_up`. Old `human.*` calls cannot be chained.
 
+
+### Arms that don't go through anything: `clear.keep` (last line of every shot)
+
+```python
+import clear
+pose = clear.keep(pose, [her, him], seconds, things=[pole, bag, D['body']])   # pose(t) = your shot's own function: bodies, holds, props
+```
+From then on `pose(t)` puts a forearm or hand that would be inside a thigh, a shin, the trunk, the head or one of `things` beside
+it. The first call poses the whole shot once (12 times a second, 20-60 s for a 10 s shot) and solves all moments together, so the arm
+goes round in one calm move; after that a frame costs nothing extra and may be posed in any order. An arm that is nowhere inside
+anything is not touched. `start=` if your t does not begin at 0 (a shot cut out of a long time line: give it that shot's own seconds).
+* `things`: closed meshes near the arms (pole, seat back, bag, door post; the dog's `D['body']`, which may move and bend). What a hand
+  holds is left out by itself. Sleeve and coat may give 12 mm.
+* Hands that hold on (`Rail`, `Pole`, `Handover`, `Scan`, a dog) stay where they are and only the elbow swings out. For your own hold: after posing
+  it, `P.setdefault('_pin', {})['r'] = 1.0`. Use 2.0 for the short moment a hand closes on a card or lets go: then the elbow hardly
+  swings either, because a wrist at its limit would take the fingers along.
+* It does not know the OTHER person's body or the figure's own other arm; keep people apart as the table says.
+* Check: `checks.arm_through(P, [other_P, pole, ...])['hits']` on a posed frame, or `test/through_test.py <shot>` for the bench. Up to about
+  20 mm is a hand resting on something soft; more is a fault. A hold that cannot reach its spot shows up here too: move the thing or the person.
 
 ## 2. What to call
 
@@ -215,7 +235,7 @@ not say that a shot is good.
 1. Feet: does any planted foot move against a floor line? On stairs: is the whole foot on the step?
 2. The two seconds round every contact: hand on card, card on reader, hips on seat. Look from the shot's own camera.
 3. Eyes: do they get there before the hand, and do two people look at each other's face, not the chest?
-4. Elbows and wrists from the side the camera is on; then through body, bag and seat back.
+4. Elbows and wrists from the side the camera is on; then through body, bag and seat back (`clear.keep`, section 1, and `test/through_test.py`).
 5. The first and last ten frames, and every cut between two performances.
 6. Groups: does anyone move in step with a neighbour, or stand inside one?
 
@@ -234,6 +254,11 @@ best_cut` (one take into the next at the best-matching moment), `seated / seat_f
 `lap(P, side, k)` (a hand resting on the thigh), `blend_to`, `arm_state / set_arm` (blend any two arm poses), `arm_ik`,
 `Gaze`, `bell` (a reach's timing), `Chain / crossfade / where / start_at / Plus` (one object after another),
 `floor_base / to_world / space_of` (floors and spaces), `hang_legs / seat_high` (legs too short for the seat). New takes: `python3 act.py convert clip.glb name [start end]`.
+
+Living idle arm (round 7, 23 Dec): an arm with nothing to do bends, drifts and answers the busy hand by itself: `act.free_arm(P, side, t, drive=, seed=)`.
+Everything in `waiting`, `meet`, `hands` and the dog lead uses it. Off: `meet.standing(..., free=False)`, `meet.walk_up(..., free=False)`, `a.idle = ''` on
+a `hands` action. After an action people breathe out (`meet.sigh(m, t)`) and the inspector of `answer_offer` ends about 3/4 step further back. After
+`travel.run` he stands bent and breathes hard; the rail hand goes ahead of the body; a parked `Suitcase` waits up to 14 cm further back until she takes it.
 
 Petting on the lap: `Lap(..., strokes=[...])` takes `(start, seconds, from, to)` tuples (0 = between the ears, 1 = root of the tail); an optional fifth value `'scratch'` (fingertips behind
 the ears, hand still) or `'thumb'` changes the kind. Moments: read `x.t_*` / `w.marks`, never fixed seconds: 23 Dec the scan (`settle=0.42`,
