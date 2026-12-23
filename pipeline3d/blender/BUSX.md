@@ -89,9 +89,15 @@ keeps lkit's clip check from flagging feet on it).
 - `kit.py`, end of `pose_bus()` (box bus path): `if B.get('kneel'):` / `import busx; busx.pose(B, door, door2)`
 
 ## Cost (measured 22 Dec 2026, CPU, 540x960, 24 samples, night stop scene, one person)
-- Triangles of the bus: 21,260 before, 39,822 with `busx=1` (with `seats=1`: 81,626 before; about 100,000 after, added up rather than measured).
+- Triangles of the bus: 21,260 before, 39,838 with `busx=1`; with `seats=1` 81,626 before, 100,204 after (both pairs
+  counted in the check, 23 Dec).
 - Render time: front three-quarter 28.2 / 27.6 s off against 24.1 / 29.7 s on; front door at 2 m 37.7 / 39.7 s off
   against 42.6 / 41.1 s on (about +8 %). The machine was shared while timing, so read these as rough. Not timed on a GPU.
+- The check (23 Dec, same box, off and on alternated inside one run, 540x960, 24 samples): night, front door at 2 m
+  with a person 33.1 / 45.4 s off against 33.7 / 48.3 s on (+2 to +6 %); night, whole door side 32.1 / 30.0 against
+  24.8 / 34.5 s (noise); day, middle door closed 32.1 / 30.6 against 37.5 / 32.0 s (+5 to +17 %); day, rear
+  three-quarter 25.3 / 25.3 against 29.8 / 32.4 s (+18 to +28 %). By day a view with much side glass costs more than
+  the +15 % the brief aims for: the old panes were near-black, the new ones show the cabin. Measure on the PC.
 - No volumes, no subdivision, no texture files, no new light objects: the door header strip and all lamps are emissive
   surfaces that are not sampled as lights.
 
