@@ -374,14 +374,15 @@ def _hold_act(P):
         else: P['tap_reach'] = human.tap_card(P, tp[0], clamp(tp[1]))
         if clamp(tp[1]) > 0.2: _gaze(P, tp[0])
         return
-    ph = P.pop('ph'); P['ph'] = P['hph'] if P.get('hph') is not None else ph
+    ph = P.pop('ph'); P['ph'] = P['hph'] if P.get('hph') is not None else ph; import limits; auto = limits.AUTO
     try:
         def hold():
             with human.kept_grip(P, 'r', 'phone'): human.hold_phone(P, lift, max(0.0, reach), look=False)
         k = 1.0 - clamp(-reach / 0.4)
+        limits.AUTO = auto and k > 0.0      # a phone that hangs: only the fingers of this hold are used, so no search for its wrist (0.35 s a person and frame)
         act.blend_to(P, 'r', hold, max(k, 1e-3), kf=1.0)
     finally:
-        P['ph'] = ph
+        P['ph'] = ph; limits.AUTO = auto
     sync_phone(P)
     if reach >= 0 and lift >= 0.15: _gaze(P, human._body_mw(P) @ P['ph'].location, reading=True)
 
@@ -396,26 +397,36 @@ def _gaze(P, point, reading=False):
     import face
     face.life(P, _now(), look_at=Vector(point), reading=reading, alive=EYES_ALIVE)
 
+TAP = {'m_you': (-7.0, 15.0, -23.0)}      # figure name -> (roll, yaw, pitch) of the card at the ring, degrees off "fingers up, card flat on it"
+TAP_ANY = (-30.0, 15.0, -40.0)            # everybody else. Found by trying them at the tap (23 Dec): the elbow stays down, the wrist in its range, and the
+                                          # card's far edge meets the ring, as people do it; flat on the ring the elbow rose to the shoulder
 def tap_flat(P, reader, normal, k=1.0, side='r', name='card'):
     """human.tap_card, but the card lies flat on the reader's face (normal = world direction out of the reader)
-    instead of facing along the line from her shoulder: seen from behind her, the card no longer reads edge-on"""
+    instead of facing along the line from her shoulder: seen from behind her, the card no longer reads edge-on.
+    A wrist can't always lay it quite flat: the kit's arm then keeps the wrist in range and lets go of the place, and the card
+    ended up to 13 cm off, inside the reader (23 Dec). So the arm is asked again until the card really is on the ring, resting
+    on its nearest edge, with its middle over the ring's."""
     if acting.REC is not None: return 0.0
     H = human; rest = P['rest']; sgn = 1 if side == 'l' else -1
     Bi = H._body_mw(P).inverted()
     rb = Bi @ Vector(reader); nb = (Bi.to_3x3() @ Vector(normal)).normalized()
     sh = H._torso(P, rest['upperarm_' + side])
-    co = H._card_off(P, name)
-    za = rb - sh; za.z *= 0.3; za.normalize()
-    z1 = (-nb * 0.8 + za * 0.2).normalized()                          # print side onto the reader's face
-    r1 = H._hand_r(P, name, H._frame(Vector((0, 0, 1)) - z1 * 0.3, z1))
-    C1 = rb - z1 * 0.012
+    co = H._card_off(P, name); roll, yaw, pitch = (math.radians(q) for q in TAP.get(P['root'].name, TAP_ANY))
+    up = Vector((0, 0, 1)); z1 = Matrix.Rotation(yaw, 3, up) @ Matrix.Rotation(pitch, 3, up.cross(nb).normalized()) @ (-nb)      # print side onto the reader's face
+    y1 = Matrix.Rotation(roll, 3, z1) @ (up - z1 * up.dot(z1)).normalized()
+    r1 = H._hand_r(P, name, H._frame(y1, z1)); size = P[name].dimensions
     H.hold_card(P, 0.0, side=side, name=name)
     T = P['T']; hd = T['hd_' + side]
     r0 = hd.rotation_euler.to_matrix(); w0 = hd.location.copy(); C0 = w0 + r0 @ co
-    u = H._ss(k)
-    C = C0.lerp(C1, u); r3 = H._mix_r(r0, r1, u)
-    H._arm_to(P, side, C - r3 @ co, r3, Vector((-0.2, sgn * 0.6, sh.z - 0.5)),
-              free=(r3 @ Vector((0, 0, 1)), C, 45.0 * u, 0.0))    # flat on the reader it may turn in its own plane, not leave it
+    u = H._ss(k); r3 = H._mix_r(r0, r1, u); C1 = rb + nb * 0.02; W = C0.lerp(C1, u) - r3 @ co
+    for i in range(4):
+        H._arm_to(P, side, W, r3, Vector((-0.2, sgn * 0.6, sh.z - 0.5)))
+        if i == 3: break
+        m = Bi @ P[name].matrix_world; q = m.to_3x3(); c = m.translation
+        v = Vector((0, 0, 0))                                    # from the card's middle to its corner nearest the ring
+        for a_, s_ in (((1, 0, 0), size.x), ((0, 1, 0), size.y)): w = q @ Vector(a_); v -= w * math.copysign(s_ / 2, w.dot(nb))
+        edge = -v.dot(nb); flat = v + nb * edge                  # the ring's glass is a dome: most of the way that corner goes to its top, where it touches
+        W = W + (C0.lerp(rb + nb * (edge - 0.001) - flat * 0.7, u) - c) * u
     H._grip_card(P, side, name)
     H._fit(P, side, P[name], 'show')
     return (rb - sh).length

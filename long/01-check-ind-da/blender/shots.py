@@ -1002,7 +1002,7 @@ def pose(scene, *args):
             P['seated'] = 0.0      # sit() leaves its k here; people.pose_pawn would make her sit in the next shot
             if tap - 1.1 < t < tap + 0.3: people._gaze(P, reader_screen(I['rA']) or pad_of(I['rA']))   # eyes on the reader before the hand goes
             # the man behind her: on through the same door, waits a step behind, taps when she has gone, goes forward
-            Q = S['in_man']; tq = tap + 2.55; q0 = t0 + 1.0; p_q = Vector((0.12, -0.8, FL))
+            Q = S['in_man']; tq = tap + (2.9 if acting.ON else 2.55); q0 = t0 + 1.0; p_q = Vector((0.12, -0.8, FL))
             w_q = [Vector((-0.75, -2.05, 0.25)), Vector((-0.3, -2.0, 0.25)), p_in]   # outside, next in line at the door (beyond her from the lens)
             p_dq = p_door
             if acting.ON: w_q = [Vector((0.08, -2.35, 0.25)), p_in]; p_q = p_rd; q0 = tq - 1.75      # a captured walk: he lets her get to the reader, then steps in and up to it in one go (no stop and no corner on the step)
@@ -1012,11 +1012,11 @@ def pose(scene, *args):
                 fq = smooth_angle(math.atan2(p_in.y - w_q[-2].y, p_in.x - w_q[-2].x), math.radians(90), eio(rm(t, q0 - 0.1, q0 + 0.35)))
             elif t < (tq + 1.35 if acting.ON else tq - 1.7):
                 lq, fq, bq, tlq, mvq = walk([p_dq, p_q], t, q0 + 0.84, 0.9, face0=math.radians(90)); sqq = 0.0
-                fq = smooth_angle(fq, math.radians(158) if acting.ON else math.pi, eio(rm(t, q0 + 1.0, q0 + 1.5) if acting.ON else rm(t, q0 + 1.1, q0 + 1.8)))
+                fq = smooth_angle(fq, math.pi, eio(rm(t, q0 + 1.0, q0 + 1.5) if acting.ON else rm(t, q0 + 1.1, q0 + 1.8)))
             elif t < tq + 1.35:
                 lq, fq, bq, tlq, mvq = walk([p_q, p_rd], t, tq - 1.7, 0.8, face0=math.pi); sqq = 0.0
             else:
-                lq, fq, bq, tlq, mvq = walk([p_rd, Vector((-1.0, 0.25, FL))] if acting.ON else [p_rd, Vector((-0.1, -0.2, FL)), Vector((0.75, 0.05, FL)), Vector((1.6, 0.1, FL))], t, tq + 1.35, 1.1, face0=math.radians(158) if acting.ON else math.pi); sqq = 0.0
+                lq, fq, bq, tlq, mvq = walk([p_rd, Vector((-1.0, 0.25, FL))] if acting.ON else [p_rd, Vector((-0.1, -0.2, FL)), Vector((0.75, 0.05, FL)), Vector((1.6, 0.1, FL))], t, tq + 1.35, 1.1, face0=math.pi); sqq = 0.0
             pose_pawn(Q, lq, fq, bq, 0.0, 1.0, sqq)
             kq = eio(rm(t, tq - 0.45, tq - 0.05)) * (1 - eio(rm(t, tq + 0.6, tq + 1.0)))
             cq = tq - 0.95 < t < tq + 1.3                     # his card out only at the reader (standing), the phone low otherwise
@@ -1055,7 +1055,7 @@ def pose(scene, *args):
             elif t < tap: pose_arm(P, reach=-0.4); phone_state(P, 'phone.idleMetro', None, t)
             else: pose_arm(P, lift=0.25); phone_state(P, 'phone.idleMetro', None, t)
             card_in_hand(P, card)
-            if card: kept_tap(P, S['m_reader'], reach / 0.85, thumb_open=4.0)      # the card flat on the ring, the kept fingers round it
+            if card: kept_tap(P, S['m_reader'], reach / 0.85)      # the card flat on the ring, the kept fingers round it
             show(S['m_rscr'], 'reader.ok' if t >= tap else 'reader.idle')
             # 22 Dec (ch4 swarm): the platform was empty (the three waiting people stood out of the pane, the train stood
             # there from the first frame). Now the train rolls in and stops while the bus half is still speaking, the doors
