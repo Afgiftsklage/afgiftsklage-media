@@ -15,12 +15,14 @@ BONES = ('hand_l', 'hand_r', 'lowerarm_l', 'lowerarm_r', 'upperarm_l', 'upperarm
 for o in bpy.data.objects:                       # only the bones are measured: skin and clothes needn't follow them (four times as fast)
     if o.type == 'MESH' and not os.environ.get('SKIN'):
         for m in o.modifiers: m.show_viewport = False
-last, turns, far = {}, {}, []
+last, turns, far, eye = {}, {}, [], None
 try: import armblend
 except ImportError: armblend = None
 for f in range(int(math.ceil(a * FPS - 1e-6)), int(math.ceil(b * FPS - 1e-6))):
     if armblend: armblend.FAR[0] = 0.0
     sc.frame_set(f); g['pose'](sc); bpy.context.view_layer.update(); cam = g['S']['cam'].matrix_world.translation
+    if eye is not None and (cam - eye).length > 1.5: last.clear()       # a cut: nobody sees who took another pose there
+    eye = cam.copy()
     if armblend and armblend.FAR[0] > 0.0: far.append(f / FPS)
     for P in g['FIGS'] + people.EXTRA:
         if not P.get('human') or P['root'].matrix_world.translation.z < -50: continue
