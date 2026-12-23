@@ -501,7 +501,65 @@ def bus_inside_ots(t, P, loc_local, face, a, b, screen0, screen1=None, t_ok=None
 def drive_dist(t, go):
     return bus_go_x(t, go) if t > go else 0.0
 
-def story_case(t, a, b, who, t_run, t_on, t_go, t_ok, scr0, scr1, phone_ear=False, run_from=-4.5):
+# ...... the seated passengers act (chapter 3, 22 Dec swarm ch3; HUMANS.md "Rules for shots" 1, 7, 8). build() sat the
+# three extras down once, so they sat frozen through every bus shot. seat_life() poses them every frame: breath, a slow
+# settle in the seat, and each their own glances (out of their window, ahead, down at the lap), never in step with each
+# other; look = [(t0, t1, world point or a function giving one, (which extras))]: they turn to something that happens
+# (the inspector getting on, someone passing in the aisle), eyes first, the head 3 frames later, eased in and out.
+SEAT_GLANCE = (     # per extra (build order: x -2.3 far side, x 1.5 far side, x -3.2 near side): (pitch, yaw) degrees
+    ((4, 48), (6, 4), (22, -18), (3, 30)),       # pax_m2 by the far window: mostly out of it
+    ((26, 8), (5, 50), (8, -10), (30, 14)),      # teen_f: mostly down at her lap, now and then out of the window
+    ((4, 22), (7, 6), (18, 12), (3, 40)))        # pax_f2 on the near side: ahead, across to the far window (her own window
+                                                 # is where the camera stands: a look there reads as a look into the lens)
+def seat_extras():
+    I = S.get('in')
+    if not HUMANS or I is None: return []
+    if '_ex' not in I:
+        I['_ex'] = [P for P in people.EXTRA if P['root'].parent == I['shake'] and P is not I.get('driver_h')]
+    return I['_ex']
+def _look_angles(P, pt):
+    """(pitch, yaw) in degrees for P's head to face the world point pt (pitch > 0 = down, yaw > 0 = her left)"""
+    m = wmat(P['root']); d = m.to_3x3().inverted() @ (Vector(pt) - wmat(P['head']).translation)
+    yaw = math.degrees(math.atan2(d.y, d.x)); pitch = -math.degrees(math.atan2(d.z, max(1e-6, math.hypot(d.x, d.y))))
+    return max(-25.0, min(40.0, pitch)), max(-72.0, min(72.0, yaw))
+def seat_life(t, look=()):
+    import random as _r
+    for i, P in enumerate(seat_extras()):
+        sx, sy = P.setdefault('_seat0', (P['root'].location.x, P['root'].location.y))
+        sd = 1.9 * i + 0.7
+        rec = 0.05 + 0.02 * math.sin(t * 0.29 + sd) + 0.008 * math.sin(t * 0.71 + 2 * sd)     # settling back and forward
+        people.human.sit(P, Vector((sx, sy, 0.87)), 0.0, t, FL, hands='lap', recline=rec)
+        # own glances: a new one every 2.6-5.2 s (seeded per person), 0.55 s eased turn
+        G = SEAT_GLANCE[i % len(SEAT_GLANCE)]; per = 3.9 + 0.6 * i; k = int((t + 1.3 * i) // per)
+        def at(n): return G[_r.Random(97 * i + n).randrange(len(G))]
+        u = eio(rm((t + 1.3 * i) - k * per, 0.0, 0.55))
+        p0, p1 = at(k - 1), at(k); pitch = lerp(p0[0], p1[0], u); yaw = lerp(p0[1], p1[1], u)
+        tgt = None
+        for (t0, t1, pt, who) in look:
+            if i not in who: continue
+            w = eio(rm(t, t0 + 0.1, t0 + 0.6)) * (1.0 - eio(rm(t, t1, t1 + 0.6)))   # the head 3 frames after the eyes
+            if w <= 0 and not (t0 <= t < t1 + 0.4): continue
+            q = pt(t) if callable(pt) else pt
+            lp, ly = _look_angles(P, q); pitch = lerp(pitch, lp, w); yaw = lerp(yaw, ly, w)
+            if t0 <= t < t1 + 0.4: tgt = q
+        people.human.look(P, math.radians(pitch), math.radians(yaw))
+        if tgt is not None: people._gaze(P, tgt)
+
+# each of the four chapter-3 cases is a different person in a different hurry, and each street half has its own camera
+# with one meaning (22 Dec swarm ch3; CAMERA.md "every move has one meaning"; HUMANS.md shot rules 7, 8):
+#   'call'  caseA, on the phone with his mother: a medium shot that walks beside him to the door (we go along with a man
+#           whose mind is on his call); his free hand talks as he walks (Mixamo talk, left arm only)
+#   'card'  caseB, 16, used to the physical card: from ahead of the bus, back along the kerb onto the front door, the
+#           Basiskort in hand out of habit as they step up; the door shuts and the camera lets the bus go (the clock starts)
+#   'run'   caseC, running for a bus that is already there: wide, the camera pans with the run (CMU run take, not the walk
+#           cycle at run speed); one of the waiting people turns to watch him
+# style None keeps the old shared framing (case1 in chapter 1 uses it).
+CASE_CAM = {   # (camera start, camera end, aim start x, aim end x, aim y, aim z, lens)
+    'call': ((5.2, -8.9, 1.7), (6.0, -8.4, 1.65), 0.9, 2.75, -4.0, 1.4, 38.0),
+    'card': ((7.3, -6.9, 1.5), (7.0, -6.6, 1.48), 2.55, 2.95, -3.7, 1.25, 35.0),
+    'run': ((4.6, -10.4, 1.95), (4.9, -9.9, 1.9), -4.2, 2.55, -4.0, 1.3, 35.0),
+}
+def story_case(t, a, b, who, t_run, t_on, t_go, t_ok, scr0, scr1, phone_ear=False, run_from=-4.5, style=None):
     """a case at the stop: the passenger reaches the bus (walking or running), steps on, the doors close behind them,
     the bus pulls away; then inside, over the shoulder, the check-in lands (t_ok) after the bus has left"""
     t_on = min(t_on, t_go - 1.3)            # the vehicle waits: on board, doors shut, then it leaves
@@ -510,27 +568,56 @@ def story_case(t, a, b, who, t_run, t_on, t_go, t_ok, scr0, scr1, phone_ear=Fals
     if t < cut:
         env('day')
         x = pose_street_bus(t, go=t_go, close=t_on + 0.88)
+        run = t_run is not None
         if t < t_on:
-            speed = 4.2 if t_run is not None else 1.3
+            speed = (3.4 if style == 'run' and HUMANS else 4.2) if run else 1.3
             path = [Vector((run_from, -4.45, 0.15)), Vector((2.3, -4.3, 0.15)), KERB]
             plen = sum((path[i + 1] - path[i]).length for i in range(2))
             loc, face, bob, tilt, mv = walk(path, t, t_on - plen / speed - (0.5 / speed), speed=speed)
-            if t_run is not None: bob *= 2.2; tilt *= 0.18 / 0.035      # running: bigger bounce and lean, both easing in and out with speed
-            pose_pawn(P, loc, face, bob, tilt)
+            if style == 'run' and HUMANS:   # the real run: the CMU run take, its phase from the distance covered
+                w = people.WALK[0]; people.WALK[0] = None
+                people.human.pose(P, loc, face, t=t, walk_k=w['k'], speed=w['speed'], arms='keep_r', dist=w['d'], gait='run')
+                pose_arm(P, lift=0.12)
+            else:
+                if run: bob *= 2.2; tilt *= 0.18 / 0.035      # running: bigger bounce and lean, both easing in and out with speed
+                pose_pawn(P, loc, face, bob, tilt)
         else:
             loc, bob, sq, ub = board(t, t_on, KERB, INBUS, 0.2, 0.32)
             loc = loc + Vector((x, 0, 0))       # once on, he rides with the bus as it pulls away
             pose_pawn(P, loc, math.radians(90), bob, -0.12 * math.sin(ub * math.pi), 1.0, sq)
-        pose_arm(P, ear=phone_ear)
+        if style == 'card' and HUMANS:          # the card out of habit: low at the waist, a little up as they step in
+            card_in_hand(P, True); pose_arm(P, lift=0.12 * eio(rm(t, t_on - 0.3, t_on + 0.3)))
+        elif not (style == 'run' and HUMANS and t < t_on):
+            pose_arm(P, ear=phone_ear)
+        if style == 'call' and HUMANS:          # the free hand talks along with the call, and lets go to step up
+            # arm only: the clip's own finger curls flicked 9 mm in one frame (steady check, 22 Dec); the hand stays relaxed
+            people.human.clip_arm(P, t, 'mx_talk', 'l', 0.6 * eio(rm(t, a - 0.6, a)) * (1.0 - eio(rm(t, t_on - 0.5, t_on))), t0=a - 0.9, fingers=False)
         phone_state(P, scr0, None, t)
-        for i, w in enumerate(S['st_wait']): stand(w, Vector((-3.4 - 1.6 * i, -5.65 + 0.15 * i, 0.15)), math.radians(70 + 20 * i), t, i)
+        if style == 'card' and HUMANS: P['plight'].data.energy = 0      # the phone is away: no screen glow on the card hand
+        for i, w in enumerate(S['st_wait']):
+            stand(w, Vector((-3.4 - 1.6 * i, -5.65 + 0.15 * i, 0.15)), math.radians(70 + 20 * i), t, i)
+            if style == 'run' and HUMANS and i == 0:     # she turns to watch him run past (her neighbour does not)
+                hp = wmat(P['head']).translation; lw = eio(rm(t, a + 0.25, a + 0.8)) * (1 - eio(rm(t, t_on + 0.2, t_on + 0.9)))
+                lp, ly = _look_angles(w, hp); people.human.look(w, math.radians(lp * lw), math.radians(ly * lw))
+                if lw > 0.3: people._gaze(w, hp)
         u = rm(t, a, cut)
-        follow = min(x, 18.0)
+        if style in CASE_CAM:
+            c0, c1, x0, x1, ty, tz, lens = CASE_CAM[style]
+            k = eio(rm(t, a, t_on + 0.4)) if style != 'card' else eio(u)
+            tx = lerp(x0, x1, k) + (soft20(x) * 0.5 if style == 'card' else 0.0)    # 'card' lets the bus go (no hard clamp)
+            tgt = (tx, ty, tz); return lerp3(c0, c1, eio(u)), tgt, lens, 2.8, tgt, 0.5
+        follow = soft20(x)
         loc = lerp3((9.6, -12.2, 2.4), (8.8, -11.2, 2.25), eio(u)); tgt = (2.2 + follow * 0.55, -3.4, 1.35)
         return loc, tgt, 30, 2.6, (2.6 + follow * 0.5, -3.6, 1.2), 0.8
     Pin = S['in_' + who]
     loc_l = Vector((0.3, -0.35, FL)); face = math.radians(170)
+    if style == 'card':       # out of habit at the card reader: the phone in hand, the idle reader just past it
+        loc_l = Vector((RA.x + TAP_D, RA.y + 0.02, FL)); face = math.pi + 0.45     # turned a little to her left: the reader
+                                                                                   # sits right of the phone, clear of the stopwatch panel
+    elif style == 'call':     # just inside the front, by the second reader
+        loc_l = Vector((0.95, -0.3, FL)); face = math.radians(176)
     cam = bus_inside_ots(t, Pin, loc_l, face, cut, b, scr0, scr1, t_ok, True, drive_dist(t, t_go) * 0.6, h=Pin['h'])
+    seat_life(t)
     return cam
 
 def slam(t, hits, amp=0.06):
@@ -811,28 +898,50 @@ def pose(scene, *args):
         t1000 = W('c3_3', '1.000', 0); flash(t, hits + [t1000])
         cam = desk_cam(t, a, b, hits, wide=True)
     elif sid == 'caseA':
-        cam = story_case(t, a, b, 'man', None, C['aOn'], C['aGo'], C['aStop'], 'phone.idle41', 'phone.done41', phone_ear=(t < C['aGo'] + 0.45), run_from=-3.5)
+        cam = story_case(t, a, b, 'man', None, C['aOn'], C['aGo'], C['aStop'], 'phone.idle41', 'phone.done41', phone_ear=(t < C['aGo'] + 0.45), run_from=-3.5, style='call')
     elif sid == 'caseB':
-        cam = story_case(t, a, b, 'teen', None, C['bGo'] - 1.1, C['bGo'], C['bStop'], 'phone.idle8', 'phone.done8', run_from=-0.5)
+        cam = story_case(t, a, b, 'teen', None, C['bGo'] - 1.1, C['bGo'], C['bStop'], 'phone.idle8', 'phone.done8', run_from=-0.5, style='card')
     elif sid == 'caseC':
-        cam = story_case(t, a, b, 'run', C['cRun'], C['cGo'] - 1.0, C['cGo'], C['cStop'], 'phone.idle4', 'phone.done4', run_from=-7.0)
+        cam = story_case(t, a, b, 'run', C['cRun'], C['cGo'] - 1.0, C['cGo'], C['cStop'], 'phone.idle4', 'phone.done4', run_from=-7.0, style='run')
     elif sid == 'caseD':
         on = C['dOn']; ds = C['dStop']; I = S['in']; seat = Vector((-2.14, -0.72, 0.9))
         P = S['in_sit']; Pi = S['in_insp']
-        if 'bus' in S and t < on + 1.0 and t > on - 1.4:     # the inspector steps on at the front door
+        # 22 Dec (ch3): the shot opened on 0.35 s of the bus inside (the blur from caseC landing) and cut straight to the
+        # street: a 10-frame flash. Now it stays on him sitting ("Og en mand sad i bussen") and cuts to the street on "da
+        # kontrolløren", a frame boundary (W('c3_12', 'da') = 82.33 s)
+        t_st = round(W('c3_12', 'da') * FPS) / FPS
+        if 'bus' in S and t_st <= t < on + 1.0:     # the inspector steps on at the front door
             env('day'); pose_street_bus(t, close=board_done(on - 0.8) + 0.3)
             Q = S['st_insp']; loc, face, bob, tilt, sq, ub = go_board(t, on - 0.8, 'bus') if t >= on - 0.8 else (STOP, math.radians(90), 0, 0, 0, 0)
             pose_pawn(Q, loc, face, bob, tilt, 1.0, sq)
-            cam = (lerp3((6.8, -9.6, 1.8), (6.4, -9.2, 1.75), rm(t, on - 1.4, on + 1.0)), (2.6, -3.2, 1.35), 32, 2.2, (2.85, -3.6, 1.2), 0.6)
+            cam = (lerp3((6.7, -9.5, 1.8), (6.4, -9.2, 1.75), eio(rm(t, t_st, on + 1.0))), (2.6, -3.2, 1.35), 32, 2.2, (2.85, -3.6, 1.2), 0.6)
         else:
             env('inside'); pose_bus_inside(I, t, 0, False)
             stand(P, seat if not HUMANS else Vector((-2.34, -0.78, 0.87)), math.radians(0), t); ok = t >= ds
-            pose_arm(P, lift=0.3); phone_state(P, 'phone.doneD' if ok else 'phone.idleD', 'ok' if ok else None, t)
+            # he acts: idle with the phone in his lap-high hand; once the inspector reaches him he holds the checked-in
+            # phone out to him while he explains (c3_13 "forklarede ..."), lowers it as the note is written
+            note = L0('c3_14'); t_sh = W('c3_13', 'forklarede,') + 0.6
+            show_k = eio(rm(t, t_sh, t_sh + 0.7)) * (1.0 - 0.6 * eio(rm(t, note - 0.3, note + 0.5)))
+            pose_arm(P, lift=0.3 + 0.2 * show_k, reach=0.55 * show_k); phone_state(P, 'phone.doneD' if ok else 'phone.idleD', 'ok' if ok else None, t)
             # the inspector comes down the aisle from the front, stops at him, writes the note
-            note = L0('c3_14')
             ip, fi, bi, ti, mv = walk(AISLE_IN + [Vector((-1.3, -0.25, FL))], t, on + 1.2, 1.3, face0=math.pi)
             fi = smooth_angle(fi, math.atan2(seat.y - ip.y, seat.x - ip.x), eio(rm(t, on + 4.6, on + 5.3)))
-            pose_pawn(Pi, ip, fi, bi, ti, 1.0 if t > on + 1.0 else 0.0)
+            # not on the bus yet: he stays parked (posed at scale ~0 his hands flipped in the steady check, 400 hits)
+            if t > on + 1.0: pose_pawn(Pi, ip, fi, bi, ti, 1.0)
+            if HUMANS:
+                ihead = lambda tt: wmat(Pi['head']).translation
+                # his head: out of the far window while he sits (his own window is where the camera stands); up to the inspector once he stands over him; down at "Afgiften
+                # blev stående" (eyes first, the head 3 frames later)
+                t_up = on + 4.3; t_dn = L0('c3_15')
+                lw = eio(rm(t, t_up + 0.1, t_up + 0.6)) * (1 - eio(rm(t, t_dn + 0.1, t_dn + 0.7)))
+                w0 = 1.0 - eio(rm(t, ds - 1.1, ds - 0.6))           # the window, until he goes for his phone
+                lp, ly = _look_angles(P, ihead(t)) if lw > 0 else (0.0, 0.0)
+                dn = eio(rm(t, t_dn + 0.1, t_dn + 0.7))
+                people.human.look(P, math.radians(lerp(lerp(lerp(14.0, 3.0, w0), lp, lw), 24.0, dn)), math.radians(lerp(lerp(lerp(8.0, 34.0, w0), ly, lw), 4.0, dn)))
+                if lw > 0.0 or t >= t_up: people._gaze(P, ihead(t) if lw > 0.3 and t < t_dn else wmat(P['ph']).translation)
+                elif w0 > 0.5: people._gaze(P, wmat(P['head']).translation + wmat(P['root']).to_3x3() @ Vector((1.2, 1.7, 0.05)))   # out of the far window, not into the lens
+                # the other passengers look up at the inspector as he comes past and stands there, each in their own time
+                seat_life(t, look=[(on + 3.0, on + 7.6, ihead, (1,)), (on + 4.4, note + 0.4, ihead, (0,)), (on + 5.2, L1('c3_15') - 0.2, ihead, (2,))])
             if t > note - 0.4:
                 S['in_pad'].location = ip + Vector((0.38 * math.cos(fi), 0.38 * math.sin(fi), 0.95)); S['in_pad'].rotation_euler = (0, math.radians(-35), fi - math.pi)
             if on + 1.0 <= t < on + 3.6:
@@ -847,10 +956,14 @@ def pose(scene, *args):
         ip, fi, bi, ti, mv = walk(AISLE_IN + [Vector((-0.8, -0.15, FL))], t, a + 0.3, sp, face0=math.pi)
         fi = smooth_angle(fi, math.atan2(loc.y - ip.y, loc.x - ip.x), eio(rm(t, L0('c3_17') - 0.2, L0('c3_17') + 0.5)))
         pose_pawn(S['in_insp'], ip, fi, bi, ti)
+        if HUMANS:      # the seated passengers glance at the inspector coming down the aisle, each in their own time
+            ihead = lambda tt: wmat(S['in_insp']['head']).translation; tk = L0('c3_17')
+            seat_life(t, look=[(tk - 1.6, tk + 1.1, ihead, (0,)), (tk - 0.5, b, ihead, (2,))])
         cam = (tuple(inbus(lerp3((0.9, -3.2, 2.2), (0.4, -2.8, 2.05), eio(u)))), tuple(inbus((-1.0, -0.5, 1.3))), 30, 2.2, tuple(inbus((-1.3, -0.5, 1.3))), 0.5)
     elif sid == 'slow3':
         P = S['in_you']; cam = bus_inside_ots(t, P, Vector((0.3, -0.35, FL)), math.radians(170), a, b, 'phone.slow', None, None, True, (t - a) * 7)
         if t >= C['x3']: phone_state(P, 'phone.slow', 'bad', t)
+        seat_life(t)
     # ---------------- 4 Basiskort og kortlæseren
     elif sid == 'kort4':
         env('dark'); o = S['cards']['basis']; loc, rot, _ = drop(t, a + 0.3, DO + Vector((0.1, -0.3, 0.9)), DO + Vector((0, 0, 0.008)), (0.4, -0.3, 0.9), (0, 0, 0.08))
