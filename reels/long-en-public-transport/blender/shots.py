@@ -37,7 +37,7 @@ NEW_BUS = os.environ.get('EN_BUS', '1') == '1'                    # the shared k
 if NEW_BUS:
     for k_ in ('glbbus', 'busx', 'seats', 'glbstop', 'streetx'): kit.K.setdefault(k_, 1)
 BUS_FLOOR = 0.40 if NEW_BUS else 0.485
-DEP_POS = (4.5, -4.09, 2.165) if NEW_BUS else (4.6, -4.09, 2.25)      # the 5C display fills the dark lower half of the stop flag
+DEP_POS = (4.5, -4.09, 2.12) if NEW_BUS else (4.6, -4.09, 2.25)      # the 5C display hangs right under the stop flag
 if NEW_BUS:
     import bus_en; lkit.ENV['day'] = dict(lkit.ENV['day'], **bus_en.DAY); _env0 = env
     def env(kind): _env0(kind); bus_en.day_sun(kind)
@@ -151,7 +151,8 @@ def build(ids, mblur):
     SETS['desk'] = set_desk(); desk_props()
     if hum_en.on(): F['insp'] = hum_en.build('insp', ('insp_b', {}), inspector='bus')     # black jacket, ID card, body camera (bus + metro)
     else: insp = build_pawn('insp', M['uni']); dress_inspector(insp); F['insp'] = insp
-    if NEW_BUS and hum_en.on() and SETS['bus'].get('glb'): import bus_en; bus_en.upgrade(SETS['bus'], PW[3])
+    if NEW_BUS and not SETS['bus'].get('glb'): raise RuntimeError('the new bus needs look=1 on the command line (or EN_BUS=0 for the old box bus)')
+    if NEW_BUS and hum_en.on(): bus_en.upgrade(SETS['bus'], PW[3])
     build2(); build3()
 
 def fix_phone(P):
@@ -935,7 +936,7 @@ def build2():
     if hum_en.props_on(): hum_en.real_readers(SETS['bin'])
     # departure display on the stop pole
     P2['dep'] = img_plane('dep_disp', 0.62, 0.23, 'dep_next', None, DEP_POS, (math.pi / 2, 0, 0), strength=1.6); PARK.append(P2['dep'])
-    box('dep_case', (0.7, 0.06, 0.3), (4.6, -4.03, 2.25), M['dark'])
+    box('dep_case', (0.7, 0.06, 0.3), (DEP_POS[0], -4.03, DEP_POS[2]), M['dark'])
     # desk props
     P2['phA'], P2['phA_s'] = desk_phone('dphA', 'ph_ticket'); P2['phB'], P2['phB_s'] = desk_phone('dphB', 'ph_checkin')
     P2['tkfly'] = lf.card('tkfly', 0.21 * 1.3, 0.117 * 1.3, (0, 0, -100), bpy.data.materials['ticketm']); PARK.append(P2['tkfly'])

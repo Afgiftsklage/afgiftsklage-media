@@ -51,13 +51,19 @@ def day_sun(kind):
             o.rotation_euler = (math.radians(50), 0, math.radians(55)) if kind == 'day' else r0
 DAY = dict(sun=9.0, exp=0.0)
 
+ARM = ('clavicle', 'upperarm', 'lowerarm', 'hand', 'thumb', 'index', 'middle', 'ring', 'pinky')
 def driver(x, t, look=0.0):
-    """sits at the wheel, both hands on it; look: turns the head towards the door (radians, + = to the left, - = the door)"""
-    P = D['P']; o = Vector((x, 0, 0))
-    human.sit(P, SEAT + o, 0.0, t, 0.55, hands='keep')
-    for sd, sy in (('l', 0.19), ('r', -0.19)):
-        human.hand_on(P, sd, WHEEL + o + Vector((0, sy, 0.03)), Vector((-1, 0, 0)), along=Vector((0.15, 0, 1)))
+    """sits at the wheel, both hands on it; look: turns the head towards the door (radians, + = to the left, - = the door).
+    The grip is solved once, with the bus at x 0, and kept: it is the same in every frame, and solving it took 1.3 s a frame"""
+    P = D['P']; pb = P['arm'].pose.bones
+    if 'grip' not in D:
+        human.sit(P, SEAT, 0.0, 0.0, 0.55, hands='keep')
+        for sd, sy in (('l', 0.19), ('r', -0.19)):
+            human.hand_on(P, sd, WHEEL + Vector((0, sy, 0.03)), Vector((-1, 0, 0)), along=Vector((0.15, 0, 1)))
+        D['grip'] = {b.name: b.matrix_basis.copy() for b in pb if b.name.startswith(ARM)}
+    human.sit(P, SEAT + Vector((x, 0, 0)), 0.0, t, 0.55, hands='keep')
     human.look(P, math.radians(4), look)
+    for n, m in D['grip'].items(): pb[n].matrix_basis = m
 
 HER = Vector((-1.2, -2.2, FLOOR)); HER_F = 0.35                      # inside: by the middle door, facing forward and a little to the aisle
 def her_place(x): return HER + Vector((x, 0, 0)), HER_F
