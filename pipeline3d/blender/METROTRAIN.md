@@ -75,9 +75,14 @@ car), `strip` (glow of the ceiling strips), `head_w` (the beam on the track ahea
 - The tunnel outside the carriage is a still wall with cable runs; only the lights move (as in the kit).
 - Not checked against the Reels on their own branches (7, 9, 19, 23, 27): anything there that reaches into the kit
   train's parts by name (`tr_body`, `tr_dgap`, ...) finds nothing with the switch on.
-- Budget: about 70,000 triangles for a two-car train and 17,000 for the carriage (shared mesh data for everything that
+- Budget: about 75,000 triangles for a two-car train (37,000 per car) and 17,000 for the carriage (shared mesh data for everything that
   repeats), no modifiers, no volumes, no texture files, three lights on the train (two area, one spot), three on the
-  carriage. Render time: see the numbers in the hand-over report; measure on the PC before a full render.
+  carriage. The glowing strips, lamps and displays show to the camera (also through glass and in reflections) but
+  light nothing, so they add no noise; the area lights do the lighting.
+- Render time is NOT within the kit's +15 % aim: on the cloud CPU (540 x 960, 48 samples, the two stills rendered
+  one after the other) the open door from the platform took 98 s against 83 s with the kit train (+19 %), and the
+  seated passenger in the carriage 84 s against 47 s (+79 %: glass, a lit room with a ceiling, two shadow-casting
+  lights instead of one open set). Never measured on the PC's GPU: do that before a full render.
 
 ## Test
 ```
