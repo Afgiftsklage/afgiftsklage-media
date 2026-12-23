@@ -72,7 +72,8 @@ keeps lkit's clip check from flagging feet on it).
   videos with `lkit.open_bus_doors`) looks the same with `busx=1`; the one thing it gets is the kneel:
   `busx.kneel(B, 0.09)` lowers its door-side skirt from 0.37 m to 0.28 m (the far side rises to 0.376 m, the wheels
   stay on the road). Without `busx=1`, `kneel()` does nothing on it.
-- Kneel tilts the body about the far-side wheel line, so the whole door side drops by the amount; it is a held pose
+- Kneel tilts the body about the far-side wheel line, so the whole door side drops by the amount; the four wheels
+  stay on the road (the GLB's wheels hang under the body, so `pose()` puts them back each time). It is a held pose
   set before `pose_bus()`, not an animated air-suspension move (call `kneel()` with a changing amount per frame if a
   shot needs to see it go down).
 - The cabin is not this module's: the driver is still the kit's simple figure and the partition blocks by the front

@@ -694,7 +694,7 @@ def upgrade(B, **style):
             X['leaves'].append((o, i, sx, hx, lw))
     # 5. the wheels: one new mesh in the four wheel objects (they keep their place and their roll)
     wm = _wheel(M).make('busx_wheel'); me = wm.data; bpy.data.objects.remove(wm)
-    X['wheel_old'] = []
+    X['wheel_old'] = []; X['wheel_loc'] = [tuple(o.location) for o, e0 in B['wheels']]
     for o, e0 in B['wheels']: X['wheel_old'].append(o.data); o.data = me
     X['tris'] = sum(sum(len(p.vertices) - 2 for p in o.data.polygons) for o in X['objects']) + sum(len(p.vertices) - 2 for p in me.polygons)
     B['busx'] = X
@@ -722,7 +722,18 @@ def pose(B, door=0.0, door2=None):
         phi = PHI * max(0.0, min(1.0, d))
         o.location = (hx, LEAF_Y + lw * math.sin(phi), 0.0); o.rotation_euler = (0.0, 0.0, sx * phi)
     k = B.get('kneel', 0.0)
+    if X and 'wheel_loc' in X:                                       # the GLB's wheels hang under the body: back to their own place
+        for (o, e0), l0 in zip(B['wheels'], X['wheel_loc']): o.location = l0
     if k > 0:
         wy, hw = (1.06, HW) if B.get('glb') else (1.02, 1.20)        # far-side wheel line and half width: GLB bus, kit box bus
-        a = math.asin(k / (hw + wy)); body = B['body']
+        a = math.asin(k / (hw + wy)); body = B['body']; b0 = body.matrix_basis.copy()
         body.rotation_euler.x = a; body.location.z -= wy * math.sin(a)
+        if X and 'wheel_loc' in X:                                   # the body rolls on its suspension, the wheels stay on the road
+            fix = body.matrix_basis.inverted() @ b0
+            for o, e0 in B['wheels']:
+                up = [o.parent]
+                while up[-1] is not None and up[-1] is not body: up.append(up[-1].parent)
+                if up[-1] is None: continue
+                G = Matrix.Identity(4)
+                for q in reversed(up[:-1]): G = G @ q.matrix_parent_inverse @ q.matrix_basis
+                o.matrix_basis = o.matrix_parent_inverse.inverted() @ G.inverted() @ fix @ G @ o.matrix_parent_inverse @ o.matrix_basis
