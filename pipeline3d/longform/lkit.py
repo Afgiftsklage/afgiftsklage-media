@@ -364,6 +364,7 @@ def open_rail_doors(T, floor=0.05, d=1.3):
     """the kit train (metro.build_train) is a solid box with flat door panels: cut a real walk-in vestibule behind every
     platform-side door (boolean on the car body, window band and stripe), line it and light it, drop the flat dark gap.
     The cut stays inside the closed leaves, so a train with shut doors looks exactly as before."""
+    if T.get('metrox'): return T      # metrotrain.py has real doorways and a lit interior already
     if 'vest' not in M:
         M['vest'] = mat('vest', srgb('#e8e0cf'), 0.6, emit=srgb('#fff1d6'), es=0.25)
         M['vfloor'] = mat('vfloor', srgb('#3a3f45'), 0.7)
@@ -1005,8 +1006,17 @@ def run_long(build, pose, renders, workdir):
                 bpy.app.handlers.frame_change_pre.clear()
                 # a camera cut inside the shutter (an in-shot cut): blending would mix two angles in one frame, so
                 # render this frame once, at the frame itself
-                ang = m0.to_quaternion().rotation_difference(m1.to_quaternion()).angle
-                if (m1.translation - m0.translation).length > 0.4 or ang > math.radians(3.0): return 1, -1.0
+                ang = lambda a, b: a.to_quaternion().rotation_difference(b.to_quaternion()).angle
+                if (m1.translation - m0.translation).length > 0.4 or ang(m0, m1) > math.radians(3.0):
+                    # a fast move (a whip) turns as much, but in even steps; a cut does it all in one. Until 23 Dec 2026 the
+                    # fastest frames of every whip were taken for cuts and came out sharp between blurred ones (Reel 22, 3.47 s)
+                    ms = [m0]
+                    bpy.app.handlers.frame_change_pre.append(pose)
+                    for k in range(1, 6): sc.frame_set(f, subframe=sh * k / 6.0); ms.append(sc.camera.matrix_world.copy())
+                    bpy.app.handlers.frame_change_pre.clear(); ms.append(m1)
+                    st = [((b_.translation - a_.translation).length / 0.4, ang(a_, b_) / math.radians(3.0)) for a_, b_ in zip(ms, ms[1:])]
+                    if any(max(c) > 0.6 * max(sum(c), 1e-9) and sum(c) > 0.5 for c in zip(*st)): return 1, -1.0
+                    if not any(k in p1 for k in p0): return SUBMAX, 0.0      # so fast that nothing stays in view: as many as allowed
                 ds = sorted(((p1[k][0] - p0[k][0]) ** 2 + (p1[k][1] - p0[k][1]) ** 2) ** 0.5 for k in p0 if k in p1)
                 if not ds: return SUB, 0.0
                 d = ds[int(0.98 * (len(ds) - 1))]          # ignore the odd point right at the lens
