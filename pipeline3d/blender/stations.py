@@ -435,23 +435,29 @@ def _tree_meshes(M, rng):
             pair.append(data(mb, 'hx_treeB%d_%d' % (v, lod)))
         out['broad'].append(pair)
     st_ = rng.getstate(); pair = []
-    for lod in (0, 1):                                    # a spruce: tiers of drooping boughs
-        rng.setstate(st_); mb = MB(); leaf = (M['leafF'] if lod else M['leaf'])[2]
+    for lod in (0, 1):                                    # a spruce: whorls of drooping boughs (star-shaped skirts, not cones)
+        r2 = random.Random(77); mb = MB(); leaf = (M['leafF'] if lod else M['leaf'])[2]
         mb.cyl((0, 0, 0), (0, 0, 0.9), 0.02, M['bark'], 6, r1=0.004)
-        for i in range(9):
-            z = 0.12 + i * 0.09; r = 0.2 * (1 - i / 10.5)
-            n = 11 if not lod else 7; b0 = mb._add([(math.cos(j * 6.283 / n) * r * (1 + rng.uniform(-0.18, 0.18)), math.sin(j * 6.283 / n) * r * (1 + rng.uniform(-0.18, 0.18)), z + rng.uniform(-0.02, 0.01)) for j in range(n)] + [(0, 0, z + 0.19)])
-            for j in range(n): mb.f.append((b0 + j, b0 + (j + 1) % n, b0 + n)); mb.mi.append(mb._mi(leaf)); mb.sm.append(True)
+        tiers = 15 if not lod else 10; n = 9 if not lod else 6
+        for i in range(tiers):
+            t = i / (tiers - 1.0); z = 0.15 + t * 0.74; r = 0.2 * (1 - t) ** 0.8 + 0.012; a0 = r2.uniform(0, 6.283); pts = []
+            for j in range(2 * n):
+                a = a0 + j * 6.283 / (2 * n); tip = j % 2 == 0
+                rr = r * (r2.uniform(0.82, 1.18) if tip else r2.uniform(0.42, 0.6)); zz = z - (0.05 * (1 - 0.6 * t) if tip else 0.0) + r2.uniform(-0.012, 0.012)
+                pts.append((math.cos(a) * rr, math.sin(a) * rr, zz))
+            b0 = mb._add(pts + [(0, 0, z + 0.12 + 0.06 * (1 - t))])
+            for j in range(2 * n): mb.f.append((b0 + j, b0 + (j + 1) % (2 * n), b0 + 2 * n)); mb.mi.append(mb._mi(leaf)); mb.sm.append(False)
         pair.append(data(mb, 'hx_treeF_%d' % lod))
+    rng.setstate(st_); [rng.random() for _ in range(189)]   # the module's generator moves on exactly as it did with the old cone spruce: every tree keeps its place
     out['fir'].append(pair)
     st_ = rng.getstate(); pair = []
     for lod in (0, 1):                                    # a tall narrow crown (poplar / birch)
         rng.setstate(st_); mb = MB(); leaf = (M['leafF'] if lod else M['leaf'])[3]
         mb.cyl((0, 0, 0), (0, 0, 0.8), 0.02, M['bark2'], 7, r1=0.006)
         for i in range(13):
-            z = 0.3 + i * 0.052; r = 0.06 + 0.045 * math.sin(i / 12 * 3.0)
-            mb.blob((rng.uniform(-0.04, 0.04), rng.uniform(-0.04, 0.04), z), r, leaf, rng, 2 - lod, (1, 1, 1.25), 0.12)
-            for j in range(3 if not lod else 1): mb.blob((rng.uniform(-0.09, 0.09), rng.uniform(-0.09, 0.09), z + rng.uniform(0, 0.05)), r * 0.6, leaf, rng, 2 - lod, (1, 1, 1.1), 0.12)
+            z = 0.3 + i * 0.052; r = 0.07 + 0.05 * math.sin(i / 12 * 3.0)      # one column of foliage, not a stack of balls: little sideways scatter, tall blobs
+            mb.blob((rng.uniform(-0.04, 0.04) * 0.4, rng.uniform(-0.04, 0.04) * 0.4, z), r, leaf, rng, 2 - lod, (1, 1, 1.7), 0.16)
+            for j in range(3 if not lod else 1): mb.blob((rng.uniform(-0.09, 0.09) * 0.8, rng.uniform(-0.09, 0.09) * 0.8, z + rng.uniform(0, 0.05)), r * 0.6, leaf, rng, 2 - lod, (1, 1, 1.4), 0.16)
         pair.append(data(mb, 'hx_treeT_%d' % lod))
     out['tall'].append(pair)
     for v in range(2):                                   # shrubs for hedgerows
