@@ -2,6 +2,11 @@
 # are any, the v1 plate everywhere else (v3 frame f = v1 plate frame f + 129 from line 3 on).
 #   python3 tools/join_train.py <folder with the new JPGs, searched with its subfolders> <plate-v1.mp4> [out.mp4]
 # NEW=0-191 python3 ... tests the join with other ranges. Stops with a list if a frame is missing.
+# Then (tested 23 Dec 2026 on the old frames: 1,075 frames, worst frame 41 dB PSNR against the booked v3, -16.0 LUFS):
+#   once, from the repo root: bash pipeline3d/assets/install.sh reels/21-billetten-foerst/remotion ; npm ci in remotion/
+#   in remotion/: FRAMES=0-268 CONC=1 node render.mjs Reel21Plate /tmp/ov_a.mp4 ; also 269-537, 538-806, 807-1074
+#   (two at a time on 16 GB: four at once ran out of memory and one died), then join them with ffmpeg -f concat -c copy
+#   in the Reel folder: mkdir -p out ; ffmpeg -y -i sound/mix.flac out/mix.wav ; bash tools/finish.sh <joined.mp4> out/reel-21-pro-v4.mp4
 import json, os, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); new, plate = sys.argv[1:3]
 OUT = sys.argv[3] if len(sys.argv) > 3 else os.path.join(HERE, '..', 'remotion', 'public', 'plate.mp4')
