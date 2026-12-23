@@ -63,9 +63,9 @@ if which == 'halt':
         for o in bpy.data.objects:
             if o.type == 'LIGHT' and o.data.type == 'SUN': o.data.energy = 0.5; o.data.color = (1.0, 0.72, 0.5); o.rotation_euler = (math.radians(80), 0, math.radians(-60))
         bg = sc.world.node_tree.nodes.get('Background'); bg.inputs[1].default_value = 0.25
-        sc.view_settings.exposure = 1.2
+        sc.view_settings.exposure = 0.0
         try:
-            import stations; stations.dusk(st, 1.0)
+            import stations; stations.dusk(st, 0.35)
         except Exception as e: print('STATIONTEST dusk: no stations.dusk', e)
 else:
     Mm = set_metro(); st = Mm['station']; T = Mm['train']; POSE = lkit.pose_train; TX = -metro.DOORS_X[1]

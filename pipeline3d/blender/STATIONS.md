@@ -55,6 +55,11 @@ Open-air platform (all relative to the halt's root, `PLAT_Y = -1.55`):
   town dress has a brick station building at x -31..-11, y PLAT_Y-18.5..PLAT_Y-10. In town dress the clock hangs from
   the canopy at (-11.5, PLAT_Y-2.3), underside about 2.4 m.
 
+Measured with the test scene's `check` flag: platform top z = 0.0, edge y = -1.55, same footprint; no new vertex in
+the 2.5 m strip along the edge below 2.4 m; the lowest thing hanging over that strip is 2.42 m up (town dress; nothing
+in country dress); nearest new part to Reel 21's marks: 0.45 m (a canopy column base behind the machine), 1.5 m from
+the first place in the queue, 2.3 m or more from everyone else.
+
 Metro hall (relative to the station's root):
 
 - platform top z = 0 (x -40..40, y PLAT_Y-7..PLAT_Y), the edge at y = PLAT_Y (flush nose, a 45 cm refuge under it), the
@@ -67,6 +72,9 @@ Metro hall (relative to the station's root):
   poster frames and trims on the walls (under 4 cm). Hanging sign boxes at x = -14, 6, 26 (y PLAT_Y-3.6..-1.2) and the
   clock at x = -4 start 2.62 m up. The hall now ends in walls at x = +-40 (with a way out and a service door) and
   a portal over the track; the train passes through the portal (opening y PLAT_Y..1.7, up to z = 3.6).
+  Measured: platform top z = 0.0, edge y = -1.55; nothing new in the 2.5 m edge strip except the end walls themselves
+  (their cladding and door frame, the last 3 cm at x = +-40); lowest hanging thing over the strip 2.6 m; the tunnel's
+  cable trays sit at y >= 1.56 on the far wall (a train wider than +-1.5 m from the track centre would touch them).
 
 ## Style keys
 
@@ -121,11 +129,22 @@ and keep `img_plane('st_sign', 2.2, 0.35, ...)` exactly where it is: it lands in
 
 Most drawn triangles outdoors are instanced trees (one mesh, many places), so memory stays small.
 
-Render time is **above** the kit's "+15 %" aim: outdoors +21..+31 % in shots with a train and people (more in an empty
-shot that used to be nearly free), in the hall +11..+40 % depending on how much tiled floor and ceiling the shot sees.
-The box was shared and loaded, so take the numbers as rough; time one real shot on the PC's GPU before a full render.
-If a shot is too slow: `stations.HALT['far'] = None` and fewer trees help outdoors; in the hall the cost is the glossy
-tiles and the long light lines.
+Render time is **above** the kit's "+15 %" aim (seconds per still, off -> on):
+
+| shot | off | on | |
+| --- | --- | --- | --- |
+| platform, town dress, Reel 21's camera, train + 2 people | 52.1 | 63..69 | +21..32 % |
+| platform, town dress, along under the canopy, train + 2 people | 48.0 | 57..63 | +19..31 % |
+| platform, country, person at the edge, train | 34.9 | 44.5 | +28 % |
+| platform, country, low along the edge, train | 30.6 | 37.5 | +23 % |
+| platform, country, empty, along / shelter | 20.3 / 33.4 | 23.7 / 40.8 | +17 / +22 % |
+| platform, country, empty, straight across the tracks | 14.4 | 37.5 | +160 % (the old view was a flat lawn) |
+| hall, along / person at the edge / back wall, train + 2 people | 54.6 / 53.7 / 61.9 | 76.6 / 66.4 / 68.9 | +40 / +24 / +11 % |
+| hall, empty, across / towards the end | 47.9 / 31.3 | 62.6 / 74.4 | +31 / +138 % (the old end was an empty void) |
+
+The box was shared and loaded (the same still varied by 10 % between runs), so take the numbers as rough and time one
+real shot on the PC's GPU before a full render. If a shot is too slow: `stations.HALT['far'] = None` and fewer trees
+help outdoors; in the hall the cost is the glossy tiles, the long light lines and the lit tunnel.
 
 `stations.dusk()` and the far platform have been built and rendered once each (see the hand-over), not tuned.
 

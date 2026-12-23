@@ -821,7 +821,9 @@ def upgrade_halt(st, **style):
     if far != 'platform' and T2:
         for i in range(22): plant(rng.uniform(-110, 110), T2 + rng.uniform(4.6, 7.5), rng.uniform(1.4, 2.6), ('bush',))
     for i in range(70):
-        a = rng.uniform(0, 6.283); plant(math.cos(a) * rng.uniform(170, 195), math.sin(a) * rng.uniform(120, 145), rng.uniform(11.0, 17.0))
+        a = rng.uniform(0, 6.283); tx = math.cos(a) * rng.uniform(170, 195); ty = math.sin(a) * rng.uniform(120, 145)
+        if -12.0 < ty < (T2 or 0) + 12.0: ty = -12.0 if ty < (T2 or 0) / 2 else (T2 or 0) + 12.0   # never on the line: a train may come from far out
+        plant(tx, ty, rng.uniform(11.0, 17.0))
     mb = MB(); ring = []                                                                 # the far tree line: a dark band with an uneven top
     for i in range(121):
         a = i * 6.2832 / 120; ring.append((math.cos(a) * 198.0, math.sin(a) * 148.0, 9.0 + 3.0 * math.sin(i * 0.9) + 2.0 * math.sin(i * 2.3 + 1) + rng.uniform(-1, 1)))
@@ -977,7 +979,6 @@ def upgrade_station(st, **style):
         for z in (1.9, 2.35): bx(0.4, TL, 1.56, 1.7, z, z + 0.05, M['dark'])
         for z in (1.975, 2.425): mb.cyl((x0 + e * 0.4, 1.63, z), (x0 + e * TL, 1.63, z), 0.022, M['cable'], 5, caps=False)
         for k in range(int(TL // 7.5)): bx(3.0 + k * 7.5, 3.3 + k * 7.5, 1.66, 1.7, 2.85, 2.93, M['svc'])
-        bx(0.9, 1.0, PY + 0.0, PY + 0.05, 2.2, 2.45, M['void'])
         mb.make('sx_end%s' % ('A' if e > 0 else 'B'), st)
     XS['root'] = st
     return st
