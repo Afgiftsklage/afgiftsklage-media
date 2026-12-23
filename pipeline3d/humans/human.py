@@ -1573,13 +1573,16 @@ def _ss(u):
     u = min(max(u, 0.0), 1.0); return u * u * (3 - 2 * u)
 
 def _torso(P, v):
-    """a rest-pose point on the upper body, turned by the current torso bend (pivot: the lower spine)"""
+    """a rest-pose point on the upper body, turned by the current torso bend (pivot: the lower spine); under act.py it
+    rides on the captured chest"""
+    if P.get('act') is not None: return P['_M']['spine_03'] @ P['M0']['spine_03'].inverted() @ v
     b = P.get('bend', 0.0)
     if not b: return v.copy()
     piv = P['rest']['spine_01']
     return piv + Matrix.Rotation(b, 3, 'Y') @ (v - piv)
 
 def eye(P):
+    if P.get('act') is not None: return P['_M']['head'] @ P['M0']['head'].inverted() @ (P['rest']['head'] + Vector((0.09, 0.0, 0.07)))
     return _torso(P, P['rest']['head'] + Vector((0.09, 0.0, 0.07)))
 
 def _arm_to(P, side, wrist, r3, elbow, free=None, roll=0.0):
@@ -1589,6 +1592,9 @@ def _arm_to(P, side, wrist, r3, elbow, free=None, roll=0.0):
     (degrees, pronation for a palm-down hand) to start from, so the wrist starts in range and the fix needn't search."""
     T = P['T']; pb = P['arm'].pose.bones
     T['hd_' + side].location = wrist; T['hd_' + side].rotation_euler = r3.to_euler()
+    if P.get('act') is not None:                         # a captured performance (act.py): its own steady arm solver
+        import act
+        return act.arm_ik(P, side, wrist, r3, elbow, free)
     for b in ('upperarm_', 'lowerarm_', 'hand_'): pb[b + side].matrix_basis = Matrix.Identity(4)
     if roll:
         pb['lowerarm_' + side].rotation_mode = 'QUATERNION'
@@ -1607,7 +1613,7 @@ SHOULDER = dict(up_from=70.0, up_share=0.35, up_max=20.0, fwd_from=60.0, fwd_sha
 def _clav_mark(P, M):
     """pose()/sit(): remember this frame's FK clavicles (breath included) so the follow is set on top, once"""
     pb = P['arm'].pose.bones
-    P['_M'] = M
+    P['_M'] = M; P['act'] = None                          # act.apply() sets it again: a captured performance drives the body
     P['clav_base'] = {s: pb['clavicle_' + s].matrix_basis.copy() for s in ('l', 'r')}
 
 def shoulder_follow(P, side):
