@@ -289,9 +289,9 @@ KEPT = os.environ.get('EN_KEPT', '1') == '1'      # EN_KEPT=0: fit the phone gri
 # a performed arm at the close-up phone: the elbow hangs (as the kit's own hold has it) instead of taking the most
 # comfortable swivel, which lifts it 6 cm, into the camera's line to the screen (elbow hint in body space, +- degrees)
 EL_LOW, EL_SWING = (-0.22, 0.5, -0.57), 32.0
-def hold_at(P, phone_w, look_w, up=1.0, side='r'):
+def hold_at(P, phone_w, look_w, up=1.0, side='r', top=(0, 0, 1)):
     """put her right hand where the phone centre lands on phone_w, screen facing look_w; up 0..1 blends from her hanging
-    arm (phone away) to holding it"""
+    arm (phone away) to holding it; top = where the phone's top end points (world), as far as the screen's direction allows"""
     import human
     rest, T = P['rest'], P['T']; sgn = -1 if side == 'r' else 1
     Mb = P['body'].matrix_world.inverted()
@@ -300,7 +300,7 @@ def hold_at(P, phone_w, look_w, up=1.0, side='r'):
     z = (e - C).normalized()
     # the phone stands upright for whoever looks at it (portrait in the camera, top up), the fingers then run across
     # the body to her left (right hand)
-    wup = Mb.to_3x3() @ Vector((0, 0, 1))
+    wup = (Mb.to_3x3() @ Vector(top)).normalized()
     x = (wup - z * wup.dot(z)).normalized() * PH_TOP
     y = z.cross(x)
     M3 = Matrix((x, y, z)).transposed()

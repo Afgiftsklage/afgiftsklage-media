@@ -747,7 +747,7 @@ def sh_r1_buy(t):
         if tapping:      # she stands at the screen; her right hand comes into the frame, follows "single", taps "day"
             spot = ls(-3.12, 4.30); f = face_to(spot, ls(-3.4, 4.84))
             kit.pose_pawn(PW[0], spot, face=f)
-            ka = eio(rm(t, 47.45, tsg - 0.05)) * (1 - eio(rm(t, 50.75, 51.65)))      # already on its way at the cut: 0.3 s for the whole reach was a snap
+            ka = eio(rm(t, 47.45, tsg - 0.05)) * (1 - 0.55 * eio(rm(t, 50.75, 51.25)))      # out of the picture and no further; in: already on its way at the cut: 0.3 s for the whole reach was a snap
             v = 0.31 + 0.255 * eio(rm(t, tsg + 0.4, tday - 0.16))
             d = 0.03 - 0.03 * eo(rm(t, tday - 0.08, tday)) + 0.016 * eio(rm(t, tday + 0.1, tday + 0.38))   # in fast, holds, eases half back
             d += 0.004 * math.sin(t * 2.3) * (1 - rm(t, tday - 0.3, tday - 0.08)) + 0.004   # tip pad on the glass, never in
@@ -1754,6 +1754,12 @@ KIDS_GO = {'k0': (-3.3, [(1.75, -4.45), (2.5, -4.0), (2.85, -3.5), (2.8, -2.9), 
            'k1': (-2.95, [(1.05, -4.75), (2.3, -4.15), (2.85, -3.55), (2.92, -2.95), (3.13, -2.3)], 0.85, 0.1),
            'A': (-2.25, [(0.35, -4.3), (1.9, -4.15), (2.85, -3.7), (2.85, -3.1), (2.75, -2.85)], 1.0, 0.2),
            'k2': (-0.7, [(-1.6, -5.45), (1.2, -4.45), (2.62, -3.8)], 1.15, 1.0)}     # from out of frame
+# performed (act_en.py): captured walks with real steps up into the bus; the adult turns back to the door as he arrives
+KIDS_ACT = {'k0': (-4.7, [(1.9, -5.0), (2.75, -3.5), (2.6, -2.05)], 0.7, 0.9),
+            'k1': (-4.4, [(1.2, -5.4), (2.7, -3.6), (3.1, -2.35)], 0.75, 0.7),
+            'A': (-1.9, [(0.1, -4.4), (2.7, -3.75), (2.75, -2.85)], 1.1, -0.5),
+            'k2': (-0.9, [(-1.6, -5.45), (1.2, -4.45), (2.62, -3.85)], 1.2, 1.0)}
+KIDS_PERFORM = NEW_BUS and os.environ.get('EN_KIDS_ACT', '1') == '1'
 
 def sh_r6_kids(t):
     env('day'); tfree = Wd(63, 'free'); tthird = Wd(64, 'third'); tfine = Wd(64, 'fine')
@@ -1767,12 +1773,18 @@ def sh_r6_kids(t):
         who = {'k0': KIDS[0], 'k1': KIDS[1], 'A': PW[1], 'k2': KIDS[2]}
         loc = {}
         for key, P in who.items():
-            t0, pts, sp, f1 = KIDS_GO[key]; t0 += tfree
+            perf = KIDS_PERFORM and hum_en.AE is not None
+            t0, pts, sp, f1 = (KIDS_ACT if perf else KIDS_GO)[key]; t0 += tfree
+            if perf:
+                w = lf.walk(t, t0, [(x, y, 0.15) for x, y in pts], speed=sp, face1=f1)
+                if key != 'k2' or t > t0 - 0.2: P['ground'] = hum_en.AE.BUS_STEP; lf.pose_walker(P, w)
+                loc[key] = (w, P); continue
             w = lf.walk(t, t0, [(x, y, 0.15) for x, y in pts], speed=sp)
             w['face'] = lf.ang_lerp(w['face'], f1, eio(rm(t, w['t1'] - 0.2, w['t1'] + 0.9)))     # inside they face the driver (a slow turn, not lf.walk's 0.45 s)
             if key == 'A': w['face'] = lf.ang_lerp(w['face'], -0.9, eio(rm(t, tthird - 0.25, tthird + 0.65)))   # he turns back to the third child
             if key != 'k2' or t > t0 - 0.2:        # the third child is out of sight before (parked by park())
-                P['ground'] = _d_bus_floor; lf.pose_walker(P, w)
+                end = _d_bus_floor(*pts[-1])       # once they stand, one floor under both feet (turning back to the door, a foot found the pavement: he sank 13 cm in a frame)
+                P['ground'] = _d_bus_floor if t < w['t1'] else (lambda x, y, z_=end: z_); lf.pose_walker(P, w)
             loc[key] = (w, P)
         eye_of = lambda key: loc[key][0]['loc'] + Vector((0, 0, _d_bus_floor(*loc[key][0]['loc'][:2]) - 0.15 + hum_en.eye_z(loc[key][1])))
         tk2 = tthird - 0.25                    # 'From the third child': heads turn to them, one after another
@@ -1983,18 +1995,19 @@ def _d_palm_down(I, k, t):
     human.hand_on(I, 'l', p, (0, 0, 1), along=fw + lt * 0.25, k=k)
 
 def _d_her_phone(P, face, t, show, toward, key='ph_ticket'):
-    """her phone ticket in her right hand: show 0 = held to read (screen to her eyes), 1 = held out at chest height,
-    screen turned to <toward> (the inspector). One kept grip, the phone moves only with the hand (no pop between holds)."""
+    """her phone ticket in her right hand: show 0 = held to read (screen to her eyes), 1 = held out for the scanner as people
+    do: palm up under the phone, screen up and tilted towards <toward> (the inspector), its top end to him. (Turned round to
+    face him the hand was past its range and the elbow twitched.) One kept grip, the phone moves only with the hand."""
     fw = Vector((math.cos(face), math.sin(face), 0)); rt = Vector((math.sin(face), -math.cos(face), 0))
     eye = P['root'].location + Vector((0, 0, hum_en.eye_z(P)))
     rd = eye + fw * hum_en.PH_FW + rt * hum_en.PH_RT - Vector((0, 0, hum_en.PH_DN))
     to = Vector(toward) - eye; to.z = 0; to = to.normalized() if to.length > 1e-4 else fw
-    sh = eye + to * 0.34 + rt * 0.05 - Vector((0, 0, 0.36))
+    sh = eye + to * 0.38 + rt * 0.06 - Vector((0, 0, 0.42))
     u = eio(clamp(show))
     ph = rd.lerp(sh, u) + Vector((math.sin(t * 1.3) * 0.002, 0, math.sin(t * 1.7 + 1) * 0.002))
-    look = (eye + Vector((0, 0, 0.02))).lerp(Vector(toward), u)
+    z = (eye - ph).normalized().lerp((Vector((0, 0, 1)) + to * 0.35).normalized(), u)
     phone_state(P, key, None, t)
-    hum_en.hold_at(P, ph, look, 1.0)
+    hum_en.hold_at(P, ph, ph + z.normalized(), 1.0, top=Vector((0, 0, 1)).lerp(to - Vector((0, 0, 0.2)), u))
     bpy.context.view_layer.update()
     return P['ph'].matrix_world.translation.copy()
 
@@ -2063,7 +2076,7 @@ def _d_old_in_off(t):
     sc = P2['scan']; fw = Vector((math.cos(iw['face']), math.sin(iw['face']), 0)); sc.location = iw['loc'] + fw * 0.42 + Vector((0, 0, 1.0)); sc.rotation_euler = (math.radians(-60), 0, iw['face'] - math.pi / 2)
 
 HER_OFF = [(0.5, -1.35, 0.06), (0.0, -0.55, 0.06), (0.0, 0.3, 0.0), (-0.9, 1.15, 0.0), (-1.3, 1.95, 0.0)]
-INSP_OFF = [(-0.75, 3.55, 0.0), (-1.15, 2.75, 0.0)]
+INSP_OFF = [(-0.7, 3.75, 0.0), (-1.1, 2.97, 0.0)]       # 1 m from her: at 0.8 m her phone was where his scanner is
 OFF_P3 = [(NEXT_DOOR + 0.3, -1.4, 0.06), (NEXT_DOOR, -0.55, 0.06), (NEXT_DOOR, 0.3, 0.0), (NEXT_DOOR + 1.1, 2.4, 0.0), (-1.7, 7.8, 0.0)]   # someone else leaving
 def sh_in_off(t):
     """'...and also right after you get off, until you've left the platform or the metro area.' Another stop, a cut
@@ -2390,7 +2403,8 @@ def sh_od_field(t):
 # the same five people with the same code: nobody pops in or turns at the 384.81 shot change (they were parked in
 # su_plat and stood up facing the door in su_end; her phone and arm vanished on that frame)
 END_START = [(-1.2, 1.9), (-2.0, 2.7), (-0.4, 2.6), (-2.6, 3.3), (-1.5, 3.6)]
-END_ACT_T0 = {0: 385.1, 2: 385.7, 1: 386.4, 4: 386.9, 3: 388.3}      # with performed walks: 0.73 m or more between any two (2D check of the real paths)
+END_ACT_T0 = {0: 385.1, 2: 385.7, 1: 386.4, 4: 387.9, 3: 388.7}      # with performed walks: one after another through the door
+END_SPOT = {1: 0.4}         # m further along the car: he stood where the next one has to turn
 END_TURN = [0.0, 0.25, -0.2, 0.3, -0.15]                          # waiting: roughly towards the door, nobody the same
 END_FACE1 = [math.pi / 2 + 0.3, math.pi / 2 - 0.25, math.pi / 2 + 0.15, math.pi / 2 - 0.4, math.pi / 2 + 0.35]   # on board
 END_LOOK = [None, (379.0, 0.06), (379.9, 0.1), (382.7, 0.04), (380.5, 0.12)]    # when each one turns to watch the door come in, head pitch
@@ -2408,7 +2422,7 @@ def _end_people(t):
     out = None
     for i, P in enumerate(PW):
         t0, spot = END_BOARD[i]; st = END_START[i]
-        if hum_en.AE: t0 = END_ACT_T0[i]
+        if hum_en.AE: t0 = END_ACT_T0[i]; spot = (spot[0] + END_SPOT.get(i, 0.0),) + tuple(spot[1:])
         f0 = HER_F if i == 0 else face_to(st, (0.0, -0.25)) + END_TURN[i]
         w = lf.walk(t, t0, board_metro(st, 0.0, spot, aisle=True), speed=1.2, face0=f0, face1=END_FACE1[i])
         if i == 0: w['kw'] = dict(head=True)
