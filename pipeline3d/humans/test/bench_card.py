@@ -42,7 +42,7 @@ def _(S):
     """she digs her card out of the pocket and holds it up to the camera, print to the lens"""
     her = S.cast('her', 'pax_f', {'sweater': '#f6c419', 'pants': '#283040'}); travel_card(her); dress(her); S.props['card'] = [her['card']]
     S.mark = dict(her=Vector((0, 0, 0)), lens=Vector((1.95, 0.02, 1.40))); S.dur = 6.6
-    S.cam = dict(loc=tuple(S.mark['lens']), look=(0.0, 0.05, 1.24), lens=70)
+    S.cam = dict(loc=tuple(S.mark['lens']), look=(0.0, -0.09, 1.25), lens=74)
 
 @bench.register('show_viewer', 'act')
 def _(S):
