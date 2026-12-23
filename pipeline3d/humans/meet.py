@@ -384,13 +384,16 @@ def sit_shape(m, most=38.0, down=1.5, step=0.6, free=10.0):
     l = np.degrees(np.arctan2(v[:, 0], v[:, 2])); cap = free + (most - free) * ss(h / 0.35); cap[i_ft:i_ft + k + 1] *= 1 - 0.22 * ss((u - 0.62) / 0.38); cap[i_ft + k + 1:] *= 0.78        # the trunk is on its way back already when the hips arrive
     lo = 0.6 * cap
     l2 = np.where(l > lo, lo + (cap - lo) * np.tanh((l - lo) / np.maximum(cap - lo, 1e-3)), l)
+    i_c = i_ft + k; x = np.clip((np.arange(m.n) - i_c + 14.0) / (1.05 * FPS), 0, 1); e = 0.5 * ss(x) + 0.5 * (1 - (1 - x) ** 2); l3 = l2[i_c - 14] + (-3.0 - l2[i_c - 14]) * e      # once the seat is touched the trunk goes back at once, in one flow (the actor stayed bent for half a second)
+    l2 = np.where(np.arange(m.n) >= i_c - 14, np.minimum(l2, l3), l2)
     d = act.smooth((l2 - l)[:, None], 3.0)[:, 0]
     out = m.add_turn('chest', (0, 1, 0), d).add_turn(['pelvis'], (0, 1, 0), 0.45 * d).add_turn('head', (0, 1, 0), -0.7 * d); out.marks = marks     # the actor held the head up against the bow: it must not tip back now
     return out
 
 def _sit_take(P, seat, face, lean, come_from, mirror, most=55.0, down=1.5, step=0.6):
     m, mirror = _fwd_turn(arms_back(_calm_wrists(sit_shape(take('sitdown').calm_head(0.4, 0.4, 0.12), lean, down, step)), 12.0), come_from, face, mirror, most)
-    m = act.seat_fit(m, P, seat, face); r = act.seated(m, 0.9)[0]
+    m = act.seat_fit(m, P, seat, face); r = act.seated(m, 0.9)[0]; x = (np.arange(m.n) - r[0]) / FPS
+    m.pos['pelvis'][:, 2] += 0.018 * act.smooth(np.interp(x, [-0.55, 0.02, 0.30, 0.55, 0.8], [0.0, 1.0, -0.25, -0.05, 0.0])[:, None], 3.0)[:, 0]      # the weight comes onto the cushion: the hips touch 1.5 cm high and sink in
     return m, r[0], m.n - 1
 
 def _ease(idx, a, b, sigma):
@@ -944,13 +947,13 @@ class Scan:
     eyes on the result, then on the passenger), and down again (t_end). The passenger lowers the phone after the press.
     Call pose(t) after both bodies are posed. Gaze targets (after pose): phone_point(), scanner_point().
         sc = meet.Scan(insp, him, t0=1.0);  ...bodies...;  sc.pose(t)"""
-    def __init__(self, insp, pax, t0=1.0, pax_side='r', side=None, up=0.75, lag=0.35, reach=0.95, settle=0.55, read=1.7, near=0.185, lower=True, tip=0.24, tap=True, out=0.46,
+    def __init__(self, insp, pax, t0=1.0, pax_side='r', side=None, up=0.75, lag=0.35, reach=0.95, settle=0.42, read=1.7, near=0.185, lower=True, tip=0.24, tap=True, out=0.46,
                  base=None, floor_z=None, space=None):                    # (the last three: accepted like everywhere, not needed: a Scan follows the two bodies)
         self.i, self.p = insp, pax; self.tip = tip; self.tap = tap; self.ps = pax_side; self.s = side or insp.get('scanner_side', 'r'); self.near = near; self.lower = lower; self.out = out
         self.t0 = t0; self.up = up; self.reach = reach; self.t_start = t0 + lag; self.t_aim = self.t_start + reach
-        self.t_press = self.t_aim + settle; self.t_back = self.t_press + 0.45; self.t_read = self.t_back + 0.85
+        self.t_press = self.t_aim + settle; self.t_back = self.t_press + 0.16; self.t_read = self.t_back + 0.85
         self.t_look = self.t_read + read; self.t_down = self.t_look + 0.25; self.t_end = self.t_down + 1.0
-        self.t_pax_down = self.t_press + 0.75; self.t_tap = self.t_read + 0.5      # the free hand's finger on the screen (tap=True)
+        self.t_pax_down = self.t_press + 0.48; self.t_tap = self.t_read + 0.5      # the free hand's finger on the screen (tap=True)
 
     def phone_point(self, t=None): return self.p['ph'].matrix_world.translation.copy()
     def scanner_point(self, t=None): return self.i['scanner_screen'].matrix_world.translation.copy()
@@ -962,7 +965,7 @@ class Scan:
         # ---- the passenger: from reading to held out, a small drift, down again after the beep
         Wi = human._body_mw(i); to = Wi @ human._torso(i, i['rest']['upperarm_' + self.s] + Vector((0.25, 0, -0.25)))
         k = bell((t - self.t0) / self.up) * (1 - bell((t - self.t_pax_down) / 0.95) if self.lower else 1.0)
-        ta = -0.24 + self.tip * float(ss((t - self.t_aim + 0.40) / 0.7))           # he turns the glass to the scanner once he sees where it comes from
+        ta = -0.24 + self.tip * float(ss((t - self.t_aim + 0.40) / 0.7)) + 0.16 * float(ss((t - self.t_aim - 0.04) / 0.30) * (1 - ss((t - self.t_press - 0.10) / 0.5)))           # he turns the glass to the scanner once he sees where it comes from, and a little more as it hunts for the code
         phone_up(p, to, k, self.ps, t, out=self.out, flat=1.0, tip=ta)
         bpy.context.view_layer.update()
         # ---- the inspector: hip -> aimed at the screen (settles, press) -> chest (reads) -> hip
@@ -973,10 +976,12 @@ class Scan:
         q0 = Wi @ (shb + Vector((0.02, -sg * 0.27, -0.20)) * kk)            # low in front of the chest: from here a wrist can aim forward and down
         a = (q0 - pc).normalized() * 0.75 + pn * 0.25; a.z *= 0.6; a.normalize()          # from his side and a little above: a wrist cannot point a scanner steeply down
         st = ss((t - self.t_aim) / 0.3); pr = math.sin(math.pi * min(max((t - self.t_press + 0.16) / 0.26, 0.0), 1.0))   # the finger is down again at t_press
-        C1 = pc + a * (self.near + 0.02 * (1 - st) - 0.006 * pr)          # comes in the last bit as it settles; a small push with the press
+        e = float(1 - ss((t - self.t_aim + 0.06) / 0.30)) - 0.22 * math.sin(math.pi * min(max((t - self.t_aim - 0.08) / 0.34, 0.0), 1.0)) ** 2      # aims a hand's breadth beside the code, comes over, a touch too far, on it: then the beep
+        lat = Vector((0, 0, 1)).cross(a).normalized(); pt = pc + lat * (0.045 * e) + Vector((0, 0, 0.012 * e))
+        C1 = pc + lat * (0.028 * e) + a * (self.near + 0.02 * (1 - st) - 0.006 * pr)          # comes in the last bit as it settles; a small push with the press
         C1 += Vector((0, 0, 1)) * (0.030 * (1 - float(ss((t - self.t_aim + 0.05) / 0.4))) + 0.004 * math.sin(3.1 * t)) + W3 @ Vector((0.004 * math.sin(2.3 * t), 0.007 * math.sin(1.7 * t + 1.0), 0))      # comes in high, finds the code, never stock-still
         C1 = q0 + _short(C1 - q0, 0.52 * kk)                               # as near as the arm goes easily: from further off he still points at it
-        aim = (pc - C1).normalized(); F1 = (C1, aim, (ey - C1).normalized())
+        aim = (pt - C1).normalized(); F1 = (C1, aim, (ey - C1).normalized())
         ur = ss((t - self.t_tap - 0.25) / 0.5); kt = bell((t - self.t_tap + 0.75) / 0.75) * (1 - bell((t - self.t_tap - 0.22) / 0.85)) if self.tap else 0.0
         kh = bell((t - self.t_tap + 1.05) / 0.85) * (1 - bell((t - self.t_tap - 0.4) / 0.9)) if self.tap else 0.0          # the handheld is brought out and to the middle for the finger
         Cr = Wi @ (shb + Vector((0.31 + 0.11 * kh, -sg * (0.08 + 0.07 * kh), -0.28 + 0.03 * ur + 0.004 * math.sin(1.9 * t))) * kk)           # read where people hold a handheld: in front of the lower chest on its own side, elbow at the ribs
@@ -985,7 +990,7 @@ class Scan:
         def at():
             if u2 < 1.0:                                         # the wrist cannot always turn the window fully onto the screen: then the hand moves
                 scanner_at(i, *F1, side=self.s, press=pr); bpy.context.view_layer.update()      # sideways until the line it does point along meets the phone
-                Mo = i['scanner'].matrix_world; av = (Mo.to_3x3() @ Vector((0, 1, 0))).normalized(); d = pc - Mo.translation
+                Mo = i['scanner'].matrix_world; av = (Mo.to_3x3() @ Vector((0, 1, 0))).normalized(); d = pt - Mo.translation
                 G1 = (F1[0] + (d - av * d.dot(av)), av, F1[2])
             else: G1 = F1
             scanner_at(i, *(G1 if u2 <= 0.0 else _mix3(G1, F2, u2, 0.0)), side=self.s, press=pr, low=ss(u2 * 1.4))

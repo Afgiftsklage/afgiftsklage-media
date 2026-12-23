@@ -67,8 +67,8 @@ def _(S):
     human.add_phone(S.figs['phone'], 'r'); S.props['phone'] = [S.figs['phone']['ph']]
     bench.box('stop_post', (0.05, 0.05, 2.3), (2.3, -0.75, 1.15), '#c9ccd1'); bench.box('stop_sign', (0.03, 0.42, 0.42), (2.3, -0.75, 2.2), '#f2c230')
     bench.box('kerb', (9.0, 0.12, 0.02), (0.0, -1.05, 0.01), '#8d9096')
-    S.mark = dict(watch=(1.55, -0.45, R(-25)), phone=(0.55, 0.1, R(-80)), old=(-0.15, -0.5, R(-70)), talk=(-2.0, 0.45, R(10)), kid=(-0.75, -0.6, R(-75)))
-    S.dur = float(os.environ.get('GROUP_DUR', 10.0)); S.alive = 1.0; S.cam = dict(loc=(0.3, -6.3, 1.5), look=(0.0, 0.0, 0.95), lens=40.0)
+    S.mark = dict(watch=(1.55, -0.45, R(-25)), phone=(0.55, 0.1, R(-80)), old=(-0.15, -0.5, R(-70)), talk=(-1.75, 0.55, R(25)), kid=(-0.75, -0.6, R(-75)))
+    S.dur = float(os.environ.get('GROUP_DUR', 10.0)); S.alive = 1.0; S.cam = dict(loc=(-0.1, -6.3, 1.5), look=(-0.2, 0.0, 0.95), lens=34.0)      # (both talkers in the picture)
 
 @bench.register('group', 'act')
 def _(S):
