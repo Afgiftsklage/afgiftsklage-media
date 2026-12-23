@@ -35,6 +35,10 @@ HUM = int(os.environ.get('R21_HUMANS', '1'))   # real human figures (Mads picked
 # (pipeline3d/blender/train.py: real glass, a lit saloon, plug doors, vestibules, bogies, a cab); R21_TRAIN=0 = the
 # kit's box train exactly as before (metro.build_train + open_rail_doors + the recolour).
 NEW_TRAIN = os.environ.get('R21_TRAIN', '1') == '1'
+# 23 Dec 2026 (PC smoke still platform@1.0): skin and a black hole showed between her sweater and trousers when the sweater's
+# front hem lifts. R21_LAYERS=1 (default) = the kit's human.tuck_layers on every standing or walking person at the station
+# (the trousers keep 10 cm under the sweater, drawn in 12 mm); R21_LAYERS=0 = the older r21_tuck fix, as in the booked v3.
+LAYERS = os.environ.get('R21_LAYERS', '1') == '1'
 if NEW_TRAIN: import train
 import cam as CP
 import numpy as np
@@ -447,7 +451,7 @@ def build(ids, mblur):
         # 22 Dec 2026 (PC smoke stills of the platform opening): the trousers poked through the sweater's back hem at her
         # hip when she stands turned to the train; the trousers are drawn in a little under the sweater (never seen)
         for o_ in P['mesh']:
-            if o_.type == 'MESH' and 'pants' in o_.name:
+            if o_.type == 'MESH' and 'pants' in o_.name and not LAYERS:
                 d_ = o_.modifiers.new('r21_tuck', 'DISPLACE'); d_.direction = 'NORMAL'; d_.mid_level = 0.0
                 d_.strength = -float(os.environ.get('R21_TUCK', '0.010'))
                 i_ = o_.modifiers.find('r21_tuck')
@@ -537,6 +541,8 @@ def build(ids, mblur):
         S['line_l'] = light('th_light', 'AREA', R(0, metro.PLAT_Y - 0.12, 0.25), 0, (1.0, 0.2, 0.15), size=1.3, size_y=0.2, shape='RECTANGLE', shadow=False, rot=(math.pi, 0, 0))
         S['props'] += [S['line_r'], S['line_g']]
     if 'desk' in need: build_desk()
+    if HUM and LAYERS:
+        LOG['tuck'] = {P_['arm'].name: human.tuck_layers(P_, waist=0.10, waist_pull=0.012) for P_ in [S['you']] + S.get('queue', []) + S.get('wait', [])}
     # lights at a screen show as discs in the screen glass: those lights light, but are not seen in reflections
     for o in bpy.data.objects:
         if o.type == 'LIGHT' and o.parent is not None and ('_ph' in o.parent.name or o.parent.name.startswith(('insp_scan', 'machine'))):

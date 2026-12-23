@@ -106,6 +106,68 @@ def _auto_eyes(P, t):
     if P.get('face') and FACE:
         import face; face.life(P, t)
 
+# clothes under clothes (from the kit on main, 23 Dec 2026, with the waist option of ffa3c65): see tuck_layers
+def _layer_rank(o):
+    n = _base(o.name).lower()
+    return 0 if any(w in n for w in ('shoes', 'boots', 'flats')) else 1 if any(w in n for w in ('pants', 'jeans', 'skirt')) else 2
+def tuck_layers(P, keep=0.03, pull=0.012, reach=0.06, waist=None, waist_pull=None):
+    """hide what a shoe or a pair of trousers has under the next garment out, except the last `keep` metres before that
+    garment's edge, which are drawn in by `pull` instead (so no gap opens when a hem lifts). waist: `keep` for trousers and
+    skirts under a top (waist_pull: their `pull`); a running figure lifts the sweater more than 3 cm and shows a gap (Reel 25). Opt-in, call it after build();
+    tuck_show(P, on) switches it per shot. checks.layer_poke(P, cam) tests a pose. Returns {garment: hidden vertices}."""
+    import heapq
+    from mathutils.bvhtree import BVHTree
+    gs = [o for o in P['own'] if _kind(o) == 'garment']; out = {}
+    dg = bpy.context.evaluated_depsgraph_get(); dg.update(); tree = {}
+    for g in gs:
+        e = g.evaluated_get(dg); me = e.to_mesh(); mw = g.matrix_world
+        tree[g] = BVHTree.FromPolygons([mw @ v.co for v in me.vertices], [tuple(q.vertices) for q in me.polygons]); e.to_mesh_clear()
+    for g in gs:
+        over = [tree[h] for h in gs if _layer_rank(h) > _layer_rank(g)]
+        if not over: continue
+        saved = [(m, m.show_viewport) for m in g.modifiers]
+        for m, _ in saved: m.show_viewport = False
+        dg = bpy.context.evaluated_depsgraph_get(); dg.update(); e = g.evaluated_get(dg); me = e.to_mesh(); mw = g.matrix_world.copy(); n3 = mw.to_3x3()
+        co = [mw @ v.co for v in me.vertices]; nr = [(n3 @ v.normal).normalized() for v in me.vertices]; e.to_mesh_clear()
+        for m, sv in saved: m.show_viewport = sv
+        cov = {i for i in range(len(co)) if any(t.ray_cast(co[i] - nr[i] * 0.001, nr[i], reach)[0] is not None or t.ray_cast(co[i] + nr[i] * 0.001, -nr[i], 0.015)[0] is not None for t in over)}
+        nb = {}
+        for ed in g.data.edges:
+            a, b = ed.vertices; L = (co[a] - co[b]).length
+            nb.setdefault(a, []).append((b, L)); nb.setdefault(b, []).append((a, L))
+        dist = {i: 0.0 for i in range(len(co)) if i not in cov}; heap = [(0.0, i) for i in dist]; heapq.heapify(heap)
+        while heap:                                             # how far under the cloth, along the inner garment
+            d, i = heapq.heappop(heap)
+            if d > dist.get(i, 1e9): continue
+            for j, L in nb.get(i, ()):
+                if j in cov and d + L < dist.get(j, 1e9): dist[j] = d + L; heapq.heappush(heap, (d + L, j))
+        kp = waist if waist and _layer_rank(g) == 1 else keep
+        inner = set()
+        if kp is not keep and cov:                              # the lining faces the body, so drawing it in would push it out: hide it
+            c = sum((co[i] for i in cov), Vector((0, 0, 0))) / len(cov)
+            inner = {i for i in cov if dist.get(i, 1e9) > 0.01 and Vector((nr[i].x, nr[i].y)).dot(Vector((co[i].x - c.x, co[i].y - c.y))) < 0.0}
+        deep = [i for i in cov if dist.get(i, 1e9) > kp or i in inner]; near = [i for i in cov if 0.0 < dist.get(i, 1e9) <= kp and i not in inner]
+        vm = g.vertex_groups.new(name='afk_tuck_hide'); vp = g.vertex_groups.new(name='afk_tuck_pull')
+        if deep: vm.add(deep, 1.0, 'REPLACE')
+        for i in near: vp.add([i], min(1.0, dist[i] / 0.012), 'REPLACE')
+        if deep: vp.add(deep, 1.0, 'REPLACE')
+        if kp is not keep:                                       # the library's own cut (what the rest pose covers) left a notch at the hip
+            P['tuck_cut'] = P.get('tuck_cut', []) + [(g, m.name) for m in g.modifiers if m.name.startswith('Delete.layer')]
+        k = next((i for i, m in enumerate(g.modifiers) if m.type == 'ARMATURE'), -1)
+        if deep:
+            md = g.modifiers.new('afk_tuck_hide', 'MASK'); md.vertex_group = vm.name; md.invert_vertex_group = True; g.modifiers.move(g.modifiers.find(md.name), k + 1)
+        md = g.modifiers.new('afk_tuck_pull', 'DISPLACE'); md.direction = 'NORMAL'; md.mid_level = 0.0; md.strength = -(waist_pull if waist_pull and _layer_rank(g) == 1 else pull); md.vertex_group = vp.name
+        g.modifiers.move(g.modifiers.find(md.name), k + 1); out[_base(g.name)] = len(deep)
+    P['tuck'] = out; tuck_show(P, True); return out
+def tuck_show(P, on):
+    """switch tuck_layers on or off for a shot (off = the figure exactly as before)"""
+    for g in P['own']:
+        for m in g.modifiers:
+            if m.name.startswith('afk_tuck') and m.show_render != on: m.show_render = on; m.show_viewport = on
+    for g, n in P.get('tuck_cut', ()):
+        m = g.modifiers[n]
+        if m.show_render == on: m.show_render = not on; m.show_viewport = not on
+
 def _rig(P, name):
     """IK on legs and arms. Foot targets live under root (they stay on the ground while the body bobs); hand targets
     under body. Every target is placed in figure space (x forward, y left, z up; root at the floor)."""
