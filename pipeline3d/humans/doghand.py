@@ -483,7 +483,7 @@ class Lap:
         self.perf = pf = act.Performance(P, m, base=B); self.base = B; self.dur = pf.seconds; self.track = tr = Track(P, pf, base=B)
         self.strokes = strokes; self.rest_u = rest_u; self._hand_plan(); self.stroke_hand = 'r' if sg > 0 else 'l'; self.hold_hand = 'l' if sg > 0 else 'r'
         # the lap: the top of the thighs, 45 % of the way to the knees (smoothed: it carries the dog)
-        Ls = P['leg'] / 0.9; top = 0.5 * (tr.d['thigh_l'] * 0.55 + tr.d['calf_l'] * 0.45 + tr.d['thigh_r'] * 0.55 + tr.d['calf_r'] * 0.45) + np.array([0, 0, 0.105 * Ls])
+        Ls = P['leg'] / 0.9; top = 0.5 * (tr.d['thigh_l'] * 0.55 + tr.d['calf_l'] * 0.45 + tr.d['thigh_r'] * 0.55 + tr.d['calf_r'] * 0.45) + np.array([0, 0, 0.092 * Ls])
         self.lap = act.smooth(top, 6.0)
         f, l = tr.fwd(1.0), tr.left(1.0); self.f, self.l = f, l
         self.window = np.array(window, float) if window is not None else tr.at('head', 1.0) + l * sg * 3.0 + f * 1.5 + np.array([0, 0, 0.15])

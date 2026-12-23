@@ -1006,7 +1006,7 @@ def free_arm(P, side, t, drive=None, seed=0, k=1.0):
     wave = lambda i: float(np.sin(2 * math.pi * f[i] * t + ph[i]) @ np.array([0.5, 0.32, 0.18]))                # -1..1, slow with a little quicker on top
     d = float(drive(t - 0.12) if callable(drive) else (drive or 0.0)); d = min(max(d, 0.0), 1.0)
     bend = 23.0 + 5.0 * own[0] + 5.0 * wave(0) + 13.0 * d                 # elbow
-    fwd = -6.0 + 3.0 * own[1] + 4.0 * wave(1) - 9.0 * d                  # upper arm, forward of straight down
+    fwd = -11.0 + 3.0 * own[1] + 4.0 * wave(1) - 9.0 * d                  # upper arm, forward of straight down
     out = 9.5 + 2.0 * own[2] + 1.6 * wave(2) + 2.0 * d                    # upper arm, away from the body
     inn = 17.0 + 7.0 * own[3] + 7.0 * wave(3) + 9.0 * d                   # the forearm turned in before the body
     palm = 10.0 * own[4] + 9.0 * wave(4); cu = 1.0 + 0.16 * wave(5); rub = 0.0; tip = 0.0; press = 0.0
