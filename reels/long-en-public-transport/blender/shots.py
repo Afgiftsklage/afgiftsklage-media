@@ -32,6 +32,10 @@ def Wd(n, word, k=0):
     hits = [w for w in LINES[n]['words'] if norm(w['w']).startswith(norm(word))]
     return hits[k]['s']
 
+NEW_METRO = os.environ.get('EN_METRO', '1') == '1'
+DOOR2 = 6.8 if NEW_METRO else 4.6                                 # the doors on either side of the one at x = 0
+NEXT_DOOR = -5.6 if NEW_METRO else -4.6
+AISLE = -1.45 if NEW_METRO else -0.95                             # the way down the carriage
 LS = Vector((0, 800, 0))                       # the Reel 16 station (lf)
 def ls(x, y, z=0.0): return LS + Vector((x, y, z))
 MPOS = ls(-3.4, 5.2); MFACE = math.pi          # ticket machine, front towards the track (-y)
@@ -117,6 +121,7 @@ def build(ids, mblur):
     lf.extra_materials()
     SCR, MCH = textures(); SETS['mch'] = MCH
     lf.build_station(LS); lf.build_machine(MPOS, MFACE)
+    if NEW_METRO: import metro_en; metro_en.upgrade()          # the shared kit's better train and hall (23 Dec), same doors, floor and edge
     if hum_en.props_on(): hum_en.real_machine(MPOS, MFACE)     # the approved real ticket machine (pipeline3d/props)
     stairs()
     SETS['gate'] = ghost_gate(ls(-1.0, 8.2))
@@ -229,7 +234,7 @@ def to_world(pts): return [tuple(LS + Vector((p[0], p[1], p[2] if len(p) > 2 els
 def board_metro(frm, door_x, inside, aisle=False):
     pts = lf.metro_in(frm, door_x, inside)
     if aisle and abs(inside[0] - door_x) > 0.8:     # along the aisle first, then step in: the straight line went through the pole at door +-1.0
-        pts.insert(4, (inside[0], -0.95, 0.06))     # -0.95: deep enough that the sideways step clears the door frame
+        pts.insert(4, (inside[0], AISLE, 0.06))     # deep enough that the sideways step clears the door frame (and the new train's draught screens)
     return to_world(pts)
 
 QUEUE = [(-2.75, 4.2), (-1.9, 3.6), (-2.45, 2.95), (-1.5, 2.6), (-3.35, 2.35)]     # 0.85 m or more apart (pawn bases 0.38: they stood inside each other)
@@ -477,7 +482,7 @@ def sh_c_why(t):
         shoot(tr + Vector((-0.42 + 0.06 * k, -0.62 + 0.1 * k, 0.38 - 0.04 * k)) * hum_en.mk('tray'), tr, 45, 2.0 / hum_en.mk('tray'), tr, t, 0.25)
 
 def sh_i_board(t):
-    station_env(); lf.pose_train(0.0, 1.0)
+    station_env(); lf.pose_train(4.6 - DOOR2, 1.0)      # her door at x 4.6
     P = F['tour']; t0 = 12.35
     if 'case_a' in F: P['carry'] = 'l'
     w = walker(P, t, t0, board_metro((8.6, 3.0), 4.6, (4.1, -1.5)), speed=1.25, face1=math.pi - 0.3)
@@ -1403,7 +1408,7 @@ def inside_train_env():
 
 C4_WHO = (1.6, -1.55, 0.06); C4_FACE = math.pi - 0.15        # her spot on the train (camplan_segs RIG: keep in sync)
 C4_STOP = (0.6, -1.84, 0.06)                                  # where the inspector stops in front of her (y -1.84: clear of poles and benches)
-C4_RACK = ((2.2, -0.85, 1.65), (0.735, -1.994, 1.255), (1.373, -1.445, 1.162), (0.6, -1.84, 1.45))   # rack: cam, aim, focus phone -> him
+C4_RACK = ((2.2, -0.85, 1.65), (0.735, -1.994, 1.345), (1.373, -1.445, 1.162), (0.6, -1.84, 1.45))   # rack: cam, aim, focus phone -> him
 def _c4_tense(P, k):
     """her free hand tenses (human.relax tense) for this pose only: P['tense'] is put back right after"""
     old = P.get('tense'); P['tense'] = k
@@ -1467,7 +1472,7 @@ def sh_r4_batt(t):
             # beyond it; the focus pulls from the phone to him (swarm C, 22 Dec: the old rack lost the phone off the edge
             # and cut her head in the corner; its focus never left the phone). Fixed world framing: camtable rows exact.
             fk = eio(rm(t, 157.1, 158.9)); fcs = ls(*C4_RACK[2]).lerp(ls(*C4_RACK[3]), fk)
-            shoot(ls(*C4_RACK[0]), ls(*C4_RACK[1]), 40, 2.6, fcs, t, 0.2)
+            shoot(ls(*C4_RACK[0]), ls(*C4_RACK[1]), 29, 2.6, fcs, t, 0.2)
     else:
         env('dark'); place(DK['metro'], t, tfine, DO + Vector((0, 0, 0.004)), 0.06)
         desk_cam(t, 159.0, 161.0, (0.05, -1.2, 1.5), (0.05, -1.05, 1.38), (0, 0, 0), hits=[tfine])
@@ -1985,9 +1990,10 @@ def sh_in_car(t):
         shoot(arc(t, 222.58, 228.91, ls(3.6, -1.55, 1.55), ls(3.3, -1.6, 1.5)), ls(0.0, -0.4, 1.15), 24, 3.5, ls(0, -0.6, 1.0), t, 0.35); return
     import human
     I = F['insp']; H = PW[0]
-    lf.pose_train(0.0, 1.0 - eio(rm(t, tchk - 3.3, tchk - 2.6)))          # the doors close behind him
+    lf.pose_train(-NEXT_DOOR if NEW_METRO else 0.0, 1.0 - eio(rm(t, tchk - 3.3, tchk - 2.6)))          # the doors close behind him (the new train: they meet in the middle of its rear car, not in the way through to the next)
     # the others: background, each their own stance; one glances up as he passes, one hand tightens
     OTH = [(PW[1], (-3.3, -1.95), 0.35), (PW[2], (-4.35, -1.55), 0.1), (PW[3], (-5.3, -2.0), 0.45)]
+    if NEW_METRO: OTH = [(PW[1], (-5.3, -1.85), 0.35), (PW[2], (-4.3, -1.5), 0.1), (PW[3], (-6.2, -1.2), 0.45)]       # (he stood right behind the inspector, two heads in one)
     for i, (P, (x, y), f) in enumerate(OTH):
         b, tl_ = idle(t, i + 1); kit.pose_pawn(P, ls(x, y, 0.06), face=f, bob=max(0, b), tilt=tl_)
     # the inspector: one walk, then he turns to her (0.9 s, not a snap)
@@ -2036,7 +2042,7 @@ def _d_old_in_off(t):
 
 HER_OFF = [(0.5, -1.35, 0.06), (0.0, -0.55, 0.06), (0.0, 0.3, 0.0), (-0.9, 1.15, 0.0), (-1.3, 1.95, 0.0)]
 INSP_OFF = [(-0.75, 3.55, 0.0), (-1.15, 2.75, 0.0)]
-OFF_P3 = [(-4.3, -1.4, 0.06), (-4.6, -0.55, 0.06), (-4.6, 0.3, 0.0), (-3.5, 2.4, 0.0), (-1.7, 7.8, 0.0)]   # someone else leaving
+OFF_P3 = [(NEXT_DOOR + 0.3, -1.4, 0.06), (NEXT_DOOR, -0.55, 0.06), (NEXT_DOOR, 0.3, 0.0), (NEXT_DOOR + 1.1, 2.4, 0.0), (-1.7, 7.8, 0.0)]   # someone else leaving
 def sh_in_off(t):
     """'...and also right after you get off, until you've left the platform or the metro area.' Another stop, a cut
     (new time): she gets off and heads for the exit, another passenger leaves from the next door; an inspector waiting

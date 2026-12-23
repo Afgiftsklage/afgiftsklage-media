@@ -21,9 +21,11 @@ REPORT = []             # one line per built walk (EN_ACT_LOG=1 prints them)
 
 def seed_of(*a): return zlib.crc32(json.dumps(a).encode()) % 9973
 
+NEW_METRO = os.environ.get('EN_METRO', '1') == '1'                # metro_en.py: the sill reaches the platform, the aisle runs between two rows of benches
+AISLE = 1.45 if NEW_METRO else 0.95
 def metro_floor(x, y):
     """platform 0, carriage floor 6 cm up behind the door line"""
-    return 0.06 if y < LSY - 0.25 else 0.0
+    return 0.06 if y < LSY - (0.06 if NEW_METRO else 0.25) else 0.0
 
 _walk0 = lf.walk
 def walk(t, t0, pts, speed=1.3, face0=None, face1=None, hop_h=0.16):
@@ -56,11 +58,11 @@ def door_path(sp):
     if len(p) < 5: return None
     up = abs(p[0][2]) < 1e-3 and abs(p[3][2] - 0.06) < 1e-3 and abs(p[2][0] - p[3][0]) < 1e-3
     if not up: return None
-    dx = p[2][0]; f = p[0]; i = p[-1]; yl = LSY - 0.25; ya = LSY - 0.95
+    dx = p[2][0]; f = p[0]; i = p[-1]; yl = LSY - 0.25; ya = LSY - AISLE
     cross = lambda a, b: a[0] + (b[0] - a[0]) * (a[1] - yl) / max(1e-6, a[1] - b[1])
-    far = len(p) >= 6 and abs(p[4][1] - (LSY - 0.95)) < 1e-3                # board_metro(aisle=True)
+    far = len(p) >= 6 and abs(p[4][1] - (LSY - AISLE)) < 1e-3                # board_metro(aisle=True)
     if not far and len(p) != 5: return None
-    end = (i[0], LSY - 0.9) if far else (i[0], i[1])                     # down the aisle on the door side of the poles (door +-1.0, y -1.3)
+    end = (i[0], LSY - AISLE + 0.05) if far else (i[0], i[1])                     # down the aisle on the door side of the poles (door +-1.0, y -1.3)
     best = None
     for c in np.arange(-0.5, 0.51, 0.05):                                # where the turn into the aisle is
         b = (dx + float(c), ya if far else LSY - 0.75); o = abs(cross(f, b) - dx)

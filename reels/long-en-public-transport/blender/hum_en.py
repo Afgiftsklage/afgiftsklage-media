@@ -69,6 +69,7 @@ def build(name, spec, phone=False, kid=False, inspector=None):
         m = lf.PH['mat'].copy(); m.name = name + '_scrm'; P['scrm'] = m
         P['screen'].data.materials[0] = m
         P['ph'].hide_render = P['screen'].hide_render = True
+    if os.environ.get('EN_NECK', '1') == '1' and hasattr(human, 'fill_neck'): human.fill_neck(P)        # skin inside the collar, not a black gap round the neck
     if os.environ.get('EN_TUCK', '1') == '1' and hasattr(human, 'tuck_layers'): human.tuck_layers(P)   # shoe shafts and waistbands came through the clothes over them (found on Reel 22)
     P['kid'] = kid
     P['scale'] = 1.0
