@@ -104,7 +104,8 @@ anything is not touched. `start=` if your t does not begin at 0 (a shot cut out 
 * `things`: closed meshes near the arms (pole, seat back, bag, door post; the dog's `D['body']`, which may move and bend). What a hand
   holds is left out by itself. Sleeve and coat may give 12 mm.
 * Hands that hold on (`Rail`, `Pole`, `Handover`, `Scan`, a dog) stay where they are and only the elbow swings out. For your own hold: after posing
-  it, `P.setdefault('_pin', {})['r'] = 1.0`.
+  it, `P.setdefault('_pin', {})['r'] = 1.0`. Use 2.0 for the short moment a hand closes on a card or lets go: then the elbow hardly
+  swings either, because a wrist at its limit would take the fingers along.
 * It does not know the OTHER person's body or the figure's own other arm; keep people apart as the table says.
 * Check: `checks.arm_through(P, [other_P, pole, ...])['hits']` on a posed frame, or `test/through_test.py <shot>` for the bench. Up to about
   20 mm is a hand resting on something soft; more is a fault. A hold that cannot reach its spot shows up here too: move the thing or the person.

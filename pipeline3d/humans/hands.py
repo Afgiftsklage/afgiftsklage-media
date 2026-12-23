@@ -796,7 +796,7 @@ def answer_offer(P, at, face, offer, look, eyes, t0, seconds=7.6, side=None, gap
     arm.to(done, 1.0, None, lift=0.0, elbow=(-0.25, 0.2 * sg, -0.2))
     A.gaze = act.Gaze([(0.0, eyes), (T['look'], look), (T['nod'] - 0.35, eyes), (done + 0.55, look), (done + 1.25, eyes)], head=0.6, space=space)
     if giver is not None:                                                                                  # both hands are on one card: clear.py moves only the elbows
-        on = lambda t: float(ss((t - T['touch'] + 0.45) / 0.35) - ss((t - T['release'] - 0.10) / 0.40)); gs = giver.marks.get('side', 'r')
+        on = lambda t: 2.0 * float(ss((t - T['touch'] + 0.45) / 0.35) - ss((t - T['release'] - 0.10) / 0.40)); gs = giver.marks.get('side', 'r')
         A.extra.append(lambda t: P.setdefault('_pin', {}).update({side: on(t)})); giver.extra.append(lambda t: giver.P.setdefault('_pin', {}).update({gs: on(t)}))
     A.after.append(lambda t: meet.nod(P, t, [T['nod']], 8.0, 0.6))
     return A

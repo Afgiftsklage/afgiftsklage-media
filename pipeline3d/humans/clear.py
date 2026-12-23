@@ -11,7 +11,7 @@ that keeps it out of the body AND changes slowly: solved for all moments togethe
 jerks (it did: 10-50 cm kinks). A frame is then posed as before plus its bit of that turn, so frames can still be posed in any order.
 An arm that is never inside anything is not touched at all.
 
-    P['_pin'] = {'l': 0..1}       this frame's hands that must stay where they are (on a reader, a pole, a card that two people hold):
+    P['_pin'] = {'l': 0..2}       this frame's hands that must stay where they are (on a reader, a pole, a card that two people hold):
                                   only the elbow swings out. Set by the hold after the body is posed; act.apply empties it.
     P['_in'] = {'l': wrist}       (body space) a hand that is meant to be inside: hands.pocket() sets it.
 
@@ -92,7 +92,7 @@ def _inside(prof, X, pts, rad, parts):
         push += out * (d * d)[..., None]; deep = np.maximum(deep, d)
     return deep, push / np.maximum(np.linalg.norm(push, axis=2), 1e-12)[..., None]
 
-SWING = 0.5                 # ... an elbow whose hand is held may swing this much less: a wrist at its limit takes the hand along
+SWING = 0.5                 # a hand pinned with 2 instead of 1: its elbow hardly swings either (a wrist at its limit would take the fingers off a card)
 SINK = 0.012                # an arm may press this far into a thing: sleeves and fur give way
 def _meshes(things, near):
     """the things of one moment as numbers: [(vertices, triangles, object -> world, name)]; a rigid mesh keeps the same two arrays, of one
@@ -186,7 +186,7 @@ def _read(P, prof):
                 n = '%s_0%d_%s' % (f, j, s); F.append(get(n)[:3, 3])
                 if j == 3: F.append(B[:3, :3] @ np.array(pb[n].tail) + B[:3, 3])
         q = (P.get('_in') or {}).get(s); S, E, W = (get(b + s)[:3, 3] for b in ('upperarm_', 'lowerarm_', 'hand_'))
-        r[s] = (S, E, W, np.array(F), min(max((P.get('_pin') or {}).get(s, 0.0), 0.0), 1.0), 0.0 if q is None else 1.0 - min(max((float(np.linalg.norm(W - np.array(q))) - 0.04) / 0.08, 0.0), 1.0))
+        r[s] = (S, E, W, np.array(F), min(max((P.get('_pin') or {}).get(s, 0.0), 0.0), 2.0), 0.0 if q is None else 1.0 - min(max((float(np.linalg.norm(W - np.array(q))) - 0.04) / 0.08, 0.0), 1.0))
     return r
 
 class _Arm:
@@ -236,7 +236,7 @@ def _solve(rec, s, prof, thick, smooth, rounds, c=None):
     p = pts(c); d, nr = a.deep(p)
     if d.max() < 0.002: return None
     if c0 is not None: c = c0.copy(); p = pts(c); d, nr = a.deep(p)
-    hold = np.maximum(pin, pocket); keep = np.empty((K, 5)); keep[:, :3] = (0.004 + 40.0 * hold ** 2)[:, None]; keep[:, 3] = 0.008 + 40.0 * hold ** 2; keep[:, 4] = 0.006 + SWING * hold ** 2
+    hold = np.minimum(np.maximum(pin, pocket), 1.0); keep = np.empty((K, 5)); keep[:, :3] = (0.004 + 40.0 * hold ** 2)[:, None]; keep[:, 3] = 0.008 + 40.0 * hold ** 2; keep[:, 4] = 0.006 + SWING * np.maximum(pin - 1.0, 0.0)
     D = np.zeros((max(K - 2, 0), K)); i = np.arange(max(K - 2, 0)); D[i, i] = 1; D[i, i + 1] = -2; D[i, i + 2] = 1; D1 = np.zeros((K - 1, K)); i = np.arange(K - 1); D1[i, i] = -1; D1[i, i + 1] = 1
     sm = np.kron(smooth * D.T @ D + 0.02 * smooth * D1.T @ D1, np.eye(5)); best = None
     bend = np.arccos(np.clip((_unit(E - S) * _unit(W - E)).sum(1), -1, 1))

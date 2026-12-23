@@ -605,6 +605,10 @@ pose and no hand position. The runner's `SETTINGS` line prints `cuffs=`.
 - Not done: collars and trouser hems (no hole was seen there), and no other video's shots have been checked.
 - Test: `humans/test/cuff_test.py`. Stills: `/mnt/project-files/blender-review-2026-12-22/stills/cuffs/`.
 
+23 Dec 2026: the root of the thumb is shown again too, and where a stiff suit cuff stands off the wrist (`insp_b`) the skin is pulled in
+two or three times as far instead of staying hidden: the hole beside the thumb is gone on com_m, insp, insp_b, insp_f, old_f and pax_m.
+Only videos with `human.CUFFS = True` change.
+
 ## People who move like people: act.py and friends (23 Dec 2026, opt-in)
 Mads, 22 Dec 2026: "Make our humans act, walk, grab as naturally as possible ... grabbing cards, phones, sitting down,
 dogs, etc." Whole recorded actions (CMU motion capture, free licence) on these same figures: walk, stop, turn, run,
