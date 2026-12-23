@@ -1,9 +1,10 @@
 """pipeline3d/humans/clear.py: arms don't go through anything of their owner (Mads, 23 Dec 2026: "make it so arms can't go through
 anything. They went through the legs when bending down to the dog").
 
-    pose = clear.keep(pose, [her, him], seconds)      one line at the end of a shot: pose(t) is the shot's own pose function (all of it:
+    pose = clear.keep(pose, [her, him], seconds, things=[pole, bag, D['body']])      one line at the end of a shot: pose(t) is the shot's own pose function (all of it:
                                   bodies, holds, props), the figures, how long the shot is. From then on pose(t) puts a forearm or a
-                                  hand that would be inside a thigh, a shin, the trunk or the head beside it instead.
+                                  hand that would be inside a thigh, a shin, the trunk or the head beside it instead. things = mesh objects near the
+                                  arms that they must not go through either (closed meshes; a dog from dog.py may move and bend).
 
 How: at the first call the whole shot is posed once (12 times a second, about 0.1 s each) and the smallest turn of each arm is found
 that keeps it out of the body AND changes slowly: solved for all moments together, because an arm that is pushed out frame by frame
@@ -91,6 +92,66 @@ def _inside(prof, X, pts, rad, parts):
         push += out * (d * d)[..., None]; deep = np.maximum(deep, d)
     return deep, push / np.maximum(np.linalg.norm(push, axis=2), 1e-12)[..., None]
 
+SINK = 0.012                # an arm may press this far into a thing: sleeves and fur give way
+def _meshes(things, near):
+    """the things of one moment as numbers: [(vertices, triangles, object -> world, name)]; a rigid mesh keeps the same two arrays, of one
+    that bends (a dog) only what is near the arms counts. near = points along the arms, in the world"""
+    import bpy
+    dg = bpy.context.evaluated_depsgraph_get(); out = []
+    for o in things:
+        if o.hide_render: continue
+        rigid = not any(m.type in ('ARMATURE', 'HOOK', 'MESH_DEFORM', 'SURFACE_DEFORM', 'LATTICE') for m in o.modifiers) and o.data.shape_keys is None and len(o.data.vertices) < 5000
+        k = (o.name, o.data.name); M = np.array(o.matrix_world)
+        if not (rigid and k in _RIGID):
+            e = o.evaluated_get(dg); me = e.to_mesh(); V = np.empty(3 * len(me.vertices)); me.vertices.foreach_get('co', V); V = V.reshape(-1, 3)
+            if k not in _RIGID or len(_RIGID[k][0]) != len(V): me.calc_loop_triangles(); F = np.empty(3 * len(me.loop_triangles), int); me.loop_triangles.foreach_get('vertices', F); _RIGID[k] = (V, F.reshape(-1, 3))
+            e.to_mesh_clear()
+        F = _RIGID[k][1]
+        if not rigid:
+            q = V @ M[:3, :3].T + M[:3, 3]; lo, hi = q.min(0) - 0.1, q.max(0) + 0.1; n = near[((near > lo) & (near < hi)).all(1)]
+            if not len(n): continue
+            F = F[(np.linalg.norm(q[F[:, 0]][:, None] - n[None, ::3], axis=2).min(1) < 0.16)]
+            if not len(F): continue
+            u, F = np.unique(F, return_inverse=True); V = V[u]; F = F.reshape(-1, 3)
+        else: V = _RIGID[k][0]
+        out.append((V, F, M, o.name))
+    return out
+_RIGID = {}; _TREE = {}
+def _arms(figs):
+    p = []
+    for P in figs:
+        A = P['arm']
+        for s in 'lr': e, w = (np.array(A.matrix_world @ A.pose.bones[b + s].head) for b in ('lowerarm_', 'hand_')); h = np.array(A.matrix_world @ A.pose.bones['middle_01_' + s].head); p.append(np.concatenate([e + (w - e) * np.linspace(0, 1, 13)[:, None], w + (h - w) * np.linspace(0.2, 2, 9)[:, None]]))
+    return np.concatenate(p)
+def _held(P): return {o.name for objs, _ in P.get('held', {}).values() for o in (objs if isinstance(objs, (list, tuple)) else [objs]) if o is not None}
+
+class _Things:
+    """how deep points are in the things around, at each moment"""
+    def __init__(self, rec, rad):
+        self.rad = rad - SINK; self.k = []
+        from mathutils.bvhtree import BVHTree
+        for r in rec:
+            l = []
+            for V, F, M in r.get('T', ()):
+                if id(V) not in _TREE: _TREE[id(V)] = (V, BVHTree.FromPolygons(V.tolist(), F.tolist()), V.min(0), V.max(0))
+                l.append(_TREE[id(V)][1:] + (np.linalg.inv(M) @ r['B'],))
+            self.k.append(l)
+    def deep(self, p, w):
+        """p (K, n, 3) body space, w (K, n) how much each point counts -> depth, way out"""
+        from mathutils import Vector
+        d = np.zeros(p.shape[:2]); out = np.zeros(p.shape)
+        for k, l in enumerate(self.k):
+            for tr, lo, hi, M in l:
+                sc = float(np.linalg.norm(M[:3, 0])); q = p[k] @ M[:3, :3].T + M[:3, 3]; m = (self.rad + 0.001) * sc; m = np.maximum(m, 0.001 * sc)[:, None]
+                for i in np.flatnonzero(((q > lo - m) & (q < hi + m)).all(1) & (w[k] > 0.01)):
+                    v = Vector(q[i]); h = tr.find_nearest(v, 0.25 * sc)
+                    if h[0] is None: continue
+                    g = v - h[0]; inside = g.dot(h[1]) < 0; x = (g.length if inside else -g.length) / sc + self.rad[i]
+                    if x <= 0 or (inside and g.length > 0.12 * sc): continue
+                    n = np.array(-g if inside else g); n = n if np.linalg.norm(n) > 1e-7 else np.array(h[1]); n = _unit(n @ (M[:3, :3] / sc)); x *= w[k, i]      # (back to body space: the turn's transpose)
+                    if x > d[k, i]: d[k, i] = x; out[k, i] = n
+        return d, out
+
 def _rots(v):
     """rotation vectors (K, 3) -> matrices (K, 3, 3)"""
     a = np.linalg.norm(v, axis=1); u = v / np.maximum(a, 1e-12)[:, None]; K = np.zeros((len(v), 3, 3)); K[:, 0, 1], K[:, 0, 2], K[:, 1, 0], K[:, 1, 2], K[:, 2, 0], K[:, 2, 1] = -u[:, 2], u[:, 1], u[:, 2], -u[:, 0], -u[:, 1], u[:, 0]
@@ -129,9 +190,13 @@ class _Arm:
         st = lambda i: np.array([r[s][i] for r in rec]); self.S, self.E, self.W, self.F, self.pin, self.pocket = (st(i) for i in range(6)); self.prof = prof
         self.X = {b: (np.array([r['X'][b][:3, :3] for r in rec]), np.array([r['X'][b][:3, 3] for r in rec])) for b in prof}; self.at, th = thick[s]; m = self.F.shape[1]
         self.rad = np.concatenate([th, np.full(m, 0.009)]) + GAP; out = self.pocket[:, None] * np.concatenate([self.at > 0.5, np.ones(m, bool)]); o = 'thigh_' + ('r' if s == 'l' else 'l')
+        self.th = _Things(rec, self.rad - GAP) if any(r.get('T') for r in rec) else None; self.wt = np.concatenate([np.repeat(1.0 - 0.0 * self.pin[:, None], len(self.at), 1), np.repeat(1.0 - np.minimum(self.pin / 0.1, 1.0)[:, None], m, 1)], 1); self.wt[:, len(self.at) - 1] = self.wt[:, -1]      # a hand that holds on to something touches it
         self.parts = [(b, 1.0 if b == o else 1.0 - out) for b in PARTS if b in prof]
     def pts(self, c): E1, W1, F1, _, _, _ = _turned(c, self.S, self.E, self.W, self.F); return np.concatenate([E1[:, None] + (W1 - E1)[:, None] * self.at[None, :, None], F1], 1)
-    def deep(self, p): return _inside(self.prof, self.X, p, self.rad, self.parts)
+    def deep(self, p):
+        d, n = _inside(self.prof, self.X, p, self.rad, self.parts)
+        if self.th is None: return d, n
+        d2, n2 = self.th.deep(p, self.wt); return np.maximum(d, d2), _unit(n * (d * d)[..., None] + n2 * (d2 * d2)[..., None])
 def depth(rec, s, prof, thick, c):
     """metres inside, per moment, after the turns c (the skin's GAP to the cloth not counted)"""
     a = _Arm(rec, s, prof, thick); a.rad = a.rad - GAP; return a.deep(a.pts(c))[0].max(1)
@@ -195,18 +260,19 @@ def turn(P, s, c):
 ON = True                   # clear.ON = False: arms as posed (to compare)
 class keep:
     """see the top of the file. pose = clear.keep(pose, figures, seconds, start=0.0); pose(t) as before. hz: moments a second that are solved."""
-    def __init__(self, pose, figs, seconds, start=0.0, hz=12.0):
-        self.raw = pose; self.figs = list(figs.values()) if isinstance(figs, dict) else list(figs); self.a = start; self.n = max(int(math.ceil(seconds * hz)) + 1, 4); self.hz = hz; self.c = None
+    def __init__(self, pose, figs, seconds, start=0.0, hz=12.0, things=()):
+        self.raw = pose; self.figs = list(figs.values()) if isinstance(figs, dict) else list(figs); self.a = start; self.n = max(int(math.ceil(seconds * hz)) + 1, 4); self.hz = hz; self.things = list(things); self.c = None
     def plan(self):
         import bpy
         rec = [[] for _ in self.figs]; on = [None] * len(self.figs)
         for k in range(self.n):
             for P in self.figs: P['_pin'] = {}; P['_in'] = {}
             self.raw(self.a + k / self.hz); bpy.context.view_layer.update()
+            T = _meshes(self.things, _arms(self.figs)) if self.things else ()
             for i, P in enumerate(self.figs):
                 if P.get('act') is None or '_M' not in P: rec[i].append(None); continue
-                rec[i].append(_read(P, _profile(P)[0]))
-        self.c = []
+                rec[i].append(dict(_read(P, _profile(P)[0]), T=[x[:3] for x in T if x[3] not in _held(P)], B=np.array(P['body'].matrix_world)))
+        self.c = []; _TREE.clear()
         for i, P in enumerate(self.figs):
             if any(r is None for r in rec[i]): continue
             for s in 'lr':

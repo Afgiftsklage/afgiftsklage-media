@@ -6,8 +6,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 A = dict(x.split('=') for x in sys.argv[2:] if '=' in x); step = int(A.get('step', 2)); bad = 0
 import bpy, bench, checks
 for shot in sys.argv[1].split(','):
-    S = bench.setup(shot, A.get('v', 'act')); own = {id(o) for P in S.figs.values() for o in P['own']}
-    things = [o for o in bpy.context.scene.objects if o.type == 'MESH' and id(o) not in own and not o.name.startswith(('bench_floor', 'bench_line'))]
+    S = bench.setup(shot, A.get('v', 'act')); things = bench.solids(S)
     runs = {}
     for f in range(int(float(A.get('a', 0)) * bench.FPS), int(min(S.dur, float(A.get('b', 1e9))) * bench.FPS), step):
         S.pose(f / bench.FPS); bpy.context.view_layer.update()

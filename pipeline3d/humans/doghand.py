@@ -270,8 +270,10 @@ class Pickup:
     up and strokes the side of its neck twice (pet()); it answers with ears, eyes and tail. lively=False: none of that.
     plan: your own dog.Plan standing at .dog_loc / .dog_face (else one is made: looks, wag). Attributes: dur, t_grab
     (both hands are under it), t_hold (it is at her chest), perf, track, plan, carry."""
-    def __init__(self, P, D, at=(0.0, 0.0), face=0.0, head='l', reach=0.37, plan=None, hold=(0.195, 0.03, -0.045), base=(0, 0, 0), gaze=True, deeper=0.13, bend=34.0, heel=24.0, floor_z=None, lively=True, knees=(16.0, -4.0), shift=0.15):
+    def __init__(self, P, D, at=(0.0, 0.0), face=0.0, head='l', reach=0.50, plan=None, hold=(0.225, 0.03, 0.05), base=(0, 0, 0), gaze=True, deeper=0.13, bend=34.0, heel=24.0, floor_z=None, lively=True, knees=(16.0, -4.0), shift=0.15, under=0.5, nose=3.0, pin=0.08):
         base = act.floor_base(base, floor_z); self.P, self.D = P, D; L = act.Geom(P).leg; self.base = base; sg = 1.0 if head == 'l' else -1.0; self.sg = sg
+        self.nose, self.pin = nose, pin
+        self.under = under                                           # where the chest hand lifts: 0.5 under the middle of the chest, 2 nearer her
         self.lively = lively                                         # False: the dog hangs and is held as before round 4 (no paddling, no pat)
         m = _pickup_motion(2.6 if lively else 0.0)
         # the dog's chest is 14 cm off the floor: her hands must get under it, so the captured squat (hands to 0.35 m)
@@ -349,7 +351,7 @@ class Pickup:
         pat = lv * self.pet(t)[2]                                  # her free hand strokes its head and neck (hands())
         rock = lv * _e(th, th + 0.8, t) * math.sin(2 * math.pi * 0.36 * (t - th))        # she sways with it
         c = c + np.array([0, 0, 0.024 * hitch]) + l * 0.010 * rock
-        nose = R_(9) * math.sin(math.pi * dog.clamp((t - tg) / 0.9)) ** 2 * (1 - up) + R_(20 + 10 * lv) * _e(tg + 0.5, th, t) + R_(3) * hitch
+        nose = R_(9) * math.sin(math.pi * dog.clamp((t - tg) / 0.9)) ** 2 * (1 - up) + R_(self.nose - 10 * (1 - lv)) * _e(tg + 0.5, th, t) + R_(3) * hitch
         air = _e(tg + 0.12, tg + 0.4, t) * (1 - _e(th - 0.25, th + 0.45, t))             # in the air between floor and chest
         d = dict(chest=c, k=k, face=h + sg * (math.pi / 2 - R_(14) * up) + R_(2.5) * rock, pitch=nose, roll=-sg * R_(9 + 5 * lv * inn) * up + R_(2) * rock,
                  support=_e(tg - 0.05, tg + 0.22, t) * (0.92 - (0.50 - 0.18 * _e(tg + 0.5, th - 0.2, t)) * lv * air), tuck=(0.25 + 0.3 * lv) * _e(tg + 0.5, th + 0.2, t), drape=0.25 * _e(tg + 0.7, th + 0.3, t))
@@ -392,7 +394,7 @@ class Pickup:
             o_ = D['last']['out']; Gp, Gc = o_['pelvis'][0], o_['spine4'][0]
             rig = lambda o, d: o_['pelvis'][1] + Gp @ (D['_P'][dog._surf(D, dog.v3(*o), dog.v3(*d))] - dog.RH['pelvis'])   # the seat point rides on the pelvis bone (the skin there is pulled about by the hind legs)
             cn = _u(Gc @ np.array([0.0, -0.30 * sg, -1.0]))                # (and the chest point on the chest bone: the skin there moves with every treading fore leg)
-            ch = (o_['spine4'][1] + Gc @ (D['_P'][dog._surf(D, dog.v3(0.018, near * 0.5, -0.2), dog.v3(0, 0, 1))] - dog.RH['spine4']) + cn * FUR, cn); rp = (rig((-0.40, near * 0.5, 0.03), (1.0, 0, 0.50)) + _u(Gp @ np.array([-1.0, 0, -0.5])) * FUR, _u(Gp @ np.array([-1.0, 0, -0.5])))
+            ch = (o_['spine4'][1] + Gc @ (D['_P'][dog._surf(D, dog.v3(0.018, near * self.under, -0.2), dog.v3(0, 0, 1))] - dog.RH['spine4']) + cn * FUR, cn); rp = (rig((-0.40, near * 0.5, 0.03), (1.0, 0, 0.50)) + _u(Gp @ np.array([-1.0, 0, -0.5])) * FUR, _u(Gp @ np.array([-1.0, 0, -0.5])))
         if rnd > 0:
             Gs, hs_ = o_['spine2']; vi = D['_P'][dog._surf(D, dog.v3(-0.02, -0.012 * sg, -0.2), dog.v3(0, 0, 1))]     # under its belly: the forearm behind the hand carries the rump, a hind leg on either side of it
             rp2 = (hs_ + Gs @ (vi - dog.RH['spine2']) + _u(Gs @ np.array([0.0, 0, -1.0])) * FUR, _u(Gs @ np.array([0.0, 0, -1.0])))
@@ -425,7 +427,7 @@ class Pickup:
                 if side == hs: el = tuple(a_ + (b_ - a_) * kp for a_, b_ in zip(el, (0.02, 0.20, -0.62)))
             # (plain soft curls here: under a hanging dog the legs and the tail's root leave no clean surface to fit each finger to)
             act.blend_to(P, side, lambda: palm_on(P, side, p, n, al, curl=cl, spread=0.6 * (1 - 0.6 * rnd), thumb=0.1 + 0.4 * rnd, wrap=0.3, elbow=el), k, lift=0.015)
-            P.setdefault('_pin', {})[side] = 0.3 * dog.clamp((k - 0.85) / 0.15)      # on the dog: clear.py moves only the elbow
+            P.setdefault('_pin', {})[side] = self.pin * dog.clamp((k - 0.85) / 0.15)      # on the dog: clear.py moves only the elbow
 
     def pose(self, t):
         self.perf.pose(self.P, t, base=self.base); shoulders_breathe(self.P, t); S = dog.pose(self.D, t, self.plan, self.carry); self.hands(t)
