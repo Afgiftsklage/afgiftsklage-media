@@ -126,7 +126,7 @@ def free_arm(P):
 
 class Part:
     """one figure in one shot: .pose(P, t, loc) at shot second t"""
-    def __init__(self, perf, t0, base, say, wait=None, gaze=None, seat=False): self.perf, self.t0, self.base, self.say, self.wait, self.gaze, self.seat = perf, t0, base, say, wait, gaze, seat; self.pace = self.late = self.miss = self.stray = 0.0
+    def __init__(self, perf, t0, base, say, wait=None, gaze=None, seat=False): self.perf, self.t0, self.base, self.say, self.wait, self.gaze, self.seat = perf, t0, base, say, wait, gaze, seat; self.pace = self.late = self.miss = self.stray = self.back = 0.0
     def pose(self, P, t):
         u = t - self.t0; b = self.base(t)
         if self.wait is not None:
@@ -163,6 +163,12 @@ def _thin(pts, leg):
         pts.pop(min(c)[1])
     return pts
 
+def _one(pts):
+    """one soft bend: only the corner furthest from the straight line (two bends after each other can be joined badly: _back)"""
+    if len(pts) < 4: return pts
+    a, b = pts[0], pts[-1]; d = (b - a).normalized()
+    return [a, max(pts[1:-1], key=lambda p: abs((p - a).x * d.y - (p - a).y * d.x)), b]
+
 def dip(W, ground, t1=None):
     """how low the hips go on a walk, over the ground below them, as a share of their own standing height (1 = never lower)"""
     import numpy as np
@@ -178,6 +184,15 @@ def _stray(W, t0, T, xy, t1):
     if not len(i): return 0.0
     q = W.pel[i, :2]; A, B = xy[:-1], xy[1:]; D = B - A; u = np.clip(((q[:, None] - A) * D).sum(2) / np.maximum((D * D).sum(1), 1e-9), 0, 1)
     return float(np.linalg.norm(q[:, None] - (A + u[..., None] * D), axis=2).min(1).max())
+
+def _back(W, t0, t, t1):
+    """how far (metres) the hips turn round and go back within 0.4 s: a plan with corners close together can join two
+    pieces of the walk half a metre too far back (tri6.bus 214.7: a man who had gone past slid back into the picture)"""
+    import numpy as np
+    k = int(0.4 * act.FPS); q = W.pel[max(0, int((t - t0) * act.FPS)):max(0, int((t1 - t0) * act.FPS)), :2]
+    if len(q) < 2 * k + 1: return 0.0
+    a, b = q[k:-k] - q[:-2 * k], q[2 * k:] - q[k:-k]; lb = np.linalg.norm(b, axis=1)
+    return float(np.minimum(np.linalg.norm(a, axis=1), np.where(lb > 0.05, -(a * b).sum(1) / np.maximum(lb, 1e-6), 0.0)).max(initial=0.0))
 
 def _leaves(m, L):
     """the second the hips really leave the spot (a walk can begin with a shift of weight or a turn on the spot)"""
@@ -195,20 +210,21 @@ def _miss(W, t0, there):
 
 def part(P, rid, tr, door=None, taps=()):
     """the performance for a track. A walk that has to sink to its knees to reach the feet the plan gave it (a step in
-    the wrong place, a stop too close to a corner) is planned again: without the step, then with other takes"""
+    the wrong place, a stop too close to a corner), rushes, misses its place or slides back is planned again: without the
+    step, with other takes, with one bend"""
     best = None
-    for q, zoned, leg in ((0, True, 0.6), (0, False, 0.75), (1, False, 0.9), (2, False, 1.4), (3, True, 1.4), (4, False, 2.2)):
+    for q, zoned, leg in ((0, True, 0.6), (0, False, 0.75), (1, False, 0.9), (2, False, 1.4), (3, True, 1.4), (5, False, 0.9), (6, True, 0.9), (4, False, 2.2)):
         try: pt = _part(P, rid, tr, door, zoned, q, leg, taps)
         except (ValueError, IndexError) as e:
             if q == 0 and best is None and zoned: raise
             continue
         if pt.wait is not None: return pt
         d = dip(pt.perf, pt.perf.ground, getattr(pt.perf, 't_seat', None))
-        sc = min(d, LOW) - 0.25 * max(0.0, pt.pace - 1.6) - 0.04 * max(0.0, pt.late - 0.5) - max(0.0, pt.miss - 0.12) - max(0.0, pt.stray - 0.25)                 # a rushed walk (long lunging steps to make up for a corner) is no better than a low one
-        if TRY: print('TRY', rid, name(P), q, zoned, leg, 'low %.2f pace %.2f late %.1f miss %.2f stray %.2f' % (d, pt.pace, pt.late, pt.miss, pt.stray), pt.say)
+        sc = min(d, LOW) - 0.25 * max(0.0, pt.pace - 1.6) - 0.04 * max(0.0, pt.late - 0.5) - max(0.0, pt.miss - 0.12) - max(0.0, pt.stray - 0.25) - max(0.0, pt.back - 0.12)                 # a rushed walk (long lunging steps to make up for a corner) is no better than a low one
+        if TRY: print('TRY', rid, name(P), q, zoned, leg, 'low %.2f pace %.2f late %.1f miss %.2f stray %.2f back %.2f' % (d, pt.pace, pt.late, pt.miss, pt.stray, pt.back), pt.say)
         if best is None or sc > best[0] + 1e-6: best = (sc, pt, d)
-        if d >= LOW and pt.pace <= 1.6 and pt.late < 1.0 and pt.miss < 0.15 and pt.stray < 0.3: break
-    best[1].say += ' low %.2f pace %.2f late %.1f miss %.2f stray %.2f' % (best[2], best[1].pace, best[1].late, best[1].miss, best[1].stray)
+        if d >= LOW and pt.pace <= 1.6 and pt.late < 1.0 and pt.miss < 0.15 and pt.stray < 0.3 and pt.back < 0.15: break
+    best[1].say += ' low %.2f pace %.2f late %.1f miss %.2f stray %.2f back %.2f' % (best[2], best[1].pace, best[1].late, best[1].miss, best[1].stray, best[1].back)
     if best[2] < 0.7: raise ValueError('no walk that stays on its feet (%.2f)' % best[2])
     return best[1]
 
@@ -262,7 +278,7 @@ def _part(P, rid, tr, door, zoned, again, leg, taps):
         moving_in = first and i == 0; moving_out = last and sit is None and j == len(T) - 1 and v[-1] > 0.4
         ts, te = T[i], T[j]; ln = path(i, j); vm = ln / max(te - ts, 0.1); run = vm > 2.1
         pts = _simplify([Vector((x, y)) for x, y in xy[i:j + 1]], 0.12 if run or (last and sit is not None) else 0.06)
-        if not run: pts = _thin(pts, leg)
+        if not run: pts = _one(_thin(pts, leg)) if again >= 5 else _thin(pts, leg)
         if moving_out: d = (pts[-1] - pts[-2]).normalized(); pts[-1] = pts[-1] + d * (vm * (PAD + 0.6))
         if moving_in: d = (pts[1] - pts[0]).normalized(); pts[0] = pts[0] - d * (vm * (PAD + 0.1))
         pre = (ts - t0) if first else 0.8
@@ -323,10 +339,10 @@ def _part(P, rid, tr, door, zoned, again, leg, taps):
     cls = travel.Run if any(s.startswith('run') for s in says) and ground is None else travel.Walk
     if sit is not None:
         W = meet.Sitter(P, M, ground=ground); W.lap_k = lambda u, a=tsit - tm: max(act.bell((u - a + 0.35) / 0.8), 1e-4 if u > a - 1.6 else 0.0)
-        W.t_seat = tsit - tm - 1.2; pt = Part(W, tm, base, ' + '.join(says), gaze=act.Gaze([(0.0, None)])); pt.pace, pt.late, pt.miss = pace, late, _miss(W, tm, there + [(tsit + 1.0, tuple(sit[0][:2]))]); pt.stray = _stray(W, tm, T, np.vstack([xy, [sit[0][:2]]]), tsit); return pt
+        W.t_seat = tsit - tm - 1.2; pt = Part(W, tm, base, ' + '.join(says), gaze=act.Gaze([(0.0, None)])); pt.pace, pt.late, pt.miss = pace, late, _miss(W, tm, there + [(tsit + 1.0, tuple(sit[0][:2]))]); pt.stray = _stray(W, tm, T, np.vstack([xy, [sit[0][:2]]]), tsit); pt.back = _back(W, tm, T[0], tsit - 1.6); return pt
     M.info = dict(getattr(M, 'info', {}) or {}); W = cls(P, M, ground=ground) if cls is travel.Walk else cls(P, M)
     t0w = tm; gz = act.Gaze([(0.0, None)])
-    pt = Part(W, t0w, base, ' + '.join(says) + (' door' if ground is not None else ''), gaze=gz); pt.pace, pt.late, pt.miss = pace, late, _miss(W, t0w, there if not moving_out else there[:-1]); pt.stray = _stray(W, t0w, T, xy, b); return pt
+    pt = Part(W, t0w, base, ' + '.join(says) + (' door' if ground is not None else ''), gaze=gz); pt.pace, pt.late, pt.miss = pace, late, _miss(W, t0w, there if not moving_out else there[:-1]); pt.stray = _stray(W, t0w, T, xy, b); pt.back = _back(W, t0w, T[0], b); return pt
 
 def _run_aboard(P, k, sd, T, xy, face, seg, door, ground, base, t0, b):
     """somebody runs along the bus and in through its door: a real run with the last metres bending round to the door

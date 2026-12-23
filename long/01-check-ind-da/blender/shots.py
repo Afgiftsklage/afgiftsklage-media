@@ -1669,6 +1669,11 @@ else:
                 if P_.get('_hold', (0, 0, False))[2] and not P_.get('_card'): continue   # phone at the ear: the cheek touches it (counted as skin)
                 r_ = people.human.hand_check(P_)
                 if r_['hits']: raise RuntimeError('HAND %s %s' % (P_['root'].name, sorted(k for k, v in r_['per'].items() if v)))
+            import tuck
+            for P_ in FIGS + people.EXTRA:      # a shoe through a trouser leg, a waistband through a sweater, in the picture (3 points and up show)
+                if not P_.get('human') or not P_.get('tuck') or P_['root'].matrix_world.translation.z < -50: continue
+                bad = {k_: n_ for k_, n_ in tuck.layer_poke(P_, S['cam'], scene=scene).items() if n_ >= 3}
+                if bad: raise RuntimeError('CLOTHES %s %s' % (P_['root'].name, bad))
     if HUMANS and os.environ.get('DBGSIDE'):
         # debug stills only: look at her phone hand from outside (DBGSIDE=front|side) and print our phone vs the held one
         _pose_dbg = pose

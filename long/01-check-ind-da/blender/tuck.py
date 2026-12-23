@@ -67,7 +67,7 @@ def layer_poke(P, cam, depth=0.03, scene=None):
         e = g.evaluated_get(dg); me = e.to_mesh(); mw = e.matrix_world
         tree[g] = BVHTree.FromPolygons([mw @ v.co for v in me.vertices], [tuple(q.vertices) for q in me.polygons]); e.to_mesh_clear()
     for g in gs:
-        vg = g.vertex_groups.get('afk_tuck_pull'); over = [tree[h] for h in gs if human._layer_rank(h) > human._layer_rank(g)]
+        vg = g.vertex_groups.get('afk_tuck_pull'); over = [tree[h] for h in gs if _layer_rank(h) > _layer_rank(g)]
         if vg is None or not over: continue
         e = g.evaluated_get(dg); me = e.to_mesh(); mw = e.matrix_world; n3 = mw.to_3x3(); n = 0
         for v in me.vertices:

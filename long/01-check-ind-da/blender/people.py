@@ -21,6 +21,7 @@ import lkit
 from lkit import empty, box, img_plane, light, M, S, rm, eio, clamp
 import kit
 import acting                       # recorded human movement on the shots' own timing (DA_ACT=0 = the old poses)
+import tuck                         # clothes stay under clothes (Reel 22's fix)
 
 ON = os.environ.get('DA_HUMANS', '1') != '0'
 human = None
@@ -157,6 +158,7 @@ def person(name, m, scarf=False, phone=False, h=1.0, arm_m=None, char=None, tint
     c0, t0 = CAST.get(key, ('pax_m', {}))
     P = human.build(name, char or c0, 'real', tints=t0 if tints is None else tints)
     _fill_deep(P); _tuck_waist(P)
+    if os.environ.get('DA_TUCK', '1') == '1': tuck.tuck_layers(P)      # shoes stay under the trousers, waistbands under the sweater, in every pose (checked standing, walking and seated)
     lkit.FIGURES.append(P)          # the runner's steady mode and the FACE lines of every still read this list
     _tune_poles(P)
     P['h'] = h; P['key'] = key
