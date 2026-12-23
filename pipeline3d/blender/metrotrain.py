@@ -50,6 +50,7 @@ STYLE = dict(
     pole='#bfc4cb',               # poles and rails: brushed steel (metro.py's 'tpole')
     glass=(0.30, 0.36, 0.36),     # side window tint (what one pane lets through)
     wind=(0.065, 0.08, 0.085),     # windscreen tint: dark
+    wind_rough=0.25,              # how soft the windscreen mirrors the hall lights (0.01 = a clean mirror: the tubes show as hard white slabs)
     light=(1.0, 0.9, 0.75),       # interior light colour
     light_w=260.0,                # one ceiling area light per car of the train (watt)
     strip=6.0,                    # ceiling strip glow
@@ -139,7 +140,7 @@ def _materials(root, st, pre='mtr_'):
     M['glass'] = _glass(pre + 'glass', st['glass'])
     M['glassd'] = _glass(pre + 'glass_door', tuple(min(1.0, v * 1.25) for v in st['glass']))
     M['glassc'] = _glass(pre + 'glass_clear', (0.82, 0.88, 0.88), r0=0.05)
-    M['wind'] = _glass(pre + 'windscreen', st['wind'], rough=0.01, r0=0.09)
+    M['wind'] = _glass(pre + 'windscreen', st['wind'], rough=st['wind_rough'], r0=0.09)
     M['liner'] = _pbr(pre + 'liner', c['liner'], 0.55)
     M['liner2'] = _pbr(pre + 'liner2', c['liner2'], 0.5, coat=0.15)
     M['floor'] = _speckle(pre + 'floorvinyl', c['floor'], tuple(v * 1.7 + 0.01 for v in c['floor']), 220.0, 0.5)
