@@ -53,10 +53,11 @@ CAST = {
     'gLav':   ('old_f',  {}),
     'gCoral': ('pax_f2', {'t-shirt': '#c8553d'}),
     'gTeal':  ('pax_m2', {'t-shirt': '#2f6f6a'}),
+    'pS':     ('pax_m2', {'t-shirt': '#5e3528'}),                          # the man on the seat (caseD: "en mand sad i bussen"), rust red
     'uni':    ('insp_b', {}),                                              # bus / metro inspector (black jacket)
 }
 # the seated extras by vehicle (nobody shares a cast member with the people standing in the same vehicle)
-SEATED = {'ex_in': ['pax_m2', 'teen_f', 'pax_f2'], 'ex_rc': ['old_f', 'com_m', 'teen_f']}
+SEATED = {'ex_in': ['old_f', 'teen_f', 'pax_f2'], 'ex_rc': ['old_f', 'com_m', 'teen_f']}
 _seat_i = {}
 SEAT_TINT = {'pax_m2': {'t-shirt': '#46607a'}, 'teen_f': {'t-shirt': '#3f5f8a'}, 'pax_f2': {'t-shirt': '#7d8a5a'}, 'com_f': {'suit': '#5b4a3a'}}
 
@@ -108,11 +109,40 @@ def _fill_deep(P, near=0.02, far=0.075, pull=0.008):
     o.modifiers.move(o.modifiers.find(md.name), o.modifiers.find('afk_cuff_skin') + 1)
     return len(hand) + len(show)
 
+def _tuck_waist(P, pull=0.028, ramp=0.024):
+    """23 Dec: from behind, the waistband of her trousers stood 1.5 cm outside the back of the sweater, a dark notch in
+    the hem (won4, lost4, tips4, every street shot from behind). The trousers under the sweater step in towards the
+    body: nothing up to 12 mm above the hem (else the background shows through at her sides), `pull` metres from `ramp`
+    above that. Straight in, not along the normals: the band is a folded strip, half of its normals point inwards.
+    DA_TUCK=0 = off."""
+    if os.environ.get('DA_TUCK', '1') != '1': return 0
+    top = next((o for o in P['own'] if 'sweater' in o.name), None); leg = next((o for o in P['own'] if 'pants' in o.name), None)
+    if top is None or leg is None or leg.data.shape_keys: return 0
+    from collections import Counter
+    ec = Counter(k for f in top.data.polygons for k in f.edge_keys); gi = {g.index: g.name for g in top.vertex_groups}
+    rim = {v for k, n in ec.items() if n == 1 for v in k}; mt = top.matrix_world; hem = []
+    for i in rim:
+        v = top.data.vertices[i]; dom = max(((g.weight, gi.get(g.group, '')) for g in v.groups if gi.get(g.group, '') in P['arm'].data.bones), default=(0, ''))[1]
+        if dom.startswith(('pelvis', 'spine_01', 'spine_02', 'thigh')): hem.append(mt @ v.co)
+    if not hem: return 0
+    if leg.data.users > 1: leg.data = leg.data.copy()
+    cx = sum(h.x for h in hem) / len(hem); cy = sum(h.y for h in hem) / len(hem)
+    ang = lambda p: math.atan2(p.y - cy, p.x - cx)
+    H = [(ang(h), h.z) for h in hem]; ml = leg.matrix_world.copy(); mi = ml.inverted(); n = 0
+    for v in leg.data.vertices:
+        q = ml @ v.co; a = ang(q)
+        z = min(h[1] for h in sorted(H, key=lambda h: abs(math.remainder(h[0] - a, 2 * math.pi)))[:4])
+        w = clamp((q.z - z - 0.012) / ramp)
+        if w > 0.0:
+            d = Vector((cx - q.x, cy - q.y, 0.0)); v.co = mi @ (q + d.normalized() * min(pull * w, d.length * 0.6)); n += 1
+    leg.data.update()
+    return n
+
 def person(name, m, scarf=False, phone=False, h=1.0, arm_m=None, char=None, tints=None):
     key = _key_of(m)
     c0, t0 = CAST.get(key, ('pax_m', {}))
     P = human.build(name, char or c0, 'real', tints=t0 if tints is None else tints)
-    _fill_deep(P)
+    _fill_deep(P); _tuck_waist(P)
     lkit.FIGURES.append(P)          # the runner's steady mode and the FACE lines of every still read this list
     human.tune_poles(P)
     P['h'] = h; P['key'] = key
@@ -201,6 +231,16 @@ def _now():           # the frame's time (s): living fingers + breath need a mov
     sc = bpy.context.scene
     return (sc.frame_current + sc.frame_subframe) * sc.render.fps_base / sc.render.fps
 
+def lap_left(P, k=1.0):
+    """seated with the phone in the right hand: the left hand rests on her thigh (23 Dec; sit(hands='keep') left it
+    stretched out in the air beside the seat, caseD). k 0..1 brings it there from where the pose left it."""
+    if k <= 0.0: return
+    hd = P['T']['hd_l']; w0 = hd.location.copy(); r0 = hd.rotation_euler.to_matrix()
+    human._lap_hand(P, 'l')
+    if k >= 1.0: return
+    w1 = hd.location.copy(); r1 = hd.rotation_euler.to_matrix(); u = human._ss(k)
+    human._arm_to(P, 'l', w0.lerp(w1, u), human._mix_r(r0, r1, u), Vector((-0.45, 0.55, P['rest']['upperarm_l'].z - 0.45)), roll=human.LAP_ROLL * u)
+
 def pose_pawn(P, loc, face=0.0, bob=0.0, tilt=0.0, vis=1.0, squash=0.0, t=0.0):
     if P.get('human') and not t: t = _now()
     if not P.get('human'):
@@ -209,7 +249,7 @@ def pose_pawn(P, loc, face=0.0, bob=0.0, tilt=0.0, vis=1.0, squash=0.0, t=0.0):
     loc = Vector(loc)
     if P.get('seated'):
         human.sit(P, loc, face, t, P.get('floor_z', loc.z - 0.43), hands='keep' if 'ph' in P else 'lap')
-        if 'ph' in P: _apply_hold(P)
+        if 'ph' in P: lap_left(P); _apply_hold(P)
         return
     arms_free = 'keep_r' if 'ph' in P else None
     if w is None:
@@ -342,6 +382,16 @@ _dress0 = kit.dress_inspector
 def dress_inspector(P, kind='bus'):
     if not P.get('human'): return _dress0(P)
     human.dress_inspector(P, kind)
+
+def scanner(P, k=0.0, up=0.45, look_k=None):
+    """the inspector's handheld terminal in his right hand (the kit's, props.upgrade_scanner's model): k 0 = carried at the
+    waist, 1 = up in front of him while he types the note, head and eyes on its screen. Call after pose_pawn."""
+    if P.get('scanner') is None or P['root'].location.z < -50: return
+    human.hold_scanner(P, up * k)
+    lk = k if look_k is None else look_k
+    if lk > 0.0:
+        human.look(P, math.radians(30.0 * lk), math.radians(-7.0 * lk))
+        if lk > 0.5: _gaze(P, human._body_mw(P) @ (P['T']['hd_r'].location + Vector((0.05, 0.0, 0.05))), reading=True)
 
 EXTRA = []        # people not in shots.FIGS (seated extras, the driver): the check run looks at them too
 def build_pawn(name, m, scarf=False, phone=False, h=1.0):

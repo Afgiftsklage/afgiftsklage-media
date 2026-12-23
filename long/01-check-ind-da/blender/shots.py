@@ -143,6 +143,7 @@ def build(ids, mblur):
     base16(mblur)
     lf.extra_materials()
     M['uni'] = M.get('uni') or mat('uni2', srgb('#1f3550'), 0.5)
+    M['pS'] = M.get('pS') or mat('pS', srgb('#8a4b32'), 0.5)          # the man on the seat (people.CAST)
     S['props'] = []
     if 'bus' in need:
         S['bus'] = build_bus('Bus'); open_bus_doors(S['bus'])
@@ -155,7 +156,7 @@ def build(ids, mblur):
         if HUMANS: people.driver(I, I['shake'])
         real_reader(I['rA'], I['sA'], 'pole', I['shake'], (RA.x, RA.y, FL), 0.0)
         real_reader(I['rB'], I['sB'], 'pole', I['shake'], (RB.x, RB.y, FL), math.pi)
-        for nm, mm, h in (('you', 'you', 1.0), ('man', 'pB', 1.0), ('teen', 'pC', 0.86), ('run', 'pD', 1.0), ('sit', 'pE', 0.72)):
+        for nm, mm, h in (('you', 'you', 1.0), ('man', 'pB', 1.0), ('teen', 'pC', 0.86), ('run', 'pD', 1.0), ('sit', 'pS', 0.72)):   # 23 Dec: a man, the voice says so (was the woman in the camel suit)
             P = fig('in_' + nm, M[mm], scarf=(nm == 'you'), phone=True, h=h); P['root'].parent = I['shake']; S['in_' + nm] = P
             if nm == 'sit' and P.get('human'): P['seated'] = True; P['floor_z'] = FL
         if 'card' not in M: M['card'] = mat('card', (0.92, 0.92, 0.9), 0.4, emit=(1, 1, 0.97), es=0.25)
@@ -165,6 +166,8 @@ def build(ids, mblur):
         box('in_card_s', (0.009 * cs, 0.2 * cs, 0.025 * cs), (0, 0, 0.037 * cs), M['scarf'], ic)
         ic.scale = (1e-4, 1e-4, 1e-4)
         S['in_insp'] = fig('in_insp', M['uni']); dress_inspector(S['in_insp']); S['in_insp']['root'].parent = I['shake']
+        if HUMANS and PROPS:      # his terminal: he types the note on it (caseD; before, a loose sheet of paper hung in the air)
+            people.human.add_scanner(S['in_insp']); rprops.upgrade_scanner(S['in_insp'])
         # the ending (bus11, end): a low warm sun through the far windows onto her seat. A prop: park_all puts it 100 m
         # under the set every frame, so it lights only the shots that place it
         sun = light('in_endsun', 'AREA', (0, 0, -100), 70.0, (1.0, 0.72, 0.46), I['shake'], size=1.0, shadow=True)
@@ -971,7 +974,7 @@ def pose(scene, *args):
             if sk > 0.0:
                 people.WALK[0] = None
                 people.human.sit(P, p_front.lerp(seat, sk), face, t, FL, k=sk, hands='keep')
-                people._apply_hold(P)
+                people.lap_left(P, sk); people._apply_hold(P)
             else: pose_pawn(P, loc, face, bob, 0.0, 1.0, sq)
             k = eio(rm(t, tap - 0.45, tap - 0.05)) * (1 - eio(rm(t, tap + 0.65, tap + 1.05)))   # the card rests on the ring until the beep has sounded
             # the card only for the tap (as in won4): a card carried on a walk or a sit is fitted every frame (tap_flat) and its
@@ -1199,7 +1202,9 @@ def pose(scene, *args):
                 elif w0 > 0.5: people._gaze(P, wmat(P['head']).translation + wmat(P['root']).to_3x3() @ Vector((1.2, 1.7, 0.05)))   # out of the far window, not into the lens
                 # the other passengers look up at the inspector as he comes past and stands there, each in their own time
                 seat_life(t, look=[(on + 3.0, on + 7.6, ihead, (1,)), (on + 4.4, note + 0.4, ihead, (0,)), (on + 5.2, L1('c3_15') - 0.2, ihead, (2,))])
-            if t > note - 0.4:
+            if HUMANS and PROPS:
+                if t > on + 1.0: people.scanner(Pi, eio(rm(t, note - 0.5, note + 0.2)))
+            elif t > note - 0.4:
                 S['in_pad'].location = ip + Vector((0.38 * math.cos(fi), 0.38 * math.sin(fi), 0.95)); S['in_pad'].rotation_euler = (0, math.radians(-35), fi - math.pi)
             if on + 1.0 <= t < on + 3.6:
                 cam = ots(inbus(seat), 0.0, rm(t, on + 1.0, on + 3.6), back=0.85, side=0.32, up=0.42, lens=36, h=0.72)   # far enough back that the arm reads as an arm
@@ -1213,6 +1218,7 @@ def pose(scene, *args):
         ip, fi, bi, ti, mv = walk(AISLE_IN + [Vector((-0.8, -0.15, FL))], t, a + 0.3, sp, face0=math.pi)
         fi = smooth_angle(fi, math.atan2(loc.y - ip.y, loc.x - ip.x), eio(rm(t, L0('c3_17') - 0.2, L0('c3_17') + 0.5)))
         pose_pawn(S['in_insp'], ip, fi, bi, ti)
+        if HUMANS and PROPS: people.scanner(S['in_insp'])
         if HUMANS:      # the seated passengers glance at the inspector coming down the aisle, each in their own time
             ihead = lambda tt: wmat(S['in_insp']['head']).translation; tk = L0('c3_17')
             seat_life(t, look=[(tk - 1.6, tk + 1.1, ihead, (0,)), (tk - 0.5, b, ihead, (2,))])
@@ -1345,6 +1351,7 @@ def pose(scene, *args):
             ip, fi, bi, ti, mv = walk([Vector((-3.0, -0.05, FL)), Vector((-1.4, -0.08, FL)), Vector((-0.75, -0.25, FL))], t, die + 2.5, 1.6, face0=0.0)
             fi = smooth_angle(fi, math.atan2(loc.y - ip.y, loc.x - ip.x), eio(rm(t, die + 4.0, die + 4.6)))
             pose_pawn(S['in_insp'], ip, fi, bi, ti)
+            if HUMANS and PROPS: people.scanner(S['in_insp'])
             cam = (tuple(inbus(lerp3((-0.2, -2.9, 2.1), (-0.1, -2.6, 2.0), rm(t, die + 2.6, b)))), tuple(inbus((-0.1, -0.4, 1.35))), 32, 2.2, tuple(inbus((0.0, -0.4, 1.35))), 0.5)
     elif sid in ('after6',):
         env('dark'); o = S['dk_phone']; o.location = DO + Vector((0, 0, 0.012)); o.rotation_euler = (0, 0, 0.0)
