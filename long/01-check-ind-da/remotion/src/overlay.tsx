@@ -8,7 +8,7 @@
 import React from 'react';
 import { AbsoluteFill, useCurrentFrame } from 'remotion';
 import T from './timeline.json';
-import { C, CUE, E, FPS, LINES, S, WORDS, clamp, lerp, rnd, ring, seg, shotAt } from './lib';
+import { C, CUE, E, FPS, LINES, S, SHOTS, WORDS, clamp, lerp, rnd, seg, shotAt } from './lib';
 
 const abs: React.CSSProperties = { position: 'absolute' };
 const SHADOW = '0 2px 0 rgba(3,7,12,.7), 0 6px 26px rgba(3,7,12,.95), 0 0 70px rgba(3,7,12,.7)';
@@ -16,40 +16,71 @@ const FACE = 'rgba(7,12,18,.88)';
 const EDGE = '2px solid rgba(255,255,255,.16)';
 const ap = (t: number, t0: number, d = 0.32) => E.out(seg(t, t0, t0 + d));
 const CHAPTERS = (T as any).chapters as { n: number; title: string; start: number; end: number; card: number }[];
+/* the voice's own clock: a line's first word, or one word of it (edit pass 22 Dec: every overlay lands on its spoken word) */
+const LS = (key: string) => { const l = LINES.find((x) => x.key === key); if (!l) throw new Error('no line ' + key); return l.start; };
+const WT = (key: string, word: string, n = 0) => {
+  const ws = WORDS.filter((w) => w.key === key && w.w.replace(/[.,:;?!"“”]+$/, '').replace(/^["“”]+/, '') === word);
+  if (!ws[n]) throw new Error(`no word ${key}/${word}`);
+  return ws[n].s;
+};
+const F3 = 3 / FPS;   // the stagger step inside a group (3-6 frames, video-craft 3.6)
 
 /* ------------------------------------------------------------------ small building blocks */
-const Pop: React.FC<{ t: number; at: number; out?: number; dy?: number; dx?: number; style?: React.CSSProperties; children: React.ReactNode }> = ({ t, at, out = 1e9, dy = 22, dx = 0, style, children }) => {
+/* keep: the element is laid out (invisible) before it comes in, so the box around it never changes size or jumps */
+const Pop: React.FC<{ t: number; at: number; out?: number; dy?: number; dx?: number; keep?: boolean; style?: React.CSSProperties; children: React.ReactNode }> = ({ t, at, out = 1e9, dy = 22, dx = 0, keep, style, children }) => {
   const k = ap(t, at) * (1 - seg(t, out, out + 0.2));
-  if (k <= 0) return null;
+  if (k <= 0 && !keep) return null;
   return <div style={{ opacity: k, translate: `${(1 - k) * dx}px ${(1 - k) * dy}px`, ...style }}>{children}</div>;
+};
+/* a later row in a box: its slot opens smoothly (0 -> its own height, eased) in the 0.3 s before the row fades in, so the
+   dark box grows calmly instead of jumping a row's height in one frame, and no half-cut letters show while it opens.
+   The row is laid out from the start, so the box keeps its width. */
+const Grow: React.FC<{ t: number; at: number; d?: number; children: React.ReactNode }> = ({ t, at, d = 0.3, children }) => {
+  const k = E.inOut(seg(t, at - d, at));
+  return (
+    <div style={{ display: 'grid', gridTemplateRows: `${k}fr` }}>
+      <div style={{ minHeight: 0, overflow: k < 1 ? 'hidden' : 'visible' }}>{children}</div>
+    </div>
+  );
 };
 const Panel: React.FC<{ style?: React.CSSProperties; children: React.ReactNode; tone?: string }> = ({ style, children, tone }) => (
   <div style={{ background: FACE, border: tone ? `3px solid ${tone}` : EDGE, borderRadius: 22, padding: '26px 34px', boxShadow: '0 20px 60px rgba(0,0,0,.5)', ...style }}>{children}</div>
 );
-const Mark: React.FC<{ ok?: boolean; size?: number }> = ({ ok, size = 64 }) => (
-  <div style={{ width: size, height: size, borderRadius: size, background: ok ? C.win : C.lose, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', flex: 'none', boxShadow: `0 0 34px ${ok ? C.win : C.lose}88` }}>
-    <svg width={size * 0.56} height={size * 0.56} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={4} strokeLinecap="round" strokeLinejoin="round">{ok ? <path d="M4 12.5l5 5L20 6.5" /> : <path d="M5 5l14 14M19 5L5 19" />}</svg>
+const Mark: React.FC<{ ok?: boolean; size?: number; k?: number }> = ({ ok, size = 64, k = 1 }) => (
+  /* k < 1: the mark is still coming (its slot holds a faint ring, so the text beside it never moves) */
+  <div style={{ width: size, height: size, flex: 'none', position: 'relative' }}>
+    <div style={{ ...abs, inset: 0, borderRadius: size, border: `${Math.max(2, size * 0.05)}px solid rgba(255,255,255,${0.22 * (1 - k)})` }} />
+    <div style={{ ...abs, inset: 0, borderRadius: size, background: ok ? C.win : C.lose, display: 'flex', alignItems: 'center', justifyContent: 'center', boxShadow: `0 0 34px ${ok ? C.win : C.lose}88`, opacity: k, scale: String(lerp(0.7, 1, k)) }}>
+      <svg width={size * 0.56} height={size * 0.56} viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth={4} strokeLinecap="round" strokeLinejoin="round">{ok ? <path d="M4 12.5l5 5L20 6.5" /> : <path d="M5 5l14 14M19 5L5 19" />}</svg>
+    </div>
   </div>
 );
-const Row: React.FC<{ t: number; at: number; ok?: boolean; mark?: boolean; size?: number; color?: string; children: React.ReactNode; sub?: string }> = ({ t, at, ok, mark = true, size = 52, color = '#fff', children, sub }) => (
-  <Pop t={t} at={at} style={{ display: 'flex', alignItems: 'center', gap: 24, marginBottom: 22 }}>
-    {mark ? <Mark ok={ok} size={size * 1.15} /> : null}
-    <div><div style={{ fontSize: size, fontWeight: 800, lineHeight: 1.12, color, textShadow: SHADOW }}>{children}</div>{sub ? <div style={{ fontSize: size * 0.56, fontWeight: 600, color: C.muted, marginTop: 6, textShadow: SHADOW }}>{sub}</div> : null}</div>
-  </Pop>
-);
+/* a row: the words come in on the first spoken word of their line (at); the check or cross lands on its own cue (markAt).
+   grow: a later row in a box, whose slot opens smoothly (Grow) */
+const Row: React.FC<{ t: number; at: number; markAt?: number; ok?: boolean; mark?: boolean; size?: number; color?: string; grow?: boolean; gap?: number; children: React.ReactNode; sub?: string }> = ({ t, at, markAt, ok, mark = true, size = 52, color = '#fff', grow, gap = 22, children, sub }) => {
+  const mk = markAt === undefined || markAt <= at ? 1 : E.out(seg(t, markAt, markAt + 0.26));
+  const row = (
+    <Pop t={t} at={at} keep={grow} style={{ display: 'flex', alignItems: 'center', gap: 24, paddingBottom: gap }}>
+      {mark ? <Mark ok={ok} size={size * 1.15} k={mk} /> : null}
+      <div><div style={{ fontSize: size, fontWeight: 800, lineHeight: 1.12, color, textShadow: SHADOW, textWrap: 'balance' } as React.CSSProperties}>{children}</div>{sub ? <div style={{ fontSize: size * 0.56, fontWeight: 600, color: C.muted, marginTop: 6, textShadow: SHADOW }}>{sub}</div> : null}</div>
+    </Pop>
+  );
+  return grow ? <Grow t={t} at={at}>{row}</Grow> : row;
+};
+/* the decision stamp: lands once, settles once (no wobble: nothing at 7-15 Hz, house rule) */
 const Stamp: React.FC<{ t: number; at: number; label: string; color: string; x: number; y: number; rot?: number; size?: number }> = ({ t, at, label, color, x, y, rot = -8, size = 78 }) => {
   if (t < at) return null;
-  const k = seg(t, at, at + 0.14); const sc = lerp(2.3, 1, E.out(k)) + ring(t, at + 0.14, 0.05, 11, 12);
-  return <div style={{ ...abs, left: x, top: y, rotate: `${rot}deg`, scale: String(sc), opacity: clamp(k * 3), border: `9px solid ${color}`, borderRadius: 18, padding: '6px 26px 2px', color, fontSize: size, fontWeight: 900, letterSpacing: '.05em', background: 'rgba(7,12,18,.55)', textShadow: '0 0 30px rgba(0,0,0,.6)', whiteSpace: 'nowrap' }}>{label}</div>;
+  const k = seg(t, at, at + 0.2); const sc = lerp(1.32, 1, E.out(k)) - 0.025 * Math.sin(seg(t, at + 0.2, at + 0.5) * Math.PI);
+  return <div style={{ ...abs, left: x, top: y, rotate: `${rot}deg`, scale: String(sc), opacity: clamp(k * 2.5), border: `9px solid ${color}`, borderRadius: 18, padding: '6px 26px 2px', color, fontSize: size, fontWeight: 900, letterSpacing: '.05em', background: 'rgba(7,12,18,.55)', textShadow: '0 0 30px rgba(0,0,0,.6)', whiteSpace: 'nowrap' }}>{label}</div>;
 };
 /* a column on the right of the stage shots (the prop stands on the left) and a centred block for the empty stage */
 const Right: React.FC<{ children: React.ReactNode; top?: number }> = ({ children, top = 230 }) => <div style={{ ...abs, left: 800, right: 90, top }}>{children}</div>;
 const Mid: React.FC<{ children: React.ReactNode; top?: number; w?: number }> = ({ children, top = 220, w = 1400 }) => <div style={{ ...abs, left: (1920 - w) / 2, width: w, top }}>{children}</div>;
 const Head: React.FC<{ t: number; at: number; children: React.ReactNode; size?: number; color?: string }> = ({ t, at, children, size = 84, color = '#fff' }) => (
-  <Pop t={t} at={at} style={{ fontSize: size, fontWeight: 900, fontStretch: '108%', letterSpacing: '-.02em', lineHeight: 1.05, color, textShadow: SHADOW, marginBottom: 18 }}>{children}</Pop>
+  <Pop t={t} at={at} style={{ fontSize: size, fontWeight: 900, fontStretch: '108%', letterSpacing: '-.02em', lineHeight: 1.05, color, textShadow: SHADOW, marginBottom: 18, textWrap: 'balance' } as React.CSSProperties}>{children}</Pop>
 );
 const Sub: React.FC<{ t: number; at: number; children: React.ReactNode; size?: number; color?: string }> = ({ t, at, children, size = 44, color = C.muted }) => (
-  <Pop t={t} at={at} style={{ fontSize: size, fontWeight: 650 as any, lineHeight: 1.2, color, textShadow: SHADOW, marginBottom: 14 }}>{children}</Pop>
+  <Pop t={t} at={at} style={{ fontSize: size, fontWeight: 650 as any, lineHeight: 1.2, color, textShadow: SHADOW, marginBottom: 14, textWrap: 'balance' } as React.CSSProperties}>{children}</Pop>
 );
 const Tag: React.FC<{ amount: string; struck?: number; color?: string; size?: number }> = ({ amount, struck = 0, color = C.signal, size = 120 }) => (
   <div style={{ display: 'inline-block', position: 'relative', background: color, color: '#11161b', borderRadius: 20, padding: `${size * 0.08}px ${size * 0.3}px ${size * 0.02}px ${size * 0.42}px`, fontSize: size, fontWeight: 900, fontStretch: '108%', letterSpacing: '-.03em', fontVariantNumeric: 'tabular-nums', boxShadow: '0 16px 50px rgba(0,0,0,.5)', opacity: 1 - struck * 0.45 }}>
@@ -59,7 +90,9 @@ const Tag: React.FC<{ amount: string; struck?: number; color?: string; size?: nu
   </div>
 );
 
-/* ------------------------------------------------------------------ subtitles: a sentence is shown a part at a time */
+/* ------------------------------------------------------------------ subtitles: a sentence is shown a part at a time
+   Each page is laid out whole (so nothing moves), but a word only appears on its own spoken onset: one or two new words
+   at a time, never a full line ahead of the voice (edit pass 22 Dec; was: the whole page dimmed in at once). */
 const hue = (w: string) => (/\d/.test(w) || /^(kr\.|kroner|procent)[.,]?$/.test(w) ? C.signal : /^før[.,]?$/i.test(w) ? C.signal : '#fff');
 const PAGES = (() => {
   const out: Record<string, { s: number; e: number; words: typeof WORDS }[]> = {};
@@ -76,14 +109,29 @@ const PAGES = (() => {
   }
   return out;
 })();
+/* Lines whose words an overlay already carries on screen, on their spoken words and at least as big: no caption for them,
+   so the same sentence is never on screen twice and the eye has one thing to read (video-craft 6.1-6.2: one focus at a
+   time; "keep captions off if a title replaces them"). Muted viewers still read every word, in the overlay. The hook's
+   stake line goes too: its seconds are the match cut through her phone into the slip, and the slip itself reads
+   "KONTROLAFGIFT 1.000 kr." (never text over the phone or the slip). Empty this set to bring every caption back. */
+const CAPTION_OFF = new Set([
+  'c1_1', 'c1_3',                                   // hook title; the match cut (phone -> slip)
+  'c2_2', 'c2_3', 'c2_4', 'c2_5',                   // rule quote; "Ikke når ..." / "Ikke mens ..." / "FØR"
+  'c3_1', 'c3_2', 'c3_3', 'c3_16', 'c3_17', 'c3_24',   // slips3 heading; the board's reason; "Ændrede ikke udfaldet"
+  'c4_4', 'c4_5', 'c4_16',                          // late4 rows; tips4 list
+  'c6_4', 'c6_8',                                   // after6; fyn6 (match cut through her dead phone)
+  'c8_1', 'c8_4', 'c8_8', 'c8_9',                   // pendlerkort heading, 14 days, the exp8 rows
+  'c10_1', 'c10_2', 'c10_3b', 'c10_4', 'c10_5', 'c10_7', 'c10_8', 'c10_9', 'c10_10', 'c10_14', 'c10_15', 'c10_16', 'c10_17', 'c10_21',
+  'c11_6',                                          // the end card says it
+]);
 const Captions: React.FC<{ t: number }> = ({ t }) => {
   const i = LINES.findIndex((l, n) => t >= l.start - 0.08 && t < (LINES[n + 1]?.start ?? 999) - 0.08);
-  if (i < 0) return null;
+  if (i < 0 || CAPTION_OFF.has(LINES[i].key)) return null;
   const page = PAGES[LINES[i].key].find((p) => t >= p.s && t < p.e); if (!page) return null;
   const o = clamp((Math.min(page.e, (LINES[i + 1]?.start ?? 999) - 0.08, LINES[i].end + 0.4) - t) / 0.1);   // gone before a chapter card comes in
   return (
     <div style={{ ...abs, left: 150, right: 150, bottom: 122, textAlign: 'center', fontSize: 60, fontWeight: 800, fontStretch: '106%', lineHeight: 1.14, letterSpacing: '-.016em', textShadow: SHADOW, opacity: o }}>
-      {page.words.map((w, n) => { const k = seg(t, w.s - 0.04, w.s + 0.05); return <span key={n} style={{ display: 'inline-block', opacity: 0.34 + 0.66 * k, translate: `0 ${(1 - E.out(k)) * 6}px`, color: k > 0.5 ? hue(w.w) : '#fff', marginRight: '0.24em' }}>{w.w}</span>; })}
+      {page.words.map((w, n) => { const k = seg(t, w.s - 0.05, w.s + 0.07); return <span key={n} style={{ display: 'inline-block', opacity: k, translate: `0 ${(1 - E.out(k)) * 6}px`, color: k > 0.5 ? hue(w.w) : '#fff', marginRight: '0.24em' }}>{w.w}</span>; })}
     </div>
   );
 };
@@ -106,14 +154,17 @@ const META: Record<string, Meta> = {
   movia10: { strip: 'Kun Movia · klager til selskabet i 2025' }, dsb10: { strip: 'Kun DSB · klager til selskabet i 2025' }, fee10: { strip: ALL }, gaeld10: { strip: ALL, rule: '2.7.6' },
   tri11: { strip: ALL, rule: '2.4.3' }, bus11: { strip: 'Eksemplet: Movia · bus · 1.000 kr.' },
 };
-for (const f of ['field3', 'field4', 'field5', 'field6', 'field7', 'field8', 'field10']) META[f] = { strip: 'Ankenævnet for Bus, Tog og Metro · 253 afgørelser · aug. 2025 til okt. 2026' };
+for (const f of ['field3', 'field4', 'field5', 'field6', 'field7', 'field8', 'field10']) META[f] = { strip: '253 afgørelser fra Ankenævnet · aug. 2025 til okt. 2026' };   // shorter: the long one ran into the field heading
 const MODES = ['BUS', 'TOG', 'METRO', 'LETBANE'];
 const Strip: React.FC<{ t: number; id: string; start: number }> = ({ t, id, start }) => {
   const m = META[id]?.strip; if (!m || m === ALL || m === BUSONLY) return null;   // less text over the picture (Mads 6 Dec)
-  const k = ap(t, start + 0.05, 0.25);
+  // the same strip on the shot before (one case told over two shots, the field of 253 shot after shot): it stays, no
+  // new fade; a new strip fades in from nothing (was: popped in at 40 %)
+  const si = SHOTS.findIndex((x) => x.id === id); const same = si > 0 && META[SHOTS[si - 1].id]?.strip === m;
+  const k = same ? 1 : ap(t, start + 0.05, 0.3);
   const pills = m === ALL || m === BUSONLY;
   return (
-    <div style={{ ...abs, right: 56, top: 44, display: 'flex', alignItems: 'center', gap: 12, padding: '10px 16px 10px 20px', borderRadius: 16, background: FACE, border: EDGE, opacity: 0.4 + 0.6 * k, whiteSpace: 'nowrap' }}>
+    <div style={{ ...abs, right: 56, top: 44, display: 'flex', alignItems: 'center', gap: 12, padding: '10px 16px 10px 20px', borderRadius: 16, background: FACE, border: EDGE, opacity: k, whiteSpace: 'nowrap' }}>
       {pills ? (
         <>
           <span style={{ fontSize: 26, fontWeight: 800, letterSpacing: '.1em', color: C.muted, marginRight: 4 }}>{m === ALL ? 'GÆLDER OVERALT' : 'GÆLDER'}</span>
@@ -177,7 +228,11 @@ const Tri: React.FC<{ t: number; id: string; start: number; fade?: number }> = (
       <div style={{ ...abs, left: 0, right: 0, top: 258, textAlign: 'center', opacity: ap(t, start + 0.3) * (1 - fade), translate: `0 ${(1 - ap(t, start + 0.3)) * 20}px` }}>
         <div style={{ display: 'inline-block', background: C.signal, color: '#11161b', borderRadius: 18, padding: '12px 40px 10px', boxShadow: '0 16px 50px rgba(0,0,0,.55)' }}>
           <div style={{ fontSize: 25, fontWeight: 900, letterSpacing: '.18em' }}>{b[0]}</div>
-          <div style={{ fontSize: 50, fontWeight: 900, fontStretch: '106%', letterSpacing: '-.01em', lineHeight: 1.1 }}>{b[1]}</div>
+          <div style={{ fontSize: 50, fontWeight: 900, fontStretch: '106%', letterSpacing: '-.01em', lineHeight: 1.1 }}>{id === 'tri11' ? (
+            /* the box is laid out whole from the start; each step comes in on its spoken word (Check, Vent, Stig) */
+            b[1].split(' · ').map((x, i) => { const k = ap(t, [WT('c11_2', 'Check'), WT('c11_3', 'Vent'), WT('c11_4', 'Stig')][i] - 0.08, 0.35);
+              return <span key={i} style={{ opacity: k }}>{i ? <span style={{ opacity: 0.55 }}> · </span> : null}{x}</span>; })
+          ) : b[1]}</div>
         </div>
       </div>
     </>
@@ -203,14 +258,14 @@ const Stopwatch: React.FC<{ t: number; go: number; stop: number; n: number; from
             <circle r={11} fill="#fff" />
           </svg>
           <div>
-            <div style={{ fontSize: 150, fontWeight: 900, lineHeight: 0.92, fontVariantNumeric: 'tabular-nums', color: done ? C.lose : C.signal, scale: String(1 + 0.16 * Math.max(0, Math.sin(seg(t, stop, stop + 0.3) * Math.PI))), transformOrigin: 'left center' }}>{v}</div>
+            <div style={{ fontSize: 150, fontWeight: 900, lineHeight: 0.92, fontVariantNumeric: 'tabular-nums', color: done ? C.lose : C.signal, scale: String(1 + 0.1 * Math.max(0, Math.sin(seg(t, stop, stop + 0.36) * Math.PI))), transformOrigin: 'left center' }}>{v}</div>
             <div style={{ fontSize: 30, fontWeight: 800, letterSpacing: '.06em' }}>SEKUNDER</div>
           </div>
         </div>
         <div style={{ fontSize: 29, fontWeight: 700, color: C.muted, marginTop: 12 }}>{from}</div>
         <div style={{ fontSize: 30, fontWeight: 700, marginTop: 8, fontVariantNumeric: 'tabular-nums' }}><span style={{ color: C.muted }}>{a.split('|')[0]} </span>{a.split('|')[1]}<span style={{ color: C.muted }}> · Check-in </span><span style={{ color: done ? C.lose : '#fff' }}>{done ? b : '··:··:··'}</span></div>
       </Panel>
-      <Pop t={t} at={at + 0.5} style={{ marginTop: 14, display: 'inline-block', background: FACE, border: EDGE, borderRadius: 14, padding: '9px 18px 7px', fontSize: 31, fontWeight: 700 }}>{why}</Pop>
+      <Pop t={t} at={at + 0.5} style={{ marginTop: 14, display: 'inline-block', background: FACE, border: EDGE, borderRadius: 14, padding: '9px 18px 7px', fontSize: 31, fontWeight: 700, whiteSpace: 'nowrap' }}>{why}</Pop>
       <Stamp t={t} at={stamp} label="FASTHOLDT" color={C.lose} x={70} y={228} size={74} />
     </div>
   );
@@ -218,15 +273,21 @@ const Stopwatch: React.FC<{ t: number; go: number; stop: number; n: number; from
 
 /* ------------------------------------------------------------------ headings over the field of 253 */
 type FLine = { at: number; big?: string; text: string; color?: string; small?: boolean };
+/* The heading box over the field: it fades in with its first line, keeps its width from the start (every line is laid
+   out, unseen) and opens a slot smoothly for each later line (Grow), so it never jumps. A number comes in first, calm (a
+   small rise and settle, no pop); its words follow 4 frames later from the left (stagger, video-craft 3.6). */
 const FieldHead: React.FC<{ t: number; lines: FLine[] }> = ({ t, lines }) => (
   <>
-    <div style={{ ...abs, left: 0, right: 0, top: 96, textAlign: 'center' }}><div style={{ display: 'inline-block', background: 'rgba(8,12,16,.72)', borderRadius: 20, padding: '10px 34px 10px', opacity: ap(t, lines[0].at) }}>
-      {lines.map((l, i) => (
-        <Pop key={i} t={t} at={l.at} dy={16} style={{ display: 'flex', justifyContent: 'center', alignItems: 'baseline', gap: 22, marginBottom: l.small ? 2 : 4, textShadow: SHADOW }}>
-          {l.big ? <span style={{ fontSize: l.small ? 44 : 84, fontWeight: 900, fontStretch: '108%', letterSpacing: '-.03em', color: l.color ?? C.signal, fontVariantNumeric: 'tabular-nums', lineHeight: 1 }}>{l.big}</span> : null}
-          <span style={{ fontSize: l.small ? 28 : 38, fontWeight: l.small ? 650 as any : 800, color: l.big ? '#fff' : l.color ?? '#fff' }}>{l.text}</span>
-        </Pop>
-      ))}
+    <div style={{ ...abs, left: 0, right: 0, top: 118, textAlign: 'center' }}><div style={{ display: 'inline-block', background: 'rgba(8,12,16,.72)', borderRadius: 20, padding: '10px 34px 10px', opacity: ap(t, lines[0].at) }}>
+      {lines.map((l, i) => {
+        const kn = ap(t, l.at, 0.42), kt = ap(t, l.at + (l.big ? 4 / FPS : 0), 0.36);
+        const line = (
+          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'baseline', gap: 22, paddingBottom: l.small ? 2 : 4, textShadow: SHADOW }}>
+            {l.big ? <span style={{ fontSize: l.small ? 44 : 84, fontWeight: 900, fontStretch: '108%', letterSpacing: '-.03em', color: l.color ?? C.signal, fontVariantNumeric: 'tabular-nums', lineHeight: 1, opacity: kn, translate: `0 ${(1 - kn) * 14}px`, scale: String(lerp(0.94, 1, kn)), transformOrigin: 'center bottom' }}>{l.big}</span> : null}
+            <span style={{ fontSize: l.small ? 28 : 38, fontWeight: l.small ? 650 as any : 800, color: l.big ? '#fff' : l.color ?? '#fff', opacity: kt, translate: `${(1 - kt) * -12}px 0` }}>{l.text}</span>
+          </div>);
+        return i ? <Grow key={i} t={t} at={l.at}>{line}</Grow> : <div key={i}>{line}</div>;
+      })}
     </div></div>
     {/* the key sits at the right edge, mid-height: at the bottom it ran into long subtitle lines (22 Dec) */}
     <div style={{ ...abs, right: 40, top: 470, display: 'flex', flexDirection: 'column', gap: 10, fontSize: 21, fontWeight: 700, background: FACE, border: EDGE, borderRadius: 10, padding: '6px 14px 5px', opacity: .85 }}>
@@ -236,7 +297,7 @@ const FieldHead: React.FC<{ t: number; lines: FLine[] }> = ({ t, lines }) => (
 );
 
 /* ------------------------------------------------------------------ chapter 7: the zones */
-const Zones: React.FC<{ t: number; lit: number; far: number; add?: number; compact?: boolean }> = ({ t, lit, far, add = 1e9, compact = false }) => {
+const Zones: React.FC<{ t: number; lit: number; far: number; add?: number; compact?: boolean; show?: number }> = ({ t, lit, far, add = 1e9, compact = false, show }) => {
   /* A map with one example trip: home in zone A, work in zone D, a ticket for three zones. Made-up zones, so no real fare is claimed. */
   const farK = ap(t, far), addK = ap(t, add); const go = ap(t, lit, 2.2);
   const Z = [
@@ -248,12 +309,13 @@ const Zones: React.FC<{ t: number; lit: number; far: number; add?: number; compa
   const route: [number, number][] = [[210, 290], [430, 240], [620, 230], [830, 330], [1010, 320], [1260, 270]];
   const len = route.slice(1).map((p, i) => Math.hypot(p[0] - route[i][0], p[1] - route[i][1])); const total = len.reduce((a, b) => a + b, 0);
   const at = (k: number): [number, number] => { let d = k * total; for (let i = 0; i < len.length; i++) { if (d <= len[i]) return [route[i][0] + (route[i + 1][0] - route[i][0]) * d / len[i], route[i][1] + (route[i + 1][1] - route[i][1]) * d / len[i]]; d -= len[i]; } return route[route.length - 1]; };
+  const sh = show ?? lit - 0.6;   // the map comes in with its sentence (zone7: "Billetten skal gælde ..."), the zones light later
   const bus = at(go); const path = 'M' + route.map((p) => p.join(',')).join(' L');
   const dCol = addK > 0.5 ? C.win : farK > 0.5 ? C.lose : '#8d99a3';
   return (
     <div style={compact ? { ...abs, left: 60, top: 150, width: 1500, scale: '0.8', transformOrigin: 'top left' } : { ...abs, left: 210, top: 150, width: 1500 }}>
-      <Sub t={t} at={lit - 0.5} size={40} color="#fff"><span style={{ display: 'block', textAlign: 'center', marginBottom: 8 }}>Eksempel: fra hjem til arbejde gennem fire zoner. Billetten gælder til tre.</span></Sub>
-      <svg width={1500} height={540} viewBox="0 0 1500 540" style={{ display: 'block', opacity: ap(t, lit - 0.6), overflow: 'visible' }}>
+      <Sub t={t} at={sh + 0.1} size={40} color="#fff"><span style={{ display: 'block', textAlign: 'center', marginBottom: 8 }}>Eksempel: fra hjem til arbejde gennem fire zoner. Billetten gælder til tre.</span></Sub>
+      <svg width={1500} height={540} viewBox="0 0 1500 540" style={{ display: 'block', opacity: ap(t, sh), overflow: 'visible' }}>
         {Z.map((z, i) => {
           const on = i < 3 ? ap(t, lit + i * 0.55) : 0; const col = i < 3 ? (on > 0.5 ? C.win : '#8d99a3') : dCol;
           return (
@@ -281,10 +343,11 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
   switch (id) {
     case 'hook': return (
       <>
-        <Pop t={t} at={0.15} out={CUE.slip1 - 0.3} style={{ ...abs, left: 0, right: 0, top: 170, textAlign: 'center', fontSize: 64, fontWeight: 900, textShadow: SHADOW }}>Du stiger på bussen</Pop>
+        <Pop t={t} at={WT('c1_1', 'Du') - 0.1} out={CUE.slip1 - 1.1} style={{ ...abs, left: 0, right: 0, top: 150, textAlign: 'center', fontSize: 64, fontWeight: 900, textShadow: SHADOW }}>Du stiger på bussen</Pop>
+        {/* gone (3.93 s) before the push into her phone starts (slip1 - 0.9): the match cut runs on a clean picture */}
         {/* the fine itself is the 3D slip on the desk (Blender); no second, drawn one on top (Mads 6 Dec) */}
       </>);
-    case 'tr1': case 'me1': return <div style={{ ...abs, left: 0, right: 0, top: 170, textAlign: 'center', fontSize: 64, fontWeight: 900, textShadow: SHADOW, opacity: ap(t, start, 0.15) }}>{id === 'tr1' ? 'Du stiger på toget' : 'Du stiger på metroen'}</div>;
+    case 'tr1': case 'me1': return <div style={{ ...abs, left: 0, right: 0, top: 118,   /* clear of the phone's top edge (~226) */ textAlign: 'center', fontSize: 64, fontWeight: 900, textShadow: SHADOW, opacity: ap(t, start, 0.15) }}>{id === 'tr1' ? 'Du stiger på toget' : 'Du stiger på metroen'}</div>;
     case 'tri1': {
       const a = ap(t, CUE.agenda, 0.4);
       return (
@@ -308,8 +371,9 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
           </div>
         </Panel></Pop>
       </div>);
-    case 'no2a': return <div style={{ ...abs, left: 90, top: 210 }}><Row t={t} at={CUE.x2a} size={64}>Ikke når du har sat dig</Row></div>;
-    case 'no2b': return <div style={{ ...abs, left: 90, top: 210 }}><Row t={t} at={CUE.x2b} size={64}>Ikke mens bussen kører</Row></div>;
+    /* the words come with the voice ("Ikke ..."), the cross on the word that decides it: they were up for only 0.5 s */
+    case 'no2a': return <div style={{ ...abs, left: 90, top: 210 }}><Row t={t} at={LS('c2_3')} markAt={CUE.x2a} size={64}>Ikke når du har sat dig</Row></div>;
+    case 'no2b': return <div style={{ ...abs, left: 90, top: 210 }}><Row t={t} at={LS('c2_4')} markAt={CUE.x2b} size={64}>Ikke mens bussen kører</Row></div>;
     case 'yes2': return <div style={{ ...abs, left: 90, top: 210 }}><Row t={t} at={CUE.ok2} ok size={110} color={C.signal}>FØR</Row></div>;
     case 'log2': {
       // while the phone, the bus and the inspector are on screen: three small chips in the top band (they cover nothing);
@@ -345,7 +409,7 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
       </>);
     }
     case 'slips3': return (
-      <Mid top={170} w={1500}>
+      <Mid top={150} w={1500}>
         <Head t={t} at={s0} size={74}>Hvor lidt skal der til?</Head>
         <Sub t={t} at={LINES.find((l) => l.key === 'c3_2')!.start} size={44} color="#fff">4 afgørelser fra Ankenævnet for Bus, Tog og Metro</Sub>
         <Sub t={t} at={LINES.find((l) => l.key === 'c3_3')!.start} size={44} color={C.signal}>Alle fire: Movias busser · 1.000 kr.</Sub>
@@ -362,10 +426,10 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
       </>);
     case 'why3': return (
       <Mid top={220} w={1400}>
-        <Sub t={t} at={s0} size={32}><span style={{ letterSpacing: '.12em', fontWeight: 800 }}>NÆVNETS BEGRUNDELSE, HVER GANG (GENGIVET)</span></Sub>
-        <Pop t={t} at={s0 + 0.2}><Panel tone={C.signal} style={{ padding: '34px 46px' }}><div style={{ fontSize: 64, fontWeight: 850 as any, lineHeight: 1.18 }}>Checker du først ind <span style={{ color: C.signal }}>efter</span> påstigning, har du ikke gyldig billet.</div></Panel></Pop>
+        <Sub t={t} at={LS('c3_16')} size={32}><span style={{ letterSpacing: '.12em', fontWeight: 800 }}>NÆVNETS BEGRUNDELSE, HVER GANG (GENGIVET)</span></Sub>
+        <Pop t={t} at={WT('c3_16', 'Checker') - 0.1}>   {/* on the quoted words, not 2 s ahead of them */}<Panel tone={C.signal} style={{ padding: '34px 46px' }}><div style={{ fontSize: 64, fontWeight: 850 as any, lineHeight: 1.18 }}>Checker du først ind <span style={{ color: C.signal }}>efter</span> påstigning, har du ikke gyldig billet.</div></Panel></Pop>
         <div style={{ height: 22 }} />
-        <Row t={t} at={LINES.find((l) => l.key === 'c3_17')!.start + 0.2} mark={false} size={48} color={C.muted}>Også selv om du er checket ind, når kontrollen når hen til dig.</Row>
+        <Row t={t} at={LS('c3_17')} mark={false} size={45}>Også selv om du er checket ind, når kontrollen når hen til dig.</Row>
       </Mid>);
     case 'field3': return <FieldHead t={t} lines={[
       { at: s0, text: 'Den mest almindelige grund til at tabe i Ankenævnet', small: true },
@@ -374,44 +438,45 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
       { at: CUE.f62 + 0.9, text: '3 annulleret: kortlæseren fejlede · påstigningen var ikke bevist · Movia fik ikke sagen genoptaget', color: C.win, small: true },
       { at: CUE.fMetro, big: '12', text: 'fra metroen', color: '#ff7a66', small: true },
     ]} />;
-    case 'slow3': return <Right><Head t={t} at={s0} size={66}>“Appen var langsom”</Head><Head t={t} at={s0 + 0.9} size={66}>“Nettet var langsomt”</Head><div style={{ height: 20 }} /><Row t={t} at={CUE.x3} size={54}>Ændrede ikke udfaldet</Row></Right>;
-    case 'kort4': return <Right><Head t={t} at={s0}>Basiskort</Head><Sub t={t} at={s0 + 0.2}>Det fysiske kort (rejsekort.dk)</Sub><div style={{ height: 14 }} /><Row t={t} at={s0 + 1.2} ok size={52}>Check ind, inden rejsen starter</Row></Right>;
+    case 'slow3': return <Right><Head t={t} at={WT('c3_23', 'appen') - 0.1} size={66}>“Appen var langsom”</Head><Head t={t} at={WT('c3_23', 'nettet') - 0.1} size={66}>“Nettet var langsomt”</Head><div style={{ height: 20 }} /><Row t={t} at={LS('c3_24')} markAt={CUE.x3} size={54}>Ændrede ikke udfaldet</Row></Right>;
+    case 'kort4': return (   /* a band at the top: the card lands at y 396-693, x 633-1313 (the old right column ran over it) */
+      <div style={{ ...abs, left: 110, top: 112 }}><Head t={t} at={WT('c4_1', 'Basiskort') - 0.1} size={72}>Basiskort</Head><Sub t={t} at={WT('c4_1', 'Basiskort') + 0.1} size={38}>Det fysiske kort (rejsekort.dk)</Sub><Row t={t} at={WT('c4_1', 'inden') - 0.1} ok size={44}>Check ind, inden rejsen starter</Row></div>);
     case 'cmp4': {
       const col = (left: boolean, at: number, h: string, s: string, ok: number) => (
         <div style={{ ...abs, left: left ? 40 : 1003, width: 877, top: 176 }}>
-          <Pop t={t} at={at}><Panel style={{ padding: '18px 26px 20px' }}><div style={{ fontSize: 27, fontWeight: 800, letterSpacing: '.14em', color: C.signal }}>{left ? 'I BUSSEN' : 'PÅ STATIONEN ELLER PERRONEN'}</div><div style={{ fontSize: 46, fontWeight: 900, lineHeight: 1.1, marginTop: 4 }}>{h}</div></Panel></Pop>
+          <Pop t={t} at={at}><Panel style={{ padding: '18px 26px 20px', minHeight: 186, boxSizing: 'border-box' }}>   {/* both heads the same height */}<div style={{ fontSize: 27, fontWeight: 800, letterSpacing: '.14em', color: C.signal }}>{left ? 'I BUSSEN' : 'PÅ STATIONEN ELLER PERRONEN'}</div><div style={{ fontSize: 46, fontWeight: 900, lineHeight: 1.1, marginTop: 4 }}>{h}</div></Panel></Pop>
           <div style={{ height: 388 }} />
           <Pop t={t} at={ok}><div style={{ display: 'inline-flex', alignItems: 'center', gap: 18, background: FACE, border: `3px solid ${C.win}`, borderRadius: 16, padding: '12px 22px', fontSize: 40, fontWeight: 800 }}><Mark ok size={50} />{s}</div></Pop>
         </div>);
       return (
         <>
-          <div style={{ ...abs, left: 957, top: 0, bottom: 0, width: 6, background: C.signal }} />
+          <div style={{ ...abs, left: 957, top: 0, bottom: 190, width: 6, background: `linear-gradient(to bottom, ${C.signal} 85%, transparent)`, opacity: ap(t, start, 0.25) }} />   {/* stops above the subtitles */}
           <div style={{ ...abs, left: 0, right: 0, top: 100, textAlign: 'center', opacity: ap(t, s0) }}><span style={{ background: C.signal, color: '#11161b', fontSize: 34, fontWeight: 900, letterSpacing: '.16em', borderRadius: 12, padding: '9px 26px 6px' }}>HER ER FORSKELLEN</span></div>
           {col(true, s0, 'Kortlæseren sidder inde i bussen', 'Check ind med det samme', CUE.tap4a)}
           {col(false, LINES.find((l) => l.key === 'c4_3')!.start, 'Kortlæseren står på perronen, f.eks. i metroen', 'Check ind dér, før du stiger på', CUE.tap4b)}
         </>);
     }
-    case 'late4': return <div style={{ ...abs, left: 60, top: 180, opacity: ap(t, CUE.x4a, 0.15), background: 'rgba(8,12,16,.74)', borderRadius: 22, padding: '22px 30px 24px' }}><Row t={t} at={CUE.x4a} size={56}>Ikke når du har sat bagagen</Row><Row t={t} at={CUE.x4b} size={56}>Ikke når kortet er fundet frem på sædet</Row></div>;
+    case 'late4': return <div style={{ ...abs, left: 60, top: 180, opacity: ap(t, LS('c4_4'), 0.2), background: 'rgba(8,12,16,.74)', borderRadius: 22, padding: '22px 30px 2px' }}><Row t={t} at={LS('c4_4')} markAt={CUE.x4a} size={56}>Ikke når du har sat bagagen</Row><Row t={t} at={LS('c4_5')} markAt={CUE.x4b} grow size={56}>Ikke når du har fundet kortet frem på sædet</Row></div>;
     case 'field4': return <FieldHead t={t} lines={[{ at: CUE.f11, big: '8 af 253', text: 'kort ikke checket ind med det samme' }, { at: CUE.f11red, big: 'Alle 8', text: 'afgiften blev stående', color: C.lose, small: true }]} />;
     case 'won4': return (
       <div style={{ ...abs, left: 1100, top: 180, width: 760, opacity: ap(t, LINES.find((l) => l.key === 'c4_9')!.start, 0.15), background: 'rgba(8,12,16,.74)', borderRadius: 22, padding: '22px 30px 24px' }}>
         <Sub t={t} at={LINES.find((l) => l.key === 'c4_9')!.start} size={34} color={C.signal}><span style={{ letterSpacing: '.1em', fontWeight: 800 }}>EN AF DE FÅ SAGER, PASSAGEREN VANDT</span></Sub>
-        <Row t={t} at={CUE.err4} size={46}>Kortlæseren fejlede</Row>
-        <Row t={t} at={CUE.app4} ok size={46}>Checkede ind i appen i stedet</Row>
-        <Row t={t} at={CUE.doc4} ok size={46}>Movia kunne ikke dokumentere, at kortlæseren virkede</Row>
-        <Stamp t={t} at={CUE.stamp4} label="ANNULLERET" color={C.win} x={120} y={470} size={84} />
+        <Row t={t} at={CUE.err4} grow size={46}>Kortlæseren fejlede</Row>
+        <Row t={t} at={CUE.app4} ok grow size={46}>Checkede ind i appen i stedet</Row>
+        <Row t={t} at={CUE.doc4} ok grow size={46}>Movia kunne ikke dokumentere, at kortlæseren virkede</Row>
+        <Stamp t={t} at={CUE.stamp4} label="ANNULLERET" color={C.win} x={60} y={505} size={70} />   {/* inside the frame (at 84 it ran off the right edge) */}
       </div>);
     case 'lost4': return (
       <div style={{ ...abs, left: 1100, top: 180, width: 760, opacity: ap(t, CUE.start4, 0.15), background: 'rgba(8,12,16,.74)', borderRadius: 22, padding: '22px 30px 24px' }}>
         <Row t={t} at={CUE.start4} size={46} mark={false}>Kortlæseren viste “Starter”</Row>
-        <Row t={t} at={CUE.logOk4} size={46}>Loggen: læseren ved fordøren virkede</Row>
+        <Row t={t} at={WT('c4_14', 'Loggen') - 0.05} markAt={CUE.logOk4} grow size={46}>Loggen: læseren ved fordøren virkede</Row>
         <Stamp t={t} at={CUE.stamp4b} label="FASTHOLDT" color={C.lose} x={120} y={300} size={84} />
       </div>);
     case 'tips4': return (   /* panel on the left: her hand and phone are on the right of the wide, and her point of view puts the phone right */
-      <div style={{ ...abs, left: 130, top: 180, width: 760, background: 'rgba(8,12,16,.74)', borderRadius: 22, padding: '22px 30px 24px' }}>
+      <div style={{ ...abs, left: 130, top: 180, width: 880, opacity: ap(t, s0, 0.2), background: 'rgba(8,12,16,.74)', borderRadius: 22, padding: '22px 30px 24px' }}>
         <Head t={t} at={s0} size={60}>Kortlæseren er i stykker?</Head>
-        {[['Prøv en anden læser', CUE.tip1], ['Sig det til chaufføren', CUE.tip2], ['Skriv tid og buslinje ned', CUE.tip3]].map(([x, at], i) => <Row key={i} t={t} at={at as number} ok size={50}>{x}</Row>)}
-        <Pop t={t} at={CUE.tip3 + 0.7} style={{ fontSize: 30, fontWeight: 700, color: C.muted, marginTop: 10 }}>Det er dokumentation, ikke en garanti</Pop>
+        {[['Prøv en anden læser', CUE.tip1], ['Sig det til chaufføren', CUE.tip2], ['Skriv tid og buslinje ned', CUE.tip3]].map(([x, at], i) => <Row key={i} t={t} at={at as number} ok grow size={50}>{x}</Row>)}
+        <Grow t={t} at={CUE.tip3 + 0.7}><Pop t={t} at={CUE.tip3 + 0.7} keep style={{ fontSize: 30, fontWeight: 700, color: C.muted, paddingTop: 10 }}>Det er dokumentation, ikke en garanti</Pop></Grow>
         <Pop t={t} at={CUE.tip2 + 0.35} style={{ ...abs, left: 1070, top: -70, opacity: 1 - seg(t, CUE.tip3 - 0.2, CUE.tip3 + 0.1) }}>
           <div style={{ position: 'relative', background: '#fff', color: '#11161b', borderRadius: 26, padding: '14px 26px 12px', fontSize: 40, fontWeight: 800, boxShadow: '0 14px 40px rgba(0,0,0,.45)', whiteSpace: 'nowrap' }}>Kortlæseren virker ikke
             <div style={{ ...abs, left: 60, bottom: -20, width: 0, height: 0, borderLeft: '16px solid transparent', borderRight: '16px solid transparent', borderTop: '24px solid #fff' }} /></div>
@@ -421,18 +486,18 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
     case 'land5': {
       const lk = ap(t, CUE.land5), xk = ap(t, CUE.x5);
       return (
-        <div style={{ ...abs, left: 1400, right: 56, top: 96, opacity: ap(t, s0, 0.15), background: 'rgba(8,12,16,.72)', borderRadius: 22, padding: '22px 28px 26px' }}>
-          <Sub t={t} at={s0} size={34} color="#fff">At du er gået i gang med at købe, er ikke nok.</Sub>
+        <div style={{ ...abs, left: 1180, right: 56, top: 96, opacity: ap(t, s0, 0.2), background: 'rgba(8,12,16,.72)', borderRadius: 22, padding: '22px 28px 26px' }}>   {/* the phone ends at x ~1110 */}
+          <Sub t={t} at={s0} size={38} color="#fff">At du er gået i gang med at købe, er ikke nok.</Sub>
           <div style={{ position: 'relative', height: 300, marginTop: 14 }}>
             <div style={{ ...abs, left: 24, top: 30, bottom: 66, width: 10, borderRadius: 10, background: 'rgba(255,255,255,.2)' }} />
             <div style={{ ...abs, left: 24, top: 30, width: 10, borderRadius: 10, background: C.signal, height: `${seg(t, CUE.press5, CUE.land5) * 204}px` }} />
-            <Pop t={t} at={CUE.press5} style={{ ...abs, left: 0, top: 0, display: 'flex', gap: 22 }}><div style={{ width: 58, height: 58, borderRadius: 58, flex: 'none', background: xk > 0.5 ? 'rgba(255,255,255,.3)' : '#fff', border: `8px solid ${xk > 0.5 ? C.lose : C.signal}`, boxSizing: 'border-box' }} /><div><div style={{ fontSize: 36, fontWeight: 800, color: xk > 0.5 ? C.muted : '#fff' }}>Du trykker “køb”</div><div style={{ fontSize: 30, fontWeight: 700, color: C.lose, opacity: xk }}>tæller ikke</div></div></Pop>
-            <Pop t={t} at={CUE.land5} style={{ ...abs, left: 0, top: 206, display: 'flex', gap: 22 }}><div style={{ width: 58, height: 58, borderRadius: 58, flex: 'none', background: C.win, boxShadow: `0 0 40px ${C.win}`, scale: String(1 + 0.3 * Math.sin(seg(t, CUE.land5, CUE.land5 + 0.4) * Math.PI)) }} /><div><div style={{ fontSize: 36, fontWeight: 800 }}>Billetten lander</div><div style={{ fontSize: 30, fontWeight: 700, color: C.win, opacity: lk }}>det tidspunkt tæller</div></div></Pop>
+            <Pop t={t} at={CUE.press5} style={{ ...abs, left: 0, top: 0, display: 'flex', gap: 22 }}><div style={{ width: 58, height: 58, borderRadius: 58, flex: 'none', background: xk > 0.5 ? 'rgba(255,255,255,.3)' : '#fff', border: `8px solid ${xk > 0.5 ? C.lose : C.signal}`, boxSizing: 'border-box' }} /><div><div style={{ fontSize: 42, fontWeight: 800, color: xk > 0.5 ? C.muted : '#fff' }}>Du trykker “køb”</div><div style={{ fontSize: 34, fontWeight: 700, color: C.lose, opacity: xk }}>tæller ikke</div></div></Pop>
+            <Pop t={t} at={CUE.land5} style={{ ...abs, left: 0, top: 206, display: 'flex', gap: 22 }}><div style={{ width: 58, height: 58, borderRadius: 58, flex: 'none', background: C.win, boxShadow: `0 0 40px ${C.win}`, scale: String(1 + 0.12 * Math.sin(seg(t, CUE.land5, CUE.land5 + 0.5) * Math.PI)) }} /><div><div style={{ fontSize: 42, fontWeight: 800 }}>Billetten lander</div><div style={{ fontSize: 34, fontWeight: 700, color: C.win, opacity: lk }}>det tidspunkt tæller</div></div></Pop>
           </div>
         </div>);
     }
     case 'field5': return <FieldHead t={t} lines={[{ at: CUE.f29, big: '33 af 253', text: 'mobilbilletten kom først efter påstigning' }, { at: CUE.f29red, big: 'Ingen', text: 'fik afgiften fjernet', color: C.lose, small: true }]} />;
-    case 'dead6': return <div style={{ ...abs, left: 960, right: 70, top: 230 }}><Head t={t} at={s0}>Telefonen dør</Head><div style={{ height: 10 }} /><Row t={t} at={LINES.find((l) => l.key === 'c6_2')!.start + 0.3} mark={false} size={46} color={C.muted}>Løbet tør for strøm eller gået i stykker</Row></div>;
+    case 'dead6': return <div style={{ ...abs, left: 960, right: 70, top: 230 }}><Head t={t} at={s0}>Telefonen dør</Head><div style={{ height: 10 }} /><Row t={t} at={WT('c6_2', 'løbet') - 0.1} mark={false} size={46} color={C.muted}>Løbet tør for strøm eller gået i stykker</Row></div>;
     case 'after6': return <Right><Head t={t} at={s0} size={70}>Vise billetten bagefter?</Head><div style={{ height: 16 }} /><Row t={t} at={CUE.x6} size={58}>Hjælper ikke</Row></Right>;
     case 'fyn6': {
       const d = ap(t, CUE.drop6, 0.5);
@@ -440,7 +505,7 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
         <div style={{ ...abs, left: 980, right: 70, top: 200 }}>
           <Sub t={t} at={s0} size={34} color={C.signal}><span style={{ letterSpacing: '.1em', fontWeight: 800 }}>EN ENKELT UNDTAGELSE</span></Sub>
           <Row t={t} at={CUE.fyn6} mark={false} size={46}>Telefonen døde midt på turen</Row>
-          <Row t={t} at={CUE.paid6} ok size={46}>Appen viste bagefter: rejsen var betalt</Row>
+          <Row t={t} at={LS('c6_8')} markAt={CUE.paid6} ok size={46}>Appen viste bagefter: rejsen var betalt</Row>
           <Pop t={t} at={LINES.find((l) => l.key === 'c6_9')!.start} style={{ display: 'flex', alignItems: 'center', gap: 30, marginTop: 10 }}>
             <Tag amount="1.000 kr." struck={d} color="#d9dee6" size={66} />
             <span style={{ fontSize: 70, fontWeight: 900, color: C.signal, opacity: d }}>→</span>
@@ -450,17 +515,17 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
         </div>);
     }
     case 'field6': return <FieldHead t={t} lines={[{ at: start + 0.1, text: 'Men regn ikke med det', small: true }, { at: CUE.f15, big: '14 af 253', text: 'billetten kunne ikke vises' }, { at: CUE.f2, big: '2', text: 'sat ned af nævnet', color: '#ffab2e', small: true }, { at: CUE.f0, big: '0', text: 'annulleret', color: C.win, small: true }]} />;
-    case 'zone7': return <Zones t={t} lit={CUE.zones7} far={CUE.far7} />;
+    case 'zone7': return <Zones t={t} lit={CUE.zones7} far={CUE.far7} show={Math.min(LS('c7_2'), CUE.zones7 - 0.6)} />;
     case 'add7': return <Zones t={t} lit={-9} far={-9} add={CUE.add7} compact />;   /* the phone is on the right (Blender POV_CX) */
     case 'field7': return <FieldHead t={t} lines={[{ at: CUE.f14, big: '19 af 253', text: 'handlede om zoner' }, { at: CUE.f14red, big: 'Alle 19', text: 'afgiften blev stående', color: C.lose, small: true }]} />;
     case 'pend8': return (
-      <div style={{ ...abs, left: 110, top: 92, width: 1100 }}>
+      <div style={{ ...abs, left: 110, top: 118, width: 1100 }}>   {/* clear of the chapter chip */}
         <Head t={t} at={s0} size={60}>Pendlerkortet har sin egen regel</Head>
         <Row t={t} at={CUE.card8} ok size={38}>Gyldigt, personligt pendlerkort, du ikke kunne vise</Row>
         <Pop t={t} at={CUE.tag8} style={{ display: 'flex', alignItems: 'center', gap: 24, marginTop: -6 }}><span style={{ fontSize: 38, fontWeight: 700, color: C.muted, textShadow: SHADOW }}>kan sættes ned til</span><Tag amount="125 kr." size={72} /></Pop>
       </div>);
     case 'cal8': return (
-      <Mid top={92} w={1500}>
+      <Mid top={116} w={1500}>
         <div style={{ minHeight: 79 }}><Head t={t} at={s0} size={58}>Hold øje med de 14 dage</Head></div>
         <div style={{ display: 'flex', gap: 12, marginTop: 4 }}>
           {Array.from({ length: 15 }, (_, i) => { const k = ap(t, CUE.cal8 + 0.3 + i * 0.16, 0.2); const first = i === 0, last = i === 14;
@@ -472,21 +537,21 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
         </div>
       </Mid>);
     case 'glemt8': return (
-      <div style={{ ...abs, left: 1100, top: 180, width: 760, opacity: ap(t, CUE.glemt8, 0.15), background: 'rgba(8,12,16,.74)', borderRadius: 22, padding: '22px 30px 24px' }}>
+      <div style={{ ...abs, left: 1100, top: 180, width: 760 }}>   {/* one box (was a box in a box) */}
         <Pop t={t} at={CUE.glemt8}><Panel tone={C.signal}>
           <div style={{ fontSize: 28, fontWeight: 800, letterSpacing: '.14em', color: C.signal }}>KUN HOS DSB</div>
-          <div style={{ fontSize: 76, fontWeight: 900, lineHeight: 1.05 }}>Glemt Kort-ordning</div>
+          <div style={{ fontSize: 62, fontWeight: 900, lineHeight: 1.05, whiteSpace: 'nowrap' }}>Glemt Kort-ordning</div>
           <div style={{ display: 'flex', gap: 14, margin: '22px 0 12px' }}>{Array.from({ length: 6 }, (_, i) => { const k = ap(t, CUE.six8 + i * 0.12, 0.2); return <div key={i} style={{ width: 86, height: 86, borderRadius: 86, border: `6px solid ${C.signal}`, background: k > 0.5 ? C.signal : 'transparent', color: '#11161b', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 46, fontWeight: 900, scale: String(1 + 0.2 * Math.sin(k * Math.PI)) }}>{k > 0.5 ? i + 1 : ''}</div>; })}</div>
           <div style={{ fontSize: 36, fontWeight: 700, color: C.muted, opacity: ap(t, CUE.six8) }}>Op til 6 gange uden kontrolafgift, hvis du er tilmeldt</div>
         </Panel></Pop>
       </div>);
     case 'exp8': return (
-      <Right top={220}>
-        <Row t={t} at={CUE.valid8} ok size={48}>Kortet skal have været gyldigt den dag</Row>
-        <Row t={t} at={CUE.exp8} size={48}>Perioden er udløbet</Row>
-        <Row t={t} at={CUE.act8} size={48}>Ny periode ikke aktiveret endnu</Row>
-        <Sub t={t} at={CUE.x8} size={44} color={C.lose}>Så hjælper 125 kr.-reglen dig ikke.</Sub>
-      </Right>);
+      <div style={{ ...abs, left: 110, top: 112 }}>   {/* a band at the top: the card lies at y 393-698 (the right column ran over it) */}
+        <Row t={t} at={LS('c8_8')} markAt={CUE.valid8} ok size={44} gap={14}>Kortet skal have været gyldigt den dag</Row>
+        <Row t={t} at={WT('c8_9', 'perioden') - 0.1} markAt={CUE.exp8} size={44} gap={14}>Perioden er udløbet</Row>
+        <Row t={t} at={WT('c8_9', 'nye') - 0.1} markAt={CUE.act8} size={44} gap={14}>Ny periode ikke aktiveret endnu</Row>
+        <Sub t={t} at={CUE.x8} size={40} color={C.lose}>Så hjælper 125 kr.-reglen dig ikke.</Sub>
+      </div>);
     case 'field8': return <FieldHead t={t} lines={[{ at: CUE.f22, big: '22 af 253', text: 'udløbet eller ikke aktiveret kort' }, { at: CUE.f22red, big: 'Alle 22', text: 'afgiften blev stående', color: C.lose, small: true }]} />;
     case 'price9': {
       /* 2027 (Midttrafik 16 Nov 2026): 1.100 kr. at every company in Vestdanmark; Movia and BAT stay at 1.000, trains, metro
@@ -506,11 +571,15 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
           {col(1415, CUE.p750, '750 kr.', ['DSB', 'DSB Vores Tog', 'Metroen', 'Hovedstadens Letbane'])}
         </>);
     }
-    case 'route10': return <Mid top={260}><div style={{ textAlign: 'center' }}><Head t={t} at={s0} size={120}>Kan du klage?</Head><Head t={t} at={CUE.yes10} size={170} color={C.signal}>Ja.</Head></div></Mid>;
+    case 'route10': return (   /* one line at the top: the slip lies in the middle of the desk (y 353-723) */
+      <div style={{ ...abs, left: 0, right: 0, top: 128, display: 'flex', justifyContent: 'center', alignItems: 'baseline', gap: 40, fontWeight: 900, fontStretch: '108%', letterSpacing: '-.02em', lineHeight: 1.05, textShadow: SHADOW }}>
+        <Pop t={t} at={LS('c10_1') - 0.05} style={{ fontSize: 110 }}>Kan du klage?</Pop>
+        <Pop t={t} at={CUE.yes10} keep dy={0} style={{ fontSize: 150, color: C.signal, scale: String(lerp(1.08, 1, ap(t, CUE.yes10, 0.4))) }}>Ja.</Pop>
+      </div>);
     case 'site10': return (
       <Mid top={300}><div style={{ textAlign: 'center' }}>
         <Sub t={t} at={s0} size={52} color="#fff">Læs mere om at klage på</Sub>
-        <Pop t={t} at={s0 + 0.5}><div style={{ fontSize: 170, fontWeight: 900, fontStretch: '110%', letterSpacing: '-.03em', lineHeight: 1.05, textShadow: SHADOW }}>afgiftsklage<span style={{ color: C.signal }}>.dk</span></div></Pop>
+        <Pop t={t} at={WT('c10_3b', 'afgiftsklage.dk') - 0.12}><div style={{ fontSize: 170, fontWeight: 900, fontStretch: '110%', letterSpacing: '-.03em', lineHeight: 1.05, textShadow: SHADOW }}>afgiftsklage<span style={{ color: C.signal }}>.dk</span></div></Pop>
       </div></Mid>);
     case 'form10': case 'fee10': {
       const two = id === 'fee10';
@@ -535,7 +604,7 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
           {!two ? (<><Row t={t} at={CUE.form10} ok size={52}>Brug selskabets klageformular</Row><Row t={t} at={CUE.fast10} ok size={52} color={C.signal}>Gør det hurtigt</Row></>) : (
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: 34 }}>
               <Pop t={t} at={CUE.fee160} style={{ width: 870, flex: 'none' }}><div style={{ width: 230, height: 230, borderRadius: 230, background: `radial-gradient(circle at 35% 30%, #ffe58a, ${C.signal} 60%, #b98c08)`, border: '10px solid #b98c08', color: '#11161b', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', boxShadow: '0 20px 60px rgba(0,0,0,.5)', translate: `${Math.sin(ap(t, CUE.back160, 0.7) * Math.PI) * 120}px 0`, rotate: `${Math.sin(ap(t, CUE.back160, 0.7) * Math.PI) * 30}deg` }}><div style={{ fontSize: 92, fontWeight: 900, lineHeight: 0.95 }}>160</div><div style={{ fontSize: 40, fontWeight: 900 }}>kr.</div></div></Pop>
-              <div style={{ width: 660, flex: 'none' }}><Sub t={t} at={CUE.fee160} size={44} color="#fff">Det koster 160 kr. at klage til Ankenævnet</Sub><Row t={t} at={CUE.back160} ok size={42}>Du får dem tilbage, hvis du får medhold</Row><Sub t={t} at={CUE.back160 + 0.5} size={30}>Ankenævnet: næste skridt efter selskabet · medhold = du fik ret</Sub></div>
+              <div style={{ width: 660, flex: 'none' }}><Sub t={t} at={LS('c10_17')} size={44} color="#fff">Det koster 160 kr. at klage til Ankenævnet</Sub><Row t={t} at={CUE.back160} ok size={42}>Du får dem tilbage, hvis du får medhold</Row><Sub t={t} at={CUE.back160 + 0.5} size={30}>Ankenævnet: næste skridt efter selskabet · medhold = du fik ret</Sub></div>
             </div>)}
         </Mid>);
     }
@@ -546,25 +615,28 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
           <div style={{ flex: 1 }}><Head t={t} at={LINES.find((l) => l.key === 'c10_8')!.start} size={62}>Vedlæg</Head>{[['Skærmbilleder', CUE.at1], ['Kvitteringer', CUE.at2], ['Rejsehistorikken fra appen', CUE.at3]].map(([x, at], i) => <Row key={i} t={t} at={at as number} ok size={44}>{x}</Row>)}</div>
         </div>
       </div>);
-    case 'reason10': return <div style={{ ...abs, left: 1000, right: 70, top: 160 }}><Head t={t} at={s0} size={60}>Har du en god grund?</Head><Sub t={t} at={s0 + 1.0} size={38}>F.eks. at kortlæseren beviseligt var i stykker</Sub><div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 4 }}><Row t={t} at={s0 + 3.4} ok size={42}>Skriv det præcist</Row><Row t={t} at={CUE.proof10} ok size={42} color={C.signal}>Send dokumentation med</Row></div></div>;
+    case 'reason10': return <div style={{ ...abs, left: 1000, right: 70, top: 160 }}><Head t={t} at={s0} size={60}>Har du en god grund?</Head><Sub t={t} at={s0 + 1.0} size={38}>F.eks. at kortlæseren beviseligt var i stykker</Sub><div style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 4 }}><Row t={t} at={WT('c10_9', 'skriv') - 0.05} ok size={42}>Skriv det præcist</Row><Row t={t} at={CUE.proof10} ok size={42} color={C.signal}>Send dokumentation med</Row></div></div>;
     case 'movia10': case 'dsb10': {
       const mv = id === 'movia10'; const at = mv ? CUE.m39 : CUE.d64;
       return (
         <Mid top={190} w={1400}>
           {mv ? <Sub t={t} at={s0} size={44} color="#fff">Hos selskaberne ser tallene anderledes ud end i Ankenævnet</Sub> : null}
-          <Pop t={t} at={at - 0.35}><Panel style={{ padding: '30px 44px 34px' }}>
+          <Pop t={t} at={mv ? LS('c10_11') : LS('c10_12')}><Panel style={{ padding: '30px 44px 34px' }}>   {/* the panel with its sentence (the head reads along), the number on its word: its
+                 slot opens just before it (Grow), so no empty box waits 1-4 s for it */}
             <div style={{ fontSize: 30, fontWeight: 800, letterSpacing: '.14em', color: C.signal }}>{mv ? 'MOVIA · BESVAREDE KLAGER · 2025' : 'DSB · KLAGER OVER DSB’S EGNE KONTROLAFGIFTER · 2025'}</div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 40, marginTop: 6 }}>
-              <div style={{ fontSize: 210, fontWeight: 900, fontStretch: '108%', letterSpacing: '-.04em', lineHeight: 1, whiteSpace: 'nowrap', flexShrink: 0, opacity: ap(t, at), scale: String(lerp(1.3, 1, ap(t, at))), transformOrigin: 'left center' }}>{mv ? '39' : '64'}<span style={{ fontSize: 110 }}> %</span></div>
-              <div style={{ fontSize: 46, fontWeight: 750 as any, lineHeight: 1.16, opacity: ap(t, mv ? CUE.m39b : at + 1.2) }}>{mv ? 'endte med, at afgiften blev annulleret eller sat ned' : 'endte med, at afgiften blev annulleret eller sat ned'}</div>
+            <Grow t={t} at={at}><div style={{ display: 'flex', alignItems: 'center', gap: 40, paddingTop: 6 }}>
+              <div style={{ fontSize: 210, fontWeight: 900, fontStretch: '108%', letterSpacing: '-.04em', lineHeight: 1, whiteSpace: 'nowrap', flexShrink: 0 }}>
+                <span style={{ display: 'inline-block', opacity: ap(t, at, 0.45), scale: String(lerp(1.06, 1, ap(t, at, 0.45))), transformOrigin: 'left bottom' }}>{mv ? '39' : '64'}</span>
+                <span style={{ display: 'inline-block', fontSize: 110, opacity: ap(t, at + 4 / FPS, 0.4), translate: `${(1 - ap(t, at + 4 / FPS, 0.4)) * -14}px 0` }}>&nbsp;%</span></div>
+              <div style={{ fontSize: 46, fontWeight: 750 as any, lineHeight: 1.16, opacity: ap(t, (mv ? CUE.m39b : at + 1.2) + 6 / FPS, 0.4) }}>{mv ? 'endte med, at afgiften blev annulleret eller sat ned' : 'endte med, at afgiften blev annulleret eller sat ned'}</div>
             </div>
-            <div style={{ fontSize: 27, fontWeight: 650 as any, color: C.muted, marginTop: 10 }}>Kilde: aktindsigt hos {mv ? 'Movia' : 'DSB'}, okt. 2026</div>
-            <div style={{ fontSize: 36, fontWeight: 800, color: C.signal, marginTop: 14 }}>Tal for dem, der klagede. Ikke din chance.</div>
+            <div style={{ fontSize: 27, fontWeight: 650 as any, color: C.muted, marginTop: 10, opacity: ap(t, at + 0.5, 0.4) }}>Kilde: aktindsigt hos {mv ? 'Movia' : 'DSB'}, okt. 2026</div>
+            <div style={{ fontSize: 36, fontWeight: 800, color: C.signal, marginTop: 14, opacity: ap(t, at + 0.5, 0.4) }}>Tal for dem, der klagede. Ikke din chance.</div></Grow>
           </Panel></Pop>
           {!mv ? <div style={{ marginTop: 22 }}><Sub t={t} at={CUE.d64b} size={44} color="#fff">Mange af dem handlede om glemt pendlerkort.</Sub></div> : null}
         </Mid>);
     }
-    case 'not10': return <Mid top={270}><div style={{ textAlign: 'center' }}><Head t={t} at={s0} size={84}>Det er tal for dem, der klagede.</Head><Head t={t} at={CUE.not10} size={130} color={C.signal}>Det er ikke din chance.</Head></div></Mid>;
+    case 'not10': return <Mid top={270} w={1760}><div style={{ textAlign: 'center', whiteSpace: 'nowrap' }}><Head t={t} at={s0} size={84}>Det er tal for dem, der klagede.</Head><Head t={t} at={CUE.not10} size={120} color={C.signal}>Det er ikke din chance.</Head></div></Mid>;
     case 'field10': return <FieldHead t={t} lines={[{ at: start + 0.1, text: 'Vær ærlig over for dig selv', small: true }, { at: CUE.f5, big: '6 af 253', text: 'passageren fik medhold (fik ret) i Ankenævnet' }, { at: CUE.f5 + 0.8, text: '4 annulleret · 2 sat ned', small: true }, { at: CUE.f63b, big: '69 af 72', text: 'for sent check-in i appen: afgiften blev stående', color: C.lose, small: true }]} />;
     case 'gaeld10': return <div style={{ ...abs, right: 64, top: 92, width: 1100, textAlign: 'right' }}><Head t={t} at={s0} size={66}>Betaler du ikke?</Head><div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 22, marginTop: 4 }}><Pop t={t} at={CUE.gaeld}><Panel tone={C.lose} style={{ fontSize: 56, fontWeight: 900 }}>Gældsstyrelsen</Panel></Pop><Pop t={t} at={CUE.gebyr} style={{ fontSize: 52, fontWeight: 900, color: '#ff6b5e', background: 'rgba(8,12,16,.74)', borderRadius: 18, padding: '14px 26px', whiteSpace: 'nowrap', textShadow: SHADOW }}>+ ekstra gebyr</Pop></div></div>;
     case 'tri5': case 'tri6': case 'tri7': case 'tri8': case 'tri10': case 'tri11': return <Tri t={t} id={id} start={start} />;
@@ -576,7 +648,7 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
             <div style={{ fontSize: 44, fontWeight: 800, letterSpacing: '.02em', color: C.muted, translate: `0 ${(1 - k) * 20}px` }}>Check ind i appen, <span style={{ color: C.signal }}>før</span> du stiger på</div>
             <div style={{ fontSize: 150, fontWeight: 900, fontStretch: '108%', letterSpacing: '-.03em', lineHeight: 1.1, margin: '6px 0 4px' }}>afgiftsklage<span style={{ color: C.signal }}>.dk</span></div>
             <div style={{ fontSize: 50, fontWeight: 800 }}>Læs mere på afgiftsklage.dk</div>
-            <div style={{ ...abs, left: 200, right: 200, bottom: 150, textAlign: 'center', fontSize: 27, fontWeight: 600, lineHeight: 1.35, color: C.muted, opacity: ap(t, CUE.endCard + 0.8) * (1 - seg(t, CUE.send11 - 0.3, CUE.send11)) }}>Ikke juridisk rådgivning. Kilder: Fælles landsdækkende rejseregler, gældende fra 1. sep. 2026. Midttrafik om kontrolafgiften fra 1. jan. 2027. Ankenævnet for Bus, Tog og Metro, afgørelser aug. 2025 til okt. 2026. Aktindsigt hos Movia og DSB, okt. 2026.</div>
+            <div style={{ ...abs, left: 200, right: 200, top: 735, textAlign: 'center', fontSize: 27, fontWeight: 600, lineHeight: 1.35, color: C.muted, opacity: ap(t, CUE.endCard + 0.8), textWrap: 'balance' } as React.CSSProperties}>   {/* under the card, up until the plate (it was low and gone after 3 s) */}Ikke juridisk rådgivning. Kilder: Fælles landsdækkende rejseregler, gældende fra 1. sep. 2026. Midttrafik om kontrolafgiften fra 1. jan. 2027. Ankenævnet for Bus, Tog og Metro, afgørelser aug. 2025 til okt. 2026. Aktindsigt hos Movia og DSB, okt. 2026.</div>
           </AbsoluteFill>
           <div style={{ ...abs, left: 0, right: 0, top: 70, textAlign: 'center', fontSize: 64, fontWeight: 900, fontStretch: '108%', letterSpacing: '-.03em', opacity: pl }}>afgiftsklage<span style={{ color: C.signal }}>.dk</span></div>
           <div style={{ ...abs, left: 0, right: 0, bottom: 60, textAlign: 'center', fontSize: 24, fontWeight: 600, color: C.muted, opacity: pl }}>Ikke juridisk rådgivning. Afgiftsklage er uafhængig af trafikselskaberne.</div>
