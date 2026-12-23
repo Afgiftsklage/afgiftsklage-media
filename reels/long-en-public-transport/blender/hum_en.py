@@ -284,6 +284,9 @@ class _Null:
     def __exit__(self, *a): return False
 KEPT = os.environ.get('EN_KEPT', '1') == '1'      # EN_KEPT=0: fit the phone grip on every frame (before 22 Dec)
 
+# a performed arm at the close-up phone: the elbow hangs (as the kit's own hold has it) instead of taking the most
+# comfortable swivel, which lifts it 6 cm, into the camera's line to the screen (elbow hint in body space, +- degrees)
+EL_LOW, EL_SWING = (-0.22, 0.5, -0.57), 32.0
 def hold_at(P, phone_w, look_w, up=1.0, side='r'):
     """put her right hand where the phone centre lands on phone_w, screen facing look_w; up 0..1 blends from her hanging
     arm (phone away) to holding it"""
@@ -309,7 +312,9 @@ def hold_at(P, phone_w, look_w, up=1.0, side='r'):
         # a captured body: act's own arm solver takes the hand there; as the phone goes down (up 1 -> 0) the arm swings
         # back into the walk with the phone still in the hand (it used to vanish when it reached her side)
         def hold():
-            human._arm_to(P, side, hd.location.copy(), M3, Vector((-0.25, sgn * 0.55, rest['upperarm_' + side].z - 0.5)), free=(tuple(z), tuple(C), WRIST_SPIN))
+            sw = AE.act.SWIVEL; AE.act.SWIVEL = sw[abs(sw) <= math.radians(EL_SWING) + 1e-6]
+            try: human._arm_to(P, side, hd.location.copy(), M3, Vector((EL_LOW[0], sgn * EL_LOW[1], rest['upperarm_' + side].z + EL_LOW[2])), free=(tuple(z), tuple(C), WRIST_SPIN))
+            finally: AE.act.SWIVEL = sw
             with (human.kept_grip(P, side, 'phone') if KEPT else _Null()):
                 human.grip(P, side, FINGER_CURL); _phone_on(P); human._fit(P, side, P['ph'], 'phone')
                 if not os.environ.get('NOWRAP'): human._wrap_thumb(P, side, P['ph'], human.PHONE, human.PHONE_T)
@@ -356,8 +361,10 @@ def _unpress(P, side):
         if ph.location.z - z0 >= PH_OUT_MAX - 1e-6: return
         ph.location.z = min(z0 + PH_OUT_MAX, ph.location.z + 0.002)
 
+HUSH = False            # True during the throw-away first pose of a frame that is posed twice (shots._pose)
 def hand_check(P, t):
     """HANDCHECK=1: human.hand_check after every held frame; hits are printed (HANDHIT) and counted in kit.LOG"""
+    if HUSH: return
     if not os.environ.get('HANDCHECK'): return
     import human
     r = human.hand_check(P)

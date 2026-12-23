@@ -313,6 +313,7 @@ def a_head_to(P, loc, face, pt, k=1.0, max_yaw=1.0):
     """turn the head towards a world point (yaw within +-max_yaw of the body, pitch from the eye height) and aim the
     eyes at it; k fades the head turn (the eyes stay on the point)"""
     import human, face as hface
+    if hum_en.acting(P): hum_en.AE.gaze(P, _cur_t(), [(0.0, pt)]); return       # limits and neck share are act's own
     eye = Vector(loc) + Vector((0, 0, hum_en.eye_z(P)))
     d = Vector(pt) - eye
     yaw = math.atan2(d.y, d.x) - face; yaw = (yaw + math.pi) % (2 * math.pi) - math.pi
@@ -327,7 +328,8 @@ def a_idle(P, loc, face, t, name, t0, speed, k=1.0):
     """a standing person on a Mixamo idle loop (k 0..1 from the plain stance)"""
     import human
     k = max(0.0, min(1.0, k))       # 1 - eio(u) can come out at -2e-16: quat.slerp refuses it (check, frame 153)
-    human.clip(P, Vector(loc), face, t, name, k=k, t0=t0, speed=speed)
+    if hum_en.AE is not None: hum_en.AE.stand(P, loc, face, t, mood='bored' if 'shift' in name else 'watch')      # a captured wait
+    else: human.clip(P, Vector(loc), face, t, name, k=k, t0=t0, speed=speed)
     hum_en._phone_off(P)
 
 def a_reach(P, side, point, normal, along, k):
@@ -2281,7 +2283,7 @@ def sh_wk_card(t):
     elif t < 328.5:    # on the way to get help, they are checked
         station_env(); lf.pose_train(0, 0)
         for i, P in enumerate(PW[:2]):
-            walker(P, t, 326.2 + i * 0.15, [tuple(ls(-4.0 + i * 0.3, 2.3 + i * 0.85)), tuple(ls(0.2 + i * 0.3, 2.3 + i * 0.85))], speed=1.25, face1=0.0)     # 0.9 m apart (0.72 overlapped)
+            walker(P, t, (324.9 if hum_en.AE else 326.2) + i * 0.15, [tuple(ls(-4.0 + i * 0.3, 2.3 + i * 0.85)), tuple(ls(0.2 + i * 0.3, 2.3 + i * 0.85))], speed=1.25, face1=0.0)     # 0.9 m apart (0.72 overlapped)
         stand(F['insp'], ls(1.3, 2.6), math.pi, t, 3)
         shoot(arc(t, 326.21, 328.5, ls(-1.0, 0.2, 1.4), ls(-0.4, 0.25, 1.4)), ls(0.2, 2.6, 1.0), 28, 4.0, ls(0.3, 2.6, 1.0), t, 0.4)
     else:              # the 750 fine is laid down; the board's decision (the same fine, cut to 125) lands on top of it
@@ -2426,12 +2428,20 @@ def pose(scene, *a):
     except Exception:
         import traceback; kit.LOG.setdefault('pose_err', {})[str(scene.frame_current)] = traceback.format_exc()[-1500:]
 
+LAST_SID = [None]
 def _pose(scene):
     t = scene.frame_current / kit.FPS + scene.frame_subframe / kit.FPS
     sid = kit.shot_at(lkit.TL['shot_list'], t)[0]
     park(); show_phone_parts(F['you'], True); show_phone_parts(F['tour'], True); lf.PH['arm'].data.materials[0] = M['skinhand']
     fn = SHOT_FN.get(sid) or SHOT_FN2.get(sid) or SHOT_FN3.get(sid)
-    if fn: fn(t)
+    if fn:
+        # a figure that goes from a captured performance back to the kit's own pose (a cut, or a render that starts here)
+        # is posed twice: the kit's wrist search leans on the arm of the frame before, once
+        figs = [q for q in list(F.values()) + PW if hum_en.is_h(q)] if hum_en.AE else []; was = [q.get('act') is not None for q in figs]
+        hum_en.HUSH = cut = any(was) and LAST_SID[0] != sid
+        fn(t); hum_en.HUSH = False
+        if cut or any(a and q.get('act') is None for a, q in zip(was, figs)): fn(t)
+        LAST_SID[0] = sid
     else: shoot(Vector((0, -10, 2)), Vector((0, 0, 1)), 30, 4, Vector((0, 0, 1)), t)
     _aim_from_plan(t)
     for k in ('you', 'tour'):         # a phone screen lights her face a little, it is not a lamp

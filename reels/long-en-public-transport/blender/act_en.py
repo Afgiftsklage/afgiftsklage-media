@@ -188,7 +188,7 @@ def walk_pose(P, w, offset=(0, 0, 0)):
 # ---------------------------------------------------------------- standing, with turns on the spot
 # shots whose people stand still under kit.pose_pawn at one spot and heading: they stand in a captured wait instead
 # (weight on one leg, small shifts); a shot that turns or moves them by itself is not in here
-STANDS = dict(in_car={'pax_m': 'bored', 'old_f': 'calm', 'pax_m2': 'bored'}, r2_slow='calm', r2_fwd='calm', r6_own='calm', r6_five='calm', wk_kinds='calm', wk_never='calm')
+STANDS = dict(in_car={'pax_m': 'bored', 'old_f': 'calm', 'pax_m2': 'bored'}, r2_slow='calm', r2_fwd='calm', r6_own='calm', r6_five='calm', wk_card={'insp_b': 'watch', 'pax_f': 'calm', 'pax_m': 'calm'})
 class Stay:
     """standing at xy from <since> to <until>; turns = [(film second it starts, heading)]: captured turns with their steps"""
     def __init__(self, P, xy, z, f0, since, until, turns=(), mood='calm', seed=None, acts=False, head=None, turned=0.0):
@@ -255,13 +255,17 @@ def hand_on(P, side, point, normal, along=(0, 0, 1), k=1.0):
     act.blend_to(P, side, lambda: _hand_on0(P, side, point, normal, along=along, k=1.0), k)       # from what the captured arm does, not from a hanging one
 
 _hold_scanner0 = human.hold_scanner
+SCAN_SWING = 40.0
 def hold_scanner(P, raise_=0.0, target=None, side=None):
     """a performed inspector carries the scanner in the arm as it swings and raises it from there (the kit's hold keeps
     it at the waist with the elbow out, also while walking)"""
     if P.get('act') is None: return _hold_scanner0(P, raise_, target, side)
     import meet
     sd = side or P.get('scanner_side', 'r'); meet.scanner_hang(P, sd); k = act.bell(raise_)
-    if k > 0.001: act.blend_to(P, sd, lambda: _hold_scanner0(P, 1.0, target, side), k, kf=1.0)
+    if k <= 0.001: return
+    sw = act.SWIVEL; act.SWIVEL = sw[abs(sw) <= math.radians(SCAN_SWING) + 1e-6]         # the elbow hangs beside him, not up at shoulder height
+    try: act.blend_to(P, sd, lambda: _hold_scanner0(P, 1.0, target, side), k, kf=1.0)
+    finally: act.SWIVEL = sw
 
 def head_offset(P, pose, ts, xy, face):
     """how far the performed head stands from where the shots' phone rig and cameras expect it (over the spot, facing
