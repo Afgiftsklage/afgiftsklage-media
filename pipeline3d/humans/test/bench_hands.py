@@ -8,10 +8,11 @@ R = math.radians
 @bench.register('take_card', 'act')
 def _(S):
     her, insp = S.figs['her'], S.figs['insp']; M = S.mark
+    import bench_meet; bench_meet._light(insp)                         # his black sleeve would hide the hand that takes hold of the card
     b = hands.Actor(insp, None, perf=meet.standing(insp, M['insp'][:2], R(180), 1.0, 'calm')); b.body_only(0.0); eye_i = tuple(human.eye_world(insp))
     a = hands.card_from_pocket(her, M['her'][:2], 0.0, show_to=eye_i, t0=0.55)
     a.pose(a.marks['shown']); c = tuple(her['card'].matrix_world.translation); a.body_only(0.0); eye_h = tuple(human.eye_world(her))
-    b = hands.answer_offer(insp, M['insp'][:2], R(180), c, hands.at(her['card']), eye_h, t0=a.marks['shown'] - 0.45, start=0.4)
+    b = hands.answer_offer(insp, M['insp'][:2], R(180), c, hands.at(her['card']), eye_h, t0=a.marks['shown'] - 0.75, start=0.4)
     b.gaze.keys = sorted(b.gaze.keys + [(a.marks['reach'] + 0.45, lambda t: tuple(human._body_mw(her) @ Vector((0.25, -0.1, 0.95)))), (a.marks['grab'] - 0.25, eye_h)], key=lambda k: k[0])   # he notices what she is doing
     S.dur = min(7.2, a.seconds, b.seconds); S.act = a; S.act2 = b
     def pose(t):
@@ -22,7 +23,8 @@ def _(S):
 def _(S):
     him = S.figs['him']; M = S.mark
     a = hands.phone_check(him, M['him'][:2], 0.0, t0=0.4, away=6.9, glance=5.0, seconds=9.9)
-    S.dur = min(9.4, a.seconds); S.act = a; S.mark['taps'] = a.marks['taps']; print('phone_tap marks', a.marks)
+    S.dur = min(9.4, a.seconds); S.act = a; S.cam = bench.cam34([(-0.24, -0.2, 0.80), (0.46, 0.2, 1.86)], yaw=-98, lens=50, height=1.50)      # from his phone side: from the stage's own camera the phone hides the thumb that taps
+    S.mark['taps'] = a.marks['taps']; print('phone_tap marks', a.marks)
     return a.pose
 
 def ticket_machine(front=0.50, y=0.0, tray_y=-0.12, tray_z=0.875):

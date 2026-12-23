@@ -486,7 +486,7 @@ def stand_up(P, seat, face, t0=1.0, seconds=8.0, then=None, lean=None, mirror=Fa
     r = act.seated(src)[0]; z = src.pos['pelvis'][:, 2]; i_up = int(r[1])
     src = _tuck(src, i_up, tuck)
     i_st = i_up + int(np.argmax(z[i_up:] > np.percentile(z, 90) - 0.02)); i_end = min(src.n - 1, i_st + int((0.5 if then is None else -0.12) * FPS))       # walking off: the first step starts as she straightens
-    q = src.cut(0.0, i_end / FPS); q = act.seat_fit(q, P, seat, face, z_stand=float(np.percentile(z, 90)))
+    i_end2 = i_end if then is None else min(src.n - 1, i_st + int(0.62 * FPS)); i_more = i_end2 - max(i_end, i_st); q = src.cut(0.0, i_end2 / FPS); q = act.seat_fit(q, P, seat, face, z_stand=float(np.percentile(z, 90)))
     hz = q.heading(); u = act.qrot(act.qmul(act.qinv(act.qyaw(hz)), q.q['spine_03']), np.array([0, 0, 1.0]))
     lf = np.degrees(np.arctan2(u[:, 0], u[:, 2])); con = np.minimum(q.con['l'].min(1), q.con['r'].min(1))
     late = np.arange(q.n) > i_up - 90; mv = late & ((lf - np.median(lf[:max(i_up - 60, 30)]) > 3.0) | (con < 1))
@@ -497,6 +497,8 @@ def stand_up(P, seat, face, t0=1.0, seconds=8.0, then=None, lean=None, mirror=Fa
         idx = np.concatenate([np.arange(i_ln), i_ln + np.arange(k) / f, np.arange(i_st, q.n)]).astype(float)
         _ease(idx, i_ln - 12, None, 4.0); q = q.resample(idx)
         i_up = i_ln + int(round((i_up - i_ln) * f)); i_st = i_ln + k
+    q2 = q
+    if i_end2 > i_end: q = q.cut(0.0, (q.n - 1 - i_more) / FPS)
     L = act.Geom(P).leg; xy1 = q.pos['pelvis'][-1, :2] * L; f1 = float(q.heading()[-1])
     if then is None:
         st = arms_loose(arms_back(narrow(take('calm')))); need = max(seconds - t0 - (q.n - 1 - i_on) / FPS + 0.5, 1.0)
@@ -513,6 +515,11 @@ def stand_up(P, seat, face, t0=1.0, seconds=8.0, then=None, lean=None, mirror=Fa
         kw = dict(t_go=0.0, after=1.0); kw.update(go or {})
         w = travel.go(P, [tuple(xy1)] + [tuple(p[:2]) for p in then], face_start=f1, **kw).m
         m = act.join2(q, w, ta=q.seconds - 0.2, tb=0.2, blend=0.5); m.marks.update({k: v + q.seconds - 0.4 for k, v in w.marks.items()})
+        # the feet go over to the walk at the join, the trunk and hips later: she unfolds at the actor's own pace, knees and back
+        # together, and still leans a little into the first step (all of it in that half second was a back that snapped upright)
+        mk = dict(m.marks); x = np.minimum(np.arange(m.n), q2.n - 1); k = 1 - ss((np.arange(m.n) - (i_st - 0.10 * FPS)) / (0.72 * FPS)); m = m.overlay(q2, ['upper', 'pelvis'], k)
+        i = np.arange(m.n) - i_st; m = m.add_turn('chest', (0, 1, 0), 6.0 * ss(i / (0.2 * FPS)) * (1 - ss((i - 0.35 * FPS) / (0.5 * FPS)))); m.marks = mk
+        kp = (1 - ss((np.arange(m.n) - (i_st - 0.30 * FPS)) / (0.70 * FPS)))[:, None]; m.pos['pelvis'] = m.pos['pelvis'] * (1 - kp) + q2.pos['pelvis'][x] * kp
     n0 = int(round(t0 * FPS)); x = np.arange(n0, 0, -1); y = x % (2 * i_on) if i_on else x * 0      # before t0: the seated part, to and fro, ending where the move begins
     head = i_on - np.where(y < i_on, y, 2 * i_on - y); idx = np.concatenate([head, np.arange(i_on, m.n)]).astype(float)
     if n0 > 24: idx[:n0] = np.clip(act.smooth(idx[:n0 + 12, None], 9.0)[:n0, 0], 0, i_on)
@@ -652,15 +659,15 @@ class Handover:
     t0 = the second the giver's hand starts. before / after = f(P, side) -> (C, R3): where the giver holds the card
     before and where the taker takes it afterwards: None = in the hand of the body's own (captured) arm, hanging;
     card_read = up in front of the chest to look at it; card_rest = low in front of the hip.
-    overlap = seconds both hands are on the card (people: 0.2-0.3).
+    overlap = seconds both hands are on the card (people: 0.2-0.3, counted from the first touch; the last centimetre of the reach is made with the card already in the fingers).
     Times (seconds): t_touch (the taker's hand is on it), t_swap, t_release (the giver's fingers open), t_end (both arms
     are done). Call pose(t) after both bodies are posed; card_point(t) = where the card is (for act.Gaze)."""
     def __init__(self, giver, taker, t0=1.0, name='card', sides=('r', 'r'), before=None, after=None,
-                 reach=0.85, lag=0.3, overlap=0.24, beat=0.08, away=0.95, share=0.5, height=0.20, tilt=12.0, base=None, floor_z=None, space=None):
+                 reach=0.85, lag=0.3, overlap=0.20, beat=0.06, away=0.95, share=0.5, height=0.20, tilt=12.0, base=None, floor_z=None, space=None):
         # (base, floor_z, space: accepted like everywhere, not needed: a Handover follows the two bodies wherever they are posed)
         self.g, self.k = giver, taker; self.name = name; self.sg, self.sk = sides; self.before = before; self.after = after
         self.t0 = t0; self.reach = reach; self.share = share; self.height = height; self.tilt = tilt; self.away = away
-        self.t_start_taker = t0 + lag; self.t_touch = t0 + lag + reach * 0.95; self.t_swap = self.t_touch + min(0.14, 0.5 * overlap)
+        self.t_start_taker = t0 + lag; self.t_arrive = t0 + lag + reach * 0.95; self.t_touch = self.t_start_taker + 0.86 * reach * 0.95; self.t_swap = self.t_touch + min(0.14, 0.5 * overlap)
         self.t_release = self.t_touch + overlap; self.t_retract = self.t_release + beat; self.t_end = self.t_retract + away; self.t_straight = self.t_release + 0.75       # the bodies come up again once the card is over
 
     def meet_frame(self, t):
@@ -672,7 +679,7 @@ class Handover:
         a = human._body_mw(g) @ human._torso(g, g['rest']['upperarm_' + self.sg]); b = human._body_mw(k) @ human._torso(k, k['rest']['upperarm_' + self.sk])
         d = b - a; dz = d.z; d.z = 0; n = d.length; d.normalize(); left = Vector((0, 0, 1)).cross(d)
         s = self.share - 0.05 * (1 - ss((t - self.t0 - self.reach) / max(self.t_touch - self.t0 - self.reach, 0.05)))     # she still comes a little closer while he reaches
-        C = a + d * (n * s + 0.022 * ss((t - self.t_touch + 0.12) / 0.5)); C.z = 0.5 * (a.z + b.z) - self.height      # the card keeps travelling a little while both hold it: joined hands are never still
+        C = a + d * (n * s + 0.045 * ss((t - self.t_touch + 0.12) / 0.5)); C.z = 0.5 * (a.z + b.z) - self.height      # the card keeps travelling a little while both hold it: joined hands are never still
         sg = 1.0 if self.sg == 'r' else -1.0; ti = math.radians(self.tilt)
         return C, _R(d + Vector((0, 0, 0.75 * dz / max(n, 0.3))), Vector((0, 0, 1))        # sloped like the line between a short and a tall person's arms
          * math.cos(ti) + left * (sg * math.sin(ti)))
@@ -714,7 +721,7 @@ class Handover:
         if back > 0.0 or fk > 0.0: g.get('held', {}).pop(sg, None)
         bpy.context.view_layer.update()
         # ---- the taker: leaves `lag` later, opens the hand on the way, closes on the card, takes it away after the release
-        T = self.t_touch - self.t_start_taker; ut = bell((t - self.t_start_taker) / T)
+        T = self.t_arrive - self.t_start_taker; ut = bell((t - self.t_start_taker) / T)
         op_k = 1.0 - ss((t - (self.t_touch - 0.30)) / 0.46)
         w = bell((t - self.t_release) / self.away)
         fm = (mf[0], mf[1] @ FLIP); fr = real[0] or fm
