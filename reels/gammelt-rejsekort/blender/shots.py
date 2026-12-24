@@ -15,6 +15,8 @@
 import os, sys, json
 _D = os.path.dirname(os.path.abspath(__file__))
 for p_ in ('longform', 'blender'): sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', p_))
+sys.path.insert(0, _D)
+import subs; subs.load()      # the sub-render count for the motion blur (before lkit loads)
 from lkit import *
 import lkit, cam, look
 from mathutils import Matrix, Quaternion
