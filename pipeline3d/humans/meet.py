@@ -161,8 +161,8 @@ def arm_life(m, seed=0, keys=(), wander=1.0):
     h = act.hang_of(m); tt = np.arange(m.n) / FPS; out = m; rng = np.random.RandomState(1000 + seed)
     for s in act.SIDES:
         a, b, c, d = rng.uniform(0, 6.28, 4); w = wander * h[s]
-        el = (4.5 * np.sin(1.05 * tt + a) + 3.0 * np.sin(2.3 * tt + b) + 1.5) * w + _knots(tt, [(t, x) for t, sd, x in keys if sd == s], 0.7) * np.maximum(h[s], 0.3)
-        sh = (1.8 * np.sin(0.8 * tt + c) + 1.0 * np.sin(1.9 * tt + d)) * w - 0.0 * el
+        el = (3.0 * np.sin(0.8 * tt + a) + 1.0 * np.sin(1.7 * tt + b) + 1.5) * w + _knots(tt, [(t, x) for t, sd, x in keys if sd == s], 0.7) * np.maximum(h[s], 0.3)
+        sh = (1.2 * np.sin(0.6 * tt + c) + 0.4 * np.sin(1.5 * tt + d)) * w - 0.0 * el
         out = out.add_turn(['upperarm_' + s], (0, 1, 0), sh + 0.22 * np.maximum(el, 0)).add_turn(['lowerarm_' + s, 'hand_' + s, 'palm_' + s], (0, 1, 0), sh - 0.78 * el)
     out.marks = dict(m.marks); return out
 
@@ -217,7 +217,7 @@ def _free_sides(P, leans, free):
     return {s: b.get(o[s]) for s in (act.SIDES if free is True else free) if free is not True or s != carry}
 
 def standing(P, xy, face, seconds, take_name='listen', leans=(), toward=None, start=0.0, deg=5.0, mirror=False, sway=0.6, width=0.24,
-             turn=0.0, shift=0.025, life=None, steps=(), shifts=(), arms=15.0, base=None, floor_z=None, close=True, near=0.88, loose=0.6, idle=(), free=True, drive=None):
+             turn=0.0, shift=0.025, life=None, steps=(), shifts=(), arms=15.0, base=None, floor_z=None, close=True, near=0.88, loose=0.6, idle=(), free=True, drive=None, still=1.0):
     """a person standing at xy (m), facing face (rad), for `seconds`, on a captured calm take; leans = things with
     .t0 and .t_end (a Handover, a Scan) during which the body leans towards the point toward (m); width = the widest
     the feet stand apart (leg lengths, see narrow()). -> act.Performance
@@ -246,6 +246,7 @@ def standing(P, xy, face, seconds, take_name='listen', leans=(), toward=None, st
     m = m._turn(face - float(h.mean()), m.pos['pelvis'][0, :2].copy(), (0, 0))            # the mean heading is the facing
     c = m.pos['pelvis'][:, :2].mean(0); m.pos['pelvis'][:, :2] = c + (m.pos['pelvis'][:, :2] - c) * sway     # the hips' travel over the feet
     m = m._turn(0.0, (0, 0), np.array(xy, float) / L - c)
+    m = act.settle(m, still)                                                      # the actor's restless rocking goes, what is meant is put on after it
     m = _dress(m, P, L, leans, toward, deg, shift, turn, steps, shifts, arms, loose, idle)
     m = _breathe(m, P)
     if life: m = life(m)
@@ -1020,11 +1021,13 @@ class Scan:
     (human.add_phone). t0 = the second the passenger starts to raise the phone. The scanner hand leaves 0.35 s later, comes
     up from the hip, points at the screen, settles, is pressed (t_press), goes to the chest to be read (t_read .. t_look:
     eyes on the result, then on the passenger), and down again (t_end). The passenger lowers the phone after the press.
+    card='card': a card instead of the phone; the passenger holds it out themselves (hands.card_from_pocket, posed first)
+    and only the inspector's side is done here: near=0.085, over=0.012 bring its nose over the card's front half, looking down at it.
     Call pose(t) after both bodies are posed. Gaze targets (after pose): phone_point(), scanner_point().
         sc = meet.Scan(insp, him, t0=1.0);  ...bodies...;  sc.pose(t)"""
-    def __init__(self, insp, pax, t0=1.0, pax_side='r', side=None, up=0.75, lag=0.35, reach=0.95, settle=0.42, read=1.7, near=0.185, lower=True, tip=0.24, tap=True, out=0.46,
+    def __init__(self, insp, pax, t0=1.0, pax_side='r', side=None, up=0.75, lag=0.35, reach=0.95, settle=0.42, read=1.7, near=0.185, lower=True, tip=0.24, tap=True, out=0.46, card=None, over=0.0,
                  base=None, floor_z=None, space=None):                    # (the last three: accepted like everywhere, not needed: a Scan follows the two bodies)
-        self.i, self.p = insp, pax; self.tip = tip; self.tap = tap; self.ps = pax_side; self.s = side or insp.get('scanner_side', 'r'); self.near = near; self.lower = lower; self.out = out
+        self.i, self.p = insp, pax; self.tip = tip; self.tap = tap; self.ps = pax_side; self.s = side or insp.get('scanner_side', 'r'); self.near = near; self.lower = lower; self.out = out; self.what = card or 'ph'; self.over = over
         self.t0 = t0; self.up = up; self.reach = reach; self.t_start = t0 + lag; self.t_aim = self.t_start + reach
         self.t_press = self.t_aim + settle; self.t_back = self.t_press + 0.16; self.t_read = self.t_back + 0.85
         self.t_look = self.t_read + read; self.t_down = self.t_look + 0.25; self.t_end = self.t_down + 1.0
@@ -1036,7 +1039,7 @@ class Scan:
         if P is self.p: return bell((t - self.t0) / self.up) * (1.0 - bell((t - self.t_pax_down) / 0.95))
         return bell((t - self.t_start) / self.reach) * (1.0 - 0.4 * bell((t - self.t_back) / 0.85)) * (1.0 - bell((t - self.t_down) / 1.0))
 
-    def phone_point(self, t=None): return self.p['ph'].matrix_world.translation.copy()
+    def phone_point(self, t=None): return self.p[self.what].matrix_world.translation.copy()
     def scanner_point(self, t=None): return self.i['scanner_screen'].matrix_world.translation.copy()
 
     def pose(self, t):
@@ -1047,10 +1050,10 @@ class Scan:
         Wi = human._body_mw(i); to = Wi @ human._torso(i, i['rest']['upperarm_' + self.s] + Vector((0.25, 0, -0.25)))
         k = bell((t - self.t0) / self.up) * (1 - bell((t - self.t_pax_down) / 0.95) if self.lower else 1.0)
         ta = -0.24 + self.tip * float(ss((t - self.t_aim + 0.40) / 0.7)) + 0.16 * float(ss((t - self.t_aim - 0.04) / 0.30) * (1 - ss((t - self.t_press - 0.10) / 0.5)))           # he turns the glass to the scanner once he sees where it comes from, and a little more as it hunts for the code
-        phone_up(p, to, k, self.ps, t, out=self.out, flat=1.0, tip=ta)
+        if self.what == 'ph': phone_up(p, to, k, self.ps, t, out=self.out, flat=1.0, tip=ta)
         bpy.context.view_layer.update()
         # ---- the inspector: hip -> aimed at the screen (settles, press) -> chest (reads) -> hip
-        ph = p['ph'].matrix_world; pc = ph.translation.copy(); pn = (ph.to_3x3() @ Vector((0, 0, 1))).normalized()
+        ph = p[self.what].matrix_world; pc = ph.translation.copy(); pn = (ph.to_3x3() @ Vector((0, 0, 1))).normalized()
         if pn.dot(human.eye_world(i) - pc) < 0: pn = -pn                  # the glass side
         W3 = Wi.to_3x3(); sg = 1 if self.s == 'l' else -1; kk = i['leg'] / 0.9; ey = human.eye_world(i)
         shb = human._torso(i, i['rest']['upperarm_' + self.s])
@@ -1061,6 +1064,7 @@ class Scan:
         lat = Vector((0, 0, 1)).cross(a).normalized(); pt = pc + lat * (0.045 * e) + Vector((0, 0, 0.012 * e))
         C1 = pc + lat * (0.028 * e) + a * (self.near + 0.02 * (1 - st) - 0.006 * pr)          # comes in the last bit as it settles; a small push with the press
         C1 += Vector((0, 0, 1)) * (0.030 * (1 - float(ss((t - self.t_aim + 0.05) / 0.4))) + 0.004 * math.sin(3.1 * t)) + W3 @ Vector((0.004 * math.sin(2.3 * t), 0.007 * math.sin(1.7 * t + 1.0), 0))      # comes in high, finds the code, never stock-still
+        C1.z += self.over
         C1 = q0 + _short(C1 - q0, 0.52 * kk)                               # as near as the arm goes easily: from further off he still points at it
         aim = (pt - C1).normalized(); F1 = (C1, aim, (ey - C1).normalized())
         ur = ss((t - self.t_tap - 0.25) / 0.5); kt = bell((t - self.t_tap + 0.75) / 0.75) * (1 - bell((t - self.t_tap - 0.22) / 0.85)) if self.tap else 0.0
@@ -1072,7 +1076,8 @@ class Scan:
             if u2 < 1.0:                                         # the wrist cannot always turn the window fully onto the screen: then the hand moves
                 scanner_at(i, *F1, side=self.s, press=pr); bpy.context.view_layer.update()      # sideways until the line it does point along meets the phone
                 Mo = i['scanner'].matrix_world; av = (Mo.to_3x3() @ Vector((0, 1, 0))).normalized(); d = pt - Mo.translation
-                G1 = (F1[0] + (d - av * d.dot(av)), av, F1[2])
+                mv = d - av * d.dot(av); mv.z *= not self.over      # held over a card it stays above it
+                G1 = (F1[0] + mv, av, F1[2])
             else: G1 = F1
             scanner_at(i, *(G1 if u2 <= 0.0 else _mix3(G1, F2, u2, 0.0)), side=self.s, press=pr, low=ss(u2 * 1.4))
         if u1 <= 0.0 or u3 >= 1.0: scanner_hang(i, self.s)

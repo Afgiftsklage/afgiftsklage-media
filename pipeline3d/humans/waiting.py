@@ -194,7 +194,7 @@ def _quiet(m, G, twist=0.35, rock=0.45, side=0.4, sigma=22.0, back=1.0):
     return m
 
 def live_trunk(m, seed, L, amount=1.0, env=None):
-    """a standing trunk that lives: every 2-4.5 s it settles into another carriage (a little taller, a little sunk or bowed
+    """a standing trunk that lives: every 3-6 s it settles into another carriage (a little taller, a little sunk or bowed
     forward, a little to a side, a little turned; sd about 2-3 deg), eased over 1-2 s and bent from the hips up, never a
     plank over the ankles: the hips go back as the chest comes forward, the pelvis takes a fifth. The head keeps its place
     in space (it looks at something), the arms hang. env = (n,) 0..1: where it applies (a walk that stops: 0 while it walks)."""
@@ -202,9 +202,9 @@ def live_trunk(m, seed, L, amount=1.0, env=None):
     keep = {k: getattr(m, k, []) for k in ('steps', 'joins', 'pieces')}
     while t < tt[-1]:
         new = np.array([rng.uniform(-3.2, -0.8) if up else rng.uniform(2.2, 5.2), side * rng.uniform(0.3, 2.2), rng.uniform(-3.0, 3.0)]) * amount
-        d = rng.uniform(1.0, 1.9); v += (new - cur) * _ease_at(tt, t, d)[:, None]; cur = new; up = not up if rng.random() < 0.8 else up; side = -side if rng.random() < 0.6 else side; t += d + rng.uniform(0.8, 2.8)
+        d = rng.uniform(1.0, 1.9); v += (new - cur) * _ease_at(tt, t, d)[:, None]; cur = new; up = not up if rng.random() < 0.8 else up; side = -side if rng.random() < 0.6 else side; t += d + rng.uniform(1.8, 4.6)
     if n and tt[-1] > 0: v -= np.median(v, 0) * np.array([0.5, 1.0, 1.0])
-    f, w = rng.uniform(0.10, 0.22, 3), rng.uniform(0, 6.28, 3); v += 0.45 * amount * np.sin(2 * math.pi * f * tt[:, None] + w)
+    f, w = rng.uniform(0.10, 0.22, 3), rng.uniform(0, 6.28, 3); v += 0.28 * amount * np.sin(2 * math.pi * f * tt[:, None] + w)
     if env is not None: v = v * np.asarray(env)[:, None]
     for i, ax in enumerate(((0, 1, 0), (1, 0, 0), (0, 0, 1))):
         for b, k in (('pelvis', 0.2), ('spine_01', 0.45), ('spine_02', 0.75), ('spine_03', 1.0), ('clavicle_l', 1.0), ('clavicle_r', 1.0), ('neck_01', 0.5)): m = m.add_turn([b], ax, k * v[:, i])
@@ -235,7 +235,7 @@ def compose(G, seconds, seed, mood='calm', pool=None, first=None):
         if ex > 0.10: pc.pos['pelvis'][:, :2] *= 0.10 / ex
         t_in = 0.0 if m is None else m.seconds; pcs = (getattr(m, 'pieces', []) if m is not None else []) + [(round(t_in, 1), k)]
         m = pc if m is None else _join(m, pc, G, rng, quick=md['quick']); m.pieces = pcs
-    m = _quiet(m, G, *((0.7, 0.8, 0.8) if mood == 'fidget' else (0.35, 0.45, 0.4)))
+    m = _quiet(m, G, *((0.5, 0.5, 0.55) if mood == 'fidget' else (0.25, 0.25, 0.25)))
     st, jn, pcs = getattr(m, 'steps', []), getattr(m, 'joins', []), m.pieces; m = m.cut(0.0, seconds + 0.5); m.steps = st; m.joins = jn; m.pieces = pcs
     # the capture's head (looking up, tipped to a shoulder: acting) is mostly given back to the chest; the looks come later
     m.q['head'] = qfix(qnlerp(m.q['spine_03'], m.q['head'], np.full(m.n, md['head'])))
@@ -979,7 +979,7 @@ def stand(P, xy, face, seconds, mood='calm', seed=None, look=None, phone=None, s
     if mood == 'phone' and P.get('ph') is not None: side = phone if phone in SIDES else ('l' if P['ph'].parent_bone.endswith('_l') else 'r')
     plan = arm_plan(seconds, seed, md, side, arms, getattr(m, 'joins', [])); own = acts; acts = []
     if side: m = _unhunch(m)
-    m = live_trunk(m, seed, G.leg, 0.6 if sway is not None else 1.0 if side else 1.35)
+    m = live_trunk(m, seed, G.leg, 0.6 if sway is not None else 0.9 if side else 1.05)
     if acts_on:                                                            # the small things: a weight shift, a half step, a cuff, a scratch
         for t0, what, sd, d in (own if own is not None else small_acts(seconds, seed, md, first=first_act, busy=[j + 0.6 for j in getattr(m, 'joins', [])])):
             if what == 'sleeve' and not (_arm_free(plan, 'l', t0, side, rail) and _arm_free(plan, 'r', t0, side, rail)): what = 'shift'

@@ -533,6 +533,32 @@ def stand(m, side=0.6, fwd=0.6, sigma=16.0):
     for bone, deg in (('pelvis', 60.0), ('spine_01', 85.0), ('spine_02', 70.0)): m = m.add_turn([bone], (1.0, 0, 0), t * deg)
     return m
 
+def settle(m, still=1.0, sigma=110.0, rest=0.10):
+    """a person who stands and waits RESTS: the takes' actors rock, turn and look about without a break (the hips 15 cm from
+    foot to foot, the head at 100-130 mm/s at every moment), and on screen that reads as shaking. While both feet stand still,
+    the hips, trunk, neck, head and arms keep only their slow drift (gaussian of `sigma` frames) and `rest` of everything
+    quicker; the feet are not touched, a step in the take keeps its weight shift. Call it on the bare take, BEFORE what is
+    meant (body cues, weight_shift, sigh, lean, breathing) is put on. still = 0..1, how much of this is done.
+        m = act.settle(act.load('113_21_stand'))"""
+    if still <= 0.0 or m.n < 8: return m
+    m = m.copy(); n = m.n; p = m.pos['pelvis']; a, b = m.pos['ank_l'], m.pos['ank_r']
+    v = lambda x: np.linalg.norm(np.gradient(smooth(x, 3.0), axis=0), axis=1) * FPS
+    on = (m.con['l'].min(1) > 0) & (m.con['r'].min(1) > 0) & (p[:, 2] > 0.90) & (v(a) < 0.12) & (v(b) < 0.12)
+    if on.sum() < 30: return m
+    still = still * (0.35 + 0.65 * float(ss((float(np.median(v(p)[on])) - 0.020) / 0.025)))         # an actor who stood quietly already keeps most of it (else he freezes)
+    e = np.flatnonzero(np.diff(np.concatenate([[0], on.astype(int), [0]])))
+    for i, j in zip(e[::2], e[1::2]):                                                            # each stretch by itself: a step puts the body somewhere else
+        if j - i < 30: continue
+        t = np.arange(j - i); w = np.ones(j - i)
+        if i > 0: w = w * ss(t / 40.0)                                                           # fades in after a step, out before the next
+        if j < n: w = w * ss((j - i - 1 - t) / 40.0)
+        w = w * still * (1.0 - rest); W = w[:, None]; x = p[i:j]; p[i:j] = x + W * (smooth(x, sigma) - x)
+        for c in m.q:
+            if not c.startswith(('foot', 'ball')): q = qfix(m.q[c][i:j]); m.q[c][i:j] = qnlerp(q, _n(smooth(q, sigma)), w)
+        for c in m.d: x = m.d[c][i:j]; m.d[c][i:j] = _n(x + W * (_n(smooth(x, sigma)) - x))
+    for c in m.q: m.q[c] = qfix(m.q[c])
+    return m
+
 _CACHE = {}
 def load(name):
     """a stored take (motions/takes/<name>.npz)"""
@@ -990,7 +1016,7 @@ def _thigh_out(P, side):
 
 def free_arm(P, side, t, drive=None, seed=0, k=1.0):
     """the arm that has nothing to do while its owner stands: elbow 18-30 degrees bent (each person their own; 28-45 read as an arm held out in front), the hand
-    before or beside the thigh, never still: it drifts 2-4 cm, and every 3-6 s does something small (rubs the finger
+    before or beside the thigh, never frozen: it drifts 1-2 cm, and every 3-6 s does something small (rubs the finger
     tips, brushes the thigh, is hung anew, closes and opens). It hangs from the shoulder, not from the trunk: it stays
     upright when the owner bows. drive = 0..1, how far the OTHER hand is out (a number, or f(t): then this arm answers
     0.12 s late): the elbow bends, the hand goes 4-8 cm back and in, the shoulder gives a little. When the figure walks
@@ -1003,7 +1029,7 @@ def free_arm(P, side, t, drive=None, seed=0, k=1.0):
     if k <= 0.002: return
     sg = 1.0 if side == 'l' else -1.0; S_ = P['leg'] / 0.9
     own, f, ph, acts = _idle_plan((zlib.crc32(P['arm'].name.encode()) * 2 + (side == 'l') + 7919 * int(seed)) & 0x7FFFFFFF)
-    wave = lambda i: float(np.sin(2 * math.pi * f[i] * t + ph[i]) @ np.array([0.5, 0.32, 0.18]))                # -1..1, slow with a little quicker on top
+    wave = lambda i: 0.55 * float(np.sin(2 * math.pi * f[i] * t + ph[i]) @ np.array([0.62, 0.28, 0.10]))                # -1..1, slow with a little quicker on top
     d = float(drive(t - 0.12) if callable(drive) else (drive or 0.0)); d = min(max(d, 0.0), 1.0)
     bend = 23.0 + 5.0 * own[0] + 5.0 * wave(0) + 13.0 * d                 # elbow
     fwd = -11.0 + 3.0 * own[1] + 4.0 * wave(1) - 9.0 * d                  # upper arm, forward of straight down
@@ -1075,20 +1101,21 @@ class Gaze:
         M = P['_M']; M0 = P['M0']; pb = P['arm'].pose.bones; W = human._body_mw(P); iW = W.inverted()
         base = M['head'] @ M0['head'].inverted()
         eye0 = human.eye(P)
-        def want(tg):
+        def want(tg, share=1.0):
             """the captured head, turned part of the way to the target"""
             q0 = base.to_quaternion()
             if tg is None: return q0
             v = (iW @ to_world(P, tg, t, self.space)) - eye0; f = q0 @ Vector((1, 0, 0))
             y0, p0 = math.atan2(f.y, f.x), math.atan2(f.z, math.hypot(f.x, f.y)); y1, p1 = math.atan2(v.y, v.x), math.atan2(v.z, math.hypot(v.x, v.y))
             dy = (y1 - y0 + math.pi) % (2 * math.pi) - math.pi; dp = p1 - p0
-            part = lambda d: math.copysign(max(0.0, abs(d) - math.radians(5)) * self.head, d)
+            part = lambda d: math.copysign(max(0.0, abs(d) - math.radians(5)) * self.head * share, d)
             dy = max(-1.25, min(1.25, part(dy))); dp = max(-0.9, min(0.7, part(dp)))
             q = Quaternion((0, 0, 1), dy) @ q0; r = q @ Vector((0, 1, 0)); return Quaternion(r, -dp) @ q
         cur = want(self.keys[0][1]) if self.keys and self.keys[0][0] <= 0 else base.to_quaternion()
         for i, (t0, tg) in enumerate(self.keys):
             if t < t0 + 0.12 or (i == 0 and t0 <= 0): continue
-            b = want(tg); a = math.degrees(cur.rotation_difference(b).angle); T = 0.32 + a / 130.0
+            stay = self.keys[i + 1][0] - t0 if i + 1 < len(self.keys) else 9.0                       # a short glance is the eyes' work: the head goes half as far (a head that follows every one bobs)
+            b = want(tg, 0.5 + 0.5 * float(ss((stay - 0.7) / 0.9))); a = math.degrees(cur.rotation_difference(b).angle); T = 0.36 + a / 105.0
             cur = cur.slerp(b, float(ss((t - t0 - 0.12) / T)))
         qc = (M['spine_03'] @ M0['spine_03'].inverted()).to_quaternion()
         rel = _limit(np.array(qc.inverted() @ cur), 76.0); q = base.to_quaternion().slerp(qc @ Quaternion(rel), k)
