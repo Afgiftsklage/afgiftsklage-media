@@ -1620,6 +1620,9 @@ def _screen_mat(key, strength=1.0, rough=0.35):
 _lk.tex_mat = _screen_mat; tex_mat = _screen_mat
 _phone_state0 = phone_state
 def phone_state(P, key, glow=None, t=0.0):
+    # a waiting screen: the lit dot runs, 8 frames each (24 Dec, the PC's frames of buy5 showed them standing still). It
+    # moves on whole frames, so never inside the shutter
+    if key in ('phone.buying', 'phone.slow'): key += ('.a', '', '.c')[int(t * 30 + 1e-3) // 8 % 3]
     _phone_state0(P, key, glow, t)
     if 'plight' in P: P['plight'].data.energy *= PLK
 def build_da(ids, mblur):

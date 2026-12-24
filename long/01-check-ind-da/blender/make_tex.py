@@ -43,3 +43,9 @@ slip(os.path.join(HERE, 'tex', 'slip1000c.png'), 'Movia · bus', '1.000 kr.', 'U
 slip(os.path.join(HERE, 'tex', 'slip1000d.png'), 'Movia · bus', '1.000 kr.', 'Udstedt 11.03.2026', 'Linje 12 · Godthåbsvej')
 slip(os.path.join(HERE, 'tex', 'slip1100.png'), 'Midttrafik · bus', '1.100 kr.', 'Gælder fra 1. januar 2027', 'Midttrafik · Sydtrafik · FynBus · NT')
 slip(os.path.join(HERE, 'tex', 'slip750.png'), 'DSB · Metroen', '750 kr.', 'Gælder hos', 'DSB · Metroen · Hovedstadens Letbane')
+# the waiting screens: the lit dot of phone.buying / phone.slow runs (24 Dec). The picture itself has the middle one lit; .a = left, .c = right
+for k in ('buying', 'slow'):
+    im = Image.open(os.path.join(HERE, 'tex', 'phone.%s.png' % k)).convert('RGB')
+    box = [(x, 295, x + 70, 365) for x in (115, 195, 275)]; dim, lit = im.crop(box[0]), im.crop(box[1])
+    for n, tag in ((0, 'a'), (2, 'c')):
+        o = im.copy(); o.paste(dim, box[1]); o.paste(lit, box[n]); o.save(os.path.join(HERE, 'tex', 'phone.%s.%s.png' % (k, tag)))
