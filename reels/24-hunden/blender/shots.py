@@ -130,6 +130,7 @@ def bus_state(t, sid):
     return x, 0.0, d2, moving, brk
 
 FLASH = SNAP(C['flash'])
+REWIND = SNAP(C['rewind'])      # the camera cuts to the street whip here (frame 141), inside the 'hook' render id
 INSIDE = {'hook', 'free', 'lap', 'check', 'uneasy', 'photo', 'freeze', 'slip'}
 DESK = {'complain', 'rule', 'route', 'lost'}
 def hook_time(t):
@@ -863,7 +864,9 @@ def desk(t, sid):
     for P in (S['you'], S['insp'], S['walker']): P['root'].location = (0, 0, -100)
     dbag, dbp = S['dbag'], S['dbagp']; flap(dbp, 0.0)
     # complaint -> verdict: everything stays where it is; the camera hands over along the desk
-    le = eo(rm(t, C['letter'] - 0.1, C['letter'] + 0.3))
+    # the letter lies there from the cut: the camera comes out of it (paper -> paper from the slip). Until 24 Dec it slid
+    # in at the 'letter' cue (23.21 s), after the cut, so the first desk frame was black and the next three an empty desk
+    le = 1.0
     S['letter'].location = D + DK_LETTER + Vector((0, (1 - le) * 1.4, 0)); S['letter'].rotation_euler = (0, 0, 0.05 + (1 - le) * 0.4)
     pe = eo(rm(t, C['claim'] - 0.15, C['claim'] + 0.25))
     S['photo'].location = D + DK_PHOTO + Vector(((1 - pe) * -0.9, 0, 0)); S['photo'].rotation_euler = (0, 0, -0.08 + (1 - pe) * 0.3)
@@ -905,6 +908,9 @@ def thin_glass(on):
 def pose(scene, *args):
     t = scene.frame_current_final / FPS
     sid = kit.shot_at(TL['shot_list'], t)[0]
+    # the rewind whip's street half (REWIND to the end of 'hook') shows the street: pose the street, with its thin glass.
+    # Until 24 Dec the street camera saw the bus-inside scene there (the man popped to the door at 4.93 s)
+    if sid == 'hook' and t >= REWIND: sid = 'board'
     thin_glass(sid in OUTSIDE)
     if CHECKWIN and not (CHECKWIN[0] <= t <= CHECKWIN[1]): return     # CHECKWIN=t0,t1: check only a time window (debugging)
     park()
@@ -922,6 +928,9 @@ def pose(scene, *args):
     if sid == 'hook': jolt = slam(t, [C['hookAmount']], 0.015)     # a small jolt as "500 kr." lands (overlay)
     if sid == 'lost': jolt = slam(t, [C['stand']], 0.025)
     aim(S['cam'], loc, tgt, lens, fs, foc, t, shake=shk, jolt=jolt)
+    # through the paper (slip -> letter) the lens comes within 3.5 cm of the sheet, inside the kit's 10 cm near clip: the
+    # first desk frame showed the dark under the desk (black). Near clip 1 cm only round that cut, 10 cm everywhere else
+    S['cam'].data.clip_start = 0.01 if SH['complain'][0] - 0.6 <= t < SH['complain'][0] + 0.7 else 0.1
     if REAL and CHECKMODE:           # the hand check (BRIEF-CHECKLIST 11 Dec): no skin triangle of a hand inside what it holds
         bpy.context.view_layer.update(); bad = []
         for nm in ('you', 'insp', 'walker'):

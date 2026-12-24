@@ -36,6 +36,12 @@ Branch `claude/project-thread-iw2flt` of `afgiftsklage/afgiftsklage-media`. Comm
 - Cost: about 10 % more sub-renders over the sampled frames (2,158 to 2,372), almost all in the fast moments; calm frames are unchanged.
 - The seated-people faults (lean over the backrest, shins in the cushion, hovering hands) were measured on this commit: the man sits upright (1-2 degrees), his knees are 35 cm in front of the cushion's front edge, and his hands rest on the bag and the dog (hand check 0). His forearms stay 22 cm or more from his thighs and clear of his chest (stills at 2.4, 14.9 and 15.1 s). This Reel uses no captured movement (act.py), so the arms-through-legs fix does not apply.
 
+## 2e. Frames at the cuts (24 Dec)
+- The first and last frame of every shot were rendered in the cloud (Reel 26's find: a wrong or black frame at a cut). Two were wrong and are fixed in shots.py:
+  - `complain` frame 693 (23.10 s, out of the paper onto the desk) was black, and 694-696 showed an empty dark desk: the letter slid in at 23.21 s, after the cut, and the lens starts 3.5 cm from the sheet, inside the kit camera's 10 cm near clip. Now the letter lies there from the cut, and the near clip is 1 cm from 22.5 to 23.8 s only. Rendered with motion blur: 691-694 are all paper (no black).
+  - In the rewind whip (frames 141-147, 4.70-4.90 s, render id `hook`) the street camera saw the bus-inside scene, with solid glass, so the man jumped to the door at frame 148. These frames now pose the street (`board`) with the thin glass.
+- Smoke stills to add: `complain@23.1` (paper, not black) and `hook@4.87` (street, the man at the bus door with the bag).
+
 ## 3. Shot list (38.53 s, 30 fps, 1080x1920, 1,156 frames)
 Place = one camera. Inside a place the camera hands over with ONE eased move, never a cut. Cuts only where the place or time changes.
 | place | shots (frames) | picture | camera | meaning of the move |
