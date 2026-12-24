@@ -54,7 +54,9 @@ HERE = _D
 for k_, v_ in dict(look=1, mega=1).items(): kit.K.setdefault(k_, v_)
 
 # ---------- the clock: the edited voice (shots + cues from tools/timeline.py) ----------
-_T = json.load(open(os.path.join(HERE, '..', 'remotion', 'src', 'timeline.json')))
+# R21_TL=v1 = the first plate's timeline (blender/timeline-v1.json, 40.13 s): every cue from line 3 on sits exactly 129 frames later,
+# and her hand's living motion follows the clock, so only this gives the carriage shots (app, kontrol) the framing of the v1 plate.
+_T = json.load(open(os.path.join(HERE, 'timeline-v1.json') if os.environ.get('R21_TL') == 'v1' else os.path.join(HERE, '..', 'remotion', 'src', 'timeline.json')))
 TL.update(_T)
 TL['shot_list'] = [(s['id'], s['start'], s['end']) for s in _T['shots']]
 TL['layout'] = {s['id']: 'reel' for s in _T['shots']}

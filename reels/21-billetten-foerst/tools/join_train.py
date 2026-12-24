@@ -2,6 +2,7 @@
 # are any, the v1 plate everywhere else (v3 frame f = v1 plate frame f + 129 from line 3 on).
 #   python3 tools/join_train.py <folder with the new JPGs, searched with its subfolders> <plate-v1.mp4> [out.mp4]
 # Two folders split by a comma: the later one wins (train-v1,train-v2-knit: brief 13c, her sleeve in the close-ups).
+# Frames in a folder named v1-clock are numbered on the v1 plate's timeline (app, kontrol: 450-541 = 321-412 here).
 # NEW=0-191 python3 ... tests the join with other ranges. Stops with a list if a frame is missing.
 # Then (tested 23 Dec 2026 on the old frames: 1,075 frames, worst frame 41 dB PSNR against the booked v3, -16.0 LUFS):
 #   once, from the repo root: bash pipeline3d/assets/install.sh reels/21-billetten-foerst/remotion ; npm ci in remotion/
@@ -18,7 +19,7 @@ for i, d, sub, fs in ((i, *w) for i, n_ in enumerate(new.split(',')) for w in os
     sub[:] = [s for s in sub if s not in ('_sub', 'tests') and not s.startswith(('smoke', 'waist-fix', 'framecheck'))]
     for f in fs:
         if f.endswith('.jpg') and f[:-4].isdigit() and len(f) == 9:
-            n = int(f[:-4]); p = os.path.join(d, f)
+            n = int(f[:-4]) - (SHIFT if 'v1-clock' in d.replace('\\', '/').split('/') else 0); p = os.path.join(d, f)
             if n in have and src[n] == i: sys.exit('frame %d is there twice: %s and %s' % (n, have[n], p))
             have[n] = p; src[n] = i
 want = [f for a, b in R for f in range(a, b + 1)]; missing = [f for f in want if f not in have or os.path.getsize(have[f]) == 0]
