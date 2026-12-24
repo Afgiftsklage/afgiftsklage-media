@@ -22,6 +22,7 @@ sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'longform'))
 sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'blender'))
 sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'humans'))
 sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'props'))
+import subs; subs.load()      # motion blur steps counted from what the picture shows (see subs.py); before lkit is imported
 from lkit import *
 import lkit, cam
 import human, props, limits, face

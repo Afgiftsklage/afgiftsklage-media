@@ -32,6 +32,14 @@ Self-contained: the PC can't read the project's memory, so every rule it needs i
   from the shot's camera). Now his hand stays on his own side (picture right), palm to the reader, and the card lies
   flat over the middle of the ring. The end pose is stored as numbers in `shots.py` (`TAP_END`), so nothing is
   solved on the PC and the card rests still from 6.83 s to the cut. No other shot changed.
+- 24 Dec 2026: `blender/subs.py` is new (copied unchanged from the Danish long video, branch
+  claude/project-thread-qnlic8 at da8b5c0) and `shots.py` loads it before the runner. The runner counted too few
+  motion blur steps when one prop glides through a still set or one hand moves fast: on this Reel 120 frames (the
+  ticket, phone and sheet gliding in at 16-22 s, his hand going to the reader at 6.4-6.8 s, his talking hand at
+  24-26 s, the uncle's finger at 35.1-35.3 s) would have shown two copies of an edge instead of a smear. With the
+  file they get up to 24 steps. **Every run must print `SUBS on: rays and joints count for the motion blur`**; if that
+  line is missing, or the run stops with `subs.py: the kit's lkit changed`, stop and report. Never set `DA_SUBS`.
+  The picture is otherwise unchanged; the whole Reel is 3,891 sub-renders instead of 3,196 (about 22 % more).
 - The scene is built and framed in the cloud: `reels/hvad-maa-kontrolloer/blender/shots.py` on the shared runner
   (`pipeline3d/longform/lkit.py`, RUNNER.md), camera presets (`pipeline3d/blender/cam.py`), the GLB bus with the
   better cabin (`seats=1`), pro look (`look=1`), real people (`pipeline3d/humans`: `pax_m` the man, `insp_b` the
@@ -89,7 +97,7 @@ stop and report on any non-zero exit.
    set) and `$env:LKIT_EXPECT='kit=<commit> alive=0 pro=1 cuffs=1 grips=e17710 humans=a9115529 sub=2 device=OPTIX cabin=1 look=1 seats=1'`
    with the commit of the hand-over message. Every run prints one `SETTINGS ...` line; with a wrong value the run
    stops before anything renders. Don't set `AFK_ALIVE`, `HMK_CAM`, `HMK_RO`, `HMK_DBG`,
-   `HMK_TAP` or `HMK_TAPSOLVE`.
+   `HMK_TAP`, `HMK_TAPSOLVE` or `DA_SUBS`.
 3. **Smoke stills** at final settings:
    `-- still 100 256 hook@1.0 hook@5.2 reader@7.6 rules@12.5 rules@17.0 rules@23.2 argue@24.6 argue@27.0 table@29.5 table@33.0 uncle@35.6 uncle@39.9`.
    Then `log_still.json`: `look.device` OPTIX, `look.speed` shows `use_light_tree: False` and
@@ -107,8 +115,10 @@ stop and report on any non-zero exit.
    camera and the card over the middle of the glowing ring, not beside it). Anything new or odd: stop and report.
 5. **Final render** (only after the hand-over message says the preview is approved):
    `-- seqmb 100 256 all`. It writes `out\<render id>\<frame>.jpg`, skips frames already on disk (a stopped run
-   resumes when started again) and keeps `progress.json`. Cloud guess: 7-10 hours (1,200 frames; the 459 frames of
-   `rules` have no people and are fast). Stopping a running render needs Mads's own words: plan pauses at shot
+   resumes when started again) and keeps `progress.json`. Cloud guess: 8-12 hours (1,200 frames, 3,891 sub-renders;
+   the 459 frames of `rules` have no people and are fast). With `SEQMB_PLAN=1` the same command renders nothing and
+   lists the steps per frame in `log_seqmb.json`: rules:564 must say 16, uncle:1054 24, reader:193 20 (2, 2 and 4
+   would mean `subs.py` is not loaded). Stopping a running render needs Mads's own words: plan pauses at shot
    boundaries (section 3).
 6. **Plate:** `python make_plate.py` (set `FFMPEG`/`FFPROBE` to `C:\Users\madso\tools\ffmpeg\bin\...` if they are
    not on PATH). It must print `plate frames 1200 expected 1200`. Copy `remotion\public\plate.mp4` to
