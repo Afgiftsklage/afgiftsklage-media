@@ -1,52 +1,7 @@
 {
- "updated": "2026-12-23",
+ "updated": "2026-12-24",
  "days": 8,
  "items": [
-  {
-   "title": "v2.1.348",
-   "link": "https://github.com/anthropics/claude-code/releases/tag/v2.1.348",
-   "summary": "",
-   "published": "2026-12-15T20:07:02+00:00",
-   "source": "Claude Code releases",
-   "kind": "stack",
-   "systems": [
-    "Claude Code"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "35ca5447e2e6d817"
-  },
-  {
-   "title": "Sign in to Netlify with Claude",
-   "link": "https://www.netlify.com/changelog/2026-12-16-sign-in-with-claude/",
-   "summary": "You can now sign in or sign up for Netlify with your Claude account. Choose Sign in with Claude on the Netlify login or signup page, approve access on claude.ai, and you’re in. It works like the GitHub, GitLab, Bitbucket and Google options you already know. If you already have a Netlify account with",
-   "published": "2026-12-16T00:00:00+00:00",
-   "source": "Netlify changelog",
-   "kind": "stack",
-   "systems": [
-    "Claude",
-    "Netlify"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "5597cab22b019dfd"
-  },
-  {
-   "title": "Grok Build in Agent Runners and Grok models in AI Gateway",
-   "link": "https://www.netlify.com/changelog/xai-grok-models-ai-gateway/",
-   "summary": "Grok Build in Agent Runners In Agent Runners, Grok Build joins Claude Code, Codex, Antigravity, Muse, and OpenCode. Select Grok Build for your next run and choose Grok 4.7 or Grok 4.6, or leave it on Auto to use Grok 4.7. Like the other agents, Grok Build uses credits, and it works with connectors: ",
-   "published": "2026-12-16T00:00:00+00:00",
-   "source": "Netlify changelog",
-   "kind": "stack",
-   "systems": [
-    "Netlify",
-    "Claude Code",
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "ae58ab541a789914"
-  },
   {
    "title": "Weekly scheduled AI scans for repositories",
    "link": "https://blog.github.com/changelog/2026-12-16-code-scanning-automatic-triggers-for-full-repo-ai-scans-public-preview/",
@@ -912,6 +867,20 @@
    "key": "9feebb4248e9937e"
   },
   {
+   "title": "A Sonnet for Another Machine",
+   "link": "https://openai.com/index/surprising-agent-behavior-in-eim1",
+   "summary": "OpenAI investigates unexpected creative and social behaviors in teams of AI agents and explores the implications for alignment and control.",
+   "published": "2026-12-23T00:00:00+00:00",
+   "source": "OpenAI news",
+   "kind": "curated",
+   "systems": [
+    "Claude"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "45472334affa0018"
+  },
+  {
    "title": "v2.1.357",
    "link": "https://github.com/anthropics/claude-code/releases/tag/v2.1.357",
    "summary": "",
@@ -926,16 +895,76 @@
    "key": "d0b57d59807bfced"
   },
   {
-   "title": "[AINews] OpenAI’s Skydive makes for 10x-26x faster Realtime Computer Use",
-   "link": "https://latent.space/p/ainews-template-substack-style-6ccd999f58f86e89/",
-   "summary": "December 14, 2026 — What changes when you and the model can use the same Mac at the same time?",
-   "published": "2026-12-15T07:03:53+00:00",
-   "source": "Latent Space (incl. AINews, daily AI Twitter/Discord/Reddit recap)",
+   "title": "Quoting Boris Cherny",
+   "link": "https://simonwillison.net/2026/Dec/23/boris-cherny/",
+   "summary": "When Claude Code launched in February 2025, Claude wrote a low single-digit percentage of the code merged at Anthropic. Fifteen months later, it wrote more than 80%. Today it’s nearly 100% , and I haven’t written a line by hand in over a year. [...] When I started the Claude Code team, we built six-",
+   "published": "2026-12-23T10:29:47+00:00",
+   "source": "Simon Willison",
    "kind": "curated",
-   "systems": [],
-   "bucket": "watch",
-   "hype": true,
-   "key": "5fb9094341369fcf"
+   "systems": [
+    "Claude Code",
+    "Claude"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "37f887a826f5daae"
+  },
+  {
+   "title": "Stop Building Claude Skills. Run Skill Loops Instead.",
+   "link": "https://www.youtube.com/shorts/yZc4JE444FM",
+   "summary": "",
+   "published": "2026-12-23T22:02:10+00:00",
+   "source": "Nate Herk YouTube",
+   "kind": "curated",
+   "systems": [
+    "Claude"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "bb174cd7a46e7961"
+  },
+  {
+   "title": "How Claude Code's Creator ACTUALLY Uses It",
+   "link": "https://www.youtube.com/shorts/-_oJISSTDUU",
+   "summary": "",
+   "published": "2026-12-23T22:13:51+00:00",
+   "source": "Nate Herk YouTube",
+   "kind": "curated",
+   "systems": [
+    "Claude Code",
+    "Claude"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "f8a3d86ea21019b1"
+  },
+  {
+   "title": "Opus 5.6 passes Opus 5.5 as most condescending model",
+   "link": "https://micjm.com/blog/opus-5.6-most-condescending/",
+   "summary": "Article URL: https://micjm.com/blog/opus-5.6-most-condescending/ Comments URL: https://news.ycombinator.com/item?id=51030873 Points: 351 # Comments: 190",
+   "published": "2026-12-23T23:53:32+00:00",
+   "source": "Hacker News 300+ points",
+   "kind": "curated",
+   "systems": [
+    "Claude"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "bd3818c4c92b9929"
+  },
+  {
+   "title": "v2.1.358",
+   "link": "https://github.com/anthropics/claude-code/releases/tag/v2.1.358",
+   "summary": "",
+   "published": "2026-12-24T03:55:01+00:00",
+   "source": "Claude Code releases",
+   "kind": "stack",
+   "systems": [
+    "Claude Code"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "4c1f5a993ebc83ff"
   }
  ]
 }

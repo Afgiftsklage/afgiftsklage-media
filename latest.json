@@ -1,177 +1,92 @@
 {
- "date": "2026-12-23",
- "generated_utc": "2026-12-23T05:58:12+00:00",
+ "date": "2026-12-24",
+ "generated_utc": "2026-12-24T05:59:22+00:00",
  "counts": {
-  "rules": 3,
+  "rules": 0,
   "disruption": 0,
-  "other": 9,
-  "fetched": 459
+  "other": 6,
+  "fetched": 474
  },
- "rules": [
+ "rules": [],
+ "disruption": [],
+ "other": [
   {
-   "title": "DSB: Sådan kører juletrafikken",
-   "link": "https://www.tvmidtvest.dk/midt-og-vestjylland/dsb-sadan-korer-juletrafikken-ecb53",
-   "summary": "Der er solgt omkring 200.000 pladsbilletter i DSB's toge fra 18. december til og med 27. december. Men det er intet problem, da hjemrejsetrafikken strækker sig over en længere periode og derfor går de ...",
-   "published": "2026-12-22T09:56:00+00:00",
-   "source": "tvmidtvest.dk",
+   "title": "Aktieluk i Europa: Lukrativt bud sendte Imperial Brands til tops i grønt marked",
+   "link": "https://borsen.dk/nyheder/markedsberetninger/aktieluk-i-europa-lukrativt-bud-sendte-imperial-brands-til-tops-i-gront-marked",
+   "summary": "Et femte og sidste bud på Imperial Brands sendte onsdag den britiske tobaksproducent til vejrs i et højgrønt Stoxx 600. Her gjorde franske Alstom følge efter en brasiliansk ordre på metrotog.",
+   "published": "2026-12-23T18:05:04+01:00",
+   "source": "Børsen",
    "about": [
-    "DSB"
+    "Metro"
    ],
-   "why": [
-    "pladsbillet"
-   ],
-   "bucket": "rules",
-   "key": "e6be02b358d80848"
+   "why": [],
+   "bucket": "other",
+   "key": "39e437bd264a5e5f"
   },
   {
-   "title": "Skal du med toget i juledagene? Så er der godt nyt",
-   "link": "https://nordjyske.dk/nyheder/ligehernu/6296024",
-   "summary": "NORDJYLLAND: Hjemrejsetrafikken til jul strækker sig over en længere periode, hvilket får trafikken hos DSB til at glide som planlagt. Der er solgt omkring 200.000 pladsbilletter i togene fra den 18.",
-   "published": "2026-12-22T08:00:00+00:00",
-   "source": "nordjyske.dk",
+   "title": "København får to nye metrostationer: Nu sker der stort nyt",
+   "link": "https://presse-fotos.dk/koebenhavn-faar-to-nye-metrostationer-nu-sker-der-stort-nyt/",
+   "summary": "Planerne om at udvide metroen i Nordhavn er rykket et skridt nærmere. Nu kan borgerne komme med deres mening. Nordhavn får snart to nye metrostationer. Nu ...",
+   "published": "2026-12-23T16:00:00+00:00",
+   "source": "presse-fotos.dk",
    "about": [
-    "DSB"
+    "Metro"
    ],
-   "why": [
-    "pladsbillet"
-   ],
-   "bucket": "rules",
-   "key": "1145e66bc3de2b3c"
+   "why": [],
+   "bucket": "other",
+   "key": "600c2935f210543e"
   },
   {
-   "title": "Juletrafikken glider planmæssigt hos DSB",
-   "link": "https://www.tv2ostjylland.dk/oestjylland/juletrafikken-glider-planmaessigt-hos-dsb-5f81e",
-   "summary": "Juletrafikken forløber planmæssigt, fordi hjemrejserne er fordelt over flere dage. Sådan lyder det fra DSB. Der er solgt omkring 200.000 pladsbilletter fra 18. til 27. december, og DSB forventer forts ...",
-   "published": "2026-12-22T05:59:00+00:00",
+   "title": "Sådan ønsker DSB god rejse til plagede togpassagerer",
+   "link": "https://www.tv2ostjylland.dk/dsb-oensker-god-rejse-til-plagede-togpassagerer",
+   "summary": "Vi indsamler information for at huske indstillinger, forbedre sikkerheden, analysere statistik samt og vise dig funktioner til sociale medier. Vi sporer dig ikke systematisk på vores hjemmeside eller ...",
+   "published": "2026-12-23T08:18:00+00:00",
    "source": "tv2ostjylland.dk",
    "about": [
     "DSB"
    ],
-   "why": [
-    "pladsbillet"
-   ],
-   "bucket": "rules",
-   "key": "24d68635c402a3fa"
-  }
- ],
- "disruption": [],
- "other": [
+   "why": [],
+   "bucket": "other",
+   "key": "302753b0ebaaf4c5"
+  },
   {
-   "title": "Nu skal forlængelsen af M4 i høring",
-   "link": "https://www.tv2kosmopol.dk/koebenhavn/nu-skal-forlaengelsen-af-m4-i-horing-3fb62",
-   "summary": "i 2032 skal to nye metrostationer på linje M4 efter planen åbne ved Levantkaj og Nordsø Plads. Nu sendes forlængelsen i offentlig høring i 8 uger. Det besluttede Borgerrepræsentationen torsdag. Det fremgår af Københavns Kommunes hjemmeside. Det er selve miljøkonsekvensrapporten, der skal i høring. Den beskriver, blandt andet, byggeriets forventede påvirkning af miljøet herunder trafik, støj, vibra",
-   "published": "2026-12-22T18:03:00+01:00",
-   "source": "TV 2 Lorry",
+   "title": "Trafikministeren tog til Fredericia for at se på \"nødnødbusser\": Tør hun stole på DSB?",
+   "link": "https://frdb.dk/fredericia/trafikministeren-tog-til-fredericia-for-at-se-paa-noednoedbusser-toer-hun-stole-paa-dsb",
+   "summary": "Togtrafikken har så mange problemer, at selv nødberedskabet har fået brug for et nødberedskab. Ministeren er personligt særlig afhængig af DSB - og det er der en usædvanlig grund til.",
+   "published": "2026-12-23T05:16:00+00:00",
+   "source": "frdb.dk",
+   "about": [
+    "DSB"
+   ],
+   "why": [],
+   "bucket": "other",
+   "key": "9f2cf1e6a7532ea9"
+  },
+  {
+   "title": "Forlængelse af metro M4 i høring",
+   "link": "https://dansk-byudvikling.dk/forlaengelse-af-metro-m4-i-hoering/",
+   "summary": "To nye metrostationer ved Levantkaj og Nordsø Plads skal koble Ydre Nordhavn tættere på resten af København. Nu får borgere otte uger til ...",
+   "published": "2026-12-23T04:29:00+00:00",
+   "source": "dansk-byudvikling.dk",
    "about": [
     "Metro"
    ],
    "why": [],
    "bucket": "other",
-   "key": "0254b2d9992b75c2"
+   "key": "701465703f5c2217"
   },
   {
-   "title": "DSB taber passagerer til bus og bil: ”Det er næsten lidt synd for dem”",
-   "link": "https://www.kristeligt-dagblad.dk/danmark/dsb-taber-passagerer-til-bus-og-bil-det-er-naesten-lidt-synd-dem",
-   "summary": "Busselskabet Kombardo Expressen har oplevet en eksplosiv interesse siden togkaos. Det fortæller Molslinjens presse- og kommunikationschef ...",
-   "published": "2026-12-22T14:12:00+00:00",
-   "source": "kristeligt-dagblad.dk",
-   "about": [
-    "DSB"
-   ],
-   "why": [],
-   "bucket": "other",
-   "key": "9015a8f552a4d731"
-  },
-  {
-   "title": "Giv din mening til kende: Metro M4 forlænges i Nordhavn",
-   "link": "https://via.ritzau.dk/pressemeddelelse/15366958/giv-din-mening-til-kende-metro-m4-forlaenges-i-nordhavn?lang=da",
-   "summary": "Københavns Kommune sender nu forlængelsen af metro M4 med to nye metrostationer efter Orientkaj i offentlig høring.",
-   "published": "2026-12-22T12:42:16+00:00",
-   "source": "Via Ritzau (pressemeddelelser)",
-   "about": [
-    "Metro"
-   ],
-   "why": [],
-   "bucket": "other",
-   "key": "d1ccbc7590886455"
-  },
-  {
-   "title": "Efter tragisk ulykke: DSB tilbyder krisehjælp",
-   "link": "https://fyens.dk/112/efter-tragisk-ulykke-dsb-tilbyder-krisehjaelp",
-   "summary": "Det er både muligt for passagerer og for medarbejdere at få hjælp gennem DSB efter den tragiske togulykke søndag.",
-   "published": "2026-12-22T06:59:00+00:00",
-   "source": "fyens.dk",
-   "about": [
-    "DSB"
-   ],
-   "why": [],
-   "bucket": "other",
-   "key": "b0bdcf473a3c7c20"
-  },
-  {
-   "title": "Leif sidder fast, når DSB svigter: - Jeg kan bare se de andre tage trappen",
-   "link": "https://nyheder.tv2.dk/samfund/2026-12-22-leif-sidder-fast-naar-dsb-svigter-jeg-kan-bare-se-de-andre-tage-trappen",
-   "summary": "Leif Bach Sørensen er kørestolsbruger og afhængig af, at alting fungerer, når han skal med DSB. Det er dog langt fra tilfældet.",
-   "published": "2026-12-22T06:52:14+00:00",
-   "source": "TV 2",
-   "about": [
-    "DSB"
-   ],
-   "why": [],
-   "bucket": "other",
-   "key": "c0c45d38174c58cd"
-  },
-  {
-   "title": "DSB melder ud: Sådan forløber juletrafikken",
-   "link": "https://www.seoghoer.dk/nyheder/dine-penge/dsb-melder-ud-saadan-forloeber-juletrafikken",
-   "summary": "Hjemrejsetrafikken til jul strækker sig over en længere periode, hvilket får trafikken hos DSB til at glide som planlagt. Det oplyser Tony Bispeskov, informationschef hos DSB, til Ritzau. Der er solgt ...",
-   "published": "2026-12-22T05:17:00+00:00",
-   "source": "seoghoer.dk",
-   "about": [
-    "DSB"
-   ],
-   "why": [],
-   "bucket": "other",
-   "key": "ae12d03b403912a0"
-  },
-  {
-   "title": "DSB: Juletrafikken forløber som planlagt",
-   "link": "https://www.berlingske.dk/danmark/dsb-juletrafikken-forloeber-som-planlagt",
-   "summary": "Hjemrejsetrafikken til jul strækker sig over en længere periode, hvilket får trafikken hos DSB til at glide som planlagt. Det oplyser Tony Bispeskov, informationschef hos DSB, til Ritzau. Der er solgt ...",
-   "published": "2026-12-22T05:03:00+00:00",
-   "source": "berlingske.dk",
-   "about": [
-    "DSB"
-   ],
-   "why": [],
-   "bucket": "other",
-   "key": "d349c1895bb2c0ca"
-  },
-  {
-   "title": "DSB deler positiv nyhed",
-   "link": "https://www.tv2fyn.dk/danmark/dsb-deler-positiv-nyhed-edc18",
-   "summary": "Det bliver umiddelbart ikke det store problem at komme frem og tilbage med DSB i juledagene. Hjemrejsetrafikken til jul strækker sig over en længere periode, hvilket får trafikken hos DSB til at glide ...",
-   "published": "2026-12-22T04:50:00+00:00",
+   "title": "DSB på stor rejsedag: - Vores kunder kan mærke, vi er udfordrede",
+   "link": "https://www.tv2fyn.dk/odense/dsb-pa-stor-rejsedag-vores-kunder-kan-maerke-vi-er-udfordrede-bb3d9",
+   "summary": "- Den bliver den store rejsedag i dag. Sådan lyder det fra perronmanager Frede Skaaning på Odense Banegård onsdag morgen på julens travleste rejsedag. 40.000 passagerer forventes at skulle rejse hen o ...",
+   "published": "2026-12-23T01:01:00+00:00",
    "source": "tv2fyn.dk",
    "about": [
     "DSB"
    ],
    "why": [],
    "bucket": "other",
-   "key": "3c2147dfc3ced23f"
-  },
-  {
-   "title": "DSB’s problemer viser, hvad der sker, når man underinvesterer i infrastrukturen",
-   "link": "https://www.information.dk/indland/leder/2026/12/dsbs-problemer-viser-sker-naar-underinvesterer-infrastrukturen",
-   "summary": "Endnu et elendigt år for togpassagerer landet over er ingen tilfældighed. Det er et resultat af politiske beslutninger.",
-   "published": "2026-12-22T02:10:00+00:00",
-   "source": "information.dk",
-   "about": [
-    "DSB"
-   ],
-   "why": [],
-   "bucket": "other",
-   "key": "645932d9fd175afe"
+   "key": "822f4e0f783ad1ee"
   }
  ],
  "errors": []

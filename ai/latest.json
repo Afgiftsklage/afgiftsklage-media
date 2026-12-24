@@ -1,17 +1,17 @@
 {
- "date": "2026-12-23",
- "generated_utc": "2026-12-23T05:58:19+00:00",
+ "date": "2026-12-24",
+ "generated_utc": "2026-12-24T05:59:32+00:00",
  "counts": {
-  "stack": 3,
+  "stack": 6,
   "watch": 0,
-  "fetched": 2348
+  "fetched": 2390
  },
  "stack": [
   {
-   "title": "v2.1.357",
-   "link": "https://github.com/anthropics/claude-code/releases/tag/v2.1.357",
+   "title": "v2.1.358",
+   "link": "https://github.com/anthropics/claude-code/releases/tag/v2.1.358",
    "summary": "",
-   "published": "2026-12-23T03:05:04+00:00",
+   "published": "2026-12-24T03:55:01+00:00",
    "source": "Claude Code releases",
    "kind": "stack",
    "systems": [
@@ -19,43 +19,84 @@
    ],
    "bucket": "stack",
    "hype": false,
-   "key": "d0b57d59807bfced"
+   "key": "4c1f5a993ebc83ff"
   },
   {
-   "title": "v2.1.356",
-   "link": "https://github.com/anthropics/claude-code/releases/tag/v2.1.356",
+   "title": "Opus 5.6 passes Opus 5.5 as most condescending model",
+   "link": "https://micjm.com/blog/opus-5.6-most-condescending/",
+   "summary": "Article URL: https://micjm.com/blog/opus-5.6-most-condescending/ Comments URL: https://news.ycombinator.com/item?id=51030873 Points: 351 # Comments: 190",
+   "published": "2026-12-23T23:53:32+00:00",
+   "source": "Hacker News 300+ points",
+   "kind": "curated",
+   "systems": [
+    "Claude"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "bd3818c4c92b9929"
+  },
+  {
+   "title": "How Claude Code's Creator ACTUALLY Uses It",
+   "link": "https://www.youtube.com/shorts/-_oJISSTDUU",
    "summary": "",
-   "published": "2026-12-22T18:45:18+00:00",
-   "source": "Claude Code releases",
-   "kind": "stack",
+   "published": "2026-12-23T22:13:51+00:00",
+   "source": "Nate Herk YouTube",
+   "kind": "curated",
    "systems": [
-    "Claude Code"
+    "Claude Code",
+    "Claude"
    ],
    "bucket": "stack",
    "hype": false,
-   "key": "9feebb4248e9937e"
+   "key": "f8a3d86ea21019b1"
   },
   {
-   "title": "Blender Fundraiser Results: €270,000 for 2027!",
-   "link": "https://www.blender.org/news/blender-2027-fundraiser-results/",
-   "summary": "The Blender Foundation presents the results of it's annual fundraiser.",
-   "published": "2026-12-22T11:27:01+00:00",
-   "source": "Blender news",
-   "kind": "stack",
+   "title": "Stop Building Claude Skills. Run Skill Loops Instead.",
+   "link": "https://www.youtube.com/shorts/yZc4JE444FM",
+   "summary": "",
+   "published": "2026-12-23T22:02:10+00:00",
+   "source": "Nate Herk YouTube",
+   "kind": "curated",
    "systems": [
-    "Blender"
+    "Claude"
    ],
    "bucket": "stack",
    "hype": false,
-   "key": "b98af171776a58fd"
+   "key": "bb174cd7a46e7961"
+  },
+  {
+   "title": "Quoting Boris Cherny",
+   "link": "https://simonwillison.net/2026/Dec/23/boris-cherny/",
+   "summary": "When Claude Code launched in February 2025, Claude wrote a low single-digit percentage of the code merged at Anthropic. Fifteen months later, it wrote more than 80%. Today it’s nearly 100% , and I haven’t written a line by hand in over a year. [...] When I started the Claude Code team, we built six-",
+   "published": "2026-12-23T10:29:47+00:00",
+   "source": "Simon Willison",
+   "kind": "curated",
+   "systems": [
+    "Claude Code",
+    "Claude"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "37f887a826f5daae"
+  },
+  {
+   "title": "A Sonnet for Another Machine",
+   "link": "https://openai.com/index/surprising-agent-behavior-in-eim1",
+   "summary": "OpenAI investigates unexpected creative and social behaviors in teams of AI agents and explores the implications for alignment and control.",
+   "published": "2026-12-23T00:00:00+00:00",
+   "source": "OpenAI news",
+   "kind": "curated",
+   "systems": [
+    "Claude"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "45472334affa0018"
   }
  ],
  "watch": [],
  "errors": [
-  "Anthropic YouTube: HTTP Error 503: Service Unavailable",
   "Andrej Karpathy YouTube: HTTP Error 503: Service Unavailable",
-  "Matt Pocock YouTube: HTTP Error 503: Service Unavailable",
-  "Theo YouTube: HTTP Error 503: Service Unavailable",
-  "Nate Herk YouTube: HTTP Error 503: Service Unavailable"
+  "Matt Pocock YouTube: HTTP Error 503: Service Unavailable"
  ]
 }
