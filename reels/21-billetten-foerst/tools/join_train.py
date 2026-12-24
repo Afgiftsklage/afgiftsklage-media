@@ -3,7 +3,7 @@
 #   python3 tools/join_train.py <folder with the new JPGs, searched with its subfolders> <plate-v1.mp4> [out.mp4]
 # Two folders split by a comma: the later one wins (train-v1,train-v2-knit: brief 13c, her sleeve in the close-ups).
 # Frames in a folder named v1-clock are numbered on the v1 plate's timeline (app, kontrol: 450-541 = 321-412 here).
-# Frame 661 (first of the verdict shot, one cloud frame) replaces a frame that had the camera of the shot before.
+# Frame 661 (one-frame-661/) had the camera of the shot before: it is now a copy of 662 (= plate-v1 frame 791; both are the same still blur).
 # NEW=0-191 python3 ... tests the join with other ranges. Stops with a list if a frame is missing.
 # Then (tested 23 Dec 2026 on the old frames: 1,075 frames, worst frame 41 dB PSNR against the booked v3, -16.0 LUFS):
 #   once, from the repo root: bash pipeline3d/assets/install.sh reels/21-billetten-foerst/remotion ; npm ci in remotion/
