@@ -120,8 +120,9 @@ const Facts: React.FC<{ t: number; plate?: boolean }> = ({ t, plate }) => {
   }
   if (id === 'slip') {
     const a = pop(t, CUE.slipToYou + 0.4, 0.3);
-    const [x, y] = plate ? [136, 1310] : project(SLIP_LAP, t);
-    return a > 0 ? <Chip x={clamp(x - 60, 76, 560)} y={clamp(y + 70, 900, 1420)} s={a} o={clamp(a * 2)} size={32} border="rgba(234,75,60,.7)"><Dot c={C.lose} /><span style={{ fontWeight: 800 }}>500 kr.</span><span style={{ color: C.muted }}>børnetakst · til den voksne</span></Chip> : null;
+    // the low caption is three lines here and ends at y 1418: the chip sits under it, or it covers the last word ("du.")
+    const [x, y] = plate ? [136, 0] : project(SLIP_LAP, t);
+    return a > 0 ? <Chip x={clamp(x - 60, 76, 560)} y={clamp(y + 70, 1438, 1450)} s={a} o={clamp(a * 2)} size={32} border="rgba(234,75,60,.7)"><Dot c={C.lose} /><span style={{ fontWeight: 800 }}>500 kr.</span><span style={{ color: C.muted }}>børnetakst · til den voksne</span></Chip> : null;
   }
   if (id === 'klage') {
     const a = pop(t, CUE.letter + 0.5, 0.3);
