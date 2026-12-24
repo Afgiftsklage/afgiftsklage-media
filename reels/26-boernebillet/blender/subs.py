@@ -7,6 +7,8 @@ This file measures what the picture shows: a grid of rays from the lens (what is
 the joints of every person. A movement in a part that is out of focus counts less: the blur of the lens hides the steps.
 Reel 26 (24 Dec) also takes over media main's cut test (PR 82): the old one took a fast camera turn for a cut and rendered
 the frame once, sharp between two smeared ones (frame 606, the dive through the ticket).
+A small prop that moves alone in a still set (a falling coin, a figure that hops) falls through the rays and the corners: the
+LONE names count by their own box corners.
 load() gives shots.py the pinned kit's lkit with this measure added; no file of the kit is changed. DA_SUBS=0 = as before."""
 import bpy, math, os, sys
 import numpy as np
@@ -60,7 +62,17 @@ def before(sc):
                 t = (loc - Vector(ol[n])).length / ln
                 if t < best: best, own = t, (q.name, loc.copy())
         rays.append((o + d * (best if own else 60.0), own, (uv[r][0] * W, uv[r][1] * H)))
-    return rays, _joints(sc, cam, W, H)
+    return rays, _joints(sc, cam, W, H), _lone(sc, cam, W, H)
+
+LONE = ('m_coin', 'tk_body', 'd_tile')
+def _lone(sc, cam, W, H):
+    out = {}
+    for o in sc.objects:
+        if o.type != 'MESH' or o.hide_render or not o.name.startswith(LONE) or o.matrix_world.translation.z < -20 or max(o.scale) < 1e-3: continue
+        for i, c in enumerate(o.bound_box):
+            v = _px(sc, cam, o.matrix_world @ Vector(c), W, H)
+            if v[2] > 0.1 and -0.02 * W < v[0] < 1.02 * W and -0.02 * H < v[1] < 1.02 * H: out[(o.name, i)] = v
+    return out
 
 def _joints(sc, cam, W, H):
     out = {}
@@ -73,7 +85,7 @@ def _joints(sc, cam, W, H):
 
 def after(sc, was):
     """at the end of the shutter: the movement that counts, in px of a sharp edge"""
-    cam = sc.camera; W, H = _size(sc); rays, j0 = was; ds = []
+    cam = sc.camera; W, H = _size(sc); rays, j0, l0 = was; ds = []
     for p, l, x0 in rays:
         if l is not None:
             ob = bpy.data.objects.get(l[0])
@@ -88,9 +100,11 @@ def after(sc, was):
     for k, v in j0.items():
         if k in j1: who.setdefault(k[0], []).append(math.hypot(j1[k][0] - v[0], j1[k][1] - v[1]) * PX / _soft(cam, W, H, v[2]))
     pe = {n: sorted(q)[int(0.9 * (len(q) - 1))] for n, q in who.items() if len(q) >= 4}
-    LAST[:] = [d, max(pe.values(), default=0.0)]
+    l1 = _lone(sc, cam, W, H)
+    lo = max((math.hypot(l1[k][0] - v[0], l1[k][1] - v[1]) * PX / _soft(cam, W, H, v[2]) for k, v in l0.items() if k in l1), default=0.0)
+    LAST[:] = [d, max(pe.values(), default=0.0), lo]
     return max(LAST)
-LAST = [0.0, 0.0]
+LAST = [0.0, 0.0, 0.0]
 
 def is_cut(sc, f, sh, pose, m0, m1):
     """a real camera cut inside the shutter does nearly all of the move in one step; a fast turn or dive spreads it"""
