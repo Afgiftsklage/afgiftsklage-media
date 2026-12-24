@@ -51,6 +51,20 @@ def _(S):
     colours(); S.dur = min(6.8, a.seconds); S.act = a; print('show_viewer marks', a.marks)
     return a.pose
 
+@bench.stage('show_straight')
+def _(S):
+    """the same, held up on a nearly straight arm; the camera low and close"""
+    her = S.cast('her', 'pax_f', {'sweater': '#f6c419', 'pants': '#283040'}); travel_card(her); dress(her); S.props['card'] = [her['card']]
+    S.mark = dict(her=Vector((0, 0, 0)), lens=Vector((1.50, 0.25, 0.95))); S.dur = 6.9
+    S.cam = dict(loc=tuple(S.mark['lens']), look=(0.0, -0.12, 1.33), lens=56)
+
+@bench.register('show_straight', 'act')
+def _(S):
+    her = S.figs['her']; M = S.mark
+    a = hands.card_from_pocket(her, M['her'][:2], 0.0, show_to=tuple(M['lens']), t0=0.35, viewer='straight', reply=5.5, seconds=7.3)
+    colours(); S.dur = min(7.1, a.seconds); S.act = a; print('show_straight marks', a.marks)
+    return a.pose
+
 @bench.stage('scan_card')
 def _(S):
     """a passenger holds the card out; the inspector's handheld reads it, he looks at the result and nods"""

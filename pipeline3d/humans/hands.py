@@ -695,23 +695,25 @@ def _thumb_round(P, side, card, size, field, w, r=None):
         if best is None or c < best[0]: best = (c, p)
     return look(best[1])
 
-VIEW = dict(fing={'index': (4, 10, 6), 'middle': (4, 10, 6), 'ring': (4, 12, 7), 'pinky': (74, 28, 10)}, side=-0.014, lean=32.0, thumb=((0.004, 0.018), (0.012, 0.044)), rest=0.0035)
+VIEW = dict(fing={'index': (4, 10, 6), 'middle': (4, 10, 6), 'ring': (4, 12, 7), 'pinky': (28, 40, 16)}, splay=6.0, lean=5.0, thumb=((0.004, 0.026), (0.010, 0.044)), rest=0.0065, rise=0.010)
 def view_grip(P, side='r', name='card', o=None):
-    """a card held up in front of the open palm, which looks the way the print does (Mads, 24 Dec 2026: "have the card covering
-    the palm, held up by the little finger"): its back against the index, middle and ring finger, its lower edge on the little
-    finger, which is bent forward under it, the thumb over the near side edge. lean = degrees the hand leans out while the
-    card stays level, side = metres the card's middle lies towards the thumb from the middle finger's root, rest = metres from
-    the little finger's bone to the edge, thumb = the field its pad may lie in on the front: metres in from the side edge, metres up
-    from the lower edge. The card tips and backs off until no finger is in it, then the fingers close on it. Worked out once per figure, hand and card. Fingers and the card's place
-    in the hand; not the arm. Returns dict(q = fingers, hits = skin triangles still in the card, err = metres the thumb misses
-    its place)."""
+    """a card held up in front of the open palm, which looks the way the print does (Mads, 24 Dec 2026: "have the car[d]
+    covering the palm", "let the pinky be at the bottom left, on the side"): its back against the index, middle and ring
+    finger, the little finger bent forward against the far side edge just above the lower corner, the thumb over the near
+    side edge. lean = degrees the hand leans out while the card stays level, splay = degrees the little finger is turned
+    out in the palm, rest = metres from its bone to the side edge, rise = metres it lies above the lower corner, thumb =
+    the field its pad may lie in on the front: metres in from the side edge, metres up from the lower edge. The card tips
+    and backs off until no finger is in it, then the fingers close on it. Worked out once per figure, hand, card and lean.
+    Fingers and the card's place in the hand; not the arm. Returns dict(q = fingers, hits = skin triangles still in the
+    card, err = metres the thumb misses its place)."""
     import human, meet, grasp
     from mathutils import Vector, Matrix
-    keep = P.setdefault('_hx_view', {}); key = (side, name); card = P[name]
+    keep = P.setdefault('_hx_view', {}); key = (side, name, (o or {}).get('lean', VIEW['lean'])); card = P[name]
     if key not in keep:
         o = dict(VIEW, **(o or {})); pb = P['arm'].pose.bones; s_ = '_' + side; old = human.ALIVE; human.ALIVE = 0.0; hid = card.hide_render
+        def bend(tab): meet._fingers(P, side, tab, dict(swing=0.0, flat=0.0, j2=0.0, j3=0.0)); human._spread(P, side, 'pinky', o['splay']); _upd()
         try:
-            meet._fingers(P, side, o['fing'], dict(swing=0.0, flat=0.0, j2=0.0, j3=0.0)); _upd(); L = pb['hand' + s_].length; size = card.get('afk_size', human.CARD); Hi = pb['hand' + s_].matrix.inverted()
+            bend(o['fing']); L = pb['hand' + s_].length; size = card.get('afk_size', human.CARD); Hi = pb['hand' + s_].matrix.inverted()
             at_ = lambda b, end='head': Hi @ getattr(pb[b + s_], end)
             pn = at_('index_01').cross(at_('pinky_01')).normalized(); pn = pn if pn.z > 0 else -pn; w = at_('index_01') - at_('ring_01'); t = [at_(f + '_03', 'tail') for f in ('index', 'middle', 'ring')]      # pn = the way the palm looks, w to the thumb
             y0 = sum((a - at_(f + '_01') for a, f in zip(t, ('index', 'middle', 'ring'))), Vector()).normalized(); w = (w - y0 * w.dot(y0)).normalized(); z0 = w.cross(y0); z0 = z0 if z0.dot(pn) > 0 else -z0
@@ -723,36 +725,38 @@ def view_grip(P, side='r', name='card', o=None):
                 yc = Matrix.Rotation(math.radians(-o['lean'] * (1 if y.cross(z).dot(w) > 0 else -1)), 3, z) @ y; xc = yc.cross(z); wc = xc if xc.dot(w) > 0 else -xc
                 c = mid + z * off; h = [(p - c).dot(z) for p in pk]; e = None
                 for p, q, a_, b_ in zip(pk, pk[1:], h, h[1:]):
-                    if a_ < 0.0 <= b_: e = p.lerp(q, a_ / (a_ - b_))                                  # where the little finger comes through the card's plane: the edge rests there
-                e = pk[-1] if e is None else e; low = max(e.dot(yc), pk[-1].dot(yc) if h[-1] < 0.004 else -9.0) + o['rest']; m = at_('middle_01')
-                c = c + yc * (low + size[1] / 2 - c.dot(yc)) + wc * (m.dot(wc) + o['side'] - c.dot(wc))
+                    if a_ < 0.0 <= b_: e = p.lerp(q, a_ / (a_ - b_))                                  # where the little finger comes through the card's plane: the card's side edge rests there
+                e = pk[-1] if e is None else e
+                c = c + yc * (e.dot(yc) - o['rise'] + size[1] / 2 - c.dot(yc)) + wc * (e.dot(wc) + o['rest'] + size[0] / 2 - c.dot(wc))
                 card.location = c - Vector((0, L, 0)); card.rotation_euler = Matrix((xc, yc, z)).transposed().to_euler(); _upd(); return z
             off, tilt = min(((f, k) for f in (0.0050, 0.0065, 0.0080, 0.011) for k in range(-40, 11, 2)), key=lambda c: (put(*c), sum(hits(False).values()) * 100 + c[0] * 1000 + abs(c[1]) * 0.05)[1]); z = put(off, tilt)
             fg = dict(o['fing'])
             for f in ('index', 'middle', 'ring'):                     # each finger closes until it meets the card's back
                 for d in range(1, 16):
-                    was = fg[f]; fg[f] = (was[0] + 1,) + tuple(was[1:]); meet._fingers(P, side, fg, dict(swing=0.0, flat=0.0, j2=0.0, j3=0.0)); _upd()
-                    if any(k.startswith(f) for k in hits(False)): fg[f] = was; meet._fingers(P, side, fg, dict(swing=0.0, flat=0.0, j2=0.0, j3=0.0)); _upd(); break
+                    was = fg[f]; fg[f] = (was[0] + 1,) + tuple(was[1:]); bend(fg)
+                    if any(k.startswith(f) for k in hits(False)): fg[f] = was; bend(fg); break
             err, hug = _thumb_round(P, side, card, size, o['thumb'], w); _upd()
             keep[key] = dict(q=fingers(P, side), basis=card.matrix_basis.copy(), hits={**hits(True), **hits(False)}, err=err, hug=hug, off=off, tilt=tilt, palm=round(math.degrees(pn.angle(z)), 1))
         finally: human.ALIVE = old; card.hide_render = hid
     g = keep[key]; card.matrix_basis = g['basis'].copy(); P.setdefault('grasp_placed', set()).add(card.name); set_fingers(P, side, g['q']); _upd()
     return g
 
-VIEWER = dict(up=0.11, fwd=0.05, out=0.07, side=0.24, yaw=10.0, free=8.0, elbow=(0.30, -0.10, -0.80))
+VIEWER = dict(up=0.11, fwd=0.05, out=0.07, side=0.12, yaw=20.0, pitch=10.0, roll=0.0, free=5.0, elbow=(0.30, -0.10, -0.80), lean=5.0)
+STRAIGHT = dict(up=0.33, fwd=0.0, out=0.55, side=0.054, yaw=8.0, pitch=18.0, roll=0.0, free=5.0, elbow=(0.20, 0.50, -0.60), lean=5.0)      # the arm nearly straight, to the viewer and up, 25 degrees above the line to the lens: straight AT it the wrist would have to bend back 105 degrees, so the card tips down a little to a low, close camera (about 0.95 m high, 1.5 m away)
 def view_card(P, to, side='r', name='card', reach=1.0, height=0.0, turn=0.0, o=None):
     """a card held up to the camera (to = the lens, world) beside the collar, the elbow down, the palm to the lens and
-    the card level in front of it, resting on the little finger, the thumb round its side edge (view_grip). A pose function
-    like the kit's holds.     hands.view_card(P, lens)"""
+    the card level in front of it, between the little finger at the bottom of one side edge and the thumb at the other
+    (view_grip). o = STRAIGHT holds it up on a straight arm. A pose function like the kit's holds.     hands.view_card(P, lens)"""
     import human
     from mathutils import Matrix, Vector
-    o = dict(VIEWER, **(o or {})); sg = SG[side]; view_grip(P, side, name); sh = human._torso(P, P['rest']['upperarm_' + side])
+    o = dict(VIEWER, **(o or {})); sg = SG[side]; gr = dict(lean=o['lean']); view_grip(P, side, name, gr); sh = human._torso(P, P['rest']['upperarm_' + side])
     tb = to_body(P, to); a = math.atan2(tb.y, tb.x) + turn; d = Vector((math.cos(a), math.sin(a), 0.0))
     C = sh + (Vector((o['fwd'], sg * o['side'], o['up'] + height)) + d * (o['out'] * reach)) * (P['leg'] / 0.9); z = (tb - C).normalized()
     z.rotate(Matrix.Rotation(math.radians(-sg * o['yaw']), 3, 'Z'))      # yaw = degrees the card looks past the lens, to the middle of the body
-    r3 = human._hand_r(P, name, human._frame(Vector((0, 0, 1)), z)); e = o['elbow']
+    z.rotate(Matrix.Rotation(math.radians(o['pitch']), 3, z.cross(Vector((0, 0, -1)))))      # pitch = degrees it looks down past the lens
+    r3 = human._hand_r(P, name, human._frame(Matrix.Rotation(math.radians(sg * o['roll']), 3, z) @ Vector((0, 0, 1)), z)); e = o['elbow']      # roll = degrees the card's top tips out to her own side
     human._arm_to(P, side, C - r3 @ human._card_off(P, name), r3, Vector((e[0], sg * e[1], sh.z + e[2])), free=(r3 @ (P[name].rotation_euler.to_matrix() @ Vector((0, 0, 1))), C, o['free']))
-    view_grip(P, side, name)
+    view_grip(P, side, name, gr)
 
 # ---------------------------------------------------------------- ready actions
 def card_from_pocket(P, at=(0, 0), face=0.0, show_to=(1.1, 0.0, 1.5), t0=0.6, side='r', name='card', take='113_21_stand', a=0.0,
@@ -766,14 +770,14 @@ def card_from_pocket(P, at=(0, 0), face=0.0, show_to=(1.1, 0.0, 1.5), t0=0.6, si
 
         a = hands.card_from_pocket(P, (0, 0), 0.0, show_to=human.eye_world(insp), t0=0.6); a.pose(t); a.marks['shown']
     viewer=True with show_to = the camera's place: she holds it up to the viewer instead, beside the collar with the
-    elbow down (view_card).
+    elbow down (view_card); viewer='straight': on a nearly straight arm, up and forward (a low, close camera: see STRAIGHT).
     The other person's side of it: hands.answer_offer. A raised floor / a moving bus: floor_z=, base=, space=
     (act.floor_base, act.to_world).
     """
     import human, meet
     from mathutils import Vector
     sg = SG[side]; m = stand(P, at, face, take, a, a + seconds)
-    t1 = t0 + 0.15; T = dict(reach=t1, inp=t1 + 0.75, grab=t1 + 1.20, out=t1 + 1.62, shown=t1 + 2.50); T['reply'] = T['shown'] + 1.9 if reply is None else reply
+    t1 = t0 + 0.15; T = dict(reach=t1, inp=t1 + 0.75, grab=t1 + 1.20, out=t1 + 1.62, shown=t1 + (2.85 if viewer == 'straight' else 2.50)); T['reply'] = T['shown'] + 1.9 if reply is None else reply
     rp = T['reply'] if reply is not False else 1e6; sh = T['shown']
     m = body(m, P, t0, 0.45, 1.20, 0.7, tip=-4.0 * sg, turn=5.0 * sg, shift=(0.0, -0.018 * sg), lean=2.5)      # weight off the pocket leg, shoulder down after the hand
     m = body(m, P, t0 + 1.75, 0.7, rp - t0 - 2.35, 0.9, turn=-7.0 * sg, lean=5.0, shift=(0.03, 0.0))        # into the offer: that shoulder comes forward with the arm
@@ -785,7 +789,11 @@ def card_from_pocket(P, at=(0, 0), face=0.0, show_to=(1.1, 0.0, 1.5), t0=0.6, si
         if tk: h_ = tk[1] - tk[0]; off_ = env(t, tk[0] - 0.75, 0.70, h_ + 0.05, 0.80); g = env(t, tk[0] + 0.02, 0.40, max(0.05, h_ - 0.42), 0.50); g2 = env(t, tk[0] + 0.40 * h_, 0.30, max(0.0, 0.6 * h_ - 0.45), 0.35); dip = math.exp(-((t - tk[0] - 0.05) / 0.09) ** 2) + 0.6 * math.exp(-((t - tk[1] - 0.05) / 0.10) ** 2)      # the other one has hold of it: her arm gives, the card comes up and turns to his eyes, then a second, smaller tilt; a small dip as he closes on it and as he lets go
         nud = env(t, sh + 0.75, 0.35, 0.45, 0.5) if not tk else 0.0; low = ss((t - (rp + 0.25 if not tk else min(rp + 0.25, tk[1] + 0.35))) / 1.05); sag = ss((t - sh - 1.0) / 1.4) * (1.0 - low)      # nudged nearer; the arm tires a little; lowered when it has been seen
         if tk: sag *= 0.4
-        if viewer: view_card(P, show_to, side, name, reach=1.0 - 0.25 * low + 0.02 * w + 0.10 * nud, height=0.006 * math.sin(1.1 * t + 2.0) + 0.01 * nud - 0.015 * sag - 0.09 * low, turn=0.03 * w, o=dict(side=VIEWER['side'] + 0.04 * low, yaw=VIEWER['yaw'] + 8.0 * low)); return
+        if viewer:
+            v = dict(VIEWER); f = 0.0 if viewer != 'straight' else 1.0 - low                    # seen: a straight arm comes in again
+            if viewer == 'straight': v = {k: a if k == 'lean' else tuple(x + (y - x) * low for x, y in zip(a, VIEWER[k])) if k == 'elbow' else a + (VIEWER[k] - a) * low for k, a in STRAIGHT.items()}
+            v['side'] += 0.08 * low; v['yaw'] += 8.0 * low
+            view_card(P, show_to, side, name, reach=1.0 - 0.25 * low + (0.02 * w + 0.10 * nud) * (1.0 - 0.8 * f), height=0.006 * math.sin(1.1 * t + 2.0) + 0.01 * nud - 0.015 * sag - 0.09 * low, turn=0.03 * w, o=v); return
         offer_card(P, show_to, side, name, reach=reach * (0.95 - 0.37 * low) + 0.02 * w + 0.06 * nud + (0.05 * off_ + 0.13 * g - 0.055 * g2 if tk else 0.0), height=0.006 * math.sin(1.1 * t + 2.0) + 0.018 * nud - 0.02 * sag - 0.05 * low + (0.032 * g + 0.018 * g2 + 0.075 * off_ - 0.006 * dip if tk else 0.0),
                    turn=0.03 * w - sg * 0.55 * low, o=dict(up=OFFER['up'] * (1.0 - 0.95 * g + 0.35 * g2), roll=OFFER['roll'] * (1.0 - 0.60 * g - 0.5 * g2)) if g > 0.0 else None)
     meet.give_grip(P, side, name); _home(P, card, 'give_' + side)
