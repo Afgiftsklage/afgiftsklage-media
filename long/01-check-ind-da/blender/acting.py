@@ -13,12 +13,12 @@ states there. This file keeps every shot as it is and changes what the bodies do
 Kept on the old poses: whoever the camera looks out of (pov: her hand and phone are framed to the pixel), sitting down
 and getting up inside a shot, and anything this file cannot fit (it says so: ACT lines in the log). DA_ACT=0 = all old.
 """
-import math, os, zlib
+import copy, math, os, zlib
 import bpy
 from mathutils import Vector
 
 ON = os.environ.get('DA_ACT', '1') == '1'
-act = travel = waiting = meet = human = None
+act = travel = waiting = meet = human = _SIT_OWN = None
 HZ = 15.0                    # track samples a second
 TRY = os.environ.get('DA_ACT_TRY') == '1'
 LOW = 0.84                   # hips lower than this share of standing height on a walk = plan it again
@@ -31,12 +31,12 @@ OLD = set((os.environ.get('DA_ACT_OLD') or '').split(',')) - {''}      # figure 
 
 def install(human_module):
     """human.pose / clip / sit / look go through this file (the performances themselves never call them)"""
-    global act, travel, waiting, meet, human, ON
+    global act, travel, waiting, meet, human, ON, _SIT_OWN
     if not ON: return
     human = human_module
     try: import act as a_, travel as t_, waiting as w_, meet as m_
     except ImportError as e: ON = False; print('ACT off:', e); return
-    act, travel, waiting, meet = a_, t_, w_, m_; _soft_lift()
+    act, travel, waiting, meet = a_, t_, w_, m_; _SIT_OWN = w_._sit_own; _soft_lift()
     if os.environ.get('DA_TURN', '1') != '0': import armblend; armblend.install(act)      # no arm that whips round on its way to a reader
     pose0, clip0, sit0, look0 = human.pose, human.clip, human.sit, human.look
     for n in ('clip_arm', 'hands_on', 'hand_on', 'tap_card', 'hold_card', 'hold_phone', 'hold_scanner', 'read_scanner', 'phone_ear'):
@@ -127,7 +127,8 @@ def begin(rid, a, b, run):
     print('ACT', rid, 'frames %.1f s, performances %.1f s' % (t1 - t0, time.time() - t1), {k: v.say for k, v in out.items()}, 'OLD', why, flush=True)
 
 # ---------------------------------------------------------------- 2. a track becomes a performance
-def seed_of(rid, k): return zlib.crc32((rid.split('.')[0] + k).encode()) % 9973
+SIT_AS = {('won4', 'ex_in'): 'cmp4', ('won4', 'ex_in.002'): 'cmp4', ('why3', 'ex_in.002'): 'cmp4', ('caseD', 'ex_in.001'): 'tips4', ('slow3', 'ex_in.001'): 'tips4'}      # sits as in that shot (with their own seed a hand found no lap: it hovered beside the thigh)
+def seed_of(rid, k): rid = SIT_AS.get((rid, k), rid); return zlib.crc32((rid.split('.')[0] + k).encode()) % 9973
 
 def _arm_bones(P):
     pb = P['arm'].pose.bones
@@ -285,7 +286,7 @@ def _part(P, rid, tr, door, zoned, again, leg, taps):
         if np.ptp(xy, axis=0).max() > 0.02: raise ValueError('the seat moves')
         fl = tr[0][4]; seat = Vector((xy[0][0], xy[0][1], z[0] - fl)); near = P['root'].parent
         w = _sit(P, seat, float(face[0]), dur, 'calm', seed=sd, sway=waiting.Sway(dur + 1.0, seed=zlib.crc32(rid.encode()) % 97, amount=0.5) if near is not None else None,
-                        look={'window': _rel(seat, face[0], 2.0, 3.0 if seat.y > 0 else -3.0, 1.3)}, style=[None, 'apart', None, 'crossed'][sd % 4])
+                        look={'window': _rel(seat, face[0], 2.0, 3.0 if seat.y > 0 else -3.0, 1.3)}, style=[None, 'apart', None, None if P['root'].name == 'in_you' else 'crossed'][sd % 4])      # (crossed, her short legs pulled her hips 16 cm down into the cushion)
         _local_looks(P, w); _free_hand(P, w); return Part(w.perf, t0, lambda t: (0.0, 0.0, fl), 'sit', wait=w, seat=True)
     # carried along by a vehicle from (or until) one moment: the moment that leaves the least walking of their own
     off = np.zeros(len(T)); own = lambda o: float(np.hypot(np.diff(xy[:, 0] - o), np.diff(xy[:, 1])).sum())
@@ -410,11 +411,33 @@ def _run_aboard(P, k, sd, T, xy, face, seg, door, ground, base, t0, b):
     say = 'run %.1f m %.2f m/s, walks from %.2f, aboard %.2f' % (ln, ln / (tk - T[i]), ta + sj, ta + sj - 0.3 + w.marks['arrive'])
     return Part(travel.Run(P, M, ground=ground), tm, base, say, gaze=act.Gaze([(0.0, None)]))
 
-def _sit(P, *a, seed=0, **kw):
+REST = {'ex_in': 0.0, 'in_you': 0.02, 'in_sit': 0.0}      # how far (m) the hips go back until they are at the backrest
+SINK = {'in_you': 0.025}                    # and down into the cushion (m)
+BACK = (12.0, 13.5, 15.0)                   # how far (degrees) a sitter's back leans to it, hips to neck in the motion; as posed about 7 less
+def _sit_back(m, P, face, *a, **kw):
+    """on our seats (24 Dec, the PC's test pictures): the captured sitter leans 13-24 degrees back, over the top of a
+    backrest that ends at the ribs, with air behind the waist. The whole trunk comes up from the hips to a normal lean (the head keeps
+    where it looks); the hips themselves are put further back by _sit"""
+    import numpy as np
+    want = BACK[int(copy.deepcopy(a[1]).integers(0, 3))]
+    m = _SIT_OWN(m, P, face, a[0], a[1], 0.0, *a[3:], **kw); st, ln = getattr(m, 'steps', []), getattr(m, 'lean', 0.0)
+    r = P['rest']; ch = ('pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01'); hz = act.qinv(act.qyaw(m.heading()))
+    v = sum(act.qrot(act.qmul(hz, m.q[p]), np.array(r[c] - r[p])) for p, c in zip(ch, ch[1:])); now = float(np.degrees(np.arctan2(-v[:, 0], v[:, 2])).mean())
+    up = now - want
+    trunk = ['pelvis', 'spine_01', 'spine_02', 'spine_03', 'clavicle_l', 'clavicle_r'] + ['%s_%s' % (q, s) for q in ('upperarm', 'lowerarm', 'hand', 'palm') for s in 'lr']
+    if up > 0: m = m.add_turn(trunk, (0, 1, 0), up).add_turn(['neck_01'], (0, 1, 0), 0.5 * up)
+    m.steps, m.lean = st, ln
+    if TRY: print('   SIT BACK', P['root'].name, P.get('char'), 'leaned %.1f, now %.1f' % (now, min(now, want)))
+    return m
+
+def _sit(P, seat, face, *a, seed=0, **kw):
     """waiting.sit; a few of its cuts begin before the actor sits (seat_fit finds no seated stretch): then the next cut"""
+    who = P['root'].name.split('.')[0]; own = _sit_back if who in REST else _SIT_OWN      # the bus seats only
+    seat = Vector(seat) - Vector((math.cos(face), math.sin(face), 0.0)) * REST.get(who, 0.0) - Vector((0.0, 0.0, SINK.get(who, 0.0)))
     for q in range(5):
-        try: return waiting.sit(P, *a, seed=seed + q * 101, **kw)
+        try: waiting._sit_own = own; return waiting.sit(P, seat, face, *a, seed=seed + q * 101, **kw)
         except IndexError: pass
+        finally: waiting._sit_own = _SIT_OWN
     raise ValueError('no seated take fits')
 
 def _join(A, ta0, B, tb0, at, info, onto=None):

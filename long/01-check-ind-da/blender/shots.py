@@ -12,6 +12,7 @@ _D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'longform'))
 sys.path.insert(0, _D)                      # camplan.py lives next to this file (Blender's --python doesn't add it)
 os.environ.setdefault('SEQMB_ONCE', 'caseC:2329')   # the runner on main defaults to none; caseC 2329 swaps 'Check ind' inside the shutter
+import subs; subs.load()              # lkit with a better count of the sub-renders for motion blur
 from lkit import *
 import lf
 import acting
@@ -1024,10 +1025,10 @@ def pose(scene, *args):
             P['seated'] = 0.0      # sit() leaves its k here; people.pose_pawn would make her sit in the next shot
             tap_look(P, I['rA'], t, tap)
             # the man behind her: on through the same door, waits a step behind, taps when she has gone, goes forward
-            Q = S['in_man']; tq = tap + (3.4 if acting.ON else 2.55); q0 = t0 + 1.0; p_q = Vector((0.12, -0.8, FL))
+            Q = S['in_man']; tq = tap + (4.3 if acting.ON else 2.55); q0 = t0 + 1.0; p_q = Vector((0.12, -0.8, FL))
             w_q = [Vector((-0.75, -2.05, 0.25)), Vector((-0.3, -2.0, 0.25)), p_in]   # outside, next in line at the door (beyond her from the lens)
             p_dq = p_door
-            if acting.ON: w_q = [Vector((0.08, -2.35, 0.25)), p_in]; p_q = p_rd + Vector((0.2, 0, 0)); q0 = tq - 2.25      # a captured walk: he lets her get to the reader, then steps in and up to it in one go (no stop and no corner on the step)
+            if acting.ON: w_q = [Vector((0.08, -2.35, 0.25)), p_in]; p_q = p_rd + Vector((0.2, 0, 0)); q0 = tq - 2.25      # a captured walk: he lets her leave the reader (at 3.4 he brushed her back as she turned, 136.8-137.1), then steps in and up to it in one go (no stop and no corner on the step)
             if t < q0: lq, fq, bq, tlq, mvq = walk(w_q, t, q0 - 1.0, 0.75, face0=math.radians(111 if acting.ON else 30)); sqq = 0.0
             elif t < q0 + 0.84:
                 lq, bq, sqq, _ = board(t, q0, p_in, p_dq, 0.12, 0.2)
@@ -1289,7 +1290,7 @@ def pose(scene, *args):
         else: pose_pawn(P, loc, face, bob, tilt)
         bs = (0.6, 0.6, 0.9); hb = 0.19 * bs[2]; fz = Vector((math.cos(face + math.pi / 2), math.sin(face + math.pi / 2), 0.0))   # a tall tote; her left
         carry = Vector((loc.x, loc.y, FL + 0.80 - hb)) + fz * 0.29      # its top at her hanging palm, clear of her hip
-        on_seat = Vector((0.70, 0.70, 0.87 + hb))                         # on the free seat's cushion (0.34..0.86 x 0.57..1.07)
+        on_seat = Vector((0.65, 0.70, 0.87 + hb))                         # on the free seat's cushion (0.43..0.80 x 0.60..1.04)
         ub = eio(rm(t, tb0, tb1)); bag = carry.lerp(on_seat, ub) + Vector((0, 0, 0.05 * math.sin(math.pi * ub)))
         def on_bag(b_, k_):
             sm = wmat(I['shake'])

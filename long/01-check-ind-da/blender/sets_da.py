@@ -194,19 +194,21 @@ def _old_seats(shake):
 def bus_seat_master(M_):
     """one modelled city-bus seat in the old box's own frame (centre of the seat box at (0, 0, 0.66), back box at
     x -0.3): everything stays inside the old seat box (x +-0.26, y +-0.25, z 0.45..0.87) and back box (x -0.36..-0.24,
-    z 0.60..1.30), rounded no further out than the old 6 cm / 5 cm bevels"""
+    z 0.60..1.30), rounded no further out than the old 6 cm / 5 cm bevels.
+    39 cm from the backrest to the front edge (24 Dec; it was 50, deeper than our people's thighs are long: with their
+    backs at the backrest their shins came down through the cushion)"""
     root = empty('da_seat_master', (0, 0, -80))
     parts = []
     def P(o): o.parent = root; parts.append(o); return o
     z0 = -0.66                                           # the master's z = 0 is the old seat box centre
-    P(rb('da_s_pan', (0.47, 0.47, 0.034), (0.0, 0, 0.785 + z0), M_['shell'], 0.012))
-    P(rb('da_s_pad', (0.45, 0.44, 0.072), (0.005, 0, 0.832 + z0), M_['fab'], 0.03, segs=4))       # top at 0.868
-    P(rb('da_s_back', (0.034, 0.47, 0.53), (-0.326, 0, 0.94 + z0), M_['shell'], 0.012, rot=(0, -0.055, 0)))   # leans back 3 deg
-    P(rb('da_s_bpad', (0.05, 0.42, 0.42), (-0.293, 0, 0.965 + z0), M_['fab'], 0.022, rot=(0, -0.055, 0), segs=4))
-    P(rb('da_s_lip', (0.03, 0.46, 0.05), (-0.338, 0, 1.205 + z0), M_['shell'], 0.012))            # the rounded top rail of the back
+    P(rb('da_s_pan', (0.405, 0.47, 0.034), (0.0025, 0, 0.785 + z0), M_['shell'], 0.012))
+    P(rb('da_s_pad', (0.37, 0.44, 0.072), (0.015, 0, 0.832 + z0), M_['fab'], 0.03, segs=4))       # top at 0.868; front edge at x 0.20
+    P(rb('da_s_back', (0.034, 0.47, 0.53), (-0.248, 0, 0.94 + z0), M_['shell'], 0.012, rot=(0, -0.055, 0)))   # leans back 3 deg
+    P(rb('da_s_bpad', (0.05, 0.42, 0.42), (-0.215, 0, 0.965 + z0), M_['fab'], 0.022, rot=(0, -0.055, 0), segs=4))
+    P(rb('da_s_lip', (0.03, 0.46, 0.05), (-0.26, 0, 1.205 + z0), M_['shell'], 0.012))            # the rounded top rail of the back
     P(cyl('da_s_leg', 0.03, 0.30, (-0.03, 0, 0.62 + z0), M_['steel'], None, verts=16))
     P(rb('da_s_foot', (0.15, 0.10, 0.012), (-0.03, 0, FL + 0.006 + z0), M_['steel'], 0.004))
-    P(rb('da_s_brace', (0.20, 0.03, 0.03), (-0.13, 0, 0.72 + z0), M_['steel'], 0.008, rot=(0, 0.6, 0)))      # leg to the back of the pan
+    P(rb('da_s_brace', (0.16, 0.03, 0.03), (-0.115, 0, 0.72 + z0), M_['steel'], 0.008, rot=(0, 0.6, 0)))      # leg to the back of the pan
     flush()
     return root, parts
 def bus_inside(I, M):
@@ -224,13 +226,14 @@ def bus_inside(I, M):
     pairs = _old_seats(shake)
     root, parts = bus_seat_master(PM)
     for s, bk in pairs:
+        bk.location.x += 0.078      # the seat is shorter than the box was: its back stands that much further forward
         e = empty('da_seat', tuple(s.location), shake)
         for o in parts:
             c = o.copy(); link(c); c.parent = e; c.location = o.location; c.rotation_euler = o.rotation_euler; _reg(c, (s, bk))
         # aisle seat (every seat of this bus is on the aisle): a yellow grab loop on the aisle-side top of the back
         bpy.ops.mesh.primitive_torus_add(major_radius=0.048, minor_radius=0.011, major_segments=28, minor_segments=10)
         h = bpy.context.object; h.name = 'da_s_handle'; smooth(h); h.data.materials.append(PM['pole'])
-        h.parent = e; h.rotation_euler = (0, math.radians(90), 0); h.location = (-0.338, -math.copysign(0.13, s.location.y), 1.215 - 0.66)
+        h.parent = e; h.rotation_euler = (0, math.radians(90), 0); h.location = (-0.26, -math.copysign(0.13, s.location.y), 1.215 - 0.66)
         _reg(h, (s, bk))
         for o in (s, bk): o.hide_render = True; o.visible_camera = False     # kept in place (the clip check's envelope), never seen
     for o in parts: o.hide_render = True
