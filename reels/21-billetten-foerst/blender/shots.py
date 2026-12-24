@@ -21,6 +21,7 @@ import lkit, metro, hand
 sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'humans'))
 import human, limits
 import face as hface    # living eyes (kit PR 42): face.life(P, t, look_at=) after the holds
+human.GRIP_FILE = os.path.join(_D, 'grips.json')         # the kept phone grip of rule/first (human.kept_grip); committed
 human.ALIVE = float(os.environ.get('R21_ALIVE', '1'))   # living fingers on for the PC render; 0 only for cloud dry runs (kit rule, 11 Dec 2026)
 # 18 Dec 2026 (PC render too slow + Reel 20's twitch): with living fingers every sub-frame re-ran the grip fit (25-30 s of
 # Python per sub, and the fit can flip a finger between two answers). R21_STEADY=1 (default) = steady hand-set fingers, so
@@ -592,9 +593,11 @@ def board_h(t, t0, a, b):
     u = rm(t, t0, t0 + 0.9); loc = Vector(a).lerp(Vector(b), eio(u)); loc.z = a[2] + (b[2] - a[2]) * eio(rm(t, t0 + 0.25, t0 + 0.55))
     k = math.sin(min(u, 1.0) * math.pi) ** 0.5 if 0 < u < 1 else 0.0
     return loc, k, (Vector(b) - Vector(a)).length * eio(u)
-def arm(P, reach=0.0, lift=0.0):
+def arm(P, reach=0.0, lift=0.0, keep=None):
     """the phone hand: Mads's vinyl hand (lkit.pose_arm) or the human's real grip (human.hold_phone)"""
-    if P.get('human'): human.hold_phone(P, lift=lift, reach=reach)   # the kit's grip fit (grasp.py) settles every finger on the phone
+    if P.get('human') and keep:   # one kept grip (grips.json): held still, the fit tipped the thumb between two answers from frame to frame (24 Dec)
+        with human.kept_grip(P, 'r', keep): human.hold_phone(P, lift=lift, reach=reach)
+    elif P.get('human'): human.hold_phone(P, lift=lift, reach=reach)   # the kit's grip fit (grasp.py) settles every finger on the phone
     else: pose_arm(P, reach, lift)
 def pov_hide(on):
     # her view: hide her own figure (hair, backpack and straps too) but keep the arm, hand and phone
@@ -726,7 +729,7 @@ def pose_rail(t, sid):
                 loc, bob, sq, ins = board(t, C['hopIn2'], R(P_RULE.x, P_RULE.y, 0), R(INSIDE.x, INSIDE.y, INSIDE.z), 0.03, 0.05)
                 pose_pawn(you, loc + Vector((x - TX, 0, 0)), FACE_TRACK, bob, 0.0, 1.0, sq)   # inside, she leaves with the train
         up = 1 - eio(rm(t, C['hopIn2'] - 0.35, C['hopIn2'] + 0.1))
-        arm(you, 0.0, 0.85 * up)
+        arm(you, 0.0, 0.85 * up, keep='phone' if t < POV_END[0] else None)   # her view of the phone (799-939): one kept grip
         if up > 0.5: eyes_on(you, t, world_of(you['screen']), reading=True)   # on her phone until it drops for the step in
         ok = t >= C['buyOk']
         phone_on(you, 'phone.ok' if ok else 'phone.buy', 'ok' if ok else None, t)
@@ -1037,7 +1040,9 @@ def pose(scene, *args):
     sid = pose_scene(t)
     povon = sid in ('app', 'kontrol') or (sid in ('rule', 'first') and t < POV_END[0])
     pov_hide(povon)
-    loc, tgt, lens, fs, foc, shk = CP.at(CAMS, t)
+    # a shot starts on its ROUNDED frame, so its first frame can lie a hair before the camera segment's start and get the previous
+    # shot's camera: frame 799 (rule, 26.639 s = frame 799.2) was an empty blur of the desk (24 Dec). The camera never looks back past its shot.
+    loc, tgt, lens, fs, foc, shk = CP.at(CAMS, max(t, SH[sid][0]))
     jolt = slam(t, [C['slam']], 0.02) if sid == 'fine' else slam(t, [C['stamp']], 0.012) if sid == 'verdict' else None
     aim(S['cam'], loc, tgt, lens, fs, foc, t, shake=shk, jolt=jolt)
     if povon and S['you'].get('human'):   # 17 Dec: the push INTO the phone screen (end of 'first') went closer than the POV clip

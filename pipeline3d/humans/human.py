@@ -644,6 +644,7 @@ def _fit(P, side, obj, style):
     if obj is None: return
     P.setdefault('held', {})[side] = ([obj], style)
     if not AUTO_GRASP: return
+    if P.get('_kept', {}).get(side): return     # inside `with kept_grip(...)` and the grip is on file: it is put on at the end
     import grasp
     if not grasp._meshes([obj]): return    # nothing of it shows (hidden props aren't evaluated, stale positions): skip
     if ALIVE and P.get('t') is not None and obj.name not in P.get('grasp_placed', ()):
@@ -662,6 +663,88 @@ def _fit(P, side, obj, style):
     grasp.grasp(P, side, obj, style)
     bpy.context.view_layer.update()         # the fitted fingers in the evaluated scene now (renders read it; Reel 23)
 
+# ---------- one kept grip per hold (22 Dec 2026) ----------
+# The grip fit is repeatable from a fresh start (Reel 23's phone grip came out the same from five different frames and
+# on a repeat), but inside one run it carries history: where the prop settled on the first frame it was posed, what is
+# cached, the living finger drift. So frame 300 of a full run and frame 300 posed alone can differ, a finger can tip
+# between two close answers from one frame to the next (Reel 20: 57 mm and back), and the cloud and the PC only agree
+# when they pose the same frames in the same order. Reel 20 (cardgrip.json) and Reel 23 (povgrip.json) each fixed that
+# by fitting once and keeping the answer in a file; kept_grip is that, for any hold:
+#     human.GRIP_FILE = os.path.join(HERE, 'grips.json')          # once, in shots.py; COMMIT the file
+#     with human.kept_grip(P, 'r', 'phone'): human.hold_phone(P, lift, reach)
+# The first time, the hold is fitted with still fingers and the finger rotations (and where the prop sits in the hand)
+# are written to the file under "<figure> <side> <tag>". From then on, on every frame and every machine, the hold only
+# poses the arm and the kept fingers are put on: no fit runs (faster), nothing can flip, and that hand has no living
+# finger drift (right for a card, a slip or a phone that is simply held). Use it only where the prop does not move in
+# the hand; a tap or a swipe is solved per frame, outside the `with`. A new tag is a new grip. To fit again, delete
+# the key and look at a still. With GRIP_FILE unset the `with` changes nothing. The runner prints grips=<id> in its
+# SETTINGS line, so LKIT_EXPECT in a PC brief stops a run whose file is missing or different.
+GRIP_FILE = None
+_GRIPS = {}
+
+def _grip_store():
+    if not GRIP_FILE: return None
+    if GRIP_FILE not in _GRIPS:
+        _GRIPS[GRIP_FILE] = json.load(open(GRIP_FILE)) if os.path.exists(GRIP_FILE) else {}
+    return _GRIPS[GRIP_FILE]
+
+def grips_id():
+    """'-' = no grip file set, '0' = set but nothing kept yet, else a 6-character fingerprint of the kept grips"""
+    st = _grip_store()
+    if st is None: return '-'
+    if not st: return '0'
+    import hashlib
+    return hashlib.sha256(json.dumps(st, sort_keys=True).encode()).hexdigest()[:6]
+
+def kept(P, side='r', tag='hold'):
+    """the kept finger rotations {bone: Quaternion} for this figure, side and tag, or None (for a video that blends
+    between two kept grips itself)"""
+    st = _grip_store(); g = st.get('%s %s %s' % (P['root'].name, side, tag)) if st else None
+    return {n: Quaternion(q) for n, q in g['q'].items()} if g else None
+
+class kept_grip:
+    """with human.kept_grip(P, side, tag): <the hold call(s) for that hand>   (see the note above)"""
+    def __init__(self, P, side='r', tag='hold'):
+        self.P = P; self.side = side; self.key = '%s %s %s' % (P['root'].name, side, tag); self.alive = None
+    def __enter__(self):
+        global ALIVE
+        st = _grip_store(); self.have = bool(st) and self.key in st
+        if st is None: return self
+        if self.have: self.P.setdefault('_kept', {})[self.side] = True      # _fit and _wrap_thumb stand down
+        else: self.alive = ALIVE; ALIVE = 0.0                               # the one fit is made on still fingers
+        return self
+    def __exit__(self, et, ev, tb):
+        global ALIVE
+        P = self.P; side = self.side; st = _grip_store()
+        P.get('_kept', {}).pop(side, None)
+        if self.alive is not None: ALIVE = self.alive
+        if st is None or et is not None: return False
+        import grasp
+        pb = P['arm'].pose.bones; names = grasp._bones(side)[1:]
+        h = P.get('held', {}).get(side); obj = h[0][0] if h and h[0] else None
+        in_hand = obj is not None and obj.parent == P['arm'] and obj.parent_type == 'BONE' and obj.parent_bone == 'hand_' + side
+        if not self.have:
+            if obj is None or not grasp._meshes([obj]): return False        # nothing held (or it is hidden) on this frame: fit later
+            bpy.context.view_layer.update()
+            g = {'prop': obj.name, 'q': {n: [round(c, 6) for c in pb[n].rotation_quaternion] for n in names}}
+            if in_hand: g['loc'] = [round(c, 6) for c in obj.location]
+            st[self.key] = g
+            if os.environ.get('AFK_GRIP_SAVE', '1') == '1':
+                with open(GRIP_FILE, 'w') as fh: json.dump(st, fh, indent=0, sort_keys=True)
+            print('GRIP kept', self.key, 'prop', obj.name, '->', GRIP_FILE, '(commit it; grips=%s)' % grips_id())
+            return False
+        g = st[self.key]
+        if obj is not None and g.get('prop') and obj.name != g['prop']:
+            raise RuntimeError('kept grip "%s" was fitted to %s, this hold has %s: use another tag' % (self.key, g['prop'], obj.name))
+        for n, q in g['q'].items():
+            pb[n].rotation_mode = 'QUATERNION'; pb[n].rotation_quaternion = Quaternion(q)
+        if in_hand and 'loc' in g:
+            obj.location = Vector(g['loc']); P.setdefault('grasp_placed', set()).add(obj.name)
+        if side in P.get('thumb_rest', {}):                                  # thumb_at starts from the resting thumb
+            P['thumb_rest'][side] = [Quaternion(g['q']['thumb_0%d_%s' % (j, side)]) for j in (1, 2, 3)]
+        bpy.context.view_layer.update()
+        return False
+
 THUMB_WRAP = True     # 11 Dec 2026 (Mads: "the thumb has to wrap around the device, otherwise nothing is really held"):
                       # phone and scanner holds end with the thumb over the near long edge, its pad on the front face
 WRAP = dict(inset=0.003, deep=0.014, lim=(95.0, 72.0, 86.0))   # touch 3-14 mm in from the edge; thumb joint turns (deg) kept
@@ -674,6 +757,7 @@ def _wrap_thumb(P, side, obj, size, prm, taper=1.0, **band):
     free). taper: the width at the -y end as a share of the +y end (the scanner narrows to 0.85 towards its bottom).
     If the thumb can't get there without going into the object it keeps the fitted thumb."""
     if not (THUMB_WRAP and AUTO_GRASP) or obj is None: return None
+    if P.get('_kept', {}).get(side): return None          # the kept grip (kept_grip) already holds the wrapped thumb
     import grasp
     if not grasp._meshes([obj]): return None
     pb = P['arm'].pose.bones; names = ['thumb_0%d_%s' % (j, side) for j in (1, 2, 3)]

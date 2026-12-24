@@ -3,6 +3,7 @@
 #   python3 tools/join_train.py <folder with the new JPGs, searched with its subfolders> <plate-v1.mp4> [out.mp4]
 # Two folders split by a comma: the later one wins (train-v1,train-v2-knit: brief 13c, her sleeve in the close-ups).
 # Frames in a folder named v1-clock are numbered on the v1 plate's timeline (app, kontrol: 450-541 = 321-412 here).
+# Frame 661 (first of the verdict shot, one cloud frame) replaces a frame that had the camera of the shot before.
 # NEW=0-191 python3 ... tests the join with other ranges. Stops with a list if a frame is missing.
 # Then (tested 23 Dec 2026 on the old frames: 1,075 frames, worst frame 41 dB PSNR against the booked v3, -16.0 LUFS):
 #   once, from the repo root: bash pipeline3d/assets/install.sh reels/21-billetten-foerst/remotion ; npm ci in remotion/
@@ -13,7 +14,7 @@ import json, os, subprocess, sys
 HERE = os.path.dirname(os.path.abspath(__file__)); new, plate = sys.argv[1:3]
 OUT = sys.argv[3] if len(sys.argv) > 3 else os.path.join(HERE, '..', 'remotion', 'public', 'plate.mp4')
 tl = json.load(open(os.path.join(HERE, '..', 'remotion', 'src', 'timeline.json'))); FPS = tl['fps']; NF = int(round(tl['duration'] * FPS)); SHIFT = 129
-R = [tuple(int(x) for x in r.split('-')) for r in os.environ.get('NEW', '0-191,246-412,799-1074').split(',')]
+R = [tuple(int(x) for x in r.split('-')) for r in os.environ.get('NEW', '0-191,246-412,661-661,799-1074').split(',')]
 have = {}; src = {}
 for i, d, sub, fs in ((i, *w) for i, n_ in enumerate(new.split(',')) for w in os.walk(n_)):
     sub[:] = [s for s in sub if s not in ('_sub', 'tests') and not s.startswith(('smoke', 'waist-fix', 'framecheck'))]

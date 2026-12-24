@@ -246,5 +246,19 @@ Two runs, because the two carriage shots (`app`, `kontrol`) come from the v1 pla
 5. Run A, `R21_TL` NOT set: `blender -b --python shots.py -- seqmb 100 256 platform wallet rule first`. It skips the frames that are there, so it renders 16 + 59 + 110 + 31 = 216 frames: 117-191 and 799-939.
 6. Run B, `R21_TL=v1`: `blender -b --python shots.py -- seqmb 100 256 app kontrol`. 43 + 49 = 92 frames: 450-541. Clear `R21_TL` again after it.
    If either run starts on any other frame, stop and report.
+   24 Dec 06:50: `rule` and `first` are NOT rendered on this commit any more, see 13d.
 7. `framediff.py` over 100-191 and 799-966 (run A plus the frames next to it) and 450-541. Look at 116/117, 137, 170 and 939/940 (the blend, the wallet, the way out of the phone view).
 8. Copy run A's 216 JPGs to `Video\reel-21-pro\train-v2-knit\` and run B's 92 JPGs to `Video\reel-21-pro\train-v2-knit\v1-clock\`, names unchanged, and stage both to `.../reel-21/pro/train-v2-knit/` the same way (the subfolder's name matters to the joining script). Tell the Reel 21 thread. `train-v1\` stays as it is.
+
+### 13d. Steady thumb and a right first frame in her view of the phone (24 Dec 2026): `rule` + `first`, 141 frames
+
+Found on the PC frames: while she holds the phone still, her thumb jumps between several grips from one frame to the next (the grip fit has more than one close answer and tips over on a movement of a tenth of a millimetre). From frame 799 to 939 the grip is now one stored grip, `blender/grips.json`, put on in every frame and every sub-frame. Second fault: frame 799 got the camera of the shot before and was an empty blur (the shot starts at frame 799.2, the frame list rounds that down). The camera now never looks back past its own shot.
+
+Nothing else changes: platform, wallet, app and kontrol from 13c stay as they are, and so does every frame from 940 on.
+
+1. After 13c's platform, wallet, app and kontrol are done: `git fetch origin`, `git checkout --detach <commit named in the hand-over>`. Clear `R21_TL`. Same fast settings.
+2. Stills: `blender -b --python shots.py -- still 100 256 rule@26.64 rule@28.7 first@31`. The log must NOT say `GRIP kept` (that means `grips.json` was not found and the PC made its own grip: stop and report). `rule@28.7` = the thumb points up along the right long edge of the phone, close to it. `rule@26.64` = the phone out of focus, not an empty blur.
+3. Move aside, never delete, if they are still there: all of `out\rule` and `out\first` 00909-00939.
+4. `blender -b --python shots.py -- seqmb 100 256 rule first`: 110 + 31 = 141 frames, 799-939. If it starts on any other frame, stop and report.
+5. `framediff.py` over 799-966. No single-frame jumps from 812 to 900; look at 799-802, 838-847 and 939/940.
+6. Copy the 141 JPGs to `Video\reel-21-pro\train-v2-knit\` next to run A's and stage them to `.../reel-21/pro/train-v2-knit/`. Tell the Reel 21 thread.
