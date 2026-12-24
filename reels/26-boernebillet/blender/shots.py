@@ -20,13 +20,14 @@
 import os, sys, json, math
 _D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'longform'))
+import subs; subs.load()      # before lkit: counts enough blur steps when a surface fills the picture or a limb moves fast (24 Dec)
 from lkit import *
 import lkit, hand
 from mathutils import Matrix
 import cam as CK
 sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'humans'))
 sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'props'))
-import human
+import human, waist
 HERE = _D
 for k_, v_ in dict(look=1, city=0.0, mega=1, hum=1).items(): kit.K.setdefault(k_, v_)
 HUM = int(kit.K['hum'])          # real people (Mads picked them 10 Dec 2026, pipeline3d/humans); hum=0 = the old pawns
@@ -390,6 +391,7 @@ def build(ids, mblur):
             S['seated'] = []
             for (sx, sy), ch, hz in zip(((0.6, 0.82), (-2.3, -0.78), (-3.2, 0.82)), ('pax_f2', 'old_f', 'pax_m2'), (0.465, 0.44, 0.44)):   # the seat behind the cab has no leg room
                 S['seated'].append((fig_h('sit_' + ch, ch), Vector((sx - 0.05, sy - math.copysign(0.02, sy), FL + hz))))
+            waist.tuck_in(S['seated'][0][0])        # her T-shirt ends above the trousers: a strip with holes, in view from the aisle
         else:
             for (sx, sy), mm in zip(((0.6, 0.82), (2.4, 0.82), (-2.3, -0.78), (-3.2, 0.82)), ('pC', 'pB', 'pD', 'pE')):
                 e = build_pawn('ex_in', M[mm], h=0.72); e['root'].parent = I['shake']; slim(e)
@@ -736,7 +738,9 @@ if HUM:   # real people (the pawns' heads were at 1.3 m) and the machine at 1.07
     A_BUS2b = CK.F(IB(0.1, -0.75, 1.6), IB(0.9, -0.2, 1.8), 30, 2.6, IB(0.84, -0.4, 1.8), 0.15)   # over his right shoulder: the ticket, the slip in her hand, her face below the captions (22 Dec review)
     A_TIP0 = CK.F(IB(3.86, -0.86, 2.2 + dz), IB(3.53, -0.2, 1.96 + dz), 36, 2.4, IB(3.53, -0.2, 1.96 + dz), 0.12)
     A_TIP1 = CK.F(IB(3.82, -0.8, 2.17 + dz), IB(3.53, -0.2, 1.96 + dz), 46, 2.4, IB(3.53, -0.2, 1.96 + dz), 0.1)
-s_ = lambda k: SH[k][0]
+# the camera changes place on the same whole frame as the set (kit.shot_at rounds): on the raw times frames 297 and 606 had the
+# new set but still the old camera (606: an empty table for one frame in the dive through the ticket; 24 Dec)
+s_ = lambda k: round(SH[k][0] * FPS) / FPS
 CAMS = [
     CK.seg('bus 2 (hook)', 0.0, s_('board'), CK.push(A_HOOK0, A_HOOK1, t0=0.0, t1=-0.25), exit=CK.blur_in(dur=0.5), name='hook'),
     CK.seg('stop', s_('board'), s_('driver'), CK.push(A_STOP0, A_STOP1, t0=0.2), enter=CK.blur_out(dur=0.5),
@@ -771,6 +775,8 @@ def pose(scene, *args):
     jolt = None
     if sid == 'vote': jolt = slam(t, [C['stamp']], 0.025)
     aim(S['cam'], loc, tgt, lens, fs, foc, t, shake=shk, jolt=jolt)
+    # the two dives end 5 cm from the paper: the lens must not cut it away there (clip 10 cm = a grey or dark frame)
+    S['cam'].data.clip_start = 0.01 if min(abs(t - s_('late')), abs(t - s_('naevn'))) < 0.15 else 0.1
 
 if kit.argv and kit.argv[0] == 'camcheck':
     rep = CK.check(CAMS); print(rep); open(os.path.join(HERE, 'camcheck.txt'), 'w').write(rep + '\n')

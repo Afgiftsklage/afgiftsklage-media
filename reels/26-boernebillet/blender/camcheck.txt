@@ -1,9 +1,9 @@
 camera check: 8 shots, 0 whip(s), OK
    1 hook                     0.00-  4.63  push+blur_in                 moves 0
-   2 board                    4.63-  6.72  blur_out+push+blur_in        moves 1
-   3 driver+ticket            6.72-  9.90  blur_out+handover+blur_in    moves 1
-   4 bus2 check               9.90- 15.82  blur_out+handover+through_in moves 1
-   5 days                    15.82- 20.21  through_out+push+through_in  moves 1
-   6 board vote              20.21- 30.66  through_out+handover+blur_in moves 1
-   7 tip                     30.66- 32.69  blur_out+push+blur_in        moves 1
-   8 send                    32.69- 36.23  blur_out+hold                moves 0
+   2 board                    4.63-  6.73  blur_out+push+blur_in        moves 1
+   3 driver+ticket            6.73-  9.90  blur_out+handover+blur_in    moves 1
+   4 bus2 check               9.90- 15.83  blur_out+handover+through_in moves 1
+   5 days                    15.83- 20.20  through_out+push+through_in  moves 1
+   6 board vote              20.20- 30.67  through_out+handover+blur_in moves 1
+   7 tip                     30.67- 32.70  blur_out+push+blur_in        moves 1
+   8 send                    32.70- 36.23  blur_out+hold                moves 0
