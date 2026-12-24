@@ -15,6 +15,13 @@
 import os, sys, json
 _D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'longform'))
+# motion blur steps (24 Dec 2026, the Danish long video's find, its blender/subs.py copied unchanged from da8b5c0): the
+# runner's seqmb counted sub-renders from the corners of object boxes, so a surface that fills the picture (the phone
+# close-ups, the pull-backs out through his head) and people walking past stayed at 2 and showed double edges. subs.py
+# adds a grid of rays and every person's joints to the count; it prints 'SUBS on: ...' and stops with an error on a kit
+# whose lkit it doesn't know. R23_SUBS=0 (or DA_SUBS=0) = the old count.
+if os.environ.get('R23_SUBS', '1') == '1':
+    sys.path.insert(0, _D); import subs; subs.load()
 from lkit import *
 import lkit, lf, metro, hand
 from mathutils import Quaternion, Matrix
