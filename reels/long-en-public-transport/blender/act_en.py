@@ -100,6 +100,23 @@ def soft_knees(W, sigma=2.5, low=0.003):
         new[:, 2] = np.maximum(new[:, 2], W.ank[s][:, 2] - low); W.ank[s] = new
     W.soft_en = True; return W
 
+def soft_hands(W, fast=14.0, sigma=6.0, pad=10):
+    """the recorded hand sometimes flips from bent back to bent in within three pictures (6.37 s, 90 degrees; the marker
+    data of the hand is thin). Where a hand turns more than <fast> degrees per picture against the forearm, its direction and
+    the palm's are eased over about half a second; everywhere else the recording stays as it is."""
+    if getattr(W, 'hands_en', False): return W
+    d = W.m.d; W.flips = []
+    for s in act.SIDES:
+        h, l = d['hand_' + s], d['lowerarm_' + s]; hot = np.zeros(len(h), bool)
+        for v in (h, d['palm_' + s]):
+            a = np.degrees(np.arccos(np.clip(np.sum(act._n(v[1:]) * act._n(v[:-1]), 1), -1, 1))) - np.degrees(np.arccos(np.clip(np.sum(act._n(l[1:]) * act._n(l[:-1]), 1), -1, 1)))
+            for i in np.nonzero(a > fast)[0]: hot[max(0, i - pad):i + pad + 2] = True
+        if not hot.any(): continue
+        k = np.clip(act.smooth(hot.astype(float)[:, None], 2.0), 0, 1); W.flips.append((s, int(hot.sum())))
+        for n in ('hand_' + s, 'palm_' + s): v = act._n(d[n]); d[n] = act._n(v * (1 - k) + act._n(act.smooth(v, sigma)) * k)
+    if W.flips and os.environ.get('EN_ACT_LOG'): print('ACTHANDS', W.flips, 'pictures eased', flush=True)
+    W.hands_en = True; return W
+
 def even_steps(W, amax=20.0, far=0.30):
     """a short step whose foot is in the air for a third of a second can still do all its sideways travel in a tenth of it
     (a turn on the spot, 3:46 and 6:31: 8 cm between two pictures). The kit's _time_steps looks at the time in the air only.
@@ -191,7 +208,7 @@ class Go:
             s = waiting.stand(P, W.path_en[-1], float(W.head[-1]), post + 2.0, mood, seed=seed + 1, acts_on=False)
             mk2 = dict(m.marks); m = act.join2(m, s.m, ta=min(end + 0.5, m.seconds - 0.35), tb=0.4, blend=0.6); m.marks = {**m.marks, **mk2}; ch = True
         if ch: m.info = info; W2 = travel.Walk(P, m, ground=ground); W2.info = dict(info, stop=False); W = W2
-        self.W = soft_knees(even_steps(W)); self.push = travel.Climb(P, self.W) if ground is not None else None       # a small child pushes on the knee at the bus step
+        self.W = soft_hands(soft_knees(even_steps(W))); self.push = travel.Climb(P, self.W) if ground is not None else None       # a small child pushes on the knee at the bus step
         # where cameras, phones and looks think the person is: the body's way without the sway of each step
         F = act.FPS; w = max(1, int(0.30 * F)); self.xy = act.smooth(W.pel[:, :2], w); self.hd = act.smooth(np.unwrap(W.head)[:, None], w)[:, 0]
         if ground is None: self.z = None
@@ -387,6 +404,19 @@ def mix(P, S, k):
         if b in P['_M']: P['_M'][b] = Bs @ prev[b]
     bpy.context.view_layer.update()
 
+def _not_behind(P, tg, t):
+    """24 Dec 2026: a point right behind somebody flipped the head from one shoulder to the other in one frame (60 degrees
+    at 4.73 s, when the woman beside her had walked past). Past 125 degrees the look comes back towards straight ahead,
+    0 at 180, so both sides meet there. Nobody looks at what is straight behind them."""
+    from mathutils import Vector
+    import human
+    p = Vector(tg(t) if callable(tg) else tg); W = human._body_mw(P); eye = human.eye(P)
+    f = (P['_M']['head'] @ P['M0']['head'].inverted()).to_quaternion() @ Vector((1, 0, 0)); v = W.inverted() @ p - eye
+    y0 = math.atan2(f.y, f.x); d = (math.atan2(v.y, v.x) - y0 + math.pi) % (2 * math.pi) - math.pi; a = abs(d); lim = math.radians(125)
+    if a <= lim: return p
+    u = (a - lim) / (math.pi - lim); y = y0 + math.copysign(lim * (1 - u * u * (3 - 2 * u)), d); r = math.hypot(v.x, v.y)
+    return W @ (eye + Vector((r * math.cos(y), r * math.sin(y), v.z)))
+
 def gaze(P, t, keys, head=0.8):
     """[(film second, world point | f(t) | None = where the body goes)]: eyes first, the head after"""
-    act.Gaze([(k[0], None if k[1] is None else (k[1] if callable(k[1]) else tuple(k[1]))) for k in keys], head=head).pose(P, t)
+    act.Gaze([(k[0], None if k[1] is None else (lambda s, g=k[1]: _not_behind(P, g, t))) for k in keys], head=head).pose(P, t)

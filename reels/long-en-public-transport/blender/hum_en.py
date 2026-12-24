@@ -495,8 +495,9 @@ def pose_close_phone(who_loc, face, up, t, screen=None, side=1.0, press=0.0, pre
     hold_at(P, p, look, up)
     thumb_press(P, press)
     import human, face
-    if acting(P) and up < 0.5: hand_check(P, t); return eye, target, phone      # the phone is down: she looks where she goes
-    human.look(P, math.radians(28), 0.0)          # she reads it
+    rd = human._ss(max(0.0, min(1.0, (up - 0.2) / 0.65))) if acting(P) else 1.0      # as the phone goes down her head comes up with it (at one fixed height it snapped up 25 degrees in a frame: 0:46)
+    if rd > 0.001: human.look(P, math.radians(28) * rd, 0.0)          # she reads it
+    if rd < 0.5: hand_check(P, t); return eye, target, phone      # the phone is down: she looks where she goes
     bpy.context.view_layer.update()
     face.life(P, t, look_at=P['ph'].matrix_world.translation.copy(), reading=True)   # PR 42: both eyes on the screen, fewer blinks
     hand_check(P, t)

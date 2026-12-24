@@ -12,3 +12,8 @@ on a platform.
 Arms that go through their owner (arms_en.py): `python -u fullcheck/armplan.py /tmp/plan <shots>` works out the turns (15 moments a
 second, 1.5 to 10 min per shot with people), `armplan.py --merge /tmp/plan` puts them into arms_en.json. Do it again for a shot whose
 movement or timing changes. fullpass.py prints THROUGH lines (exact, on the clothes, every 10th frame) for what is still over 20 mm.
+
+Bones that turn in one frame: `python -u fullcheck/turns.py /tmp/turns <shots>` (4 to 15 min per shot with people; any number of workers
+may share the folder). It finds what the place checks miss: a head that flips, a sleeve that twists, a hand that snaps over. Usual
+causes: a look that slides from point to point past the chin or behind the back (use shots.look_between), a gesture or a hold that
+starts from a small k (use shots.clip_in or act.set_arm: solve it whole, mix arm to arm). Accepted: feet of quick steps, r2_fwd 119.97.

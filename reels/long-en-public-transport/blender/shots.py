@@ -10,6 +10,7 @@ sys.path[:0] = [HERE, os.path.join(ROOT, 'pipeline3d/longform'), os.path.join(RO
 import kit
 TLJ = json.load(open(os.path.join(HERE, '../remotion/src/timeline.json')))
 kit.configure(TLJ['duration'], HERE)
+import subs; subs.load()   # before lkit: motion blur also counts what fills the picture and people who walk (subs.py; DA_SUBS=0 = off)
 import lkit
 from lkit import *
 import lf, bpy
@@ -349,6 +350,26 @@ def a_head_to(P, loc, face, pt, k=1.0, max_yaw=1.0):
     bpy.context.view_layer.update()
     hface.life(P, t=_cur_t(), look_at=Vector(pt))
 
+def clip_in(P, t, name, side, k, amp, t0):
+    """human.clip_arm, eased in arm to arm: called with a rising k, its wrist fix twisted the sleeve 35 degrees in the first and
+    the last frame of the gesture (182.2 and 184.2 s). Here the gesture is solved whole and the arm mixed towards it."""
+    import human
+    if hum_en.AE is None: return human.clip_arm(P, t, name, side, k * amp, t0=t0)
+    A = hum_en.AE.act; bpy.context.view_layer.update(); A0 = A.arm_state(P, side); was = P.get('act'); P['act'] = was or 1      # the steady arm solver, as in a_reach
+    try: human.clip_arm(P, t, name, side, amp, t0=t0)
+    finally: P['act'] = was
+    if k < 0.999: A.set_arm(P, A0, A.arm_state(P, side), k)
+
+def look_between(eye, face, first, *then, max_yaw=math.pi):
+    """a look that goes from the point <first> to each (point, k) of <then>, by angle and past the front of the body. A point
+    sliding straight from one target to the next can pass under the chin or behind the back, and then the head flies round in
+    one frame (24 Dec 2026: 60 degrees at 4.73 s, 130 at 217.53 s)."""
+    look = None; eye = Vector(eye)
+    for q, k in ((first, 1.0),) + then:
+        d = Vector(q) - eye; a = Vector((max(-max_yaw, min(max_yaw, (math.atan2(d.y, d.x) - face + math.pi) % (2 * math.pi) - math.pi)), math.atan2(d.z, max(0.05, d.xy.length)), d.length))
+        look = a if look is None else look.lerp(a, k)
+    y = face + look.x; return eye + Vector((math.cos(y) * math.cos(look.y), math.sin(y) * math.cos(look.y), math.sin(look.y))) * look.z
+
 def _cur_t(): return bpy.context.scene.frame_current / kit.FPS
 
 def a_idle(P, loc, face, t, name, t0, speed, k=1.0):
@@ -366,13 +387,15 @@ def a_reach(P, side, point, normal, along, k):
     if k <= 0.002: return
     bpy.context.view_layer.update()
     pb = P['arm'].pose.bones; Mb = P['body'].matrix_world.inverted() @ P['arm'].matrix_world
+    A0 = hum_en.AE.act.arm_state(P, side) if hum_en.AE is not None else None
     h0 = Mb @ pb['hand_' + side].matrix; el0 = (Mb @ pb['lowerarm_' + side].matrix).translation
     sh0 = (Mb @ pb['upperarm_' + side].matrix).translation
     arms_en.pin(P, side, k)
     p_ = human._to_body(P, point=point); n = human._to_body(P, vec=normal); a = human._to_body(P, vec=along)
     r1 = human._frame(a, -n); L = human._knuckle_len(P, side)
     w1 = p_ + n * 0.004 - r1 @ Vector((0.0, 0.70 * L, human.PALM_SKIN * L)); r1 = r1 @ human._palm_off(P, side)
-    u = human._ss(k)
+    u = human._ss(k); ku = u
+    if A0 is not None: u = 1.0      # the solver finds the arm at the tray only; the way there is mixed arm to arm (its elbow flipped 52 degrees in one frame on the way)
     w = h0.translation.lerp(w1, u); r = h0.to_quaternion().slerp(r1.to_quaternion(), u).to_matrix()
     mid = (sh0 + h0.translation) * 0.5
     pole0 = el0 + (el0 - mid).normalized() * 0.35 if (el0 - mid).length > 1e-4 else el0 + Vector((-0.3, 0, -0.2))
@@ -381,6 +404,7 @@ def a_reach(P, side, point, normal, along, k):
     was = P.get('act'); P['act'] = was or 1        # the steady arm solver of the performances: the kit's search flipped the elbow 2-4 cm between frames
     try: human._arm_to(P, side, w, r, pole)
     finally: P['act'] = was
+    if A0 is not None and ku < 1.0: hum_en.AE.act.set_arm(P, A0, hum_en.AE.act.arm_state(P, side), ku)
 
 def a_take(t):
     """she reaches into the tray on 'took', picks up the first ticket and keeps it in her hand"""
@@ -397,8 +421,8 @@ def a_take(t):
     inward = (mw(Vector((0, 0, 0.7))) - mw(Vector((0, 1, 0.7)))).normalized()
     a_reach(P, 'l', palm, Vector((0, 0, 1)), inward, arm)
     scr = mw(hum_en.remap('scr', (0, 0.31, 1.36)))
-    look_pt = scr.lerp(tk_w, eio(rm(t, t_took - 0.8, t_took - 0.4))).lerp(ls(-0.3, 0.6, 1.4), eio(rm(t, t_took + 0.6, t_took + 1.1)))
-    a_head_to(P, loc, f, look_pt, k=1 - eio(rm(t, tw - 0.3, tw - 0.02)))      # she looks to the door till she turns to go
+    look_pt = look_between(Vector(loc) + Vector((0, 0, hum_en.eye_z(P))), f, scr, (tk_w, eio(rm(t, t_took - 0.8, t_took - 0.4))), (ls(-0.3, 0.6, 1.4), eio(rm(t, t_took + 0.5, t_took + 1.25))), max_yaw=1.0)
+    a_head_to(P, loc, f, look_pt, k=1.0 if hum_en.AE is not None else 1 - eio(rm(t, tw - 0.3, tw - 0.02)))      # she looks to the door till she turns to go (a performed walk takes the look over: a_five_act)
     return t_took + 0.05          # the hand is on the ticket from here
 
 def a_ticket_in_hand(P, t, t_on, side='l'):
@@ -424,7 +448,7 @@ A_ACT = {3: (2.6, -1.15, 'calm'), 2: (3.0, -0.55, 'bored'), 4: (3.7, 0.55, 'watc
 def a_five_act(t):
     AE = hum_en.AE; her = ls(*A_HER) + Vector((0, 0, 1.55)); scr = mw(hum_en.remap('scr', (0, 0.31, 1.36))); door = ls(0.2, -0.6, 1.5)
     oldf = ls(*QUEUE[2]) + Vector((0, 0, 1.5)); him = ls(*QUEUE[3]) + Vector((0, 0, 1.6))
-    G = {1: [(0.0, scr), (1.9, her), (3.9, door), (6.2, None)], 2: [(0.0, scr), (0.8, him), (2.4, door), (4.6, None)],
+    G = {1: [(0.0, scr), (1.9, her), (3.5, None), (4.9, door), (6.2, None)], 2: [(0.0, scr), (0.8, him), (2.4, door), (4.6, None)],
          3: [(0.0, oldf), (1.6, her), (2.2, door), (4.2, None)], 4: [(0.0, scr), (1.75, her), (3.5, door), (5.6, None)]}
     for i in range(1, 5):
         t0, f, mood = A_ACT[i]; w = lf.walk(t, t0, board_metro(QUEUE[i], 0.0, FIVE_BOARD[i][1], aisle=True), speed=1.35, face0=f, face1=math.pi / 2)
@@ -1528,7 +1552,7 @@ def sh_r4_crack(t):
     kit.pose_pawn(I, iw, face=fi)
     if not hum_en.is_h(P):                            # pawns (humans=0): the old staging is enough for a test
         shoot(cam_p, a0, 34, 2.8, a0, t, 0.25); return
-    reach = eo(rm(t, 161.0, 161.7))                   # she pushes the phone out to him, the last 5 cm
+    reach = 0.4 + 0.6 * eo(rm(t, 161.0, 161.7))       # she pushes the phone out to him, the last 3 cm (from 5 cm her upper arm turned over in one frame at 161.07)
     ez = hum_en.eye_z(P)
     ph = who + fw * (0.31 + 0.05 * reach) + rt * 0.08 + Vector((0, 0, ez - 0.43)) + Vector((math.sin(t * 1.3) * 0.003, 0, math.sin(t * 1.7 + 1) * 0.003))
     try_ = eio(rm(t, 161.9, 164.0)) * (1 - eio(rm(t, ts - 0.2, ts + 0.2)))
@@ -1544,7 +1568,7 @@ def sh_r4_crack(t):
     kit.pose_pawn(P, who, face=f)
     _c4_untense(P, old)
     ks = eio(rm(t, ts - 0.05, ts + 0.3))
-    if ks > 0: human.clip_arm(P, t, 'mx_shrug', 'l', ks * 0.8, t0=ts - 0.15)
+    if ks > 0: clip_in(P, t, 'mx_shrug', 'l', ks, 0.8, ts - 0.15)
     lf.set_image(P['scrm'], lf.PH['screens']['crack'])
     hum_en.hold_at(P, ph, cam_p, 1.0); hum_en.hand_check(P, t)
     head = who + Vector((0, 0, ez))
@@ -1605,7 +1629,7 @@ def sh_r5_pass(t):
             if j == 0:        # he shrugs on "forgotten": both forearms out, palms up, the left arm 3 frames after the right
                 for sd, dt in (('r', 0.0), ('l', 0.1)):
                     t0 = tfor - 0.3 + dt; k = eio(rm(t, t0, t0 + 0.3)) * (1 - eio(rm(t, t0 + 1.55, t0 + 2.0)))
-                    if k > 0: human.clip_arm(P, t, 'mx_shrug', sd, k * 0.85, t0=t0)
+                    if k > 0: clip_in(P, t, 'mx_shrug', sd, k, 0.85, t0)
                 human.look(P, math.radians(6), 0.0); bpy.context.view_layer.update(); face.life(P, t, look_at=ih)
             else:             # she looks down to her hands, searching, then up at him on "physical City Pass"
                 up = tphys - 0.25; k = eio(rm(t, 180.9, 181.5)) * (1 - eio(rm(t, up + 0.08, up + 0.6)))
@@ -1627,6 +1651,7 @@ def _d_look(P, face, pt, k=1.0, eyes=True, t=None, reading=False):
     import human
     head = P['root'].location + Vector((0, 0, hum_en.eye_z(P)))
     v = Vector(pt) - head; yaw = (math.atan2(v.y, v.x) - face + math.pi) % (2 * math.pi) - math.pi
+    if abs(yaw) > 2.18: u = (abs(yaw) - 2.18) / (math.pi - 2.18); yaw = math.copysign(2.18 * (1 - u * u * (3 - 2 * u)), yaw)      # behind their back: no flip from shoulder to shoulder
     pitch = -math.atan2(v.z, max(0.05, math.hypot(v.x, v.y)))
     human.look(P, pitch * k, yaw * k)
     if eyes:
@@ -1737,7 +1762,7 @@ def sh_r6_five(t):
         _d_five_life(t, tpaid)
         c = arc(t, 193.3, 197.0, ls(-4.75, 1.45, 1.5), ls(-4.35, 1.85, 1.42)); shoot(c, ls(-3.1, 4.8, 1.18), 30, 2.4, ls(-3.0, 4.5, 1.1), t, 0.5)
     elif t < 199.3:       # B: she takes the first, four stay
-        station_env(); five_at_machine(t); tickets_printing(t, tpaid - 0.1, t_take=ttook + 0.05)
+        station_env(); lf.pose_train(0, 1.0); five_at_machine(t); tickets_printing(t, tpaid - 0.1, t_take=ttook + 0.05)
         _d_five_life(t, tpaid)
         tr = mw(hum_en.remap('tray', (0, 0.45, 0.78))); k = eo(rm(t, 197.0, 199.3)); shoot(tr + Vector((-0.5 + 0.08 * k, -0.68 + 0.1 * k, 0.4)) * hum_en.mk('tray'), tr, 45, 2.0 / hum_en.mk('tray'), tr, t, 0.3)
     elif t < 202.3:       # C: the machine's log: five prints, 18:22:40 to 18:22:54
@@ -1812,7 +1837,7 @@ def sh_r6_kids(t):
             if t > w['t1'] - 0.3:              # once in: the kids look at the adult, the adult looks back out of the door
                 g = eio(rm(t, tk2 + dl, tk2 + dl + 0.5)); kk = eio(rm(t, w['t1'] - 0.3, w['t1'] + 0.5))
                 first = eye_of('A') if key != 'A' else loc['A'][0]['loc'] + Vector((-1.2, -2.5, 1.3))
-                _d_look(P, w['face'], first.lerp(eye_of('k2'), g), k=kk * (0.55 + 0.25 * g), t=t)
+                _d_look(P, w['face'], look_between(P['root'].location + Vector((0, 0, hum_en.eye_z(P))), w['face'], first, (eye_of('k2'), g)), k=kk * (0.55 + 0.25 * g), t=t)
         w2, P2_ = loc['k2']
         if t > w2['t1'] - 0.6: _d_look(P2_, w2['face'], eye_of('A'), k=0.7 * eio(rm(t, w2['t1'] - 0.6, w2['t1'] + 0.2)), t=t)   # and looks up at the adult
         if t < 217.3: shoot(arc(t, 212.0, 217.3, Vector((6.6, -7.9, 1.3)), Vector((6.1, -7.4, 1.3))), Vector((2.6, -3.6, 0.9)), 32, 4.0, Vector((2.85, -3.9, 0.8)), t, 0.4)
