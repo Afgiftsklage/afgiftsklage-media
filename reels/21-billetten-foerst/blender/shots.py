@@ -39,6 +39,12 @@ NEW_TRAIN = os.environ.get('R21_TRAIN', '1') == '1'
 # front hem lifts. R21_LAYERS=1 (default) = the kit's human.tuck_layers on every standing or walking person at the station
 # (the trousers keep 10 cm under the sweater, drawn in 12 mm); R21_LAYERS=0 = the older r21_tuck fix, as in the booked v3.
 LAYERS = os.environ.get('R21_LAYERS', '1') == '1'
+# 24 Dec 2026 (PC frames 142-185): black jagged marks on her sweater wherever the lens is close to it. The library feeds the
+# knit's normal map into a bump node as a height (1 m deep), which turns the stitches away from the light.
+# R21_KNIT=1 (default) = the map used as the normal map it is, in the close-ups only: blended in while the camera turns down to
+# her hand (3.9-4.55 s, frames 117-137), on for the wallet and for her own view of the phone (321-412, 799-939). Seen from
+# further away (platform, board, the end) the sweater stays as rendered before; 0 = off.
+KNIT = os.environ.get('R21_KNIT', '1') == '1'; KNITN = float(os.environ.get('R21_KNITN', '1.0')); KNIT_T = (3.9, 4.55)
 if NEW_TRAIN: import train
 import cam as CP
 import numpy as np
@@ -461,6 +467,7 @@ def build(ids, mblur):
                 for m_ in o_.modifiers:
                     if m_.type == 'DISPLACE': m_.strength += float(os.environ.get('R21_SWOUT', '0.008'))
         human.add_phone(P)
+        S['knit'] = knit_nodes(P) if KNIT else []; LOG['knit'] = len(S['knit'])
         P['ph'].location.x += float(os.environ.get('R21_PHX', '0.0')); P['ph'].location.z += float(os.environ.get('R21_PHZ', '0.0'))   # the phone sits higher in her hand: the thumb rests low, by "Køb billet", not over the text
         P['ph_glass'] = P['screen']                                     # the kit's plain screen stays as the glass
         P['screen'] = img_plane('you_scr', human.PHONE[0] - 0.008, human.PHONE[1] - 0.012, 'phone.idleBus', P['ph'],
@@ -993,9 +1000,26 @@ def _make_cams(sc, have):
     return CAMS
 
 # ---------- the frame handler ----------
+def knit_nodes(P):
+    """her sweater: the knit's normal map as a normal map, next to the library's bump; returns the blend factor sockets"""
+    out = []
+    for o in P['mesh']:
+        if o.type != 'MESH' or 'sweater' not in o.name: continue
+        for m in o.data.materials:
+            nt = m.node_tree; bs = next(n for n in nt.nodes if n.type == 'BSDF_PRINCIPLED'); l = bs.inputs['Normal'].links
+            if not l or l[0].from_node.type != 'BUMP' or not l[0].from_node.inputs['Height'].links: continue
+            old = l[0].from_socket; src = l[0].from_node.inputs['Height'].links[0].from_node
+            tx = nt.nodes.new('ShaderNodeTexImage'); tx.image = src.image.copy(); tx.image.colorspace_settings.name = 'Non-Color'
+            for k in src.inputs['Vector'].links: nt.links.new(k.from_socket, tx.inputs['Vector'])
+            nm = nt.nodes.new('ShaderNodeNormalMap'); nm.inputs['Strength'].default_value = KNITN; nt.links.new(tx.outputs['Color'], nm.inputs['Color'])
+            mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'VECTOR'; mx.inputs[0].default_value = 0.0
+            nt.links.new(old, mx.inputs[4]); nt.links.new(nm.outputs['Normal'], mx.inputs[5]); nt.links.new(mx.outputs[1], bs.inputs['Normal'])
+            out.append(mx.inputs[0])
+    return out
 def pose_scene(t):
     sid = kit.shot_at(TL['shot_list'], t)[0]
     park()
+    for k_ in S.get('knit', []): k_.default_value = eio(rm(t, *KNIT_T)) if sid in ('platform', 'wallet') else 1.0 if sid in ('app', 'kontrol') or (sid in ('rule', 'first') and t < POV_END[0]) else 0.0
     if S.get('you') and S['you'].get('human'):   # HUMANS.md hands rule 9 (kit 6a5a9b4): calm hands, a tense free hand when she
         # gives up on the queue and hurries for the door (the stake beat), relaxed again once she is on the train; eased, never in one frame
         S['you']['tense'] = 0.6 * eio(rm(t, C['queueStep'] - 0.3, C['queueStep'] + 0.3)) * (1 - eio(rm(t, C['hopIn'] + 0.6, C['hopIn'] + 1.2)))

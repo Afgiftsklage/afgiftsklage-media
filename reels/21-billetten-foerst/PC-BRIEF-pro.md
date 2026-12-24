@@ -232,3 +232,15 @@ Your smoke still `platform@1.0` on e045471 showed skin and a black hole between 
 
 - **Same frames, same command, same settings as section 13** (0-191, 246-320, 799-1074 = 543 frames, all on this commit). Never render e045471. No pose, camera, timing or light changed, only the trousers and shoes under the garment above them.
 - Smoke stills as section 13 step 2, plus `platform@4.45`. In `platform@1.0`, `platform@4.45`, `board@10.1` and `first@32.1`, look at a crop of her waist: the trousers go up under the sweater all the way round, with no skin, no black hole and no background between them. In `first@32.1` also look at the back trouser leg just above the hem: no small dark marks. The bright green-white edge at her heel is the platform line's light and was there before.
+
+### 13c. Clean knit on her sleeve in the close-ups (24 Dec 2026): 308 frames again, after the 543
+
+Found on the PC frames of 749a8b8: black jagged marks in the red sleeve cuff in the wallet shot (about 142-185). They are not skin and not a layer poking through. The library feeds the knit's normal map into a bump node as a height one metre deep, and up close that turns whole stitches away from the light. The same marks are on her sleeve in her own view of the phone. The fix is `R21_KNIT=1` (default): in the close-ups the map is used as the normal map it is. No pose, camera, timing or light changed. Far shots keep the sweater as it was, and the look blends over while the camera turns down to her hand (frames 117-137), so there is no jump.
+
+1. Wait until the 543 frames on 749a8b8 are done. Stage them as planned; the ones below replace part of them.
+2. Same worktree: `git fetch origin`, `git checkout --detach <commit named in the hand-over>`. Fast settings and `AFK_HUMANS` as in section 13 step 4.
+3. Three stills first: `blender -b --python shots.py -- still 100 256 wallet@5.67 rule@28.7 app@11.7`. Look at a full-size crop of her sleeve: red knit with soft, darker ribs, no black blocks or dots. Everything else as before. The log must show `knit: 1`. If the black marks are still there, stop and report.
+4. Move aside, never delete (`blender\out_knit_old\`, same subfolders): `out\platform` 00117-00132, all of `out\wallet`, all of `out\rule`, `out\first` 00909-00939, and `out\app` and `out\kontrol` whole if they exist (they are from an older commit and an older timeline). Leave every other frame where it is.
+5. `blender -b --python shots.py -- seqmb 100 256 platform wallet app kontrol rule first` (detached, hidden window). It skips the frames that are there, so it renders 16 + 59 + 43 + 49 + 110 + 31 = 308 frames: 117-191, 321-412 and 799-939. If it starts on any other frame, stop and report.
+6. `framediff.py` over 100-191, 321-412 and 799-966. Look at 116/117, 137, 170 and 939/940 (the blend, the wallet, the way out of the phone view).
+7. Copy the 308 JPGs to `Video\reel-21-pro\train-v2-knit\` and stage them to `.../reel-21/pro/train-v2-knit/`. Tell the Reel 21 thread. `train-v1\` stays as it is.
