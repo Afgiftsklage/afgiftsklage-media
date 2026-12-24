@@ -3,6 +3,16 @@
 Newest first. `[seen]` = in our numbers (n = Reels), `[hypothesis]` = a guess to test, `[source]` = from `ALGORITHM.md`. Numbers are Instagram via Windsor unless stated.
 Rule: one Reel is an anecdote; a change in how we make Reels needs a pattern in at least 3 Reels or a clear cause, and Mads's yes.
 
+## 24 Dec 2026, 07:34 CET: daily (from script report)
+Data: script pull 24 Dec 06:29 UTC, 27 rows, IG via Windsor. YouTube skipped (Windsor HTTP 400), last YT rows 23 Dec evening.
+Two rows need a proper name: `21-auto-DhTONhBNzWi` is "Klag selv" (Wed 23 Dec 19:00, 32.9 s, confirmed by its permalink), NOT Reel 21; `20-auto-DhQpaJMAv4Z` is Reel 20 "Før 9".
+
+- **"Klag selv" starts strongly [seen, n=1]:** 2,999 views at 12.5 h (1,754 at 2.4 h), 2.1x the median 1,395 of 16 other Reels at 11-15 h, 3rd after Reels 13 (4,687) and 3 (3,506); Reel 1 has no row at that age. Best start since Reel 13.
+- **Its opening holds [seen, n=1]:** skip 34 %, lowest of all 17 at that age (Reel 3 36 %, Reel 9 37 %). It opens on the scanner beeping red, then the amount; Reels 16-20, amount first, sit at 51-70 % now. [hypothesis: moment first helps; topic and look differ too.]
+- **But the middle loses them [seen, n=1]:** avg watch 12.6 s = 38 % of length (Reel 3 52 %, Reel 20 46 % at that age). [hypothesis: the turn from the fine to our service.] Saves 12 = 4.5 per 1,000 reach, most at that age; sends 7 = 2.6 per 1,000.
+- **Reel 20 is levelling off [seen, n=1]:** 1,845 at 36.5 h, +44 in the last 10 h. Showcase 625 (+21 in 24 h). Reel 13 +32, Reel 1 +13, rest 0 to +9. Account 3,542 views on 23 Dec (1,582 on 22 Dec).
+- Try next: keep the moment first, amount second, and bring the case object back mid-Reel. Stop: the amount as the first words.
+
 ## 23 Dec 2026, 07:34 CET: daily (from script report)
 Data: script pull 23 Dec 06:29 UTC, 26 rows, IG via Windsor. YouTube skipped (Windsor HTTP 400), last YT rows 22 Dec evening.
 `20-auto-DhQpaJMAv4Z` needs a proper name: from the booking (Tue 22 Dec 19:00) it is Reel 20 "Før 9" (38.6 s); caption not checked today.
