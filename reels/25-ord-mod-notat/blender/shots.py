@@ -12,6 +12,7 @@ import os, sys, json
 _D = os.path.dirname(os.path.abspath(__file__))
 _P = os.path.join(_D, '..', '..', '..', 'pipeline3d')
 sys.path.insert(0, os.path.join(_P, 'longform'))
+import subs; subs.load()                 # the motion blur also counts people and surfaces that fill the picture (Danish long video, 24 Dec)
 from lkit import *
 import lkit, lf, metro, hand, cam
 from mathutils import Matrix, Vector

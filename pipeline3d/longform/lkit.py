@@ -364,6 +364,7 @@ def open_rail_doors(T, floor=0.05, d=1.3):
     """the kit train (metro.build_train) is a solid box with flat door panels: cut a real walk-in vestibule behind every
     platform-side door (boolean on the car body, window band and stripe), line it and light it, drop the flat dark gap.
     The cut stays inside the closed leaves, so a train with shut doors looks exactly as before."""
+    if T.get('metrox'): return T      # metrotrain.py has real doorways and a lit interior already
     if 'vest' not in M:
         M['vest'] = mat('vest', srgb('#e8e0cf'), 0.6, emit=srgb('#fff1d6'), es=0.25)
         M['vfloor'] = mat('vfloor', srgb('#3a3f45'), 0.7)
@@ -679,6 +680,25 @@ def _expect(S_):
         if not (have == v or (k in ('kit', 'humans') and have.startswith(v))): bad.append('%s: the brief says %s, this run has %s' % (k, v, have))
     return bad
 
+def settled(pose):
+    """the video's pose function, called TWICE where nothing before it can be trusted: the first frame of a process, another
+    render id, a jump of more than 0.1 s (SEQ_STEP and going back to a frame's first sub-frame are no jumps). People, readers and props are parked far below until they are posed, and code
+    that reads matrix_world still finds them there in the first pose (Danish long video, 23 Dec 2026: her head hung 43 degrees
+    down in that one frame, a twitch at the start of every shot, since the PC starts one process per shot). Neighbouring
+    frames are posed once, as before. What the first of the two raises (a check inside the pose function) is not the
+    frame's own state, so only the second one counts."""
+    last = {'id': None, 'f': None}
+    def pose2(scene, *a):
+        f = scene.frame_current_final; rid = CUR.get('id')
+        if last['f'] is None or last['id'] != rid or abs(f - last['f']) > 0.1 * FPS:
+            try: pose(scene, *a)
+            except Exception: pass
+            bpy.context.view_layer.update()
+        last['id'], last['f'] = rid, f
+        return pose(scene, *a)
+    return pose2
+
+
 def run_long(build, pose, renders, workdir):
     """renders: {render_id: (shot_id, pane_layout)} (a tri shot has three render ids, e.g. tri1.bus/.train/.metro).
     blender -b --python shots.py -- still <res%> <samples> <render_id>@<t> ...     test stills -> frames/<id>@<t>.jpg
@@ -734,6 +754,7 @@ def run_long(build, pose, renders, workdir):
         sc.render.use_lock_interface = True
         try: SH_ = sc.render.motion_blur_shutter
         except Exception: SH_ = 0.35
+        pose = settled(pose)
         solve = pose
         bpy.app.handlers.frame_change_pre.clear(); bpy.app.handlers.frame_change_pre.append(pose)
         sc.render.resolution_percentage = int(argv[1]); sc.eevee.taa_render_samples = int(argv[2])
@@ -895,12 +916,17 @@ def run_long(build, pose, renders, workdir):
                     except Exception: continue
                     bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get()
                     vis = [o for o in bpy.data.objects if o.type == 'MESH' and not o.hide_render and o.visible_camera and o.matrix_world.translation.z > -20 and max(o.scale) > 1e-3]
-                    def onscreen(o):
-                        v = world_to_camera_view(sc, cam, o.matrix_world.translation)
-                        return v.z > 0 and -0.15 < v.x < 1.15 and -0.15 < v.y < 1.15
+                    boxes = {o.name: wbox(o) for o in vis}
+                    def onscreen(o):      # any part of its box in the picture. A person's own origin is at the feet, so testing only that skipped everyone in a close-up (Reel 22, 23 Dec 2026)
+                        lo, hi = boxes[o.name]
+                        for i in range(5):
+                            for x in (0.0, 0.5, 1.0):
+                                for y in (0.0, 0.5, 1.0):
+                                    v = world_to_camera_view(sc, cam, Vector((lo.x + (hi.x - lo.x) * x, lo.y + (hi.y - lo.y) * y, lo.z + (hi.z - lo.z) * i / 4)))
+                                    if v.z > 0 and -0.15 < v.x < 1.15 and -0.15 < v.y < 1.15: return True
+                        return False
                     actors = [o for o in vis if o.name in owner and onscreen(o)]
                     if not actors: continue
-                    boxes = {o.name: wbox(o) for o in vis}
                     cache = {}
                     def T(o):
                         if o.name not in cache: cache[o.name] = bvh(o)
@@ -1005,8 +1031,17 @@ def run_long(build, pose, renders, workdir):
                 bpy.app.handlers.frame_change_pre.clear()
                 # a camera cut inside the shutter (an in-shot cut): blending would mix two angles in one frame, so
                 # render this frame once, at the frame itself
-                ang = m0.to_quaternion().rotation_difference(m1.to_quaternion()).angle
-                if (m1.translation - m0.translation).length > 0.4 or ang > math.radians(3.0): return 1, -1.0
+                ang = lambda a, b: a.to_quaternion().rotation_difference(b.to_quaternion()).angle
+                if (m1.translation - m0.translation).length > 0.4 or ang(m0, m1) > math.radians(3.0):
+                    # a fast move (a whip) turns as much, but in even steps; a cut does it all in one. Until 23 Dec 2026 the
+                    # fastest frames of every whip were taken for cuts and came out sharp between blurred ones (Reel 22, 3.47 s)
+                    ms = [m0]
+                    bpy.app.handlers.frame_change_pre.append(pose)
+                    for k in range(1, 6): sc.frame_set(f, subframe=sh * k / 6.0); ms.append(sc.camera.matrix_world.copy())
+                    bpy.app.handlers.frame_change_pre.clear(); ms.append(m1)
+                    st = [((b_.translation - a_.translation).length / 0.4, ang(a_, b_) / math.radians(3.0)) for a_, b_ in zip(ms, ms[1:])]
+                    if any(max(c) > 0.6 * max(sum(c), 1e-9) and sum(c) > 0.5 for c in zip(*st)): return 1, -1.0
+                    if not any(k in p1 for k in p0): return SUBMAX, 0.0      # so fast that nothing stays in view: as many as allowed
                 ds = sorted(((p1[k][0] - p0[k][0]) ** 2 + (p1[k][1] - p0[k][1]) ** 2) ** 0.5 for k in p0 if k in p1)
                 if not ds: return SUB, 0.0
                 d = ds[int(0.98 * (len(ds) - 1))]          # ignore the odd point right at the lens
