@@ -29,6 +29,13 @@ Branch `claude/project-thread-iw2flt` of `afgiftsklage/afgiftsklage-media`. Comm
 
 - No settings gate or sentinel step: this Reel's kit (media main 84ec324) predates the shared runner (PR 71). The smoke stills in step 2 and the log checks in steps 2 and 5 (`look.device`, `look.speed`, no `look.missing`) are the gate.
 
+## 2d. Motion-blur steps (24 Dec)
+- `seqmb` averages N renders over the shutter and picks N from how far the corners of each object's box move. On this kit that misses surfaces that fill the picture and the joints of people, so fast frames would show an edge twice. `blender/subs.py` (the Danish long video's fix, from claude/project-thread-qnlic8, no kit file changed) adds a 24x14 grid of rays and every person's joints. Reel 24's copy also carries main's whip fix (PR 82): without it the fastest frame of the rewind whip (frame 146, 4.87 s) counted as a camera cut and came out sharp between frames with 24 renders.
+- The run log must print `SUBS on: rays and joints count for the motion blur` before the first frame. If it stops with "the kit's lkit changed", the worktree has the wrong kit: stop and report. Never set `DA_SUBS=0` (it turns both fixes off).
+- Expected in `log_seqmb.json` (`subs`, at 100 %, `SEQMB_SUB=2`): `hook:143`-`hook:147` and `board:148`-`board:149` 24 each (the whip, none of them 1); `slip:684` 18, `slip:686` 24; `complain:694` and `complain:696` 24 (was 2: coming out of the paper); `photo:448` 18; `uneasy:442` 24; `free:220` 12. Any frame inside the whip with 1: stop and report.
+- Cost: about 10 % more sub-renders over the sampled frames (2,158 to 2,372), almost all in the fast moments; calm frames are unchanged.
+- The seated-people faults (lean over the backrest, shins in the cushion, hovering hands) were measured on this commit: the man sits upright (1-2 degrees), his knees are 35 cm in front of the cushion's front edge, and his hands rest on the bag and the dog (hand check 0). His forearms stay 22 cm or more from his thighs and clear of his chest (stills at 2.4, 14.9 and 15.1 s). This Reel uses no captured movement (act.py), so the arms-through-legs fix does not apply.
+
 ## 3. Shot list (38.53 s, 30 fps, 1080x1920, 1,156 frames)
 Place = one camera. Inside a place the camera hands over with ONE eased move, never a cut. Cuts only where the place or time changes.
 | place | shots (frames) | picture | camera | meaning of the move |

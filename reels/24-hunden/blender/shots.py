@@ -24,6 +24,11 @@ import os, sys, json
 _D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'longform'))
 sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'blender'))
+# 24 Dec: subs.py (from the Danish long video, claude/project-thread-qnlic8) gives lkit's seqmb a better count of the blur
+# steps (a grid of rays + every person's joints): the old count gave 2 steps coming out of the paper at 23.1 s (24 needed)
+# and too few in the lift and his walk. Reel 24's copy also carries main's whip fix (PR 82): without it the fastest frame of
+# the rewind whip (4.87 s) was taken for a cut and rendered sharp. No kit file changes; DA_SUBS=0 turns both off
+import subs; subs.load()
 from lkit import *
 import lkit, cam
 HERE = _D
