@@ -103,8 +103,8 @@ def _space_m(P):
     o = act.space_of(P, P.get('_space')); return None if o is None else o.matrix_world.copy()
 
 # ---------------------------------------------------------------- the body underneath
-def stand(P, at=(0, 0), face=0.0, take='113_21_stand', a=0.0, b=None, head=0.2, arms=20.0, mirror=False, span=None):
-    """a captured standing take (weight shifts, sway, live arms) on a spot: Motion, second 0 = second a of the take.
+def stand(P, at=(0, 0), face=0.0, take='113_21_stand', a=0.0, b=None, head=0.2, arms=20.0, mirror=False, span=None, still=1.0):
+    """a captured standing take (slow sway, live arms; still = how far the actor's restless rocking is calmed, act.settle) on a spot: Motion, second 0 = second a of the take.
     Takes in motions/takes: '113_21_stand' (shifts weight every 2-3 s, knees soft, feet 20 cm apart, arms hang all
     10.4 s: the default), 'wait_18_08' (quiet for its first 6 s only), '111_28_stand' (feet 40 cm apart and the hands go
     to the hips from second 2: not for a calm passenger). The captured head is calmed (head = share kept) so act.Gaze
@@ -113,7 +113,8 @@ def stand(P, at=(0, 0), face=0.0, take='113_21_stand', a=0.0, b=None, head=0.2, 
     if span: m = m.cut(*span)                                       # the quiet part of a take that also has acting in it
     if mirror: m = m.mirror()                                       # a second person from the same take: mirrored, another start
     while b is not None and b > m.seconds + 1e-6: m = _there_and_back(m)   # longer than the take: it plays on backwards (standing reads the same)
-    m = calm_head(m.cut(a, b), head)
+    m = act.settle(calm_head(m.cut(a, b), head), still)
+    if still > 0.0: import meet; m = meet._breathe(m, P)            # what is left to see on somebody who stands still: the breath
     if arms: import meet; m = meet.arms_loose(m, 0.65)              # an idle arm: loose at the side, elbow soft, fingers shut (act._hang)
     return m.place((at[0] / L, at[1] / L), face, at=0.0)
 
@@ -781,20 +782,21 @@ def card_from_pocket(P, at=(0, 0), face=0.0, show_to=(1.1, 0.0, 1.5), t0=0.6, si
     rp = T['reply'] if reply is not False else 1e6; sh = T['shown']
     m = body(m, P, t0, 0.45, 1.20, 0.7, tip=-4.0 * sg, turn=5.0 * sg, shift=(0.0, -0.018 * sg), lean=2.5)      # weight off the pocket leg, shoulder down after the hand
     m = body(m, P, t0 + 1.75, 0.7, rp - t0 - 2.35, 0.9, turn=-7.0 * sg, lean=5.0, shift=(0.03, 0.0))        # into the offer: that shoulder comes forward with the arm
-    m = meet.weight_shift(m, sh + 0.95, 0.022 * sg, dur=1.0); m = meet.weight_shift(m, rp + 0.9, -0.03 * sg, dur=1.2)
+    if not viewer: m = meet.weight_shift(m, sh + 0.95, 0.022 * sg, dur=1.3)                                 # held up to the viewer she simply stands: the picture is the card
+    m = meet.weight_shift(m, rp + 0.9, -0.03 * sg, dur=1.5)
     if rp < 1e5: m = meet.sigh(m, rp + 0.35)
     A = Actor(P, m, space=space, base=base, floor_z=floor_z); A.marks = T; card = P[name]; A.body_only(0.0)
     def held():                                               # shown, not frozen
-        t = P.get('t') or 0.0; w = 0.5 * math.sin(1.7 * t) + 0.5 * math.sin(0.83 * t + 1.0); g = 0.0; tk = T.get('taken')
+        t = P.get('t') or 0.0; w = 0.25 * math.sin(1.3 * t) + 0.25 * math.sin(0.7 * t + 1.0); g = 0.0; tk = T.get('taken')      # (slow and small: a card that wanders reads as a shaking hand)
         if tk: h_ = tk[1] - tk[0]; off_ = env(t, tk[0] - 0.75, 0.70, h_ + 0.05, 0.80); g = env(t, tk[0] + 0.02, 0.40, max(0.05, h_ - 0.42), 0.50); g2 = env(t, tk[0] + 0.40 * h_, 0.30, max(0.0, 0.6 * h_ - 0.45), 0.35); dip = math.exp(-((t - tk[0] - 0.05) / 0.09) ** 2) + 0.6 * math.exp(-((t - tk[1] - 0.05) / 0.10) ** 2)      # the other one has hold of it: her arm gives, the card comes up and turns to his eyes, then a second, smaller tilt; a small dip as he closes on it and as he lets go
-        nud = env(t, sh + 0.75, 0.35, 0.45, 0.5) if not tk else 0.0; low = ss((t - (rp + 0.25 if not tk else min(rp + 0.25, tk[1] + 0.35))) / 1.05); sag = ss((t - sh - 1.0) / 1.4) * (1.0 - low)      # nudged nearer; the arm tires a little; lowered when it has been seen
+        nud = env(t, sh + 0.75, 0.35, 0.45, 0.5) if not tk and not viewer else 0.0; low = ss((t - (rp + 0.25 if not tk else min(rp + 0.25, tk[1] + 0.35))) / 1.05); sag = ss((t - sh - 1.0) / 1.4) * (1.0 - low)      # nudged nearer; the arm tires a little; lowered when it has been seen
         if tk: sag *= 0.4
         if viewer:
             v = dict(VIEWER); f = 0.0 if viewer != 'straight' else 1.0 - low                    # seen: a straight arm comes in again
             if viewer == 'straight': v = {k: a if k == 'lean' else tuple(x + (y - x) * low for x, y in zip(a, VIEWER[k])) if k == 'elbow' else a + (VIEWER[k] - a) * low for k, a in STRAIGHT.items()}
             v['side'] += 0.08 * low; v['yaw'] += 8.0 * low
-            view_card(P, show_to, side, name, reach=1.0 - 0.25 * low + (0.02 * w + 0.10 * nud) * (1.0 - 0.8 * f), height=0.006 * math.sin(1.1 * t + 2.0) + 0.01 * nud - 0.015 * sag - 0.09 * low, turn=0.03 * w, o=v); return
-        offer_card(P, show_to, side, name, reach=reach * (0.95 - 0.37 * low) + 0.02 * w + 0.06 * nud + (0.05 * off_ + 0.13 * g - 0.055 * g2 if tk else 0.0), height=0.006 * math.sin(1.1 * t + 2.0) + 0.018 * nud - 0.02 * sag - 0.05 * low + (0.032 * g + 0.018 * g2 + 0.075 * off_ - 0.006 * dip if tk else 0.0),
+            view_card(P, show_to, side, name, reach=1.0 - 0.25 * low + (0.02 * w + 0.10 * nud) * (1.0 - 0.8 * f), height=0.003 * math.sin(0.9 * t + 2.0) + 0.01 * nud - 0.015 * sag - 0.09 * low, turn=0.03 * w, o=v); return
+        offer_card(P, show_to, side, name, reach=reach * (0.95 - 0.37 * low) + 0.02 * w + 0.06 * nud + (0.05 * off_ + 0.13 * g - 0.055 * g2 if tk else 0.0), height=0.003 * math.sin(0.9 * t + 2.0) + 0.018 * nud - 0.02 * sag - 0.05 * low + (0.032 * g + 0.018 * g2 + 0.075 * off_ - 0.006 * dip if tk else 0.0),
                    turn=0.03 * w - sg * 0.55 * low, o=dict(up=OFFER['up'] * (1.0 - 0.95 * g + 0.35 * g2), roll=OFFER['roll'] * (1.0 - 0.60 * g - 0.5 * g2)) if g > 0.0 else None)
     meet.give_grip(P, side, name); _home(P, card, 'give_' + side)
     show = Kept(P, side, held, prop=card).fit()
@@ -815,7 +817,7 @@ def card_from_pocket(P, at=(0, 0), face=0.0, show_to=(1.1, 0.0, 1.5), t0=0.6, si
     K = [(0.0, show_to)]; cd = globals()['at'](card)
     if glance: K += [(t1 - 0.05, lambda t: tuple(human._body_mw(P) @ (P['_M']['thigh_' + side].translation + Vector((0.45, 0.02 * sg, 0.0))))),      # a glance down towards the pocket, not a stare at the hip
                      (T['grab'] + 0.25, cd)]
-    K += [(sh - 0.40, show_to), (sh + 0.72, cd), (sh + 1.30, show_to)]
+    K += [(sh - 0.40, show_to)] + ([] if viewer else [(sh + 0.72, cd), (sh + 1.30, show_to)])
     if rp < 1e5: K += [(rp + 0.75, cd), (rp + 1.45, show_to)]
     A.gaze = act.Gaze(K, head=0.55, space=space)
     A.after.append(lambda t: meet.nod(P, t, [rp + 0.18], 5.0, 0.5)); T['side'] = side; _OFFERS[card.name] = A
@@ -1236,6 +1238,7 @@ def phone_read(P, at=(0, 0), face=0.0, seconds=8.0, scrolls=None, glances=(), si
     sg = SG[side]; ph = P['ph']; m = stand(P, at, face, take, a, a + seconds, mirror=mirror, span=span)
     m = body(m, P, -2.0, 1.0, seconds + 4.0, 1.0, lean=4.0, shift=(-0.012, 0.0))                              # over the phone all the time
     for g in glances: m = meet.sigh(body(m, P, g - 0.1, 0.45, 0.5, 0.6, lean=-2.5), g + 0.1)                                      # the chest comes up a little with the eyes
+    if other is not None: m = body(m, P, other - 0.08, 0.65, 0.75, 0.9, turn=5.0 * sg, lean=1.5)                                   # that shoulder comes forward with the free hand
     A = Actor(P, m, space=space, base=base, floor_z=floor_z); A.body_only(0.0)
     if scrolls is None:
         rng = np.random.default_rng(seed); scrolls = []; x = 0.9 + 0.8 * rng.random()

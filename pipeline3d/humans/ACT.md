@@ -272,3 +272,10 @@ was 0.55) and the held card (`hold=0.9`, was 1.0) became shorter.
 Data: CMU Graphics Lab Motion Capture Database, mocap.cs.cmu.edu (free to use, copy, modify and redistribute, also in
 commercial products; the data itself may not be resold). Created with funding from NSF EIA-0196217. The skeleton clips
 were taken from the Hugging Face mirror codepawl/cmu-mocap-glb (skeleton tier).
+
+## People who stand still, stand still (24 Dec 2026)
+The recorded actors rock from foot to foot and look about without a break; on screen that read as shaking. `act.settle(m)` now
+runs inside `hands.stand` and `meet.standing` (so in every card, phone, ticket, handover and scan scene): while both feet stand,
+only the slow drift, the breath and what is meant (a lean, a weight shift, a nod) is left. `still=0.0` gives the old restless
+take back. A glance shorter than about 1.6 s is mostly the eyes' work, and waiting people settle for longer at a time. Nothing to
+switch on; a video pinned to an older commit does not get it.

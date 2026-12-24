@@ -161,8 +161,8 @@ def arm_life(m, seed=0, keys=(), wander=1.0):
     h = act.hang_of(m); tt = np.arange(m.n) / FPS; out = m; rng = np.random.RandomState(1000 + seed)
     for s in act.SIDES:
         a, b, c, d = rng.uniform(0, 6.28, 4); w = wander * h[s]
-        el = (4.5 * np.sin(1.05 * tt + a) + 3.0 * np.sin(2.3 * tt + b) + 1.5) * w + _knots(tt, [(t, x) for t, sd, x in keys if sd == s], 0.7) * np.maximum(h[s], 0.3)
-        sh = (1.8 * np.sin(0.8 * tt + c) + 1.0 * np.sin(1.9 * tt + d)) * w - 0.0 * el
+        el = (3.0 * np.sin(0.8 * tt + a) + 1.0 * np.sin(1.7 * tt + b) + 1.5) * w + _knots(tt, [(t, x) for t, sd, x in keys if sd == s], 0.7) * np.maximum(h[s], 0.3)
+        sh = (1.2 * np.sin(0.6 * tt + c) + 0.4 * np.sin(1.5 * tt + d)) * w - 0.0 * el
         out = out.add_turn(['upperarm_' + s], (0, 1, 0), sh + 0.22 * np.maximum(el, 0)).add_turn(['lowerarm_' + s, 'hand_' + s, 'palm_' + s], (0, 1, 0), sh - 0.78 * el)
     out.marks = dict(m.marks); return out
 
@@ -217,7 +217,7 @@ def _free_sides(P, leans, free):
     return {s: b.get(o[s]) for s in (act.SIDES if free is True else free) if free is not True or s != carry}
 
 def standing(P, xy, face, seconds, take_name='listen', leans=(), toward=None, start=0.0, deg=5.0, mirror=False, sway=0.6, width=0.24,
-             turn=0.0, shift=0.025, life=None, steps=(), shifts=(), arms=15.0, base=None, floor_z=None, close=True, near=0.88, loose=0.6, idle=(), free=True, drive=None):
+             turn=0.0, shift=0.025, life=None, steps=(), shifts=(), arms=15.0, base=None, floor_z=None, close=True, near=0.88, loose=0.6, idle=(), free=True, drive=None, still=1.0):
     """a person standing at xy (m), facing face (rad), for `seconds`, on a captured calm take; leans = things with
     .t0 and .t_end (a Handover, a Scan) during which the body leans towards the point toward (m); width = the widest
     the feet stand apart (leg lengths, see narrow()). -> act.Performance
@@ -246,6 +246,7 @@ def standing(P, xy, face, seconds, take_name='listen', leans=(), toward=None, st
     m = m._turn(face - float(h.mean()), m.pos['pelvis'][0, :2].copy(), (0, 0))            # the mean heading is the facing
     c = m.pos['pelvis'][:, :2].mean(0); m.pos['pelvis'][:, :2] = c + (m.pos['pelvis'][:, :2] - c) * sway     # the hips' travel over the feet
     m = m._turn(0.0, (0, 0), np.array(xy, float) / L - c)
+    m = act.settle(m, still)                                                      # the actor's restless rocking goes, what is meant is put on after it
     m = _dress(m, P, L, leans, toward, deg, shift, turn, steps, shifts, arms, loose, idle)
     m = _breathe(m, P)
     if life: m = life(m)
