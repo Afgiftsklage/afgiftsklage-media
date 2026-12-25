@@ -1,6 +1,6 @@
 # May this video go to the PC? (`ready.py`)
 
-    python3 pipeline3d/ready.py reels/26-boernebillet                 # checks the last commit: 25 to 40 minutes for a Reel on 4 busy cores
+    python3 pipeline3d/ready.py reels/26-boernebillet                 # checks the last commit: 30 to 45 minutes for a Reel on 4 busy cores
     python3 pipeline3d/ready.py --verify reels/26-boernebillet <sha>  # is there a PASS for exactly this commit?
 
 PASS = every check ran and found nothing, or each find is accepted with a reason. It is written to `READY.json` in the video's
