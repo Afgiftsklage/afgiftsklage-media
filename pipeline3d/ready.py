@@ -451,8 +451,7 @@ def report(a, repo, video, folder, commit, notes, D, bad, nots, looks, state, su
     [print('warning ', l) for l in warns]
     [print('accepted', x['text'], '|', x['reason']) for x in accepted]; [print('unused in ready.json:', k) for k in list(acc) if k not in used]; [print('unused in ready.json: waive', k) for k in waive if k not in nots]
     if looks: print('to look at, no fault by itself: %d moments from motioncheck (in READY.json)' % len(looks))
-    S = {}
-    for d in D.values(): S.update(d.get('settings', {}))
+    Z = [d.get('settings', {}) for d in D.values()]; S = {k: v for k, v in (Z[0] if Z else {}).items() if all(z.get(k) == v for z in Z)}      # one line for every process: only what all shots share
     expect = "LKIT_EXPECT='kit=%s %s sub=2 device=OPTIX'" % (commit[:7], ' '.join('%s=%s' % kv for kv in S.items() if kv[1] not in ('', '-'))) if S else ''
     out = {'verdict': verdict, 'commit': commit, 'video': video, 'when': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d %H:%M UTC'), 'frames': total, 'shots': list(D), 'kit_faults_known': len(state),
            'checks': {c: 'waived' if c in waived else 'NOT CHECKED' if c in unrun else 'FAIL' if c in failed else 'ok' for c in CHECKS}, 'expect': expect,

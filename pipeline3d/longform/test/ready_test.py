@@ -57,12 +57,13 @@ c = save('reels/x/blender/shots.py', '2'); want('PASS is void after a change in 
 g('checkout', '-q', '-B', 'k', b); c = save('pipeline3d/kit.py', '3'); want('PASS is void after a change in the kit', ready.verify(tmp, 'reels/x', c) == 1)
 save('reels/x/READY.json', json.dumps({'verdict': 'FAIL', 'commit': c, 'waived': {}, 'accepted': []})); want('a FAIL is no PASS', ready.verify(tmp, 'reels/x', 'HEAD') == 1)
 # --- the verdict: what blocks a PASS and what the PASS file keeps
-def verdict(bad=(), nots={}, notes={}, whole=True):
+def verdict(bad=(), nots={}, notes={}, whole=True, D={}):
     import contextlib, io
-    with contextlib.redirect_stdout(io.StringIO()): code = ready.report(None, tmp, 'reels/x', tmp, c, notes, {}, list(bad), dict(nots), [], {}, {}, 0, 1, whole)
+    with contextlib.redirect_stdout(io.StringIO()): code = ready.report(None, tmp, 'reels/x', tmp, c, notes, D, list(bad), dict(nots), [], {}, {}, 0, 1, whole)
     r = json.load(open(os.path.join(tmp, 'READY.json'))); return code, r['verdict'], r
 hit = [('clip', 'hook', 7, 'clip hook you>seat_3', 'you passes through seat_3')]; why = 'seen in the still, he sits'
 want('nothing found = PASS', verdict()[:2] == (0, 'PASS')); want('a find blocks', verdict(hit)[:2] == (1, 'FAIL')); want('a check that could not run blocks', verdict(nots={'faces': 'x'})[:2] == (1, 'FAIL'))
+r = verdict(D={'a': {'settings': {'look': '1', 'cuffs': '1'}}, 'b': {'settings': {'look': '1', 'cuffs': '0'}}})[2]['expect']; want('LKIT_EXPECT names only what every shot shares', 'look=1' in r and 'cuffs' not in r)
 r = verdict(hit, {'faces': 'x'}, {'accept': {'clip hook you>seat*': why}, 'waive': {'faces': why}}); want('accepted and waived, with the reasons in the file', r[0] == 0 and r[2]['accepted'][0]['reason'] == why and r[2]['waived']['faces']['reason'] == why and r[2]['checks']['faces'] == 'waived')
 want('waiving a check does not hide what it found', verdict(hit, notes={'waive': {'clip': why}})[1] == 'FAIL'); want('a part of the shots is never a PASS', verdict(whole=False)[:2] == (1, 'PARTIAL'))
 jolt = [('camera', 'hook', 9, 'camera hook camera jolt', 'the camera jerks 17 mm in one frame')]; r = verdict(jolt)
