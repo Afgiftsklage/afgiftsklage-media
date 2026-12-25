@@ -22,6 +22,8 @@ branches) came along because `lkit.py` imports them.
 | Switches from the copies | on one branch each | `SEQMB_PNGCOMP`, `SEQMB_PLAN`, `CHECK_T0` / `CHECK_T1` / `CHECK_STEP`, `CLIP_OUT`, `CLIP_OWNERS`, `FRAME_CHECKS`, the `.body` rule in the clip check, the `framecheck` mode. |
 | Fast camera turns | up to 23 Dec 2026 the fastest frames of a whip were taken for a camera cut and rendered without motion blur | a cut is one jump inside the shutter; an even fast turn gets up to `SEQMB_MAX` sub-frames. Test: `test/blurplan_test.py` (renders nothing). |
 | First frame of a shot | up to 23 Dec 2026 the first frame a process posed could be wrong (people still parked below when others read where they are): a twitch at the start of a shot | `lkit.settled`: the runner poses a new shot, a new process or a jump of more than 0.1 s twice. Test: `test/first_pose_test.py`. |
+| Steps of the motion blur | up to 25 Dec 2026 counted from three corners of every object's box, without the fastest 2 %: dives into a sheet, people and small props came out with double edges, and eight videos carried their own `subs.py` | `blursteps.py`: rays, joints and every object that moves by itself. Never fewer steps than before, so a calm frame stays the same. The log prints `SUBS on` and SETTINGS `subs=1`; `LKIT_SUBS=0` goes back and prints `SUBS OFF`. A video that merges main deletes its own `subs.py` and the `import subs` line (it stops with an error otherwise). |
+| Cuts | the camera cut on the raw voice time, the set on the rounded frame: a black or empty frame now and then | `cam.seg` cuts on the whole frame like the set; `cam.snap(t)` does the same for a cut you write yourself. In a dive the near clip follows the lens (`kit.aim_camera`). Test: `test/cuts_test.py`. |
 | `SEQMB_ONCE` | default `caseC:2329` (a frame of the Danish long video) | default empty. The long video passes its own value. |
 
 ## Modes (`<python> shots.py -- <mode> <size %> <samples> ...`)
@@ -45,6 +47,8 @@ The two long videos have their own set geometry in `lf.py` (and the Danish one i
 and pole positions). Their threads compare before they switch; until then they keep their copies.
 
 ## The order before the PC
+
+`python3 pipeline3d/ready.py reels/<video>` runs steps 1 and 2 and more on the commit, and writes the PASS (../READY.md). By hand:
 
 1. `check all` and `clip all` (as before), `steady all` (0 hits), `textfit.py` on the video's `tex/*.png`.
    If `steady` finds a finger of a holding hand tipping between two answers, keep ONE grip in a file instead of
