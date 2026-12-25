@@ -26,6 +26,12 @@ import math
 import numpy as np
 
 FPS = 30
+def snap(t):
+    """THE rule for a cut time: the whole frame it is seen on, rounded exactly like kit.shot_at rounds the set. A voice cue
+    falls between frames; while the camera cut on the raw time and the set on the rounded one, a cut could show one frame
+    of the new set through the old camera: black or an empty table (Reel 21 f799, Reel 26 f297 + f606, 24 Dec 2026).
+    seg() snaps its own ends. Snap any other cut you write yourself (`if t >= cam.snap(cue)`), never a movement."""
+    return int(round(t * FPS)) / FPS
 SENSOR = 36.0      # mm, Blender's default; with sensor fit AUTO it spans the LONGER side (the height in a 9:16 Reel)
 
 # ---------------- easing ----------------
@@ -239,6 +245,7 @@ class seg:
     through_in / into_light / blur_in). Leave a transition's framing as None: it is taken from the body, so the
     transition starts (or ends) exactly where the body is. subject = the world point the viewer's eye is on."""
     def __init__(self, place, a, b, body, enter=None, exit=None, subject=None, name=None):
+        a, b = snap(a), snap(b)
         self.place, self.a, self.b, self.body, self.enter, self.exit = place, a, b, body, enter, exit
         self.subject, self.name = subject, name or '%s %.2f' % (place, a)
         self.ba = a + (enter.dur if enter else 0.0); self.bb = b - (exit.dur if exit else 0.0)
@@ -253,13 +260,13 @@ class seg:
 
 def at(segs, t):
     """the camera at time t: (loc, target, lens, fstop, focus, shake)"""
-    for s in segs:
-        if s.a <= t < s.b: return s(t).tuple()
+    s = seg_at(segs, t)
+    if s.a - 1e-6 <= t < s.b - 1e-6: return s(t).tuple()
     return segs[-1](min(t, segs[-1].b - 1e-6)).tuple()
 
 def seg_at(segs, t):
     for s in segs:
-        if s.a <= t < s.b: return s
+        if s.a - 1e-6 <= t < s.b - 1e-6: return s
     return segs[-1]
 
 # ---------------- the checker ----------------

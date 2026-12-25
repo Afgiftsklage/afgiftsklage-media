@@ -17,6 +17,7 @@ sys.path.insert(0, os.path.join(_LK, '..', 'blender'))
 import kit
 from kit import *
 import metro
+import blursteps
 
 W16, H16 = 1920, 1080
 PANE = {'main': (1920, 1080), 'tri': (636, 1080), 'cmp': (957, 1080)}
@@ -659,6 +660,7 @@ def settings_line(sc):
         S_['humans'] = h.hexdigest()[:8]
     except Exception: pass
     S_['sub'] = os.environ.get('SEQMB_SUB', '5'); S_['submax'] = os.environ.get('SEQMB_MAX', '24'); S_['px'] = os.environ.get('SEQMB_PX', '2.5')
+    S_['subs'] = int(os.environ.get('LKIT_SUBS', '1') != '0')
     S_['pngcomp'] = os.environ.get('SEQMB_PNGCOMP', '-'); S_['once'] = os.environ.get('SEQMB_ONCE', '-') or '-'; S_['native'] = '1' if os.environ.get('SEQMB_NATIVE') else '0'
     lk = kit.LOG.get('look') or {}
     S_['device'] = lk.get('device', sc.render.engine); sp = lk.get('speed') or {}
@@ -720,6 +722,7 @@ def run_long(build, pose, renders, workdir):
     A run that fails prints its traceback and exits 1 (it used to exit 0 with the error only in the log file).
     env: LKIT_EXPECT="kit=<sha> alive=0 sub=2 device=OPTIX ..." stops with exit 2 when the run's settings differ;
          SEQMB_SUB / SEQMB_MAX / SEQMB_PX / SEQMB_PNGCOMP / SEQMB_ONCE=rid:frame,... / SEQMB_PLAN=1 (count sub-frames only);
+         LKIT_SUBS=0 (count them the old way, from the boxes alone: not for a final);
          SEQMB_NATIVE=1 with LKIT_REPLAY=1: one render per frame with Cycles' own motion blur (a trial, see RUNNER.md);
          CHECK_T0 / CHECK_T1 (seconds) and CHECK_STEP for the check mode; CLIP_OUT for the clip mode's file;
          LKIT_OUTDIR (frame folder, default out), LKIT_TAG (suffix on the log and progress files), SEQ_STEP (seq: every Nth frame).
@@ -1013,6 +1016,9 @@ def run_long(build, pose, renders, workdir):
             # on screen in that frame (5 fixed renders left visible stepped copies on the fast bus and train shots)
             SUB = max(2, int(os.environ.get('SEQMB_SUB', '5'))); SUBMAX = max(SUB, int(os.environ.get('SEQMB_MAX', '24')))
             PXS = float(os.environ.get('SEQMB_PX', '2.5')); sh = 0.35
+            # what the picture shows decides the number of steps (blursteps.py, 25 Dec 2026). A video that turns it off says so here
+            STEPS = os.environ.get('LKIT_SUBS', '1') != '0'
+            print('SUBS on: rays, joints and moving objects count for the motion blur' if STEPS else 'SUBS OFF (LKIT_SUBS=0): fast props, people and dives may show double edges', flush=True)
             from bpy_extras.object_utils import world_to_camera_view
             def screen_pts():
                 cam_ = sc.camera; W = sc.render.resolution_x * sc.render.resolution_percentage / 100.0
@@ -1026,8 +1032,8 @@ def run_long(build, pose, renders, workdir):
                 return pts
             def need_sub(f):
                 bpy.app.handlers.frame_change_pre.clear(); bpy.app.handlers.frame_change_pre.append(pose)
-                sc.frame_set(f, subframe=0.0); p0 = screen_pts(); m0 = sc.camera.matrix_world.copy()
-                sc.frame_set(f, subframe=sh); p1 = screen_pts(); m1 = sc.camera.matrix_world.copy()
+                sc.frame_set(f, subframe=0.0); p0 = screen_pts(); m0 = sc.camera.matrix_world.copy(); b0 = blursteps.start(sc) if STEPS else None
+                sc.frame_set(f, subframe=sh); p1 = screen_pts(); m1 = sc.camera.matrix_world.copy(); dm, by = blursteps.moved(sc, b0) if STEPS else (0.0, '')
                 bpy.app.handlers.frame_change_pre.clear()
                 # a camera cut inside the shutter (an in-shot cut): blending would mix two angles in one frame, so
                 # render this frame once, at the frame itself
@@ -1043,8 +1049,8 @@ def run_long(build, pose, renders, workdir):
                     if any(max(c) > 0.6 * max(sum(c), 1e-9) and sum(c) > 0.5 for c in zip(*st)): return 1, -1.0
                     if not any(k in p1 for k in p0): return SUBMAX, 0.0      # so fast that nothing stays in view: as many as allowed
                 ds = sorted(((p1[k][0] - p0[k][0]) ** 2 + (p1[k][1] - p0[k][1]) ** 2) ** 0.5 for k in p0 if k in p1)
-                if not ds: return SUB, 0.0
-                d = ds[int(0.98 * (len(ds) - 1))]          # ignore the odd point right at the lens
+                d = ds[int(0.98 * (len(ds) - 1))] if ds else 0.0          # ignore the odd point right at the lens
+                if dm > d: d = dm; LOG.setdefault('subs_by', {})['%s:%d' % (CUR['id'], f)] = by      # what blursteps.py saw and the boxes missed
                 return int(min(SUBMAX, max(SUB, math.ceil(d / PXS) + 1))), d
             try: sh = sc.render.motion_blur_shutter
             except Exception: pass
