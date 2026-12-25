@@ -1,93 +1,62 @@
 {
- "date": "2026-12-24",
- "generated_utc": "2026-12-24T05:59:22+00:00",
+ "date": "2026-12-25",
+ "generated_utc": "2026-12-25T06:01:55+00:00",
  "counts": {
-  "rules": 0,
-  "disruption": 0,
-  "other": 6,
-  "fetched": 474
+  "rules": 1,
+  "disruption": 2,
+  "other": 0,
+  "fetched": 464
  },
- "rules": [],
- "disruption": [],
- "other": [
+ "rules": [
   {
-   "title": "Aktieluk i Europa: Lukrativt bud sendte Imperial Brands til tops i grønt marked",
-   "link": "https://borsen.dk/nyheder/markedsberetninger/aktieluk-i-europa-lukrativt-bud-sendte-imperial-brands-til-tops-i-gront-marked",
-   "summary": "Et femte og sidste bud på Imperial Brands sendte onsdag den britiske tobaksproducent til vejrs i et højgrønt Stoxx 600. Her gjorde franske Alstom følge efter en brasiliansk ordre på metrotog.",
-   "published": "2026-12-23T18:05:04+01:00",
-   "source": "Børsen",
+   "title": "Gratis metro til unge kan ligge ti år ude i fremtiden",
+   "link": "https://politiken.dk/danmark/politik/art11107855/Gratis-metro-til-unge-kan-ligge-ti-%C3%A5r-ude-i-fremtiden",
+   "summary": "Aktindsigter viser, at der kan gå helt op til ti år, før børn og unge kan køre gratis i metro i myldretiden. Pelle Dragsted fra Enhedslisten bekræfter.",
+   "published": "2026-12-24T12:59:00+00:00",
+   "source": "politiken.dk",
    "about": [
     "Metro"
    ],
-   "why": [],
-   "bucket": "other",
-   "key": "39e437bd264a5e5f"
-  },
-  {
-   "title": "København får to nye metrostationer: Nu sker der stort nyt",
-   "link": "https://presse-fotos.dk/koebenhavn-faar-to-nye-metrostationer-nu-sker-der-stort-nyt/",
-   "summary": "Planerne om at udvide metroen i Nordhavn er rykket et skridt nærmere. Nu kan borgerne komme med deres mening. Nordhavn får snart to nye metrostationer. Nu ...",
-   "published": "2026-12-23T16:00:00+00:00",
-   "source": "presse-fotos.dk",
-   "about": [
-    "Metro"
+   "why": [
+    "gratis"
    ],
-   "why": [],
-   "bucket": "other",
-   "key": "600c2935f210543e"
-  },
-  {
-   "title": "Sådan ønsker DSB god rejse til plagede togpassagerer",
-   "link": "https://www.tv2ostjylland.dk/dsb-oensker-god-rejse-til-plagede-togpassagerer",
-   "summary": "Vi indsamler information for at huske indstillinger, forbedre sikkerheden, analysere statistik samt og vise dig funktioner til sociale medier. Vi sporer dig ikke systematisk på vores hjemmeside eller ...",
-   "published": "2026-12-23T08:18:00+00:00",
-   "source": "tv2ostjylland.dk",
-   "about": [
-    "DSB"
-   ],
-   "why": [],
-   "bucket": "other",
-   "key": "302753b0ebaaf4c5"
-  },
-  {
-   "title": "Trafikministeren tog til Fredericia for at se på \"nødnødbusser\": Tør hun stole på DSB?",
-   "link": "https://frdb.dk/fredericia/trafikministeren-tog-til-fredericia-for-at-se-paa-noednoedbusser-toer-hun-stole-paa-dsb",
-   "summary": "Togtrafikken har så mange problemer, at selv nødberedskabet har fået brug for et nødberedskab. Ministeren er personligt særlig afhængig af DSB - og det er der en usædvanlig grund til.",
-   "published": "2026-12-23T05:16:00+00:00",
-   "source": "frdb.dk",
-   "about": [
-    "DSB"
-   ],
-   "why": [],
-   "bucket": "other",
-   "key": "9f2cf1e6a7532ea9"
-  },
-  {
-   "title": "Forlængelse af metro M4 i høring",
-   "link": "https://dansk-byudvikling.dk/forlaengelse-af-metro-m4-i-hoering/",
-   "summary": "To nye metrostationer ved Levantkaj og Nordsø Plads skal koble Ydre Nordhavn tættere på resten af København. Nu får borgere otte uger til ...",
-   "published": "2026-12-23T04:29:00+00:00",
-   "source": "dansk-byudvikling.dk",
-   "about": [
-    "Metro"
-   ],
-   "why": [],
-   "bucket": "other",
-   "key": "701465703f5c2217"
-  },
-  {
-   "title": "DSB på stor rejsedag: - Vores kunder kan mærke, vi er udfordrede",
-   "link": "https://www.tv2fyn.dk/odense/dsb-pa-stor-rejsedag-vores-kunder-kan-maerke-vi-er-udfordrede-bb3d9",
-   "summary": "- Den bliver den store rejsedag i dag. Sådan lyder det fra perronmanager Frede Skaaning på Odense Banegård onsdag morgen på julens travleste rejsedag. 40.000 passagerer forventes at skulle rejse hen o ...",
-   "published": "2026-12-23T01:01:00+00:00",
-   "source": "tv2fyn.dk",
-   "about": [
-    "DSB"
-   ],
-   "why": [],
-   "bucket": "other",
-   "key": "822f4e0f783ad1ee"
+   "bucket": "rules",
+   "key": "757c2e4b31805e5a"
   }
  ],
+ "disruption": [
+  {
+   "title": "Nej, nej, nej: Flere tog aflyst",
+   "link": "https://migogodense.dk/nej-nej-nej-flere-tog-aflyst/",
+   "summary": "Det er juleaften, men desværre er der ikke gode gaver til danskerne fra DSB. DSB meddeler nemlig, at flere tog er aflyst mellem København H og Odense. “InterCityLyntog fra Odense mod København H er af ...",
+   "published": "2026-12-24T04:19:00+00:00",
+   "source": "migogodense.dk",
+   "about": [
+    "DSB"
+   ],
+   "why": [
+    "aflys"
+   ],
+   "bucket": "disruption",
+   "key": "44a41c15e4678778"
+  },
+  {
+   "title": "Åh nej: Længere rejsetid og aflysninger mellem København og Odense",
+   "link": "https://www.seoghoer.dk/krimi/aah-nej-laengere-rejsetid-og-aflysninger-mellem-koebenhavn-og-odense",
+   "summary": "Der er torsdag længere rejsetid og enkelte aflysninger af tog mellem Københavns Hovedbanegård og Odense. Det skriver DSB på sin hjemmeside. Forstyrrelserne af togtrafikken skyldes, at Banedanmark skal ...",
+   "published": "2026-12-24T03:11:00+00:00",
+   "source": "seoghoer.dk",
+   "about": [
+    "DSB"
+   ],
+   "why": [
+    "aflys",
+    "rejsetid"
+   ],
+   "bucket": "disruption",
+   "key": "04bef830191bc168"
+  }
+ ],
+ "other": [],
  "errors": []
 }

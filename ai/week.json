@@ -1,162 +1,7 @@
 {
- "updated": "2026-12-24",
+ "updated": "2026-12-25",
  "days": 8,
  "items": [
-  {
-   "title": "Weekly scheduled AI scans for repositories",
-   "link": "https://blog.github.com/changelog/2026-12-16-code-scanning-automatic-triggers-for-full-repo-ai-scans-public-preview/",
-   "summary": "You can now schedule AI Scan for repositories to run weekly on the default branch, so you can keep scans running without manually starting each one. Weekly scans can be enabled in repository settings… The post Weekly scheduled AI scans for repositories appeared first on The GitHub Blog .",
-   "published": "2026-12-16T11:50:25+00:00",
-   "source": "GitHub changelog",
-   "kind": "stack",
-   "systems": [
-    "GitHub"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "6deab04c424eba32"
-  },
-  {
-   "title": "Developers can now troubleshoot Marketing API integrations with Meta Social Technologies MCP",
-   "link": "https://developers.facebook.com/blog/post/2026/12/16/troubleshoot-marketing-api-social-technologies-mcp/",
-   "summary": "This newly released integration lets you ask your AI coding agent to troubleshoot Marketing API specific rate limiting and monitor API usage against quota.",
-   "published": "2026-12-16T17:31:26+00:00",
-   "source": "Meta for Developers",
-   "kind": "stack",
-   "systems": [
-    "Instagram/Facebook API",
-    "Claude Code"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "c6caf5829f63c5b6"
-  },
-  {
-   "title": "AI models can now help run physical science experiments",
-   "link": "https://www.youtube.com/watch?v=P1zBiAQU1IA",
-   "summary": "",
-   "published": "2026-12-16T18:00:11+00:00",
-   "source": "Anthropic YouTube",
-   "kind": "stack",
-   "systems": [
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "5ad090a99ae2ed5f"
-  },
-  {
-   "title": "v2.1.349",
-   "link": "https://github.com/anthropics/claude-code/releases/tag/v2.1.349",
-   "summary": "",
-   "published": "2026-12-16T18:15:07+00:00",
-   "source": "Claude Code releases",
-   "kind": "stack",
-   "systems": [
-    "Claude Code"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "7a7bd98ddd8a1823"
-  },
-  {
-   "title": "I Told Claude to “Make No Mistakes” 100 Times (It Started Hiding Them)",
-   "link": "https://www.youtube.com/watch?v=COi3px3Y33g",
-   "summary": "",
-   "published": "2026-12-16T19:04:47+00:00",
-   "source": "Nate Herk YouTube",
-   "kind": "curated",
-   "systems": [
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "5ad090a99ae2ed5f"
-  },
-  {
-   "title": "v2.1.350",
-   "link": "https://github.com/anthropics/claude-code/releases/tag/v2.1.350",
-   "summary": "",
-   "published": "2026-12-16T19:45:09+00:00",
-   "source": "Claude Code releases",
-   "kind": "stack",
-   "systems": [
-    "Claude Code"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "3f63423fd6ce268a"
-  },
-  {
-   "title": "Show HN: I'm 80 and built a wisdom playground with AI",
-   "link": "https://wisdomtable.ai/",
-   "summary": "Hi HN. I'm 80. Over a long life I've been a tailor, co-founded The Farm community in Tennessee and The Book Publishing Company, and spent six decades practicing Zen in Suzuki Roshi's lineage. I'm not a programmer. I built this over a few months on my iPad, by talking it through with Claude. The idea",
-   "published": "2026-12-16T23:02:25+00:00",
-   "source": "Hacker News 300+ points",
-   "kind": "curated",
-   "systems": [
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "4eb8194a70040f93"
-  },
-  {
-   "title": "v2.1.351",
-   "link": "https://github.com/anthropics/claude-code/releases/tag/v2.1.351",
-   "summary": "",
-   "published": "2026-12-16T23:15:14+00:00",
-   "source": "Claude Code releases",
-   "kind": "stack",
-   "systems": [
-    "Claude Code"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "2e4aee7841708f38"
-  },
-  {
-   "title": "Updates to our Self-Serve Subscription Agreement and Privacy Statement",
-   "link": "https://www.netlify.com/changelog/updates-to-our-terms-and-privacy-statement-december-2026/",
-   "summary": "We have updated our Self-Serve Subscription Agreement and Privacy Statement. The Privacy Statement changes take effect on December 31, 2026, and the Agreement changes on January 16, 2027. Sharing aggregated site information with organizations (Agreement section 6.2, Privacy Statement Sections 3 and ",
-   "published": "2026-12-17T00:00:00+00:00",
-   "source": "Netlify changelog",
-   "kind": "stack",
-   "systems": [
-    "Netlify"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "624f824ce6c3b5a6"
-  },
-  {
-   "title": "Agent Runners can configure, troubleshoot, and manage more",
-   "link": "https://www.netlify.com/changelog/2026-12-17-agent-runners-just-became-more-powerful/",
-   "summary": "Agent Runners can now help with more of your project, beyond writing code: Netlify Identity: Agents could already add Identity to your site. Now they can help you configure external login providers, email templates, and outgoing email. The agent never sees your secrets, and you stay in control of ch",
-   "published": "2026-12-17T00:00:00+00:00",
-   "source": "Netlify changelog",
-   "kind": "stack",
-   "systems": [
-    "Netlify"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "74a649337c7222aa"
-  },
-  {
-   "title": "The 10-year Stripe Atlas census: How AI is reshaping startups",
-   "link": "https://stripe.com/blog/atlas-10-year-census",
-   "summary": "We asked more than 1,000 Stripe Atlas founders who started companies over the past decade how AI has affected their decisions across hiring, fundraising, and spending. The data shows how much the work of starting and running a company has changed.",
-   "published": "2026-12-17T00:00:00+00:00",
-   "source": "Stripe blog",
-   "kind": "stack",
-   "systems": [
-    "Stripe"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "1c775177f302192f"
-  },
   {
    "title": "Claude Can Now Make AI Videos 7x Cheaper Than Seedance",
    "link": "https://www.youtube.com/watch?v=Vqa1avJhcUI",
@@ -965,6 +810,35 @@
    "bucket": "stack",
    "hype": false,
    "key": "4c1f5a993ebc83ff"
+  },
+  {
+   "title": "[AINews] Agent Oversight at OpenAI (EIM-1), Anthropic and Thinking Machines",
+   "link": "https://latent.space/p/ainews-agent-oversight/",
+   "summary": "December 23, 2026 — How three labs supervise the agents helping build their next models.",
+   "published": "2026-12-24T08:09:05+00:00",
+   "source": "Latent Space (incl. AINews, daily AI Twitter/Discord/Reddit recap)",
+   "kind": "curated",
+   "systems": [
+    "Claude"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "b8e71322cdd91c95"
+  },
+  {
+   "title": "Automations cron trigger and more in Copilot for JetBrains",
+   "link": "https://blog.github.com/changelog/2026-12-24-automations-cron-trigger-and-more-in-copilot-for-jetbrains/",
+   "summary": "This update brings inline chat handoff, more scheduling options for automations, and new ways to start remote sessions in GitHub Copilot for JetBrains. It also adds MCP elicitation support and lets y… The post Automations cron trigger and more in Copilot for JetBrains appeared first on The GitHub Bl",
+   "published": "2026-12-24T19:35:18+00:00",
+   "source": "GitHub changelog",
+   "kind": "stack",
+   "systems": [
+    "GitHub",
+    "Claude Code"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "bae93ae211bbe14b"
   }
  ]
 }
