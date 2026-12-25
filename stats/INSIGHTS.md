@@ -3,6 +3,16 @@
 Newest first. `[seen]` = in our numbers (n = Reels), `[hypothesis]` = a guess to test, `[source]` = from `ALGORITHM.md`. Numbers are Instagram via Windsor unless stated.
 Rule: one Reel is an anecdote; a change in how we make Reels needs a pattern in at least 3 Reels or a clear cause, and Mads's yes.
 
+## 25 Dec 2026, 07:34 CET: daily (from script report)
+Data: script pull 25 Dec 06:32 UTC, 27 rows, IG via Windsor. YouTube skipped (Windsor HTTP 400), last YT rows 24 Dec evening. No new Reel since 23 Dec.
+Still need a proper name: `21-auto-DhTONhBNzWi` = "Klag selv" (32.9 s, not Reel 21), `20-auto-DhQpaJMAv4Z` = Reel 20 "Før 9".
+
+- **"Klag selv" is still the one moving, but slowing [seen, n=1]:** 3,795 views at 36.5 h (+796 in 24 h, only +164 in the last 10 h), 2.0x the median 1,866 of 18 other Reels at 33-37 h, 5th after Reels 13 (9,171), 1 (7,705), 3 (5,619) and 9 (4,600). Best since Reel 13.
+- **Opening among the best, middle not [seen, n=1]:** skip 34 %, level with Reel 1 (34 %) at that age; Reels 16-20 sit at 51-72 %. Avg watch 13.1 s = 40 % of length (Reel 1 59 %, Reel 3 53 %, Reel 13 48 %). [hypothesis: the turn from the fine to our service.]
+- **It is saved more than sent [seen, n=1, small counts]:** 16 saves = 4.8 per 1,000 reach, highest of all at that age; 10 sends = 3.0 per 1,000 (Reel 1 7.0), none new in the last 10 h.
+- **Rest is still [seen, n=20]:** Reel 20 +5 (1,850), Reel 13 +26 (10,962, most viewed), Reel 1 +9, others 0 to +6. Account 807 views on 24 Dec so far (3,582 on 23 Dec).
+- Try next: moment first again, and bring the case object back right where the turn comes. Stop: nothing new from one Reel.
+
 ## 24 Dec 2026, 07:34 CET: daily (from script report)
 Data: script pull 24 Dec 06:29 UTC, 27 rows, IG via Windsor. YouTube skipped (Windsor HTTP 400), last YT rows 23 Dec evening.
 Two rows need a proper name: `21-auto-DhTONhBNzWi` is "Klag selv" (Wed 23 Dec 19:00, 32.9 s, confirmed by its permalink), NOT Reel 21; `20-auto-DhQpaJMAv4Z` is Reel 20 "Før 9".
