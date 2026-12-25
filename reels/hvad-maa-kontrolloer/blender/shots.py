@@ -68,7 +68,8 @@ FLOOR = 0.40                                            # cabin floor (GLB)
 CUSH = FLOOR + 0.49                                     # seat cushion top (cabin.py)
 RD_POLE, RD_Z = 0.07, 1.25
 READER = (2.30, -0.62)                                  # the reader on its pole just behind the front door, screen to the front
-P_RD = bl(READER[0] + 0.30, READER[1] + 0.20, FLOOR)    # in front of the reader, on the aisle side (as Reel 22): where he taps
+_PRD = [float(x_) for x_ in os.environ.get('HMK_PRD', '0.52,0.40').split(',')]   # layout tests only: HMK_PRD="dx,dy" from the reader
+P_RD = bl(READER[0] + _PRD[0], READER[1] + _PRD[1], FLOOR)    # half a step from the reader, on the aisle side: where he taps (25 Dec: 22 cm further off than before, see the tap)
 P_MAN = bl(2.45, -0.06, FLOOR)                          # where he stands when the inspector has walked up: a step into the aisle
 FACE_RD = math.atan2(READER[1] - (P_RD.y - BY), READER[0] - P_RD.x)
 P_INSP = bl(1.12, 0.06, FLOOR)                          # the inspector in the aisle, facing the front: 1.4 m from him, they stand apart
@@ -356,9 +357,14 @@ def uncle_scene(t):
 # nothing can hop, on any machine, in any frame order. To solve again (he stands elsewhere, another figure):
 #   HMK_TAPSOLVE=1 <python> shots.py -- still 10 1 reader@7.6 look=1     prints a new TAP_END line; then look at stills
 # from the camera, from above and from the side (HMK_CAM) and run check, steady, clip and motion on the shot.
-TAP = dict(lean=130.0, over=0.0, gap=0.024, free=40.0, bow=0.06)    # the solve: lean = degrees from upright towards the far side, gap = metres off the tap point, free = degrees the card may turn in its own plane; bow = metres the hand swings out from the reader on the way
+# 25 Dec 2026: that first end pose had the card right, but he stood 25 cm from the reader and his forearm went 11 cm
+# through his own chest (the film showed the hand coming out of his shirt; the kit's checks.arm_through measures it, the
+# hand, limit, steady and clip checks do not). A flat card needs the forearm to run along the reader's face, and so close
+# to it that is only possible through the body. Now he stands half a step away (P_RD) and reaches forward, elbow in front
+# of him and below the shoulder; the card lies on the ring about 20 degrees off flat, as a person holds it.
+TAP = dict(lean=90.0, over=0.0, gap=0.024, free=40.0, bow=0.06, px=0.5, py=0.3, pz=-0.3)    # the solve: lean = degrees from upright towards the far side, gap = metres off the tap point, free = degrees the card may turn in its own plane; px, py, pz = where the elbow is pulled (forward, to his own side, from shoulder height); bow = metres the hand swings out from the reader on the way
 if os.environ.get('HMK_TAP'): TAP.update({k_: float(v_) for k_, v_ in (q_.split('=') for q_ in os.environ['HMK_TAP'].split(','))})   # layout tests only
-TAP_END = {'d': (-0.11501, -0.06591, 0.05216), 'el': (-0.49262, -0.24907, 0.99803), 'fa': (0.866024, 0.0, 0.500002, 0.0), 'hand': (0.819491, -0.426596, 0.339444, -0.176713), 'r3': (0.614694, 0.111607, 0.658589, -0.41947)}   # solved 23 Dec 2026 at 7.6 s (wrist: 55 back, 45 turned, forearm rolled 60: all inside the limits); d lowered 28 mm by hand so the card's middle is on the ring's
+TAP_END = {'d': (-0.13412, -0.07712, 0.00293), 'el': (0.56072, -0.26736, 1.25318), 'fa': (0.86629, -0.0, -0.499542, -0.0), 'hand': (0.854603, -0.297979, -0.353988, 0.235702), 'r3': (0.527792, 0.275902, 0.78586, -0.166548)}   # solved 25 Dec 2026 at 7.6 s from P_RD 0.52, 0.40 (inside the wrist limits); d raised 15 mm by hand so the card's middle is on the ring's
 def arm_state(P, side):
     """(wrist target, elbow pole, forearm roll, the hand's own turn) of the arm as it is posed now"""
     bpy.context.view_layer.update(); pb = P['arm'].pose.bones; hb = pb['hand_' + side]
@@ -380,7 +386,7 @@ def tap_solve(P, rb, nb, side='r', name='card'):
     if h.dot(rb - sh) < 0: h = -h                      # along the reader's face, from his own side across the ring
     a = math.radians(TAP['lean']); rc = H._frame(up * math.cos(a) + h * math.sin(a), z1); r1 = H._hand_r(P, name, rc)
     C1 = rb - z1 * TAP['gap'] - (rc @ Vector((0, 1, 0))) * TAP['over']
-    H._arm_to(P, side, C1 - r1 @ co, r1, Vector((-0.2, sgn * 0.6, sh.z - 0.5)), free=(z1, C1, TAP['free']) if TAP['free'] else None)
+    H._arm_to(P, side, C1 - r1 @ co, r1, Vector((TAP['px'], sgn * TAP['py'], sh.z + TAP['pz'])), free=(z1, C1, TAP['free']) if TAP['free'] else None)
     B = arm_state(P, side); hb = P['arm'].pose.bones['hand_' + side]
     r3 = (H._body_mw(P).inverted() @ P['arm'].matrix_world @ hb.matrix).to_quaternion()
     print('DBGFIX', P.get('wrist_fix', {}).get(side), 'over now %.1f' % limits.wrist_over(P, side), 'angles', tuple(round(v, 1) for v in limits.wrist_angles(P, side)))
@@ -401,7 +407,7 @@ def reader_scene(t):
     env('inside'); pose_bus(S['bus'], 0.0, 0.0, door=0.0)
     man = S['man']
     phone_on(man, False); card_on(man, True)
-    tap = eio(rm(t, C['tap'] - 0.45, C['tap']))
+    tap = eio(rm(t, C['tap'] - 0.65, C['tap']))      # the reach starts 0.2 s before the cut: from half a step away the hand has further to go, and it comes into the picture already moving
     human.pose(man, P_RD, FACE_RD, t, walk_k=0.0, arms='keep_r', bend=0.06, idle=0.6 * (1 - tap))
     bpy.context.view_layer.update()
     nrm = (S['reader']['root'].matrix_world.to_3x3() @ Vector((1, 0, 0))).normalized()
