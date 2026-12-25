@@ -1,25 +1,25 @@
 == Latest per Reel (IG via windsor) ==
-01-kender-du-det-3d          age  588.5h  views 10137 | reach 7758 | avg watch 22.6s | skip3s 33% | shares 58 (0.75% of reach) | saves 26
-02-telefonen-doede-drawn     age  684.5h  views 583 | reach 417 | avg watch 15.1s | skip3s 46% | shares 0 (0.00% of reach) | saves 1
-03-kortlaeseren-3d           age  564.4h  views 6698 | reach 5520 | avg watch 19.7s | skip3s 35% | shares 19 (0.34% of reach) | saves 21
-05-zoner-3d                  age  540.3h  views 2040 | reach 1765 | avg watch 14.2s | skip3s 44% | shares 1 (0.06% of reach) | saves 3
-07-pendlerkort-udloebet-3d   age  420.3h  views 1995 | reach 1643 | avg watch 12.3s | skip3s 51% | shares 2 (0.12% of reach) | saves 1
-08-en-station-3d             age  468.3h  views 2779 | reach 2279 | avg watch 14.5s | skip3s 39% | shares 10 (0.44% of reach) | saves 7
-09-copenhagen-card-3d        age  516.4h  views 5114 | reach 4112 | avg watch 21.3s | skip3s 34% | shares 2 (0.05% of reach) | saves 12
-11-lader-ligge               age  396.3h  views 1376 | reach 1096 | avg watch 11.4s | skip3s 58% | shares 1 (0.09% of reach) | saves 0
-12-klag-3-trin               age  348.3h  views 1398 | reach 1136 | avg watch 13.1s | skip3s 54% | shares 4 (0.35% of reach) | saves 3
-13-kontant-aarhus            age  444.4h  views 10936 | reach 8604 | avg watch 17.8s | skip3s 39% | shares 9 (0.10% of reach) | saves 7
-14-ikke-en-billet            age  372.2h  views 2155 | reach 1684 | avg watch 15.7s | skip3s 49% | shares 2 (0.12% of reach) | saves 5
-15-68-kroner                 age  324.3h  views 3422 | reach 2792 | avg watch 17.3s | skip3s 39% | shares 1 (0.04% of reach) | saves 5
-16-fem-billetter             age  300.3h  views 920 | reach 734 | avg watch 10.9s | skip3s 60% | shares 0 (0.00% of reach) | saves 1
-17-sekundmaaleren            age  276.3h  views 1538 | reach 1234 | avg watch 14.9s | skip3s 54% | shares 0 (0.00% of reach) | saves 1
-18-bestilt-ungdomskort       age  252.5h  views 251 | reach 195 | avg watch 7.8s | skip3s 70% | shares 0 (0.00% of reach) | saves 0
-19-plus-en                   age  204.5h  views 289 | reach 236 | avg watch 9.7s | skip3s 61% | shares 0 (0.00% of reach) | saves 1
-20-auto-DhQpaJMAv4Z          age   36.5h  views 1845 | reach 1454 | avg watch 17.3s | skip3s 51% | shares 5 (0.34% of reach) | saves 3
-21-auto-DhTONhBNzWi          age   12.5h  views 2999 | reach 2656 | avg watch 12.6s | skip3s 34% | shares 7 (0.26% of reach) | saves 12
+01-kender-du-det-3d          age  612.5h  views 10146 | reach 7758 | avg watch 22.6s | skip3s 33% | shares 58 (0.75% of reach) | saves 26
+02-telefonen-doede-drawn     age  708.5h  views 583 | reach 417 | avg watch 15.1s | skip3s 46% | shares 0 (0.00% of reach) | saves 1
+03-kortlaeseren-3d           age  588.4h  views 6698 | reach 5520 | avg watch 19.7s | skip3s 35% | shares 19 (0.34% of reach) | saves 21
+05-zoner-3d                  age  564.4h  views 2040 | reach 1765 | avg watch 14.2s | skip3s 44% | shares 1 (0.06% of reach) | saves 3
+07-pendlerkort-udloebet-3d   age  444.4h  views 1995 | reach 1643 | avg watch 12.3s | skip3s 51% | shares 2 (0.12% of reach) | saves 1
+08-en-station-3d             age  492.4h  views 2780 | reach 2279 | avg watch 14.5s | skip3s 39% | shares 10 (0.44% of reach) | saves 7
+09-copenhagen-card-3d        age  540.4h  views 5114 | reach 4112 | avg watch 21.3s | skip3s 34% | shares 2 (0.05% of reach) | saves 12
+11-lader-ligge               age  420.3h  views 1376 | reach 1096 | avg watch 11.4s | skip3s 58% | shares 1 (0.09% of reach) | saves 0
+12-klag-3-trin               age  372.3h  views 1398 | reach 1136 | avg watch 13.1s | skip3s 54% | shares 4 (0.35% of reach) | saves 3
+13-kontant-aarhus            age  468.4h  views 10962 | reach 8626 | avg watch 17.8s | skip3s 39% | shares 9 (0.10% of reach) | saves 7
+14-ikke-en-billet            age  396.3h  views 2155 | reach 1684 | avg watch 15.7s | skip3s 49% | shares 2 (0.12% of reach) | saves 5
+15-68-kroner                 age  348.3h  views 3422 | reach 2792 | avg watch 17.3s | skip3s 39% | shares 1 (0.04% of reach) | saves 5
+16-fem-billetter             age  324.3h  views 921 | reach 734 | avg watch 10.9s | skip3s 60% | shares 0 (0.00% of reach) | saves 1
+17-sekundmaaleren            age  300.4h  views 1540 | reach 1235 | avg watch 14.9s | skip3s 54% | shares 0 (0.00% of reach) | saves 1
+18-bestilt-ungdomskort       age  276.5h  views 252 | reach 196 | avg watch 8.0s | skip3s 70% | shares 0 (0.00% of reach) | saves 0
+19-plus-en                   age  228.5h  views 292 | reach 238 | avg watch 9.9s | skip3s 60% | shares 0 (0.00% of reach) | saves 1
+20-auto-DhQpaJMAv4Z          age   60.5h  views 1850 | reach 1458 | avg watch 17.3s | skip3s 51% | shares 5 (0.34% of reach) | saves 3
+21-auto-DhTONhBNzWi          age   36.5h  views 3795 | reach 3332 | avg watch 13.1s | skip3s 34% | shares 10 (0.30% of reach) | saves 16
 launch-01-saadan-annonce     age  132.5h  views 1338 | reach 1084 | avg watch 7.5s | skip3s 51% | shares 4 (0.37% of reach) | saves 3
-launch-02-aaben              age   91.5h  views 238 | reach 190 | avg watch 5.0s | skip3s 65% | shares 3 (1.58% of reach) | saves 0
-launch-03-saadan             age   60.3h  views 625 | reach 546 | avg watch 9.9s | skip3s 46% | shares 8 (1.47% of reach) | saves 1
+launch-02-aaben              age  115.5h  views 244 | reach 194 | avg watch 5.0s | skip3s 65% | shares 3 (1.55% of reach) | saves 0
+launch-03-saadan             age   84.4h  views 629 | reach 548 | avg watch 9.9s | skip3s 47% | shares 8 (1.46% of reach) | saves 1
 
 == Same-age comparison (nearest snapshot within +-25 % of target age) ==
 -- ~3 h --
@@ -61,6 +61,7 @@ launch-03-saadan             age   60.3h  views 625 | reach 546 | avg watch 9.9s
   18-bestilt-ungdomskort       @ 25.9h  views 224 | reach 178 | avg watch 7.0s | skip3s 72% | shares 0 (0.00% of reach) | saves 0
   19-plus-en                   @ 25.9h  views 253 | reach 209 | avg watch 9.2s | skip3s 63% | shares 0 (0.00% of reach) | saves 1
   20-auto-DhQpaJMAv4Z          @ 26.4h  views 1801 | reach 1418 | avg watch 17.5s | skip3s 51% | shares 5 (0.35% of reach) | saves 3
+  21-auto-DhTONhBNzWi          @ 26.4h  views 3631 | reach 3189 | avg watch 12.9s | skip3s 34% | shares 10 (0.31% of reach) | saves 16
   launch-01-saadan-annonce     @ 26.3h  views 1317 | reach 1069 | avg watch 7.4s | skip3s 51% | shares 4 (0.37% of reach) | saves 3
   launch-02-aaben              @ 33.4h  views 220 | reach 176 | avg watch 4.9s | skip3s 66% | shares 3 (1.70% of reach) | saves 0
   launch-03-saadan             @ 26.3h  views 602 | reach 526 | avg watch 9.5s | skip3s 46% | shares 8 (1.52% of reach) | saves 1
@@ -80,45 +81,48 @@ launch-03-saadan             age   60.3h  views 625 | reach 546 | avg watch 9.9s
   17-sekundmaaleren            @ 73.8h  views 1518 | reach 1220 | avg watch 14.8s | skip3s 54% | shares 0 (0.00% of reach) | saves 1
   18-bestilt-ungdomskort       @ 73.9h  views 231 | reach 181 | avg watch 7.3s | skip3s 72% | shares 0 (0.00% of reach) | saves 0
   19-plus-en                   @ 74.3h  views 273 | reach 225 | avg watch 9.5s | skip3s 62% | shares 0 (0.00% of reach) | saves 1
+  20-auto-DhQpaJMAv4Z          @ 60.5h  views 1850 | reach 1458 | avg watch 17.3s | skip3s 51% | shares 5 (0.34% of reach) | saves 3
   launch-01-saadan-annonce     @ 74.2h  views 1333 | reach 1079 | avg watch 7.4s | skip3s 51% | shares 4 (0.37% of reach) | saves 3
   launch-02-aaben              @ 67.5h  views 229 | reach 182 | avg watch 4.9s | skip3s 66% | shares 3 (1.65% of reach) | saves 0
-  launch-03-saadan             @ 60.3h  views 625 | reach 546 | avg watch 9.9s | skip3s 46% | shares 8 (1.47% of reach) | saves 1
+  launch-03-saadan             @ 74.3h  views 626 | reach 547 | avg watch 9.9s | skip3s 47% | shares 8 (1.46% of reach) | saves 1
 
 == Multiplier vs our own median (same age; >=2.0x outlier, <=0.5x flop) ==
--- Instagram views at day 11: median 2085 over 14 Reels --
-  13-kontant-aarhus              10619   5.1x  OUTLIER
-  01-kender-du-det-3d             9897   4.7x  OUTLIER
-  03-kortlaeseren-3d              6551   3.1x  OUTLIER
-  09-copenhagen-card-3d           5038   2.4x  OUTLIER
-  15-68-kroner                    3416   1.6x
-  08-en-station-3d                2764   1.3x
-  14-ikke-en-billet               2148   1.0x
+-- Instagram views at day 11: median 2022 over 15 Reels --
+  13-kontant-aarhus              10619   5.3x  OUTLIER
+  01-kender-du-det-3d             9897   4.9x  OUTLIER
+  03-kortlaeseren-3d              6551   3.2x  OUTLIER
+  09-copenhagen-card-3d           5038   2.5x  OUTLIER
+  15-68-kroner                    3416   1.7x
+  08-en-station-3d                2764   1.4x
+  14-ikke-en-billet               2148   1.1x
   05-zoner-3d                     2022   1.0x
   07-pendlerkort-udloebet-3d      1991   1.0x
-  17-sekundmaaleren               1533   0.7x
+  17-sekundmaaleren               1533   0.8x
   12-klag-3-trin                  1394   0.7x
   11-lader-ligge                  1372   0.7x
-  16-fem-billetter                 917   0.4x  flop
+  16-fem-billetter                 917   0.5x  flop
   02-telefonen-doede-drawn         521   0.3x  flop
--- Instagram views at 72 h, early read: median 1912 over 17 Reels --
-  launch-01-saadan-annonce        1332   0.7x
-  19-plus-en                       273   0.1x  flop
-  18-bestilt-ungdomskort           231   0.1x  flop
+  18-bestilt-ungdomskort           252   0.1x  flop
+-- Instagram views at 72 h, early read: median 1715 over 18 Reels --
+  launch-01-saadan-annonce        1332   0.8x
+  launch-03-saadan                 626   0.4x  flop
+  19-plus-en                       273   0.2x  flop
   launch-02-aaben                  230   0.1x  flop
--- YouTube engaged views at day 11: median 39 over 13 Reels --
-  03-kortlaeseren-3d               250   6.4x  OUTLIER
-  08-en-station-3d                  63   1.6x
+-- YouTube engaged views at day 11: median 38 over 14 Reels --
+  03-kortlaeseren-3d               250   6.6x  OUTLIER
+  08-en-station-3d                  63   1.7x
   12-klag-3-trin                    62   1.6x
   01-kender-du-det-3d               57   1.5x
-  13-kontant-aarhus                 56   1.4x
+  13-kontant-aarhus                 56   1.5x
   15-68-kroner                      41   1.1x
   05-zoner-3d                       39   1.0x
-  11-lader-ligge                    37   0.9x
+  11-lader-ligge                    37   1.0x
   07-pendlerkort-udloebet-3d        27   0.7x
   14-ikke-en-billet                 23   0.6x
   16-fem-billetter                  22   0.6x
   17-sekundmaaleren                 20   0.5x
   09-copenhagen-card-3d             13   0.3x  flop
+  18-bestilt-ungdomskort             2   0.1x  flop
 -- YouTube engaged views at 72 h, early read: median 18 over 10 Reels --
   19-plus-en                        10   0.5x
   launch-02-aaben                    9   0.5x  flop
