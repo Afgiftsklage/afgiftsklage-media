@@ -7,7 +7,13 @@ PASS = every check ran and found nothing, or each find is accepted with a reason
 folder with the commit's hash. A new commit makes it void; only `READY.json` itself may be committed on top.
 `FAIL` lines say check, shot, frame, fault. `NOT CHECKED` blocks a PASS just like a FAIL. Exit code 0 / 1 / 2 (could not run).
 A run that was stopped goes on where it was (start it again on the same commit). Run it in the background.
+`warning` lines block nothing: small measures that sound videos have too (`MILD` at the top of `ready.py` has the limits and why).
 What it checks: the list `CHECKS` at the top of `ready.py`, and every row of `KIT-FAULTS.md`.
+
+## Once on a fresh cloud machine
+`bash pipeline3d/setup-cloud.sh`, `python3 pipeline3d/blender/fetch_assets.py`, and `humans.blend` in `afk-assets/humans/` (not in git:
+`humans/HUMANS.md`). `export AFK_ASSETS=<that afk-assets folder>`. A file that is missing there is a `files` FAIL. A clone that was cut
+short (`--depth`) needs `git fetch --unshallow origin main`.
 
 ## A new video
 1. `blender/shots.py` on the shared runner (RUNNER.md), started from today's main, ending in `run_long(build, pose, RENDERS, HERE)`.
@@ -25,7 +31,8 @@ What it checks: the list `CHECKS` at the top of `ready.py`, and every row of `KI
  "looked": {"KF-19": "driver looked at from outside in stop at 3.1 s, seen once"},
  "env": {}, "files": ["blender/props/bus.glb"], "brief": "PC-BRIEF-pro.md"}
 ```
-`accept` takes the text ready.py prints under a FAIL (`*` only at the end part). `waive` is for a check that could not run. `looked`
+Commit `ready.json` and `READY.json` together after the PASS: neither makes it void. `accept` takes the text ready.py prints under a FAIL (`*` only at the end part). `waive` is for a check that could not run
+(never for `pose`, `files`, `blur`, `edges` or `brief`: repair what stops those). `looked`
 is for a kit fault that nothing measures. `files` are fetched, not committed. All of it is copied into `READY.json`.
 
 ## What it does not see

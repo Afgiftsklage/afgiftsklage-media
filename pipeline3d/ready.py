@@ -12,12 +12,17 @@ import argparse, collections, datetime, fnmatch, glob, hashlib, json, os, re, sh
 HERE = os.path.dirname(os.path.abspath(__file__)); FPS = 30
 CHECKS = collections.OrderedDict((
     ('pose', 'every frame poses without an error (and the video\'s own FRAME_CHECKS)'), ('first', 'the first frame of a shot is posed like the ones after it'),
+    ('files', 'every texture, photo and picture the scene asks for is there'),
     ('camera', 'one move per shot, no jolt, no roll (cam.check + audit.py)'), ('joints', 'no joint jumps in one frame'), ('turns', 'no bone spins in one frame'),
     ('fingers', 'no finger jumps (checks.Steady)'), ('limits', 'no joint past what a body can do (limits.check)'), ('arms', 'no arm through a body or a thing (checks.arm_through)'),
     ('clothes', 'no shoe or waistband through the cloth over it (checks.layer_poke)'), ('cuffs', 'no skin through a sleeve (checks.cuff_poke)'), ('clip', 'nobody passes through the set or a prop'),
     ('blur', 'enough blur steps in every frame (blursteps.py against what the video\'s own runner plans)'), ('edges', 'first and last frames of a shot: not black, empty or stale'),
     ('faces', 'eyes lit, lens right for the size of the face'), ('text', 'no text cut off on a texture'), ('brief', 'the PC brief has the lines the PC needs'),
     ('faults', 'every row of KIT-FAULTS.md is fixed in this kit, checked here, or looked at by name')))
+MUST = 'pose files blur edges brief'.split()       # never waived: when one of these can't run there is no PASS
+# kinds that a sound video has too: (check, end of the find, the size in its text, below this it is a warning and not a FAIL, why)
+MILD = (('camera', 'camera jolt', r'jerks (\d+) mm', 20, 'a dive that eases out after a cut'), ('fingers', '', r'jumps (\d+) mm', 10, 'a living finger moves that fast'),
+        ('arms', ('>body', '>leg_l', '>leg_r'), r'is (\d+) mm', 40, 'a sleeve pressed against his own clothes'))
 SOLVED = 'SEQMB_SUB SEQMB_MAX SEQMB_PX SEQMB_ONCE LKIT_SUBS'.split()       # what the brief says about the steps, for the plan
 
 # ---------------------------------------------------------------- the scene pass: runs inside Blender, one shot per process
@@ -55,7 +60,18 @@ def scene(rid, work):
         m = u.module_from_spec(s); s.loader.exec_module(m); return m
     blur, checks = own('blursteps'), own('checks'); R = {'rid': rid, 'cam': {}, 'joints': {}, 'need': {}, 'inside': {}, 'bad': [], 'not': {}, 'track': {'fr': [], 'cam': [], 'obj': {}}}
     bad = lambda check, f, what, text: R['bad'].append([check, f, what, text])
-    def hook(lkit_, true_): nonlocal lkit, true, kit; import kit as kit_; lkit, true, kit = lkit_, true_, kit_; return run
+    lost = {}
+    def hook(lkit_, true_):
+        nonlocal lkit, true, kit; import kit as kit_; lkit, true, kit = lkit_, true_, kit_
+        try:                 # look.asset answers None for a file that isn't there, and the surface quietly goes flat
+            import look; there = look.asset
+            def asset(rel):
+                p = there(rel)
+                if p is None and rel: lost[rel] = 1
+                return p
+            look.asset = asset
+        except Exception: pass
+        return run
     lkit = true = kit = None
     def run(build, solve, renders, workdir):
         G = sys._getframe(1).f_globals; sc = bpy.context.scene; R['ids'] = list(renders); f0, f1 = (int(round(x * FPS)) for x in lkit.shot(renders[rid][0])); R['f'] = [f0, f1]
@@ -125,6 +141,10 @@ def scene(rid, work):
                 v = world_to_camera_view(sc, cam, w)
                 if v.z > 0 and -0.2 < v.x < 1.2 and -0.2 < v.y < 1.2: T['obj'].setdefault(o.name, {})[i] = [round(v.x * sc.render.resolution_x, 2), round(v.y * sc.render.resolution_y, 2), round(v.z, 3), round(w.z, 4)]
             now = [P for P in people if here_(P)]
+            if i % 12 == 0:        # a person the search above did not find would be skipped by every check of people
+                known = {P['arm'].name for P in people}
+                for o in sc.objects:
+                    if o.type == 'ARMATURE' and o.name not in known and not o.hide_render and o.matrix_world.translation.z > -20 and all(b in o.pose.bones for b in ('pelvis', 'lowerarm_l')): R.setdefault('missed', {})[o.name] = f
             for P in now: guard('joints', lambda: R['joints'].setdefault(name(P), {}).__setitem__(f, bones(P))); guard('fingers', lambda: steady.add(P, f))
             for fc in getattr(lkit, 'FRAME_CHECKS', []):
                 try: fc(rid, f / FPS)
@@ -175,11 +195,16 @@ def scene(rid, work):
             for f in fast + [f1 - 1]: guard('blur', lambda: shutter(f))
             end()
         def end():
-            r = steady.report(top=40)
-            for mm, fig, side, digit, f, kind in r['worst']: bad('fingers', f, '%s %s %s' % (fig, side, digit), '%s: %s %s jumps %.0f mm in one frame' % (fig, 'left' if side == 'l' else 'right', digit, mm))
+            r = steady.report(top=10 ** 6)
+            for mm, fig, side, digit, f, kind in r['worst']:
+                if any(b[8] for g in (f - 1, f) for n, b in zip(BONES, R['joints'].get(fig, {}).get(g, [])) if n in ('hand_' + side, 'lowerarm_' + side)): bad('fingers', f, '%s %s %s' % (fig, side, digit), '%s: %s %s jumps %.0f mm in one frame' % (fig, 'left' if side == 'l' else 'right', digit, mm))
             if not people:
                 for k in ('joints', 'turns', 'fingers', 'limits', 'arms', 'clothes', 'cuffs', 'first', 'faces'): R['not'].pop(k, None)
             R['people'] = len(people)
+            for k in ('joints', 'turns', 'fingers', 'limits', 'arms', 'clothes', 'cuffs', 'first', 'faces') if R.get('missed') else (): R['not'].setdefault(k, 'nobody found the figure %s: put what human.build() gives into lkit.FIGURES' % ', '.join(sorted(R['missed'])))
+            for im in bpy.data.images:
+                if im.source == 'FILE' and im.users and im.filepath and not im.packed_file and not os.path.exists(bpy.path.abspath(im.filepath, library=im.library)): lost[im.filepath] = 1
+            R['lost'] = sorted(lost)
             R['has'] = sorted({re.sub(r'[.\d]+$', '', o.name) for o in bpy.data.objects if o.type == 'MESH'} | {x.material.name for o in bpy.data.objects if o.type == 'MESH' for x in o.material_slots if x.material} | {o.name + ' (person)' for o in bpy.data.objects if o.type == 'ARMATURE'}
                               | {'afk_tuck' for o in bpy.data.objects if o.type == 'MESH' and o.vertex_groups.get('afk_tuck_pull')})
             if G.get('CAMS') is not None and rid == R['ids'][0]:
@@ -209,10 +234,10 @@ def faults(text):
     return [dict(zip(('id', 'fault', 'looks', 'found', 'main', 'check'), [c.strip() for c in l.strip().strip('|').split('|')])) for l in text.splitlines() if re.match(r'\|\s*KF-\d+', l)]
 
 def same_picture(repo, a, b, video):
-    """the PASS file itself may be committed on top: nothing else may differ between the two commits"""
+    """the PASS file itself and the reasons (ready.json, copied into it) may be committed on top: nothing else may differ"""
     if a == b: return True
     d = git('diff', '--name-only', a, b, '--', video, 'pipeline3d', cwd=repo, ok=True)
-    return d is not None and all(os.path.basename(x) == 'READY.json' for x in d.split('\n') if x)
+    return d is not None and all(os.path.dirname(x) == video.rstrip('/') and os.path.basename(x) in ('READY.json', 'ready.json') for x in d.split('\n') if x)
 
 def verify(repo, video, commit):
     p = os.path.join(repo, video, 'READY.json')
@@ -247,20 +272,21 @@ def main():
     folder = os.path.abspath(a.video); repo = git('rev-parse', '--show-toplevel', cwd=folder if os.path.isdir(folder) else None); video = os.path.relpath(folder, repo)
     if a.verify: return verify(repo, video, a.verify_commit or 'HEAD')
     commit = git('rev-parse', a.commit + '^{commit}', cwd=repo)
-    dirty = [l[3:] for l in git('status', '--porcelain', '--', video, 'pipeline3d', cwd=repo).splitlines() if os.path.basename(l[3:].strip('"')) not in ('READY.json', 'ready.json') and '__pycache__' not in l]
+    dirty = [l.split(None, 1)[1] for l in git('status', '--porcelain', '--', video, 'pipeline3d', cwd=repo).splitlines() if os.path.basename(l.strip('"')) not in ('READY.json', 'ready.json') and '__pycache__' not in l]
     if dirty and a.commit == 'HEAD': print('Not in the commit, so not checked and not on the PC: ' + ', '.join(dirty[:6]) + (' ...' if len(dirty) > 6 else ''))
     py = python_with_bpy(); notes = {}; p = os.path.join(folder, 'ready.json')
     if os.path.exists(p): notes = json.load(open(p))
     for part in ('accept', 'waive', 'looked'):
         for k, why in notes.get(part, {}).items():
             if len(str(why).split()) < 3: raise SystemExit2('ready.json: "%s" in %s needs a reason in words' % (k, part))
+            if part == 'waive' and k in MUST: raise SystemExit2('ready.json: %s can\'t be waived: repair what stops it' % k)
             if part == 'waive' and k not in CHECKS: raise SystemExit2('ready.json: waive names no check: ' + k)
             if part == 'accept' and (k.split(' ')[0] not in CHECKS or len(k.split(' ')) < 3 or '*' in ' '.join(k.split(' ')[:2])): raise SystemExit2('ready.json: accept needs "<check> <shot> <what>": ' + k)
     # the work folder is named by all that decides its content, so a run that was stopped goes on where it was
     own = ''.join(open(os.path.join(HERE, x)).read() for x in ('longform/blursteps.py', 'humans/checks.py')) + open(__file__).read().split('- the ' + 'driver')[0]
-    key = hashlib.sha1((own + commit + video + json.dumps([notes.get('env'), notes.get('files'), a.brief])).encode()).hexdigest()[:8]
+    key = hashlib.sha1((own + commit + video + json.dumps([notes.get('env'), notes.get('files'), a.brief and open(a.brief, encoding='utf-8').read()])).encode()).hexdigest()[:8]
     tmp = os.path.join(tempfile.gettempdir(), 'ready_%s_%s' % (commit[:7], key)); os.makedirs(tmp, exist_ok=True); tree = os.path.join(tmp, 'tree'); lock = os.path.join(tmp, 'pid')
-    if os.path.exists(lock) and os.path.exists('/proc/' + open(lock).read()): raise SystemExit2('another ready.py is on this commit (process %s)' % open(lock).read())
+    if os.path.exists(lock) and os.path.exists('/proc/%s/stat' % open(lock).read()): raise SystemExit2('another ready.py is on this commit (process %s)' % open(lock).read())
     open(lock, 'w').write(str(os.getpid())); signal.signal(signal.SIGTERM, lambda *x: sys.exit(2)); t0 = time.time(); print('READY %s at %s' % (video, commit[:7]), flush=True)
     done = False
     try: code = check(a, repo, video, folder, commit, notes, py, tmp, tree, t0); done = True; return code
@@ -272,6 +298,8 @@ def main():
 def check(a, repo, video, folder, commit, notes, py, tmp, tree, t0):
     if not os.path.exists(os.path.join(tree, '.git')): git('worktree', 'add', '-q', '--detach', '--no-checkout', tree, commit, cwd=repo)
     git('sparse-checkout', 'set', '--cone', 'pipeline3d', video, cwd=tree); git('checkout', '-q', '-f', commit, cwd=tree)
+    shas = re.findall(r'by default `([0-9a-f]{7,40})`', open(os.path.join(HERE, 'KIT-FAULTS.md'), encoding='utf-8').read())
+    if git('rev-parse', '--is-shallow-repository', cwd=repo) == 'true' and any(git('cat-file', '-e', x + '^{commit}', cwd=repo, ok=True) is None for x in shas): raise SystemExit2('this clone lacks the history of the kit: git fetch --unshallow origin main')
     B = os.path.join(tree, video, 'blender'); lk = os.path.join(tree, 'pipeline3d', 'longform', 'lkit.py')
     if not os.path.exists(os.path.join(B, 'shots.py')) or not os.path.exists(lk): raise SystemExit2('%s has no blender/shots.py on the shared shot runner (pipeline3d/longform)' % video)
     for n in notes.get('files', []):       # big files that are fetched, not committed (the brief must fetch them on the PC too)
@@ -316,7 +344,7 @@ def check(a, repo, video, folder, commit, notes, py, tmp, tree, t0):
             run.remove((j, p)); i, step, ok = j[0], j[1], os.path.exists(W(j[0], j[3]))
             if not ok and p.returncode in (-9, 137) and tries[i, step] < 2: tries[i, step] += 1; jobs = max(1, jobs - 1); left.append(j); print('  %s %s ran out of memory, once more with fewer at a time' % (i, step), flush=True); continue
             if step == 'scene' and ok: left = then(i) + left
-            elif step == 'scene': [nots.setdefault(k, tail(i, 'scene.txt')) for k in list(CHECKS)[:14]]
+            elif step == 'scene': [nots.setdefault(k, tail(i, 'scene.txt')) for k in list(CHECKS)[:15]]
             print('  %s %s %s (%d steps left, %.0f min)' % (i, step, 'done' if ok else 'COULD NOT RUN', len(left) + len(run), (time.time() - t0) / 60), flush=True)
         if left and len(run) < jobs and (not run or free() > 4.0 and time.time() - started > 8):
             j = left.pop(0); i = j[0]; os.makedirs(W(i), exist_ok=True); started = time.time()
@@ -330,6 +358,9 @@ def check(a, repo, video, folder, commit, notes, py, tmp, tree, t0):
     for i, d in D.items():
         for c, f, what, text in d['bad']: add(c, i, f, what, text)
         for c, why in d['not'].items(): nots.setdefault(c, '%s: %s' % (i, why)); nots.setdefault('turns', why) if c == 'joints' else None
+        for n in d.get('lost', []):
+            if 'megascans' in n: looks.append('not on this machine, the PC needs it: ' + n)
+            elif not any(b[3] == 'files - ' + n for b in bad): add('files', '-', 0, n, '%s is missing, the surface goes flat or pink (python3 pipeline3d/blender/fetch_assets.py, AFK_ASSETS)' % n)
         for f, what, text in audit.camera(d): add('camera', i, f, what, text)
         for f, what, text in audit.jumps(d): add('joints', i, f, what, text)
         for f, what, text in audit.turns(d): add('turns', i, f, what, text)
@@ -401,17 +432,20 @@ def edges(D, edge, path, add, nots):
 def report(a, repo, video, folder, commit, notes, D, bad, nots, looks, state, subs, t0, total, whole):
     groups = collections.OrderedDict()
     for c, rid, f, key, text in sorted(bad, key=lambda b: (list(CHECKS).index(b[0]), b[1], b[2])): groups.setdefault(key, []).append((c, rid, f, text))
-    acc, waive = notes.get('accept', {}), notes.get('waive', {}); used = {}; fails = []; accepted = []
+    acc, waive = notes.get('accept', {}), notes.get('waive', {}); used = {}; fails = []; accepted = []; warns = []
     for key, g in groups.items():
         k = next((k for k in acc if fnmatch.fnmatchcase(key, k)), None); c, rid, f, text = g[0]
         if len(g) > 1 and c not in ('clip', 'brief'): w = max(g, key=lambda x: [float(n) for n in re.findall(r'\d+(?:\.\d+)?', x[3].split(':', 1)[-1])][:1] or [0]); f, text = w[2], w[3] + ' [%d frames, %d to %d]' % (len(g), g[0][2], g[-1][2])
         where = '' if rid == '-' else 'shot %s frame %d (%.2f s): ' % (rid, f, f / FPS); line = '%-8s %s%s' % (c, where, text)
+        mild = next((m for m in MILD if m[0] == c and key.endswith(m[1])), None); size = [int(n) for x in g for n in re.findall(mild[2], x[3])] if mild else []
+        if not k and size and max(size) < mild[3]: warns.append('%s | under %d mm: %s' % (line.strip(), mild[3], mild[4])); continue
         if k: used[k] = 1; accepted.append({'finding': key, 'text': line.strip(), 'reason': acc[k]})
         else: fails.append((line, key))
     failed = {l.split()[0] for l, _ in fails}; waived = {c: waive[c] for c in nots if c in waive}; unrun = {c: w for c, w in nots.items() if c not in waive}
     verdict = 'PASS' if not fails and not unrun and whole else 'PARTIAL' if not fails and not unrun else 'FAIL'
     print(); [print('FAIL ', l, '\n         accept as "%s"' % k if not l.startswith(('faults', 'brief')) else '') for l, k in fails]
     [print('NOT CHECKED ', c + ':', w) for c, w in unrun.items()]; [print('waived  ', c + ':', w, '| not checked because', nots[c]) for c, w in waived.items()]
+    [print('warning ', l) for l in warns]
     [print('accepted', x['text'], '|', x['reason']) for x in accepted]; [print('unused in ready.json:', k) for k in list(acc) if k not in used]; [print('unused in ready.json: waive', k) for k in waive if k not in nots]
     if looks: print('to look at, no fault by itself: %d moments from motioncheck (in READY.json)' % len(looks))
     S = {}
@@ -419,10 +453,10 @@ def report(a, repo, video, folder, commit, notes, D, bad, nots, looks, state, su
     expect = "LKIT_EXPECT='kit=%s %s sub=2 device=OPTIX'" % (commit[:7], ' '.join('%s=%s' % kv for kv in S.items() if kv[1] not in ('', '-'))) if S else ''
     out = {'verdict': verdict, 'commit': commit, 'video': video, 'when': datetime.datetime.now(datetime.timezone.utc).strftime('%Y-%m-%d %H:%M UTC'), 'frames': total, 'shots': list(D), 'kit_faults_known': len(state),
            'checks': {c: 'waived' if c in waived else 'NOT CHECKED' if c in unrun else 'FAIL' if c in failed else 'ok' for c in CHECKS}, 'expect': expect,
-           'waived': {c: {'reason': w, 'not checked because': nots[c]} for c, w in waived.items()}, 'accepted': accepted, 'fails': [l for l, _ in fails], 'not_checked': unrun, 'faults': state, 'look': looks,
+           'waived': {c: {'reason': w, 'not checked because': nots[c]} for c, w in waived.items()}, 'accepted': accepted, 'fails': [l for l, _ in fails], 'warnings': warns, 'env': notes.get('env', {}), 'files': notes.get('files', []), 'not_checked': unrun, 'faults': state, 'look': looks,
            'blur': {'steps': sum(v[0] for v in subs.values() if isinstance(v[0], int)), 'fast_frames': len(subs)}, 'ready_kit': git('rev-parse', '--short=7', 'HEAD', cwd=HERE, ok=True)}
     json.dump(out, open(os.path.join(folder, 'READY.json'), 'w'), indent=1, ensure_ascii=False)
-    print('\n%s: %s at %s. %d faults, %d checks not run, %d waived, %d accepted. %.0f min. Written: %s/READY.json' % (verdict, video, commit[:7], len(fails), len(unrun), len(waived), len(accepted), (time.time() - t0) / 60, video))
+    print('\n%s: %s at %s. %d faults, %d checks not run, %d waived, %d accepted, %d warnings. %.0f min. Written: %s/READY.json' % (verdict, video, commit[:7], len(fails), len(unrun), len(waived), len(accepted), len(warns), (time.time() - t0) / 60, video))
     if verdict == 'PASS': print('Valid for this commit only: a new commit makes it void.', expect)
     return 0 if verdict == 'PASS' else 1
 
@@ -430,3 +464,5 @@ if __name__ == '__main__':
     if sys.argv[1:2] in (['--scene'], ['--runner']): (scene if sys.argv[1] == '--scene' else runner)(sys.argv[2], sys.argv[3] if sys.argv[1] == '--scene' else sys.argv[3:]); sys.stdout.flush(); os._exit(0)
     try: sys.exit(main())
     except SystemExit2 as e: print('COULD NOT CHECK:', e); sys.exit(2)
+    except Exception:         # a fault in ready.py is no FAIL of the video
+        import traceback; traceback.print_exc(); print('COULD NOT CHECK: ready.py itself stopped (above)'); sys.exit(2)

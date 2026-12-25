@@ -20,6 +20,7 @@ script (case, rule, outcome)             reels/NN-name/publish.md + script lines
 | Path | What |
 |---|---|
 | `pipeline3d/blender/kit.py` | The shared kit: helpers and easing, the colour palette and materials, the night street, the yellow bus (doors, wheels, lights), game-piece figures, the inspector's uniform (generic navy, peaked cap, no company look), the phone with its check-in screen (idle / wait / ok), camera aiming with hand-held noise, world haze, EEVEE settings, bloom, and the command line (`still` / `anim` / `track`). |
+| `pipeline3d/ready.py` | May this video go to the PC? One command that checks the commit and writes the PASS (`pipeline3d/READY.md`). Known kit faults: `pipeline3d/KIT-FAULTS.md`. |
 | `pipeline3d/make-plates.py` | Rendered shots to one JPEG per frame for Remotion. |
 | `pipeline3d/remotion/mix.ts` | The house mix (voice in front, how far effects duck under it). Copy it into every Reel's `remotion/src/`. |
 | `pipeline3d/check-mix.py` | Fails a Reel whose voice isn't clearly louder than the effects while it speaks. |

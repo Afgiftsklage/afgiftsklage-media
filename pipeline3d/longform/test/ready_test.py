@@ -64,4 +64,13 @@ hit = [('clip', 'hook', 7, 'clip hook you>seat_3', 'you passes through seat_3')]
 want('nothing found = PASS', verdict()[:2] == (0, 'PASS')); want('a find blocks', verdict(hit)[:2] == (1, 'FAIL')); want('a check that could not run blocks', verdict(nots={'faces': 'x'})[:2] == (1, 'FAIL'))
 r = verdict(hit, {'faces': 'x'}, {'accept': {'clip hook you>seat*': why}, 'waive': {'faces': why}}); want('accepted and waived, with the reasons in the file', r[0] == 0 and r[2]['accepted'][0]['reason'] == why and r[2]['waived']['faces']['reason'] == why and r[2]['checks']['faces'] == 'waived')
 want('waiving a check does not hide what it found', verdict(hit, notes={'waive': {'clip': why}})[1] == 'FAIL'); want('a part of the shots is never a PASS', verdict(whole=False)[:2] == (1, 'PARTIAL'))
+jolt = [('camera', 'hook', 9, 'camera hook camera jolt', 'the camera jerks 17 mm in one frame')]; r = verdict(jolt)
+want('a 17 mm jolt is a warning, 25 mm is a FAIL', r[:2] == (0, 'PASS') and len(r[2]['warnings']) == 1 and verdict([jolt[0][:4] + ('the camera jerks 25 mm in one frame',)])[1] == 'FAIL')
+arm = lambda what, mm: [('arms', 'hook', 9, 'arms hook you l>' + what, 'you: arm l is %d mm inside %s (40 px)' % (mm, what))]
+want('a sleeve 30 mm into his own coat is a warning; 60 mm, or 30 mm into somebody else, is a FAIL', verdict(arm('body', 30))[0] == 0 and verdict(arm('body', 60))[0] == verdict(arm('insp:body', 30))[0] == 1)
+g('checkout', '-q', '-f', '-B', 'n', b); r = save('reels/x/ready.json', '{}'); want('PASS holds with the reasons committed on top', ready.verify(tmp, 'reels/x', r) == 0)
+# --- what may never be waived, and a fault of ready.py itself: exit 2, not a FAIL
+def run(notes): save('reels/x/ready.json', notes); return subprocess.run([sys.executable, os.path.join(P3, 'ready.py'), os.path.join(tmp, 'reels/x')], capture_output=True, text=True, env=dict(os.environ, READY_PYTHON=sys.executable))
+r = run('{"waive": {"blur": "no time for it today"}}'); want('blur can\'t be waived', r.returncode == 2 and 'waived' in r.stdout)
+r = run('{broken'); want('a broken ready.json is "could not check"', r.returncode == 2 and 'COULD NOT CHECK' in r.stdout)
 print('READYTEST', 'PASSED' if ok else 'FAILED'); sys.exit(0 if ok else 1)
