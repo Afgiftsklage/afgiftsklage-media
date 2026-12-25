@@ -385,6 +385,10 @@ def aim_camera(cam, loc, target, lens, fstop, focus, t, shake=1.0, bob=0.0):
     loc.z += 0.7 * bob; tgv.z += 0.7 * bob
     cam.location = loc; cam.rotation_euler = (tgv - loc).to_track_quat('-Z', 'Y').to_euler()
     cam.data.lens = lens; cam.data.dof.aperture_fstop = fstop; cam.data.dof.focus_distance = max(0.3, (Vector(focus) - loc).length)
+    # a dive ends 3.5 to 5 cm from a sheet or a screen; the near clip (10 cm) cut it away there: a black or grey frame at the
+    # cut (Reel 24 f693, Reel 26 f475, 24 Dec 2026). Never further out than half way to the target; from 20 cm on, as it was
+    if abs(cam.data.clip_start - cam.get('near_set', -1.0)) > 1e-6: cam['near_base'] = cam.data.clip_start      # the video's own value
+    cam.data.clip_start = min(cam['near_base'], max(0.01, 0.5 * (tgv - loc).length)); cam['near_set'] = cam.data.clip_start
 
 def noise(t, seed, amp):
     return amp * (math.sin(t * 1.3 + seed) * 0.6 + math.sin(t * 2.9 + seed * 2.1) * 0.3 + math.sin(t * 5.3 + seed * 0.7) * 0.1)
@@ -418,6 +422,9 @@ def setup_glare():
 def shot_frames(shots, sid):
     for s, a, b in shots:
         if s == sid: return int(round(a * FPS)), int(round(b * FPS)) - 1
+def snap(t):
+    """the frame a cut time is seen on, as seconds (see cam.snap: camera and set must change on the same frame)"""
+    return int(round(t * FPS)) / FPS
 def shot_at(shots, t):
     f = int(math.floor(t * FPS + 1e-6))
     for s, a, b in shots:
