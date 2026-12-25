@@ -200,7 +200,7 @@ def scene(rid, work):
                 if any(b[8] for g in (f - 1, f) for n, b in zip(BONES, R['joints'].get(fig, {}).get(g, [])) if n in ('hand_' + side, 'lowerarm_' + side)): bad('fingers', f, '%s %s %s' % (fig, side, digit), '%s: %s %s jumps %.0f mm in one frame' % (fig, 'left' if side == 'l' else 'right', digit, mm))
             if not people:
                 for k in ('joints', 'turns', 'fingers', 'limits', 'arms', 'clothes', 'cuffs', 'first', 'faces'): R['not'].pop(k, None)
-            R['people'] = len(people)
+            R['people'] = len(people); R['figures'] = len(getattr(lkit, 'FIGURES', [])); R['engine'] = sc.render.engine
             for k in ('joints', 'turns', 'fingers', 'limits', 'arms', 'clothes', 'cuffs', 'first', 'faces') if R.get('missed') else (): R['not'].setdefault(k, 'nobody found the figure %s: put what human.build() gives into lkit.FIGURES' % ', '.join(sorted(R['missed'])))
             for im in bpy.data.images:
                 if im.source == 'FILE' and im.users and im.filepath and not im.packed_file and not os.path.exists(bpy.path.abspath(im.filepath, library=im.library)): lost[im.filepath] = 1
@@ -386,7 +386,10 @@ def check(a, repo, video, folder, commit, notes, py, tmp, tree, t0):
     for i, t, who, eyes, ratio, lens in F:
         if eyes == 'BLACK': add('faces', i, round(float(t) * FPS), who + ' eyes', '%s: black eyes (%s of the light on the cheek)' % (who, ratio))
         if lens.startswith('WIDE'): add('faces', i, round(float(t) * FPS), who + ' lens', '%s: the lens is too wide or looks down on the face (%s)' % (who, lens))
-    if any(d['people'] for d in D.values()) and not F and (not new_runner or 'FACE' not in log): nots.setdefault('faces', 'no FACE line: a kit from before 22 Dec, or lkit.FIGURES is empty')
+    for i, d in D.items():       # the runner prints a FACE line only for a face it sees, so silence is fine once it did look
+        why = '' if not d['people'] else 'a kit from before 22 Dec, its stills say nothing about faces' * (not F) if not new_runner else 'lkit.FIGURES is empty' if not d['figures'] else \
+              'the runner looks at faces in Cycles only (look=1)' if d['engine'] != 'CYCLES' else (read(i, 'log_still.json').get('faces_err') or [''])[0]
+        if why: nots.setdefault('faces', i + ': ' + why)
     # 4. textures, brief, known faults
     tex = sorted(glob.glob(os.path.join(B, 'tex', '**', '*.png'), recursive=True))
     if tex:
