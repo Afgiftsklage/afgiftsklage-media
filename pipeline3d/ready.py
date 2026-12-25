@@ -412,7 +412,7 @@ def check(a, repo, video, folder, commit, notes, py, tmp, tree, t0):
     return report(a, repo, video, folder, commit, notes, D, bad, nots, looks, state, subs, t0, total, len(ids) == len(D))
 
 def edges(D, edge, path, add, nots):
-    """black, empty or stale pictures at a cut. Empty = no detail at all while the next frame has some. Stale = the camera stands somewhere
+    """black, empty or stale pictures at a cut. Empty = next to no detail, dark, grey or white, while the next frame has four times as much. Stale = the camera stands somewhere
     else than one frame later, though from then on it hardly moves (the last shot's camera in the new set)"""
     import numpy as np; from PIL import Image; import math
     for i, fs in edge.items():
@@ -426,7 +426,7 @@ def edges(D, edge, path, add, nots):
             if f in px:
                 m, s = px[f].mean(), px[f].std()
                 if m < 3.0: add('edges', i, f, w + ' black', 'the %s frame of the shot is black (brightness %.1f of 255)' % (w, m)); continue
-                if m < 60 and s < 3.0 and nx in px and (px[nx].std() > 2 * s or abs(px[nx].mean() - m) > 2 * m): add('edges', i, f, w + ' empty', 'the %s frame of the shot shows nothing (brightness %.0f, no detail); the frame beside it does' % (w, m)); continue
+                if nx in px and (s < 8.0 and px[nx].std() > 4 * s or m < 60 and s < 3.0 and (px[nx].std() > 2 * s or abs(px[nx].mean() - m) > 2 * m)): add('edges', i, f, w + ' empty', 'the %s frame of the shot shows nothing (brightness %.0f, next to no detail); the frame beside it does' % (w, m)); continue
             if f1 - f0 > 4 and far(f, nx) > 0.5 and far(f, nx) > 6 * far(nx, nn): add('edges', i, f, w + ' stale', 'the camera stands %.1f m or a turn away from the frame beside it: another shot\'s camera, one frame long' % far(f, nx))
 
 def report(a, repo, video, folder, commit, notes, D, bad, nots, looks, state, subs, t0, total, whole):

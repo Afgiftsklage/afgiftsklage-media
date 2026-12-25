@@ -38,6 +38,7 @@ def cut(first, D=None):
     for f in fs: Image.fromarray(first if f == 0 and first is not None else scene).save(os.path.join(tmp, '%d.png' % f))
     ready.edges(D, {'s': fs}, lambda i, f: os.path.join(tmp, '%d.png' % f), lambda c, i, f, w, t: out.append((f, w)), nots); return out
 want('good frames at a cut', cut(None) == []); want('a black first frame', cut(flat * 0) == [(0, 'first black')]); want('an empty first frame', cut(flat) == [(0, 'first empty')])
+for m in (22, 128, 235): want('a board in front of the lens, brightness %d' % m, cut(rnd.normal(m, 3.5, (96, 54)).clip(0, 255).astype('uint8')) == [(0, 'first empty')])
 D = shot(); D['cam']['0'] = [9, 9, 1, 1, 0, 0, 0, 0, 1, 35]; want('the last shot\'s camera in the first frame', cut(None, D) == [(0, 'first stale')])
 # --- the brief, the fault table, the void PASS
 full = ('Branch claude/x, 1.087 frames, smoke stills with the first frame after every cut. SEQMB_PNGCOMP=0 SPEED_LIGHTTREE=0 SPEED_DENOISE_GPU=1 SEQMB_SUB=2, OPTIX, log "SUBS on". '
