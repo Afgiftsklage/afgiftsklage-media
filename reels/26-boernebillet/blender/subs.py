@@ -7,7 +7,7 @@ This file measures what the picture shows: a grid of rays from the lens (what is
 the joints of every person. A movement in a part that is out of focus counts less: the blur of the lens hides the steps.
 Reel 26 (24 Dec) also takes over media main's cut test (PR 82): the old one took a fast camera turn for a cut and rendered
 the frame once, sharp between two smeared ones (frame 606, the dive through the ticket).
-A small prop that moves alone in a still set (a falling coin, a figure that hops) falls through the rays and the corners: the
+A small prop that moves alone in a still set (a falling coin, a figure that hops), and the street racing past behind the bus windows, fall through the rays and the corners: the
 LONE names count by their own box corners.
 load() gives shots.py the pinned kit's lkit with this measure added; no file of the kit is changed. DA_SUBS=0 = as before."""
 import bpy, math, os, sys
@@ -64,7 +64,7 @@ def before(sc):
         rays.append((o + d * (best if own else 60.0), own, (uv[r][0] * W, uv[r][1] * H)))
     return rays, _joints(sc, cam, W, H), _lone(sc, cam, W, H)
 
-LONE = ('m_coin', 'tk_body', 'd_tile')
+LONE = ('m_coin', 'tk_body', 'd_tile', 'in_tree', 'in_bld', 'in_lp')      # in_*: the street outside the bus windows (the rays stop at the glass)
 def _lone(sc, cam, W, H):
     out = {}
     for o in sc.objects:
