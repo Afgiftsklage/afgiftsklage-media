@@ -24,7 +24,7 @@ PX = dict(SHAKE=1.0, TWITCH=2.5, POP=4.0, WOBBLE=3.0, RESTLESS=2.0)       # smal
 DIGITS = ('thumb', 'index', 'middle', 'ring', 'pinky')
 LEVER = {'head': 0.11, 'neck_01': 0.07, 'spine_03': 0.14, 'spine_02': 0.13, 'spine_01': 0.13, 'pelvis': 0.13}      # m: how far the skin is from the bone's axis
 TRUNK = ('pelvis', 'spine_01', 'spine_02', 'spine_03', 'neck_01', 'head')
-BIG_PX = 60.0            # a pop larger than this may be a cut or a swap somebody wrote: shown, not repaired
+BIG_PX = 60.0            # a joint that jumps further than this may be a cut or a swap somebody wrote: shown, not repaired (a hand that spins on its place is always a fault)
 
 # ---------------------------------------------------------------- the measure: a track is (n, d) in pixels, one row per frame
 def steps(x): return np.linalg.norm(np.diff(x, axis=0), axis=1)
@@ -259,7 +259,7 @@ def fix_figure(T, P, rounds=6):
         out = []
         for part, (x, seen) in P.tracks().items():
             for c in np.split(np.arange(T.n), np.flatnonzero(T.cut)[1:]): out += [(part, k, px, int(c[0] + i), int(c[0] + j)) for k, px, i, j in events(x[c], seen[c], FIX, slowest(part))]
-        return [e for e in out if not (e[1] == 'POP' and e[2] > BIG_PX)]
+        return [e for e in out if not (e[1] == 'POP' and e[2] > BIG_PX and e[0].startswith('at '))]
     first = {}
     for again in range(rounds):
         ev = scan(); 

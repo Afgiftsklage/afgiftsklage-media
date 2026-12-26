@@ -15,7 +15,7 @@ not outside the picture, and not behind something solid (a thumb behind the slip
 |---|---|---|---|
 | SHAKE | back and forth, five turns in a row, 9 Hz or faster (hips, back and head: 7 Hz) | 1 px | yes |
 | TWITCH | one or two frames away from the path, then back on it | 2.5 px | yes |
-| POP | one step more than 3.5 times the three steps on each side | 4 px | people yes, up to 60 px. A thing that jumps is mostly one that is swapped: look |
+| POP | one step more than 3.5 times the three steps on each side | 4 px | people yes (a joint that jumps over 60 px is only shown). A thing that jumps is mostly one that is swapped: look |
 | WOBBLE | 4 to 8 Hz, seven turns or more | 3 px | no: a wave of the hand is one |
 | RESTLESS | the feet stand still for two seconds, the head never does (over 70 mm/s) | 2 px a frame | no: `act.settle` calms the take |
 
