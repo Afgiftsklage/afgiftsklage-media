@@ -39,6 +39,15 @@ Self-contained: the PC can't read the project's memory, so every rule it needs i
   comes in from picture right, back of the hand to the camera, the card on the ring (about 20 degrees off flat, as a
   person holds it). A seated passenger shows blurred behind where his body was. The reach starts 0.2 s before the
   cut. New `TAP_END` numbers; frames 193-259 only.
+- 26 Dec 2026: shaking taken out (the kit's new measure `pipeline3d/humans/jitter.py`, which finds what no arm can do at
+  30 pictures a second). Three places shook by 12-29 px for one to a few frames: the man's card hand at 1.83 s and the
+  inspector's hand with the terminal at 2.53 s (hook), the man's right elbow at 26.6-27.7 s (argue), the uncle's right
+  elbow at 35.67 s. `blender/steady.json` holds the mended arm poses for those frames (65 frames in all) and `shots.py`
+  puts them on after its own pose, also between two frames for the blur. Every run must print
+  `STEADY on: steady.json repairs 65 frames in hook argue uncle`. Never set `LKIT_STEADY`. The file belongs to this
+  commit's poses: don't edit `shots.py` on the PC. Also new: the uncle's arm starts slightly bent before he raises his
+  finger (it started fully straight, and the elbow flicked 63 mm in one frame, three frames after the cut; the start is
+  below the picture).
 - 24 Dec 2026: `blender/subs.py` is new (copied unchanged from the Danish long video, branch
   claude/project-thread-qnlic8 at da8b5c0) and `shots.py` loads it before the runner. The runner counted too few
   motion blur steps when one prop glides through a still set or one hand moves fast: on this Reel 120 frames (the
@@ -46,7 +55,7 @@ Self-contained: the PC can't read the project's memory, so every rule it needs i
   24-26 s, the uncle's finger at 35.1-35.3 s) would have shown two copies of an edge instead of a smear. With the
   file they get up to 24 steps. **Every run must print `SUBS on: rays and joints count for the motion blur`**; if that
   line is missing, or the run stops with `subs.py: the kit's lkit changed`, stop and report. Never set `DA_SUBS`.
-  The picture is otherwise unchanged; the whole Reel is 3,914 sub-renders instead of 3,196 (about 22 % more).
+  The picture is otherwise unchanged; the whole Reel is 3,921 sub-renders instead of 3,196 (about 22 % more).
 - The scene is built and framed in the cloud: `reels/hvad-maa-kontrolloer/blender/shots.py` on the shared runner
   (`pipeline3d/longform/lkit.py`, RUNNER.md), camera presets (`pipeline3d/blender/cam.py`), the GLB bus with the
   better cabin (`seats=1`), pro look (`look=1`), real people (`pipeline3d/humans`: `pax_m` the man, `insp_b` the
@@ -101,10 +110,11 @@ stop and report on any non-zero exit.
    commit of the hand-over message.
 2. **Settings** (same PowerShell that starts Blender, kept for steps 3-6):
    `$env:SEQMB_PNGCOMP='0'; $env:SPEED_LIGHTTREE='0'; $env:SPEED_DENOISE_GPU='1'; $env:SEQMB_SUB='2'` (Mads's fast
-   set) and `$env:LKIT_EXPECT='kit=<commit> alive=0 pro=1 cuffs=1 grips=e17710 humans=a9115529 sub=2 device=OPTIX cabin=1 look=1 seats=1'`
+   set; as plain names SEQMB_PNGCOMP=0 SPEED_LIGHTTREE=0 SPEED_DENOISE_GPU=1 SEQMB_SUB=2) and `$env:LKIT_EXPECT='kit=<commit> alive=0 pro=1 cuffs=1 grips=e17710 humans=a9115529 sub=2 device=OPTIX cabin=1 look=1 seats=1'`
    with the commit of the hand-over message. Every run prints one `SETTINGS ...` line; with a wrong value the run
    stops before anything renders. Don't set `AFK_ALIVE`, `HMK_CAM`, `HMK_RO`, `HMK_DBG`,
-   `HMK_TAP`, `HMK_TAPSOLVE`, `HMK_PRD` or `DA_SUBS`.
+   `HMK_TAP`, `HMK_TAPSOLVE`, `HMK_PRD`, `DA_SUBS` or `LKIT_STEADY`. The log of every run prints two lines that must be there:
+   `SUBS on: rays and joints count for the motion blur` and `STEADY on: steady.json repairs 65 frames in hook argue uncle`.
 3. **Smoke stills** at final settings:
    `-- still 100 256 hook@1.0 hook@5.2 reader@7.6 rules@12.5 rules@17.0 rules@23.2 argue@24.6 argue@27.0 table@29.5 table@33.0 uncle@35.6 uncle@39.9`.
    Then `log_still.json`: `look.device` OPTIX, `look.speed` shows `use_light_tree: False` and
@@ -114,16 +124,22 @@ stop and report on any non-zero exit.
    `OneDrive\Afgiftsklage\Video\reel-kontrolloer-pro\tests\`.
 4. **Dry-run checks and sentinel.** `-- check 10 1 all` must end with `LIMITS 0 frames over; HANDCHECK 0 frames with
    hits`. `-- steady 10 1 all` must print `STEADY total hits 0`. `-- clip 10 1 all`: only the contacts listed in 6e.
-   Then `-- sentinel 100 256 all` (first, middle and last frame of every id through the real render path; it prints
-   seconds per frame and an ETA per id and fails on a dark frame). **Look gate:** a Claude session looks at the 12
-   stills and the 18 sentinel frames before the final render starts (people's eyes lit, the terminal and its screen
+   Then the sentinel (first, middle and last frame of an id through the real render path; it prints seconds per frame
+   and an ETA and fails on a dark frame), one id per process and into its own folder, because a sentinel frame is
+   never a final frame: `$env:LKIT_OUTDIR='out_sentinel'`, then `-- sentinel 100 256 hook`, and the same for `reader`,
+   `rules`, `argue`, `table`, `uncle`, then `Remove-Item Env:LKIT_OUTDIR` before step 5. **Look gate:** a Claude
+   session looks at the 12 stills and the 18 sentinel frames before the final render starts. The sentinel's first
+   frame of each id is the first frame after every cut (0, 193, 260, 719, 848, 1046): each must show its own scene, not
+   black, not the scene before. Look for: people's eyes lit, the terminal and its screen
    readable, no hand through a prop, the cabin not too dark, skin, not a black band, inside the open collars in
    hook@5.2, argue@24.6 and uncle@35.6, and in reader@7.6 his hand coming in from picture right with its back to the
    camera and the card over the middle of the glowing ring, not beside it; his sleeve comes from the picture's right
-   edge and no body or shirt front is in that frame). Anything new or odd: stop and report.
+   edge and no body or shirt front is in that frame. Anything new or odd: stop and report.
 5. **Final render** (only after the hand-over message says the preview is approved):
-   `-- seqmb 100 256 all`. It writes `out\<render id>\<frame>.jpg`, skips frames already on disk (a stopped run
-   resumes when started again) and keeps `progress.json`. Cloud guess: 8-12 hours (1,200 frames, 3,914 sub-renders;
+   one id per Blender process, in this order: `-- seqmb 100 256 hook`, then `reader`, `rules`, `argue`, `table`, `uncle`
+   (never `all`: a final frame is only made with its own shot loaded alone, or the street outside the windows can jump
+   by a frame). Each writes `out\<render id>\<frame>.jpg`, skips frames already on disk (a stopped run resumes when
+   started again) and keeps `progress.json`. Cloud guess: 8-12 hours (1,200 frames, 3,921 sub-renders;
    the 459 frames of `rules` have no people and are fast). With `SEQMB_PLAN=1` the same command renders nothing and
    lists the steps per frame in `log_seqmb.json`: rules:564 must say 16, uncle:1054 24, reader:197 24 (2 at
    the first two would mean `subs.py` is not loaded). Stopping a running render needs Mads's own words: plan pauses at shot

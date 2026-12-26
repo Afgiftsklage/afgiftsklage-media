@@ -326,7 +326,9 @@ def raise_finger(P, k, t):
     T = P['T']; hd = T['hd_r']
     # the start is a fixed hanging hand, not "wherever the IK target was left": the frame before must never decide
     # this one (stills, the PC's sub-frames and a resumed render all enter at other frames)
-    w0 = sh + Vector((0.05, -0.05, -0.54)); r0 = H._frame(Vector((0.15, 0.0, -1.0)), Vector((0.0, 1.0, 0.0)))
+    # 26 Dec 2026: the start was a fully straight arm (0.05, -0.05, -0.54). From there the first centimetres of the raise threw the
+    # elbow 63 mm sideways in one frame, three frames after the cut. A little bent to begin with it moves 14 mm (start is below the picture).
+    w0 = sh + Vector((0.12, -0.08, -0.46)); r0 = H._frame(Vector((0.15, 0.0, -1.0)), Vector((0.0, 1.0, 0.0)))
     u = H._ss(k)
     H._arm_to(P, 'r', w0.lerp(wrist, u) + Vector((0.07, 0.0, 0.0)) * math.sin(math.pi * u), H._mix_r(r0, r3, u), Vector((0.0, -0.55, sh.z - 0.45)))
     H.hand_shape(P, 'r', 'point', 1.0)      # the shape is set from the cut on: curling it during the half-second raise read as finger jumps (Steady, 20 mm a frame)
@@ -657,6 +659,8 @@ if 'camcheck' in kit.argv:
         for nm, pt in (('term', TERM_A), ('man', EYE_MAN), ('letter', tuple(LET_P)), ('phone', PHN_P)):
             if s_.name in ('argue', 'table', 'uncle', 'hook'): print('      %-6s first %s last %s' % (nm, r2(cam.project(s_(s_.a), pt)), r2(cam.project(s_(s_.b - 1e-4), pt))))
 else:
+    import jitter      # puts the repaired frames of steady.json on top of the pose (media main: pipeline3d/humans/JITTER.md)
+    pose = jitter.steady(pose, HERE, lambda: lkit.CUR.get('id'))
     run_long(build, pose, RENDERS, HERE)
     if kit.argv and kit.argv[0] == 'check':
         print('LIMITS', len(LOG.get('limits', [])), 'frames over;', 'HANDCHECK', len(LOG.get('hand', [])), 'frames with hits')
