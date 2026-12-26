@@ -202,7 +202,7 @@ def scene(rid, work):
                 shake.save(work + '/jitter.npz')
                 for e in jitter.grouped(jitter.Take(work + '/jitter.npz').find()):
                     s = '%s %s: %s of %.1f px%s' % (e['who'], e['part'], e['kind'], e['px'], ', frames %d to %d' % (e['a'], e['b']) if e['b'] > e['a'] else '')
-                    if e['kind'] in jitter.FIX: bad('jitter', e['a'], '%s %s' % (e['who'], e['part']), s + ' (jitter.py fix <video> %s repairs it)' % rid)
+                    if e['kind'] in jitter.FIX: bad('jitter', e['a'], '%s %s' % (e['who'], e['part']), s + (' (jitter.py fix <video> %s repairs it)' % rid if e['kind'] != 'POP' or e['part'] not in ('thing', 'camera') else ' (swapped on purpose? then accept it)'))
                     elif e['part'] != 'thing': R.setdefault('looks', []).append('may be meant, look at %s frame %d: %s' % (rid, e['a'], s))
             guard('jitter', shaking)
             if not people:

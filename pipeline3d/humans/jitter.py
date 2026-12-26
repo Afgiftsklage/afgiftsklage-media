@@ -297,7 +297,13 @@ def fix(T):
             if not len(fr): continue
             fr = sorted({int(f + d) for f in fr for d in (-1, 0, 1) if 0 <= f + d < T.n and P.ok[f + d]})      # a frame on each side: the blur needs the way in and out
             out['people'].setdefault(nm, {})[b] = {str(T.f0 + f): ([round(float(v), 6) for v in P.lp[f, i]] if b == 'pelvis' else []) + [round(float(v), 6) for v in P.lq[f, i]] for f in fr}
+            onward(T, out['people'][nm][b], lambda f: np.concatenate([P.lp[f, i], P.lq[f, i]]) if b == 'pelvis' else P.lq[f, i])
     return out, left
+
+def onward(T, rec, value):
+    """a repair that lasts to the end of the shot: one frame more, straight on, so the blur of the last frame has somewhere to go"""
+    e = T.f0 + T.n
+    if str(e - 1) in rec and T.n > 1: rec[str(e)] = [round(float(2 * p - q), 6) for p, q in zip(value(T.n - 1), value(T.n - 2))]
 
 def fix_things(T, out, left):
     """props, vehicles and the camera: the same repair on the object that starts the movement (what rides on it follows)"""
@@ -333,7 +339,8 @@ def fix_things(T, out, left):
             if nm == m.get('camera'):
                 R = lambda q: np.stack([qrot(q, np.tile(a, (T.n, 1))) for a in np.eye(3)], -1); T.C[:, :3, :3] = R(T.O[:, j, 3:]); T.C[:, :3, 3] = T.O[:, j, :3]
             rec = out['things'].setdefault(nm, {})
-            for f in sorted({int(f + d) for f in ch for d in (-1, 0, 1) if 0 <= f + d < T.n and np.isfinite(old[f + d, 0])} | {int(k) - T.f0 for k in rec}): rec[str(T.f0 + f)] = [round(float(v), 6) for v in new[f]]
+            for f in sorted({int(f + d) for f in ch for d in (-1, 0, 1) if 0 <= f + d < T.n and np.isfinite(old[f + d, 0])} | {int(k) - T.f0 for k in rec if int(k) < T.f0 + T.n}): rec[str(T.f0 + f)] = [round(float(v), 6) for v in new[f]]
+            onward(T, rec, lambda f: new[f])
     left += [(nm, 'thing') + e for nm, e in found if e[0] == 'POP' or again == 5] + [('camera', 'camera') + e for e in cam if again == 5]
 
 # ---------------------------------------------------------------- inside Blender
@@ -454,6 +461,7 @@ def scene(rid, out, span=None):
             try: pose(sc)
             except Exception: R.err[f] = traceback.format_exc().strip().splitlines()[-1][:200]
             bpy.context.view_layer.update(); R.add(f)
+            if f % 30 == 0: print('frame %d of %d-%d, %.0f s' % (f, f0, f1, time.time() - t0), flush=True)
         R.save(out); print('RECORDED %s: %d frames, %d people, %d errors, %.0f s' % (rid, f1 - f0, len(P), len(R.err), time.time() - t0), flush=True)
     G['jitter_hook'] = lambda: (__import__('lkit').__dict__.__setitem__('run_long', run), G.__setitem__('run_long', run) if 'run_long' in G else None)
     t.body.insert(k, ast.fix_missing_locations(ast.copy_location(ast.parse('jitter_hook()').body[0], t.body[k]))); exec(compile(t, src, 'exec'), G)
