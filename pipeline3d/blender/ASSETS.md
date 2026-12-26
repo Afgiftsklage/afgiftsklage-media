@@ -1,6 +1,7 @@
 # Assets used by the pro look (look.py) and the look test, with licences (6-7 Dec 2026)
 
-Rule: only assets whose licence allows commercial use. No real company logos, liveries or uniforms.
+Rule: only assets whose licence allows commercial use. No real company logos, lettering, paint patterns or uniforms
+(plain company colours on our own vehicles are allowed since 26 Dec 2026: `LIVERY.md`).
 
 ## Ready-made (downloaded)
 All from Poly Haven (polyhaven.com). Licence: **CC0 1.0** (public domain dedication): commercial use allowed, no credit

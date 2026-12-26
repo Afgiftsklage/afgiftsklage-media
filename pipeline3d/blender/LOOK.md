@@ -139,6 +139,7 @@ logos, no readable text.
 | `stationx=1` | metro hall: tiles, round columns, tactile strip, tunnel, signs without text | `STATIONS.md` | about +15 % |
 | `streetx=1` | bus stop shelter, street furniture, lamps, city fronts as a self-lit backdrop (`sx_matte=0` lights them for real) | `STREETS.md` | about +15 to +25 % |
 | `train.py` (called directly) | regional train: `train.build_train(name, origin, cars=2, **style)`, `train.pose_train(T, x, door)`; Reel 21 uses it | header of `train.py` | about +15 % in Reel 21's scene |
+| `livery.use('<company>')` (called directly) | the real colours of DSB, Lokaltog, Metro, Movia and the other companies on the train, metro and bus above; colours only, never a logo | `LIVERY.md` | none |
 
 - **None of it is measured on the PC's GPU yet.** Before a video adopts a switch, the PC renders one test still with
   it off and on (time and video memory). `sx_matte=0` uses Cycles shadow linking, which has only run on CPU here.
