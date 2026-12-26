@@ -1637,6 +1637,7 @@ def build_da(ids, mblur):
     for c in crew: c.hide_viewport = True
     import sets_da; sets_da.apply(S, lambda: FIGS + people.EXTRA)     # the set look (sets_da.py); DA_SETS=0 = the kit sets as before
     for c in crew: c.hide_viewport = False
+    import details; details.apply(list(ids), FIGS, lf.ST.get('train'))     # the train's rear wall, navy shoes: three shots only
     bpy.context.view_layer.update()
     return r
 
