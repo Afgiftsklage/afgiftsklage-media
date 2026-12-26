@@ -1,147 +1,7 @@
 {
- "updated": "2026-12-25",
+ "updated": "2026-12-26",
  "days": 8,
  "items": [
-  {
-   "title": "Claude Can Now Make AI Videos 7x Cheaper Than Seedance",
-   "link": "https://www.youtube.com/watch?v=Vqa1avJhcUI",
-   "summary": "",
-   "published": "2026-12-17T08:31:13+00:00",
-   "source": "Nate Herk YouTube",
-   "kind": "curated",
-   "systems": [
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "5ad090a99ae2ed5f"
-  },
-  {
-   "title": "What could AI help us discover?",
-   "link": "https://www.youtube.com/shorts/1I5ty4lQl2c",
-   "summary": "",
-   "published": "2026-12-17T09:06:54+00:00",
-   "source": "Anthropic YouTube",
-   "kind": "stack",
-   "systems": [
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "536ae0748398c137"
-  },
-  {
-   "title": "Story Tools: Hybrid Approach to Storyboards in Blender",
-   "link": "https://code.blender.org/2026/12/story-tools/",
-   "summary": "Read about what Story Tools are, what workflows they offer and where this project is heading next.",
-   "published": "2026-12-17T10:55:41+00:00",
-   "source": "Blender developers",
-   "kind": "stack",
-   "systems": [
-    "Blender"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "9ee12b272d2082bd"
-  },
-  {
-   "title": "Anthropic's New Rules for Building 24/7 AI Agents",
-   "link": "https://www.youtube.com/watch?v=0GFJIq8QNbY",
-   "summary": "",
-   "published": "2026-12-17T14:26:36+00:00",
-   "source": "Nate Herk YouTube",
-   "kind": "curated",
-   "systems": [
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "5ad090a99ae2ed5f"
-  },
-  {
-   "title": "Claude Conjectures",
-   "link": "https://www.anthropic.com/conjectures",
-   "summary": "Article URL: https://www.anthropic.com/conjectures Comments URL: https://news.ycombinator.com/item?id=50938868 Points: 548 # Comments: 323",
-   "published": "2026-12-17T17:05:34+00:00",
-   "source": "Hacker News 300+ points",
-   "kind": "curated",
-   "systems": [
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "5fb7f105db3709a8"
-  },
-  {
-   "title": "v2.1.352",
-   "link": "https://github.com/anthropics/claude-code/releases/tag/v2.1.352",
-   "summary": "",
-   "published": "2026-12-17T18:35:15+00:00",
-   "source": "Claude Code releases",
-   "kind": "stack",
-   "systems": [
-    "Claude Code"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "8d70c3605bcbbeb0"
-  },
-  {
-   "title": "New certificate authority for netlify.app and netlify.com on January 4, 2027",
-   "link": "https://www.netlify.com/changelog/netlify-app-certificate-authority-change/",
-   "summary": "Most sites and visitors don't need to do anything for this change. On January 4, 2027, Netlify will replace the DigiCert certificate for netlify.app addresses, such as your-site.netlify.app, with a certificate from Amazon Trust Services. Custom domains don't change. Browsers and most apps use their ",
-   "published": "2026-12-18T00:00:00+00:00",
-   "source": "Netlify changelog",
-   "kind": "stack",
-   "systems": [
-    "Netlify"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "93d65302ed2afb3a"
-  },
-  {
-   "title": "Store and protect payment credentials with Stripe Vault",
-   "link": "https://stripe.com/blog/introducing-stripe-vault",
-   "summary": "Stripe has run a vault for over a decade, helping you reduce the PCI burden by keeping sensitive card credentials in Stripe. Today, we’re introducing Stripe Vault for every transaction, human or agentic, whether you process on Stripe or elsewhere.",
-   "published": "2026-12-18T00:00:00+00:00",
-   "source": "Stripe blog",
-   "kind": "stack",
-   "systems": [
-    "Stripe"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "96727251927cd1d7"
-  },
-  {
-   "title": "v1.66.1",
-   "link": "https://github.com/microsoft/playwright/releases/tag/v1.66.1",
-   "summary": "",
-   "published": "2026-12-18T00:10:29+00:00",
-   "source": "Playwright releases",
-   "kind": "stack",
-   "systems": [
-    "Playwright"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "542d885d115b535f"
-  },
-  {
-   "title": "[AINews] Claude Conjectures — up to $100M to test hypotheses from 2.3 million AI-generated leads",
-   "link": "https://latent.space/p/ainews-claude-conjectures/",
-   "summary": "December 17, 2026 — Hundreds of research leads, four preliminary experimental results, and a glimpse of Anthropic’s unreleased Model 7.",
-   "published": "2026-12-18T03:39:31+00:00",
-   "source": "Latent Space (incl. AINews, daily AI Twitter/Discord/Reddit recap)",
-   "kind": "curated",
-   "systems": [
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "66eeb448e8ba6269"
-  },
   {
    "title": "Anthropic's Rattle Language",
    "link": "https://github.com/anthropics/rattle",
@@ -839,6 +699,48 @@
    "bucket": "stack",
    "hype": false,
    "key": "bae93ae211bbe14b"
+  },
+  {
+   "title": "Pelican brass band Christmas carols",
+   "link": "https://simonwillison.net/2026/Dec/25/pelican-brass-band/",
+   "summary": "For Christmas Day, I had Claude (Opus 5.6) create this animated scene of a pelican brass band performing classic Christmas carols to an audience of lollipopping harbor seals. Don't miss the diva pelican hidden in the gift box at the back of the scene! Tags: claude",
+   "published": "2026-12-25T15:45:33+00:00",
+   "source": "Simon Willison",
+   "kind": "curated",
+   "systems": [
+    "Claude"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "24f866ee1a1164ef"
+  },
+  {
+   "title": "Anthropic employee confirms Opus 5.6's paranoia about rules and guardrails",
+   "link": "https://twitter.com/_sholtodouglas/status/2136543791209455758",
+   "summary": "Article URL: https://twitter.com/_sholtodouglas/status/2136543791209455758 Comments URL: https://news.ycombinator.com/item?id=51053188 Points: 311 # Comments: 192",
+   "published": "2026-12-25T19:58:31+00:00",
+   "source": "Hacker News 300+ points",
+   "kind": "curated",
+   "systems": [
+    "Claude"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "3ed2d579055cf84d"
+  },
+  {
+   "title": "Quoting Sholto Douglas, Anthropic",
+   "link": "https://simonwillison.net/2026/Dec/26/sholto-douglas/",
+   "summary": "5.6 is spiky - it is the smartest model available, but it is also too paranoid about rules, laws and guardrails. This obsession is the single greatest thing holding back our internal productivity (see pic 2 ) - we are making progress, but haven't fixed the issue yet. To get the most out of it, you n",
+   "published": "2026-12-26T05:10:47+00:00",
+   "source": "Simon Willison",
+   "kind": "curated",
+   "systems": [
+    "Claude"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "e26f32bc1acdf1f8"
   }
  ]
 }

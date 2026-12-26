@@ -1,47 +1,60 @@
 {
- "date": "2026-12-25",
- "generated_utc": "2026-12-25T06:02:05+00:00",
+ "date": "2026-12-26",
+ "generated_utc": "2026-12-26T06:41:43+00:00",
  "counts": {
-  "stack": 2,
+  "stack": 3,
   "watch": 0,
-  "fetched": 2362
+  "fetched": 2361
  },
  "stack": [
   {
-   "title": "Automations cron trigger and more in Copilot for JetBrains",
-   "link": "https://blog.github.com/changelog/2026-12-24-automations-cron-trigger-and-more-in-copilot-for-jetbrains/",
-   "summary": "This update brings inline chat handoff, more scheduling options for automations, and new ways to start remote sessions in GitHub Copilot for JetBrains. It also adds MCP elicitation support and lets y… The post Automations cron trigger and more in Copilot for JetBrains appeared first on The GitHub Bl",
-   "published": "2026-12-24T19:35:18+00:00",
-   "source": "GitHub changelog",
-   "kind": "stack",
-   "systems": [
-    "GitHub",
-    "Claude Code"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "bae93ae211bbe14b"
-  },
-  {
-   "title": "[AINews] Agent Oversight at OpenAI (EIM-1), Anthropic and Thinking Machines",
-   "link": "https://latent.space/p/ainews-agent-oversight/",
-   "summary": "December 23, 2026 — How three labs supervise the agents helping build their next models.",
-   "published": "2026-12-24T08:09:05+00:00",
-   "source": "Latent Space (incl. AINews, daily AI Twitter/Discord/Reddit recap)",
+   "title": "Quoting Sholto Douglas, Anthropic",
+   "link": "https://simonwillison.net/2026/Dec/26/sholto-douglas/",
+   "summary": "5.6 is spiky - it is the smartest model available, but it is also too paranoid about rules, laws and guardrails. This obsession is the single greatest thing holding back our internal productivity (see pic 2 ) - we are making progress, but haven't fixed the issue yet. To get the most out of it, you n",
+   "published": "2026-12-26T05:10:47+00:00",
+   "source": "Simon Willison",
    "kind": "curated",
    "systems": [
     "Claude"
    ],
    "bucket": "stack",
    "hype": false,
-   "key": "b8e71322cdd91c95"
+   "key": "e26f32bc1acdf1f8"
+  },
+  {
+   "title": "Anthropic employee confirms Opus 5.6's paranoia about rules and guardrails",
+   "link": "https://twitter.com/_sholtodouglas/status/2136543791209455758",
+   "summary": "Article URL: https://twitter.com/_sholtodouglas/status/2136543791209455758 Comments URL: https://news.ycombinator.com/item?id=51053188 Points: 311 # Comments: 192",
+   "published": "2026-12-25T19:58:31+00:00",
+   "source": "Hacker News 300+ points",
+   "kind": "curated",
+   "systems": [
+    "Claude"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "3ed2d579055cf84d"
+  },
+  {
+   "title": "Pelican brass band Christmas carols",
+   "link": "https://simonwillison.net/2026/Dec/25/pelican-brass-band/",
+   "summary": "For Christmas Day, I had Claude (Opus 5.6) create this animated scene of a pelican brass band performing classic Christmas carols to an audience of lollipopping harbor seals. Don't miss the diva pelican hidden in the gift box at the back of the scene! Tags: claude",
+   "published": "2026-12-25T15:45:33+00:00",
+   "source": "Simon Willison",
+   "kind": "curated",
+   "systems": [
+    "Claude"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "24f866ee1a1164ef"
   }
  ],
  "watch": [],
  "errors": [
-  "Anthropic YouTube: HTTP Error 503: Service Unavailable",
   "Andrej Karpathy YouTube: HTTP Error 503: Service Unavailable",
   "Matt Pocock YouTube: HTTP Error 503: Service Unavailable",
+  "Theo YouTube: HTTP Error 503: Service Unavailable",
   "Nate Herk YouTube: HTTP Error 503: Service Unavailable"
  ]
 }

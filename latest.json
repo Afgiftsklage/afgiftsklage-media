@@ -1,19 +1,19 @@
 {
- "date": "2026-12-25",
- "generated_utc": "2026-12-25T06:01:55+00:00",
+ "date": "2026-12-26",
+ "generated_utc": "2026-12-26T06:41:36+00:00",
  "counts": {
   "rules": 1,
-  "disruption": 2,
+  "disruption": 0,
   "other": 0,
-  "fetched": 464
+  "fetched": 458
  },
  "rules": [
   {
    "title": "Gratis metro til unge kan ligge ti år ude i fremtiden",
-   "link": "https://politiken.dk/danmark/politik/art11107855/Gratis-metro-til-unge-kan-ligge-ti-%C3%A5r-ude-i-fremtiden",
-   "summary": "Aktindsigter viser, at der kan gå helt op til ti år, før børn og unge kan køre gratis i metro i myldretiden. Pelle Dragsted fra Enhedslisten bekræfter.",
-   "published": "2026-12-24T12:59:00+00:00",
-   "source": "politiken.dk",
+   "link": "https://nyheder.tv2.dk/live/kort-nyt/gratis-metro-til-unge-kan-ligge-ti-aar-ude-i-fremtiden?entry=3b339949-52a7-4e72-a2c1-e9bd521f412d",
+   "summary": "Finansloven for 2027 gør det delvist gratis at køre med offentlig transport for unge mellem 17 og 21 år. Planen er, at den gratis transport skal gælde al kollektiv trafik, når kapaciteten er til det.",
+   "published": "2026-12-25T14:10:00+00:00",
+   "source": "nyheder.tv2.dk",
    "about": [
     "Metro"
    ],
@@ -21,42 +21,10 @@
     "gratis"
    ],
    "bucket": "rules",
-   "key": "757c2e4b31805e5a"
+   "key": "25e9742fb45afde1"
   }
  ],
- "disruption": [
-  {
-   "title": "Nej, nej, nej: Flere tog aflyst",
-   "link": "https://migogodense.dk/nej-nej-nej-flere-tog-aflyst/",
-   "summary": "Det er juleaften, men desværre er der ikke gode gaver til danskerne fra DSB. DSB meddeler nemlig, at flere tog er aflyst mellem København H og Odense. “InterCityLyntog fra Odense mod København H er af ...",
-   "published": "2026-12-24T04:19:00+00:00",
-   "source": "migogodense.dk",
-   "about": [
-    "DSB"
-   ],
-   "why": [
-    "aflys"
-   ],
-   "bucket": "disruption",
-   "key": "44a41c15e4678778"
-  },
-  {
-   "title": "Åh nej: Længere rejsetid og aflysninger mellem København og Odense",
-   "link": "https://www.seoghoer.dk/krimi/aah-nej-laengere-rejsetid-og-aflysninger-mellem-koebenhavn-og-odense",
-   "summary": "Der er torsdag længere rejsetid og enkelte aflysninger af tog mellem Københavns Hovedbanegård og Odense. Det skriver DSB på sin hjemmeside. Forstyrrelserne af togtrafikken skyldes, at Banedanmark skal ...",
-   "published": "2026-12-24T03:11:00+00:00",
-   "source": "seoghoer.dk",
-   "about": [
-    "DSB"
-   ],
-   "why": [
-    "aflys",
-    "rejsetid"
-   ],
-   "bucket": "disruption",
-   "key": "04bef830191bc168"
-  }
- ],
+ "disruption": [],
  "other": [],
  "errors": []
 }
