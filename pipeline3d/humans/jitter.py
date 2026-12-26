@@ -17,7 +17,7 @@ RESTLESS (somebody whose feet stand still, but whose head never comes to rest: a
 
 The repair changes only the limb and the frames that shake: a hand stays where it was, the arm is solved to it again. steady.json holds
 those frames; lkit.run_long puts them on after the video's own pose function. No file, no change. Commit the file."""
-import json, math, os, sys
+import functools, json, math, os, sys
 import numpy as np
 FPS = 30
 PX = dict(SHAKE=1.0, TWITCH=2.5, POP=4.0, WOBBLE=3.0, RESTLESS=2.0)       # smallest move that counts, in pixels at 1080 x 1920
@@ -369,6 +369,17 @@ def people_of(lkit, G):
         if isinstance(v, (dict, list)) and not k.startswith('__') and k not in ('M', 'K'): find(v, 1)
     return out
 
+def called(S, most=4):
+    """{object name: the way to it in lkit.S}. Blender numbers its names by what else was built (pax_f, pax_f.001), the way stays the same"""
+    out, seen = {}, set(); todo = [((), S)]
+    while todo:
+        way, x = todo.pop(0)
+        if id(x) in seen: continue
+        seen.add(id(x)); o = x.get('arm') if isinstance(x, dict) else x
+        if hasattr(o, 'matrix_world'): out.setdefault(o.name, list(way))
+        if len(way) < most: todo += [(way + (k,), v) for k, v in (x.items() if isinstance(x, dict) else enumerate(x) if isinstance(x, (list, tuple)) and len(x) < 200 else ()) if isinstance(k, (str, int)) and (isinstance(v, (dict, list, tuple)) or hasattr(v, 'matrix_world'))]
+    return out
+
 class Sight:
     """what stands between the lens and a limb: a thumb that trembles behind the slip it holds is nobody's business. A bone is hidden
     only when its root, its middle and its end are all behind something solid that isn't its owner (glass and thin holes let through)"""
@@ -413,9 +424,9 @@ class Recorder:
         import bpy
         self.sc, self.P, self.rid, self.f0, self.n = sc, people, rid, f0, n; self.obs = [o for o in bpy.data.objects if o.type in ('MESH', 'EMPTY', 'CAMERA', 'CURVE', 'FONT')]; a = lambda *s: np.full((n,) + s, np.nan, np.float32)
         self.cam = np.zeros((n, 20), np.float32); self.O, self.L = a(len(self.obs), 7), a(len(self.obs), 7); self.V = np.zeros((n, len(self.obs)), bool)
-        self.arms = {P['arm'].name: P for P in people}; self.B = {k: a(len(P['arm'].pose.bones), 7) for k, P in self.arms.items()}; self.W = {k: a(4, 4) for k in self.arms}; self.H = {k: np.zeros((n, len(P['arm'].pose.bones)), bool) for k, P in self.arms.items()}; self.sight = Sight(sc, self.arms); self.err = {}
+        self.arms = {P['arm'].name: P for P in people}; self.B = {k: a(len(P['arm'].pose.bones), 7) for k, P in self.arms.items()}; self.W = {k: a(4, 4) for k in self.arms}; self.H = {k: np.zeros((n, len(P['arm'].pose.bones)), bool) for k, P in self.arms.items()}; self.sight = Sight(sc, self.arms); self.err = {}; import lkit; self.called = called(getattr(lkit, 'S', {}))
         own = {o.name for P in people for o in P.get('own', [])}; self.skip = np.array([o.name in own for o in self.obs]); self.ps = np.ones(len(self.obs))
-    def add(self, f):
+    def add(self, f, look=True):
         i = f - self.f0; c = self.sc.camera; r = self.sc.render; self.cam[i, :16] = np.array(c.matrix_world).ravel(); self.cam[i, 16:] = (c.data.lens, c.data.sensor_width, r.resolution_x, r.resolution_y)
         for j, o in enumerate(self.obs):
             if self.skip[j]: continue
@@ -428,22 +439,25 @@ class Recorder:
             if R.hide_render or w.translation.z < -20 or max(w.to_scale()) < 0.05: continue
             self.W[k][i] = np.array(w)
             for j, x in enumerate(P['arm'].pose.bones): m = x.matrix; self.B[k][i, j] = (*m.translation, *m.to_quaternion())
+            if look: self.H[k][i] = self.sight.hidden(k, P['arm'])
     def look(self, f, names):
         """the frame is posed again, skin and all: which bones of these people does something hide from the lens"""
         for k in names: self.H[k][f - self.f0] = self.sight.hidden(k, self.arms[k]['arm'])
     def stand(self):
         """every joint and every thing as it stands now, in metres"""
         return np.array([tuple(P['arm'].matrix_world @ x.head) for P in self.arms.values() for x in P['arm'].pose.bones] + [tuple(o.matrix_world.translation) for o in self.obs])
+    def names(self): return ['%s %s' % (k, x.name) for k, P in self.arms.items() for x in P['arm'].pose.bones] + [o.name for o in self.obs]
     def save(self, path):
         def moves(x): x = x[np.isfinite(x[:, 0])]; return len(x) > 3 and np.ptp(x, axis=0).max() > 1e-4
         c = self.sc.camera; keep = {j for j in range(len(self.obs)) if not self.skip[j] and (moves(self.O[:, j]) or self.obs[j] == c)}; keep = sorted(keep); ob = [self.obs[j] for j in keep]
         meta = dict(rid=self.rid, f0=self.f0, n=self.n, bones={k: [x.name for x in P['arm'].pose.bones] for k, P in self.arms.items()}, len={k: [x.length for x in P['arm'].pose.bones] for k, P in self.arms.items()},
                     parent={k: [x.parent.name if x.parent else '' for x in P['arm'].pose.bones] for k, P in self.arms.items()}, objs=[o.name for o in ob], types=[o.type for o in ob], oparent=[o.parent.name if o.parent else '' for o in ob],
-                    obone=[o.parent_bone for o in ob], dim=[float(max(o.dimensions)) if o.type == 'MESH' else 0.0 for o in ob], pscale=[float(self.ps[j]) for j in keep], camera=c.name, err=self.err)
+                    obone=[o.parent_bone for o in ob], dim=[float(max(o.dimensions)) if o.type == 'MESH' else 0.0 for o in ob], pscale=[float(self.ps[j]) for j in keep], camera=c.name, err=self.err, called=self.called)
         there = [k for k in self.B if np.isfinite(self.B[k]).any()]
         np.savez_compressed(path + '.part.npz', meta=json.dumps(meta), cam=self.cam, O=self.O[:, keep], L=self.L[:, keep], V=self.V[:, keep], **{'B_' + k: self.B[k] for k in there}, **{'W_' + k: self.W[k] for k in there}, **{'H_' + k: self.H[k] for k in there}); os.replace(path + '.part.npz', path)
 
 FILE = 'steady.json'
+def named(T, out): out['called'] = {k: v for k, v in T.m.get('called', {}).items() if k in out['people'] or k in out['things']}; return out
 def steady(pose, here, rid_of):
     """the video's pose function with the frames of steady.json put on after it. No file: the function itself, unchanged"""
     p = os.path.join(here, FILE)
@@ -452,6 +466,14 @@ def steady(pose, here, rid_of):
     from mathutils import Matrix, Quaternion, Vector
     D = json.load(open(p))['shots']; undo = []; rest = {}
     print('STEADY on: %s repairs %d frames in %s' % (FILE, sum(len({f for x in list(P.values()) for f in x if '+' not in f}) for d in D.values() for P in list(d['people'].values()) + [d['things']]), ' '.join(D)))
+    def whose(d, name):
+        """the object that has this name now"""
+        import lkit; x = getattr(lkit, 'S', {}); way = d.get('called', {}).get(name)
+        if way is None: return bpy.data.objects.get(name)
+        try:
+            for k in way: x = x[k]
+        except (KeyError, IndexError, TypeError): return None
+        return x['arm'] if isinstance(x, dict) else x
     def between(rec, f, u):
         a = rec.get(str(f))
         if a is None: return None
@@ -465,12 +487,12 @@ def steady(pose, here, rid_of):
         if d is None or not any(str(f) in x for P in list(d['people'].values()) + [d['things']] for x in list(P.values())): return r
         bpy.context.view_layer.update()
         for an, bones in d['people'].items():
-            arm = bpy.data.objects.get(an)
+            arm = whose(d, an)
             if arm is None: raise RuntimeError('%s names %s, who is not in this video: run jitter.py fix again' % (FILE, an))
             for n, rec in bones.items():
                 v = between(rec, f, u)
                 if v is None: continue
-                pb = arm.pose.bones[n]; key = (an, n)
+                pb = arm.pose.bones[n]; key = (arm.name, n)
                 if key not in rest: b = pb.bone; rest[key] = (b.parent.matrix_local.inverted() @ b.matrix_local) if b.parent else b.matrix_local.copy()
                 con = [(c, c.influence) for c in pb.constraints]; m0 = pb.matrix_basis.copy()
                 if u < 1e-4 and str(f - 1) not in rec and n in ('upperarm_l', 'upperarm_r', 'thigh_l', 'thigh_r', 'pelvis', 'head'):      # the frame before the repair is stored as it was
@@ -482,7 +504,7 @@ def steady(pose, here, rid_of):
                 if len(v) == 7: loc = R.to_quaternion().inverted() @ (Vector(v[:3]) - R.translation)
                 pb.matrix_basis = Matrix.LocRotScale(loc, q, sc)
         for on, rec in d['things'].items():
-            v = between(rec, f, u); o = bpy.data.objects.get(on)
+            v = between(rec, f, u); o = whose(d, on)
             if v is None or o is None: continue
             m0 = o.matrix_basis.copy(); undo.append(lambda o=o, m0=m0: setattr(o, 'matrix_basis', m0)); o.matrix_basis = Matrix.LocRotScale(Vector(v[:3]), Quaternion(v[3:7]).normalized(), m0.to_scale())
         return r
@@ -492,7 +514,7 @@ class Skin:
     """bending the skin and the clothes over the bones is most of the work of a frame, and a pose hardly ever reads them: they rest while
     the bones are measured. Whoever asks for the evaluated scene (a grip that is fitted to the hand) wakes them first, until the next frame"""
     def __init__(self, people, G):
-        import bpy; arms = {P['arm'] for P in people}; skins = {o for o in bpy.data.objects if any(m.type == 'ARMATURE' and m.object in arms for m in getattr(o, 'modifiers', []))}; self.on = True
+        import bpy, importlib.util as iu; arms = {P['arm'] for P in people}; skins = {o for o in bpy.data.objects if any(m.type == 'ARMATURE' and m.object in arms for m in getattr(o, 'modifiers', []))}; self.on = True
         for o in bpy.data.objects:          # a thing that rides on the skin itself keeps that skin awake
             skins -= {o.parent} if o.parent_type.startswith('VERTEX') else set(); skins -= {getattr(c, 'target', None) for c in [*o.constraints, *(c for b in (o.pose.bones if o.pose else ()) for c in b.constraints)]}
             skins -= {getattr(m, k, None) for m in getattr(o, 'modifiers', []) if o not in skins for k in ('target', 'object')}
@@ -504,8 +526,16 @@ class Skin:
             context = Ctx()
             def __getattr__(self, k): return getattr(bpy, k)
         ours = lambda f: f.startswith(os.getcwd()) or 'pipeline3d' in f.split(os.sep); fake = Bpy()
-        for d in [G] + [vars(m) for m in list(sys.modules.values()) if ours(getattr(m, '__file__', None) or '')]:
+        names = lambda c: set(c.co_names).union(*(names(x) for x in c.co_consts if hasattr(x, 'co_names')))
+        def wakes(f): n = names(f.__code__); return 'show_viewport' in n and bool(n & {'evaluated_get', 'evaluated_depsgraph_get'})          # it reads a bent mesh, and first which modifiers are on
+        def waking(f): return functools.wraps(f)(lambda *a, **k: (skin.show(True), f(*a, **k))[1])
+        if iu.find_spec('grasp'): import grasp          # the grips are fetched by the first pose that holds something: that is too late here
+        sys.modules['bpy'] = fake; ds = [G] + [vars(m) for m in list(sys.modules.values()) if m is not sys.modules.get(__name__) and ours(getattr(m, '__file__', None) or '')]; new = {}
+        for d in ds:
             if d.get('bpy') is bpy: d['bpy'] = fake
+            for k, v in list(d.items()):
+                if isinstance(v, type) and getattr(v, '__module__', '') == d.get('__name__'): [setattr(v, n, waking(f)) for n, f in list(vars(v).items()) if type(f) is type(waking) and wakes(f)]
+                elif type(v) is type(waking) and wakes(v): d[k] = new.setdefault(v, waking(v))
     def show(self, on):
         import bpy
         if on == self.on: return
@@ -540,10 +570,10 @@ def scene(rid, out, span=None):
             except Exception: R.err[f] = traceback.format_exc().strip().splitlines()[-1][:200]
             bpy.context.view_layer.update()
         for f in range(f0, f1):
-            put(f); R.add(f)
+            put(f); R.add(f, False)
             if (f - f0) % 100 == min(20, (f1 - f0) // 2) and not skin.on:          # to be sure: the same frame with the skin on
-                x = R.stand(); put(f, True); d = np.abs(R.stand() - x).max()
-                if d > 1e-3: raise RuntimeError('frame %d stands %.1f mm elsewhere without the skin: something reads it in a way that Skin does not see' % (f, 1000 * d))
+                x = R.stand(); put(f, True); d = np.abs(R.stand() - x).max(1); k = int(d.argmax())
+                if d[k] > 1e-3: raise RuntimeError('frame %d: %s stands %.1f mm elsewhere without the skin: something reads it in a way that Skin does not see' % (f, R.names()[k], 1000 * d[k]))
             if f % 30 == 0: print('frame %d of %d-%d, %.0f s' % (f, f0, f1, time.time() - t0), flush=True)
         first = out + '.first.npz'; R.save(first); look = {}
         for e in Take(first).find():          # only what was found is worth the question whether anybody can see it
@@ -652,7 +682,7 @@ def main(a):
             if not bad: continue
             left = []; out, l = fix(t); left += l; fix_things(t, out, left)
             span = (0, -1)
-            if out['people'] or out['things']: D['shots'][i] = out; fr = [int(f.strip('+')) for P in list(out['people'].values()) + [out['things']] for x in P.values() for f in x]; span = again[i] = (min(fr) - 12, max(fr) + 13)
+            if out['people'] or out['things']: D['shots'][i] = named(t, out); fr = [int(f.strip('+')) for P in list(out['people'].values()) + [out['things']] for x in P.values() for f in x]; span = again[i] = (min(fr) - 12, max(fr) + 13)
             rest = [e for e in t.find() if e['kind'] in FIX and not span[0] <= e['a'] < span[1]]; stays += len(rest)      # the posed scene is looked at again only round the repair
             if rest: print('  not repaired:'); print('\n'.join(lines(rest, '    ')))
     if mode == 'check': print('JITTER: %d in %d shots' % (hard, len(T))); return int(hard > 0)
