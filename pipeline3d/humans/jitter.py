@@ -38,6 +38,7 @@ SLOW = np.exp(-0.5 * (np.arange(-9, 10) / 3.5) ** 2)
 def shakes(x, lim=1.0, turns=5, gap=2, over=1.0, base=None, least=1, mean=1.7):
     """[(first, last, px)]: at least <turns> turning points in a row, <least> to <gap> frames apart, each swing over <lim> px AND over
     <over> x what the thing travels per frame anyway (a fast move bends by itself, and hides what is smaller than its own step).
+    The path itself must go back and forth, not only what is left of it without its mean (a tapping finger rests between two taps).
     mean: turns that come slower than this on average (frames) must be eight in a row"""
     n = len(x); out = []; best = []
     if n < 10 + 10 * (base is not None): return out
@@ -47,11 +48,11 @@ def shakes(x, lim=1.0, turns=5, gap=2, over=1.0, base=None, least=1, mean=1.7):
     for a in range(0, max(1, n - W + 5), 5):
         a = min(a, max(0, n - W)); w = r[a:a + W]
         if (np.ptp(w, 0) ** 2).sum() < lim * lim: continue
-        w = w - w.mean(0); y = w @ np.linalg.eigh(w.T @ w)[1][:, -1]; d = np.diff(y); run = []       # along the line it shakes on
+        w = w - w.mean(0); u = np.linalg.eigh(w.T @ w)[1][:, -1]; y = w @ u; z = x[a:a + W] @ u; d = np.diff(y); run = []       # along the line it shakes on; z: the path itself
         def close():
             if len(run) >= turns and (len(run) >= turns + 3 or run[-1] - run[0] <= mean * (len(run) - 1)): best.append((a + run[0], a + run[-1], float(np.median(np.abs(np.diff(y[run]))))))
         for i in (i for i in range(1, len(y) - 1) if d[i - 1] * d[i] < 0):
-            if run and least <= i - run[-1] <= gap and abs(y[i] - y[run[-1]]) > max(lim, over * v[a + run[-1]:a + i + 1].max()): run.append(i)
+            if run and least <= i - run[-1] <= gap and abs(y[i] - y[run[-1]]) > max(lim, over * v[a + run[-1]:a + i + 1].max()) and (z[i] - z[run[-1]]) * np.sign(y[i] - y[run[-1]]) > 0.3 * lim: run.append(i)
             else: close(); run = [i]
         close()
     for e in sorted(best, key=lambda e: -e[2] * (e[1] - e[0])):       # windows overlap: one entry per stretch
@@ -486,15 +487,17 @@ def record(video, shots, work, jobs=None, env=None, spans=None):
             T[i] = Take(out)
     return {i: T[i] for i in shots}
 
-def lines(found, head='  '):
-    """one line per movement, not one per joint: what shakes in the same frames is one shake"""
+def grouped(found):
+    """one entry per movement, not one per joint: what shakes in the same frames is one shake"""
     out = []; HARD = ('SHAKE', 'TWITCH', 'POP')
     for e in sorted(found, key=lambda e: (e['kind'] not in HARD, -e['px'])):
         q = next((q for q in out if q['who'] == e['who'] and (q['kind'] in HARD) == (e['kind'] in HARD) and e['a'] <= q['b'] + 3 and e['b'] >= q['a'] - 3), None)
         if q is None and e['part'] == 'thing': q = next((q for q in out if q['part'] == 'thing' and q['kind'] == e['kind'] and abs(q['a'] - e['a']) < 2), None)
         if q: q['more'] += 1; q['a'], q['b'] = min(q['a'], e['a']), max(q['b'], e['b'])
         else: out.append(dict(e, more=0))
-    return [head + '%-8s %5.1f px  %s %s, frame %d%s = %.2f s%s' % (e['kind'], e['px'], e['who'], e['part'] if e['part'] != 'camera' else '', e['a'], '-%d' % e['b'] if e['b'] > e['a'] else '', e['a'] / FPS, ' (+%d more in the same movement)' % e['more'] if e['more'] else '') for e in out]
+    return out
+def lines(found, head='  '):
+    return [head + '%-8s %5.1f px  %s %s, frame %d%s = %.2f s%s' % (e['kind'], e['px'], e['who'], e['part'] if e['part'] != 'camera' else '', e['a'], '-%d' % e['b'] if e['b'] > e['a'] else '', e['a'] / FPS, ' (+%d more in the same movement)' % e['more'] if e['more'] else '') for e in grouped(found)]
 
 def film(path, W=720):
     """a finished film, whatever made it: some 1,200 marks are followed over 18 frames at a time, and what several neighbours do together

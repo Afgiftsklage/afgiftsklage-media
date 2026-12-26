@@ -17,6 +17,7 @@ branches) came along because `lkit.py` imports them.
 | Settings | whatever the branch and the shell happened to hold | one `SETTINGS key=value ...` line per run, also in the log. `LKIT_EXPECT="kit=<sha> alive=0 sub=2 device=OPTIX"` stops the run with exit code 2 before anything renders when one differs. |
 | A fault late in the video | found after hours | `sentinel` renders the first, middle and last frame of every render id through the real `seqmb` path, prints seconds per frame and an ETA per id, and fails on a dark frame. The three frames are real final frames and stay in `out/`. |
 | Fingers | nothing looked | `steady` poses every frame and counts finger-tip jumps of the figures in `lkit.FIGURES` (`humans/checks.py`). |
+| Shaking | up to 26 Dec 2026 only finger jumps and single big jumps were looked for; a trembling elbow or a scanner that jerks went through | `humans/jitter.py check` finds what shakes, twitches or pops, `fix` repairs it into `steady.json`, `run_long` puts it on in every mode (`lkit.steadied`, setting `steady=<id>`). Guide: `../humans/JITTER.md`. |
 | Eyes and lens | by eye | every `still` prints a `FACE` line per visible figure: eyes lit or black, lens and angle right for the size of the head. |
 | `clip` in close-ups | skipped a real person whose feet were outside the picture (it looked at the figure's origin), so hands in close-ups were never tested | counts a person when any part is in the picture. More hits can show in close-ups that passed before: look at them (Reel 22: fingertips 6 mm into the reader, hidden behind the card). |
 | Switches from the copies | on one branch each | `SEQMB_PNGCOMP`, `SEQMB_PLAN`, `CHECK_T0` / `CHECK_T1` / `CHECK_STEP`, `CLIP_OUT`, `CLIP_OWNERS`, `FRAME_CHECKS`, the `.body` rule in the clip check, the `framecheck` mode. |
@@ -54,6 +55,7 @@ and pole positions). Their threads compare before they switch; until then they k
    If `steady` finds a finger of a holding hand tipping between two answers, keep ONE grip in a file instead of
    fitting every frame: `human.kept_grip` (HUMANS.md, "One kept grip per hold"). The SETTINGS line then prints
    `grips=<id>`; put it in `LKIT_EXPECT`.
+   `python3 pipeline3d/humans/jitter.py check reels/<video>` (nothing shakes; else `fix`, and commit `steady.json`).
 2. Stills of every shot with a face: every `FACE` line says `eyes OK` and `lens OK` (or `lens BACK TO THE LENS` for a figure seen from behind, which is not judged), or the brief says why not.
 3. `preview.py` (below): Mads approves story, pace and camera on the full-length preview.
 4. In the PC brief: `LKIT_EXPECT` with the values the checks ran with, then `sentinel <size> <samples> all`, a look

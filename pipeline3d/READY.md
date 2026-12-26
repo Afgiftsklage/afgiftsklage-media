@@ -35,6 +35,10 @@ Commit `ready.json` and `READY.json` together after the PASS: neither makes it v
 (never for `pose`, `files`, `blur`, `edges` or `brief`: repair what stops those). `looked`
 is for a kit fault that nothing measures. `files` are fetched, not committed. All of it is copied into `READY.json`.
 
+## When it says `jitter`
+Something shakes, twitches or pops. `python3 pipeline3d/humans/jitter.py fix reels/<video> <shot>` repairs it and leaves the rest of the movement
+alone; commit `blender/steady.json` (humans/JITTER.md). A thing that is swapped on purpose goes under `accept`.
+
 ## What it does not see
 Taste, pace, story, light, faces that look wrong, words, captions, sound, and the PC's own graphics card. Stills at 25 % can hide a small
 fault. The preview for Mads and the sentinel frames on the PC are still needed. Videos already in the queue keep their own commits and

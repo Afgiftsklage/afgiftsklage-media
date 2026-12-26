@@ -36,3 +36,5 @@ Checked in the code of main a38f77f on 25 Dec 2026, not copied from notes. Line 
 | KF-24 | text runs off the paper | the last letters are cut | R20 | asked for: textfit.draw (afad801) | `text` |
 | KF-25 | figures who stand still rock | restless swaying | Danish long | by default `5acc9be` | look, only with `(person)` |
 | KF-26 | a failed run looked finished, settings differed from the brief | hours of wrong frames | R20 v6 | by default `9364425` (exit 1, LKIT_EXPECT) | `brief` |
+| KF-27 | the arm solver or the wrist limit gives another answer for one or a few frames | an elbow or a hand flicks out or trembles, a scanner jerks | Kontrollør 1.8, 2.5, 26.6-27.7 and 35.7 s, R25 18.3 s | asked for: `jitter.py fix` writes steady.json (humans/JITTER.md) | `jitter` |
+| KF-28 | the hips tremble as a walk comes to a stop | the whole body trembles for half a second | R25 14 s | asked for: `jitter.py fix` | `jitter` |

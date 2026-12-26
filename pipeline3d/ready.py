@@ -14,7 +14,7 @@ CHECKS = collections.OrderedDict((
     ('pose', 'every frame poses without an error (and the video\'s own FRAME_CHECKS)'), ('first', 'the first frame of a shot is posed like the ones after it'),
     ('files', 'every texture, photo and picture the scene asks for is there'),
     ('camera', 'one move per shot, no jolt, no roll (cam.check + audit.py)'), ('joints', 'no joint jumps in one frame'), ('turns', 'no bone spins in one frame'),
-    ('fingers', 'no finger jumps (checks.Steady)'), ('limits', 'no joint past what a body can do (limits.check)'), ('arms', 'no arm through a body or a thing (checks.arm_through)'),
+    ('fingers', 'no finger jumps (checks.Steady)'), ('jitter', 'nobody and nothing shakes, twitches or pops (humans/jitter.py)'), ('limits', 'no joint past what a body can do (limits.check)'), ('arms', 'no arm through a body or a thing (checks.arm_through)'),
     ('clothes', 'no shoe or waistband through the cloth over it (checks.layer_poke)'), ('cuffs', 'no skin through a sleeve (checks.cuff_poke)'), ('clip', 'nobody passes through the set or a prop'),
     ('blur', 'enough blur steps in every frame (blursteps.py against what the video\'s own runner plans)'), ('edges', 'first and last frames of a shot: not black, empty or stale'),
     ('faces', 'eyes lit, lens right for the size of the face'), ('text', 'no text cut off on a texture'), ('brief', 'the PC brief has the lines the PC needs'),
@@ -58,7 +58,7 @@ def scene(rid, work):
         import importlib.util as u
         f = [os.path.join(HERE, d, name + '.py') for d in ('longform', 'humans')]; s = u.spec_from_file_location('ready_' + name, next(x for x in f if os.path.exists(x)))
         m = u.module_from_spec(s); s.loader.exec_module(m); return m
-    blur, checks = own('blursteps'), own('checks'); R = {'rid': rid, 'cam': {}, 'joints': {}, 'need': {}, 'inside': {}, 'bad': [], 'not': {}, 'track': {'fr': [], 'cam': [], 'obj': {}}}
+    blur, checks, jitter = own('blursteps'), own('checks'), own('jitter'); R = {'rid': rid, 'cam': {}, 'joints': {}, 'need': {}, 'inside': {}, 'bad': [], 'not': {}, 'track': {'fr': [], 'cam': [], 'obj': {}}}
     bad = lambda check, f, what, text: R['bad'].append([check, f, what, text])
     lost = {}
     def hook(lkit_, true_):
@@ -75,7 +75,7 @@ def scene(rid, work):
     lkit = true = kit = None
     def run(build, solve, renders, workdir):
         G = sys._getframe(1).f_globals; sc = bpy.context.scene; R['ids'] = list(renders); f0, f1 = (int(round(x * FPS)) for x in lkit.shot(renders[rid][0])); R['f'] = [f0, f1]
-        R['settled'] = hasattr(lkit, 'settled'); pose = lkit.settled(solve) if R['settled'] else solve; go = {'next': f0}
+        R['settled'] = hasattr(lkit, 'settled'); pose = lkit.settled(solve) if R['settled'] else solve; pose = lkit.steadied(pose, here) if hasattr(lkit, 'steadied') else pose; go = {'next': f0}
         def seen(sc_):        # the clip check asks for every 2nd frame: the ones between are taken on the way
             bpy.app.handlers.frame_change_pre.clear(); f = sc.frame_current
             if go['next'] == f0 and 'see' not in go: go['see'] = measure(G, sc, pose, renders, f0, f1)
@@ -121,7 +121,7 @@ def scene(rid, work):
             try: fn()
             except Exception: R['not'][check] = traceback.format_exc().strip().splitlines()[-1][:160]
         ang = lambda p, q: math.degrees(p.to_quaternion().rotation_difference(q.to_quaternion()).angle)
-        fast = []; was = {}
+        fast = []; was = {}; shake = jitter.Recorder(sc, people, rid, f0, f1 - f0)
         def frame(f):
             i = f - f0; at(f)
             if i == 0:        # a new process: does the first pose equal the second? (a kit with lkit.settled poses it twice itself)
@@ -132,7 +132,7 @@ def scene(rid, work):
                             for n, p, q in zip(BONES, once[name(P)], bones(P)):
                                 d = 1000 * math.dist(p[:3], q[:3]); t = math.degrees(2 * math.acos(min(1, abs(sum(x * y for x, y in zip(p[3:7], q[3:7]))))))
                                 if q[8] and (d > 15 or t > 8): bad('first', f, '%s %s' % (name(P), n), '%s: %s stands %.0f mm and %.0f degrees off in the first frame a process renders' % (name(P), n, d, t))
-            cam = sc.camera; mw = cam.matrix_world.copy(); q = mw.to_quaternion(); V = lkit.Vector
+            guard('jitter', lambda: shake.add(f)); cam = sc.camera; mw = cam.matrix_world.copy(); q = mw.to_quaternion(); V = lkit.Vector
             R['cam'][f] = [round(x, 5) for x in (*mw.translation, *(q @ V((0, 0, -1))), *(q @ V((0, 1, 0))), cam.data.lens)]
             T = R['track']; T['fr'].append(f); T['cam'].append(R['cam'][f][:6] + [cam.data.lens])
             for o in track:
@@ -198,6 +198,13 @@ def scene(rid, work):
             r = steady.report(top=10 ** 6)
             for mm, fig, side, digit, f, kind in r['worst']:
                 if any(b[8] for g in (f - 1, f) for n, b in zip(BONES, R['joints'].get(fig, {}).get(g, [])) if n in ('hand_' + side, 'lowerarm_' + side)): bad('fingers', f, '%s %s %s' % (fig, side, digit), '%s: %s %s jumps %.0f mm in one frame' % (fig, 'left' if side == 'l' else 'right', digit, mm))
+            def shaking():
+                shake.save(work + '/jitter.npz')
+                for e in jitter.grouped(jitter.Take(work + '/jitter.npz').find()):
+                    s = '%s %s: %s of %.1f px%s' % (e['who'], e['part'], e['kind'], e['px'], ', frames %d to %d' % (e['a'], e['b']) if e['b'] > e['a'] else '')
+                    if e['kind'] in jitter.FIX: bad('jitter', e['a'], '%s %s' % (e['who'], e['part']), s + ' (jitter.py fix <video> %s repairs it)' % rid)
+                    elif e['part'] != 'thing': R.setdefault('looks', []).append('may be meant, look at %s frame %d: %s' % (rid, e['a'], s))
+            guard('jitter', shaking)
             if not people:
                 for k in ('joints', 'turns', 'fingers', 'limits', 'arms', 'clothes', 'cuffs', 'first', 'faces'): R['not'].pop(k, None)
             R['people'] = len(people); R['figures'] = len(getattr(lkit, 'FIGURES', [])); R['engine'] = sc.render.engine
@@ -214,7 +221,7 @@ def scene(rid, work):
                         if 'FAIL' in l and not l.startswith('camera check'): bad('camera', f0, 'rule ' + re.sub(r'\d[\d.]*', '#', l.strip())[:70], l.strip())
                 guard('camera', rules)
             S_ = lkit.settings_line(sc) if hasattr(lkit, 'settings_line') else {}
-            R['settings'] = {k: str(S_[k]) for k in ('alive', 'pro', 'cuffs', 'grips', 'humans', 'look', 'cabin', 'seats', 'subs') if k in S_}
+            R['settings'] = {k: str(S_[k]) for k in ('steady', 'alive', 'pro', 'cuffs', 'grips', 'humans', 'look', 'cabin', 'seats', 'subs') if k in S_}
         return see
     def sides_ok(P): return 'own' in P
     shots(here, hook)
@@ -283,7 +290,7 @@ def main():
             if part == 'waive' and k not in CHECKS: raise SystemExit2('ready.json: waive names no check: ' + k)
             if part == 'accept' and (k.split(' ')[0] not in CHECKS or len(k.split(' ')) < 3 or '*' in ' '.join(k.split(' ')[:2])): raise SystemExit2('ready.json: accept needs "<check> <shot> <what>": ' + k)
     # the work folder is named by all that decides its content, so a run that was stopped goes on where it was
-    own = ''.join(open(os.path.join(HERE, x)).read() for x in ('longform/blursteps.py', 'humans/checks.py')) + open(__file__).read().split('- the ' + 'driver')[0]
+    own = ''.join(open(os.path.join(HERE, x)).read() for x in ('longform/blursteps.py', 'humans/checks.py', 'humans/jitter.py')) + open(__file__).read().split('- the ' + 'driver')[0]
     key = hashlib.sha1((own + commit + video + json.dumps([notes.get('env'), notes.get('files'), a.brief and open(a.brief, encoding='utf-8').read()])).encode()).hexdigest()[:8]
     tmp = os.path.join(tempfile.gettempdir(), 'ready_%s_%s' % (commit[:7], key)); os.makedirs(tmp, exist_ok=True); tree = os.path.join(tmp, 'tree'); lock = os.path.join(tmp, 'pid')
     if os.path.exists(lock) and os.path.exists('/proc/%s/stat' % open(lock).read()): raise SystemExit2('another ready.py is on this commit (process %s)' % open(lock).read())
@@ -344,7 +351,7 @@ def check(a, repo, video, folder, commit, notes, py, tmp, tree, t0):
             run.remove((j, p)); i, step, ok = j[0], j[1], os.path.exists(W(j[0], j[3]))
             if not ok and p.returncode in (-9, 137) and tries[i, step] < 2: tries[i, step] += 1; jobs = max(1, jobs - 1); left.append(j); print('  %s %s ran out of memory, once more with fewer at a time' % (i, step), flush=True); continue
             if step == 'scene' and ok: left = then(i) + left
-            elif step == 'scene': [nots.setdefault(k, tail(i, 'scene.txt')) for k in list(CHECKS)[:15]]
+            elif step == 'scene': [nots.setdefault(k, tail(i, 'scene.txt')) for k in list(CHECKS)[:16]]
             print('  %s %s %s (%d steps left, %.0f min)' % (i, step, 'done' if ok else 'COULD NOT RUN', len(left) + len(run), (time.time() - t0) / 60), flush=True)
         if left and len(run) < jobs and (not run or free() > 4.0 and time.time() - started > 8):
             j = left.pop(0); i = j[0]; os.makedirs(W(i), exist_ok=True); started = time.time()
@@ -364,6 +371,7 @@ def check(a, repo, video, folder, commit, notes, py, tmp, tree, t0):
         for f, what, text in audit.camera(d): add('camera', i, f, what, text)
         for f, what, text in audit.jumps(d): add('joints', i, f, what, text)
         for f, what, text in audit.turns(d): add('turns', i, f, what, text)
+        looks += d.get('looks', [])
         if d.get('untucked'): nots.setdefault('clothes', 'human.tuck_layers() is not called for %s, so nothing measures shoes and waistbands' % ', '.join(sorted({n for x in D.values() for n in x.get('untucked', {})})))
         json.dump(dict(d['track'], W=1080, H=1920), open(os.path.join(tmp, 'motion', i + '.json'), 'w'))
     r = subprocess.run([py, os.path.join(HERE, 'longform', 'motioncheck.py'), os.path.join(tmp, 'motion')], capture_output=True, text=True)
