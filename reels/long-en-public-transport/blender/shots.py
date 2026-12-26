@@ -356,6 +356,9 @@ def clip_in(P, t, name, side, k, amp, t0):
     import human
     if hum_en.AE is None: return human.clip_arm(P, t, name, side, k * amp, t0=t0)
     A = hum_en.AE.act; bpy.context.view_layer.update(); A0 = A.arm_state(P, side); was = P.get('act'); P['act'] = was or 1      # the steady arm solver, as in a_reach
+    # set_arm hangs the shoulder on the chest as the capture left it (P['_M']); the chest has leaned 4 to 5 degrees since, and the whole
+    # arm dropped 2 to 3 cm in the first and the last frame of the shrug (164.3, 182.2 and 184.2 s; 26 Dec 2026)
+    ch = P['par']['clavicle_' + side]; P['_M'][ch] = A._bs(P) @ P['arm'].pose.bones[ch].matrix
     try: human.clip_arm(P, t, name, side, amp, t0=t0)
     finally: P['act'] = was
     if k < 0.999: A.set_arm(P, A0, A.arm_state(P, side), k)

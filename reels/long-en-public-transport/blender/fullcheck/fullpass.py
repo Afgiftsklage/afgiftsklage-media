@@ -1,7 +1,7 @@
-# fullpass.py OUTDIR  : a worker. Claims chunks (OUTDIR/todo/<sid>_<f0>_<f1>) and measures EVERY frame once: errors, camera row, joints positions,
+# fullpass.py OUTDIR SHOT : a worker for one shot, loaded alone as the PC does (steady.json only fits that way). Claims its chunks (OUTDIR/todo/<sid>_<f0>_<f1>) and measures EVERY frame once: errors, camera row, joints positions,
 # hand / joint / clothes faults (printed by hum_en's own checks to the log). Any number of workers may run together.
 import sys,os,json,math,time,traceback,pickle,glob
-OUT=sys.argv[1]; HERE=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); B=os.path.abspath(HERE+'/../../..')+'/'
+OUT,SID=sys.argv[1:3]; HERE=os.path.dirname(os.path.dirname(os.path.abspath(__file__))); B=os.path.abspath(HERE+'/../../..')+'/'
 os.environ.update(HANDCHECK='1',JOINTCHECK='1',CAMLOG='/dev/null',EN_ACT_LOG='1',AFK_HUMANS='/tmp/hum/humans.blend')
 sys.argv=['shots.py','--','still','25','8','c_five@1','look=1']
 sys.path[:0]=[HERE,B+'pipeline3d/longform',B+'pipeline3d/blender',B+'pipeline3d/humans']
@@ -11,7 +11,7 @@ g={'__file__':HERE+'/shots.py','__name__':'shots'}; exec(compile(open(HERE+'/sho
 import bpy,kit,hum_en,checks,numpy as np
 from bpy_extras.object_utils import world_to_camera_view
 THRU=int(os.environ.get('THRU','10'))      # every so many frames: do arms go through anything? (exact, on the clothes; 0 = off)
-cap['build'](list(cap['renders']),False); lkit.preload(); sc=bpy.context.scene
+cap['build']([SID],False); lkit.preload(); sc=bpy.context.scene
 BN=('head','hand_l','hand_r','lowerarm_l','lowerarm_r','foot_l','foot_r','calf_l','calf_r','pelvis')
 print('READY',flush=True)
 def through(sid,f):
@@ -27,9 +27,10 @@ def through(sid,f):
         for (s,w),mm in checks.arm_through(P,near,sides=tuple(v))['hits'].items():
             if mm>20: print('THROUGH %s@%.2f %s arm %s in %s %.0f mm, %.0f px'%(sid,f/30,P['arm'].name,s,w,mm,mm/1000*v[s]),flush=True)
 def one(sid,f):
-    lkit.CUR['id']=sid; sc.frame_set(f); g['_pose'](sc)
+    lkit.CUR['id']=sid; sc.frame_set(f); n=len(kit.LOG.get('pose_err',{})); cap['pose'](sc); e=kit.LOG.get('pose_err',{})
+    if len(e)>n: raise RuntimeError(e.pop(str(f),'pose_err'))
 while True:
-    todo=sorted(glob.glob(OUT+'/todo/*'),key=os.path.getmtime)
+    todo=sorted(glob.glob(OUT+'/todo/'+SID+'_[0-9]*'),key=os.path.getmtime)
     if not todo: break
     job=os.path.basename(todo[0])
     try: os.rename(todo[0],OUT+'/run/'+job)

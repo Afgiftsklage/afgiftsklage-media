@@ -1,6 +1,6 @@
 # turns.py OUTDIR shots... : hands, forearms, upper arms, heads and feet that spin round in one frame (after the Danish long video's
 # tools/turnaudit.py, 24 Dec). The other checks compare places: a forearm that whips round its own length leaves the wrist where it
-# was and passes them all. Any number of workers may share OUTDIR (one shot each). Prints TURN lines and TURNS <shot>: n finds.
+# was and passes them all. One shot per process, as the PC renders it (steady.json only fits that way). Any number of workers may share OUTDIR. Prints TURN lines and TURNS <shot>: n finds.
 import sys, os, math, time
 OUT = sys.argv[1]; IDS = sys.argv[2:]; HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__))); B = os.path.abspath(HERE + '/../../..') + '/'
 os.environ.setdefault('AFK_HUMANS', '/tmp/hum/humans.blend'); os.environ['CAMLOG'] = '/dev/null'; os.makedirs(OUT, exist_ok=True)
@@ -11,7 +11,7 @@ lkit.run_long = lambda b, p, r, w: cap.update(build=b, pose=p, renders=r)
 g = {'__file__': HERE + '/shots.py', '__name__': 'shots'}; exec(compile(open(HERE + '/shots.py').read(), HERE + '/shots.py', 'exec'), g)
 import bpy, hum_en
 from bpy_extras.object_utils import world_to_camera_view
-cap['build'](list(cap['renders']), False); lkit.preload(); sc = bpy.context.scene; print('READY', flush=True)
+cap['build']([i for i in cap['renders'] if i in IDS] or list(cap['renders']), False); lkit.preload(); sc = bpy.context.scene; print('READY', flush=True)
 BONES = ('hand_l', 'hand_r', 'lowerarm_l', 'lowerarm_r', 'upperarm_l', 'upperarm_r', 'head', 'foot_l', 'foot_r')
 for o in bpy.data.objects:                       # only bones are measured: skin and clothes needn't follow them
     if o.type == 'MESH' and any(m.type == 'ARMATURE' for m in o.modifiers):
@@ -27,7 +27,7 @@ for sid in IDS:
     except FileExistsError: continue
     lkit.CUR['id'] = sid; a, b = lkit.shot(sid); last, turns, eye, t0 = {}, {}, None, time.time()
     for f in range(int(round(a * 30)), int(round(b * 30))):
-        sc.frame_set(f); g['_pose'](sc); bpy.context.view_layer.update(); cam = sc.camera.matrix_world.translation.copy()
+        sc.frame_set(f); cap['pose'](sc); bpy.context.view_layer.update(); cam = sc.camera.matrix_world.translation.copy()
         if eye is not None and (cam - eye).length > 0.4: last.clear()        # a cut
         eye = cam
         for P in hum_en.HUM:
