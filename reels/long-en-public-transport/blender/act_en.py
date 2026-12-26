@@ -336,7 +336,11 @@ def hand_on(P, side, point, normal, along=(0, 0, 1), k=1.0):
     if P.get('act') is None or k >= 0.999: return _hand_on0(P, side, point, normal, along=along, k=k)
     act.blend_to(P, side, lambda: _hand_on0(P, side, point, normal, along=along, k=1.0), k)       # from what the captured arm does, not from a hanging one
 
-_hold_scanner0 = human.hold_scanner
+_hold_kit = human.hold_scanner
+def _hold_scanner0(P, raise_=0.0, target=None, side=None):
+    """the kit's hold with one kept grip (grips.json, as for the phones): fitted anew on every frame the thumb flipped between
+    two answers 5 to 12 degrees apart, in every shot with an inspector (26 Dec 2026)"""
+    with human.kept_grip(P, side or P.get('scanner_side', 'r'), 'scanner'): return _hold_kit(P, raise_, target, side)
 SCAN_SWING = 40.0
 AIM_NEAR = 0.35
 def _scan_hold(P, sd, target, side):
@@ -356,7 +360,8 @@ def hold_scanner(P, raise_=0.0, target=None, side=None):
         _hold_scanner0(P, 0.0, None, side)                      # on the way up: from hold to hold in one arc (solved anew each frame the elbow twitched twice, 2:41)
         act.blend_to(P, sd, lambda: _scan_hold(P, sd, target, side), max(raise_, 1e-4), kf=1.0); return
     import meet
-    meet.scanner_hang(P, sd); k = act.bell(raise_)
+    with human.kept_grip(P, sd, 'scanner'): meet.scanner_hang(P, sd)
+    k = act.bell(raise_)
     if k <= 0.001: return
     if target is not None:       # held where the phone already is, the scanner had no direction to aim in and shook: then it points ahead and a little down
         sg = 1 if sd == 'l' else -1; C1 = human._torso(P, P['rest']['upperarm_' + sd]) + Vector((0.36, -sg * 0.12, -0.13)) * (P['leg'] / 0.9)

@@ -10,7 +10,7 @@ This file swaps them in under the calls the shots already make, so every shot ke
   pose_arm / phone_state / show_phone_parts (the wide-shot phone of F['you'] and F['tour']) -> her hand, her phone
 humans=0 on the command line keeps the pawns.
 """
-import os, sys, math, bpy
+import os, sys, math, json, bpy
 from mathutils import Vector, Matrix, Quaternion
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, '..', '..', '..', 'pipeline3d', 'humans'))
@@ -463,19 +463,48 @@ def layer_check(rid, t):
             kit.LOG['clothes'] = kit.LOG.get('clothes', 0) + 1
             print('CLOTHES %s %.2f %s %s' % (rid, t, P['arm'].name, bad))
 
-def thumb_press(P, press, side='r'):
-    """the thumb comes over the screen and taps (press 0..1)"""
-    import human
-    k = math.sin(max(0.0, min(1.0, press)) * math.pi) if press < 1 else 0.0
-    if k > 0:
-        # human.thumb re-sets every finger to the plain grip, which undoes the fitted grip (fingers then cross the phone):
-        # keep the fitted fingers, take only the thumb's tap, then settle anything that still crosses
-        pb = P['arm'].pose.bones
-        keep = {n: pb[n].rotation_quaternion.copy() for f in ('index', 'middle', 'ring', 'pinky') for j in (1, 2, 3)
-                for n in ['%s_0%d_%s' % (f, j, side)] if n in pb}
-        human.thumb(P, tap=k, side=side)
-        for n, q in keep.items(): pb[n].rotation_quaternion = q
-        if P.get('ph') is not None and not P['ph'].hide_render: _unpress(P, side)
+TAP_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'taps_en.json')      # the fitted thumbs; COMMIT it (delete a key to fit it again)
+TAP_LIFT = 0.014
+TAP_AT = dict(app=(0.80, 0.34), paying=(0.80, 0.34), planner=(0.76, 0.83), checkin=(0.78, 0.62), wait=(0.78, 0.62), slow=(0.72, 0.66), ticket=(0.72, 0.66),
+              batt=(0.68, 0.56), off=(0.68, 0.56))      # what is tapped on each screen (u from the left, v from the top); the screen after a tap keeps its place
+TAP_NEAR = {'p0': (0.90, 0.25)}     # figures whose kept grip holds the phone so low in the hand that the thumb only gets to the upper right of the glass (measured: 10-25 mm short of the places above)
+def tap_at(P, screen): return TAP_NEAR.get(P['root'].name) or TAP_AT.get(screen, (0.72, 0.66))
+_TAPS = {}
+def _tap_poses(P, uv, side):
+    """the thumb over the button and on it ([3 quaternions], [3 quaternions]): fitted once per figure (named as in grips.json) and place, then kept in TAP_FILE"""
+    import human, grasp
+    if not _TAPS and os.path.exists(TAP_FILE): _TAPS.update(json.load(open(TAP_FILE)))
+    key = '%s %s %.2f %.2f' % (P['root'].name, side, *uv)
+    if key not in _TAPS:
+        arm = P['arm']; pb = arm.pose.bones; names = ['thumb_0%d_%s' % (j, side) for j in (1, 2, 3)]; rest = [pb[n].rotation_quaternion.copy() for n in names]
+        r = grasp.thumb_at(P, side, P['ph'], human.PHONE, uv, base=[q.copy() for q in rest]); touch = [pb[n].rotation_quaternion.copy() for n in names]
+        # over the button: the same thumb, swung up at its base until its tip is TAP_LIFT off the glass
+        W = arm.matrix_world; d = W @ pb[names[2]].tail - W @ pb[names[0]].head; n = (P['ph'].matrix_world.to_3x3() @ Vector((0, 0, 1))).normalized()
+        L = (W @ pb[names[0]].matrix).to_quaternion() @ touch[0].inverted(); hover = [L.inverted() @ Quaternion(d.cross(n).normalized(), math.asin(TAP_LIFT / d.length)) @ L @ touch[0]] + touch[1:]
+        for nm, q in zip(names, rest): pb[nm].rotation_quaternion = q
+        print('TAP fitted', key, 'off by %.1f mm, %d hits' % (1000 * r['err'], r['hits']), flush=True)
+        _TAPS[key] = [[[round(c, 6) for c in q] for q in qs] for qs in (hover, touch)]
+        both = {**(json.load(open(TAP_FILE)) if os.path.exists(TAP_FILE) else {}), **_TAPS}
+        with open(TAP_FILE, 'w') as fh: json.dump(both, fh, indent=0, sort_keys=True)
+    return [[Quaternion(q) for q in qs] for qs in _TAPS[key]]
+
+def thumb_tap(P, over, down, uv, side='r'):
+    """the thumb of the kept grip goes from its place at the edge to above the button at uv (over 0..1) and onto the glass (down 0..1)"""
+    if over <= 1e-4 or P.get('ph') is None or P['ph'].hide_render: return
+    hover, touch = _tap_poses(P, uv, side); pb = P['arm'].pose.bones
+    for j, (h, d) in enumerate(zip(hover, touch), 1):
+        b = pb['thumb_0%d_%s' % (j, side)]; q0 = b.rotation_quaternion.copy(); h = h.copy(); d = d.copy()
+        if h.dot(d) < 0: d.negate()
+        q1 = h.slerp(d, down)
+        if q0.dot(q1) < 0: q1.negate()
+        b.rotation_quaternion = q0.slerp(q1, over)
+
+def thumb_press(P, press, uv=(0.72, 0.66), side='r'):
+    """one tap (press 0..1, about 0.85 s): over the button, a short touch in the middle, back to the edge.
+    (Until 26 Dec 2026 human.thumb's tap was put on here. It is a pose for the plain grip: on the kept grip the thumb turned
+    163 degrees in one frame, away from the screen, and back 13 frames later.)"""
+    s = lambda a, b: lkit.eio5((press - a) / (b - a))
+    thumb_tap(P, s(0.0, 0.42) * (1 - s(0.58, 1.0)), s(0.34, 0.47) * (1 - s(0.53, 0.66)), uv, side)
 
 _pcp0 = lf.pose_close_phone
 def pose_close_phone(who_loc, face, up, t, screen=None, side=1.0, press=0.0, press_at=(0.03, -0.03), square=0.75):
@@ -493,7 +522,7 @@ def pose_close_phone(who_loc, face, up, t, screen=None, side=1.0, press=0.0, pre
     p = phone + Vector((math.sin(t * 1.3) * 0.003, 0, math.sin(t * 1.7 + 1) * 0.003 - raise_))
     look = (head + Vector((0, 0, 0.02))).lerp(eye, float(square))
     hold_at(P, p, look, up)
-    thumb_press(P, press)
+    if 0 < press < 1: thumb_press(P, press, tap_at(P, screen))
     import human, face
     rd = human._ss(max(0.0, min(1.0, (up - 0.2) / 0.65))) if acting(P) else 1.0      # as the phone goes down her head comes up with it (at one fixed height it snapped up 25 degrees in a frame: 0:46)
     if rd > 0.001: human.look(P, math.radians(28) * rd, 0.0)          # she reads it
