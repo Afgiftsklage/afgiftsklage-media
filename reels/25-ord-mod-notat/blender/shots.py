@@ -820,4 +820,6 @@ if 'pins' in kit.argv: pins()
 elif 'camcheck' in kit.argv:
     print(cam.check(CAMS)); print(cam.check(CAMS_NOTE).splitlines()[5])
 else:
+    import jitter      # puts the repaired frames of steady.json on top of the pose (media main: pipeline3d/humans/JITTER.md)
+    pose = jitter.steady(pose, HERE, lambda: lkit.CUR.get('id'))
     run_long(build, pose, RENDERS, HERE)
