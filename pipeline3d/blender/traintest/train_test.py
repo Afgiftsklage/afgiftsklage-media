@@ -15,6 +15,7 @@ mode, res, samples, outdir = argv[0], int(argv[1]), int(argv[2]), argv[3]
 flags = [a for a in argv[4:] if a in ('nocanopy', 'land', 'nolook')]; views = [a for a in argv[4:] if a not in flags]
 os.makedirs(outdir, exist_ok=True)
 import train
+if os.environ.get('AFK_LIVERY'): import livery; livery.use(os.environ['AFK_LIVERY'])      # a company's real colours
 
 sc = bpy.context.scene
 for o in list(bpy.data.objects): bpy.data.objects.remove(o, do_unlink=True)

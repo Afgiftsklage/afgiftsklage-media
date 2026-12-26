@@ -46,6 +46,8 @@ KNEEL_MAX = 0.09
 
 STYLE = dict(
     body=None,                         # None = the kit bus's own paint colour (yellow #f4bf12); or '#rrggbb'
+    zones=None,                        # None = one body colour; or [(axis, lo, hi, '#rrggbb'), ...]: areas in another paint, in
+                                       # the bus's own metres ('x' forward, 'z' up), later ones on top (livery.py)
     skirt='#22272b',                   # low skirt, bumpers
     frame='#0d0f11',                   # door leaf frames
     pod='#d8d9d4',                     # roof pods (the kit's cooling unit colour)
@@ -213,7 +215,7 @@ def _pbr(name, col, rough=0.5, metal=0.0, coat=0.0, emit=None, es=0.0):
         try: m.cycles.emission_sampling = 'NONE'      # seen, not a light source: the kit's lamps do the lighting
         except Exception: pass
     return m
-def _paint(name, col, root, rough=0.3, coat=0.5, grime=0.3, z0=0.3, z1=1.25, dirt=(0.10, 0.088, 0.07), ao=None):
+def _paint(name, col, root, rough=0.3, coat=0.5, grime=0.3, z0=0.3, z1=1.25, dirt=(0.10, 0.088, 0.07), ao=None, zones=None):
     """coated paint with a slow roughness variation and streaky road dirt that gathers towards z0, in the bus's own
     space (the pattern rides with the bus). ao: the kit's baked occlusion image, kept as a multiplier on the shell."""
     m, nt, b = _new(name); Ln = nt.links.new; N = nt.nodes.new
@@ -237,6 +239,17 @@ def _paint(name, col, root, rough=0.3, coat=0.5, grime=0.3, z0=0.3, z1=1.25, dir
     sp_ = N('ShaderNodeMapRange'); sp_.inputs['To Min'].default_value = 0.965; sp_.inputs['To Max'].default_value = 1.035; Ln(n3.outputs[0], sp_.inputs['Value'])
     c0 = N('ShaderNodeMix'); c0.data_type = 'RGBA'; c0.blend_type = 'MULTIPLY'; c0.inputs['Factor'].default_value = 1.0
     c0.inputs['A'].default_value = (*col[:3], 1); Ln(sp_.outputs[0], c0.inputs['B']); src = c0.outputs['Result']
+    if zones:        # a roof, front or stripe in another paint: hard edges by place, so no texture and no UVs
+        u = N('ShaderNodeSeparateXYZ'); Ln(co, u.inputs[0]); prev = None
+        for ax, lo, hi, zc in zones:
+            a = N('ShaderNodeMath'); a.operation = 'GREATER_THAN'; a.inputs[1].default_value = lo; Ln(u.outputs[ax.upper()], a.inputs[0])
+            b_ = N('ShaderNodeMath'); b_.operation = 'LESS_THAN'; b_.inputs[1].default_value = hi; Ln(u.outputs[ax.upper()], b_.inputs[0])
+            f = N('ShaderNodeMath'); f.operation = 'MULTIPLY'; Ln(a.outputs[0], f.inputs[0]); Ln(b_.outputs[0], f.inputs[1])
+            zm = N('ShaderNodeMix'); zm.data_type = 'RGBA'; Ln(f.outputs[0], zm.inputs['Factor'])
+            zm.inputs['A'].default_value = (*col[:3], 1); zm.inputs['B'].default_value = (*srgb(zc), 1)
+            if prev is not None: Ln(prev, zm.inputs['A'])
+            prev = zm.outputs['Result']
+        Ln(prev, c0.inputs['A'])
     if ao is not None:
         t = N('ShaderNodeTexImage'); t.image = ao
         am = N('ShaderNodeMix'); am.data_type = 'RGBA'; am.blend_type = 'MULTIPLY'; am.inputs['Factor'].default_value = 0.85
@@ -317,8 +330,8 @@ def _display(name, strength):
 
 def _materials(root, st, body_col, ao):
     g = st['grime']; M = {}
-    M['paint_ao'] = _paint('busx_paint', body_col, root, 0.30, 0.9, g, ao=ao)                    # the shell (keeps the baked occlusion)
-    M['paint'] = _paint('busx_paint_parts', body_col, root, 0.30, 0.9, g)                        # new painted parts (no UVs)
+    M['paint_ao'] = _paint('busx_paint', body_col, root, 0.30, 0.9, g, ao=ao, zones=st['zones'])                    # the shell (keeps the baked occlusion)
+    M['paint'] = _paint('busx_paint_parts', body_col, root, 0.30, 0.9, g, zones=st['zones'])                        # new painted parts (no UVs)
     M['skirt_ao'] = _paint('busx_skirt', srgb(st['skirt']), root, 0.5, 0.2, g * 1.6, z0=0.25, z1=0.75, dirt=(0.12, 0.10, 0.08), ao=ao)
     M['skirt'] = _paint('busx_skirt_parts', srgb(st['skirt']), root, 0.5, 0.2, g * 1.6, z0=0.25, z1=0.75, dirt=(0.12, 0.10, 0.08))
     M['pod'] = _paint('busx_pod', srgb(st['pod']), root, 0.5, 0.25, g * 0.8, z0=3.4, z1=2.9, dirt=(0.07, 0.065, 0.06))

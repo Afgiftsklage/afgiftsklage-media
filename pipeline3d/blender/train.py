@@ -42,6 +42,7 @@ STYLE = dict(
     door='#c9ced2',               # doors: a tone darker than the body
     stripe='#7e2e3a',             # the one accent: a slim muted wine stripe under the window band
     band='#15181b',               # dark window band
+    nose=None,                    # None = the cab in the body and stripe colours; or '#rrggbb': the whole cab front in this paint (livery.py)
     skirt='#2c3034',              # charcoal skirt, underframe, roof gear
     roof='#62676b',
     liner='#e6e3dc',              # interior wall and ceiling panels
@@ -314,6 +315,7 @@ def _materials(root, st):
     M['paint'] = _paint('trn_paint', c['body'], root, 0.28, 0.6, g)
     M['doorp'] = _paint('trn_doorpaint', c['door'], root, 0.3, 0.6, g * 0.8)
     M['stripe'] = _paint('trn_stripe', c['stripe'], root, 0.34, 0.5, g)
+    if st.get('nose'): M['nose'] = _paint('trn_nosepaint', c['nose'], root, 0.28, 0.6, g)
     M['band'] = _paint('trn_band', c['band'], root, 0.16, 0.8, g * 0.5, dirt=(0.09, 0.085, 0.075))
     M['skirt'] = _paint('trn_skirtpaint', c['skirt'], root, 0.5, 0.15, g * 1.5, z0=-0.75, z1=0.3, dirt=(0.13, 0.105, 0.08))
     M['under'] = _paint('trn_under', (0.035, 0.036, 0.038), root, 0.62, 0.0, g * 1.9, z0=-0.9, z1=0.1, dirt=(0.14, 0.11, 0.08))
@@ -681,7 +683,7 @@ def _roofgear(M, kind):
 def _nose(M):
     """the cab: the car's own cross-section drawn in towards a blunt rounded front, the roof raked down into a dark
     windscreen, the window band running on as cab side glass. Returns the mesh builder and a lookup for the lamps."""
-    mb = MB(); op, ok = _outer_half()
+    mb = MB(); op, ok = _outer_half(); paint, stripe, hatch = (M['nose'],) * 3 if 'nose' in M else (M['paint'], M['stripe'], M['doorp'])
     half = [(1.285, -0.55), (1.33, -0.14)] + op; hk = ['val', 'val'] + ok
     loop = half + [(-y, z) for y, z in reversed(half[:-1])]; kinds = hk + list(reversed(hk))
     kinds = kinds[:len(loop) - 1] + ['bottom']
@@ -705,12 +707,12 @@ def _nose(M):
     rings = [station(x, c) for x, c in st]
     def mat(k, xa, cap):
         if k in ('val', 'bottom'): return M['skirt']
-        if k == 'stripe': return M['stripe']
-        if k == 'bandz': return M['cabglass'] if xa < X_NOSE0 + 1.15 else M['paint']
+        if k == 'stripe': return stripe
+        if k == 'bandz': return M['cabglass'] if xa < X_NOSE0 + 1.15 else paint
         if k == 'roof':
-            if cap > 0: return M['paint']
-            return M['roof'] if xa < X_NOSE0 + 0.25 else (M['paint'] if xa < X_NOSE0 + 0.55 else M['cabglass'])
-        return M['paint']
+            if cap > 0: return paint
+            return M['roof'] if xa < X_NOSE0 + 0.25 else (paint if xa < X_NOSE0 + 0.55 else M['cabglass'])
+        return paint
     n = len(loop)
     for r in range(len(rings) - 1):
         xa = (st[r][0] + st[r + 1][0]) / 2
@@ -721,7 +723,7 @@ def _nose(M):
     last = rings[-1]; cz = sum(p[2] for p in last) / len(last); inner = [(p[0] + 0.001, p[1] * 0.93, cz + (p[2] - cz) * 0.93) for p in last]
     for i in range(n):
         j = (i + 1) % n; mb.face((last[i], last[j], inner[j], inner[i]), M['seam'])
-    mb.face(inner, M['doorp'])
+    mb.face(inner, hatch)
     return mb, rings
 
 def _lamps(M, bvh):

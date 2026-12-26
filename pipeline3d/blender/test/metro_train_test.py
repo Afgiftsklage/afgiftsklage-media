@@ -14,6 +14,7 @@ import kit
 from kit import *
 for k_, v_ in dict(look=1, metrox=0, people=0, dump=0).items(): kit.K.setdefault(k_, v_)
 import metro
+if os.environ.get('AFK_LIVERY'): import livery; livery.use(os.environ['AFK_LIVERY'])      # a company's real colours (metrox=1)
 X = int(kit.K['metrox']); PEOPLE = int(kit.K['people'])
 OUT = os.path.join(os.environ.get('AFK_OUT', os.path.join(HERE, 'metro_train_out')), 'x%d' % X); os.makedirs(OUT, exist_ok=True)
 MO = Vector((0, 400, 0)); MI = Vector((0, 260, 0))      # lkit's places for the station and the carriage

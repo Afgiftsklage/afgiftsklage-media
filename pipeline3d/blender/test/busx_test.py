@@ -24,6 +24,7 @@ VIEWS = A[1].split(',') if len(A) > 1 else ['front34']
 LIGHT = A[2] if len(A) > 2 else 'night'
 SAMPLES = int(A[3]) if len(A) > 3 else 32
 TAG = ('box' if kit.K['box'] >= 1 else 'glb') + '_busx%d' % int(kit.K['busx']) + ('_seats%d' % int(kit.K['seats']) if kit.K['seats'] >= 1 else '') + '_door%02d' % int(round(kit.K['door'] * 10))
+if os.environ.get('AFK_LIVERY'): import livery; livery.use(os.environ['AFK_LIVERY']); TAG += '_' + os.environ['AFK_LIVERY']      # a company's real colours
 kit.configure(dur=2.0, workdir=OUT)
 os.makedirs(OUT, exist_ok=True)
 
