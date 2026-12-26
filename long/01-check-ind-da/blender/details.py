@@ -2,6 +2,7 @@
 # exactly as it was rendered.
 #   every shot with the street bus: the floor and the low wall in its doorways (see doorway()).
 #   every shot inside the bus: the houses outside (see houses()).
+#   seven street shots (WHO): the passengers' outlines end at the glass's lower edge (see outlines()).
 #   tri1.metro (0:24): the kit's metro train is a tube without ends. When it leaves you looked straight into the empty
 #                      carriage, so the rear gets a wall, a dark window and two tail lamps.
 #   tri7.bus, tri11.bus: the man in the bus door has all-white sneakers that look like bare feet in the warm bus light,
@@ -66,6 +67,15 @@ def houses():
     for i, o in enumerate(H): o.location.y += 0.003 * i
     return bool(H)
 
+WHO = ('hook', 'case1', 'caseA', 'caseB', 'caseC', 'rule2', 'land5')
+def outlines():
+    """the passengers' outlines in the street bus's windows (people.window_people) ended 5 cm below the glass, over the yellow side
+    (1:08): cut off at the glass's lower edge (1.725 m). Only in shots rendered again from cut to cut; tri1, no2b and log2 keep it"""
+    H = [o for o in bpy.data.objects if o.name.split('.')[0] == 'b_who']
+    for o in H:
+        for v in o.data.vertices: v.co.z = max(v.co.z, 1.728 - o.location.z)
+    return bool(H)
+
 def apply(ids, figs, train):
     if os.environ.get('DA_DETAILS') == '0': return
     done = ['doorway'] if doorway() else []
@@ -74,4 +84,5 @@ def apply(ids, figs, train):
     if len(ids) == 1 and ids[0] in SHOES:
         for P in figs:
             if P['root'].name == 'st_teen': shoes(P); done.append('shoes')
+    if len(ids) == 1 and ids[0] in WHO and outlines(): done.append('outlines')
     if done: print('DETAILS on:', ids[0], *done)
