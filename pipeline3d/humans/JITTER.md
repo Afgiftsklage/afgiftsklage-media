@@ -5,6 +5,7 @@
     python3 pipeline3d/humans/jitter.py film  film.mp4                 # a finished film (needs OpenCV)
 
 Cloud only (bpy, numpy; `film` needs OpenCV). Every frame of a shot is posed, not rendered: about as long as the runner's `check`.
+What the video's own shots.py wants on its command line goes at the end: `check reels/<video> look=1`.
 `ready.py` runs the same measure as its check `jitter`, so a video that shakes gets no PASS.
 
 ## What counts, and what never does
@@ -31,6 +32,8 @@ Only the limb that shakes, only in the frames that shake (and a short way in and
 shoulder and elbow are solved to it again. If the hand itself shakes, its path is mended first. TWITCH: the path is carried on from the
 frames on both sides. POP: the same step over eight frames. SHAKE: the mean path. Things and the camera: the same on the object that
 starts the movement, what hangs on it follows. All other frames stay as they were to the last digit.
+A repair that moves the forearm can roll the wrist past the limits of `limits.py`: there the hand gives way, by no more than it must. The other
+checks (`check`: limits, clip, grips) still have to run on the repaired frames.
 
 `blender/steady.json` holds those frames. `lkit.run_long` puts them on after the video's own pose function, in every mode and also between
 two frames, for the blur (log line `STEADY on`, setting `steady=<id>` for `LKIT_EXPECT`). **Commit the file with the video.**
@@ -45,6 +48,10 @@ two frames, for the blur (log line `STEADY on`, setting `steady=<id>` for `LKIT_
 import jitter
 pose = jitter.steady(pose, HERE, lambda: lkit.CUR.get('id'))      # and hand this pose to run_long
 ```
+
+## A long video
+Check each shot in the way it is rendered: when the PC loads one shot per process, so must the check (`jitter.py` does). With several shots
+loaded together a person can pick another walk or another place, and a repair made there doesn't fit (it stops with `is older than the shot`).
 
 ## What it does not see
 Hands through things (`clip`, `arms`), cloth that flickers, light, noise and textures that crawl (`film` sees some of it), things built from

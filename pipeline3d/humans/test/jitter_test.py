@@ -58,6 +58,19 @@ def made_up():
         if kind != 'POP': want('  the arm is back where it should have been', true < 6.0, 'off by %.1f mm at most' % true)
     late = lambda v: [(1, np.where(np.arange(N) >= 80, v, 0.0))]; T = shot(plus(hand_r=late(2.2)), mv); ev = hard(T); left = J.fix(T)[1]; px = max([e['px'] for e in ev] or [0])
     want('a hand that spins round on its place in one frame: repaired however far it spins', px > J.BIG_PX and not left and hard(T) == [], '%.0f px' % px)
+    push = np.where((np.arange(N) >= 60) & (np.arange(N) < 75), 0.025, 0.0)[:, None]; T = shot(life, {**mv, 'clavicle_r': push * [1, 0, 0]}); ev = hard(T); P = T.people['you']; h = P.p[:, ix['hand_r']].copy(); out, left = J.fix(T); rec = out['people'].get('you', {}).get('clavicle_r', {})
+    want('a shoulder that is pushed 25 mm forward in one frame, and back: repaired, its place is stored too', any(e['part'] == 'at upperarm_r' for e in ev) and not left and hard(T) == [] and len(rec.get('60', [])) == 7, hard(T)[:2])
+    late_hand = plus(upperarm_r=[(1, -0.9 * J.ease((np.arange(N) - 48) / 13.0))]); T = shot(late_hand, {**mv, 'clavicle_r': push * [1, 0, 0]}); P = T.people['you']; s0 = J.steps(P.p[:, ix['hand_r']])[59]; J.fix(T); s1 = J.steps(P.p[:, ix['hand_r']])[59]
+    want('  a hand that hops along with it while it reaches out goes the same soft way', hard(T) == [] and s0 > 0.015 and s1 < 0.011, '%.0f mm in one frame before, %.0f after' % (1000 * s0, 1000 * s1))
+    arm = plus(upperarm_r=[(0, buzz(40, 70, 0.06))], hand_r=[(1, 0.6 + 0 * t)]); T = shot(arm, mv); T.m.update(limits=dict(flex=65.0, ext=55.0, radial=18.0, ulnar=28.0, twist=45.0), wrists={'you': {'r': [1.0, 0, 0, 0]}}); P = T.people['you']
+    i = ix['hand_r']; P.touched = np.zeros((N, len(NAMES)), bool); P.touched[50:62, i] = True; bump = np.zeros(N); bump[50:62] = 0.35 * np.sin(np.linspace(0, math.pi, 12)); P.lq[:, i] = J.qmul(P.lq[:, i], about(1, bump)); past = lambda: J.wrist(P.lq[:, i], 'r', T.m['limits'])[1]
+    a = past().max(); J.ease_wrists(T, P); turn = np.degrees(2 * np.arctan2(P.lq[:, i, 2], P.lq[:, i, 0])); far = np.r_[0:36, 76:N]
+    want('a repair that rolls a wrist past its limit: the hand gives way, softly, and nowhere else', a > 5 and past().max() < 0.1 and np.abs(np.diff(turn)).max() < 6 and np.abs(turn[far] - math.degrees(0.6)).max() < 0.01, 'was %.1f degrees past, now %.1f, %.1f degrees in one frame at most' % (a, past().max(), np.abs(np.diff(turn)).max()))
+    def held(twist, more): T = shot(plus(hand_r=[(1, twist + more)]), mv); T.m.update(limits=dict(flex=65.0, ext=55.0, radial=18.0, ulnar=28.0, twist=45.0), wrists={'you': {'r': [1.0, 0, 0, 0]}}); return T, T.people['you']
+    roll = lambda P: np.degrees(2 * np.arctan2(P.lq[:, i, 2], P.lq[:, i, 0]))
+    T, P = held(1.05, 0 * t); P.touched = np.zeros((N, len(NAMES)), bool); P.touched[40:80, i] = True; P.lq[:, i] = J.qmul(P.lq[:, i], about(1, np.where(P.touched[:, i], math.radians(1), 0.0))); J.ease_wrists(T, P)
+    want('a hand that the video itself holds 15 degrees past the limit: only what the repair added goes', np.abs(roll(P) - math.degrees(1.05)).max() < 1.1, 'moved %.1f degrees' % np.abs(roll(P) - math.degrees(1.05)).max())
+    T, P = held(1.0, at([60], -0.3)); J.fix(T); want('  and a flick of such a hand is repaired without a new dip', np.abs(roll(P) - math.degrees(1.0)).max() < 0.5 and hard(T) == [], '%.1f degrees off' % np.abs(roll(P) - math.degrees(1.0)).max())
     T = shot(plus(upperarm_r=late(1.2), hand_r=late(2.2)), mv); was = T.people['you'].q.copy(); ev = hard(T); out = J.fix(T)[0]; want('an arm that is put somewhere else on purpose, its hand turned too: shown, left alone', ev and not out['people'] and np.abs(T.people['you'].q - was).max() < 1e-6, [(e['part'], e['px']) for e in ev][:3])
     box = np.stack([0.3 * J.ease((t - 1) / 0.5), buzz(80, 95, 0.004), 0 * t], 1); T = shot(life, mv, box=box); ev = hard(T); out = {'people': {}, 'things': {}}; left = []; J.fix_things(T, out, left)
     want('a box that is put down quickly and shakes later: only the shake is found', ev and all(e['a'] >= 78 for e in ev), ev[:1]); want('  repaired on the box, the label rides along', list(out['things']) == ['box'] and hard(T) == [] and not left, (list(out['things']), left[:2]))
@@ -104,6 +117,9 @@ def in_scene():
     want('  and every other frame as before', e[[f for f in range(60) if abs(f - 30) > 1]].max() < 1e-4 and d[36:, 3].max() < 1e-4 and d[:5, 3].max() < 1e-4, '%.5f %.5f' % (e[[f for f in range(60) if abs(f - 30) > 1]].max(), d[36:, 3].max()))
     s = open(os.path.join(B, 'shots.py')).read(); open(os.path.join(B, 'shots.py'), 'w').write(s.replace('base16(mblur);', "base16(mblur); bpy.data.objects.new('you', None); bpy.data.objects.new('box', None);"))
     r = jit('check'); want('  also when Blender numbers the names another way', r.returncode == 0, r.stdout[-500:] + r.stderr[-300:] if r.returncode else '')
+    ahead = 'AT = []\ndef pose(scene, *a):\n    f = AT[0] if AT else scene.frame_current_final\n    if not AT: AT.append((f + 40) % 60); pose(scene); AT.clear()\n   '
+    open(os.path.join(B, 'shots.py'), 'w').write(s.replace('def pose(scene, *a):\n    f = scene.frame_current_final;', ahead).replace('run_long(', "import jitter; pose = jitter.steady(pose, HERE, lambda: lkit.CUR.get('id'))\nrun_long("))
+    r = jit('check'); want('  also when each frame first runs through another moment of the shot', r.returncode == 0 and 'AT = []' in open(os.path.join(B, 'shots.py')).read(), r.stdout[-500:] + r.stderr[-300:] if r.returncode else '')
     open(os.path.join(B, 'shots.py'), 'w').write(s.replace('0.01 * f, 0, 0.2 * k', '0.01 * f + 0.5, 0, 0.2 * k')); r = jit('check'); want('a file from before a new pose is refused', r.returncode == 1 and 'run jitter.py fix again' in r.stdout.replace('Run', 'run'), r.stdout[-300:])
     os.remove(os.path.join(B, 'steady.json')); wall = "S['box'].name = 'box'; bpy.ops.mesh.primitive_cube_add(size=.6, location=(-.4, -.8, 1.2)); w = bpy.context.active_object"
     open(os.path.join(B, 'shots.py'), 'w').write(s.replace("S['box'].name = 'box'", wall)); r = jit('check'); want('an elbow behind a wall is left alone', r.returncode == 1 and 'lowerarm_r' not in r.stdout and 'box' in r.stdout, r.stdout[-500:] + r.stderr[-300:] if 'lowerarm_r' in r.stdout or r.returncode != 1 else '')
@@ -113,7 +129,13 @@ def in_scene():
     for what, how in (('the skin rests while the bones are measured, and a pose that asks for the scene wakes it', 'bpy.context.evaluated_depsgraph_get(); '), ('  so does one that brings its own bpy', 'import bpy as b; b.context.evaluated_depsgraph_get(); '), ('  one that reads it another way is caught, not measured wrongly', '')):
         open(os.path.join(B, 'shots.py'), 'w').write(s.replace("S['box'].name = 'box'", skinned).replace('def pose(scene, *a):', awake % how).replace('(0.3, 0, -0.4 * k)', reads if how else '(0.3, 0, 0.2 * awake())'))
         r = jit('check'); want(what, 'lowerarm_r, frame 30 ' in r.stdout if how else 'NOT CHECKED' in r.stdout and 'without the skin' in r.stdout, r.stdout[-500:] + r.stderr[-300:])
-
+    open(os.path.join(B, 'shots.py'), 'w').write(s.replace("S['box'].name = 'box'", skinned).replace('def pose(scene, *a):', 'H = {}\ndef pose(scene, *a):\n    n = H[scene.frame_current] = H.get(scene.frame_current, 0) + 1').replace("S['box'].location = (.4", "S['box'].location = (.4 + (.005 if n > 1 else 0)"))
+    r = jit('check'); want('  one that goes on from where it ended last time is not', 'NOT CHECKED' not in r.stdout and 'lowerarm_r, frame 30 ' in r.stdout, r.stdout[-500:] + r.stderr[-300:])
+    kept = "H = {}\ndef awake(): H[0] = H.get(0) or S['skin'].modifiers[0].show_viewport; return float(H[0])\ndef pose(scene, *a):"
+    open(os.path.join(B, 'shots.py'), 'w').write(s.replace("S['box'].name = 'box'", skinned).replace('def pose(scene, *a):', kept).replace('(0.3, 0, -0.4 * k)', '(0.3, 0, 0.2 * awake())')); r = jit('check')
+    want('  one that reads the skin and then holds on to the answer is caught too', 'NOT CHECKED' in r.stdout and 'without the skin' in r.stdout, r.stdout[-300:] + r.stderr[-300:])
+    open(os.path.join(B, 'shots.py'), 'w').write(s.replace('def pose(scene, *a):', "def pose(scene, *a):\n    assert 'look=1' in sys.argv"))
+    want('look=1 reaches shots.py', 'the pose failed' in jit('check').stdout and 'the pose failed' not in run(os.path.join(HERE, '..', 'jitter.py'), 'check', os.path.join(TMP, 'reels', 'x'), 'look=1').stdout)
 
 def real(folder):
     import act, glob; tot = n = 0; bad = []
