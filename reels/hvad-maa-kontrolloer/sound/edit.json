@@ -1,0 +1,459 @@
+{
+ "name": "hvad-maa-kontrolloer",
+ "note": "Reel 'Hvad maa en kontrolloer?'. Plain cuts only (the camera makes every transition). Calm code-made score, quiet effects on the terminal, the reader, the floating rule objects, the amount and the letter. The bus stands at a stop the whole time: air and a low idle, no ride.",
+ "fps": 30,
+ "size": [
+  1080,
+  1920
+ ],
+ "timeline": "../remotion/src/timeline.json",
+ "picture": "../blender/preview/plate.mp4",
+ "voice": {
+  "file": "../vo/vo.mp3",
+  "json": "../vo/vo.json",
+  "peak_db": -3.0
+ },
+ "out": "../out/cutroom",
+ "seed": 31,
+ "cuts": [
+  {
+   "at": "S:reader",
+   "t": "cut",
+   "why": "back in time: his card on the reader"
+  },
+  {
+   "at": "S:rules",
+   "t": "cut",
+   "why": "out of the story: the rules, in an empty bus"
+  },
+  {
+   "at": "S:argue",
+   "t": "cut",
+   "why": "back to the man: he argues"
+  },
+  {
+   "at": "S:table",
+   "t": "cut",
+   "why": "months later: the decision on his table"
+  },
+  {
+   "at": "S:uncle",
+   "t": "cut",
+   "why": "the send line: the uncle in the same spot"
+  }
+ ],
+ "j_lead": 0.25,
+ "l_tail": 0.4,
+ "places": [
+  {
+   "name": "bus",
+   "from": 0,
+   "to": "S:table",
+   "beds": [
+    [
+     "air",
+     -6.0,
+     {
+      "colour": 320
+     }
+    ],
+    [
+     "air",
+     -13.0,
+     {
+      "colour": 900
+     }
+    ]
+   ],
+   "room": "medium"
+  },
+  {
+   "name": "table",
+   "from": "S:table",
+   "to": "S:uncle",
+   "beds": [
+    [
+     "air",
+     -11.0,
+     {
+      "colour": 900
+     }
+    ]
+   ],
+   "room": "small"
+  },
+  {
+   "name": "bus2",
+   "from": "S:uncle",
+   "to": "E:uncle",
+   "beds": [
+    [
+     "air",
+     -6.0,
+     {
+      "colour": 320
+     }
+    ],
+    [
+     "air",
+     -13.0,
+     {
+      "colour": 900
+     }
+    ]
+   ],
+   "room": "medium",
+   "j": 0.15
+  }
+ ],
+ "sfx": [
+  [
+   "blip",
+   0.06,
+   -11.0,
+   {
+    "f": 880,
+    "d": 0.07
+   }
+  ],
+  [
+   "tap",
+   "@tap",
+   -5.0
+  ],
+  [
+   "tick",
+   "@tap+0.02",
+   -9.0,
+   {
+    "f": 1100
+   }
+  ],
+  [
+   "blip",
+   "@red",
+   -7.5,
+   {
+    "f": 420,
+    "d": 0.14
+   }
+  ],
+  [
+   "blip",
+   "@red+0.2",
+   -7.5,
+   {
+    "f": 420,
+    "d": 0.14
+   }
+  ],
+  [
+   "swish",
+   "@idIn-0.08",
+   -10.0,
+   {
+    "d": 0.24,
+    "f0": 900,
+    "f1": 3200,
+    "pan": -0.3
+   }
+  ],
+  [
+   "tick",
+   "@idTick",
+   -8.0,
+   {
+    "f": 1250
+   }
+  ],
+  [
+   "ticks",
+   "@nameType",
+   -11.0,
+   {
+    "n": 6,
+    "every": 0.13,
+    "f0": 1500,
+    "df": -40
+   }
+  ],
+  [
+   "blip",
+   "@search",
+   -12.0,
+   {
+    "f": 1000,
+    "d": 0.05
+   }
+  ],
+  [
+   "ok",
+   "@cprTick",
+   -10.0
+  ],
+  [
+   "swish",
+   "@ticketIn-0.08",
+   -10.5,
+   {
+    "d": 0.24,
+    "f0": 1000,
+    "f1": 3400,
+    "pan": -0.3
+   }
+  ],
+  [
+   "tick",
+   "@frame",
+   -10.0,
+   {
+    "f": 1400
+   }
+  ],
+  [
+   "tap",
+   "@flash",
+   -4.0
+  ],
+  [
+   "shimmer",
+   "@flash",
+   -11.0,
+   {
+    "d": 0.45
+   }
+  ],
+  [
+   "swish",
+   "@phoneUp-0.08",
+   -10.5,
+   {
+    "d": 0.26,
+    "f0": 800,
+    "f1": 2800,
+    "pan": -0.3
+   }
+  ],
+  [
+   "bell",
+   "@phoneLit",
+   -11.0,
+   {
+    "freqs": [
+     [
+      880.0,
+      0.5
+     ],
+     [
+      1108.7,
+      0.35
+     ]
+    ],
+    "d": 0.5,
+    "tau": 0.16
+   }
+  ],
+  [
+   "swish",
+   "@sheet-0.08",
+   -9.5,
+   {
+    "d": 0.28,
+    "f0": 700,
+    "f1": 3800,
+    "pan": -0.3
+   }
+  ],
+  [
+   "tick",
+   "@allFour",
+   -9.0,
+   {
+    "f": 1250
+   }
+  ],
+  [
+   "boom",
+   "@amount",
+   -2.5,
+   {
+    "f": 46,
+    "d": 1.0,
+    "tau": 0.3
+   }
+  ],
+  [
+   "blip",
+   "@amount",
+   -8.5,
+   {
+    "f": 520,
+    "d": 0.12
+   }
+  ],
+  [
+   "slap",
+   "S:table+0.12",
+   -8.0,
+   {
+    "pitch": 0.9,
+    "body": 0.8
+   }
+  ],
+  [
+   "thunk",
+   "@verdict",
+   -6.0
+  ],
+  [
+   "swish",
+   "@toPhone",
+   -11.0,
+   {
+    "d": 0.26,
+    "f0": 800,
+    "f1": 2600
+   }
+  ],
+  [
+   "tap",
+   "@typeStart+0.00",
+   -9.0
+  ],
+  [
+   "tap",
+   "@typeStart+0.42",
+   -10.2
+  ],
+  [
+   "tap",
+   "@typeStart+0.84",
+   -9.0
+  ],
+  [
+   "tap",
+   "@typeStart+1.26",
+   -10.2
+  ],
+  [
+   "tap",
+   "@typeStart+1.68",
+   -9.0
+  ],
+  [
+   "tap",
+   "@typeStart+2.10",
+   -10.2
+  ],
+  [
+   "tap",
+   "@typeStart+2.52",
+   -9.0
+  ],
+  [
+   "pop",
+   "@endCard",
+   -7.0,
+   {
+    "f": 780
+   }
+  ]
+ ],
+ "music": {
+  "source": "code-made score on a tempo map through every cut (Cutroom default)",
+  "beat": 0.5,
+  "gain_db": -6.5,
+  "hits": [
+   "@red",
+   "@amount",
+   "@verdict",
+   "@endCard"
+  ],
+  "sections": [
+   {
+    "from": 0,
+    "to": "S:reader",
+    "kind": "hook",
+    "chords": [
+     "Dm"
+    ]
+   },
+   {
+    "from": "S:reader",
+    "to": "S:rules",
+    "kind": "break",
+    "chords": [
+     "Bb",
+     "Dm"
+    ]
+   },
+   {
+    "from": "S:rules",
+    "to": "S:argue",
+    "kind": "sparse",
+    "chords": [
+     "Dm",
+     "Bb",
+     "Gm",
+     "Dm"
+    ],
+    "v": 0.8
+   },
+   {
+    "from": "S:argue",
+    "to": "@amount",
+    "kind": "tension",
+    "chords": [
+     "Dm"
+    ],
+    "v": 0.7,
+    "rise_into": true
+   },
+   {
+    "from": "@amount",
+    "to": "@toPhone",
+    "kind": "sparse",
+    "chords": [
+     "Dm",
+     "Bb",
+     "Gm",
+     "Dm"
+    ],
+    "v": 0.8
+   },
+   {
+    "from": "@toPhone",
+    "to": "E:uncle",
+    "kind": "resolve",
+    "chords": [
+     "F",
+     "C",
+     "Bb",
+     "F"
+    ],
+    "v": 0.9
+   }
+  ],
+  "stops": [
+   [
+    "@amount-0.3",
+    "@amount"
+   ]
+  ]
+ },
+ "mix": {
+  "bed_under": 0.07,
+  "hit_under": 0.15,
+  "music_under": 0.32,
+  "ramp": 0.2,
+  "beds_db": -21,
+  "hits_db": -9,
+  "end_fade": 0.6
+ },
+ "finish": {
+  "picture": "../blender/preview/overlay.mp4",
+  "out": "../out/cutroom/preview-mix.mp4",
+  "lufs": -16.0,
+  "crf": 23
+ }
+}

@@ -1,0 +1,815 @@
+{
+ "file": "vo.mp3",
+ "voice": "ElevenLabs Isabella gIfqD5jrnhkFu8ENVbXC, eleven_v4, one take 22 Dec 2026",
+ "tempo": 1.0,
+ "duration": 39.99,
+ "note": "Times are in the edited audio (pauses and tempo set by tools/edit_vo.py from tools/chunks.py). Word times come from the ElevenLabs alignment of the raw take (vo/align_raw.json), mapped through the edit.",
+ "lines": [
+  {
+   "n": 1,
+   "key": "hook",
+   "start": 0.03,
+   "end": 1.758,
+   "shown": "Kontrolløren vil vide, hvem du er.",
+   "spoken": "Kontrolløren vil vide, hvem du er."
+  },
+  {
+   "n": 2,
+   "key": "polit",
+   "start": 2.142,
+   "end": 4.759,
+   "shown": "Ellers ringer han til politiet, fik en mand at vide.",
+   "spoken": "Ellers ringer han til politiet, fik en mand at vide."
+  },
+  {
+   "n": 3,
+   "key": "maa",
+   "start": 5.247,
+   "end": 5.896,
+   "shown": "Må han det?",
+   "spoken": "Må han det?"
+  },
+  {
+   "n": 4,
+   "key": "saldo",
+   "start": 6.532,
+   "end": 8.222,
+   "shown": "Manden manglede penge på kortet.",
+   "spoken": "Manden manglede penge på kortet."
+  },
+  {
+   "n": 5,
+   "key": "id",
+   "start": 8.756,
+   "end": 11.429,
+   "shown": "Uden gyldig billet må kontrolløren kræve ID.",
+   "spoken": "Uden gyldig billet må kontrolløren kræve ID."
+  },
+  {
+   "n": 6,
+   "key": "cpr",
+   "start": 11.825,
+   "end": 15.17,
+   "shown": "Siger du bare et navn, må han tjekke det i CPR-registret.",
+   "spoken": "Siger du bare et navn, må han tjekke det i CPR-registret."
+  },
+  {
+   "n": 7,
+   "key": "foto",
+   "start": 15.607,
+   "end": 17.833,
+   "shown": "Dit ID og din billet må han fotografere.",
+   "spoken": "Dit ID og din billet må han fotografere."
+  },
+  {
+   "n": 8,
+   "key": "ring",
+   "start": 18.248,
+   "end": 20.974,
+   "shown": "Siger du ingenting, kan han vælge at ringe til politiet.",
+   "spoken": "Siger du ingenting, kan han vælge at ringe til politiet."
+  },
+  {
+   "n": 9,
+   "key": "ja",
+   "start": 21.509,
+   "end": 23.489,
+   "shown": "Ja, det hele står i rejsereglerne.",
+   "spoken": "Ja, det hele står i rejsereglerne."
+  },
+  {
+   "n": 10,
+   "key": "afgift",
+   "start": 24.075,
+   "end": 27.869,
+   "shown": "Manden diskuterede og fik alligevel 1.000 kr. i kontrolafgift.",
+   "spoken": "Manden diskuterede og fik alligevel tusind kroner i kontrolafgift."
+  },
+  {
+   "n": 11,
+   "key": "anke",
+   "start": 28.356,
+   "end": 30.881,
+   "shown": "Han klagede, og Ankenævnet gav Midttrafik ret.",
+   "spoken": "Han klagede, og Ankenævnet gav Midttrafik ret."
+  },
+  {
+   "n": 12,
+   "key": "klage",
+   "start": 31.415,
+   "end": 34.394,
+   "shown": "Er du uenig, så skriv en klage til selskabet bagefter.",
+   "spoken": "Er du uenig, så skriv en klage til selskabet bagefter."
+  },
+  {
+   "n": 13,
+   "key": "send",
+   "start": 34.976,
+   "end": 37.34,
+   "shown": "Send den til onklen, der altid vil diskutere.",
+   "spoken": "Send den til onklen, der altid vil diskutere."
+  }
+ ],
+ "words": [
+  {
+   "line": 1,
+   "key": "hook",
+   "w": "Kontrolløren",
+   "s": 0.0,
+   "e": 0.598
+  },
+  {
+   "line": 1,
+   "key": "hook",
+   "w": "vil",
+   "s": 0.678,
+   "e": 0.758
+  },
+  {
+   "line": 1,
+   "key": "hook",
+   "w": "vide,",
+   "s": 0.878,
+   "e": 1.078
+  },
+  {
+   "line": 1,
+   "key": "hook",
+   "w": "hvem",
+   "s": 1.158,
+   "e": 1.318
+  },
+  {
+   "line": 1,
+   "key": "hook",
+   "w": "du",
+   "s": 1.398,
+   "e": 1.478
+  },
+  {
+   "line": 1,
+   "key": "hook",
+   "w": "er.",
+   "s": 1.558,
+   "e": 1.812
+  },
+  {
+   "line": 2,
+   "key": "polit",
+   "w": "Ellers",
+   "s": 2.121,
+   "e": 2.441
+  },
+  {
+   "line": 2,
+   "key": "polit",
+   "w": "ringer",
+   "s": 2.521,
+   "e": 2.681
+  },
+  {
+   "line": 2,
+   "key": "polit",
+   "w": "han",
+   "s": 2.721,
+   "e": 2.761
+  },
+  {
+   "line": 2,
+   "key": "polit",
+   "w": "til",
+   "s": 2.841,
+   "e": 2.921
+  },
+  {
+   "line": 2,
+   "key": "polit",
+   "w": "politiet,",
+   "s": 3.081,
+   "e": 3.881
+  },
+  {
+   "line": 2,
+   "key": "polit",
+   "w": "fik",
+   "s": 3.961,
+   "e": 4.121
+  },
+  {
+   "line": 2,
+   "key": "polit",
+   "w": "en",
+   "s": 4.161,
+   "e": 4.201
+  },
+  {
+   "line": 2,
+   "key": "polit",
+   "w": "mand",
+   "s": 4.281,
+   "e": 4.361
+  },
+  {
+   "line": 2,
+   "key": "polit",
+   "w": "at",
+   "s": 4.401,
+   "e": 4.441
+  },
+  {
+   "line": 2,
+   "key": "polit",
+   "w": "vide.",
+   "s": 4.601,
+   "e": 4.817
+  },
+  {
+   "line": 3,
+   "key": "maa",
+   "w": "Må",
+   "s": 5.277,
+   "e": 5.437
+  },
+  {
+   "line": 3,
+   "key": "maa",
+   "w": "han",
+   "s": 5.517,
+   "e": 5.677
+  },
+  {
+   "line": 3,
+   "key": "maa",
+   "w": "det?",
+   "s": 5.797,
+   "e": 5.952
+  },
+  {
+   "line": 4,
+   "key": "saldo",
+   "w": "Manden",
+   "s": 6.57,
+   "e": 6.81
+  },
+  {
+   "line": 4,
+   "key": "saldo",
+   "w": "manglede",
+   "s": 6.89,
+   "e": 7.29
+  },
+  {
+   "line": 4,
+   "key": "saldo",
+   "w": "penge",
+   "s": 7.37,
+   "e": 7.61
+  },
+  {
+   "line": 4,
+   "key": "saldo",
+   "w": "på",
+   "s": 7.65,
+   "e": 7.77
+  },
+  {
+   "line": 4,
+   "key": "saldo",
+   "w": "kortet.",
+   "s": 7.81,
+   "e": 8.276
+  },
+  {
+   "line": 5,
+   "key": "id",
+   "w": "Uden",
+   "s": 8.765,
+   "e": 8.965
+  },
+  {
+   "line": 5,
+   "key": "id",
+   "w": "gyldig",
+   "s": 9.045,
+   "e": 9.285
+  },
+  {
+   "line": 5,
+   "key": "id",
+   "w": "billet",
+   "s": 9.365,
+   "e": 9.685
+  },
+  {
+   "line": 5,
+   "key": "id",
+   "w": "må",
+   "s": 9.765,
+   "e": 9.845
+  },
+  {
+   "line": 5,
+   "key": "id",
+   "w": "kontrolløren",
+   "s": 9.925,
+   "e": 10.485
+  },
+  {
+   "line": 5,
+   "key": "id",
+   "w": "kræve",
+   "s": 10.565,
+   "e": 10.965
+  },
+  {
+   "line": 5,
+   "key": "id",
+   "w": "ID.",
+   "s": 11.064,
+   "e": 11.487
+  },
+  {
+   "line": 6,
+   "key": "cpr",
+   "w": "Siger",
+   "s": 11.886,
+   "e": 12.046
+  },
+  {
+   "line": 6,
+   "key": "cpr",
+   "w": "du",
+   "s": 12.126,
+   "e": 12.206
+  },
+  {
+   "line": 6,
+   "key": "cpr",
+   "w": "bare",
+   "s": 12.286,
+   "e": 12.366
+  },
+  {
+   "line": 6,
+   "key": "cpr",
+   "w": "et",
+   "s": 12.446,
+   "e": 12.526
+  },
+  {
+   "line": 6,
+   "key": "cpr",
+   "w": "navn,",
+   "s": 12.646,
+   "e": 12.926
+  },
+  {
+   "line": 6,
+   "key": "cpr",
+   "w": "må",
+   "s": 12.966,
+   "e": 13.059
+  },
+  {
+   "line": 6,
+   "key": "cpr",
+   "w": "han",
+   "s": 13.113,
+   "e": 13.166
+  },
+  {
+   "line": 6,
+   "key": "cpr",
+   "w": "tjekke",
+   "s": 13.246,
+   "e": 13.486
+  },
+  {
+   "line": 6,
+   "key": "cpr",
+   "w": "det",
+   "s": 13.566,
+   "e": 13.646
+  },
+  {
+   "line": 6,
+   "key": "cpr",
+   "w": "i",
+   "s": 13.726,
+   "e": 13.806
+  },
+  {
+   "line": 6,
+   "key": "cpr",
+   "w": "CPR-registret.",
+   "s": 13.886,
+   "e": 15.227
+  },
+  {
+   "line": 7,
+   "key": "foto",
+   "w": "Dit",
+   "s": 15.637,
+   "e": 15.744
+  },
+  {
+   "line": 7,
+   "key": "foto",
+   "w": "ID",
+   "s": 15.803,
+   "e": 16.172
+  },
+  {
+   "line": 7,
+   "key": "foto",
+   "w": "og",
+   "s": 16.245,
+   "e": 16.325
+  },
+  {
+   "line": 7,
+   "key": "foto",
+   "w": "din",
+   "s": 16.405,
+   "e": 16.485
+  },
+  {
+   "line": 7,
+   "key": "foto",
+   "w": "billet",
+   "s": 16.525,
+   "e": 16.885
+  },
+  {
+   "line": 7,
+   "key": "foto",
+   "w": "må",
+   "s": 16.925,
+   "e": 17.018
+  },
+  {
+   "line": 7,
+   "key": "foto",
+   "w": "han",
+   "s": 17.072,
+   "e": 17.125
+  },
+  {
+   "line": 7,
+   "key": "foto",
+   "w": "fotografere.",
+   "s": 17.165,
+   "e": 17.889
+  },
+  {
+   "line": 8,
+   "key": "ring",
+   "w": "Siger",
+   "s": 18.294,
+   "e": 18.454
+  },
+  {
+   "line": 8,
+   "key": "ring",
+   "w": "du",
+   "s": 18.534,
+   "e": 18.614
+  },
+  {
+   "line": 8,
+   "key": "ring",
+   "w": "ingenting,",
+   "s": 18.694,
+   "e": 19.254
+  },
+  {
+   "line": 8,
+   "key": "ring",
+   "w": "kan",
+   "s": 19.334,
+   "e": 19.414
+  },
+  {
+   "line": 8,
+   "key": "ring",
+   "w": "han",
+   "s": 19.494,
+   "e": 19.574
+  },
+  {
+   "line": 8,
+   "key": "ring",
+   "w": "vælge",
+   "s": 19.614,
+   "e": 19.894
+  },
+  {
+   "line": 8,
+   "key": "ring",
+   "w": "at",
+   "s": 19.934,
+   "e": 19.974
+  },
+  {
+   "line": 8,
+   "key": "ring",
+   "w": "ringe",
+   "s": 20.054,
+   "e": 20.214
+  },
+  {
+   "line": 8,
+   "key": "ring",
+   "w": "til",
+   "s": 20.294,
+   "e": 20.374
+  },
+  {
+   "line": 8,
+   "key": "ring",
+   "w": "politiet.",
+   "s": 20.454,
+   "e": 21.029
+  },
+  {
+   "line": 9,
+   "key": "ja",
+   "w": "Ja,",
+   "s": 21.593,
+   "e": 21.953
+  },
+  {
+   "line": 9,
+   "key": "ja",
+   "w": "det",
+   "s": 22.033,
+   "e": 22.113
+  },
+  {
+   "line": 9,
+   "key": "ja",
+   "w": "hele",
+   "s": 22.193,
+   "e": 22.353
+  },
+  {
+   "line": 9,
+   "key": "ja",
+   "w": "står",
+   "s": 22.433,
+   "e": 22.593
+  },
+  {
+   "line": 9,
+   "key": "ja",
+   "w": "i",
+   "s": 22.673,
+   "e": 22.753
+  },
+  {
+   "line": 9,
+   "key": "ja",
+   "w": "rejsereglerne.",
+   "s": 22.793,
+   "e": 23.545
+  },
+  {
+   "line": 10,
+   "key": "afgift",
+   "w": "Manden",
+   "s": 24.116,
+   "e": 24.356
+  },
+  {
+   "line": 10,
+   "key": "afgift",
+   "w": "diskuterede",
+   "s": 24.436,
+   "e": 25.236
+  },
+  {
+   "line": 10,
+   "key": "afgift",
+   "w": "og",
+   "s": 25.316,
+   "e": 25.396
+  },
+  {
+   "line": 10,
+   "key": "afgift",
+   "w": "fik",
+   "s": 25.449,
+   "e": 25.556
+  },
+  {
+   "line": 10,
+   "key": "afgift",
+   "w": "alligevel",
+   "s": 25.676,
+   "e": 26.116
+  },
+  {
+   "line": 10,
+   "key": "afgift",
+   "w": "1.000",
+   "s": 26.196,
+   "e": 26.516
+  },
+  {
+   "line": 10,
+   "key": "afgift",
+   "w": "kr.",
+   "s": 26.596,
+   "e": 26.916
+  },
+  {
+   "line": 10,
+   "key": "afgift",
+   "w": "i",
+   "s": 26.956,
+   "e": 26.996
+  },
+  {
+   "line": 10,
+   "key": "afgift",
+   "w": "kontrolafgift.",
+   "s": 27.076,
+   "e": 27.926
+  },
+  {
+   "line": 11,
+   "key": "anke",
+   "w": "Han",
+   "s": 28.389,
+   "e": 28.469
+  },
+  {
+   "line": 11,
+   "key": "anke",
+   "w": "klagede,",
+   "s": 28.549,
+   "e": 29.109
+  },
+  {
+   "line": 11,
+   "key": "anke",
+   "w": "og",
+   "s": 29.189,
+   "e": 29.269
+  },
+  {
+   "line": 11,
+   "key": "anke",
+   "w": "Ankenævnet",
+   "s": 29.349,
+   "e": 29.909
+  },
+  {
+   "line": 11,
+   "key": "anke",
+   "w": "gav",
+   "s": 29.962,
+   "e": 30.069
+  },
+  {
+   "line": 11,
+   "key": "anke",
+   "w": "Midttrafik",
+   "s": 30.149,
+   "e": 30.629
+  },
+  {
+   "line": 11,
+   "key": "anke",
+   "w": "ret.",
+   "s": 30.789,
+   "e": 30.935
+  },
+  {
+   "line": 12,
+   "key": "klage",
+   "w": "Er",
+   "s": 31.425,
+   "e": 31.465
+  },
+  {
+   "line": 12,
+   "key": "klage",
+   "w": "du",
+   "s": 31.545,
+   "e": 31.625
+  },
+  {
+   "line": 12,
+   "key": "klage",
+   "w": "uenig,",
+   "s": 31.825,
+   "e": 32.265
+  },
+  {
+   "line": 12,
+   "key": "klage",
+   "w": "så",
+   "s": 32.318,
+   "e": 32.425
+  },
+  {
+   "line": 12,
+   "key": "klage",
+   "w": "skriv",
+   "s": 32.465,
+   "e": 32.665
+  },
+  {
+   "line": 12,
+   "key": "klage",
+   "w": "en",
+   "s": 32.705,
+   "e": 32.745
+  },
+  {
+   "line": 12,
+   "key": "klage",
+   "w": "klage",
+   "s": 32.825,
+   "e": 33.065
+  },
+  {
+   "line": 12,
+   "key": "klage",
+   "w": "til",
+   "s": 33.145,
+   "e": 33.225
+  },
+  {
+   "line": 12,
+   "key": "klage",
+   "w": "selskabet",
+   "s": 33.305,
+   "e": 33.865
+  },
+  {
+   "line": 12,
+   "key": "klage",
+   "w": "bagefter.",
+   "s": 34.025,
+   "e": 34.451
+  },
+  {
+   "line": 13,
+   "key": "send",
+   "w": "Send",
+   "s": 35.096,
+   "e": 35.216
+  },
+  {
+   "line": 13,
+   "key": "send",
+   "w": "den",
+   "s": 35.296,
+   "e": 35.376
+  },
+  {
+   "line": 13,
+   "key": "send",
+   "w": "til",
+   "s": 35.456,
+   "e": 35.536
+  },
+  {
+   "line": 13,
+   "key": "send",
+   "w": "onklen,",
+   "s": 35.616,
+   "e": 36.016
+  },
+  {
+   "line": 13,
+   "key": "send",
+   "w": "der",
+   "s": 36.096,
+   "e": 36.176
+  },
+  {
+   "line": 13,
+   "key": "send",
+   "w": "altid",
+   "s": 36.296,
+   "e": 36.576
+  },
+  {
+   "line": 13,
+   "key": "send",
+   "w": "vil",
+   "s": 36.616,
+   "e": 36.656
+  },
+  {
+   "line": 13,
+   "key": "send",
+   "w": "diskutere.",
+   "s": 36.736,
+   "e": 37.39
+  }
+ ]
+}
