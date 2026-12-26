@@ -1,0 +1,195 @@
+{
+ "verdict": "PASS",
+ "commit": "b131a97039dc789e4d0f8bdf9e2134ae57297cd0",
+ "video": "reels/hvad-maa-kontrolloer",
+ "when": "2026-12-26 11:43 UTC",
+ "frames": 1200,
+ "shots": [
+  "hook",
+  "reader",
+  "rules",
+  "argue",
+  "table",
+  "uncle"
+ ],
+ "kit_faults_known": 29,
+ "checks": {
+  "pose": "ok",
+  "first": "ok",
+  "files": "ok",
+  "camera": "ok",
+  "joints": "ok",
+  "turns": "ok",
+  "fingers": "ok",
+  "jitter": "ok",
+  "limits": "ok",
+  "arms": "ok",
+  "clothes": "waived",
+  "cuffs": "ok",
+  "clip": "ok",
+  "blur": "ok",
+  "edges": "ok",
+  "faces": "ok",
+  "text": "ok",
+  "brief": "ok",
+  "faults": "ok"
+ },
+ "expect": "LKIT_EXPECT='kit=b131a97 alive=0 pro=1 cuffs=1 grips=e17710 humans=a9115529 look=1 cabin=1 seats=1 sub=2 device=OPTIX'",
+ "waived": {
+  "clothes": {
+   "reason": "this Reel's kit has no tuck_layers, so the check cannot run. 60 % stills on 23 Dec of every shot: no foot or shoe in any frame, the hems are clean, nobody walks",
+   "not checked because": "human.tuck_layers() is not called for insp, man, pax1, pax2, unc, so nothing measures shoes and waistbands"
+  }
+ },
+ "accepted": [
+  {
+   "finding": "joints argue man hand_r jumps",
+   "text": "joints   shot argue frame 769 (25.63 s): man: hand_r jumps 21 mm in one frame",
+   "reason": "the start of his recorded talking gesture at 25.6 s: the hand speeds up and slows down over seven frames (14, 31, 50, 56, 48, 32, 19 mm a frame), one movement in one direction; jitter.py finds no shake there"
+  },
+  {
+   "finding": "arms reader insp l>leg_l",
+   "text": "arms     shot reader frame 193 (6.43 s): insp: arm l is 68 mm inside leg_l (43 px) [6 frames, 193 to 253]",
+   "reason": "the inspector stands far back in the aisle in this shot. In the 60 % stills at 6.45 and 8.4 s only a head shows, at the far left edge above the seat backs and out of focus; his left arm and leg are behind the seats"
+  },
+  {
+   "finding": "arms table man r>leg_r",
+   "text": "arms     shot table frame 956 (31.87 s): man: arm r is 56 mm inside leg_r (258 px) [8 frames, 956 to 1040]",
+   "reason": "his right forearm rests on his lap below the table edge, out of focus at the bottom of the picture; 60 % stills at 31.87 and 34.67 s show sleeve on jeans and no cut-off shape"
+  },
+  {
+   "finding": "clip argue pax_m.shoes03>body",
+   "text": "clip     shot argue frame 719 (23.97 s): pax_m.shoes03 passes through body (65 frames, 23.97 to 28.23 s)",
+   "reason": "his shoes stand on the bus floor, which is part of the bus body (brief 6e)"
+  },
+  {
+   "finding": "clip reader insp_b.shoes04>body",
+   "text": "clip     shot reader frame 193 (6.43 s): insp_b.shoes04 passes through body (34 frames, 6.43 to 8.63 s)",
+   "reason": "the inspector's shoes stand on the bus floor, which is part of the bus body (brief 6e)"
+  },
+  {
+   "finding": "clip reader old_f.toigo_female_suit_2>body",
+   "text": "clip     shot reader frame 193 (6.43 s): old_f.toigo_female_suit_2 passes through body (34 frames, 6.43 to 8.63 s)",
+   "reason": "she sits: her suit touches the bus body under and beside the seat (brief 6e)"
+  },
+  {
+   "finding": "clip reader old_f.toigo_female_suit_2>s_base.020",
+   "text": "clip     shot reader frame 193 (6.43 s): old_f.toigo_female_suit_2 passes through s_base.020 (34 frames, 6.43 to 8.63 s)",
+   "reason": "she sits on that seat (brief 6e)"
+  },
+  {
+   "finding": "clip reader old_f.toigo_female_suit_2>s_bpad.020",
+   "text": "clip     shot reader frame 193 (6.43 s): old_f.toigo_female_suit_2 passes through s_bpad.020 (34 frames, 6.43 to 8.63 s)",
+   "reason": "she sits against that seat back (brief 6e)"
+  },
+  {
+   "finding": "clip reader old_f.toigo_female_suit_2>s_pad.020",
+   "text": "clip     shot reader frame 193 (6.43 s): old_f.toigo_female_suit_2 passes through s_pad.020 (34 frames, 6.43 to 8.63 s)",
+   "reason": "she sits on that cushion (brief 6e)"
+  },
+  {
+   "finding": "clip reader old_f.toigo_flats>body",
+   "text": "clip     shot reader frame 193 (6.43 s): old_f.toigo_flats passes through body (34 frames, 6.43 to 8.63 s)",
+   "reason": "her shoes stand on the bus floor (brief 6e)"
+  },
+  {
+   "finding": "clip reader pax_f2.cortu_cargo_pants>body",
+   "text": "clip     shot reader frame 193 (6.43 s): pax_f2.cortu_cargo_pants passes through body (34 frames, 6.43 to 8.63 s)",
+   "reason": "she sits: her trousers touch the bus body under and beside the seat (brief 6e)"
+  },
+  {
+   "finding": "clip reader pax_f2.cortu_cargo_pants>s_pad.015",
+   "text": "clip     shot reader frame 193 (6.43 s): pax_f2.cortu_cargo_pants passes through s_pad.015 (34 frames, 6.43 to 8.63 s)",
+   "reason": "she sits on that cushion (brief 6e)"
+  },
+  {
+   "finding": "clip reader pax_f2.toigo_ankle_boots_female>body",
+   "text": "clip     shot reader frame 193 (6.43 s): pax_f2.toigo_ankle_boots_female passes through body (34 frames, 6.43 to 8.63 s)",
+   "reason": "her boots stand on the bus floor (brief 6e)"
+  },
+  {
+   "finding": "clip reader CAMERA>glass",
+   "text": "clip     shot reader frame 193 (6.43 s): CAMERA passes through glass (34 frames, 6.43 to 8.63 s)",
+   "reason": "the camera is inside the bus, 0.29 m from the front door's glass and 0.47 m from the side window; the panes' faces point outwards, which the test reads as behind a face (distances printed 22 Dec, brief 6e)"
+  },
+  {
+   "finding": "faces hook man lens",
+   "text": "faces    shot hook frame 0 (0.00 s): man: the lens is too wide or looks down on the face (WIDE OR FROM ABOVE 32.0 0.168 0.2) [2 frames, 0 to 1]",
+   "reason": "frames 0 and 1 are the planned 32 mm view over the inspector's terminal that the Reel opens on and loops back to; Mads approved that framing in the preview on 22 Dec"
+  },
+  {
+   "finding": "faces uncle unc lens",
+   "text": "faces    shot uncle frame 1198 (39.93 s): unc: the lens is too wide or looks down on the face (WIDE OR FROM ABOVE 32.0 0.162 3.0) [2 frames, 1198 to 1199]",
+   "reason": "frames 1198 and 1199 are the same planned 32 mm view over the terminal, the end of the pull back for the loop; Mads approved that framing in the preview on 22 Dec"
+  }
+ ],
+ "fails": [],
+ "warnings": [
+  "arms     shot reader frame 193 (6.43 s): pax1: arm r is 26 mm inside body (33 px) [6 frames, 193 to 253] | under 40 mm: a sleeve pressed against his own clothes",
+  "arms     shot reader frame 217 (7.23 s): pax1: arm l is 20 mm inside body (26 px) | under 40 mm: a sleeve pressed against his own clothes",
+  "arms     shot reader frame 241 (8.03 s): pax2: arm r is 32 mm inside leg_r (25 px) [2 frames, 241 to 253] | under 40 mm: a sleeve pressed against his own clothes",
+  "arms     shot table frame 956 (31.87 s): man: arm r is 36 mm inside body (164 px) [8 frames, 956 to 1040] | under 40 mm: a sleeve pressed against his own clothes"
+ ],
+ "env": {},
+ "files": [],
+ "not_checked": {},
+ "faults": {
+  "KF-01": "checked here (blur)",
+  "KF-02": "checked here (edges, blur)",
+  "KF-03": "checked here (edges)",
+  "KF-04": "checked here (edges)",
+  "KF-05": "fixed in this kit (deeef62)",
+  "KF-06": "checked here (first)",
+  "KF-07": "checked here (arms)",
+  "KF-08": "checked here (fingers)",
+  "KF-09": "checked here (turns)",
+  "KF-10": "checked here (arms)",
+  "KF-11": "waived with clothes",
+  "KF-12": "nothing here with afk_tuck",
+  "KF-13": "looked at: pax_f2 sits in the window seat two rows back and the check finds her only in the reader shot. In the 60 % stills at 6.45 and 8.4 s no waist of a seated or far figure is in the picture: the seat backs cover everything below the shoulders",
+  "KF-14": "nothing here with pax_m2",
+  "KF-15": "looked at: human.CUFFS is on (cuffs=1 in the settings gate). Held-up hands looked at in 60 % stills of 26 Dec: the man's card hand at 0.2, 1.83 and 2.53 s, the inspector's terminal hand at 0.2 and 26.67 s, the man's tap hand at 8.4 s, his talking hand at 25.3 s, his phone hand at 31.87 s: skin between sleeve and wrist, no black hole. The uncle's polo has short sleeves; with his arm raised (35.7 to 36.5 s) the opening of the right sleeve is dark inside over about 15 px, as in the preview Mads approved",
+  "KF-16": "looked at: human.fill_neck is on for every figure since 23 Dec; the open collars of the man and the uncle show skin, no black band, in the 60 % stills hook@0.2, hook@3.6, uncle@36.5 and uncle@39.67 of 26 Dec",
+  "KF-17": "nothing here with fisherman",
+  "KF-18": "fixed in this kit (84ec324)",
+  "KF-19": "looked at: every camera of this Reel stands inside the bus and no shot looks in from outside, so no driver is seen through the glass",
+  "KF-20": "looked at: looked at on 24 Dec: the two passengers sit with human.sit at 3 degrees on the cabin seats, upright, knees in front of the cushion; the seated woman in reader@6.5 sits upright with her hands on her lap",
+  "KF-21": "checked here (camera, blur)",
+  "KF-22": "looked at: repaired in this commit: every screen picks its image by the whole frame's time (tq in shots.py). A plan run of all six shots that printed each screen's image at the start and the end of every shutter found no frame with two images",
+  "KF-23": "checked here (brief)",
+  "KF-24": "checked here (text)",
+  "KF-25": "looked at: jitter.py's measure on all six shots after the repair finds no restless figure; the standing figures' idle sway is the one in the preview Mads approved on 22 Dec",
+  "KF-26": "fixed in this kit (9364425)",
+  "KF-27": "checked here (jitter)",
+  "KF-28": "checked here (jitter)",
+  "KF-29": "checked here (jitter)"
+ },
+ "look": [
+  "not on this machine, the PC needs it: megascans/kerb/diff.jpg",
+  "not on this machine, the PC needs it: megascans/pave/diff.jpg",
+  "not on this machine, the PC needs it: megascans/kerb/diff.jpg",
+  "not on this machine, the PC needs it: megascans/pave/diff.jpg",
+  "not on this machine, the PC needs it: megascans/kerb/diff.jpg",
+  "not on this machine, the PC needs it: megascans/pave/diff.jpg",
+  "not on this machine, the PC needs it: megascans/kerb/diff.jpg",
+  "not on this machine, the PC needs it: megascans/pave/diff.jpg",
+  "not on this machine, the PC needs it: megascans/kerb/diff.jpg",
+  "not on this machine, the PC needs it: megascans/pave/diff.jpg",
+  "not on this machine, the PC needs it: megascans/kerb/diff.jpg",
+  "not on this machine, the PC needs it: megascans/pave/diff.jpg",
+  "motioncheck: argue 25.50-25.50 s (f765-765) POP [objects] 1 things: insp_head",
+  "motioncheck: argue 26.03-26.03 s (f781-781) KINK [objects] 7 things: lp, lp_arm, lp_head",
+  "motioncheck: rules 10.63-10.67 s (f319-320) CAMKINK/CAMPOP [camera] 1 things: CAMERA",
+  "motioncheck: rules 14.00-14.03 s (f420-421) CAMKINK/CAMPOP [camera] 1 things: CAMERA",
+  "motioncheck: rules 18.07-18.07 s (f542-542) KINK [objects] 3 things: idcard, idcard_face, ticket",
+  "motioncheck: rules 19.90-19.93 s (f597-598) CAMKINK/CAMPOP [camera] 1 things: CAMERA",
+  "motioncheck: rules 21.23-21.23 s (f637-637) KINK [objects] 1 things: rphone",
+  "motioncheck: rules 23.33-23.37 s (f700-701) CAMKINK/CAMPOP [camera] 1 things: CAMERA",
+  "motioncheck: table 31.97-32.00 s (f959-960) KINK [objects] 1 things: man_head"
+ ],
+ "blur": {
+  "steps": 2263,
+  "fast_frames": 288
+ },
+ "ready_kit": "72237a9"
+}

@@ -1,0 +1,33 @@
+{
+  "accept": {
+    "joints argue man hand_r jumps": "the start of his recorded talking gesture at 25.6 s: the hand speeds up and slows down over seven frames (14, 31, 50, 56, 48, 32, 19 mm a frame), one movement in one direction; jitter.py finds no shake there",
+    "arms reader insp l>leg_l": "the inspector stands far back in the aisle in this shot. In the 60 % stills at 6.45 and 8.4 s only a head shows, at the far left edge above the seat backs and out of focus; his left arm and leg are behind the seats",
+    "arms table man r>leg_r": "his right forearm rests on his lap below the table edge, out of focus at the bottom of the picture; 60 % stills at 31.87 and 34.67 s show sleeve on jeans and no cut-off shape",
+    "clip argue pax_m.shoes03>body": "his shoes stand on the bus floor, which is part of the bus body (brief 6e)",
+    "clip reader insp_b.shoes04>body": "the inspector's shoes stand on the bus floor, which is part of the bus body (brief 6e)",
+    "clip reader old_f.toigo_female_suit_2>body": "she sits: her suit touches the bus body under and beside the seat (brief 6e)",
+    "clip reader old_f.toigo_female_suit_2>s_base.020": "she sits on that seat (brief 6e)",
+    "clip reader old_f.toigo_female_suit_2>s_bpad.020": "she sits against that seat back (brief 6e)",
+    "clip reader old_f.toigo_female_suit_2>s_pad.020": "she sits on that cushion (brief 6e)",
+    "clip reader old_f.toigo_flats>body": "her shoes stand on the bus floor (brief 6e)",
+    "clip reader pax_f2.cortu_cargo_pants>body": "she sits: her trousers touch the bus body under and beside the seat (brief 6e)",
+    "clip reader pax_f2.cortu_cargo_pants>s_pad.015": "she sits on that cushion (brief 6e)",
+    "clip reader pax_f2.toigo_ankle_boots_female>body": "her boots stand on the bus floor (brief 6e)",
+    "clip reader CAMERA>glass": "the camera is inside the bus, 0.29 m from the front door's glass and 0.47 m from the side window; the panes' faces point outwards, which the test reads as behind a face (distances printed 22 Dec, brief 6e)",
+    "faces hook man lens": "frames 0 and 1 are the planned 32 mm view over the inspector's terminal that the Reel opens on and loops back to; Mads approved that framing in the preview on 22 Dec",
+    "faces uncle unc lens": "frames 1198 and 1199 are the same planned 32 mm view over the terminal, the end of the pull back for the loop; Mads approved that framing in the preview on 22 Dec"
+  },
+  "waive": {
+    "clothes": "this Reel's kit has no tuck_layers, so the check cannot run. 60 % stills on 23 Dec of every shot: no foot or shoe in any frame, the hems are clean, nobody walks"
+  },
+  "looked": {
+    "KF-13": "pax_f2 sits in the window seat two rows back and the check finds her only in the reader shot. In the 60 % stills at 6.45 and 8.4 s no waist of a seated or far figure is in the picture: the seat backs cover everything below the shoulders",
+    "KF-15": "human.CUFFS is on (cuffs=1 in the settings gate). Held-up hands looked at in 60 % stills of 26 Dec: the man's card hand at 0.2, 1.83 and 2.53 s, the inspector's terminal hand at 0.2 and 26.67 s, the man's tap hand at 8.4 s, his talking hand at 25.3 s, his phone hand at 31.87 s: skin between sleeve and wrist, no black hole. The uncle's polo has short sleeves; with his arm raised (35.7 to 36.5 s) the opening of the right sleeve is dark inside over about 15 px, as in the preview Mads approved",
+    "KF-16": "human.fill_neck is on for every figure since 23 Dec; the open collars of the man and the uncle show skin, no black band, in the 60 % stills hook@0.2, hook@3.6, uncle@36.5 and uncle@39.67 of 26 Dec",
+    "KF-19": "every camera of this Reel stands inside the bus and no shot looks in from outside, so no driver is seen through the glass",
+    "KF-20": "looked at on 24 Dec: the two passengers sit with human.sit at 3 degrees on the cabin seats, upright, knees in front of the cushion; the seated woman in reader@6.5 sits upright with her hands on her lap",
+    "KF-22": "repaired in this commit: every screen picks its image by the whole frame's time (tq in shots.py). A plan run of all six shots that printed each screen's image at the start and the end of every shutter found no frame with two images",
+    "KF-25": "jitter.py's measure on all six shots after the repair finds no restless figure; the standing figures' idle sway is the one in the preview Mads approved on 22 Dec"
+  },
+  "brief": "PC-BRIEF.md"
+}
