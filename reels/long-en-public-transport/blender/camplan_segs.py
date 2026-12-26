@@ -190,6 +190,18 @@ def _phone_board(seg, L, oner, cam, a, b, enter, exit_):
     keys = [(a, L(a)), (44.6, P), (45.55, E1), (b - 1 / 30, E2)]
     return seg('station:phone', a, b, oner(keys, even=0.15), enter=enter, exit=exit_, name='station phone board')
 
+@scene(56.10)
+def _check_in(seg, L, oner, cam, a, b, enter, exit_):
+    """she checks in over her shoulder -> the camera stays on the phone until the thumb has pressed (58.1 to 58.5 s), then draws back
+    in one move to her and the bus. 26 Dec 2026: the automatic body was already on its way at 57.5, and "Check in", the thumb
+    and the whole phone were out of the picture from 58.0 to 58.9 s, over empty road."""
+    import numpy as np
+    P = L(58.3); n = np.array(P.loc) - np.array(P.focus); n = n / np.linalg.norm(n)
+    P1 = P.moved(loc=tuple(np.array(P.loc) + 0.03 * n))
+    M = cam.F((4.21, -5.35, 1.78), (2.915, -3.554, 1.136), 44, 3.0, (3.022, -3.728, 1.146), 0.3)
+    keys = [(a, L(a)), (58.1, P), (58.75, P1), (60.9, M), (b - 1 / 30, L(b - 1 / 30))]
+    return seg('stop', a, b, oner(keys, even=0.15), enter=enter, exit=exit_, name='stop check in')
+
 @scene(87.37)
 def _app_fails(seg, L, oner, cam, a, b, enter, exit_):
     """the app fails over her shoulder -> the camera eases back and up as she steps back and the bus leaves, ending on
