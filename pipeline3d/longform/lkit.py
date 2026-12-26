@@ -761,6 +761,8 @@ def run_long(build, pose, renders, workdir):
         if REPLAY or mode == 'bakecheck':
             sys.path.insert(0, _LK); import bake as BK
             bm = BK.Replay.meta(workdir); build_ids = bm['ids']; LOG['baked_with'] = bm.get('settings')
+            if REPLAY: steadied(pose, workdir)
+            if REPLAY and (bm.get('settings') or {}).get('steady', '0') != _STEADY[0]: raise RuntimeError('the bake holds steady=%s, the video has steady=%s now (humans/jitter.py): bake again' % ((bm.get('settings') or {}).get('steady', '0'), _STEADY[0]))
             print('BAKED WITH ' + ' '.join('%s=%s' % kv for kv in (bm.get('settings') or {}).items()))
         t0 = time.time(); build(build_ids, mblur); LOG['build_s'] = round(time.time() - t0, 2); LOG['objects'] = len(bpy.data.objects)
         LOG['preloaded'] = preload()

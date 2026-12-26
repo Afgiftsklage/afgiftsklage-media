@@ -237,9 +237,24 @@ def chain_of(part):
 LIMB = {'arm': ('upperarm_', 'lowerarm_', 'hand_', ('clavicle_', 'upperarm_', 'lowerarm_')), 'leg': ('thigh_', 'calf_', 'foot_', ('thigh_', 'calf_'))}
 FIX = ('SHAKE', 'TWITCH', 'POP')
 
+def stretches(T, there):
+    """f -> (first, end): the frames round f without a camera cut and with the person or thing in the scene all the time"""
+    e = np.unique(np.r_[0, np.flatnonzero(T.cut), np.flatnonzero(np.diff(there.astype(int))) + 1, T.n]); return lambda f: next((int(a), int(b)) for a, b in zip(e, e[1:]) if a <= f < b)
+
+def store(T, rec, frames, there, value):
+    """puts <frames> into rec, with a frame on each side (the blur needs the way in and out), but never over a cut. '<f>+' is where the
+    movement goes on to after the last frame before a cut or the end, for the blur of that frame"""
+    seg = stretches(T, there); num = lambda v: [round(float(x), 6) for x in v]
+    for f in sorted({int(f) for f in frames if there[f]}):
+        a, b = seg(f)
+        for g in range(max(a, f - 1), min(b, f + 2)):
+            rec[str(T.f0 + g)] = num(value(g))
+            if g == b - 1 and b - a > 1: rec['%d+' % (T.f0 + g)] = num(2 * value(g) - value(g - 1))
+    return rec
+
 def fix_figure(T, P, rounds=6):
     """repairs one person in place; returns what could not be repaired"""
-    cuts = np.r_[np.flatnonzero(T.cut), T.n]; seg = lambda f: next((a, b) for a, b in zip(cuts, cuts[1:]) if a <= f < b); touched = np.zeros((T.n, len(P.bones)), bool); P.touched = touched
+    seg = stretches(T, P.ok); touched = np.zeros((T.n, len(P.bones)), bool); P.touched = touched
     def scan():
         out = []
         for part, (x, seen) in P.tracks().items():
@@ -259,7 +274,7 @@ def fix_figure(T, P, rounds=6):
                 i = P.ix[n]
                 for part, k, a, b in wins:
                     q = run(P.lq[:, i], k, a, b, lvl); touched[:, i] |= np.abs(q - P.lq[:, i]).max(1) > 1e-7; P.lq[:, i] = unit(q)
-                    if n == 'pelvis': P.lp[:, i] = run(P.lp[:, i], k, a, b, lvl)
+                    if n == 'pelvis': p = run(P.lp[:, i], k, a, b, lvl); touched[:, i] |= np.abs(p - P.lp[:, i]).max(1) > 1e-7; P.lp[:, i] = p
         def merged(wins):          # a limb is mended once per stretch, whichever of its joints showed it
             out = []
             for part, k, a, b in sorted(wins, key=lambda w: (FIX.index(w[1]) != 1, w[2])):
@@ -278,7 +293,7 @@ def fix_figure(T, P, rounds=6):
                     own = [x for x in wins if x[0].split(' ')[1] in (end + s, 'ball_' + s) and x[2] <= b + 1 and x[3] >= a - 1]
                     if any(x[0].startswith('at') for x in own): want = run(want, k, a, b, lvl)
                     if own: q_end = unit(run(q_end, k, a, b, lvl))
-                local([n + s for n in bones], w, lvl); P.fk(); ids = [P.ix[n + s] for n in (up, lo, end)]; on = touched[:, ids].any(1) | moved; touched[on, ids[0]] = touched[on, ids[1]] = touched[on, ids[2]] = True
+                local([n + s for n in bones], w, lvl); P.fk(); ids = [P.ix[n + s] for n in (up, lo, end)]; on = touched[:, ids].any(1) | moved | (np.linalg.norm(want - raw[end + s][0], axis=1) > 1e-7) | (np.abs(q_end - raw[end + s][1]).max(1) > 1e-7); touched[on, ids[0]] = touched[on, ids[1]] = touched[on, ids[2]] = True
                 _solve(P, up + s, lo + s, end + s, want, q_end, on)
                 if kind == 'leg': local(['ball_' + s], [x for x in w if any(y[0].endswith('ball_' + s) for y in wins)], lvl); P.fk()
         for (d, s), wins in todo.items():
@@ -295,15 +310,8 @@ def fix(T):
         for i, b in enumerate(P.bones):
             fr = np.flatnonzero(t[:, i])
             if not len(fr): continue
-            fr = sorted({int(f + d) for f in fr for d in (-1, 0, 1) if 0 <= f + d < T.n and P.ok[f + d]})      # a frame on each side: the blur needs the way in and out
-            out['people'].setdefault(nm, {})[b] = {str(T.f0 + f): ([round(float(v), 6) for v in P.lp[f, i]] if b == 'pelvis' else []) + [round(float(v), 6) for v in P.lq[f, i]] for f in fr}
-            onward(T, out['people'][nm][b], lambda f: np.concatenate([P.lp[f, i], P.lq[f, i]]) if b == 'pelvis' else P.lq[f, i])
+            out['people'].setdefault(nm, {})[b] = store(T, {}, fr, P.ok, lambda f: np.concatenate([P.lp[f, i], P.lq[f, i]]) if b == 'pelvis' else P.lq[f, i])
     return out, left
-
-def onward(T, rec, value):
-    """a repair that lasts to the end of the shot: one frame more, straight on, so the blur of the last frame has somewhere to go"""
-    e = T.f0 + T.n
-    if str(e - 1) in rec and T.n > 1: rec[str(e)] = [round(float(2 * p - q), 6) for p, q in zip(value(T.n - 1), value(T.n - 2))]
 
 def fix_things(T, out, left):
     """props, vehicles and the camera: the same repair on the object that starts the movement (what rides on it follows)"""
@@ -328,7 +336,7 @@ def fix_things(T, out, left):
         for j, wins in todo.items():
             nm = m['objs'][j]; old = T.L[:, j].copy(); new = np.nan_to_num(old); new[:, 3:] = qnear(np.where(np.abs(new[:, 3:]).sum(1, keepdims=True) > 0, new[:, 3:], [1.0, 0, 0, 0]))
             for k, a, b in sorted(wins, key=lambda w: w[1]):
-                s = np.flatnonzero(T.cut[:a + 1])[-1]; e = next((c for c in np.flatnonzero(T.cut) if c > a), T.n); ok = np.isfinite(old[:, 0]); s = max([s] + [i + 1 for i in np.flatnonzero(~ok[:a])]); e = min([e] + [i for i in np.flatnonzero(~ok) if i > a])
+                s, e = stretches(T, np.isfinite(old[:, 0]))(a)
                 if e - s > 4 and b < e: new[s:e] = mend(new[s:e], k, a - s, b - s, again)
             new[:, 3:] = unit(new[:, 3:]); ch = np.flatnonzero(np.nan_to_num(np.abs(new - old)).max(1) > 1e-7); T.L[:, j] = np.where(np.isfinite(old), new, old)
             if not len(ch): continue
@@ -339,8 +347,8 @@ def fix_things(T, out, left):
             if nm == m.get('camera'):
                 R = lambda q: np.stack([qrot(q, np.tile(a, (T.n, 1))) for a in np.eye(3)], -1); T.C[:, :3, :3] = R(T.O[:, j, 3:]); T.C[:, :3, 3] = T.O[:, j, :3]
             rec = out['things'].setdefault(nm, {})
-            for f in sorted({int(f + d) for f in ch for d in (-1, 0, 1) if 0 <= f + d < T.n and np.isfinite(old[f + d, 0])} | {int(k) - T.f0 for k in rec if int(k) < T.f0 + T.n}): rec[str(T.f0 + f)] = [round(float(v), 6) for v in new[f]]
-            onward(T, rec, lambda f: new[f])
+            was = [int(k) - T.f0 for k in rec if '+' not in k]; store(T, rec, ch, np.isfinite(old[:, 0]), lambda f: new[f])
+            for f in was: rec[str(T.f0 + f)] = [round(float(v), 6) for v in new[f]]
     left += [(nm, 'thing') + e for nm, e in found if e[0] == 'POP' or again == 5] + [('camera', 'camera') + e for e in cam if again == 5]
 
 # ---------------------------------------------------------------- inside Blender
@@ -398,12 +406,12 @@ def steady(pose, here, rid_of):
     import bpy
     from mathutils import Matrix, Quaternion, Vector
     D = json.load(open(p))['shots']; undo = []; rest = {}
-    print('STEADY on: %s repairs %d frames in %s' % (FILE, sum(len({f for x in list(P.values()) for f in x}) for d in D.values() for P in list(d['people'].values()) + [d['things']]), ' '.join(D)))
+    print('STEADY on: %s repairs %d frames in %s' % (FILE, sum(len({f for x in list(P.values()) for f in x if '+' not in f}) for d in D.values() for P in list(d['people'].values()) + [d['things']]), ' '.join(D)))
     def between(rec, f, u):
         a = rec.get(str(f))
         if a is None: return None
         if u < 1e-4: return a
-        b = rec.get(str(f + 1))
+        b = rec.get('%d+' % f) or rec.get(str(f + 1))
         if b is None: return None
         s = [x + (y - x) * u for x, y in zip(a, b)]; return s
     def pose2(scene, *a):
@@ -510,7 +518,9 @@ def lines(found, head='  '):
 def film(path, W=720):
     """a finished film, whatever made it: some 1,200 marks are followed over 18 frames at a time, and what several neighbours do together
     in the same frames is a movement of the picture (one mark alone is noise). Needs OpenCV. Cuts are found by the picture itself."""
-    import cv2; cv2.setNumThreads(2); cap = cv2.VideoCapture(path); fps = cap.get(cv2.CAP_PROP_FPS) or 30.0; prev = None; live = []; out = []; f = 0; cuts = []; K = None
+    import cv2; cv2.setNumThreads(2); cap = cv2.VideoCapture(path)
+    if not cap.isOpened(): raise SystemExit('Error: %s is no film that OpenCV can open' % path)
+    fps = cap.get(cv2.CAP_PROP_FPS) or 30.0; prev = None; live = []; out = []; f = 0; cuts = []; K = None
     def close(b):
         """b: a batch of marks followed together: start frame, paths"""
         x = np.stack(b['p'], 1)                                     # marks, frames, 2
@@ -541,6 +551,7 @@ def film(path, W=720):
             q = cv2.goodFeaturesToTrack(g, 1200, 0.004, 9)
             if q is not None: live.append(dict(f=f, p=[q[:, 0]], ok=np.ones(len(q), bool)))
         prev = g; f += 1
+    if not f: raise SystemExit('Error: no picture could be read from ' + path)
     for b in live: close(b)
     return out, f, fps, cuts
 
@@ -550,19 +561,22 @@ def main(a):
     if len(a) >= 3 and a[0] == 'scene': return scene(a[1], a[2], tuple(int(x) for x in a[3:5]) if len(a) > 4 else None)
     if len(a) < 2 or a[0] not in ('check', 'fix'): print(__doc__); return 2
     import tempfile; mode, video, shots = a[0], a[1].rstrip('/'), a[2:]; work = os.path.join(tempfile.gettempdir(), 'jitter_' + os.path.basename(video)); FP = os.path.join(video, 'blender', FILE); hard = 0
-    T = record(video, shots, work, env={'LKIT_STEADY': '0'} if mode == 'fix' else None); D = json.load(open(FP)) if os.path.exists(FP) else {'shots': {}}; again = {}
+    T = record(video, shots, work, env={'LKIT_STEADY': '0'} if mode == 'fix' else None); D = json.load(open(FP)) if os.path.exists(FP) else {'shots': {}}; again = {}; stays = 0
     for i, t in T.items():
-        if t is None: hard += 1; continue
-        ev = t.find(); bad = [e for e in ev if e['kind'] in FIX]; hard += len(bad); print('%s: %s' % (i, 'steady' if not ev else '%d find%s' % (len(lines(ev)), 's' * (len(lines(ev)) > 1)))); print('\n'.join(lines(ev))) if ev else None
+        if t is None: hard += 1; stays += 1; continue
+        hard += len(t.m['err']); ev = t.find(); bad = [e for e in ev if e['kind'] in FIX]; hard += len(bad); print('%s: %s' % (i, 'steady' if not ev else '%d find%s' % (len(lines(ev)), 's' * (len(lines(ev)) > 1)))); print('\n'.join(lines(ev))) if ev else None
         for f, e in list(t.m['err'].items())[:2]: print('  the pose failed at frame %s: %s' % (f, e))
         if mode == 'fix':
             D['shots'].pop(i, None)
             if not bad: continue
             left = []; out, l = fix(t); left += l; fix_things(t, out, left)
-            if out['people'] or out['things']: D['shots'][i] = out; fr = [int(f) for P in list(out['people'].values()) + [out['things']] for x in P.values() for f in x]; again[i] = (min(fr) - 12, max(fr) + 13)
+            span = (0, -1)
+            if out['people'] or out['things']: D['shots'][i] = out; fr = [int(f.strip('+')) for P in list(out['people'].values()) + [out['things']] for x in P.values() for f in x]; span = again[i] = (min(fr) - 12, max(fr) + 13)
+            rest = [e for e in t.find() if e['kind'] in FIX and not span[0] <= e['a'] < span[1]]; stays += len(rest)      # the posed scene is looked at again only round the repair
+            if rest: print('  not repaired:'); print('\n'.join(lines(rest, '    ')))
     if mode == 'check': print('JITTER: %d in %d shots' % (hard, len(T))); return int(hard > 0)
     json.dump(D, open(FP + '.part', 'w'), separators=(',', ':')); os.replace(FP + '.part', FP) if D['shots'] else (os.remove(FP + '.part'), os.path.exists(FP) and os.remove(FP))
-    hard = 0
+    hard = stays
     if again:
         print('Checking the repair on the posed scene ...', flush=True)
         for i, t in record(video, list(again), os.path.join(work, 'after'), spans=again).items():

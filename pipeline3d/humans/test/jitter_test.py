@@ -58,7 +58,9 @@ def made_up():
         if kind != 'POP': want('  the arm is back where it should have been', true < 6.0, 'off by %.1f mm at most' % true)
     box = np.stack([0.3 * J.ease((t - 1) / 0.5), buzz(80, 95, 0.004), 0 * t], 1); T = shot(life, mv, box=box); ev = hard(T); out = {'people': {}, 'things': {}}; left = []; J.fix_things(T, out, left)
     want('a box that is put down quickly and shakes later: only the shake is found', ev and all(e['a'] >= 78 for e in ev), ev[:1]); want('  repaired on the box, the label rides along', list(out['things']) == ['box'] and hard(T) == [] and not left, (list(out['things']), left[:2]))
-    T = shot(life, mv, box=np.stack([0 * t, buzz(100, N, 0.004), 0 * t], 1)); out = {'people': {}, 'things': {}}; J.fix_things(T, out, []); want('a shake up to the last frame: the file goes one frame further, for the blur', str(N) in out['things']['box'])
+    T = shot(life, mv, box=np.stack([0 * t, buzz(100, N, 0.004), 0 * t], 1)); out = {'people': {}, 'things': {}}; J.fix_things(T, out, []); want('a shake up to the last frame: the file knows where the blur of the last frame goes', '%d+' % (N - 1) in out['things']['box'])
+    T = shot(life, {'pelvis': mv['pelvis'] + buzz(70, 96, 0.004)[:, None] * [0, 0, 1]}); T.cut[80] = True; rec = J.fix(T)[0]['people']['you']['pelvis']
+    want('hips that only shift: stored, and nothing runs over a cut', '75' in rec and '79+' in rec and hard(T) == [], hard(T)[:2])
     T = shot(life, mv, cam=np.stack([0 * t, buzz(20, 40, 0.003), 0 * t], 1)); want('a camera that shakes is found', any(e['who'] == 'camera' for e in hard(T)))
     sway = {'spine_01': [(0, 0.10 * np.sin(2 * math.pi * 0.8 * t))]}; want('somebody who stands and rocks is shown, not flagged', [e['kind'] for e in shot(sway).find()] == ['RESTLESS'], shot(sway).find()[:2])
     want('somebody who stands and breathes is not', shot({'spine_01': [(0, 0.01 * np.sin(2 * math.pi * 0.3 * t))]}).find() == [])
