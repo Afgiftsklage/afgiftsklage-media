@@ -618,7 +618,9 @@ def station(t, sid, a, b):
         return blend_axis(wide(t), pov_cam(you, 0.62, 50, fstop=1.8), hb, you) if hb > 0 else wide(t)
     if sid in ('batt', 'swipe', 'off', 'popup'):
         S['force_pov'] = sid != 'batt'
-        lean = eo(rm(t, C['see'], C['see'] + 0.4)) * (1 - eio(rm(t, SH['off'][0] - 0.3, SH['off'][0] + 0.3)))
+        # 26 Dec 2026 (jitter check): eased in AND out; the old ease-out started c2's step at full speed on the word (her
+        # shin moved 21 px in one frame, near the lens). It starts 0.1 s earlier, with the eyes, and lands about as before.
+        lean = eio(rm(t, C['see'] - 0.1, C['see'] + 0.45)) * (1 - eio(rm(t, SH['off'][0] - 0.3, SH['off'][0] + 0.3)))
         crew_stand(t, lean)
         lift = 0.35; reach = 0.0
         if sid == 'swipe':
