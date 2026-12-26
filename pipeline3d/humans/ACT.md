@@ -254,7 +254,7 @@ pf = act.Performance(her, m, ground=None)                # feet locked to one pr
 
 Pieces: `load / cut / mirror / resample / speed / place / steer / overlay / add_turn` (Motion methods), `join2 / join /
 best_cut` (one take into the next at the best-matching moment), `seated / seat_fit` (a sit or stand take onto our seat),
-`lap(P, side, k)` (a hand resting on the thigh), `blend_to`, `arm_state / set_arm` (blend any two arm poses), `arm_ik`,
+`lap(P, side, k)` (a hand resting on the thigh), `blend_to`, `arm_state / set_arm` (blend any two arm poses, also on a chest that was leaned after the capture; `test/lean_arm_test.py`), `arm_ik`,
 `Gaze`, `bell` (a reach's timing), `Chain / crossfade / where / start_at / Plus` (one object after another),
 `floor_base / to_world / space_of` (floors and spaces), `hang_legs / seat_high` (legs too short for the seat). New takes: `python3 act.py convert clip.glb name [start end]`.
 

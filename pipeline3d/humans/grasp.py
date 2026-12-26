@@ -939,6 +939,7 @@ def thumb_at(P, side, phone, size, screen_uv, lift=0.0, press=0.0, base=None, ma
                 c += sum(max(0.0, q.angle - math.radians(lm)) ** 2 for q, lm in zip(qs, wrap['lim'])) * 400
             else:
                 c = (float(((cp[:2] - tgt[:2]) ** 2).sum()) + (float(d3[kc]) - gap) ** 2 * 4) * 1e4
+                c += min(float(cp[2]) - half[2], 0.0) ** 2 * 4e4          # in front of the glass: the same place behind the phone is as near to it, and a thumb that rests far round the edge ended up there
             pen = float((np.maximum(margin - d, 0) ** 2).sum())
             tot = [a + b for a, b in zip(acc, x)]           # joint limits on the total turn from the start pose
             lim = sum(max(0.0, abs(a) - math.radians(LIM1)) ** 2 for a in tot[:3]) + sum(max(0.0, -a - math.radians(20), a - math.radians(90)) ** 2 for a in tot[3:])
@@ -960,7 +961,7 @@ def thumb_at(P, side, phone, size, screen_uv, lift=0.0, press=0.0, base=None, ma
         padp = _np_blend(*Ap, F, Mpi)[0]
         d3 = sdf(_np_blend(*A[:3], F, Mpi), half, r)[m3]; kc = int(d3.argmin())
         cp = _np_blend(A[0], A[1][m3], A[2][:, m3], F, Mpi)[kc] if contact else padp
-        err = float(np.sqrt(((cp[:2] - tgt[:2]) ** 2).sum() + (float(d3[kc]) - gap) ** 2))
+        err = float(np.sqrt(((cp[:2] - tgt[:2]) ** 2).sum() + (float(d3[kc]) - gap) ** 2 + min(float(cp[2]) - half[2], 0.0) ** 2))
         if wrap:
             cp = _np_blend(A[0], A[1][m3], A[2][:, m3], F, Mpi)[kc]
             inn = wrap['sx'] * (half[0] - float(cp[0])); top = float(cp[2]) > half[2] - 0.001

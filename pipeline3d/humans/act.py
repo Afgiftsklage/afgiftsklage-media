@@ -820,6 +820,17 @@ def arm_state(P, side):
     for b in pb['hand_' + side].children_recursive: st['fing'][b.name] = b.matrix_basis.to_quaternion()
     return st
 
+def _chest_now(P, side):
+    """where the bone the collar bone hangs on stands at this moment, in body space: worked out from the pose itself, so it holds
+    before the view layer is fresh. P['_M'] keeps the chest as the capture left it, and a lean, a shrug or a gesture clip may
+    have moved it since: hung on that one the whole arm dropped 2 to 3 cm in the first and the last frame of the gesture"""
+    from mathutils import Matrix
+    b = P['arm'].pose.bones['clavicle_' + side].parent; m = Matrix.Identity(4)
+    while b is not None:
+        q = b.parent; r = b.bone.matrix_local if q is None else q.bone.matrix_local.inverted() @ b.bone.matrix_local
+        m = r @ b.matrix_basis @ m; b = q
+    return _bs(P) @ m
+
 def _swivel(S, E, W):
     u = (W - S).normalized(); e = E - S; e = e - u * e.dot(u); return e
 
@@ -859,7 +870,7 @@ def set_arm(P, A, B, k, kf=None, lift=0.0, elbow=None):
     if far > 0.0:
         ra, rb = (X['lowerarm'].to_quaternion().inverted() @ X['hand'].to_quaternion() for X in (A, B)); qh = qh.slerp(Ml.to_quaternion() @ ra.slerp(rb, k), far)
     Mh = Matrix.Translation(W) @ qh.to_matrix().to_4x4()
-    M0 = P['M0']; par = P['par']; prev = P['_M'][par['clavicle_' + s]]; pn = par['clavicle_' + s]
+    M0 = P['M0']; par = P['par']; prev = _chest_now(P, s); pn = par['clavicle_' + s]
     for b, m in (('clavicle_' + s, Mc), ('upperarm_' + s, Mu), ('lowerarm_' + s, Ml), ('hand_' + s, Mh)):
         pb[b].matrix_basis = (M0[pn].inverted() @ M0[b]).inverted() @ prev.inverted() @ m
         prev = m; pn = b; P['_M'][b] = m
