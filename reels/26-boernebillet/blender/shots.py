@@ -319,6 +319,20 @@ def sets_for(rid):
     if rid in ('hook', 'driver', 'ticket', 'change', 'check', 'adult', 'tip'): return {'busin'}
     return {'street'}       # board (getting on), send
 
+def steady_doorway(B):
+    """the kit's doorway has faces that lie exactly in the same place, so rounding decided per frame which one was seen (floor light or
+    dark, a strip at the side black or yellow; found in the Danish video, 26 Dec 2026). Floor up 3 mm; the skirt's cut 3 mm narrower on each
+    side, so the dark kick strip always stands in front of the shell; the window strip's cut 3 mm wider, so the shell stands in front; the
+    window posts 3 mm out from the inside of the glass."""
+    for o in list(B['body'].children):
+        if o.name.startswith('v_floor'): o.location.z += 0.003
+        by = {'b_skirt': -0.006, 'b_win': 0.006}.get(o.name.split('.')[0])
+        for md in (o.modifiers if by else ()):
+            if md.type != 'BOOLEAN': continue
+            c = md.object.copy(); c.data = md.object.data; bpy.context.scene.collection.objects.link(c); w = c.dimensions.x
+            c.scale.x *= (w + by) / w; c.hide_render = True; c.display_type = 'WIRE'; c.hide_viewport = True; md.object = c
+        if o.name.startswith('b_mul'): o.location.y += math.copysign(0.003, o.location.y)
+
 def build(ids, mblur):
     need = set()
     for rid in ids: need |= sets_for(rid)
@@ -332,10 +346,13 @@ def build(ids, mblur):
     S['you'] = fig_ticket_h('you', BOY) if HUM else fig_ticket('you', M['you'], scarf=True)
     if 'street' in need:
         S['bus'] = build_bus('Bus'); open_bus_doors(S['bus'])
+        steady_doorway(S['bus'])
         S['st_wait'] = ([fig_h('st_w0', 'pax_f', {'sweater': '#7d8c99'}), fig_h('st_w1', 'old_f')] if HUM else
                         [fig('st_w%d' % i, M[mm]) for i, mm in enumerate(('pE', 'pB'))])
     if 'busin' in need:
         I = set_bus_inside(); S['in'] = I
+        for i, o in enumerate(o for o in I['pass'] if o.name.startswith('in_bld')): o.location.y += 0.03 * i     # houses that overlap along
+                                                # the street had their fronts in one plane: the colour could change for one frame
         for o in I['near']:                     # pawns: cameras stood outside the near wall and looked in through it;
             try: o.visible_camera = bool(HUM)   # with real people every bus camera is inside, so the wall is seen
             except Exception: pass
@@ -800,4 +817,6 @@ elif kit.argv and kit.argv[0] == 'probe':      # cloud helper: world bbox centre
                 lo = Vector([min(v[i] for v in bb) for i in range(3)]); hi = Vector([max(v[i] for v in bb) for i in range(3)])
                 print('   %-22s c=(%.2f %.2f %.2f) z %.2f-%.2f' % (o.name, c.x, c.y, c.z, lo.z, hi.z))
 else:
+    import jitter      # puts the repaired frames of steady.json on top of the pose (media main: pipeline3d/humans/JITTER.md)
+    pose = jitter.steady(pose, HERE, lambda: lkit.CUR.get('id'))
     run_long(build, pose, RENDERS, HERE)

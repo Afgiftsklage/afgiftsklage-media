@@ -247,9 +247,15 @@ class seg:
         if exit is not None and getattr(exit, 'A', 1) is None: exit.A = body(self.bb, self.ba, self.bb)
         self.presets = [p for p in (enter, body, exit) if p is not None]
     def __call__(self, t):
-        if self.enter is not None and t < self.ba: return self.enter(t, self.a, self.b)
-        if self.exit is not None and t >= self.bb: return self.exit(t, self.a, self.b)
+        if self.enter is not None and t < self.ba: return self._seam(self.enter, t, self.ba, rm(t, self.a, self.ba))
+        if self.exit is not None and t >= self.bb: return self._seam(self.exit, t, self.bb, rm(t, self.b, self.bb))
         return self.body(t, self.ba, self.bb)
+    def _seam(self, trans, t, seam, k):
+        """the body and a transition each drift on their own, so the picture jumped 5 to 21 px in one frame where one takes over
+        (Reel 26 f124 + f284, 26 Dec 2026). What stands between them at the seam is given to the transition and fades out
+        towards the cut (k = 1 at the seam, 0 at the cut)."""
+        gap = self.body(seam, self.ba, self.bb).loc - trans(seam, self.a, self.b).loc; f = trans(t, self.a, self.b)
+        return f.moved(loc=f.loc + gap * e_io(k))
 
 def at(segs, t):
     """the camera at time t: (loc, target, lens, fstop, focus, shake)"""
