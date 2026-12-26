@@ -14,7 +14,7 @@
 #   motion-capture walk, so the planted foot stays put. A human posed without a walk stands (with a slow breath).
 import json, os, sys, math, re
 import bpy
-from mathutils import Vector, Matrix, Quaternion
+from mathutils import Vector, Matrix, Quaternion, Euler
 _D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'humans'))
 import lkit
@@ -338,6 +338,26 @@ def pose_arm(P, reach=0.0, lift=0.0, side=-1, ear=False):
 PH_GRIP = os.environ.get('DA_GRIP', 'corner')
 MEMO = os.environ.get('DA_MEMO', '1') != '0'      # 0: every hold is worked out again (A/B only)
 
+# the call (caseA): the phone's centre at his right ear, from the head bone, in the armature's rest space (x to his left, -y ahead);
+# then the hand's turn, the elbow's aim from the wrist and the forearm's roll (degrees), in body space
+EAR = Vector((-0.100, -0.045, 0.015)); EAR_ARM = ((-1.5708, 2.680, -0.149), Vector((0.219, -0.308, -0.785)), -45.0)
+def _phone_to_ear(P):
+    """human.phone_ear aims at a still head, but in the walk the head sways up to 5 cm: hold the phone where the ear is now. One arm
+    for the whole call, the one limits.py finds for a calm frame: its search per frame made the elbow twitch 2-3 cm in single frames"""
+    import limits
+    arm = P['arm']; ph = P['ph']; R0 = arm.data.bones['head'].matrix_local; aim = human._arm_to; auto = limits.AUTO
+    g = (human._grip_store() or {}).get('%s r ear' % P['root'].name)
+    def to_head(P_, side, wrist, r3, elbow, free=None, roll=0.0):
+        if free is None: return aim(P_, side, wrist, r3, elbow, free, roll)           # hold_phone's own step, before the ear
+        if g: ph.location = Vector(g['loc'])                     # where the kept grip has it, also on the first frame posed
+        C = P['body'].matrix_world.inverted() @ arm.matrix_world @ arm.pose.bones['head'].matrix @ R0.inverted() @ (R0.translation + EAR)
+        r = Euler(EAR_ARM[0]).to_matrix(); w = C - r @ human._phone_off(P, side)
+        limits.AUTO = False
+        return aim(P_, side, w, r, w + EAR_ARM[1], None, EAR_ARM[2])
+    human._arm_to = to_head
+    try: human.phone_ear(P, 1.0)
+    finally: human._arm_to = aim; limits.AUTO = auto
+
 def _apply_hold(P):
     if acting.REC is not None:
         if P['_hold'][2] and not P.get('_card'): acting.mark_pov(P)
@@ -360,8 +380,12 @@ def _apply_hold(P):
     if P.get('hph') is not None: P['ph'] = P['hph']
     try:
         if ear:
-            with human.kept_grip(P, 'r', 'ear'): human.phone_ear(P, 1.0)      # one fit, kept (a fit per frame costs ~20 s now that the phone counts)
+            # the call wants the plain hold: phone_ear turns the phone a quarter turn in the hand from there. From our one-hand
+            # hold (PH_GRIP, already turned) it ended up crosswise, the wrist gave way and the phone sat in his eye (26 Dec, caseA 58.27)
+            human._phone_ear_turn(P, 'r', 0.0); human.phone_grip(P, 'read')
+            with human.kept_grip(P, 'r', 'ear'): _phone_to_ear(P)      # one fit, kept (a fit per frame costs ~20 s now that the phone counts)
         else:
+            if P.get('ph') is not None and P['ph'].get('afk_ear'): human._phone_ear_turn(P, 'r', 0.0); human.phone_grip(P, PH_GRIP)      # back from the ear
             with human.kept_grip(P, 'r', 'phone'):          # the kept fingers go back on after _low too
                 human.hold_phone(P, lift, max(0.0, reach))
                 if reach < 0:

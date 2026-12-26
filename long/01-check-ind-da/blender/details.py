@@ -1,10 +1,12 @@
-# long/01-check-ind-da/blender/details.py: two small things that three shots need and no other shot (26 Dec 2026).
-# Every other render id returns at once, so its frames stay exactly as they were rendered.
+# long/01-check-ind-da/blender/details.py: small repairs on finished sets (26 Dec 2026). A shot that needs none of them stays
+# exactly as it was rendered.
+#   every shot with the street bus: the floor and the low wall in its doorways (see doorway()).
+#   every shot inside the bus: the houses outside (see houses()).
 #   tri1.metro (0:24): the kit's metro train is a tube without ends. When it leaves you looked straight into the empty
 #                      carriage, so the rear gets a wall, a dark window and two tail lamps.
 #   tri7.bus, tri11.bus: the man in the bus door has all-white sneakers that look like bare feet in the warm bus light,
 #                      so they are navy with a white sole there.
-# DA_DETAILS=0 turns both off (to compare). Nothing here uses the shared random series (kit.py) and nothing that is already in a set moves.
+# DA_DETAILS=0 turns them all off (to compare). Nothing here uses the shared random series (kit.py) and nothing you see in a set moves.
 import os
 import bpy
 from kit import box, cyl, mat, M
@@ -40,9 +42,34 @@ def shoes(P):
         for p in o.data.polygons:
             if max(v[i].co.z for i in p.vertices) > SOLE_Z: p.material_index = 1
 
+def doorway():
+    """the street bus's doorways, two pairs of surfaces that lay in one plane, so rounding chose per frame (or per door) what was seen.
+    The floor: the box that cuts the doorway ended at exactly the height of the floor laid in there (0.47 m), and in tri1, tri5, tri8,
+    tri10 and tri11 the bus's black inside flashed light and dark. Cut 3 mm deeper, the grey floor with its yellow edge always wins.
+    The wall at 0.70-0.87 m: the yellow shell and the black skirt were cut by the same box (one door dark, the other orange, 0:07). The
+    skirt and the window strip get a cut 3 mm wider on each side, so the shell always covers them, as on the outside of the bus."""
+    cuts = [o for o in bpy.data.objects if o.name.split('.')[0] == 'vcut']; wide = {}
+    for o in cuts:
+        o.location.z -= 0.003
+        n = o.copy(); n.name = 'vcutw'; n.data = o.data; o.users_collection[0].objects.link(n)
+        n.scale.x *= (o.dimensions.x + 0.006) / o.dimensions.x; wide[o] = n
+    for o in bpy.data.objects:
+        if not o.name.startswith(('b_skirt', 'b_win')): continue
+        for m in o.modifiers:
+            if m.type == 'BOOLEAN' and m.object in wide: m.object = wide[m.object]
+    return bool(cuts)
+
+def houses():
+    """the five houses that slide past the bus windows (lkit.set_bus_inside) share one front plane and overlap at random places: a house
+    turned from grey to blue in one frame (bus11, 6:52). Each stands 3 mm behind the one before it."""
+    H = sorted((o for o in bpy.data.objects if o.name.startswith('in_bld')), key=lambda o: o.name)
+    for i, o in enumerate(H): o.location.y += 0.003 * i
+    return bool(H)
+
 def apply(ids, figs, train):
     if os.environ.get('DA_DETAILS') == '0': return
-    done = []
+    done = ['doorway'] if doorway() else []
+    if houses(): done.append('houses')
     if len(ids) == 1 and ids[0] in REAR and train: rear(train); done.append('rear')
     if len(ids) == 1 and ids[0] in SHOES:
         for P in figs:

@@ -592,7 +592,9 @@ def tri_pane(t, mode, a, b, screen0, screen1=None, t_ok=None, t_hop=None, t_go=N
         stand(P, md['wait'], md['face'], t, 1.0)
     on = t_ok is not None and t >= t_ok
     lift0 = TRI_POV['lift'] if POV else 0.25
-    pose_arm(P, reach=0.0, lift=lift0 + 0.1 * math.sin(rm(t, (t_ok or 0) - 0.1, (t_ok or 0) + 0.3) * math.pi) if on else lift0)
+    # the small lift as it turns green starts at t_ok, slow in and slow out (26 Dec: it used to start 0.1 s earlier but was only
+    # switched on at t_ok, so the hand, and the picture with it, hopped 2.4 % of the height in one frame)
+    pose_arm(P, reach=0.0, lift=lift0 + (0.1 * math.sin(rm(t, t_ok, t_ok + 0.5) * math.pi) ** 2 if on else 0.0))
     phone_state(P, screen1 if (on and screen1) else screen0, glow1 if on else None, t)
     bt = TRI_BEAT.get(CURSID[0])
     if bt is not None:
@@ -1637,7 +1639,7 @@ def build_da(ids, mblur):
     for c in crew: c.hide_viewport = True
     import sets_da; sets_da.apply(S, lambda: FIGS + people.EXTRA)     # the set look (sets_da.py); DA_SETS=0 = the kit sets as before
     for c in crew: c.hide_viewport = False
-    import details; details.apply(list(ids), FIGS, lf.ST.get('train'))     # the train's rear wall, navy shoes: three shots only
+    import details; details.apply(list(ids), FIGS, lf.ST.get('train'))     # the train's rear wall, navy shoes: three shots only; the bus doorways and the houses outside the bus
     bpy.context.view_layer.update()
     return r
 
@@ -1810,4 +1812,6 @@ else:
                 with open(os.path.join(os.environ['DA_CAMDUMP'], rid + '.json'), 'w') as fh:
                     json.dump({'fr': sorted(fr), 'cam': [fr[f] for f in sorted(fr)], 'obj': {}, 'joints': JOINTS, 'people': JREC.get(rid, {})}, fh)
         atexit.register(_write_cams)
+    import jitter      # puts the repaired frames of steady.json on top of the pose (media main: pipeline3d/humans/JITTER.md)
+    pose = jitter.steady(pose, HERE, lambda: _lk.CUR.get('id'))
     run_long(build_da, pose, RENDERS, HERE)
