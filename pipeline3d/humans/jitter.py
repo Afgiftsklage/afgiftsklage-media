@@ -500,7 +500,7 @@ def steady(pose, here, rid_of):
     if not os.path.exists(p) or os.environ.get('LKIT_STEADY') == '0': return pose
     import bpy
     from mathutils import Matrix, Quaternion, Vector
-    D = json.load(open(p))['shots']; undo = []; rest = {}
+    D = json.load(open(p))['shots']; undo = []; rest = {}; busy = []
     print('STEADY on: %s repairs %d frames in %s' % (FILE, sum(len({f for x in list(P.values()) for f in x if '+' not in f}) for d in D.values() for P in list(d['people'].values()) + [d['things']]), ' '.join(D)))
     def whose(d, name):
         """the object that has this name now"""
@@ -518,8 +518,12 @@ def steady(pose, here, rid_of):
         if b is None: return None
         s = [x + (y - x) * u for x, y in zip(a, b)]; return s
     def pose2(scene, *a):
+        if busy: return pose(scene, *a)          # the video poses another moment on its way to this frame (a run through the shot, the camera of the shot before): the frame number isn't that moment's
         while undo: undo.pop()()
-        r = pose(scene, *a); d = D.get(rid_of()); f, u = scene.frame_current, scene.frame_subframe
+        busy.append(1)
+        try: r = pose(scene, *a)
+        finally: busy.clear()
+        d = D.get(rid_of()); f, u = scene.frame_current, scene.frame_subframe
         if d is None or not any(str(f) in x for P in list(d['people'].values()) + [d['things']] for x in list(P.values())): return r
         bpy.context.view_layer.update()
         for an, bones in d['people'].items():
