@@ -64,6 +64,7 @@ def textures():
         d.rounded_rectangle((44, y, 436, y + 130), 65, fill=fill + (255,)); d.text((240, y + 65), label, font=F(54, 900), fill=col + (255,), anchor='mm')
     S_ = {}
     S_['checkin'] = phone('ph_checkin', 'My trip', lambda d, F: (d.text((44, 290), 'Bus 5C', font=F(64, 900), fill=(232, 244, 246, 255)), d.text((44, 378), 'from this stop', font=F(44, 700), fill=(190, 206, 212, 255)), btn(d, F, 560, 'CHECK IN')))
+    S_['checkin_m'] = phone('ph_checkin_m', 'My trip', lambda d, F: (d.text((44, 290), 'Metro', font=F(64, 900), fill=(232, 244, 246, 255)), d.text((44, 378), 'from this station', font=F(44, 700), fill=(190, 206, 212, 255)), btn(d, F, 560, 'CHECK IN')))      # the last scene is at a metro station: "Bus 5C from this stop" stood there until 26 Dec 2026
     def wait(d, F):
         d.text((240, 330), 'Checking in', font=F(62, 900), fill=(232, 244, 246, 255), anchor='mm')
         for i in range(12):
@@ -142,7 +143,7 @@ def build(ids, mblur):
         for P in (F['you'], F['tour']): fix_phone(P)
     F['case'] = box('suitcase', (0.42, 0.26, 0.6), (0, 0, -60), M['gCoral'], bevel=0.05)
     cyl('case_h', 0.015, 0.4, (0, 0.0, 0.5), M['msteel'], F['case'])
-    lf.build_hand_phone({'checkin': SCR['checkin'], 'wait': SCR['wait'], 'ok': SCR['ok'], 'ticket': SCR['ticket'], 'app': SCR['app']})
+    lf.build_hand_phone({'checkin': SCR['checkin'], 'checkin_m': SCR['checkin_m'], 'wait': SCR['wait'], 'ok': SCR['ok'], 'ticket': SCR['ticket'], 'app': SCR['app']})
     if hum_en.on():      # after the hand phone: their phone screens copy its display-glass material
         for i, spec in enumerate(hum_en.PASS): PW.append(hum_en.build('p%d' % i, spec, phone=(i == 0)))
         F['you'] = hum_en.build('fyou', hum_en.HER, phone=True)
@@ -873,6 +874,12 @@ def textures2():
         d.rounded_rectangle((60, 560, 420, 600), 20, fill=(40, 52, 60, 255)); d.rounded_rectangle((60, 560, 200, 600), 20, fill=(246, 196, 25, 255))
         d.text((240, 670), 'Buying ticket...', font=F(46, 750), fill=(200, 214, 220, 255), anchor='mm')
     T['slow'] = phone_png('ph_slow', 'Buy ticket', slow)
+    def buy(d, F):      # the same screen before the tap: still a button to press
+        for i in range(4):
+            h = 30 + i * 26; d.rectangle((150 + i * 50, 380 - h, 186 + i * 50, 380), fill=(246, 196, 25, 255) if i == 0 else (50, 62, 70, 255))
+        d.text((240, 460), 'Slow connection', font=F(44, 800), fill=(232, 244, 246, 255), anchor='mm')
+        d.rounded_rectangle((44, 780, 436, 900), 60, fill=(246, 196, 25, 255)); d.text((240, 840), 'Buy ticket', font=F(46, 900), fill=(17, 22, 27, 255), anchor='mm')
+    T['buy'] = phone_png('ph_buy', 'Buy ticket', buy)
     def fwdno(d, F):
         d.ellipse((150, 290, 330, 470), fill=(224, 73, 61, 255)); d.line((200, 340, 280, 420), fill=(255, 255, 255, 255), width=22); d.line((280, 340, 200, 420), fill=(255, 255, 255, 255), width=22)
         for j, ln in enumerate(('This ticket is', "for another", 'phone')): d.text((240, 560 + j * 60), ln, font=F(46, 800), fill=(232, 244, 246, 255), anchor='mm')
@@ -969,7 +976,7 @@ P2 = {}
 ZBASE = {}
 def build2():
     T2 = textures2(); SETS['t2'] = T2
-    lf.PH['screens'].update({k: T2[k] for k in ('error', 'paying', 'slow', 'planner', 'batt', 'off', 'crack')})
+    lf.PH['screens'].update({k: T2[k] for k in ('error', 'paying', 'slow', 'buy', 'planner', 'batt', 'off', 'crack')})
     # the 253 board decisions Aug 2025 - Oct 2026 on the dark stage (checked sheet 22 Dec: 72 app check-in too late after the 22 Dec re-check, 6 won)
     SETS['field'] = set_stage({'all': (23, 11, 253, (0, 0, 0), 0.9)})
     bd = mat('stage_bd', (0.004, 0.006, 0.012), 0.95)      # dark backdrop: the street must never show behind the field
@@ -1316,7 +1323,8 @@ def sh_r2_slow(t):
     k = eo(rm(t, 107.0, 110.5)); lf.pose_train(-48 * (1 - k), rm(t, 110.6, 111.0))
     kit.pose_pawn(P, who, face=f)
     tb_ = Wd(29, 'buy')       # she buys right there on the platform (thumb tap), and looks up as the train pulls in
-    eye, tg, ph = lf.pose_close_phone(who, f, 1.0, t, 'slow' if t < 109.7 else 'ticket', press=rm(t, tb_ - 0.35, tb_ + 0.5))
+    tq = math.floor(t * kit.FPS + 1e-3) / kit.FPS          # a new screen comes with a whole frame, never inside a shutter
+    eye, tg, ph = lf.pose_close_phone(who, f, 1.0, t, 'buy' if tq < tb_ + 0.075 else 'slow' if tq < 109.7 else 'ticket', press=rm(t, tb_ - 0.35, tb_ + 0.5), low=True)
     _glance(P, t, ls(0.0, -0.4, 1.5), Wd(29, 'not') + 0.2, 110.8)
     shoot(eye, tg, OTS_LENS, 2.4, ph, t, 0.2)
 
@@ -1324,7 +1332,7 @@ def sh_r2_fwd(t):
     tf = Wd(31, 'forward'); tg_ = Wd(32, 'travel')
     if t < 113.8:         # a phone ticket belongs to that phone
         station_env(); P = PW[0]; who = ls(-1.2, 1.9); f = -math.pi / 2 + 0.5; kit.pose_pawn(P, who, face=f); lf.pose_train(0, 0)
-        eye, tg, ph = lf.pose_close_phone(who, f, 1.0, t, 'ticket'); ots(eye, tg, ph, t, 111.0, 112.6)
+        eye, tg, ph = lf.pose_close_phone(who, f, 1.0, t, 'ticket', low=True); ots(eye, tg, ph, t, 111.0, 112.6)
     elif t < 115.9:       # forwarded to a friend: not valid there
         env('dark')
         P2['phA'].location = DO + Vector((-0.45, 0.0, 0)); P2['phA'].rotation_euler = (0, 0, 0.12)
@@ -1461,7 +1469,7 @@ def sh_r3_air(t):
 
 def sh_r3_plan(t):
     station_env(); lf.pose_train(0, 0); P = PW[0]; who = ls(-1.2, 1.9); f = -math.pi / 2 + 0.5; kit.pose_pawn(P, who, face=f)
-    eye, tg, ph = lf.pose_close_phone(who, f, 1.0, t, 'planner', press=rm(t, Wd(42, 'buy') - 0.5, Wd(42, 'buy') + 0.35))
+    eye, tg, ph = lf.pose_close_phone(who, f, 1.0, t, 'planner', press=rm(t, Wd(42, 'buy') - 0.5, Wd(42, 'buy') + 0.35), low=True)
     shoot(eye, tg, OTS_LENS, 2.4, ph, t, 0.2)
 
 def inside_train_env():
@@ -1513,20 +1521,20 @@ def sh_r4_batt(t):
         kit.pose_pawn(P, who, face=f)
         _c4_untense(P, old)
         scr = 'batt' if t < tb else 'off'
-        eye, tg, ph = lf.pose_close_phone(who, f, 1.0, t, scr)
+        eye, tg, ph = lf.pose_close_phone(who, f, 1.0, t, scr, low=True)
         if t < 153.4:     # new chapter, new place (Mads 6 Dec): a wide of the carriage first, her phone in hand, the
             # inspector coming in at the far end
             k = eio(rm(t, 149.93, 153.4))
             shoot(ls(4.1 - 0.5 * k, -0.95 - 0.1 * k, 1.7 - 0.08 * k), ls(-2.6 + 0.6 * k, -1.65, 1.15), 24 + 4 * k, 4.0, who + Vector((0, 0, 1.0)), t, 0.35)
             return
         # she taps the dark screen twice: nothing (one reach, two touches)
-        hum_en.thumb_tap(P, eio(rm(t, tb + 0.08, tb + 0.38)) * (1 - eio(rm(t, tb + 0.94, tb + 1.26))), max(eio(rm(t, c_ - 0.13, c_)) * (1 - eio(rm(t, c_ + 0.03, c_ + 0.16))) for c_ in (tb + 0.44, tb + 0.86)), hum_en.tap_at(P, 'off'))
+        hum_en.thumb_tap(P, eio(rm(t, tb + 0.08, tb + 0.38)) * (1 - eio(rm(t, tb + 0.94, tb + 1.26))), max(eio(rm(t, c_ - 0.13, c_)) * (1 - eio(rm(t, c_ + 0.03, c_ + 0.16))) for c_ in (tb + 0.44, tb + 0.86)), hum_en.tap_at(P, 'off', True))
         tup = tb + 1.05                                   # she looks up from the dead phone to him
         dn = eio(rm(t, tup + 0.1, tup + 0.7))             # ... and the phone sinks a little and comes in (5 + 3 cm)
         if dn > 0:
             fw = Vector((math.cos(f), math.sin(f), 0)); _, _, _, head = hum_en.rig_h(P, who, f)
             p2 = ph + Vector((math.sin(t * 1.3) * 0.003, 0, math.sin(t * 1.7 + 1) * 0.003)) - fw * 0.03 * dn - Vector((0, 0, 0.05 * dn))
-            hum_en.hold_at(P, p2, (head + Vector((0, 0, 0.02))).lerp(eye, 0.75), 1.0); hum_en.hand_check(P, t)
+            hum_en.hold_at(P, p2, (head + Vector((0, 0, 0.02))).lerp(eye, 0.75), 1.0, low=True); hum_en.hand_check(P, t)
         I = F['insp']; _c4_look_up(P, t, tup, I['root'].location + Vector((0, 0, hum_en.eye_z(I) if hum_en.is_h(I) else 1.6)))
         if t < 156.6: shoot(eye, tg, OTS_LENS, 2.4, ph, t, 0.2)
         else:             # rack: back and right off her shoulder, the dead phone low in frame and the inspector arriving
@@ -2477,9 +2485,9 @@ def _end_people(t):
         lf.pose_walker(P, w)
         fade = 1 - eio(rm(t, t0 - 0.1, t0 + 0.5))                     # the walk's own straight-ahead look takes over
         if i == 0:     # she checks in, waits for the confirmation, then walks on with the phone lowered, looking up
-            scr = 'checkin' if t < tc + 0.25 else ('wait' if t < tw - 0.15 else 'ok')
+            scr = 'checkin_m' if t < tc + 0.25 else ('wait' if t < tw - 0.15 else 'ok')
             up = 1.0 - 0.85 * eio(rm(t, t0 - 0.25, t0 + 0.9))
-            out = lf.pose_close_phone(w['loc'], w['face'], up, t, scr, press=rm(t, tc - 0.25, tc + 0.6))
+            out = lf.pose_close_phone(w['loc'], w['face'], up, t, scr, press=rm(t, tc - 0.25, tc + 0.6), low=True)
             g = eio(rm(t, t0 - 0.25, t0 + 0.6))
             if g > 0:
                 fw = Vector((math.cos(w['face']), math.sin(w['face']), 0))

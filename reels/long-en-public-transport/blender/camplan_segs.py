@@ -221,18 +221,31 @@ def _stop_ready(seg, L, oner, cam, a, b, enter, exit_):
     keys = [(a, L(a + 0.05)), (37.0, L(37.0)), (b - 1 / 30, L(b - 1 / 30))]
     return seg('stop', a, b, oner(keys, even=0.7), enter=enter, exit=exit_, name='stop ready')
 
+@scene(149.93)
+def _phone_dies(seg, L, oner, cam, a, b, enter, exit_):
+    """out of her phone to the carriage -> over her shoulder to the phone; the camera stays there while it dies and she taps the dark screen
+    twice (156.4 and 156.8 s), and draws back and up to the inspector as she looks up at him (157.0 s). 26 Dec 2026: the automatic body was
+    on its way at 156 and both taps were below the picture."""
+    P = L(155.8); W, E = L(151.99), L(158.5); n = np.array(P.loc) - np.array(P.focus); near = P.moved(loc=tuple(np.array(P.loc) + 0.03 * n / np.linalg.norm(n)))
+    def mix(k, A=W, B=P): return A.moved(**{q: tuple(np.array(getattr(A, q)) * (1 - k) + np.array(getattr(B, q)) * k) for q in ('loc', 'tgt', 'focus')}, lens=A.lens * (1 - k) + B.lens * k)
+    keys = [(a, L(a)), (151.6, W), (153.0, mix(0.5)), (154.2, mix(0.9)), (155.1, mix(0.99)), (156.0, P), (156.9, near), (157.3, mix(0.1, near, E)), (158.5, E), (b - 1 / 30, L(b - 1 / 30))]
+    return seg('train', a, b, oner(keys, even=0.1), enter=enter, exit=exit_, name='train phone dies')
+
 @scene(378.30)
 def _end_board(seg, L, oner, cam, a, b, enter, exit_):
     """check in on the platform over her shoulder -> the camera lifts over her head as she walks to the train, and on
     up to the high wide as it leaves (one move; the auto version swept through her head at 386 s)
     F-ending 22 Dec: it held her phone only to 383.9 and was already rising at 0.7 m/s when the tick came up (384.06);
-    the speed also dipped at M1 (0.99 -> 0.81 -> 1.18 m/s, a hitch). Now it creeps at ~0.2 m/s through "worked", lifts
-    from 384.55 with one smooth rise (peak 1.1 m/s at 387.2, no dip > 0.03 m/s) and dies away to the hold at 403
-    (keys searched on the speed curve: /tmp/F/camtry2.py)."""
+    the speed also dipped at M1 (0.99 -> 0.81 -> 1.18 m/s, a hitch).
+    26 Dec 2026: from L(a) her shoulder hid "Check in" and the thumb as she pressed (381.3), and the tick had left the
+    picture at 384.4. Now a little higher and further round to the side, almost still (< 0.1 m/s) until the tick is up,
+    then one smooth rise from 384.7 (peak 1.3 m/s at 388.0) that dies away to the hold at 403."""
     M1 = cam.F(ls(-1.55, 2.2, 2.7), ls(-0.6, 0.6, 0.9), 26, 5.0, ls(-0.8, 1.0, 1.0), 0.4)    # up off her shoulder, above the heads
     M2 = cam.F(ls(1.2, 3.6, 2.9), ls(-0.4, 0.6, 1.0), 26, 5.0, ls(-0.3, 0.8, 1.0), 0.4)
-    keys = [(a, L(a)), (384.55, L(384.55)), (386.2, M1), (388.3, M2), (b - 1 / 30, L(b - 1 / 30))]
-    return seg('station', a, b, oner(keys, even=0.6), enter=enter, exit=exit_, name='station end')
+    G = lambda m: cam.F((-1.685 - 0.61 * m, 801.724 + 0.01 * m, 1.750 + 0.74 * m), (-1.170, 801.716, 1.126), 47, 2.4, (-1.150, 801.680, 1.085), 0.2)
+    g = G(0.06); up = g.moved(**{q: tuple(0.88 * np.array(getattr(g, q)) + 0.12 * np.array(getattr(M1, q))) for q in ('loc', 'tgt', 'focus')}, lens=45)
+    keys = [(a, G(0.06)), (381.3, G(0.02)), (383.2, G(0.02)), (384.2, g), (385.0, up), (386.8, M1), (389.4, M2), (b - 1 / 30, L(b - 1 / 30))]
+    return seg('station', a, b, oner(keys, even=0.25), enter=enter, exit=exit_, name='station end')
 
 def build(seg, L, oner, cam, table_frames=None):
     shots = camera_shots(L, table_frames)

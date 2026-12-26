@@ -344,7 +344,23 @@ KEPT = os.environ.get('EN_KEPT', '1') == '1'      # EN_KEPT=0: fit the phone gri
 # a performed arm at the close-up phone: the elbow hangs (as the kit's own hold has it) instead of taking the most
 # comfortable swivel, which lifts it 6 cm, into the camera's line to the screen (elbow hint in body space, +- degrees)
 EL_LOW, EL_SWING = (-0.22, 0.5, -0.57), 32.0
-def hold_at(P, phone_w, look_w, up=1.0, side='r', top=(0, 0, 1)):
+LOW_TILT, LOW_AT = 15.0, (-0.012, 0.046, 0.0)     # the low grip: the hand turned this many degrees (forearm more from below), the phone further out in the fingers and higher in the hand (m). Any deeper in the hand and the thumb folds past its limit over the lowest button
+def _seat(P, side, low):
+    """the phone's place in the hand: the kit's grip across its middle, or the low one that people tap with (the thumb gets to the buttons in the lower
+    half). The phone itself stays where it is in the picture, only the hand goes lower. Returns the tag of the kept grip"""
+    import human
+    ph = P['ph']; tag = 'phone low' if low else 'phone'
+    if tag == P.get('ph_seat', 'phone'): return tag
+    if low: P['ph_seat0'] = (ph.location.copy(), ph.rotation_euler.copy(), P.get('ph_z0'))
+    r = Matrix.Rotation(math.radians(LOW_TILT - 90.0), 3, 'Z'); l0, r0, z0 = P['ph_seat0']; kept = human._grip_store() or {}
+    g, gm = (kept.get('%s %s %s' % (P['root'].name, side, k)) for k in (tag, 'phone')); ph.rotation_euler = r.to_euler() if low else r0
+    ph.location = Vector(g['loc']) if g else (Vector(gm['loc']) if gm else l0) + r @ Vector(LOW_AT) if low else l0      # not fitted yet: down along the hand from the grip across the middle
+    if low: P['ph_z0'] = ph.location.z
+    elif z0 is None: P.pop('ph_z0', None)
+    else: P['ph_z0'] = z0
+    P.get('grasp_placed', set()).discard(ph.name); P['ph_seat'] = tag; return tag
+
+def hold_at(P, phone_w, look_w, up=1.0, side='r', top=(0, 0, 1), low=False):
     """put her right hand where the phone centre lands on phone_w, screen facing look_w; up 0..1 blends from her hanging
     arm (phone away) to holding it; top = where the phone's top end points (world), as far as the screen's direction allows"""
     import human, arms_en
@@ -361,8 +377,10 @@ def hold_at(P, phone_w, look_w, up=1.0, side='r', top=(0, 0, 1)):
     y = z.cross(x)
     M3 = Matrix((x, y, z)).transposed()
     hd = T['hd_' + side]
+    tag = _seat(P, side, low)
     if 'ph_z0' in P: P['ph'].location.z = P['ph_z0']   # _unpress's ease-out never carries over to the next frame (same pose whatever frame renders first)
     off = human._phone_off(P, side)     # where the kit seated the phone in this hand (follows grasp.place)
+    if low: M3 = M3 @ Matrix.Rotation(math.radians(-LOW_TILT), 3, 'Z')
     hd.location = C - M3 @ off - x * GRIP_LOW     # as human.hold_phone; the hand holds the lower part: the screen stays clear
     hd.rotation_euler = M3.to_euler()
     pb = P['arm'].pose.bones
@@ -373,7 +391,7 @@ def hold_at(P, phone_w, look_w, up=1.0, side='r', top=(0, 0, 1)):
             sw = AE.act.SWIVEL; AE.act.SWIVEL = sw[abs(sw) <= math.radians(EL_SWING) + 1e-6]
             try: human._arm_to(P, side, hd.location.copy(), M3, Vector((EL_LOW[0], sgn * EL_LOW[1], rest['upperarm_' + side].z + EL_LOW[2])), free=(tuple(z), tuple(C), WRIST_SPIN))
             finally: AE.act.SWIVEL = sw
-            with (human.kept_grip(P, side, 'phone') if KEPT else _Null()):
+            with (human.kept_grip(P, side, tag) if KEPT else _Null()):
                 human.grip(P, side, FINGER_CURL); _phone_on(P); human._fit(P, side, P['ph'], 'phone')
                 if not os.environ.get('NOWRAP'): human._wrap_thumb(P, side, P['ph'], human.PHONE, human.PHONE_T)
             _unpress(P, side)
@@ -391,7 +409,7 @@ def hold_at(P, phone_w, look_w, up=1.0, side='r', top=(0, 0, 1)):
     if k > 0.35:
         # one kept grip per figure and hand (human.kept_grip, main PR 77): fitted once, stored in blender/grips.json,
         # then put on as is on every frame and every machine (no flip between two answers, no per-frame fit)
-        with (human.kept_grip(P, side, 'phone') if KEPT else _Null()):
+        with (human.kept_grip(P, side, tag) if KEPT else _Null()):
             human.grip(P, side, k * FINGER_CURL)
             _phone_on(P)
             human._fit(P, side, P['ph'], 'phone')     # grasp.py: the fingers close until they touch the phone, never through
@@ -467,8 +485,8 @@ TAP_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'taps_en.jso
 TAP_LIFT = 0.014
 TAP_AT = dict(app=(0.80, 0.34), paying=(0.80, 0.34), planner=(0.76, 0.83), checkin=(0.78, 0.62), wait=(0.78, 0.62), slow=(0.72, 0.66), ticket=(0.72, 0.66),
               batt=(0.68, 0.56), off=(0.68, 0.56))      # what is tapped on each screen (u from the left, v from the top); the screen after a tap keeps its place
-TAP_NEAR = {'p0': (0.90, 0.25)}     # figures whose kept grip holds the phone so low in the hand that the thumb only gets to the upper right of the glass (measured: 10-25 mm short of the places above)
-def tap_at(P, screen): return TAP_NEAR.get(P['root'].name) or TAP_AT.get(screen, (0.72, 0.66))
+TAP_LOW = dict(planner=(0.85, 0.80), buy=(0.85, 0.80), slow=(0.85, 0.80), checkin=(0.88, 0.66), checkin_m=(0.88, 0.66), wait=(0.88, 0.66), ok=(0.88, 0.66), off=(0.80, 0.66))     # the same from the low grip: the right end of the button
+def tap_at(P, screen, low=False): return (TAP_LOW if low else TAP_AT).get(screen, (0.88, 0.66) if low else (0.72, 0.66))
 _TAPS = {}
 def _tap_poses(P, uv, side):
     """the thumb over the button and on it ([3 quaternions], [3 quaternions]): fitted once per figure (named as in grips.json) and place, then kept in TAP_FILE"""
@@ -507,7 +525,7 @@ def thumb_press(P, press, uv=(0.72, 0.66), side='r'):
     thumb_tap(P, s(0.0, 0.42) * (1 - s(0.58, 1.0)), s(0.34, 0.47) * (1 - s(0.53, 0.66)), uv, side)
 
 _pcp0 = lf.pose_close_phone
-def pose_close_phone(who_loc, face, up, t, screen=None, side=1.0, press=0.0, press_at=(0.03, -0.03), square=0.75):
+def pose_close_phone(who_loc, face, up, t, screen=None, side=1.0, press=0.0, press_at=(0.03, -0.03), square=0.75, low=False):
     P = find_at(who_loc) if on() else None
     if P is None:
         if on() and who_loc is not None and Vector(who_loc).z > -50:
@@ -521,8 +539,8 @@ def pose_close_phone(who_loc, face, up, t, screen=None, side=1.0, press=0.0, pre
     raise_ = (1 - lf.eo(max(0.0, min(1.0, up)))) * (0.0 if acting(P) else 0.22)
     p = phone + Vector((math.sin(t * 1.3) * 0.003, 0, math.sin(t * 1.7 + 1) * 0.003 - raise_))
     look = (head + Vector((0, 0, 0.02))).lerp(eye, float(square))
-    hold_at(P, p, look, up)
-    if 0 < press < 1: thumb_press(P, press, tap_at(P, screen))
+    hold_at(P, p, look, up, low=low)
+    if 0 < press < 1: thumb_press(P, press, tap_at(P, screen, low))
     import human, face
     rd = human._ss(max(0.0, min(1.0, (up - 0.2) / 0.65))) if acting(P) else 1.0      # as the phone goes down her head comes up with it (at one fixed height it snapped up 25 degrees in a frame: 0:46)
     if rd > 0.001: human.look(P, math.radians(28) * rd, 0.0)          # she reads it

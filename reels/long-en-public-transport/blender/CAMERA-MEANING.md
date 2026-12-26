@@ -32,7 +32,7 @@ Moves only happen between composed holds inside one place; cuts only for a new p
 | 115.90-120.00 | station 115.90 | small move | near-static: the group travels together (hold) |
 | 120.00-145.27 | map 120.00 | push in, to a new subject (4.1 m) | push along the zone map to the far zone: the zone people forget |
 | 145.27-149.93 | station 145.27 | static (drift) | static: check your route (hold) |
-| 149.93-159.00 | train 149.93 | push in, to a new subject (3.0 m) | push to the dead phone: no battery, no ticket |
+| 149.93-159.00 | train 149.93 | push in, to a new subject (3.0 m) | push to the dead phone and stay while she taps it twice, then back to the inspector: no battery, no ticket |
 | 159.00-161.00 | desk:batt 159.00 | small move | near-static: the section reference (hold) |
 | 161.00-165.23 | train:crack 161.00 | slow push in (20 cm) | over the inspector's left shoulder: the cracked phone and the scanner that says no |
 | 165.23-180.30 | desk:later 165.23 | small move | near-static desk: rule five (hold through the lines) |
@@ -63,4 +63,4 @@ Moves only happen between composed holds inside one place; cuts only for a new p
 | 342.80-362.17 | desk:first 342.80 | arc/pan -42 deg | arc across the two companies: one, then the other (never side by side) |
 | 362.17-372.13 | desk:odboard 362.17 | pull out | pull out from the company to the board: the next step up |
 | 372.13-378.30 | field 372.13 | push in | push in on 6 of 253 (all six kept in frame, no jolt): be realistic, this matters |
-| 378.30-403.00 | station end | pull out, lift and turn, to a new subject | hold on the tick ("worked"), lift over the heads as they board, then ease out to the empty platform and the ticket machine: back where it started |
+| 378.30-403.00 | station end | pull out, lift and turn, to a new subject | hold on "Check in", her thumb and the tick ("worked"), lift over the heads as they board, then ease out to the empty platform and the ticket machine: back where it started |
