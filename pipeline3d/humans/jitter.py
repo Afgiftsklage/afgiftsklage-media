@@ -444,8 +444,8 @@ class Recorder:
         """the frame is posed again, skin and all: which bones of these people does something hide from the lens"""
         for k in names: self.H[k][f - self.f0] = self.sight.hidden(k, self.arms[k]['arm'])
     def stand(self):
-        """every joint and every thing as it stands now, in metres"""
-        return np.array([tuple(P['arm'].matrix_world @ x.head) for P in self.arms.values() for x in P['arm'].pose.bones] + [tuple(o.matrix_world.translation) for o in self.obs])
+        """every joint and every thing in the picture as it stands now, in metres"""
+        return np.array([tuple(P['arm'].matrix_world @ x.head) for P in self.arms.values() for x in P['arm'].pose.bones] + [(0.0, 0.0, 0.0) if o.hide_render else tuple(o.matrix_world.translation) for o in self.obs])
     def names(self): return ['%s %s' % (k, x.name) for k, P in self.arms.items() for x in P['arm'].pose.bones] + [o.name for o in self.obs]
     def save(self, path):
         def moves(x): x = x[np.isfinite(x[:, 0])]; return len(x) > 3 and np.ptp(x, axis=0).max() > 1e-4
@@ -550,7 +550,7 @@ def scene(rid, out, span=None):
     while not os.path.isdir(os.path.join(p, 'pipeline3d')):
         if os.path.dirname(p) == p: raise SystemExit('Error: no pipeline3d folder above ' + here)
         p = os.path.dirname(p)
-    sys.argv = ['shots.py', '--', 'steady', '10', '1', rid]; sys.path[:0] = [here] + [os.path.join(p, 'pipeline3d', d) for d in ('longform', 'blender', 'humans', 'props')]
+    sys.argv = ['shots.py', '--', 'steady', '10', '1', rid] + os.environ.get('JITTER_ARGS', '').split(); sys.path[:0] = [here] + [os.path.join(p, 'pipeline3d', d) for d in ('longform', 'blender', 'humans', 'props')]
     src = os.path.join(here, 'shots.py'); t = ast.parse(open(src, encoding='utf-8').read(), src); calls = lambda n: any(isinstance(x, ast.Call) and getattr(x.func, 'attr', getattr(x.func, 'id', '')) == 'run_long' for x in ast.walk(n))
     k = next((i for i, n in enumerate(t.body) if calls(n)), None)
     if k is None: raise SystemExit('Error: shots.py never calls lkit.run_long')
@@ -572,7 +572,9 @@ def scene(rid, out, span=None):
         for f in range(f0, f1):
             put(f); R.add(f, False)
             if (f - f0) % 100 == min(20, (f1 - f0) // 2) and not skin.on:          # to be sure: the same frame with the skin on
-                x = R.stand(); put(f, True); d = np.abs(R.stand() - x).max(1); k = int(d.argmax())
+                x = R.stand(); put(f, True); y = R.stand(); d = np.abs(y - x).max(1)
+                if d.max() > 1e-3: put(f); d = np.minimum(d, np.abs(y - R.stand()).max(1))          # a search that starts where the last one ended stays where it is now: that is not the skin
+                k = int(d.argmax())
                 if d[k] > 1e-3: raise RuntimeError('frame %d: %s stands %.1f mm elsewhere without the skin: something reads it in a way that Skin does not see' % (f, R.names()[k], 1000 * d[k]))
             if f % 30 == 0: print('frame %d of %d-%d, %.0f s' % (f, f0, f1, time.time() - t0), flush=True)
         first = out + '.first.npz'; R.save(first); look = {}
@@ -667,6 +669,8 @@ def film(path, W=720):
     return out, f, fps, cuts
 
 def main(a):
+    own = [x for x in a if '=' in x and not os.path.exists(x)]; a = [x for x in a if x not in own]          # look=1 and the like: for the video's shots.py
+    if own: os.environ['JITTER_ARGS'] = ' '.join(own)
     if len(a) == 2 and a[0] == 'film':
         ev, n, fps, cuts = film(a[1]); l = lines(ev); print('\n'.join(l)); print('FILM %s: %d frames at %.4g, %d cuts, %d places that shake%s' % (os.path.basename(a[1]), n, fps, len(cuts), len(l), '' if abs(fps - FPS) < 1.5 else ' (the limits are made for 30 pictures a second)')); return int(bool(l))
     if len(a) >= 3 and a[0] == 'scene': return scene(a[1], a[2], tuple(int(x) for x in a[3:5]) if len(a) > 4 else None)

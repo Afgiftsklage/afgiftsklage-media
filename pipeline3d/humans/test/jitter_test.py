@@ -113,7 +113,10 @@ def in_scene():
     for what, how in (('the skin rests while the bones are measured, and a pose that asks for the scene wakes it', 'bpy.context.evaluated_depsgraph_get(); '), ('  so does one that brings its own bpy', 'import bpy as b; b.context.evaluated_depsgraph_get(); '), ('  one that reads it another way is caught, not measured wrongly', '')):
         open(os.path.join(B, 'shots.py'), 'w').write(s.replace("S['box'].name = 'box'", skinned).replace('def pose(scene, *a):', awake % how).replace('(0.3, 0, -0.4 * k)', reads if how else '(0.3, 0, 0.2 * awake())'))
         r = jit('check'); want(what, 'lowerarm_r, frame 30 ' in r.stdout if how else 'NOT CHECKED' in r.stdout and 'without the skin' in r.stdout, r.stdout[-500:] + r.stderr[-300:])
-
+    open(os.path.join(B, 'shots.py'), 'w').write(s.replace("S['box'].name = 'box'", skinned).replace('def pose(scene, *a):', 'H = {}\ndef pose(scene, *a):\n    n = H[scene.frame_current] = H.get(scene.frame_current, 0) + 1').replace("S['box'].location = (.4", "S['box'].location = (.4 + (.005 if n > 1 else 0)"))
+    r = jit('check'); want('  one that goes on from where it ended last time is not', 'NOT CHECKED' not in r.stdout and 'lowerarm_r, frame 30 ' in r.stdout, r.stdout[-500:] + r.stderr[-300:])
+    open(os.path.join(B, 'shots.py'), 'w').write(s.replace('def pose(scene, *a):', "def pose(scene, *a):\n    assert 'look=1' in sys.argv"))
+    want('look=1 reaches shots.py', 'the pose failed' in jit('check').stdout and 'the pose failed' not in run(os.path.join(HERE, '..', 'jitter.py'), 'check', os.path.join(TMP, 'reels', 'x'), 'look=1').stdout)
 
 def real(folder):
     import act, glob; tot = n = 0; bad = []

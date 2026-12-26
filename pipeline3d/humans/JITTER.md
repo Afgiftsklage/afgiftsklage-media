@@ -5,6 +5,7 @@
     python3 pipeline3d/humans/jitter.py film  film.mp4                 # a finished film (needs OpenCV)
 
 Cloud only (bpy, numpy; `film` needs OpenCV). Every frame of a shot is posed, not rendered: about as long as the runner's `check`.
+What the video's own shots.py wants on its command line goes at the end: `check reels/<video> look=1`.
 `ready.py` runs the same measure as its check `jitter`, so a video that shakes gets no PASS.
 
 ## What counts, and what never does
