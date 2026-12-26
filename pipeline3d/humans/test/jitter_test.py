@@ -106,9 +106,12 @@ def in_scene():
     os.remove(os.path.join(B, 'steady.json')); wall = "S['box'].name = 'box'; bpy.ops.mesh.primitive_cube_add(size=.6, location=(-.4, -.8, 1.2)); w = bpy.context.active_object"
     open(os.path.join(B, 'shots.py'), 'w').write(s.replace("S['box'].name = 'box'", wall)); r = jit('check'); want('an elbow behind a wall is left alone', r.returncode == 1 and 'lowerarm_r' not in r.stdout and 'box' in r.stdout, r.stdout[-500:] + r.stderr[-300:] if 'lowerarm_r' in r.stdout or r.returncode != 1 else '')
     open(os.path.join(B, 'shots.py'), 'w').write(s.replace("S['box'].name = 'box'", wall + "; m = bpy.data.materials.new('g'); m.use_nodes = True; m.node_tree.nodes['Principled BSDF'].inputs['Transmission Weight'].default_value = 1; w.data.materials.append(m)")); r = jit('check'); want('  behind glass it is found', 'lowerarm_r, frame 30 ' in r.stdout, r.stdout[-500:] if 'lowerarm_r' not in r.stdout else '')
-    log = os.path.join(tempfile.gettempdir(), 'jitter_x', 'one.log'); want('the skin rests while the bones are measured', 'the poses need the skin' not in open(log).read())
-    open(os.path.join(B, 'shots.py'), 'w').write(s.replace("S['box'].name = 'box'", "S['box'].name = 'box'; S['box'].modifiers.new('skin', 'ARMATURE').object = a").replace("(0.3, 0, -0.4 * k)", "(0.3, 0, -0.4 * k * S['box'].modifiers[0].show_viewport + 0.1 * S['box'].modifiers[0].show_viewport)"))
-    r = jit('check'); want('  unless a pose reads it: then the shot is measured with it', 'the poses need the skin' in open(log).read() and 'lowerarm_r, frame 30 ' in r.stdout, r.stdout[-500:] + r.stderr[-300:])
+    skinned = "S['box'].name = 'box'; k = S['box'].copy(); k.data = k.data.copy(); k.name = 'skin'; bpy.context.scene.collection.objects.link(k); k.modifiers.new('skin', 'ARMATURE').object = a; S['skin'] = k"
+    reads = "(0.3, 0, -0.4 * k * awake())"; awake = "def awake(): %sreturn float(S['skin'].modifiers[0].show_viewport)\ndef pose(scene, *a):"
+    for what, how in (('the skin rests while the bones are measured, and a pose that asks for the scene wakes it', 'bpy.context.evaluated_depsgraph_get(); '), ('  one that reads it another way is caught, not measured wrongly', '')):
+        open(os.path.join(B, 'shots.py'), 'w').write(s.replace("S['box'].name = 'box'", skinned).replace('def pose(scene, *a):', awake % how).replace('(0.3, 0, -0.4 * k)', reads if how else '(0.3, 0, 0.2 * awake())'))
+        r = jit('check'); want(what, 'lowerarm_r, frame 30 ' in r.stdout if how else 'NOT CHECKED' in r.stdout and 'without the skin' in r.stdout, r.stdout[-500:] + r.stderr[-300:])
+
 
 def real(folder):
     import act, glob; tot = n = 0; bad = []

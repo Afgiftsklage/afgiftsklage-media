@@ -431,9 +431,9 @@ class Recorder:
     def look(self, f, names):
         """the frame is posed again, skin and all: which bones of these people does something hide from the lens"""
         for k in names: self.H[k][f - self.f0] = self.sight.hidden(k, self.arms[k]['arm'])
-    def bones(self):
-        """every joint as it stands now, in metres"""
-        return np.array([tuple(P['arm'].matrix_world @ x.head) for P in self.arms.values() for x in P['arm'].pose.bones])
+    def stand(self):
+        """every joint and every thing as it stands now, in metres"""
+        return np.array([tuple(P['arm'].matrix_world @ x.head) for P in self.arms.values() for x in P['arm'].pose.bones] + [tuple(o.matrix_world.translation) for o in self.obs])
     def save(self, path):
         def moves(x): x = x[np.isfinite(x[:, 0])]; return len(x) > 3 and np.ptp(x, axis=0).max() > 1e-4
         c = self.sc.camera; keep = {j for j in range(len(self.obs)) if not self.skip[j] and (moves(self.O[:, j]) or self.obs[j] == c)}; keep = sorted(keep); ob = [self.obs[j] for j in keep]
@@ -490,13 +490,28 @@ def steady(pose, here, rid_of):
 
 class Skin:
     """bending the skin and the clothes over the bones is most of the work of a frame, and a pose hardly ever reads them: they rest while
-    the bones are measured. Every hundredth frame is posed both ways; if a single joint then stands elsewhere, the shot is measured with them on"""
-    def __init__(self, people):
-        import bpy; arms = {P['arm'] for P in people}; self.mods = [m for o in bpy.data.objects if any(m.type == 'ARMATURE' and m.object in arms for m in getattr(o, 'modifiers', [])) for m in o.modifiers if m.show_viewport]
+    the bones are measured. Whoever asks for the evaluated scene (a grip that is fitted to the hand) wakes them first, until the next frame"""
+    def __init__(self, people, G):
+        import bpy; arms = {P['arm'] for P in people}; skins = {o for o in bpy.data.objects if any(m.type == 'ARMATURE' and m.object in arms for m in getattr(o, 'modifiers', []))}; self.on = True
+        for o in bpy.data.objects:          # a thing that rides on the skin itself keeps that skin awake
+            skins -= {o.parent} if o.parent_type.startswith('VERTEX') else set(); skins -= {getattr(c, 'target', None) for c in [*o.constraints, *(c for b in (o.pose.bones if o.pose else ()) for c in b.constraints)]}
+            skins -= {getattr(m, k, None) for m in getattr(o, 'modifiers', []) if o not in skins for k in ('target', 'object')}
+        self.mods = [m for o in skins for m in o.modifiers if m.show_viewport]; skin = self
+        class Ctx:
+            def __getattr__(self, k): return getattr(bpy.context, k)
+            def evaluated_depsgraph_get(self): skin.show(True); return bpy.context.evaluated_depsgraph_get()
+        class Bpy:
+            context = Ctx()
+            def __getattr__(self, k): return getattr(bpy, k)
+        ours = lambda f: f.startswith(os.getcwd()) or 'pipeline3d' in f.split(os.sep); fake = Bpy()
+        for d in [G] + [vars(m) for m in list(sys.modules.values()) if ours(getattr(m, '__file__', None) or '')]:
+            if d.get('bpy') is bpy: d['bpy'] = fake
     def show(self, on):
         import bpy
+        if on == self.on: return
+        self.on = on
         for m in self.mods: m.show_viewport = on
-        bpy.context.view_layer.update()
+        if on: bpy.context.view_layer.update()
 
 # ---------------------------------------------------------------- one shot, in its own process (as the PC renders it)
 def scene(rid, out, span=None):
@@ -518,27 +533,24 @@ def scene(rid, out, span=None):
         if hasattr(lkit, 'set_pane'): lkit.set_pane(renders[rid][1])
         f0, f1 = int(round(a * FPS)), int(round(b * FPS))
         if span: f0, f1 = max(f0, span[0]), min(f1, span[1])
-        P = people_of(lkit, G); skin = Skin(P); t0 = time.time()
-        def put(f):
-            sc.frame_set(f)
+        P = people_of(lkit, G); skin = Skin(P, G); R = Recorder(sc, P, rid, f0, f1 - f0); t0 = time.time()
+        def put(f, awake=False):
+            skin.show(awake); sc.frame_set(f)
             try: pose(sc)
             except Exception: R.err[f] = traceback.format_exc().strip().splitlines()[-1][:200]
             bpy.context.view_layer.update()
-        for rest in (True, False):          # the skin rests, unless a pose turns out to need it
-            R = Recorder(sc, P, rid, f0, f1 - f0); skin.show(not rest); same = True
-            for f in range(f0, f1):
-                if rest and (f - f0) % 100 == min(20, (f1 - f0) // 2):
-                    put(f); x = R.bones(); skin.show(True); put(f); same = len(x) == 0 or np.abs(R.bones() - x).max() < 1e-4; skin.show(False)
-                    if not same: print('the poses need the skin: measured again with it, from the start', flush=True); break
-                put(f); R.add(f)
-                if f % 30 == 0: print('frame %d of %d-%d, %.0f s' % (f, f0, f1, time.time() - t0), flush=True)
-            if same: break
-        R.save(out); skin.show(True); look = {}
-        for e in Take(out).find():          # only what was found is worth the question whether anybody can see it
+        for f in range(f0, f1):
+            put(f); R.add(f)
+            if (f - f0) % 100 == min(20, (f1 - f0) // 2) and not skin.on:          # to be sure: the same frame with the skin on
+                x = R.stand(); put(f, True); d = np.abs(R.stand() - x).max()
+                if d > 1e-3: raise RuntimeError('frame %d stands %.1f mm elsewhere without the skin: something reads it in a way that Skin does not see' % (f, 1000 * d))
+            if f % 30 == 0: print('frame %d of %d-%d, %.0f s' % (f, f0, f1, time.time() - t0), flush=True)
+        first = out + '.first.npz'; R.save(first); look = {}
+        for e in Take(first).find():          # only what was found is worth the question whether anybody can see it
             if e['who'] in R.arms and e['kind'] != 'RESTLESS':
                 for f in range(e['a'], e['b'] + 1): look.setdefault(f, set()).add(e['who'])
-        for f in sorted(look): put(f); R.look(f, look[f])
-        if look: R.save(out)
+        for f in sorted(look): put(f, True); R.look(f, look[f])
+        R.save(out); os.remove(first)
         print('RECORDED %s: %d frames, %d people, %d errors, %.0f s' % (rid, f1 - f0, len(P), len(R.err), time.time() - t0), flush=True)
     G['jitter_hook'] = lambda: (__import__('lkit').__dict__.__setitem__('run_long', run), G.__setitem__('run_long', run) if 'run_long' in G else None)
     t.body.insert(k, ast.fix_missing_locations(ast.copy_location(ast.parse('jitter_hook()').body[0], t.body[k]))); exec(compile(t, src, 'exec'), G)
