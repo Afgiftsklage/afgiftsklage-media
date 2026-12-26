@@ -259,7 +259,8 @@ def fix_figure(T, P, rounds=6):
         out = []
         for part, (x, seen) in P.tracks().items():
             for c in np.split(np.arange(T.n), np.flatnonzero(T.cut)[1:]): out += [(part, k, px, int(c[0] + i), int(c[0] + j)) for k, px, i, j in events(x[c], seen[c], FIX, slowest(part))]
-        return [e for e in out if not (e[1] == 'POP' and e[2] > BIG_PX and e[0].startswith('at '))]
+        big = [(chain_of(e[0]), e[3]) for e in out if e[1] == 'POP' and e[2] > BIG_PX and e[0].startswith('at ')]          # a limb that is put somewhere else is left alone whole, its turn too
+        return [e for e in out if not (e[1] == 'POP' and any(c in (chain_of(e[0]), ('trunk', '')) or c[1] == chain_of(e[0])[1] != '' for c, a in big if abs(a - e[3]) <= 1))]
     first = {}
     for again in range(rounds):
         ev = scan(); 
@@ -373,10 +374,10 @@ class Sight:
     only when its root, its middle and its end are all behind something solid that isn't its owner (glass and thin holes let through)"""
     def __init__(self, sc, arms):
         self.sc, self.clear = sc, {}; self.own = {k: {o.name for o in P.get('own', [])} | {o.name for o in sc.objects if any(m.type == 'ARMATURE' and m.object == P['arm'] for m in getattr(o, 'modifiers', []))} for k, P in arms.items()}
-    def through(self, o, face):
+    def through(self, dg, o, face):
         """can the lens see through this face: glass, a cut-out, or an object that isn't rendered"""
         if o.hide_render: return True
-        try: m = o.material_slots[o.data.polygons[face].material_index].material
+        try: e = o.evaluated_get(dg); m = e.material_slots[e.data.polygons[face].material_index].material          # the face as it is posed: a modifier may have made more of them
         except (AttributeError, IndexError): return False
         if m is None: return False
         if m.name not in self.clear:
@@ -394,7 +395,7 @@ class Sight:
             hit = (loc - eye).length
             if o.name in own:
                 if far - hit < 0.25: return True                    # its own skin or sleeve
-            if not self.through(o, face): return False
+            if not self.through(dg, o, face): return False
             at = hit + 0.001
         return True
     def hidden(self, name, arm):

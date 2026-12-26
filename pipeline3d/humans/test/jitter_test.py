@@ -56,6 +56,9 @@ def made_up():
         want('  the rest of the shot is as it was, the other side too', d[far].max() < 1e-3 and (part == 'pelvis' or d[:, other].max() < 1e-3), '%.3f mm' % d[far].max())
         true = np.linalg.norm(P.p[:, [ix['hand_r'], ix['lowerarm_r']]] - T0.p[:, [ix['hand_r'], ix['lowerarm_r']]], axis=2).max() * 1000
         if kind != 'POP': want('  the arm is back where it should have been', true < 6.0, 'off by %.1f mm at most' % true)
+    late = lambda v: [(1, np.where(np.arange(N) >= 80, v, 0.0))]; T = shot(plus(hand_r=late(2.2)), mv); ev = hard(T); left = J.fix(T)[1]; px = max([e['px'] for e in ev] or [0])
+    want('a hand that spins round on its place in one frame: repaired however far it spins', px > J.BIG_PX and not left and hard(T) == [], '%.0f px' % px)
+    T = shot(plus(upperarm_r=late(1.2), hand_r=late(2.2)), mv); was = T.people['you'].q.copy(); ev = hard(T); out = J.fix(T)[0]; want('an arm that is put somewhere else on purpose, its hand turned too: shown, left alone', ev and not out['people'] and np.abs(T.people['you'].q - was).max() < 1e-6, [(e['part'], e['px']) for e in ev][:3])
     box = np.stack([0.3 * J.ease((t - 1) / 0.5), buzz(80, 95, 0.004), 0 * t], 1); T = shot(life, mv, box=box); ev = hard(T); out = {'people': {}, 'things': {}}; left = []; J.fix_things(T, out, left)
     want('a box that is put down quickly and shakes later: only the shake is found', ev and all(e['a'] >= 78 for e in ev), ev[:1]); want('  repaired on the box, the label rides along', list(out['things']) == ['box'] and hard(T) == [] and not left, (list(out['things']), left[:2]))
     T = shot(life, mv, box=np.stack([0 * t, buzz(100, N, 0.004), 0 * t], 1)); out = {'people': {}, 'things': {}}; J.fix_things(T, out, []); want('a shake up to the last frame: the file knows where the blur of the last frame goes', '%d+' % (N - 1) in out['things']['box'])
