@@ -120,7 +120,7 @@ class Take:
         cam = z['cam'].astype(float); self.C = cam[:, :16].reshape(-1, 4, 4); self.f = cam[:, 16] / cam[:, 17] * np.maximum(cam[:, 18], cam[:, 19]); self.wh = cam[:, 18:20]
         self.f = self.f * 1920.0 / np.maximum(self.wh[:, 0], self.wh[:, 1]); self.wh = self.wh * 1920.0 / self.wh.max(1, keepdims=True)
         d = np.linalg.norm(np.diff(self.C[:, :3, 3], axis=0), axis=1); c = np.einsum('ni,ni->n', self.C[1:, :3, 2], self.C[:-1, :3, 2])
-        self.cut = np.r_[True, (d > 0.5) | (c < math.cos(math.radians(8)))]; self.people = {k[2:]: Figure(self, k[2:], z['B_' + k[2:]], z['W_' + k[2:]]) for k in z.files if k.startswith('B_')}
+        self.cut = np.r_[True, (d > 0.5) | (c < math.cos(math.radians(8)))]; self.people = {k[2:]: Figure(self, k[2:], z['B_' + k[2:]], z['W_' + k[2:]], z['H_' + k[2:]] if 'H_' + k[2:] in z.files else None) for k in z.files if k.startswith('B_')}
         self.O = z['O'].astype(float); self.L = z['L'].astype(float) if 'L' in z.files else None; self.V = z['V']
     def view(self, p):
         """(px per metre at p, is it in the picture)"""
@@ -135,11 +135,11 @@ class Take:
     def find(self):
         """[dict(who, part, kind, px, a, b)], film frame numbers, worst first"""
         out = []; none = np.zeros(self.n, bool)
-        def add(who, part, x, seen):
+        def add(who, part, x, seen, hid=none):
             for c in np.split(np.arange(self.n), np.flatnonzero(self.cut)[1:]):          # a camera cut starts a new picture
-                out.extend(dict(who=who, part=part, kind=k, px=round(px, 1), a=self.f0 + int(c[0] + i), b=self.f0 + int(c[0] + j)) for k, px, i, j in events(x[c], seen[c], mean=slowest(part)))
+                out.extend(dict(who=who, part=part, kind=k, px=round(px, 1), a=self.f0 + int(c[0] + i), b=self.f0 + int(c[0] + j)) for k, px, i, j in events(x[c], seen[c], mean=slowest(part)) if not hid[c][i:j + 1].all())
         for nm, P in self.people.items():
-            for part, (x, seen) in P.tracks().items(): add(nm, part, x, seen)
+            for part, (x, seen) in P.tracks().items(): add(nm, part, x, seen, P.hid[:, P.ix[part.split(' ')[-1]]])
             out.extend(P.restless())
         for nm, (x, seen) in self.things().items(): add(nm, 'thing', x, seen)
         add('camera', 'camera', self.camera(), ~none)
@@ -160,8 +160,8 @@ class Take:
         return out
 
 class Figure:
-    def __init__(self, take, name, B, W):
-        self.t, self.name = take, name; self.bones = take.m['bones'][name]; self.ix = {n: i for i, n in enumerate(self.bones)}
+    def __init__(self, take, name, B, W, H=None):
+        self.t, self.name = take, name; self.hid = np.zeros(B.shape[:2], bool) if H is None else H.astype(bool); self.bones = take.m['bones'][name]; self.ix = {n: i for i, n in enumerate(self.bones)}
         self.up = [self.ix.get(p, -1) for p in take.m['parent'][name]]; self.len = np.array(take.m['len'][name])
         self.ok = np.isfinite(B[:, 0, 0]) & np.isfinite(W[:, 0, 0]); B = np.nan_to_num(B.astype(float)); W = np.nan_to_num(W.astype(float))
         self.s = np.maximum(np.linalg.norm(W[:, :3, 0], axis=1), 1e-6); self.W = W; self.q = np.where(np.abs(B[..., 3:]).sum(-1, keepdims=True) > 0, B[..., 3:], [1.0, 0, 0, 0]); self.p = B[..., :3]      # armature space
@@ -368,13 +368,51 @@ def people_of(lkit, G):
         if isinstance(v, (dict, list)) and not k.startswith('__') and k not in ('M', 'K'): find(v, 1)
     return out
 
+class Sight:
+    """what stands between the lens and a limb: a thumb that trembles behind the slip it holds is nobody's business. A bone is hidden
+    only when its root, its middle and its end are all behind something solid that isn't its owner (glass and thin holes let through)"""
+    def __init__(self, sc, arms):
+        self.sc, self.clear = sc, {}; self.own = {k: {o.name for o in P.get('own', [])} | {o.name for o in sc.objects if any(m.type == 'ARMATURE' and m.object == P['arm'] for m in getattr(o, 'modifiers', []))} for k, P in arms.items()}
+    def through(self, o, face):
+        """can the lens see through this face: glass, a cut-out, or an object that isn't rendered"""
+        if o.hide_render: return True
+        try: m = o.material_slots[o.data.polygons[face].material_index].material
+        except (AttributeError, IndexError): return False
+        if m is None: return False
+        if m.name not in self.clear:
+            v = False
+            for n in (m.node_tree.nodes if m.node_tree else ()):
+                i = n.inputs; v |= n.type in ('BSDF_GLASS', 'BSDF_TRANSPARENT', 'BSDF_REFRACTION'); v |= n.type == 'BSDF_PRINCIPLED' and (i['Transmission Weight'].is_linked or i['Transmission Weight'].default_value > 0.2 or i['Alpha'].is_linked or i['Alpha'].default_value < 0.9)
+            self.clear[m.name] = bool(v)
+        return self.clear[m.name]
+    def free(self, dg, eye, p, own):
+        d = p - eye; far = d.length; d = d / far; at = max(self.sc.camera.data.clip_start, 0.005)
+        for _ in range(12):
+            if at >= far - 0.004: return True
+            ok, loc, _n, face, o, _m = self.sc.ray_cast(dg, eye + d * at, d, distance=far - 0.004 - at)
+            if not ok: return True
+            hit = (loc - eye).length
+            if o.name in own:
+                if far - hit < 0.25: return True                    # its own skin or sleeve
+            if not self.through(o, face): return False
+            at = hit + 0.001
+        return True
+    def hidden(self, name, arm):
+        """[per bone] hidden from the lens in the frame that is posed now"""
+        import bpy; c = self.sc.camera; dg = bpy.context.evaluated_depsgraph_get(); mc = c.matrix_world.inverted(); w = arm.matrix_world; eye = c.matrix_world.translation; out = []; own = self.own[name]
+        k = max(self.sc.render.resolution_x, self.sc.render.resolution_y); lim = [0.55 * c.data.sensor_width / c.data.lens * x / k for x in (self.sc.render.resolution_x, self.sc.render.resolution_y)]
+        for b in arm.pose.bones:
+            P = [w @ (b.head.lerp(b.tail, u)) for u in (0.0, 0.5, 1.0)]; q = [mc @ p for p in P]; P = [p for p, x in zip(P, q) if x.z < -0.02 and abs(x.x) < -x.z * lim[0] and abs(x.y) < -x.z * lim[1]]
+            out.append(bool(P) and not any(self.free(dg, eye, p, own) for p in P))
+        return out
+
 class Recorder:
     """add(f) after every posed frame, then save(path): what Take reads"""
     def __init__(self, sc, people, rid, f0, n):
         import bpy
         self.sc, self.P, self.rid, self.f0, self.n = sc, people, rid, f0, n; self.obs = [o for o in bpy.data.objects if o.type in ('MESH', 'EMPTY', 'CAMERA', 'CURVE', 'FONT')]; a = lambda *s: np.full((n,) + s, np.nan, np.float32)
         self.cam = np.zeros((n, 20), np.float32); self.O, self.L = a(len(self.obs), 7), a(len(self.obs), 7); self.V = np.zeros((n, len(self.obs)), bool)
-        self.arms = {P['arm'].name: P for P in people}; self.B = {k: a(len(P['arm'].pose.bones), 7) for k, P in self.arms.items()}; self.W = {k: a(4, 4) for k in self.arms}; self.err = {}
+        self.arms = {P['arm'].name: P for P in people}; self.B = {k: a(len(P['arm'].pose.bones), 7) for k, P in self.arms.items()}; self.W = {k: a(4, 4) for k in self.arms}; self.H = {k: np.zeros((n, len(P['arm'].pose.bones)), bool) for k, P in self.arms.items()}; self.sight = Sight(sc, self.arms); self.err = {}
         own = {o.name for P in people for o in P.get('own', [])}; self.skip = np.array([o.name in own for o in self.obs]); self.ps = np.ones(len(self.obs))
     def add(self, f):
         i = f - self.f0; c = self.sc.camera; r = self.sc.render; self.cam[i, :16] = np.array(c.matrix_world).ravel(); self.cam[i, 16:] = (c.data.lens, c.data.sensor_width, r.resolution_x, r.resolution_y)
@@ -389,6 +427,7 @@ class Recorder:
             if R.hide_render or w.translation.z < -20 or max(w.to_scale()) < 0.05: continue
             self.W[k][i] = np.array(w)
             for j, x in enumerate(P['arm'].pose.bones): m = x.matrix; self.B[k][i, j] = (*m.translation, *m.to_quaternion())
+            self.H[k][i] = self.sight.hidden(k, P['arm'])
     def save(self, path):
         def moves(x): x = x[np.isfinite(x[:, 0])]; return len(x) > 3 and np.ptp(x, axis=0).max() > 1e-4
         c = self.sc.camera; keep = {j for j in range(len(self.obs)) if not self.skip[j] and (moves(self.O[:, j]) or self.obs[j] == c)}; keep = sorted(keep); ob = [self.obs[j] for j in keep]
@@ -396,7 +435,7 @@ class Recorder:
                     parent={k: [x.parent.name if x.parent else '' for x in P['arm'].pose.bones] for k, P in self.arms.items()}, objs=[o.name for o in ob], types=[o.type for o in ob], oparent=[o.parent.name if o.parent else '' for o in ob],
                     obone=[o.parent_bone for o in ob], dim=[float(max(o.dimensions)) if o.type == 'MESH' else 0.0 for o in ob], pscale=[float(self.ps[j]) for j in keep], camera=c.name, err=self.err)
         there = [k for k in self.B if np.isfinite(self.B[k]).any()]
-        np.savez_compressed(path + '.part.npz', meta=json.dumps(meta), cam=self.cam, O=self.O[:, keep], L=self.L[:, keep], V=self.V[:, keep], **{'B_' + k: self.B[k] for k in there}, **{'W_' + k: self.W[k] for k in there}); os.replace(path + '.part.npz', path)
+        np.savez_compressed(path + '.part.npz', meta=json.dumps(meta), cam=self.cam, O=self.O[:, keep], L=self.L[:, keep], V=self.V[:, keep], **{'B_' + k: self.B[k] for k in there}, **{'W_' + k: self.W[k] for k in there}, **{'H_' + k: self.H[k] for k in there}); os.replace(path + '.part.npz', path)
 
 FILE = 'steady.json'
 def steady(pose, here, rid_of):

@@ -100,6 +100,9 @@ def in_scene():
     want('the runner poses the repaired frames', e[30] > 0.03 and d[10:24, 3].max() > 0.006, 'elbow moved %.0f mm in frame 30, the box up to %.0f mm' % (1000 * e[30], 1000 * d[:, 3].max()))
     want('  and every other frame as before', e[[f for f in range(60) if abs(f - 30) > 1]].max() < 1e-4 and d[36:, 3].max() < 1e-4 and d[:5, 3].max() < 1e-4, '%.5f %.5f' % (e[[f for f in range(60) if abs(f - 30) > 1]].max(), d[36:, 3].max()))
     s = open(os.path.join(B, 'shots.py')).read(); open(os.path.join(B, 'shots.py'), 'w').write(s.replace('0.01 * f, 0, 0.2 * k', '0.01 * f + 0.5, 0, 0.2 * k')); r = jit('check'); want('a file from before a new pose is refused', r.returncode == 1 and 'run jitter.py fix again' in r.stdout.replace('Run', 'run'), r.stdout[-300:])
+    os.remove(os.path.join(B, 'steady.json')); wall = "S['box'].name = 'box'; bpy.ops.mesh.primitive_cube_add(size=.6, location=(-.4, -.8, 1.2)); w = bpy.context.active_object"
+    open(os.path.join(B, 'shots.py'), 'w').write(s.replace("S['box'].name = 'box'", wall)); r = jit('check'); want('an elbow behind a wall is left alone', r.returncode == 1 and 'lowerarm_r' not in r.stdout and 'box' in r.stdout, r.stdout[-500:] + r.stderr[-300:] if 'lowerarm_r' in r.stdout or r.returncode != 1 else '')
+    open(os.path.join(B, 'shots.py'), 'w').write(s.replace("S['box'].name = 'box'", wall + "; m = bpy.data.materials.new('g'); m.use_nodes = True; m.node_tree.nodes['Principled BSDF'].inputs['Transmission Weight'].default_value = 1; w.data.materials.append(m)")); r = jit('check'); want('  behind glass it is found', 'lowerarm_r, frame 30 ' in r.stdout, r.stdout[-500:] if 'lowerarm_r' not in r.stdout else '')
 
 def real(folder):
     import act, glob; tot = n = 0; bad = []

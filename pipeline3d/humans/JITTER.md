@@ -8,7 +8,8 @@ Cloud only (bpy, numpy; `film` needs OpenCV). Every frame of a shot is posed, no
 `ready.py` runs the same measure as its check `jitter`, so a video that shakes gets no PASS.
 
 ## What counts, and what never does
-Not size and not speed, but what nobody can do at 30 pictures a second. Measured in pixels of the 1080 x 1920 picture, only where it is seen.
+Not size and not speed, but what nobody can do at 30 pictures a second. Measured in pixels of the 1080 x 1920 picture, only where it is seen:
+not outside the picture, and not behind something solid (a thumb behind the slip it holds).
 
 | | what | from | repaired |
 |---|---|---|---|
@@ -19,9 +20,9 @@ Not size and not speed, but what nobody can do at 30 pictures a second. Measured
 | RESTLESS | the feet stand still for two seconds, the head never does (over 70 mm/s) | 2 px a frame | no: `act.settle` calms the take |
 
 A tap, a typing finger, a grab in a quarter of a second, a wave, a nod, a step: none of them. Eyes, lids and the jaw are left out.
-Proof: `test/jitter_test.py` (planted shakes, small fast movements beside them) and `test/jitter_test.py real <clips>`: 46 recorded
-clips of real people, 13.6 minutes of boxing, drumming, waving, jumping, typing and standing, 1 px = 1 mm. Ten finds: five are a
-marker that jumps in the recording (6 to 17 cm in one frame), five are 1 to 4 mm of its noise.
+Proof: `test/jitter_test.py` (planted shakes, small fast movements beside them), `scene` (a small Blender scene) and `real <clips>`: 46 recorded
+clips of real people, 13.6 minutes of boxing, drumming, waving, jumping, typing and standing, 1 px = 1 mm. Ten finds, all flaws of the recording:
+markers that jump up to 17 cm in one frame, and 1 to 4 mm of noise.
 
 ## The repair
 Only the limb that shakes, only in the frames that shake (and a short way in and out). The hand stays where it was and as it was turned;
