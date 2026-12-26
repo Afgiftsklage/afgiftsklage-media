@@ -308,6 +308,9 @@ def fix_figure(T, P, rounds=6):
                 if not any(k == o[1] and a <= o[3] + 1 and b >= o[2] - 1 for o in out): out.append((part, k, a, b))
                 else: i = next(i for i, o in enumerate(out) if k == o[1] and a <= o[3] + 1 and b >= o[2] - 1); o = out[i]; out[i] = (o[0], k, min(a, o[2]), max(b, o[3]))
             return out
+        def along(x, y, a):          # the whole limb hops, but the hand was moving too fast for the step to count by itself: it hops along
+            if not 1 < a < T.n - 1: return False
+            u, v = (z[a] - z[a - 1] - 0.5 * (z[a - 1] - z[a - 2] + z[a + 1] - z[a]) for z in (x, y)); m, n = np.linalg.norm(u), np.linalg.norm(v); return n > 0.4 * m and u @ v > 0.7 * m * n > 0
         moved = np.zeros(T.n, bool)
         if ('trunk', '') in todo: w = merged(todo['trunk', '']); local(TRUNK, w, again - first['trunk', '']); P.fk(); moved = touched[:, [P.ix[b] for b in TRUNK if b in P.ix]].any(1)
         for kind in ('arm', 'leg'):
@@ -318,8 +321,9 @@ def fix_figure(T, P, rounds=6):
                 want, q_end = raw[end + s]; lvl = again - first.get((kind, s), again); w = merged(wins)
                 for part, k, a, b in w:
                     own = [x for x in wins if x[0].split(' ')[1] in (end + s, 'ball_' + s) and x[2] <= b + 1 and x[3] >= a - 1]
-                    if any(x[0].startswith('at') for x in own): want = run(want, k, a, b, lvl)
-                    if own: q_end = unit(run(q_end, k, a, b, lvl))
+                    hop = k == 'POP' and along(raw[up + s][0], raw[end + s][0], a)
+                    if hop or any(x[0].startswith('at') for x in own): want = run(want, k, a, b, lvl)
+                    if hop or own: q_end = unit(run(q_end, k, a, b, lvl))
                 local([n + s for n in bones], w, lvl); P.fk(); ids = [P.ix[n + s] for n in (up, lo, end)]; on = touched[:, ids].any(1) | moved | (np.linalg.norm(want - raw[end + s][0], axis=1) > 1e-7) | (np.abs(q_end - raw[end + s][1]).max(1) > 1e-7); touched[on, ids[0]] = touched[on, ids[1]] = touched[on, ids[2]] = True
                 _solve(P, up + s, lo + s, end + s, want, q_end, on)
                 if kind == 'leg': local(['ball_' + s], [x for x in w if any(y[0].endswith('ball_' + s) for y in wins)], lvl); P.fk()
