@@ -1,7 +1,7 @@
 # Every frame of the film, measured once (cloud, no rendering)
 
     python3 fullcheck/mkjobs.py /tmp/full all            # or shot ids
-    for w in 1 2 3 4; do nohup /root/bpyenv/bin/python -u fullcheck/fullpass.py /tmp/full > /tmp/full/w$w.log 2>&1 & done
+    ls /tmp/full/todo | sed 's/_[0-9]*_[0-9]*$//' | sort -u | xargs -P 4 -I{} sh -c '/root/bpyenv/bin/python -u fullcheck/fullpass.py /tmp/full {} > /tmp/full/{}.log 2>&1'      # one shot per process, as the PC loads it: steady.json only fits that way
     python3 fullcheck/report.py /tmp/full                # any time, also while it runs
 
 About 1.8 GB and 145 s per 60 frames for each worker; 4 workers do the whole film in about 2 h 15 min. A worker that dies
@@ -13,7 +13,7 @@ Arms that go through their owner (arms_en.py): `python -u fullcheck/armplan.py /
 second, 1.5 to 10 min per shot with people), `armplan.py --merge /tmp/plan` puts them into arms_en.json. Do it again for a shot whose
 movement or timing changes. fullpass.py prints THROUGH lines (exact, on the clothes, every 10th frame) for what is still over 20 mm.
 
-Bones that turn in one frame: `python -u fullcheck/turns.py /tmp/turns <shots>` (4 to 15 min per shot with people; any number of workers
+Bones that turn in one frame: `python -u fullcheck/turns.py /tmp/turns <shot>`, one shot per process (4 to 15 min per shot with people; any number of workers
 may share the folder). It finds what the place checks miss: a head that flips, a sleeve that twists, a hand that snaps over. Usual
 causes: a look that slides from point to point past the chin or behind the back (use shots.look_between), a gesture or a hold that
 starts from a small k (use shots.clip_in or act.set_arm: solve it whole, mix arm to arm). Accepted: feet of quick steps, r2_fwd 119.97.

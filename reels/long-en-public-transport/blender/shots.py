@@ -2574,6 +2574,7 @@ lkit.tex_mat = _screen_mat
 def build_en(ids, mblur):
     r = build(ids, mblur)
     _glass(lf.PH['mat'], SCRK)
+    import planes; planes.apart()      # parts in one plane flicker: a millimetre between them
     return r
 
 import jitter      # puts the repaired frames of steady.json on top of the pose (media main: pipeline3d/humans/JITTER.md)

@@ -87,7 +87,7 @@ def hall(root):
     for x0, x1 in ((-H, SX0 - 0.1), (SX1 + 0.1, H)):
         mb.box((x0, YB, 1.1), (x1, YB + 0.3, Z1), M['wall']); mb.box((x0, YB - 0.01, 0.0), (x1, YB + 0.3, 1.1), M['wall2'])
         mb.box((x0, YB - 0.024, 0.0), (x1, YB - 0.01, 0.12), M['steel']); mb.box((x0, YB - 0.02, 1.1), (x1, YB, 1.125), M['steel'])
-    for a, b in ((SX0 - 0.2, SX0 - 0.1), (SX1 + 0.1, SX1 + 0.2)): mb.box((a, YB, 0.0), (b, YB + 3.6, Z1), M['pass'])
+    for a, b in ((SX0 - 0.2, SX0 - 0.103), (SX1 + 0.103, SX1 + 0.2)): mb.box((a, YB + 0.003, 0.0), (b, YB + 3.6, Z1 - 0.003), M['pass'])      # 3 mm behind the back wall's end: in one plane the two flicker
     mb.box((SX0 - 0.1, YB - 0.72, 0.0), (SX1 + 0.1, YB + 0.1, 2.2), M['conc'])                          # under the landing
     for i in range(1, 12): mb.box((-2.58, 8.83 + i * 0.36, 0.0), (0.58, 9.19 + i * 0.36, 0.2 * i), M['conc'])      # solid under the steps (seen from the side, the world's blue showed through)
     mb.box((SX0 - 0.1, YB - 0.72, 2.2), (SX1 + 0.1, YB + 3.6, 2.4), M['conc'], M['floor']); mb.box((SX0 - 0.2, YB + 3.6, 2.2), (SX1 + 0.2, YB + 3.7, Z1), M['pass'])      # the landing the stairs come from
