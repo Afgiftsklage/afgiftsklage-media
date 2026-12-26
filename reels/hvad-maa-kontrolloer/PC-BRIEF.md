@@ -42,20 +42,29 @@ Self-contained: the PC can't read the project's memory, so every rule it needs i
 - 26 Dec 2026: shaking taken out (the kit's new measure `pipeline3d/humans/jitter.py`, which finds what no arm can do at
   30 pictures a second). Three places shook by 12-29 px for one to a few frames: the man's card hand at 1.83 s and the
   inspector's hand with the terminal at 2.53 s (hook), the man's right elbow at 26.6-27.7 s (argue), the uncle's right
-  elbow at 35.67 s. `blender/steady.json` holds the mended arm poses for those frames (65 frames in all) and `shots.py`
+  elbow at 35.67 s. `blender/steady.json` holds the mended arm poses for those frames (71 frames in all) and `shots.py`
   puts them on after its own pose, also between two frames for the blur. Every run must print
-  `STEADY on: steady.json repairs 65 frames in hook argue uncle`. Never set `LKIT_STEADY`. The file belongs to this
+  `STEADY on: steady.json repairs 71 frames in hook argue uncle`. Never set `LKIT_STEADY`. The file belongs to this
   commit's poses: don't edit `shots.py` on the PC. Also new: the uncle's arm starts slightly bent before he raises his
   finger (it started fully straight, and the elbow flicked 63 mm in one frame, three frames after the cut; the start is
   below the picture).
-- 24 Dec 2026: `blender/subs.py` is new (copied unchanged from the Danish long video, branch
-  claude/project-thread-qnlic8 at da8b5c0) and `shots.py` loads it before the runner. The runner counted too few
+- 26 Dec 2026, from the whole pre-PC check (`pipeline3d/ready.py`, result in `READY.json`): (1) the left arm of the man
+  (hook) and of the uncle hung 7-8 cm inside the thigh, in the picture and out of focus; it now hangs a hand's width
+  from the hip (`hang_l`). (2) Six screen changes fell inside one frame's shutter (the fee at 26.14 s, the phone
+  lighting at 20.0 s ...), which would show two screens on top of each other in that frame; every screen now picks its
+  image by the whole frame's time (`tq`), so a screen changes up to one frame later than its cue. (3) `blender/subs.py`
+  is now the fuller one from Reel 25 (see the next point).
+- 24 Dec 2026: `blender/subs.py` is new and `shots.py` loads it before the runner. Since 26 Dec it is Reel 25's file
+  (branch claude/project-thread-stq4wz at 3c50c82: the Danish long video's file plus every object that moves by
+  itself), with one line changed here: an object counts when it is in the picture at the start OR the end of the
+  shutter. The first file still gave 2 steps in 16 frames where a card, the ticket or the phone crosses the
+  picture's edge (rules 9.3-9.6, 16.0, 18.3 and 21.4-21.8 s; the card in his hand at 4.9-5.2 s). The runner counted too few
   motion blur steps when one prop glides through a still set or one hand moves fast: on this Reel 120 frames (the
   ticket, phone and sheet gliding in at 16-22 s, his hand going to the reader at 6.4-6.8 s, his talking hand at
   24-26 s, the uncle's finger at 35.1-35.3 s) would have shown two copies of an edge instead of a smear. With the
   file they get up to 24 steps. **Every run must print `SUBS on: rays and joints count for the motion blur`**; if that
   line is missing, or the run stops with `subs.py: the kit's lkit changed`, stop and report. Never set `DA_SUBS`.
-  The picture is otherwise unchanged; the whole Reel is 3,921 sub-renders instead of 3,196 (about 22 % more).
+  The picture is otherwise unchanged; the whole Reel is 4,144 sub-renders instead of 3,196 (about 30 % more).
 - The scene is built and framed in the cloud: `reels/hvad-maa-kontrolloer/blender/shots.py` on the shared runner
   (`pipeline3d/longform/lkit.py`, RUNNER.md), camera presets (`pipeline3d/blender/cam.py`), the GLB bus with the
   better cabin (`seats=1`), pro look (`look=1`), real people (`pipeline3d/humans`: `pax_m` the man, `insp_b` the
@@ -114,7 +123,7 @@ stop and report on any non-zero exit.
    with the commit of the hand-over message. Every run prints one `SETTINGS ...` line; with a wrong value the run
    stops before anything renders. Don't set `AFK_ALIVE`, `HMK_CAM`, `HMK_RO`, `HMK_DBG`,
    `HMK_TAP`, `HMK_TAPSOLVE`, `HMK_PRD`, `DA_SUBS` or `LKIT_STEADY`. The log of every run prints two lines that must be there:
-   `SUBS on: rays and joints count for the motion blur` and `STEADY on: steady.json repairs 65 frames in hook argue uncle`.
+   `SUBS on: rays and joints count for the motion blur` and `STEADY on: steady.json repairs 71 frames in hook argue uncle`.
 3. **Smoke stills** at final settings:
    `-- still 100 256 hook@1.0 hook@5.2 reader@7.6 rules@12.5 rules@17.0 rules@23.2 argue@24.6 argue@27.0 table@29.5 table@33.0 uncle@35.6 uncle@39.9`.
    Then `log_still.json`: `look.device` OPTIX, `look.speed` shows `use_light_tree: False` and
@@ -139,10 +148,11 @@ stop and report on any non-zero exit.
    one id per Blender process, in this order: `-- seqmb 100 256 hook`, then `reader`, `rules`, `argue`, `table`, `uncle`
    (never `all`: a final frame is only made with its own shot loaded alone, or the street outside the windows can jump
    by a frame). Each writes `out\<render id>\<frame>.jpg`, skips frames already on disk (a stopped run resumes when
-   started again) and keeps `progress.json`. Cloud guess: 8-12 hours (1,200 frames, 3,921 sub-renders;
+   started again) and keeps `progress.json`. Cloud guess: 8-13 hours (1,200 frames, 4,144 sub-renders;
    the 459 frames of `rules` have no people and are fast). With `SEQMB_PLAN=1` the same command renders nothing and
    lists the steps per frame in `log_seqmb.json`: rules:564 must say 16, uncle:1054 24, reader:197 24 (2 at
-   the first two would mean `subs.py` is not loaded). Stopping a running render needs Mads's own words: plan pauses at shot
+   the first two would mean `subs.py` is not loaded), and rules:279 16, rules:548 19 (2 there would mean the older
+   `subs.py`). Per id the steps add up to hook 623, reader 254, rules 1,504, argue 636, table 559, uncle 568. Stopping a running render needs Mads's own words: plan pauses at shot
    boundaries (section 3).
 6. **Plate:** `python make_plate.py` (set `FFMPEG`/`FFPROBE` to `C:\Users\madso\tools\ffmpeg\bin\...` if they are
    not on PATH). It must print `plate frames 1200 expected 1200`. Copy `remotion\public\plate.mp4` to

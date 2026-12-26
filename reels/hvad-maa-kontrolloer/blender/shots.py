@@ -79,7 +79,12 @@ def face_to(a, b): d = Vector(b) - Vector(a); return math.atan2(d.y, d.x)
 TINY = (1e-4, 1e-4, 1e-4)
 FIGS = []; lkit.FIGURES = FIGS
 def pulse_(t, t0, w=0.5): return math.sin(math.pi * rm(t, t0, t0 + w)) if t0 <= t <= t0 + w else 0.0
-def blink(t, hz=0.94): return (t * hz) % 1.0 < 0.5      # the cursor: 0.53 s on, 0.53 s off
+def tq(t):
+    """the time of the whole frame that t belongs to. Every screen picks its image by this time. 26 Dec 2026: six image
+    changes fell inside a frame's shutter (the fee at 26.136 s = frame 784.08, 'ring' at 600.15 ...), so the blur's
+    sub-renders of that one frame showed two screens on top of each other. Now a screen changes between two frames"""
+    return math.floor(t * FPS + 1e-4) / FPS
+def blink(t, hz=0.94): return (tq(t) * hz) % 1.0 < 0.5      # the cursor: 0.53 s on, 0.53 s off
 
 # the rules place: the same bus, empty; the terminal floats in the aisle
 RO = bl(*[float(x) for x in os.environ.get('HMK_RO', '-1.60,-0.27').split(',')], 1.46)   # the terminal's spot (aisle, mid bus), the camera looks to the rear (HMK_RO: layout tests)
@@ -286,14 +291,20 @@ def term_show(o, key): show(o, key)
 
 # ...... the aisle (hook, argue, uncle): he stands by the reader, the inspector 1.4 m away with the terminal
 def chest(P_loc, h=1.28): return Vector((P_loc.x, P_loc.y, FLOOR + h - 0.0))
+HANG_L = (0.07, 0.10, -0.50)
+def hang_l(P):
+    """the idle left arm on a fixed hang a hand's width out from the hip. 26 Dec 2026: the stance's own hang (arms='keep_r')
+    put the hand 7-8 cm inside the thigh, and the wide views over the terminal at the start and the end show that hand"""
+    H = human; sh = H._torso(P, P['rest']['upperarm_l'])
+    H._arm_to(P, 'l', sh + Vector(HANG_L), H._frame(Vector((0.12, 0.0, -1.0)), Vector((0.0, -1.0, 0.0))), Vector((-0.40, 0.45, sh.z - 0.30)))
 def hook_scene(t):
     env('inside'); pose_bus(S['bus'], 0.0, 0.0, door=0.0)
     man, I = S['man'], S['insp']
     phone_on(man, False); card_on(man, True)
     f = face_to(P_MAN, P_INSP)
-    human.pose(man, P_MAN, f, t, walk_k=0.0, arms='keep_r', idle=0.7)
+    human.pose(man, P_MAN, f, t, walk_k=0.0, arms='keep', idle=0.7)
     with human.kept_grip(man, 'r', 'card'): human.hold_card(man, 0.55, aim=0.0, height=-0.02)
-    human.relax(man, 'l')
+    hang_l(man); human.relax(man, 'l')
     human.look(man, 0.04, 0.0)
     insp_stand(t, 1.0, target=tuple(P_MAN + Vector((0, 0, 0.95))))
     others(t, rm(t, C['lookUp'], C['lookUp'] + 0.5))
@@ -314,7 +325,7 @@ def argue_scene(t):
     insp_stand(t, 1.0, target=tuple(P_MAN + Vector((0, 0, 0.95))), yaw=human.shake_no(t, C['gesture'] + 0.35, 0.9))
     others(t, 1.0)
     rd_state(1.0); S['rglow'].data.energy = 0.25
-    term_show(S['tscr'], 'term.fee' if t >= C['amount'] else 'term.n0c%d' % (1 if blink(t) else 0))
+    term_show(S['tscr'], 'term.fee' if tq(t) >= C['amount'] else 'term.n0c%d' % (1 if blink(t) else 0))
 
 def raise_finger(P, k, t):
     """the uncle's right index goes up beside his face: 'now listen' (pointing up, at nobody)"""
@@ -336,8 +347,8 @@ def uncle_scene(t):
     env('inside'); pose_bus(S['bus'], 0.0, 0.0, door=0.0)
     U, I = S['unc'], S['insp']
     f = face_to(P_MAN, P_INSP)
-    human.pose(U, P_MAN, f, t, walk_k=0.0, arms='keep_r', idle=0.9)
-    human.relax(U, 'l')
+    human.pose(U, P_MAN, f, t, walk_k=0.0, arms='keep', idle=0.9)
+    hang_l(U); human.relax(U, 'l')
     raise_finger(U, rm(t, C['finger'] - 0.35, C['finger'] + 0.15), t)
     human.look(U, -0.04, 0.05 * math.sin(t * 3.0))
     insp_stand(t, 1.0, target=tuple(P_MAN + Vector((0, 0, 0.95))))
@@ -451,17 +462,18 @@ def rules_scene(t):
     RT.location = RO + Vector((0.0, 0.050 + 0.02 * eio(rm(t, C['sheet'] - 0.2, C['sheet'] + 0.5)), 0.02 + bob(0.0)))   # a step aside for the sheet
     RT.scale = (1.5 * (1 + 0.035 * nod),) * 3
     face_cam(RT, (math.radians(-12), math.radians(-10 + 2.0 * math.sin(t * 0.5)), math.radians(1.5 * math.sin(t * 0.37))))
-    # its screen
-    if t < C['idTick']: k = 'term.n0c%d' % (1 if blink(t) else 0)
-    elif t < C['nameType']: k = 'term.n1c%d' % (1 if blink(t) else 0)
-    elif t < C['search']:
-        n = 1 + min(2, int(3 * rm(t, C['nameType'], C['search'] - 0.25))); k = 'term.t%d' % n
-    elif t < C['cprTick']:
-        n = 1 + min(2, int(3 * rm(t, C['search'], C['cprTick']))); k = 'term.s%d' % n
-    elif t < C['frame'] - 0.25: k = 'term.found'
-    elif t < C['flash'] + 0.12: k = 'term.cam'
-    elif t < C['phoneUp']: k = 'term.photo'
-    elif t < C['phoneLit']: k = 'term.n3c%d' % (1 if blink(t) else 0)
+    # its screen (by the whole frame's time, see tq)
+    ts = tq(t)
+    if ts < C['idTick']: k = 'term.n0c%d' % (1 if blink(t) else 0)
+    elif ts < C['nameType']: k = 'term.n1c%d' % (1 if blink(t) else 0)
+    elif ts < C['search']:
+        n = 1 + min(2, int(3 * rm(ts, C['nameType'], C['search'] - 0.25))); k = 'term.t%d' % n
+    elif ts < C['cprTick']:
+        n = 1 + min(2, int(3 * rm(ts, C['search'], C['cprTick']))); k = 'term.s%d' % n
+    elif ts < C['frame'] - 0.25: k = 'term.found'
+    elif ts < C['flash'] + 0.12: k = 'term.cam'
+    elif ts < C['phoneUp']: k = 'term.photo'
+    elif ts < C['phoneLit']: k = 'term.n3c%d' % (1 if blink(t) else 0)
     else: k = 'term.n4c%d' % (1 if blink(t) else 0)
     show(S['rscr2'], k)
     # the things beside it (right of the terminal = -y, the camera looks along -x)
@@ -496,7 +508,7 @@ def rules_scene(t):
         p_p = Vector(p_p).lerp(out_r + Vector((0, 0, -0.30)), eio(rm(t, C['sheet'] - 0.35, C['sheet'] + 0.15)))   # down and out as the sheet comes up in its place
         S['rphone'].location = Vector(p_p) + Vector((0, 0, bob(3.0, 0.002))); S['rphone'].scale = (1.35,) * 3
         face_cam(S['rphone'], (math.radians(-8), math.radians(10 + 1.5 * math.sin(t * 0.55)), math.radians(-3)))
-        show(S['rphone_scr'], 'rphone.on' if t >= C['phoneLit'] else 'rphone.off')
+        show(S['rphone_scr'], 'rphone.on' if tq(t) >= C['phoneLit'] else 'rphone.off')
     # the rule sheet rises behind them all
     sk = eio(rm(t, C['sheet'], C['sheet'] + 0.7))
     if sk > 0:
@@ -542,7 +554,7 @@ def table_scene(t):
     pb = man['arm'].pose.bones
     for j, a, b in zip((1, 2, 3), hov, thumb_q(man, near, False)):
         tb = pb['thumb_0%d_l' % j]; tb.rotation_mode = 'QUATERNION'; tb.rotation_quaternion = a.slerp(b, down)
-    n = min(STEP_N - 1, max(0, i0 + 1))
+    n = min(STEP_N - 1, max(0, math.floor((tq(t) - C['typeStart']) / 0.42) + 1))    # the text steps between two frames (tq)
     show(S['mscr'], 'form.%d' % n)
     S['letter'].location = LET_P; S['letter'].rotation_euler = (0, 0, math.radians(-90 + 4)); S['letter'].scale = (1, 1, 1)
     S['slip'].location = SLIP_P; S['slip'].rotation_euler = (0, 0, math.radians(-90 - 14)); S['slip'].scale = (1, 1, 1)
