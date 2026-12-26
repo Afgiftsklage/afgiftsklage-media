@@ -1,60 +1,27 @@
 {
  "date": "2026-12-26",
- "generated_utc": "2026-12-26T06:41:43+00:00",
+ "generated_utc": "2026-12-26T11:42:55+00:00",
  "counts": {
-  "stack": 3,
+  "stack": 1,
   "watch": 0,
-  "fetched": 2361
+  "fetched": 2423
  },
  "stack": [
   {
-   "title": "Quoting Sholto Douglas, Anthropic",
-   "link": "https://simonwillison.net/2026/Dec/26/sholto-douglas/",
-   "summary": "5.6 is spiky - it is the smartest model available, but it is also too paranoid about rules, laws and guardrails. This obsession is the single greatest thing holding back our internal productivity (see pic 2 ) - we are making progress, but haven't fixed the issue yet. To get the most out of it, you n",
-   "published": "2026-12-26T05:10:47+00:00",
-   "source": "Simon Willison",
+   "title": "Opus 5.6 Built Me the Same Game at Every Effort Level",
+   "link": "https://www.youtube.com/shorts/F3jDSASTx6w",
+   "summary": "",
+   "published": "2026-12-25T07:04:06+00:00",
+   "source": "Nate Herk YouTube",
    "kind": "curated",
    "systems": [
     "Claude"
    ],
    "bucket": "stack",
    "hype": false,
-   "key": "e26f32bc1acdf1f8"
-  },
-  {
-   "title": "Anthropic employee confirms Opus 5.6's paranoia about rules and guardrails",
-   "link": "https://twitter.com/_sholtodouglas/status/2136543791209455758",
-   "summary": "Article URL: https://twitter.com/_sholtodouglas/status/2136543791209455758 Comments URL: https://news.ycombinator.com/item?id=51053188 Points: 311 # Comments: 192",
-   "published": "2026-12-25T19:58:31+00:00",
-   "source": "Hacker News 300+ points",
-   "kind": "curated",
-   "systems": [
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "3ed2d579055cf84d"
-  },
-  {
-   "title": "Pelican brass band Christmas carols",
-   "link": "https://simonwillison.net/2026/Dec/25/pelican-brass-band/",
-   "summary": "For Christmas Day, I had Claude (Opus 5.6) create this animated scene of a pelican brass band performing classic Christmas carols to an audience of lollipopping harbor seals. Don't miss the diva pelican hidden in the gift box at the back of the scene! Tags: claude",
-   "published": "2026-12-25T15:45:33+00:00",
-   "source": "Simon Willison",
-   "kind": "curated",
-   "systems": [
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "24f866ee1a1164ef"
+   "key": "10a844dedbdf580d"
   }
  ],
  "watch": [],
- "errors": [
-  "Andrej Karpathy YouTube: HTTP Error 503: Service Unavailable",
-  "Matt Pocock YouTube: HTTP Error 503: Service Unavailable",
-  "Theo YouTube: HTTP Error 503: Service Unavailable",
-  "Nate Herk YouTube: HTTP Error 503: Service Unavailable"
- ]
+ "errors": []
 }

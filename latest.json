@@ -1,29 +1,13 @@
 {
  "date": "2026-12-26",
- "generated_utc": "2026-12-26T06:41:36+00:00",
+ "generated_utc": "2026-12-26T11:42:44+00:00",
  "counts": {
-  "rules": 1,
+  "rules": 0,
   "disruption": 0,
   "other": 0,
-  "fetched": 458
+  "fetched": 463
  },
- "rules": [
-  {
-   "title": "Gratis metro til unge kan ligge ti år ude i fremtiden",
-   "link": "https://nyheder.tv2.dk/live/kort-nyt/gratis-metro-til-unge-kan-ligge-ti-aar-ude-i-fremtiden?entry=3b339949-52a7-4e72-a2c1-e9bd521f412d",
-   "summary": "Finansloven for 2027 gør det delvist gratis at køre med offentlig transport for unge mellem 17 og 21 år. Planen er, at den gratis transport skal gælde al kollektiv trafik, når kapaciteten er til det.",
-   "published": "2026-12-25T14:10:00+00:00",
-   "source": "nyheder.tv2.dk",
-   "about": [
-    "Metro"
-   ],
-   "why": [
-    "gratis"
-   ],
-   "bucket": "rules",
-   "key": "25e9742fb45afde1"
-  }
- ],
+ "rules": [],
  "disruption": [],
  "other": [],
  "errors": []
