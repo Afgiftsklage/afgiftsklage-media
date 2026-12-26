@@ -32,9 +32,9 @@ PASS = [HER,
         ('pax_m', {}),
         ('old_f', {}),
         ('pax_m2', {'t-shirt': '#5b7fa6', 'wool_pants': '#2e2e33'}),
-        ('pax_f2', {'t-shirt': '#c75b4a', 'cargo': '#3b3f36'})]
-TOUR = ('com_f', {'double-breasted': '#a8814f'})          # the visitor: camel coat
-KIDS_CAST = [('kid_7', {'polo': '#8fc3ea'}), ('kid_5', {'t-shirt': '#f2c14e'}), ('kid_10', {'sweater': '#ff7a5c'})]
+        ('pax_f2', {'t-shirt': '#c75b4a', 'cargo': '#3b3f36', 'boots': '#2b2d33'})]
+TOUR = ('com_f', {'double-breasted': '#a8814f', 'boots': '#3a2618'})          # the visitor: camel coat
+KIDS_CAST = [('kid_7', {'polo': '#8fc3ea'}), ('kid_5', {'t-shirt': '#f2c14e', 'shoes': '#7a3a30'}), ('kid_10', {'sweater': '#ff7a5c', 'shoes': '#27324d'})]       # shoes: the white ones looked like bare feet (26 Dec)
 HUM = []
 UV_TURN = 0
 
