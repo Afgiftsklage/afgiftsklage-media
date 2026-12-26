@@ -42,6 +42,13 @@ Branch `claude/project-thread-iw2flt` of `afgiftsklage/afgiftsklage-media`. Comm
   - In the rewind whip (frames 141-147, 4.70-4.90 s, render id `hook`) the street camera saw the bus-inside scene, with solid glass, so the man jumped to the door at frame 148. These frames now pose the street (`board`) with the thin glass.
 - Smoke stills to add: `complain@23.1` (paper, not black) and `hook@4.87` (street, the man at the bus door with the bag).
 
+## 2f. Shaking hands and arms repaired (26 Dec, jitter.py)
+- `pipeline3d/humans/jitter.py` (the shared jitter finder, copied from claude/project-thread-45p0r1 because this kit's run_long doesn't know it) posed every frame of all 15 shots: 7 shook, nearly all the man's arms, thumbs and fingers on the bag and the dog (the hook's right upper arm jumped 49 px at 1.9-2.0 s). `blender/steady.json` holds the repaired frames (292 frames in hook, free, lap, check, uneasy, photo, slip); shots.py puts them on after its own pose, also between frames for the blur.
+- The dog jumped 3.5 cm and grew 10 % on its first frame out of the bag (hook frame 53, 14.48 s in uneasy): it now eases out of the bag over 0.15 s (shots.py).
+- After the repair: 2 small finds left: the inspector's right forearm trembles 1.8 px at 13.6 s (uneasy 408-414), and the man's right thumb steps 4.8 px once at 15.6 s (photo 468).
+- Checks after the repair (grip fit on): CHECK 0, LIMITS 0, HAND_CHECK 0 and FINGERJUMP under 10 in all 7 shots (plus the known 19 degrees at the 16.20 s flash). Clip: hook 11, free 4, lap 5, check 5, uneasy 10, photo 0, slip 0. Beyond the known soft contacts (the bag on his thighs and sliding off his lap) these are his fingertips touching the bag shell (0-1 mm deep), the dog's tail and the bag's collar touching his shirt for one frame as the dog comes out, and hook frame 60 (2.0 s, mid-lift) where his right hand dips 7 mm into the dog's furry head for that one frame.
+- The run log must print `STEADY on: steady.json repairs 292 frames in free lap check slip hook uneasy photo` before the first frame. If it stops with "steady.json is older than the shot", the worktree has the wrong commit: stop and report. Never set `LKIT_STEADY=0`.
+
 ## 3. Shot list (38.53 s, 30 fps, 1080x1920, 1,156 frames)
 Place = one camera. Inside a place the camera hands over with ONE eased move, never a cut. Cuts only where the place or time changes.
 | place | shots (frames) | picture | camera | meaning of the move |

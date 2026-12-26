@@ -674,6 +674,13 @@ def inside(t0, sid):
         dog.location = a.lerp(bpos, le) + Vector((ax_ * math.sin(lk * math.pi), 0, math.sin(lk * math.pi) * az_))   # the arc swings out, away from your face
         sq = ring_(t, C['land'], 0.10, 5, 9)
         dog.scale = (1 + sq * 0.5, 1 + sq * 0.5, 1 - sq)
+        # out of the bag without a jump (26 Dec, jitter.py: the dog and its tag popped 12 px on the first frame out): in the
+        # bag it sat 3.5 cm further back at 0.9 size; ease from there over 0.15 s (the bag only starts to move after BAG_T0)
+        h = 1.0 - eio(rm(t, C['lift'], C['lift'] + 0.15))
+        if h > 0:
+            bpy.context.view_layer.update()
+            inbag = dog.parent.matrix_world.inverted() @ (bag.matrix_world @ Vector((0, DOG_IN_Y, 0.06)))
+            dog.location = dog.location.lerp(inbag, h); dog.scale = tuple(v * lerp(1.0, 0.9, h) for v in dog.scale)
         dog.rotation_euler = (0, 0, math.radians(90) + math.sin(lk * math.pi) * 0.3 + (0.35 if still else 0.0))
         dog_head(dp, t, alert, still); dog_tail(dp, t, eio(rm(t, C['land'], C['land'] + 0.6))); dog_life(dp, t, blink=still is None)
     if you.get('human'):
@@ -1036,4 +1043,7 @@ if __name__ == '__main__' or True:
     elif argv and argv[0] == 'faces':
         faces_mode(int(argv[1]) if len(argv) > 1 else 3)
     else:
+        # 26 Dec: steady.json (jitter.py fix, copied from claude/project-thread-45p0r1: this kit's run_long doesn't know it)
+        import jitter
+        if argv[:1] != ['steady']: pose = jitter.steady(pose, HERE, lambda: lkit.CUR.get('id'))
         run_long(build, pose, RENDERS, HERE)
