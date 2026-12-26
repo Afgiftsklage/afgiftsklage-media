@@ -246,11 +246,13 @@ def ease_wrists(T, P):
     seg = stretches(T, P.ok); lim = {k: v - 1.0 for k, v in T.m.get('limits', {}).items()}; k = np.hanning(11)[1:-1]; k = k / k.sum()
     for s, rest in T.m.get('wrists', {}).get(P.name, {}).items() if lim else ():
         i = P.ix['hand_' + s]; rest = np.array(rest); base = qmul(qinv(rest), P.lq[:, i]); past0 = wrist(qmul(qinv(rest), P.lq0[:, i]), s, lim)[1]; add = np.zeros((T.n, 3)); on = P.touched.any(1)
-        for _ in range(30):
+        for a, b in {seg(f) for f in np.flatnonzero(on & P.ok)}:          # the video's own hand may be past it: as far as the frames beside the repair are, so may the repair
+            f = np.arange(a, b); g = f[~on[a:b]]; past0[a:b] = np.maximum(past0[a:b], np.interp(f, g, past0[g])) if len(g) else past0[a:b]
+        for _ in range(80):
             now = qmul(base, turned(add)); to, past = wrist(now, s, lim); bad = on & P.ok & (past > past0 + 0.25)
             if not bad.any(): break
-            d = qmul(qinv(now), to); d = d * np.where(d[:, :1] < 0, -1, 1); d = np.where(bad[:, None], 2 * d[:, 1:], 0.0)
-            for a, b in {seg(f) for f in np.flatnonzero(bad)}: add[a:b] += 1.5 * np.stack([np.convolve(np.pad(d[a:b, c], 4), k, 'valid') for c in range(3)], 1)
+            d = qmul(qinv(now), to); d = d * np.where(d[:, :1] < 0, -1, 1); d = np.where(bad[:, None], 2 * d[:, 1:] * ((past - past0) / np.maximum(past, 1e-6))[:, None], 0.0)
+            for a, b in {seg(f) for f in np.flatnonzero(bad)}: add[a:b] += np.stack([np.convolve(np.pad(d[a:b, c], 4), k, 'valid') for c in range(3)], 1)
         P.lq[:, i] = unit(qmul(rest, qmul(base, turned(add)))); P.touched[:, i] |= np.abs(add).max(1) > 1e-7
     P.lq = qnear(P.lq); P.fk()
 
@@ -602,8 +604,11 @@ def scene(rid, out, span=None):
         for f in range(f0, f1):
             put(f); R.add(f, False)
             if (f - f0) % 100 == min(20, (f1 - f0) // 2) and not skin.on:          # to be sure: the same frame with the skin on
-                x = R.stand(); put(f, True); y = R.stand(); d = np.abs(y - x).max(1)
-                if d.max() > 1e-3: put(f); d = np.minimum(d, np.abs(y - R.stand()).max(1))          # a search that starts where the last one ended stays where it is now: that is not the skin
+                x = R.stand()
+                for _ in range(4):          # a search that starts where the last one ended comes to rest first: that is not the skin
+                    put(f); z, x = x, R.stand()
+                    if np.abs(z - x).max() < 1e-4: break
+                put(f, True); y = R.stand(); d = np.abs(y - x).max(1)
                 k = int(d.argmax())
                 if d[k] > 1e-3: raise RuntimeError('frame %d: %s stands %.1f mm elsewhere without the skin: something reads it in a way that Skin does not see' % (f, R.names()[k], 1000 * d[k]))
             if f % 30 == 0: print('frame %d of %d-%d, %.0f s' % (f, f0, f1, time.time() - t0), flush=True)

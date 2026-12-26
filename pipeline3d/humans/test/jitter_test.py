@@ -64,6 +64,11 @@ def made_up():
     i = ix['hand_r']; P.touched = np.zeros((N, len(NAMES)), bool); P.touched[50:62, i] = True; bump = np.zeros(N); bump[50:62] = 0.35 * np.sin(np.linspace(0, math.pi, 12)); P.lq[:, i] = J.qmul(P.lq[:, i], about(1, bump)); past = lambda: J.wrist(P.lq[:, i], 'r', T.m['limits'])[1]
     a = past().max(); J.ease_wrists(T, P); turn = np.degrees(2 * np.arctan2(P.lq[:, i, 2], P.lq[:, i, 0])); far = np.r_[0:36, 76:N]
     want('a repair that rolls a wrist past its limit: the hand gives way, softly, and nowhere else', a > 5 and past().max() < 0.1 and np.abs(np.diff(turn)).max() < 6 and np.abs(turn[far] - math.degrees(0.6)).max() < 0.01, 'was %.1f degrees past, now %.1f, %.1f degrees in one frame at most' % (a, past().max(), np.abs(np.diff(turn)).max()))
+    def held(twist, more): T = shot(plus(hand_r=[(1, twist + more)]), mv); T.m.update(limits=dict(flex=65.0, ext=55.0, radial=18.0, ulnar=28.0, twist=45.0), wrists={'you': {'r': [1.0, 0, 0, 0]}}); return T, T.people['you']
+    roll = lambda P: np.degrees(2 * np.arctan2(P.lq[:, i, 2], P.lq[:, i, 0]))
+    T, P = held(1.05, 0 * t); P.touched = np.zeros((N, len(NAMES)), bool); P.touched[40:80, i] = True; P.lq[:, i] = J.qmul(P.lq[:, i], about(1, np.where(P.touched[:, i], math.radians(1), 0.0))); J.ease_wrists(T, P)
+    want('a hand that the video itself holds 15 degrees past the limit: only what the repair added goes', np.abs(roll(P) - math.degrees(1.05)).max() < 1.1, 'moved %.1f degrees' % np.abs(roll(P) - math.degrees(1.05)).max())
+    T, P = held(1.0, at([60], -0.3)); J.fix(T); want('  and a flick of such a hand is repaired without a new dip', np.abs(roll(P) - math.degrees(1.0)).max() < 0.5 and hard(T) == [], '%.1f degrees off' % np.abs(roll(P) - math.degrees(1.0)).max())
     T = shot(plus(upperarm_r=late(1.2), hand_r=late(2.2)), mv); was = T.people['you'].q.copy(); ev = hard(T); out = J.fix(T)[0]; want('an arm that is put somewhere else on purpose, its hand turned too: shown, left alone', ev and not out['people'] and np.abs(T.people['you'].q - was).max() < 1e-6, [(e['part'], e['px']) for e in ev][:3])
     box = np.stack([0.3 * J.ease((t - 1) / 0.5), buzz(80, 95, 0.004), 0 * t], 1); T = shot(life, mv, box=box); ev = hard(T); out = {'people': {}, 'things': {}}; left = []; J.fix_things(T, out, left)
     want('a box that is put down quickly and shakes later: only the shake is found', ev and all(e['a'] >= 78 for e in ev), ev[:1]); want('  repaired on the box, the label rides along', list(out['things']) == ['box'] and hard(T) == [] and not left, (list(out['things']), left[:2]))
@@ -121,6 +126,9 @@ def in_scene():
         r = jit('check'); want(what, 'lowerarm_r, frame 30 ' in r.stdout if how else 'NOT CHECKED' in r.stdout and 'without the skin' in r.stdout, r.stdout[-500:] + r.stderr[-300:])
     open(os.path.join(B, 'shots.py'), 'w').write(s.replace("S['box'].name = 'box'", skinned).replace('def pose(scene, *a):', 'H = {}\ndef pose(scene, *a):\n    n = H[scene.frame_current] = H.get(scene.frame_current, 0) + 1').replace("S['box'].location = (.4", "S['box'].location = (.4 + (.005 if n > 1 else 0)"))
     r = jit('check'); want('  one that goes on from where it ended last time is not', 'NOT CHECKED' not in r.stdout and 'lowerarm_r, frame 30 ' in r.stdout, r.stdout[-500:] + r.stderr[-300:])
+    kept = "H = {}\ndef awake(): H[0] = H.get(0) or S['skin'].modifiers[0].show_viewport; return float(H[0])\ndef pose(scene, *a):"
+    open(os.path.join(B, 'shots.py'), 'w').write(s.replace("S['box'].name = 'box'", skinned).replace('def pose(scene, *a):', kept).replace('(0.3, 0, -0.4 * k)', '(0.3, 0, 0.2 * awake())')); r = jit('check')
+    want('  one that reads the skin and then holds on to the answer is caught too', 'NOT CHECKED' in r.stdout and 'without the skin' in r.stdout, r.stdout[-300:] + r.stderr[-300:])
     open(os.path.join(B, 'shots.py'), 'w').write(s.replace('def pose(scene, *a):', "def pose(scene, *a):\n    assert 'look=1' in sys.argv"))
     want('look=1 reaches shots.py', 'the pose failed' in jit('check').stdout and 'the pose failed' not in run(os.path.join(HERE, '..', 'jitter.py'), 'check', os.path.join(TMP, 'reels', 'x'), 'look=1').stdout)
 
