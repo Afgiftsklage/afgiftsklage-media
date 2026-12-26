@@ -10,6 +10,8 @@ Cloud only (bpy, numpy; `film` needs OpenCV). Every frame of a shot is posed, no
 ## What counts, and what never does
 Not size and not speed, but what nobody can do at 30 pictures a second. Measured in pixels of the 1080 x 1920 picture, only where it is seen:
 not outside the picture, and not behind something solid (a thumb behind the slip it holds).
+To be quick, the skin and the clothes rest while the bones are measured (3 to 5 times faster with many people). Every hundredth frame is
+posed both ways, and if a joint then stands elsewhere, the shot is measured with them on. Only what was found is looked at from the lens.
 
 | | what | from | repaired |
 |---|---|---|---|
