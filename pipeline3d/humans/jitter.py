@@ -105,6 +105,9 @@ def qmul(a, b):
 def qinv(q): return q * np.array([1, -1, -1, -1.0])
 def unit(v): return v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-12)
 def qrot(q, v): u = q[..., 1:]; t = 2 * np.cross(u, v); return v + q[..., :1] * t + np.cross(u, t)
+def turned(v):
+    """the turn about v by its length (radians)"""
+    a = np.linalg.norm(v, axis=-1, keepdims=True); return np.concatenate([np.cos(a / 2), unit(v) * np.sin(a / 2)], -1)
 def qbetween(a, b):
     """the shortest turn that brings direction a onto b"""
     a, b = unit(a), unit(b); return unit(np.concatenate([1 + (a * b).sum(-1, keepdims=True), np.cross(a, b)], -1))
@@ -231,6 +234,26 @@ def _solve(P, up, lo, end, want, q_end, on):
     P.lq[:, i] = np.where(on, qmul(qinv(P.q[:, p]), qi), P.lq[:, i]); P.lq[:, j] = np.where(on, qmul(qinv(qi), qj), P.lq[:, j]); P.lq[:, k] = np.where(on, qmul(qinv(qj), q_end), P.lq[:, k])
     P.lq = qnear(P.lq); P.fk()
 
+def wrist(q, s, lim):
+    """a hand's turn against its forearm, from the bind pose, and what limits.py allows of it -> (the nearest turn inside, degrees past the limit)"""
+    q = q * np.where(q[:, :1] < 0, -1, 1); t = np.zeros_like(q); t[:, 0], t[:, 2] = q[:, 0], q[:, 2]; t[np.abs(t).sum(1) < 1e-9, 0] = 1; t = unit(t); sw = qmul(q, qinv(t)); sw = sw * np.where(sw[:, :1] < 0, -1, 1)
+    tw = np.degrees(2 * np.arctan2(t[:, 2], t[:, 0])); tw = (tw + 180) % 360 - 180; v = np.degrees(2 * np.arctan2(np.linalg.norm(sw[:, 1:], axis=1), sw[:, 0]))[:, None] * unit(sw[:, 1:]); sg = -1 if s == 'r' else 1
+    lf, lr = np.where(v[:, 0] >= 0, lim['flex'], lim['ext']), np.where(sg * v[:, 2] >= 0, lim['radial'], lim['ulnar']); e = np.hypot(v[:, 0] / lf, v[:, 2] / lr); tl = lim.get('twist', 45.0)
+    return qmul(turned(np.radians(v / np.maximum(e, 1)[:, None])), turned(np.radians(np.clip(tw, -tl, tl))[:, None] * [0, 1, 0])), np.maximum(e - 1, 0) * np.minimum(lf, lr) + np.maximum(np.abs(tw) - tl, 0)
+
+def ease_wrists(T, P):
+    """a repair moves the forearm under the hand: where that bends or rolls a wrist past the kit's limit, the hand gives way, eased in and out"""
+    seg = stretches(T, P.ok); lim = {k: v - 1.0 for k, v in T.m.get('limits', {}).items()}; k = np.hanning(11)[1:-1]; k = k / k.sum()
+    for s, rest in T.m.get('wrists', {}).get(P.name, {}).items() if lim else ():
+        i = P.ix['hand_' + s]; rest = np.array(rest); base = qmul(qinv(rest), P.lq[:, i]); past0 = wrist(qmul(qinv(rest), P.lq0[:, i]), s, lim)[1]; add = np.zeros((T.n, 3)); on = P.touched.any(1)
+        for _ in range(30):
+            now = qmul(base, turned(add)); to, past = wrist(now, s, lim); bad = on & P.ok & (past > past0 + 0.25)
+            if not bad.any(): break
+            d = qmul(qinv(now), to); d = d * np.where(d[:, :1] < 0, -1, 1); d = np.where(bad[:, None], 2 * d[:, 1:], 0.0)
+            for a, b in {seg(f) for f in np.flatnonzero(bad)}: add[a:b] += 1.5 * np.stack([np.convolve(np.pad(d[a:b, c], 4), k, 'valid') for c in range(3)], 1)
+        P.lq[:, i] = unit(qmul(rest, qmul(base, turned(add)))); P.touched[:, i] |= np.abs(add).max(1) > 1e-7
+    P.lq = qnear(P.lq); P.fk()
+
 def chain_of(part):
     n = part.split(' ')[1]; d = n.split('_')[0]
     return (d, n[-1]) if d in DIGITS else ('arm', n[-1]) if d in ('clavicle', 'upperarm', 'lowerarm', 'hand') else ('leg', n[-1]) if d in ('thigh', 'calf', 'foot', 'ball') else ('trunk', '')
@@ -275,7 +298,8 @@ def fix_figure(T, P, rounds=6):
                 i = P.ix[n]
                 for part, k, a, b in wins:
                     q = run(P.lq[:, i], k, a, b, lvl); touched[:, i] |= np.abs(q - P.lq[:, i]).max(1) > 1e-7; P.lq[:, i] = unit(q)
-                    if n == 'pelvis': p = run(P.lp[:, i], k, a, b, lvl); touched[:, i] |= np.abs(p - P.lp[:, i]).max(1) > 1e-7; P.lp[:, i] = p
+                    if n == 'pelvis' or (n.startswith('clavicle') and steps(P.lp[max(a - 1, 0):b + 2, i]).max(initial=0) > 2e-4):          # a shoulder that is pushed forward: the collar bone moves, it doesn't only turn
+                        p = run(P.lp[:, i], k, a, b, lvl); touched[:, i] |= np.abs(p - P.lp[:, i]).max(1) > 1e-7; P.lp[:, i] = p
         def merged(wins):          # a limb is mended once per stretch, whichever of its joints showed it
             out = []
             for part, k, a, b in sorted(wins, key=lambda w: (FIX.index(w[1]) != 1, w[2])):
@@ -299,7 +323,7 @@ def fix_figure(T, P, rounds=6):
                 if kind == 'leg': local(['ball_' + s], [x for x in w if any(y[0].endswith('ball_' + s) for y in wins)], lvl); P.fk()
         for (d, s), wins in todo.items():
             if d in DIGITS: local(['%s_0%d_%s' % (d, i, s) for i in (1, 2, 3)], merged(wins), again - first[d, s])
-        P.lq = qnear(P.lq); P.fk()
+        P.lq = qnear(P.lq); P.fk(); ease_wrists(T, P)
     return scan()
 
 def fix(T):
@@ -311,7 +335,7 @@ def fix(T):
         for i, b in enumerate(P.bones):
             fr = np.flatnonzero(t[:, i])
             if not len(fr): continue
-            out['people'].setdefault(nm, {})[b] = store(T, {}, fr, P.ok, lambda f: np.concatenate([P.lp[f, i], P.lq[f, i]]) if b == 'pelvis' else P.lq[f, i])
+            out['people'].setdefault(nm, {})[b] = store(T, {}, fr, P.ok, lambda f, go=b == 'pelvis' or np.abs(P.lp[:, i] - P.lp0[:, i]).max() > 1e-7: np.concatenate([P.lp[f, i], P.lq[f, i]]) if go else P.lq[f, i])
     return out, left
 
 def fix_things(T, out, left):
@@ -447,12 +471,18 @@ class Recorder:
         """every joint and every thing in the picture as it stands now, in metres"""
         return np.array([tuple(P['arm'].matrix_world @ x.head) for P in self.arms.values() for x in P['arm'].pose.bones] + [(0.0, 0.0, 0.0) if o.hide_render else tuple(o.matrix_world.translation) for o in self.obs])
     def names(self): return ['%s %s' % (k, x.name) for k, P in self.arms.items() for x in P['arm'].pose.bones] + [o.name for o in self.obs]
+    def wrists(self):
+        """each hand's turn against its forearm in the bind pose, and the kit's limits for it"""
+        try: from limits import WRIST
+        except ImportError: return {}
+        q = lambda b: b.matrix_local.to_3x3().normalized().to_quaternion(); two = lambda B: {s: tuple(q(B['lowerarm_' + s]).inverted() @ q(B['hand_' + s])) for s in 'lr' if 'hand_' + s in B and 'lowerarm_' + s in B}
+        return dict(limits=dict(WRIST), wrists={k: two(P['arm'].data.bones) for k, P in self.arms.items()})
     def save(self, path):
         def moves(x): x = x[np.isfinite(x[:, 0])]; return len(x) > 3 and np.ptp(x, axis=0).max() > 1e-4
         c = self.sc.camera; keep = {j for j in range(len(self.obs)) if not self.skip[j] and (moves(self.O[:, j]) or self.obs[j] == c)}; keep = sorted(keep); ob = [self.obs[j] for j in keep]
         meta = dict(rid=self.rid, f0=self.f0, n=self.n, bones={k: [x.name for x in P['arm'].pose.bones] for k, P in self.arms.items()}, len={k: [x.length for x in P['arm'].pose.bones] for k, P in self.arms.items()},
                     parent={k: [x.parent.name if x.parent else '' for x in P['arm'].pose.bones] for k, P in self.arms.items()}, objs=[o.name for o in ob], types=[o.type for o in ob], oparent=[o.parent.name if o.parent else '' for o in ob],
-                    obone=[o.parent_bone for o in ob], dim=[float(max(o.dimensions)) if o.type == 'MESH' else 0.0 for o in ob], pscale=[float(self.ps[j]) for j in keep], camera=c.name, err=self.err, called=self.called)
+                    obone=[o.parent_bone for o in ob], dim=[float(max(o.dimensions)) if o.type == 'MESH' else 0.0 for o in ob], pscale=[float(self.ps[j]) for j in keep], camera=c.name, err=self.err, called=self.called, **self.wrists())
         there = [k for k in self.B if np.isfinite(self.B[k]).any()]
         np.savez_compressed(path + '.part.npz', meta=json.dumps(meta), cam=self.cam, O=self.O[:, keep], L=self.L[:, keep], V=self.V[:, keep], **{'B_' + k: self.B[k] for k in there}, **{'W_' + k: self.W[k] for k in there}, **{'H_' + k: self.H[k] for k in there}); os.replace(path + '.part.npz', path)
 
