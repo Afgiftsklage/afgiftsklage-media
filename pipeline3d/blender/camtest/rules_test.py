@@ -22,4 +22,13 @@ need = ['more than one move', 'inside one place', 'whips (rule', 'pop at']
 missing = [n for n in need if n not in rep]
 try: cam.orbit((0, 0, 0), 3, 0, 40, 1); missing.append('orbit > 25 deg accepted')
 except ValueError: pass
+# where a transition takes over from the shot, nothing may jump: the bend of the path there is no sharper than just before and after (KF-29)
+import numpy as np
+blur = lambda: dict(enter=cam.blur_out(dur=0.5), exit=cam.blur_in(dur=0.5))
+through = lambda: dict(enter=cam.through_out((3, -3, 1), (1, -1, 0.5)), exit=cam.through_in((2.85, -4, 1.25), (0.3, -0.9, 0.1)))
+for nm, kw in (('blur', blur), ('through', through)):
+    for body in (cam.hold(B), cam.push(A, B), cam.handover(A, B, t0=0.2, t1=-0.3)):
+        s = cam.seg('stop', 0, 4, body, **kw()); L = np.array([s(f / 30).loc for f in range(120)]); d = np.linalg.norm(np.diff(L, 2, axis=0), axis=1) * 1000
+        for f in (round(s.ba * 30), round(s.bb * 30)):
+            if d[f - 2:f].max() > max(d[f - 4], d[f + 1]) + 1: missing.append('%s %s jumps %.1f mm at its seam, frame %d' % (nm, body.kind, d[f - 2:f].max(), f))
 print('RULES TEST', 'OK' if not missing else 'FAILED: ' + ', '.join(missing)); sys.exit(1 if missing else 0)
