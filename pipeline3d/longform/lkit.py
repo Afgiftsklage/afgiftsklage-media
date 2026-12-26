@@ -666,6 +666,7 @@ def settings_line(sc):
     S_['device'] = lk.get('device', sc.render.engine); sp = lk.get('speed') or {}
     S_['lighttree'] = int(bool(sp.get('now_use_light_tree', -1))) if 'now_use_light_tree' in sp else '-'
     S_['denoise_gpu'] = int(bool(sp.get('now_denoising_use_gpu'))) if 'now_denoising_use_gpu' in sp else '-'
+    S_['steady'] = _STEADY[0]        # which steady.json (humans/jitter.py), 0 = none
     S_['replay'] = int(bool(os.environ.get('LKIT_REPLAY')))
     S_['look'] = '%g' % K.get('look', 0); S_['cabin'] = '%g' % K.get('cabin', 1); S_['seats'] = '%g' % K.get('seats', 0)
     S_['pct'] = sc.render.resolution_percentage      # (the picture size is set per render id, so only the percentage here)
@@ -700,6 +701,15 @@ def settled(pose):
         return pose(scene, *a)
     return pose2
 
+
+_STEADY = ['0']
+def steadied(pose, workdir):
+    """what humans/jitter.py repaired (steady.json beside shots.py) is put on after the video's own pose function. No file, no change"""
+    here = next((d for d in (workdir, os.getcwd()) if os.path.exists(os.path.join(d, 'steady.json'))), None); _STEADY[0] = '0'
+    if here is None or os.environ.get('LKIT_STEADY') == '0': return pose
+    import hashlib; sys.path.insert(0, os.path.join(_LK, '..', 'humans')); import jitter
+    _STEADY[0] = hashlib.sha256(open(os.path.join(here, 'steady.json'), 'rb').read()).hexdigest()[:6]
+    return jitter.steady(pose, here, lambda: CUR.get('id'))
 
 def run_long(build, pose, renders, workdir):
     """renders: {render_id: (shot_id, pane_layout)} (a tri shot has three render ids, e.g. tri1.bus/.train/.metro).
@@ -751,13 +761,15 @@ def run_long(build, pose, renders, workdir):
         if REPLAY or mode == 'bakecheck':
             sys.path.insert(0, _LK); import bake as BK
             bm = BK.Replay.meta(workdir); build_ids = bm['ids']; LOG['baked_with'] = bm.get('settings')
+            if REPLAY: steadied(pose, workdir)
+            if REPLAY and (bm.get('settings') or {}).get('steady', '0') != _STEADY[0]: raise RuntimeError('the bake holds steady=%s, the video has steady=%s now (humans/jitter.py): bake again' % ((bm.get('settings') or {}).get('steady', '0'), _STEADY[0]))
             print('BAKED WITH ' + ' '.join('%s=%s' % kv for kv in (bm.get('settings') or {}).items()))
         t0 = time.time(); build(build_ids, mblur); LOG['build_s'] = round(time.time() - t0, 2); LOG['objects'] = len(bpy.data.objects)
         LOG['preloaded'] = preload()
         sc.render.use_lock_interface = True
         try: SH_ = sc.render.motion_blur_shutter
         except Exception: SH_ = 0.35
-        pose = settled(pose)
+        pose = steadied(settled(pose), workdir)
         solve = pose
         bpy.app.handlers.frame_change_pre.clear(); bpy.app.handlers.frame_change_pre.append(pose)
         sc.render.resolution_percentage = int(argv[1]); sc.eevee.taa_render_samples = int(argv[2])
