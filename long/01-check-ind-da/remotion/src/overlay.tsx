@@ -364,7 +364,7 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
     case 'rule2': return (
       <div style={{ ...abs, left: 70, width: 1320, top: 210 }}>
         <Pop t={t} at={s0}><Panel style={{ padding: '38px 50px 44px' }}>
-          <div style={{ fontSize: 30, fontWeight: 800, letterSpacing: '.12em', color: C.muted }}>FÆLLES LANDSDÆKKENDE REJSEREGLER · GÆLDER FRA 1. SEP. 2026</div>
+          <div style={{ fontSize: 29, fontWeight: 800, letterSpacing: '.09em', color: C.muted, whiteSpace: 'nowrap' }}>FÆLLES LANDSDÆKKENDE REJSEREGLER · GÆLDER FRA 1. JAN. 2027</div>
           <div style={{ fontSize: 60, fontWeight: 900, color: C.signal, margin: '10px 0 18px' }}>Punkt 2.4.3</div>
           <div style={{ fontSize: 58, fontWeight: 750 as any, lineHeight: 1.22, opacity: 0.35 + 0.65 * ap(t, LINES.find((l) => l.key === 'c2_2')!.start) }}>
             “Det er kundens ansvar, at check-ind i apps er gennemført <span style={{ background: ap(t, LINES.find((l) => l.key === 'c2_2')!.end - 0.9) > 0.5 ? C.signal : 'transparent', color: ap(t, LINES.find((l) => l.key === 'c2_2')!.end - 0.9) > 0.5 ? '#11161b' : '#fff', borderRadius: 8, padding: '0 10px' }}>før påstigning</span> …”
@@ -644,11 +644,12 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
       const k = ap(t, CUE.endCard, 0.5); const pl = seg(t, CUE.plate, CUE.plate + 0.7);   // after the last word: a clean plate for YouTube's end screen
       return (
         <>
+          <AbsoluteFill style={{ background: 'rgba(6,9,12,.62)', opacity: k * (1 - pl) }} />   {/* the bus wall behind the card is light grey: without this the sources can't be read (27 Dec) */}
           <AbsoluteFill style={{ alignItems: 'center', justifyContent: 'center', opacity: k * (1 - pl) }}>
             <div style={{ fontSize: 44, fontWeight: 800, letterSpacing: '.02em', color: C.muted, translate: `0 ${(1 - k) * 20}px` }}>Check ind i appen, <span style={{ color: C.signal }}>før</span> du stiger på</div>
             <div style={{ fontSize: 150, fontWeight: 900, fontStretch: '108%', letterSpacing: '-.03em', lineHeight: 1.1, margin: '6px 0 4px' }}>afgiftsklage<span style={{ color: C.signal }}>.dk</span></div>
             <div style={{ fontSize: 50, fontWeight: 800 }}>Læs mere på afgiftsklage.dk</div>
-            <div style={{ ...abs, left: 200, right: 200, top: 735, textAlign: 'center', fontSize: 27, fontWeight: 600, lineHeight: 1.35, color: C.muted, opacity: ap(t, CUE.endCard + 0.8), textWrap: 'balance' } as React.CSSProperties}>   {/* under the card, up until the plate (it was low and gone after 3 s) */}Ikke juridisk rådgivning. Kilder: Fælles landsdækkende rejseregler, gældende fra 1. sep. 2026. Midttrafik om kontrolafgiften fra 1. jan. 2027. Ankenævnet for Bus, Tog og Metro, afgørelser aug. 2025 til okt. 2026. Aktindsigt hos Movia og DSB, okt. 2026.</div>
+            <div style={{ ...abs, left: 200, right: 200, top: 735, textAlign: 'center', fontSize: 27, fontWeight: 600, lineHeight: 1.35, color: C.muted, opacity: ap(t, CUE.endCard + 0.8), textWrap: 'balance' } as React.CSSProperties}>   {/* under the card, up until the plate (it was low and gone after 3 s) */}Ikke juridisk rådgivning. Kilder: Fælles landsdækkende rejseregler, gældende fra 1. jan. 2027. Midttrafik om kontrolafgiften fra 1. jan. 2027. Ankenævnet for Bus, Tog og Metro, afgørelser aug. 2025 til okt. 2026. Aktindsigt hos Movia og DSB, okt. 2026.</div>
           </AbsoluteFill>
           <div style={{ ...abs, left: 0, right: 0, top: 70, textAlign: 'center', fontSize: 64, fontWeight: 900, fontStretch: '108%', letterSpacing: '-.03em', opacity: pl }}>afgiftsklage<span style={{ color: C.signal }}>.dk</span></div>
           <div style={{ ...abs, left: 0, right: 0, bottom: 60, textAlign: 'center', fontSize: 24, fontWeight: 600, color: C.muted, opacity: pl }}>Ikke juridisk rådgivning. Afgiftsklage er uafhængig af trafikselskaberne.</div>
