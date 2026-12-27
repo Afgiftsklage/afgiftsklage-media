@@ -1,77 +1,7 @@
 {
- "updated": "2026-12-26",
+ "updated": "2026-12-27",
  "days": 8,
  "items": [
-  {
-   "title": "Anthropic's Rattle Language",
-   "link": "https://github.com/anthropics/rattle",
-   "summary": "Article URL: https://github.com/anthropics/rattle Comments URL: https://news.ycombinator.com/item?id=50953345 Points: 619 # Comments: 371",
-   "published": "2026-12-18T16:15:01+00:00",
-   "source": "Hacker News 300+ points",
-   "kind": "curated",
-   "systems": [
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "c521006bdae9242b"
-  },
-  {
-   "title": "GitHub Apps now trust Actions workflows as credentials",
-   "link": "https://blog.github.com/changelog/2026-12-18-github-apps-now-trust-actions-workflows-as-credentials/",
-   "summary": "As part of our continued efforts to strengthen GitHub Actions security, GitHub Apps introduced workload federation support for GitHub Actions workflows, now in public preview. A trusted workflow can… The post GitHub Apps now trust Actions workflows as credentials appeared first on The GitHub Blog .",
-   "published": "2026-12-18T19:13:01+00:00",
-   "source": "GitHub changelog",
-   "kind": "stack",
-   "systems": [
-    "GitHub"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "9355a882ec6994a3"
-  },
-  {
-   "title": "v2.1.353",
-   "link": "https://github.com/anthropics/claude-code/releases/tag/v2.1.353",
-   "summary": "",
-   "published": "2026-12-18T20:34:55+00:00",
-   "source": "Claude Code releases",
-   "kind": "stack",
-   "systems": [
-    "Claude Code"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "e2a3d7e32b10b3bc"
-  },
-  {
-   "title": "Three bugs in Anthropic's verified Rattle parser",
-   "link": "https://modulovalue.com/blog/bugs-in-a-verified-parser/",
-   "summary": "Article URL: https://modulovalue.com/blog/bugs-in-a-verified-parser/ Comments URL: https://news.ycombinator.com/item?id=50958822 Points: 391 # Comments: 91",
-   "published": "2026-12-18T23:17:24+00:00",
-   "source": "Hacker News 300+ points",
-   "kind": "curated",
-   "systems": [
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "0971d5d3f2a59934"
-  },
-  {
-   "title": "Expanding safeguards ai research",
-   "link": "https://www.anthropic.com/news/expanding-safeguards-ai-research",
-   "summary": "",
-   "published": "2026-12-19T05:49:01.583622+00:00",
-   "source": "Anthropic news",
-   "kind": "stack",
-   "systems": [
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "4aadaedbd1784cbd"
-  },
   {
    "title": "I asked n8n's founder if they panicked because of Claude Code",
    "link": "https://www.youtube.com/shorts/p6BOTeBdMWQ",
@@ -755,6 +685,18 @@
    "bucket": "stack",
    "hype": false,
    "key": "e26f32bc1acdf1f8"
+  },
+  {
+   "title": "Do AI Models Know When They’re Cheating? — Daniel Balsam, Goodfire CTO",
+   "link": "https://latent.space/p/goodfire-2/",
+   "summary": "Watch the annotated video on YouTube for the replay chart, the Mountain Car demo and the attention experiment. “Models actually know when they’re cheating.” — Daniel Balsam A coding agent recognizes a b...",
+   "published": "2026-12-26T23:44:20+00:00",
+   "source": "Latent Space (incl. AINews, daily AI Twitter/Discord/Reddit recap)",
+   "kind": "curated",
+   "systems": [],
+   "bucket": "watch",
+   "hype": false,
+   "key": "0a0a25d16821b0a1"
   }
  ]
 }

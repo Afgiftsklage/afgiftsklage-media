@@ -1,14 +1,71 @@
 {
- "date": "2026-12-26",
- "generated_utc": "2026-12-26T11:42:44+00:00",
+ "date": "2026-12-27",
+ "generated_utc": "2026-12-27T06:40:52+00:00",
  "counts": {
-  "rules": 0,
+  "rules": 1,
   "disruption": 0,
-  "other": 0,
-  "fetched": 463
+  "other": 3,
+  "fetched": 462
  },
- "rules": [],
+ "rules": [
+  {
+   "title": "Sydtrafiks billetkontrol har givet underskud på mere end otte millioner kroner",
+   "link": "https://vafo.dk/erhverv/sydtrafiks-billetkontrol-har-givet-underskud-paa-mere-end-otte-millioner-kroner",
+   "summary": "Indtægterne fra kontrolafgifter er mere end femdoblet siden 2016. Alligevel er der langt fra balance mellem indtægterne og udgifterne til billetkontrollen.",
+   "published": "2026-12-26T07:04:00+00:00",
+   "source": "vafo.dk",
+   "about": [
+    "Kontrolafgift"
+   ],
+   "why": [
+    "billetkontrol",
+    "kontrolafgift"
+   ],
+   "bucket": "rules",
+   "key": "7d64ffda4988293b"
+  }
+ ],
  "disruption": [],
- "other": [],
+ "other": [
+  {
+   "title": "Teater i letbanen: Publikum kører med gennem Østjylland",
+   "link": "https://www.avisen.dk/teater-i-letbanen-publikum-koerer-med-gennem-oestjyl_846230.aspx",
+   "summary": "Forestillingen Transito har premiere 2. marts 2027 med afgang fra Aarhus H. Performerne optræder midt blandt publikum i vognen.",
+   "published": "2026-12-26T15:00:00+00:00",
+   "source": "Avisen.dk",
+   "about": [
+    "Letbane"
+   ],
+   "why": [],
+   "bucket": "other",
+   "key": "fbc1895f6253901a"
+  },
+  {
+   "title": "Paulina var stået af metroen, da hun så drengene bag sig: Da hun kom hjem, sank hun sammen på gulvet",
+   "link": "https://kobenhavnliv.dk/samfund/paulina-var-staaet-af-metroen-da-hun-saa-drengene-bag-sig-da-hun-kom-hjem-sank-hun-sammen-paa-gulvet",
+   "summary": "Året går på hæld. Derfor genudgiver vi de historier, I har klikket allermest på i 2026 – genlæs en af favoritterne her: En tur hjem fra metroen aktiverede igen Paulina Lykkes alarmberedskab. Men den a ...",
+   "published": "2026-12-26T10:52:00+00:00",
+   "source": "kobenhavnliv.dk",
+   "about": [
+    "Metro"
+   ],
+   "why": [],
+   "bucket": "other",
+   "key": "80cbee8430b5799b"
+  },
+  {
+   "title": "Søren fnyser efter stor rejsedag: - Man ved jo aldrig med DSB",
+   "link": "https://www.tv2fyn.dk/odense/soren-fnyser-efter-stor-rejsedag-man-ved-jo-aldrig-med-dsb-1f615",
+   "summary": "Anden juledag var dømt stor rejsedag, når hjemrejsetrafikken blandede sig med julefrokosttrafikken. En af de rejsende var Søren Forsem, der med sin datter skulle med tog. En oplevelse, han ikke var vi ...",
+   "published": "2026-12-26T08:57:00+00:00",
+   "source": "tv2fyn.dk",
+   "about": [
+    "DSB"
+   ],
+   "why": [],
+   "bucket": "other",
+   "key": "e81f3756570151fa"
+  }
+ ],
  "errors": []
 }
