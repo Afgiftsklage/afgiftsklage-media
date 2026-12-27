@@ -11,6 +11,8 @@ All three platforms do the same thing with a new short video: **show it to a sma
 - Reach is a test: if the first viewers swipe away fast (our "skipped in 3 s" metric) distribution stops; if they stay, it goes to the next, larger audience. [B]
 - What this means for us: our Reels are practical and personal ("Tag en, der altid checker ind i sidste sekund"). That is exactly a "send to a friend" format. The end line already asks for the send. Measure: `shares / reach` (Instagram's "shares" in the API include sends).
 - Windsor gives us `media_reel_skip_rate`, `media_reel_avg_watch_time`, `media_shares`, `media_saved`: the three signals can be tracked per Reel.
+- **AI label decides recommendations, announced 2 Dec 2026 (Instagram and Facebook):** realistic AI content without a label becomes "ineligible for recommendations to new audiences"; accounts that repeat it can lose recommendations for the whole profile. Adding the label restores it, and the label itself does not lower reach. Clearly stylized content needs no label. [A via B: TechCrunch.] Press reports say realistic-sounding audio is covered too [B: Digital Trends, Online Tech Tips], and Meta's help page lists "a reel narrated with a realistic AI-generated voiceover" as needing a label [A]. Instagram's own post could not be opened. Checked 27 Dec 2026.
+- **Reels are ranked in sequences (Meta Q3 2026 earnings call, 21 Oct):** the new model "ranks sequences of Reels at a time instead of evaluating each Reel independently". "Nearly 45% of recommended Instagram Reels are now less than one day old, up more than 11 percentage points from Q2." [A.] For us [hypothesis]: the first day counts even more, which fits our Reels going flat after 2-3 days.
 
 ## YouTube Shorts [A for the loop, B for the dates]
 - Shorts are shown to a **seed audience**; "depending on how that goes, it may get a lot more traffic or it may kind of taper off." The viewer's choice is **viewed vs swiped away** (there is no click, no thumbnail). Todd Sherman, YouTube Shorts product lead, Aug 2023: "The audience is the algorithm." [A: Creator Insider Q&A, quoted by OutlierKit]
@@ -40,3 +42,8 @@ All three platforms do the same thing with a new short video: **show it to a sma
 - Metricool, Facebook Reels feed algorithm: https://metricool.com/facebook-algorithm/
 - ContentStudio, Facebook Reels guide: https://contentstudio.io/blog/facebook-reels
 - Meta Transparency Center, "Facebook Reels AI system" (page loads only with JavaScript, not read): https://transparency.meta.com/features/explaining-ranking/fb-reels/
+- TechCrunch, 2 Dec 2026, Instagram and undisclosed realistic AI content: https://techcrunch.com/2026/12/02/instagram-cracks-down-on-undisclosed-realistic-ai-generated-content/
+- Digital Trends, the same rule (photos, video, audio): https://www.digitaltrends.com/social-media/instagram-unlabeled-ai-posts-recommendations/
+- Online Tech Tips, the same rule: https://www.online-tech-tips.com/instagram-limits-recommendations-unlabeled-realistic-ai-content/
+- Instagram Help, labelling AI content: https://help.instagram.com/761121959519495
+- Meta Q3 2026 earnings call transcript: https://s21.q4cdn.com/399680738/files/content_files/META-Q3-2026-Earnings-Call-Transcript.pdf
