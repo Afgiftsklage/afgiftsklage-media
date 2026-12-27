@@ -8,6 +8,7 @@
 #   tri7.bus, tri11.bus: the man in the bus door has all-white sneakers that look like bare feet in the warm bus light,
 #                      so they are navy with a white sole there.
 #   cmp4.L, cmp4.R, late4, tips4: the travel card stays in the hand on the walks too (see held()).
+#   why3: the houses behind the bus slide on until they are out of the picture (see slide_on()).
 # DA_DETAILS=0 turns them all off (to compare). Nothing here uses the shared random series (kit.py) and nothing you see in a set moves.
 import os
 import bpy
@@ -100,6 +101,24 @@ def held(pose, rid, S, store):
                 P['card'].scale = (1, 1, 1); P['ph'].scale = (1e-4, 1e-4, 1e-4); P['plight'].data.energy = 0
         return r
     return held_pose
+
+# the houses outside the bus slide past in a 48 m loop and jump from 24 m behind the bus to 24 m in front of it (lkit.pose_bus_inside).
+# why3's camera looks back along the bus and still sees them there: a house vanished from the window behind the seated man in one frame
+# (1:36, 1:37 and 1:40, frames 2877, 2901 and 2985). There a house goes on for this many metres behind the bus first; by then the window frame has covered it,
+# and the front end of the loop isn't in the picture. Every other shot was measured: none of them sees the jump.
+SLIDE_ON = {'why3': (10.0, 7.0)}      # metres, and the shot's speed in m/s: a house already in front when the shot starts stays there
+def slide_on(pose, rid, S, shot):
+    """wraps the finished pose"""
+    if os.environ.get('DA_DETAILS') == '0' or os.environ.get('DA_SLIDE') == '0': return pose
+    print('SLIDE on: the houses slide out of the picture in', *SLIDE_ON)
+    def slide_pose(scene, *a):
+        r = pose(scene, *a)
+        if rid() in SLIDE_ON:
+            m, v = SLIDE_ON[rid()]; m = min(m, v * (scene.frame_current_final / 30.0 - shot(rid())[0]))      # what it has driven since the cut
+            for o in S['in']['pass']:
+                if o.name.startswith('in_bld') and o.location.x > 24.0 - m: o.location.x -= 48.0
+        return r
+    return slide_pose
 
 def apply(ids, figs, train):
     if os.environ.get('DA_DETAILS') == '0': return

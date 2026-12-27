@@ -1816,4 +1816,5 @@ else:
     pose = jitter.steady(pose, HERE, lambda: _lk.CUR.get('id'))
     import details      # the travel card in the hand from the start of the shot, not only at the reader (details.CARD_TO)
     pose = details.held(pose, lambda: _lk.CUR.get('id'), S, people.human._grip_store)
+    pose = details.slide_on(pose, lambda: _lk.CUR.get('id'), S, shot)      # why3: no house vanishes behind the bus
     run_long(build_da, pose, RENDERS, HERE)
