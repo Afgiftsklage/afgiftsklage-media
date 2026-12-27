@@ -220,6 +220,8 @@ Mads (11 Dec): "the thumb has to wrap around the device tho, otherwise nothing i
   every frame of a shot reuses the answer, and s/frame is unchanged after the first frame.
 - Switches: `human.THUMB_WRAP = False` gives the old thumb. `human.WRAP` holds the touch strip and the turn limits.
 - `thumb_at` taps and swipes still start from the resting thumb, which is now the wrapped one.
+  Since 26 Dec 2026 the pad only counts in front of the glass: before, it could end on the back of the phone with `err` 0.
+  Read `err`: above about 2 mm the thumb does not reach that place with this grip; hold the phone lower in the hand instead.
 - Also fixed in limits.fix_wrist: the IK alone could twist the upper arm 1-2 deg past its cone (insp_b with a
   raised scanner). The arm search now runs when the shoulder is out of range too, and ends with a fine local nudge,
   so the arm doesn't jump between frames.

@@ -829,7 +829,7 @@ def _front(X, rng, name, w, floors, style, ground, loc, rz, depth=10.0, flank=0,
                 bx(su, su + l, 0.05, 0.07, sz - hh / 2, sz + hh / 2, lm if rng.random() < 0.5 else sgn); su += l + rng.uniform(0.08, 0.2)
                 if rng.random() < 0.25: su += 0.5
             door_b = rng.randrange(b0, b1)
-            room(ua + pw / 2, ub - pw / 2, 0.02, 2.95, PD - 0.02, sm)
+            room(ua + pw / 2 + 0.003, ub - pw / 2 - 0.003, 0.02, 2.947, PD - 0.02, sm)                                # 3 mm inside the walls: in one plane with them the two flicker
             for bb in range(b0, b1):
                 u0 = max(bb * bw, ua + pw / 2); u1 = min((bb + 1) * bw, ub - pw / 2)
                 if bb == door_b:                                                                                         # a recessed door
@@ -838,7 +838,8 @@ def _front(X, rng, name, w, floors, style, ground, loc, rz, depth=10.0, flank=0,
                     for a_, b_ in ((u0, uc - 0.52), (uc + 0.52, u1)):
                         if b_ - a_ > 0.08: bx(a_, b_, -dr - 0.03, -dr + 0.03, 0, 2.5, frs)
                     for a_ in (u0, u1):
-                        mb.face([F(a_, -dr, 0.5), F(a_, 0.0 - 0.06, 0.5), F(a_, -0.06, 2.5), F(a_, -dr, 2.5)], X['shopglass'])
+                        g_ = a_ + (0.006 if a_ == u0 else -0.006)                                                        # off the wall's plane (see room above)
+                        mb.face([F(g_, -dr, 0.5), F(g_, 0.0 - 0.06, 0.5), F(g_, -0.06, 2.5), F(g_, -dr, 2.5)], X['shopglass'])
                         bx(a_ - 0.03, a_ + 0.03, -dr, -0.03, 0, 0.5, frs); bx(a_ - 0.03, a_ + 0.03, -0.09, -0.03, 0.5, 2.5, frs)
                     for a_, b_, c_, d_ in ((uc - 0.52, uc + 0.52, 0.03, 0.2), (uc - 0.52, uc + 0.52, 2.38, 2.5), (uc - 0.52, uc - 0.44, 0.2, 2.38), (uc + 0.44, uc + 0.52, 0.2, 2.38)): bx(a_, b_, -dr - 0.025, -dr + 0.025, c_, d_, dm)
                     quad(uc - 0.44, uc + 0.44, -dr, 0.2, 2.38, X['shopglass']); mb.cyl(F(uc + 0.36, -dr + 0.05, 0.95), F(uc + 0.36, -dr + 0.05, 1.45), 0.014, X['chrome'], 6)
