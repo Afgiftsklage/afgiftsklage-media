@@ -3,6 +3,15 @@
 Newest first. `[seen]` = in our numbers (n = Reels), `[hypothesis]` = a guess to test, `[source]` = from `ALGORITHM.md`. Numbers are Instagram via Windsor unless stated.
 Rule: one Reel is an anecdote; a change in how we make Reels needs a pattern in at least 3 Reels or a clear cause, and Mads's yes.
 
+## 27 Dec 2026, 07:36 CET: daily (from script report)
+Data: script pull 27 Dec 06:35 UTC, 27 rows, IG via Windsor. YouTube skipped (Windsor HTTP 400). No new Reel since 23 Dec; no daily entry was written on 26 Dec.
+Still need a proper name: `21-auto-DhTONhBNzWi` = "Klag selv" (32.9 s, not Reel 21), `20-auto-DhQpaJMAv4Z` = Reel 20 "Før 9".
+
+- **"Klag selv" has levelled off [seen, n=1]:** 4,077 views at 84.6 h (+65 in 24 h), 2.2x the median 1,854 of 19 other Reels at 74-84 h, 5th after Reels 13 (9,817), 1 (8,754), 3 (6,074) and 9 (4,799). Skip 34 %, avg watch 13.1 s = 40 % of length. 18 saves = 5.0 per 1,000 reach (Reel 3 3.8, Reel 1 3.1), 10 sends = 2.8, none new since 26 h.
+- **The first 3 seconds split our Reels in two [seen, n=20, at 74-85 h]:** the 7 with about 40 % skip or less have 2,712 to 9,817 views; the 13 with 44 % or more have 232 to 2,124. No overlap. It goes together, it does not prove cause: topic and look differ too.
+- **The rest is still [seen, n=19]:** Reel 13 +42 (11,044, most viewed), Reel 1 +10, others 0 to +2. Account 298 views on 25 Dec and 117 on 26 Dec, against 3,582 on 23 Dec: without a new Reel the views stop.
+- Try next: judge the opening first, and aim for 40 % skip or less. Stop: nothing new.
+
 ## 25 Dec 2026, 07:34 CET: daily (from script report)
 Data: script pull 25 Dec 06:32 UTC, 27 rows, IG via Windsor. YouTube skipped (Windsor HTTP 400), last YT rows 24 Dec evening. No new Reel since 23 Dec.
 Still need a proper name: `21-auto-DhTONhBNzWi` = "Klag selv" (32.9 s, not Reel 21), `20-auto-DhQpaJMAv4Z` = Reel 20 "Før 9".
