@@ -7,6 +7,7 @@
 #                      carriage, so the rear gets a wall, a dark window and two tail lamps.
 #   tri7.bus, tri11.bus: the man in the bus door has all-white sneakers that look like bare feet in the warm bus light,
 #                      so they are navy with a white sole there.
+#   cmp4.L, cmp4.R, late4, tips4: the travel card stays in the hand on the walks too (see held()).
 # DA_DETAILS=0 turns them all off (to compare). Nothing here uses the shared random series (kit.py) and nothing you see in a set moves.
 import os
 import bpy
@@ -75,6 +76,30 @@ def outlines():
     for o in H:
         for v in o.data.vertices: v.co.z = max(v.co.z, 1.728 - o.location.z)
     return bool(H)
+
+# the travel card stays in the hand from the start of the shot (27 Dec 2026). The shots show the card only at the reader, because a
+# card fitted anew every frame of a walk made the fingers flip; on the walks the hand held the phone, and the black phone turned into
+# the white card in one frame, in view (2:14 to 2:21). Here the hand keeps the card, and the fingers the kept grip they have at the
+# reader (grips.json), in every frame: nothing is fitted, so nothing can flip, and the fingers don't change between walk and reader
+# either. Arm and body stay as they are. The number is the first frame with the phone again: one where the hand can't be seen.
+CARD_TO = {'cmp4.L': {'in_you': 4110, 'in_man': 99999}, 'cmp4.R': {'m_you': 4278}, 'late4': {'in_you': 99999}, 'tips4': {'in_you': 5404}}
+def held(pose, rid, S, store):
+    """wraps the finished pose (it comes after jitter.steady)"""
+    if os.environ.get('DA_DETAILS') == '0' or os.environ.get('DA_HELD') == '0': return pose
+    from mathutils import Quaternion
+    print('HELD on: the card stays in the hand in', *CARD_TO)
+    def held_pose(scene, *a):
+        r = pose(scene, *a)
+        for k, to in CARD_TO.get(rid(), {}).items():
+            if scene.frame_current >= to: continue
+            P = S[k]; g = store()['%s r tap.%s' % (P['root'].name, P['card'].name)]
+            for b, q in g['q'].items():
+                pb = P['arm'].pose.bones[b]; pb.rotation_mode = 'QUATERNION'; pb.rotation_quaternion = Quaternion(q)
+            P['card'].location = g['loc']
+            if not P.get('_card'):
+                P['card'].scale = (1, 1, 1); P['ph'].scale = (1e-4, 1e-4, 1e-4); P['plight'].data.energy = 0
+        return r
+    return held_pose
 
 def apply(ids, figs, train):
     if os.environ.get('DA_DETAILS') == '0': return

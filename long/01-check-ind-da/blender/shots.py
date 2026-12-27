@@ -1814,4 +1814,6 @@ else:
         atexit.register(_write_cams)
     import jitter      # puts the repaired frames of steady.json on top of the pose (media main: pipeline3d/humans/JITTER.md)
     pose = jitter.steady(pose, HERE, lambda: _lk.CUR.get('id'))
+    import details      # the travel card in the hand from the start of the shot, not only at the reader (details.CARD_TO)
+    pose = details.held(pose, lambda: _lk.CUR.get('id'), S, people.human._grip_store)
     run_long(build_da, pose, RENDERS, HERE)
