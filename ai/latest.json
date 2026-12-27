@@ -1,32 +1,29 @@
 {
  "date": "2026-12-27",
- "generated_utc": "2026-12-27T06:40:59+00:00",
+ "generated_utc": "2026-12-27T11:49:53+00:00",
  "counts": {
-  "stack": 0,
-  "watch": 1,
-  "fetched": 2336
+  "stack": 1,
+  "watch": 0,
+  "fetched": 2413
  },
- "stack": [],
- "watch": [
+ "stack": [
   {
-   "title": "Do AI Models Know When They’re Cheating? — Daniel Balsam, Goodfire CTO",
-   "link": "https://latent.space/p/goodfire-2/",
-   "summary": "Watch the annotated video on YouTube for the replay chart, the Mountain Car demo and the attention experiment. “Models actually know when they’re cheating.” — Daniel Balsam A coding agent recognizes a b...",
-   "published": "2026-12-26T23:44:20+00:00",
-   "source": "Latent Space (incl. AINews, daily AI Twitter/Discord/Reddit recap)",
+   "title": "Stop Telling Claude “You’re an Expert”",
+   "link": "https://www.youtube.com/shorts/o_ycl56Juzs",
+   "summary": "",
+   "published": "2026-12-27T06:28:05+00:00",
+   "source": "Nate Herk YouTube",
    "kind": "curated",
-   "systems": [],
-   "bucket": "watch",
+   "systems": [
+    "Claude"
+   ],
+   "bucket": "stack",
    "hype": false,
-   "key": "0a0a25d16821b0a1"
+   "key": "9116b0aea4a7d1fd"
   }
  ],
+ "watch": [],
  "errors": [
-  "Anthropic YouTube: HTTP Error 503: Service Unavailable",
-  "Google DeepMind blog: not well-formed (invalid token): line 1, column 0",
-  "Andrej Karpathy YouTube: HTTP Error 503: Service Unavailable",
-  "Matt Pocock YouTube: HTTP Error 503: Service Unavailable",
-  "Theo YouTube: HTTP Error 503: Service Unavailable",
-  "Nate Herk YouTube: HTTP Error 503: Service Unavailable"
+  "Google DeepMind blog: not well-formed (invalid token): line 1, column 0"
  ]
 }

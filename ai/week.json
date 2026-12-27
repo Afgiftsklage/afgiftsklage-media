@@ -687,6 +687,20 @@
    "key": "e26f32bc1acdf1f8"
   },
   {
+   "title": "Stop Telling Claude “You’re an Expert”",
+   "link": "https://www.youtube.com/shorts/o_ycl56Juzs",
+   "summary": "",
+   "published": "2026-12-27T06:28:05+00:00",
+   "source": "Nate Herk YouTube",
+   "kind": "curated",
+   "systems": [
+    "Claude"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "9116b0aea4a7d1fd"
+  },
+  {
    "title": "Do AI Models Know When They’re Cheating? — Daniel Balsam, Goodfire CTO",
    "link": "https://latent.space/p/goodfire-2/",
    "summary": "Watch the annotated video on YouTube for the replay chart, the Mountain Car demo and the attention experiment. “Models actually know when they’re cheating.” — Daniel Balsam A coding agent recognizes a b...",
