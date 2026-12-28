@@ -3,6 +3,15 @@
 Newest first. `[seen]` = in our numbers (n = Reels), `[hypothesis]` = a guess to test, `[source]` = from `ALGORITHM.md`. Numbers are Instagram via Windsor unless stated.
 Rule: one Reel is an anecdote; a change in how we make Reels needs a pattern in at least 3 Reels or a clear cause, and Mads's yes.
 
+## 28 Dec 2026, 07:38 CET: daily (from script report)
+Data: script pull 28 Dec 06:35 UTC, 28 rows, IG via Windsor. YouTube skipped (Windsor HTTP 400).
+Still need a proper name in `reels.csv`: `20-auto-DhQpaJMAv4Z` = Reel 20 "Før 9", `21-auto-DhTONhBNzWi` = "Klag selv", `22-auto-DhdhXrnBtJ_` = Reel 21 "Billetten først" (train, DSB, 35.8 s; key matched on posting time, not on the caption).
+
+- **Reel 21 starts above our middle [seen, n=1 against 16 at 11.5-12.5 h]:** 2,396 views at 12.6 h, 1.5x the median 1,613, 6th of 17 (Reels 13 4,687, 3 3,506, "Klag selv" 2,999, 9 2,644, 15 2,470). Skip 46 %, avg watch 14.7 s = 41 % of length. 0 sends on 1,920 reach, 3 saves.
+- **A moment opening is not enough by itself [seen, n=4]:** Reels 1, 3 and "Klag selv" lost 34-36 % in 3 s at about 12-28 h, Reel 21 loses 46 %. It still beats the five amount-first Reels 16-20 (51-68 % at 12 h, Reel 18 72 % at 26 h). [hypothesis] The other three have the bus coming, the reader failing or the scanner going red in line 1; Reel 21 opens on a calm trip to Hobro.
+- **Older Reels [seen, n=20]:** "Klag selv" +92 in 24 h (4,169), Reel 13 +65 (11,109, most viewed), the rest 0 to +14. Account 2,626 views on 27 Dec against 120 on 26 Dec: a new Reel brings the views back.
+- Try next: let something go wrong in the very first line. Read Reel 22 (29 Dec) at 12 h before changing any rule. Stop: nothing new.
+
 ## 27 Dec 2026, 07:36 CET: daily (from script report)
 Data: script pull 27 Dec 06:35 UTC, 27 rows, IG via Windsor. YouTube skipped (Windsor HTTP 400). No new Reel since 23 Dec; no daily entry was written on 26 Dec.
 Still need a proper name: `21-auto-DhTONhBNzWi` = "Klag selv" (32.9 s, not Reel 21), `20-auto-DhQpaJMAv4Z` = Reel 20 "Før 9".
