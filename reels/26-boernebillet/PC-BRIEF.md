@@ -12,7 +12,7 @@ Self-contained: the PC can't read the project's memory, so every rule it needs i
 - Runs only when the PC queue thread hands over the turn, in slot order (Reels 20-25 first), one Reel at a time. Weekdays only.
 
 ## 2. Files
-Branch `claude/project-thread-htbk2x` of `afgiftsklage/afgiftsklage-media`, its newest commit (28 Dec: collars, sleeves, the inspector's grip, coins and desk repaired, see 6m; built on 08c1197, the kit still pinned to media main 84ec324). Never render 1a9308c or anything older, and nothing from `claude/project-thread-xudo17`: that one has a black frame at 9.9 s.
+Branch `claude/project-thread-htbk2x` of `afgiftsklage/afgiftsklage-media`, its newest commit (28 Dec: collars, sleeves, the inspector's grip, coins and desk repaired, see 6m; then his resting arm and the inspector's cuff, see 6n; built on 08c1197, the kit still pinned to media main 84ec324). Never render 83c03d2 or anything older, and nothing from `claude/project-thread-xudo17`: that one has a black frame at 9.9 s.
 - `reels/26-boernebillet/blender/shots.py`: the 13 render ids (8 camera shots). `tex/` holds the slip, the three ticket faces (barn, red, voksen), the two till screens, the stamp, the stop sign and the bus reader screen as PNGs (made in the cloud by `tools/make_tex.py`; the PC never runs it).
 - `reels/26-boernebillet/blender/make_plate.py`: joins the rendered frames into `remotion/public/plate.mp4` from one numbered, hard-linked image sequence read at `-framerate 30`.
 - `reels/26-boernebillet/remotion/`: composition `Reel26Plate` = the plate + captions (never more than 2 lines), chips, rewind, the tag "Ægte sag fra Ankenævnet", "Afgiftsklage · historie 26" from 3.0 s, the end card, the grade. (`Reel26Test` is a cloud check on a slideshow of test stills; ignore it.)
@@ -164,10 +164,16 @@ Cloud re-checks on this commit: `-- clip` 0 hits on every bus and street id (the
 - Coins: all three land flat on the tray, side by side, at one height.
 - Desk (late): the wavy edges were jumps in the wood pattern. It is now fine, straight grain.
 - `shots.py` puts its own folder on Python's path before `import subs`, so Blender on the PC finds subs.py, waist.py and skinfill.py.
-- The boy's right arm in check@12.6 is a bent elbow seen from behind, not a stump. It stays.
 - The log must print "SUBS on: rays and joints count for the motion blur". It no longer prints a "STEADY on" line. If it does, an old `steady.json` is lying in the blender folder: stop and report.
 - New stills first (step 2, all 13). Look at: hook@2.6 and adult@14.9 (thumb behind and finger in front of the slip, neck and sleeve closed), check@12.6, board@5.8 and driver@7.4 (his collar), ticket@9.4 (coins), late@17.5 (desk).
 - Render every frame new: nothing from 1a9308c can be kept.
+- Words, timings, captions, overlay and sound are unchanged.
+
+## 6n. Later on 28 Dec 2026 (what the 13 test pictures of 83c03d2 showed)
+- The boy's right arm (bus 2): at rest his hand sits 12 cm further forward and 20 cm further out, so the elbow hangs beside his body instead of in front of his back, and his ticket shows beside him from behind (`HOLD_OUT` in shots.py; new wrist answers in `wristfix.json`). Held up, the ticket is where it was.
+- The inspector's cuffs: the jacket's lining is drawn in to the wrist and has one dark colour (`skinfill.close_cuffs`). The black gap and the light blue patch (a wrong bit of the jacket's picture, no shirt) are gone.
+- The inspector's blink at 14.8 s: shut for 3-4 frames, a normal blink. It stays.
+- Poses changed in hook, change, check and adult. All other ids are as in 83c03d2. New stills: hook@0.0 hook@2.6 change@9.9 check@12.6 adult@14.9.
 - Words, timings, captions, overlay and sound are unchanged.
 
 ## 7. Rules (always)

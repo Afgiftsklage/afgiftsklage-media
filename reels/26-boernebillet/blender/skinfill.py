@@ -72,3 +72,33 @@ def fill_openings(P, wrist=0.07, pull=0.004, region=ARM_BONES, tag='afk_cuff_ski
     k = next((i for i, m in enumerate(o.modifiers) if m.type == 'ARMATURE'), -1)
     o.modifiers.move(o.modifiers.find(md.name), k + 1)       # right after the armature, before the masks and the subdivision
     P[key] = len(show); return len(show)
+
+def close_cuffs(P, back=0.02, off=0.002):
+    """the suit's cuff has a short lining that ends in a loose ring wider than the wrist: on a raised hand one looked past it into a black
+    sleeve, and two of its faces carried a light blue bit of the shirt's picture. Draws that ring in to the arm, `back` metres further up
+    the sleeve and `off` metres from the skin, and gives the lining one dark colour. Call it after fill(). Returns the ring's vertices."""
+    from mathutils.bvhtree import BVHTree
+    bpy.context.view_layer.update(); dg = bpy.context.evaluated_depsgraph_get(); arm = P['arm']; A = arm.matrix_world; o = P['skin']
+    e = o.evaluated_get(dg); em = e.to_mesh(); mw = o.matrix_world
+    skin = BVHTree.FromPolygons([mw @ v.co for v in em.vertices], [tuple(q.vertices) for q in em.polygons]); e.to_mesh_clear()
+    n = 0
+    for g in P['own']:
+        if g is o or human._kind(g) != 'garment': continue
+        me = g.data; W = g.matrix_world; Wi = W.inverted(); cnt = {}
+        for p in me.polygons:
+            for k in p.edge_keys: cnt[k] = cnt.get(k, 0) + 1
+        rim = {i for k, c in cnt.items() if c == 1 for i in k}; uv = me.uv_layers.active.data
+        for s in 'lr':
+            h = A @ arm.data.bones['hand_' + s].head_local; ax = (h - A @ arm.data.bones['lowerarm_' + s].head_local).normalized()
+            ring = [i for i in rim if (W @ me.vertices[i].co - h).length < 0.07]
+            if not ring: continue
+            rs = set(ring); lin = [p for p in me.polygons if rs & set(p.vertices)]
+            dark = uv[lin[0].loop_start].uv.copy()
+            for p in lin:
+                for l in p.loop_indices: uv[l].uv = dark
+            for i in ring:
+                q = W @ me.vertices[i].co - ax * back; c = h + ax * (q - h).dot(ax); d = c - q
+                hit = skin.ray_cast(q, d.normalized(), d.length)[0] if d.length > 1e-4 else None
+                if hit is not None: me.vertices[i].co = Wi @ (hit - d.normalized() * off); n += 1
+        me.update()
+    return n

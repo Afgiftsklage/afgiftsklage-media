@@ -214,6 +214,9 @@ def ground_bus2(x, y):
 def fig_h(name, char, tints=None):
     P = human.build(name, char, 'real', tints or {}); skinfill.fill(P); human.tune_poles(P); P['h'] = 1.0; FIGS.append(P); return P
 HOLD = dict(roll=0.0, tilt=0.0, ex=-0.25, ey=-0.55, ez=-0.5)
+# seen from behind (bus 2) the resting elbow lay in front of his back, shirt on shirt, and the arm read as a stump (the PC's test picture,
+# 28 Dec 2026): there the hand rests further out and the elbow hangs beside the body, outside its outline
+HOLD_OUT = dict(dx=0.12, dy=-0.2, ex=0.0, ey=-0.9, ez=-0.3)
 # The wrist fix (limits.fix_wrist, PR 27) searches ~200 arm poses whenever a wrist is past its range: ~5 s per hand per
 # frame. Within one shot a person's hold barely changes, so the first frame's answer (elbow turn, forearm roll, pull,
 # spin) is kept for the rest of that shot and only the cheap final clamp runs per frame. Same result every run (the
@@ -267,12 +270,12 @@ def eyes_at(P):
     bpy.context.view_layer.update(); return human.eye_world(P)
 def ticket_at(P):
     bpy.context.view_layer.update(); return P['card'].matrix_world.translation.copy()
-def hum_hold(P, reach=0.0, lift=0.0, at=None):
+def hum_hold(P, reach=0.0, lift=0.0, at=None, out=0.0):
     """the right hand holds the ticket up in front of him, its printed front towards his eyes (lift raises it to read,
     reach pushes it out to show it; at = a world point the pinch goes to as reach grows: the machine's tray or slot);
     the hand target is solved from the ticket's place in the pinch"""
     T = P['T']; e = human.eye(P); sh = P['rest']['upperarm_r']
-    C = Vector((0.30 + 0.17 * reach, -0.08 + 0.03 * reach, e.z - 0.40 + 0.2 * lift - 0.04 * reach))
+    O = HOLD_OUT; C = Vector((0.30 + 0.17 * reach + O['dx'] * out, -0.08 + 0.03 * reach + O['dy'] * out, e.z - 0.40 + 0.2 * lift - 0.04 * reach))
     x = (C - e).normalized()
     z = Vector((0, 0, 1)); z = (z - x * z.dot(x)).normalized(); y = z.cross(x)
     Rm = Matrix((x, y, z)).transposed() @ Matrix.Rotation(math.radians(HOLD['roll']), 3, 'X') @ Matrix.Rotation(math.radians(HOLD['tilt']), 3, 'Y')
@@ -285,11 +288,11 @@ def hum_hold(P, reach=0.0, lift=0.0, at=None):
     Hf = Tc @ P['G'].inverted()
     # the wrist stays human (limits.fix_wrist, PR 27): it may drop the elbow, roll the forearm, bring the hand in, and
     # spin the ticket in its own plane (still readable) to get there
-    human._arm_to(P, 'r', Hf.translation, Hf.to_3x3(), Vector((HOLD['ex'], HOLD['ey'], sh.z + HOLD['ez'])), free=None if at is not None else (x, C, 30.0))   # reaching to the tray / slot the ticket keeps its turn
+    human._arm_to(P, 'r', Hf.translation, Hf.to_3x3(), Vector((HOLD['ex'], HOLD['ey'], sh.z + HOLD['ez'])).lerp(Vector((O['ex'], O['ey'], sh.z + O['ez'])), out), free=None if at is not None else (x, C, 30.0))   # reaching to the tray / slot the ticket keeps its turn
     pinch_fingers(P)
 _pose_arm_k = pose_arm
-def pose_arm(P, reach=0.0, lift=0.0, side=-1, ear=False, at=None):
-    if P.get('human'): return hum_hold(P, reach, lift, at)
+def pose_arm(P, reach=0.0, lift=0.0, side=-1, ear=False, at=None, out=0.0):
+    if P.get('human'): return hum_hold(P, reach, lift, at, out)
     return _pose_arm_k(P, reach, lift, side, ear)
 _pose_pawn_k = pose_pawn
 def pose_pawn(P, loc, face=0.0, bob=0.0, tilt=0.0, vis=1.0, squash=0.0, walk_k=0.0, dist=None, arms='still', ground=None, idle=None):
@@ -402,7 +405,7 @@ def build(ids, mblur):
         S['mtick'] = paper('m_tick', 'ticket.barn', TK_W, TK_H); S['props'].append(S['mtick'])
         S['mcoins'] = [cyl('m_coin%d' % i, 0.024, 0.006, (0, 0, -100), M['coin'], None, verts=24) for i in range(3)]
         S['props'] += S['mcoins']
-        if HUM: S['insp'] = fig_h('insp', 'insp_b'); human.dress_inspector(S['insp'], 'bus')      # Movia look, no logos
+        if HUM: S['insp'] = fig_h('insp', 'insp_b'); skinfill.close_cuffs(S['insp']); human.dress_inspector(S['insp'], 'bus')      # Movia look, no logos
         else: S['insp'] = fig('insp', M['uni']); dress_inspector(S['insp'])
         S['bslip'] = paper('b_slip', 'slip', 0.2, 0.28, 0.6); S['props'].append(S['bslip'])
         if HUM:   # the slip in her left hand (pinched pad to pad), not floating beside her (review 22 Dec 2026)
@@ -676,7 +679,7 @@ def pose_bus2(t, sid, act=None):
     # you hold the ticket up for her to read; on "16" it turns red
     sk = eio(rm(ta, c_show - 0.35, c_show + 0.15))
     if P.get('human'): P['_lift_r'] = sk        # his wrist: one answer at rest, one held up, blended (no kink as it starts)
-    pose_arm(P, reach=0.85 * sk, lift=0.35 * sk)
+    pose_arm(P, reach=0.85 * sk, lift=0.35 * sk, out=1 - sk)
     red = ta >= c_red
     ticket_vis(P, True, 'ticket.red' if red else 'ticket.barn')
     if red:
