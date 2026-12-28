@@ -12,7 +12,7 @@ Self-contained: the PC can't read the project's memory, so every rule it needs i
 - Runs only when the PC queue thread hands over the turn, in slot order (Reels 20-25 first), one Reel at a time. Weekdays only.
 
 ## 2. Files
-Branch `claude/project-thread-htbk2x` of `afgiftsklage/afgiftsklage-media`, its newest commit (28 Dec: collars, sleeves, the inspector's grip, coins and desk repaired, see 6m; then his resting arm and the inspector's cuff, see 6n; built on 08c1197, the kit still pinned to media main 84ec324). Never render 83c03d2 or anything older, and nothing from `claude/project-thread-xudo17`: that one has a black frame at 9.9 s.
+Branch `claude/project-thread-htbk2x` of `afgiftsklage/afgiftsklage-media`, its newest commit (28 Dec: collars, sleeves, the inspector's grip, coins and desk repaired, see 6m; then his resting arm and the inspector's cuff, see 6n; then his reach at the driver, see 6o; built on 08c1197, the kit still pinned to media main 84ec324). Never render 791199f or anything older, and nothing from `claude/project-thread-xudo17`: that one has a black frame at 9.9 s.
 - `reels/26-boernebillet/blender/shots.py`: the 13 render ids (8 camera shots). `tex/` holds the slip, the three ticket faces (barn, red, voksen), the two till screens, the stamp, the stop sign and the bus reader screen as PNGs (made in the cloud by `tools/make_tex.py`; the PC never runs it).
 - `reels/26-boernebillet/blender/make_plate.py`: joins the rendered frames into `remotion/public/plate.mp4` from one numbered, hard-linked image sequence read at `-framerate 30`.
 - `reels/26-boernebillet/remotion/`: composition `Reel26Plate` = the plate + captions (never more than 2 lines), chips, rewind, the tag "Ægte sag fra Ankenævnet", "Afgiftsklage · historie 26" from 3.0 s, the end card, the grade. (`Reel26Test` is a cloud check on a slideshow of test stills; ignore it.)
@@ -174,6 +174,13 @@ Cloud re-checks on this commit: `-- clip` 0 hits on every bus and street id (the
 - The inspector's cuffs: the jacket's lining is drawn in to the wrist and has one dark colour (`skinfill.close_cuffs`). The black gap and the light blue patch (a wrong bit of the jacket's picture, no shirt) are gone.
 - The inspector's blink at 14.8 s: shut for 3-4 frames, a normal blink. It stays.
 - Poses changed in hook, change, check and adult. All other ids are as in 83c03d2. New stills: hook@0.0 hook@2.6 change@9.9 check@12.6 adult@14.9.
+- Words, timings, captions, overlay and sound are unchanged.
+
+## 6o. Last on 28 Dec 2026 (what the motion check flagged in driver and ticket)
+- Paying (6.83 and 7.53 s): his arm locked straight and the elbow jumped 7-8 cm in one frame as it began to bend. The reach now eases in short of a straight arm (`soft_reach` in shots.py).
+- Taking the ticket (9.3-9.7 s): his fingers stopped 19 cm short and the ticket jumped into them. He now comes 26 cm closer while only his hand is in the picture, and his fingers are at the ticket's corner when he takes it (291/292).
+- Planned, not errors: the coins at 7.2-7.4 s; the start of the camera's hand-over to the machine at 7.87 s (his whole body moves in the picture, feet too); the camera coming out of the ticket at 20.2-20.4 s; `bld.017` at 20.77 s is a house far outside the picture.
+- Poses changed in driver and ticket only. New stills: driver@7.1 driver@7.4 ticket@9.4 ticket@9.6 ticket@9.75.
 - Words, timings, captions, overlay and sound are unchanged.
 
 ## 7. Rules (always)

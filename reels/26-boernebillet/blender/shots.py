@@ -270,6 +270,13 @@ def eyes_at(P):
     bpy.context.view_layer.update(); return human.eye_world(P)
 def ticket_at(P):
     bpy.context.view_layer.update(); return P['card'].matrix_world.translation.copy()
+def soft_reach(P, side, w, start=0.86, full=0.985):
+    """a hand target near or past arm's length (body space) is eased in, so the arm never locks straight. A locked arm that starts to bend
+    throws its elbow 7 cm in one frame (the coins and back, 6.83 and 7.53 s: the PC's motion check, 28 Dec 2026)"""
+    B = P['arm'].data.bones; L = B['upperarm_' + side].length + B['lowerarm_' + side].length
+    sh = human._torso(P, P['rest']['upperarm_' + side]); d = w - sh; a, b = start * L, full * L
+    if d.length <= a: return w
+    return sh + d.normalized() * (a + (b - a) * (1 - math.exp(-(d.length - a) / (b - a))))
 def hum_hold(P, reach=0.0, lift=0.0, at=None, out=0.0):
     """the right hand holds the ticket up in front of him, its printed front towards his eyes (lift raises it to read,
     reach pushes it out to show it; at = a world point the pinch goes to as reach grows: the machine's tray or slot);
@@ -286,6 +293,7 @@ def hum_hold(P, reach=0.0, lift=0.0, at=None, out=0.0):
         C = C.lerp(af - (y * pin.y + z * pin.z), reach)
     Tc = Matrix((x, y, z)).transposed().to_4x4(); Tc.translation = C
     Hf = Tc @ P['G'].inverted()
+    if at is not None: Hf.translation = soft_reach(P, 'r', Hf.translation)
     # the wrist stays human (limits.fix_wrist, PR 27): it may drop the elbow, roll the forearm, bring the hand in, and
     # spin the ticket in its own plane (still readable) to get there
     human._arm_to(P, 'r', Hf.translation, Hf.to_3x3(), Vector((HOLD['ex'], HOLD['ey'], sh.z + HOLD['ez'])).lerp(Vector((O['ex'], O['ey'], sh.z + O['ez'])), out), free=None if at is not None else (x, C, 30.0))   # reaching to the tray / slot the ticket keeps its turn
@@ -575,13 +583,15 @@ def bus_people(t, sh_, look_yaw=0.0):
     human.look(D, math.radians(6), look_yaw)
     for P_, seat in S['seated']:
         human.sit(P_, sh_ @ seat, 0.0, t, (sh_ @ Vector((0, 0, FL))).z)
+TAKE_IN = 0.26; TAKE_AT = (0.03, -0.14, -0.21)       # until 28 Dec 2026 his fingers stopped 19 cm short and the ticket jumped into them
 def pose_bus1(t, sid):
     """the first bus at the driver (driver, ticket) and the same place at the tip"""
     env('inside'); I = S['in']; pose_bus_inside(I, t, 0, False)
     sh_ = I['shake'].matrix_world; P = S['you']; dr = I['driver']
     pose_pawn(dr['root'] if False else dr, (3.35, 0.65, 0.89), math.radians(-28) + 0.04 * math.sin(t * 0.8))
     bus_people(t, sh_, math.radians(-55) + 0.06 * math.sin(t * 0.8))   # he glances at you, never at your age
-    pose_pawn(P, sh_ @ CASH, math.radians(90), 0.006 * math.sin(t * 1.7))
+    rt = eio(rm(t, C['pocket'] - 0.4, C['pocket'])) if sid == 'ticket' else 0.0       # he reaches for the printed ticket, and comes a little closer to do it (only his hand is in the picture)
+    pose_pawn(P, sh_ @ (CASH + Vector((0, TAKE_IN * rt, 0))), math.radians(90), 0.006 * math.sin(t * 1.7))
     mt = S['mtick']; mw = S['mach'].matrix_world
     if sid == 'tip':
         # you read the ticket before you sit: "1 BARN" ... and it is "1 VOKSEN" you should hold
@@ -596,10 +606,9 @@ def pose_bus1(t, sid):
     show(S['till'], 'till.barn')
     # coins: from your hand onto the machine's tray (you reach, they drop, you pull back)
     rc = eio(rm(t, C['coins'] - 0.45, C['coins'] - 0.05)) * (1 - eio(rm(t, C['coins'] + 0.25, C['coins'] + 0.7)))
-    # the ticket: you reach for it as it comes out, take it, and keep it, without a look
-    rt = eio(rm(t, C['pocket'] - 0.4, C['pocket']))
+    # the ticket: you reach for it as it comes out (rt, above), take it, and keep it, without a look
     bpy.context.view_layer.update()
-    tray, slot = mw @ Vector((0, -0.07, 0.17)), mw @ Vector((0, -0.26, -0.09))      # the pinch takes the hanging ticket's end, clear of the case
+    tray, slot = mw @ Vector((0, -0.07, 0.17)), mw @ Vector(TAKE_AT)      # the pinch takes the hanging ticket's end, clear of the case
     pose_arm(P, reach=max(rc, rt), lift=0.15 * max(rc, rt), at=(tray if rc >= rt else slot) if P.get('human') else None)
     ticket_vis(P, t >= C['pocket'], 'ticket.barn', coins=t < C['coins'])
     for i, co in enumerate(S['mcoins']):
