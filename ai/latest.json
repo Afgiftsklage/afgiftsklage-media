@@ -1,29 +1,46 @@
 {
- "date": "2026-12-27",
- "generated_utc": "2026-12-27T11:49:53+00:00",
+ "date": "2026-12-28",
+ "generated_utc": "2026-12-28T06:40:59+00:00",
  "counts": {
   "stack": 1,
-  "watch": 0,
-  "fetched": 2413
+  "watch": 1,
+  "fetched": 2349
  },
  "stack": [
   {
-   "title": "Stop Telling Claude “You’re an Expert”",
-   "link": "https://www.youtube.com/shorts/o_ycl56Juzs",
-   "summary": "",
-   "published": "2026-12-27T06:28:05+00:00",
-   "source": "Nate Herk YouTube",
+   "title": "Anthropic engineer confirms putting a trojan in Claude Desktop",
+   "link": "https://twitter.com/addyosmani/status/2137276318526148657",
+   "summary": "Article URL: https://twitter.com/addyosmani/status/2137276318526148657 Comments URL: https://news.ycombinator.com/item?id=51080837 Points: 822 # Comments: 222",
+   "published": "2026-12-28T02:32:15+00:00",
+   "source": "Hacker News 300+ points",
    "kind": "curated",
    "systems": [
     "Claude"
    ],
    "bucket": "stack",
    "hype": false,
-   "key": "9116b0aea4a7d1fd"
+   "key": "1246803ee50e8bf6"
   }
  ],
- "watch": [],
+ "watch": [
+  {
+   "title": "You Can't Force People to Fix Things: An Interview with Colin Percival",
+   "link": "https://simonwillison.net/2026/Dec/27/hn-51072289/",
+   "summary": "My comment on You Can't Force People to Fix Things: An Interview with Colin Percival — Hacker News. Since I started leaning hard into coding agents, I have noticed that my tolerance for technical debt has gone WAY down. It used to be that taking on technical debt was a development time trade off: th",
+   "published": "2026-12-27T10:05:56+00:00",
+   "source": "Simon Willison",
+   "kind": "curated",
+   "systems": [],
+   "bucket": "watch",
+   "hype": false,
+   "key": "a8558527419ec1ff"
+  }
+ ],
  "errors": [
-  "Google DeepMind blog: not well-formed (invalid token): line 1, column 0"
+  "Anthropic YouTube: HTTP Error 503: Service Unavailable",
+  "Andrej Karpathy YouTube: HTTP Error 503: Service Unavailable",
+  "Matt Pocock YouTube: HTTP Error 503: Service Unavailable",
+  "Theo YouTube: HTTP Error 503: Service Unavailable",
+  "Nate Herk YouTube: HTTP Error 503: Service Unavailable"
  ]
 }

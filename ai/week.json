@@ -1,78 +1,7 @@
 {
- "updated": "2026-12-27",
+ "updated": "2026-12-28",
  "days": 8,
  "items": [
-  {
-   "title": "I asked n8n's founder if they panicked because of Claude Code",
-   "link": "https://www.youtube.com/shorts/p6BOTeBdMWQ",
-   "summary": "",
-   "published": "2026-12-19T12:00:07+00:00",
-   "source": "Nate Herk YouTube",
-   "kind": "curated",
-   "systems": [
-    "Claude Code",
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "226ed84fbc8f3342"
-  },
-  {
-   "title": "Anthropic is becoming one of the greatest threats to scientific freedom",
-   "link": "https://twitter.com/mark_k/status/2134189805395120497",
-   "summary": "See also https://twitter.com/ylecun/status/2134295429923676256 Comments URL: https://news.ycombinator.com/item?id=50965083 Points: 2226 # Comments: 761",
-   "published": "2026-12-19T14:06:24+00:00",
-   "source": "Hacker News 300+ points",
-   "kind": "curated",
-   "systems": [
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "7f42db00e1afb063"
-  },
-  {
-   "title": "MIT + NO CLAUDE License (MITNC-1.0)",
-   "link": "https://github.com/the-shop/mitnc",
-   "summary": "Article URL: https://github.com/the-shop/mitnc Comments URL: https://news.ycombinator.com/item?id=50966598 Points: 1787 # Comments: 427",
-   "published": "2026-12-19T16:14:51+00:00",
-   "source": "Hacker News 300+ points",
-   "kind": "curated",
-   "systems": [
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "568875f64ac92406"
-  },
-  {
-   "title": "Tell HN: Opus 5.5 refuses to work on any “biology-adjacent” code",
-   "link": "https://news.ycombinator.com/item?id=50968353",
-   "summary": "I'm a postdoc and work in biomedical research. Our group focuses on computational analysis of human blood cells and we routinely train deep learning models on our data. I've been using OpenAI and OpenCode for most of my code for some time now. Recently, we got a Claude For Science where scientific t",
-   "published": "2026-12-19T18:29:30+00:00",
-   "source": "Hacker News 300+ points",
-   "kind": "curated",
-   "systems": [
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "284177c0015e0342"
-  },
-  {
-   "title": "Don't pay Claude API rates",
-   "link": "https://lukasschwab.me/blog/gen/dont-pay-claude-api-rates.html",
-   "summary": "Article URL: https://lukasschwab.me/blog/gen/dont-pay-claude-api-rates.html Comments URL: https://news.ycombinator.com/item?id=50971112 Points: 614 # Comments: 284",
-   "published": "2026-12-19T22:47:07+00:00",
-   "source": "Hacker News 300+ points",
-   "kind": "curated",
-   "systems": [
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "b366571665d451ad"
-  },
   {
    "title": "Block Anthropic traffic from your websites",
    "link": "https://github.com/LEXUGE/robotic",
@@ -701,6 +630,20 @@
    "key": "9116b0aea4a7d1fd"
   },
   {
+   "title": "Anthropic engineer confirms putting a trojan in Claude Desktop",
+   "link": "https://twitter.com/addyosmani/status/2137276318526148657",
+   "summary": "Article URL: https://twitter.com/addyosmani/status/2137276318526148657 Comments URL: https://news.ycombinator.com/item?id=51080837 Points: 822 # Comments: 222",
+   "published": "2026-12-28T02:32:15+00:00",
+   "source": "Hacker News 300+ points",
+   "kind": "curated",
+   "systems": [
+    "Claude"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "1246803ee50e8bf6"
+  },
+  {
    "title": "Do AI Models Know When They’re Cheating? — Daniel Balsam, Goodfire CTO",
    "link": "https://latent.space/p/goodfire-2/",
    "summary": "Watch the annotated video on YouTube for the replay chart, the Mountain Car demo and the attention experiment. “Models actually know when they’re cheating.” — Daniel Balsam A coding agent recognizes a b...",
@@ -711,6 +654,18 @@
    "bucket": "watch",
    "hype": false,
    "key": "0a0a25d16821b0a1"
+  },
+  {
+   "title": "You Can't Force People to Fix Things: An Interview with Colin Percival",
+   "link": "https://simonwillison.net/2026/Dec/27/hn-51072289/",
+   "summary": "My comment on You Can't Force People to Fix Things: An Interview with Colin Percival — Hacker News. Since I started leaning hard into coding agents, I have noticed that my tolerance for technical debt has gone WAY down. It used to be that taking on technical debt was a development time trade off: th",
+   "published": "2026-12-27T10:05:56+00:00",
+   "source": "Simon Willison",
+   "kind": "curated",
+   "systems": [],
+   "bucket": "watch",
+   "hype": false,
+   "key": "a8558527419ec1ff"
   }
  ]
 }

@@ -1,64 +1,250 @@
 {
- "date": "2026-12-27",
- "generated_utc": "2026-12-27T11:49:46+00:00",
+ "date": "2026-12-28",
+ "generated_utc": "2026-12-28T06:40:51+00:00",
  "counts": {
-  "rules": 3,
-  "disruption": 0,
-  "other": 0,
-  "fetched": 465
+  "rules": 7,
+  "disruption": 1,
+  "other": 8,
+  "fetched": 457
  },
  "rules": [
   {
-   "title": "Burgerrestaurant tvangslukket efter fund af muselort",
-   "link": "https://www.tv2kosmopol.dk/koege/burgerrestaurant-tvangslukket-efter-fund-af-muselort-cb99d",
-   "summary": "Burgerkæden Halifax' restaurant i Køge blev kort før jul tvangslukket af Fødevarestyrelsen, efter kontrollører fandt muselort på gulvet, hylderne og i en kasse med melposer. Det skriver Ekstra Bladet . Samtidig viste kontrolrapporten fra den 18. december massive plamager af formodet skimmel i kølerummet samt en manglende fejeliste ved indgangen, hvilket udløste en sur smiley, en indskærpelse og en",
-   "published": "2026-12-27T12:35:00+01:00",
-   "source": "TV 2 Lorry",
+   "title": "DSB's kompensation til kunder sætter ny rekord",
+   "link": "https://www.tv2fyn.dk/danmark/dsbs-kompensation-til-kunder-saetter-ny-rekord-57db1",
+   "summary": "I de første 11 måneder af 2026 har DSB betalt 124.579.985 kroner i rejsetidsgaranti til sine kunder. Det skriver Berlingske mandag på baggrund af tal for udbetaling af rejsetidsgaranti, som DSB har se ...",
+   "published": "2026-12-27T22:17:00+00:00",
+   "source": "tv2fyn.dk",
    "about": [
-    "Kontrolafgift"
+    "DSB"
    ],
    "why": [
-    "kontrollør",
-    "lukket"
+    "kompensation",
+    "rejsetidsgaranti",
+    "rejsetid"
    ],
    "bucket": "rules",
-   "key": "93ffab1a857447c8"
+   "key": "1820cbf98a9edfdd"
   },
   {
-   "title": "(SATIRE/DEBAT?) Fredericia gjorde bussen gratis. Det bør Vejle da også prøve",
-   "link": "https://vafo.dk/debat/fredericia-gjorde-bussen-gratis-det-boer-vejle-da-ogsaa-proeve",
-   "summary": "Da det blev gratis at tage bussen i Fredericia, fik Sydtrafik mandskab til mere billetkontrol i Vejle. Det er en af de mere pudsige følger af nabobyens beslutning. Og det burde give Vejles byråd lyst ...",
-   "published": "2026-12-27T03:14:00+00:00",
-   "source": "vafo.dk",
+   "title": "Den er dyr! DSB betaler svimlende beløb i rejsetidsgaranti",
+   "link": "https://www.bt.dk/samfund/den-er-dyr-dsb-betaler-svimlende-beloeb-i-rejsetidsgaranti",
+   "summary": "Det skriver Berlingske mandag på baggrund af tal for udbetaling af rejsetidsgaranti, som DSB har sendt til avisen. Den offentlige transportvirksomhed har således sat rekord for udbetaling af ...",
+   "published": "2026-12-27T21:26:00+00:00",
+   "source": "bt.dk",
    "about": [
-    "Kontrolafgift"
+    "DSB"
    ],
    "why": [
-    "billetkontrol",
-    "gratis"
+    "rejsetidsgaranti",
+    "rejsetid"
    ],
    "bucket": "rules",
-   "key": "cc79760bf1c449dc"
+   "key": "d03f0c90ea64bce8"
   },
   {
-   "title": "Det bliver dyrere at køre uden billet: Sydtrafik hæver kontrolafgiften",
-   "link": "https://vafo.dk/erhverv/det-bliver-dyrere-at-koere-uden-billet-sydtrafik-haever-kontrolafgiften",
-   "summary": "Det bliver dyrere at blive taget uden gyldig billet i Sydtrafiks busser fra årsskiftet. Forhøjelsen er den anden på få år.",
-   "published": "2026-12-27T01:04:00+00:00",
-   "source": "vafo.dk",
+   "title": "DSB's kompensation til kunder overstiger i år 120 millioner",
+   "link": "https://www.dr.dk/nyheder/indland/dsb-s-kompensation-til-kunder-overstiger-i-aar-120-millioner",
+   "summary": "Det er ifølge Berlingske første gang nogensinde, at udbetalingen af rejsetidsgaranti overstiger 100 millioner kroner. De 124 millioner har kompenseret passagererne, der har været forsinket mere end ...",
+   "published": "2026-12-27T16:00:00+00:00",
+   "source": "dr.dk",
    "about": [
-    "Kontrolafgift"
+    "DSB"
    ],
    "why": [
-    "billet",
-    "dyrere",
-    "kontrolafgift"
+    "kompensation",
+    "rejsetidsgaranti",
+    "forsinke",
+    "rejsetid"
    ],
    "bucket": "rules",
-   "key": "d7b10f2462d0c4d7"
+   "key": "1872bb215dbebc8d"
+  },
+  {
+   "title": "For første gang nogensinde har DSB betalt over 100 millioner kroner tilbage til kunder: »En regulær togkrise«",
+   "link": "https://www.berlingske.dk/indland/for-foerste-gang-nogensinde-har-dsb-betalt-over-100-millioner-kroner-tilbage-til-kunder-en-regulaer-togkrise",
+   "summary": "DSB har betalt mere end 120 millioner kroner i kompensation til sine kunder i 2026. Det får nu flere partier i Folketinget til at kalde på øgede investeringer på området. By-, land- og transportminist ...",
+   "published": "2026-12-27T16:00:00+00:00",
+   "source": "berlingske.dk",
+   "about": [
+    "DSB"
+   ],
+   "why": [
+    "kompensation"
+   ],
+   "bucket": "rules",
+   "key": "ab8f803885868cb4"
+  },
+  {
+   "title": "DSB udbetaler 124 millioner kroner i rejsetidsgaranti",
+   "link": "https://nyheder.tv2.dk/live/kort-nyt/dsb-udbetaler-124-millioner-kroner-i-rejsetidsgaranti?entry=92ff9c6e-6ff0-419a-b462-f21d352e1bca",
+   "summary": "I løbet af de første 11 måneder af 2026 har DSB udbetalt 124.579.985 kroner i rejsetidsgaranti til sine kunder. Alene i oktober og november har statsbanerne kompenseret sine kunder med knap 30 million ...",
+   "published": "2026-12-27T16:00:00+00:00",
+   "source": "nyheder.tv2.dk",
+   "about": [
+    "DSB"
+   ],
+   "why": [
+    "rejsetidsgaranti",
+    "rejsetid"
+   ],
+   "bucket": "rules",
+   "key": "abebe75af0e28ff1"
+  },
+  {
+   "title": "Vanvittigt beløb: Betaler over 120 millioner",
+   "link": "https://presse-fotos.dk/vanvittigt-beloeb-betaler-over-120-millioner/",
+   "summary": "I de første 11 måneder af 2026 har DSB betalt 124.579.985 kroner i rejsetidsgaranti til sine kunder. Det skriver Berlingske mandag på baggrund af tal for ...",
+   "published": "2026-12-27T16:00:00+00:00",
+   "source": "presse-fotos.dk",
+   "about": [
+    "DSB"
+   ],
+   "why": [
+    "rejsetidsgaranti",
+    "rejsetid"
+   ],
+   "bucket": "rules",
+   "key": "73bde1660bd34daf"
+  },
+  {
+   "title": "Rekordhøj udbetaling i rejsegaranti",
+   "link": "https://www.tvmidtvest.dk/midt-og-vestjylland/rekordhoj-udbetaling-i-rejsegaranti-01625",
+   "summary": "I de første 11 måneder af 2026 har DSB betalt 124.579.985 kroner i rejsetidsgaranti til sine kunder. Det skriver Berlingske mandag på baggrund af tal for udbetaling af rejsetidsgaranti, som DSB har se ...",
+   "published": "2026-12-27T16:00:00+00:00",
+   "source": "tvmidtvest.dk",
+   "about": [
+    "DSB"
+   ],
+   "why": [
+    "rejsetidsgaranti",
+    "rejsetid"
+   ],
+   "bucket": "rules",
+   "key": "d6f497fd90dadedb"
   }
  ],
- "disruption": [],
- "other": [],
+ "disruption": [
+  {
+   "title": "Seneste nyheder fra SE og HØR",
+   "link": "https://www.seoghoer.dk/nyheder/seneste-nyheder-fra-se-og-hoer",
+   "summary": "Søndag eftermiddag er der længere rejsetid på strækningen mellem Aarhus H og Skanderborg. Togene holder nemlig helt stille. Det skriver DSB på sin hjemmeside. - I øjeblikket holder togene stille ...",
+   "published": "2026-12-27T05:21:00+00:00",
+   "source": "seoghoer.dk",
+   "about": [
+    "DSB"
+   ],
+   "why": [
+    "rejsetid"
+   ],
+   "bucket": "disruption",
+   "key": "ce62cdfa85bd46d8"
+  }
+ ],
+ "other": [
+  {
+   "title": "Togkaos sætter rekord: DSB udbetaler 124 millioner",
+   "link": "https://ekstrabladet.dk/nyheder/samfund/togkaos-saetter-rekord-dsb-udbetaler-124-millioner/11395828",
+   "summary": "De seneste tre år har udbetalingen ligget over 60 millioner kroner, og indtil i år havde 2025 rekorden med 65.294.598 kroner. Samtidig opnåede DSB sidste år et årsresultat før skat på 732 millioner ...",
+   "published": "2026-12-27T16:00:00+00:00",
+   "source": "ekstrabladet.dk",
+   "about": [
+    "DSB"
+   ],
+   "why": [],
+   "bucket": "other",
+   "key": "eed07ec473d10238"
+  },
+  {
+   "title": "Aldrig har DSB haft et så ringe år som 2026. Men næste år bliver endnu værre, advarer eksperter",
+   "link": "https://www.berlingske.dk/indland/aldrig-har-dsb-haft-et-saa-ringe-aar-som-2026-men-naeste-aar-bliver-endnu-vaerre-advarer-eksperter",
+   "summary": "Der har været store problemer med togdriften i Danmark nærmest dagligt i år, og det er det værste år i historien for dansk togdrift, mener to eksperter, der aldrig har set lignende. Men det kan blive ...",
+   "published": "2026-12-27T11:04:00+00:00",
+   "source": "berlingske.dk",
+   "about": [
+    "DSB"
+   ],
+   "why": [],
+   "bucket": "other",
+   "key": "f92e1d3561c8697d"
+  },
+  {
+   "title": "Person anholdt: Alle passagerer evakueret fra tog",
+   "link": "https://migogaarhus.dk/alle-passagerer-evakueret-fra-tog/",
+   "summary": "Søndag eftermiddag holder alle tog stille mellem Aarhus H og Skanderborg. Det meddeler DSB. Indsatsen skyldes ifølge Sydøstjyllands Politi “et mistænkeligt forhold” i et tog syd for Hørning. Af sikker ...",
+   "published": "2026-12-27T08:19:00+00:00",
+   "source": "migogaarhus.dk",
+   "about": [
+    "DSB"
+   ],
+   "why": [],
+   "bucket": "other",
+   "key": "88b19b13b99403ab"
+  },
+  {
+   "title": "Politiet evakuerede tog efter mistænkeligt forhold",
+   "link": "https://fredericiaavisen.dk/politiet-evakuerer-tog-efter-mistaenkeligt-forhold",
+   "summary": "Evakueringen sker af sikkerhedsmæssige årsager og foregår i samarbejde med DSB. Politiet arbejder omkring toget, og derfor er togtrafikken standset på strækningen. Hvad det mistænkelige forhold består ...",
+   "published": "2026-12-27T05:47:00+00:00",
+   "source": "fredericiaavisen.dk",
+   "about": [
+    "DSB"
+   ],
+   "why": [],
+   "bucket": "other",
+   "key": "55a8591064b424a4"
+  },
+  {
+   "title": "DSB henviser til politiet",
+   "link": "https://nyheder.tv2.dk/live/samfund/2026-12-27-tog-evakueret-i-oestjylland-efter-stor-politiaktion/dsb-henviser-til-politiet?entry=3de9e7d2-239e-49bd-9698-a7f473b96f6c",
+   "summary": "TV 2 har forsøgt at få en kommentar fra DSB om situationen, men DSB henviser til politiet. TV 2 forsøger fortsat at få en kommentar fra politiet.",
+   "published": "2026-12-27T05:32:00+00:00",
+   "source": "nyheder.tv2.dk",
+   "about": [
+    "DSB"
+   ],
+   "why": [],
+   "bucket": "other",
+   "key": "99b5f876766d0063"
+  },
+  {
+   "title": "Politiet melder ud: Alle tog-passagerer evakueret",
+   "link": "https://dinavis.dk/krimi/ECE19956556/politiet-melder-ud-alle-togpassagerer-evakueret/",
+   "summary": "I øjeblikket holder togene stille mellem Aarhus H og Skanderborg. Det oplyser DSB på X. Her står der også, at det skyldes politiets arbejde på strækningen. Sydøstjyllands Politi oplyser i en ...",
+   "published": "2026-12-27T05:25:00+00:00",
+   "source": "dinavis.dk",
+   "about": [
+    "DSB"
+   ],
+   "why": [],
+   "bucket": "other",
+   "key": "7b2d10397321703b"
+  },
+  {
+   "title": "Politiarbejde på strækning: Tog holder helt stille",
+   "link": "https://www.bt.dk/krimi/politiarbejde-paa-straekning-tog-holder-helt-stille",
+   "summary": "Alle tog mellem Aarhus og Skanderborg holder lige nu helt stille. Det skriver DSB på deres hjemmeside. Det skyldes, at politiet lige nu arbejder på strækningen. 'Vi kan i øjeblikket ikke sige hvornår ...",
+   "published": "2026-12-27T05:13:00+00:00",
+   "source": "bt.dk",
+   "about": [
+    "DSB"
+   ],
+   "why": [],
+   "bucket": "other",
+   "key": "505cc5e94ab06221"
+  },
+  {
+   "title": "Politiaktion lammer togtrafik: Tog evakueres",
+   "link": "https://ekstrabladet.dk/krimi/politiaktion-lammer-togtrafik-tog-evakueres/11395476",
+   "summary": "De har af sikkerhedsmæssige årsager evakueret toget, hvilket foregår i samarbejde med DSB. Ifølge DR kan der være tale om en terrortrussel mod et tog på strækningen. Oplysningen er dog endnu ikke ...",
+   "published": "2026-12-27T05:07:00+00:00",
+   "source": "ekstrabladet.dk",
+   "about": [
+    "DSB"
+   ],
+   "why": [],
+   "bucket": "other",
+   "key": "79531b1de3f3c983"
+  }
+ ],
  "errors": []
 }
