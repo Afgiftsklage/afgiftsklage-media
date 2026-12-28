@@ -20,6 +20,7 @@
 import os, sys, json, math
 _D = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'longform'))
+sys.path.insert(0, _D)         # Blender on the PC doesn't look in this folder by itself
 import subs; subs.load()      # before lkit: counts enough blur steps when a surface fills the picture or a limb moves fast (24 Dec)
 from lkit import *
 import lkit, hand
@@ -27,7 +28,7 @@ from mathutils import Matrix
 import cam as CK
 sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'humans'))
 sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'props'))
-import human, waist
+import human, waist, skinfill
 HERE = _D
 for k_, v_ in dict(look=1, city=0.0, mega=1, hum=1).items(): kit.K.setdefault(k_, v_)
 HUM = int(kit.K['hum'])          # real people (Mads picked them 10 Dec 2026, pipeline3d/humans); hum=0 = the old pawns
@@ -149,11 +150,11 @@ def fig(name, m, h=1.0):
 BOY = os.environ.get('R26_BOY', 'teen_m')    # the 16-year-old (figures thread cast, 637ebf6)
 PINCH = dict(index=(25, 44, 30), middle=(70, 90, 60), ring=(80, 95, 60), pinky=(85, 95, 60), thumb=(0, 0, 0))
 TK_S = 0.7
-def pinch_fingers(P):
+def pinch_fingers(P, side='r'):
     al = getattr(human, 'ALIVE', 0.0); human.ALIVE = 0.0      # the pinch on the paper holds still (living fingers elsewhere)
     try:
         for f, angs in PINCH.items():
-            for j, a in enumerate(angs): human._curl(P, '%s_0%d_r' % (f, j + 1), math.radians(a), 'r')
+            for j, a in enumerate(angs): human._curl(P, '%s_0%d_%s' % (f, j + 1, side), math.radians(a), side)
     finally: human.ALIVE = al
 def pinch_frame(P):
     """the ticket's centre frame in the right hand bone's frame (armature space, at the bone head)"""
@@ -168,9 +169,29 @@ def pinch_frame(P):
     W, H = TK_W * TK_S, TK_H * TK_S
     G = Matrix((n, side, up)).transposed().to_4x4(); G.translation = mid + up * (H / 2 - 0.018) - side * (W / 2 - 0.03)
     return G
+# The inspector holds the slip in the same pinch, on the left hand (28 Dec 2026, the PC's test pictures: the kit's card grip left the thumb
+# behind the paper). Thumb behind, index finger in front on the empty lower corner, so every line of the print stays readable.
+SLIP_IN = (0.022, 0.016); SLIP_TURN = -25.0      # pinch point: metres in from the edges; degrees the slip is turned in the hand
+def slip_pinch(Q):
+    pb = Q['arm'].pose.bones; pinch_fingers(Q, 'l'); bpy.context.view_layer.update()
+    Hi = pb['hand_l'].matrix.inverted(); lp = lambda b, k: (Hi @ pb[b].head).lerp(Hi @ pb[b].tail, k)
+    tp = lp('thumb_03_l', 0.7); ip = lp('index_03_l', 0.6); n = (ip - tp).normalized(); mid = (tp + ip) / 2      # print side (+z): away from the holder, towards the index finger
+    up = mid - Vector((0, 0.07, 0)); up = (up - n * up.dot(n)).normalized(); up = Matrix.Rotation(math.radians(SLIP_TURN), 3, n) @ up
+    G = Matrix((up.cross(n), up, n)).transposed().to_4x4(); G.translation = mid - up.cross(n) * (SLIP_SZ[0] / 2 - SLIP_IN[0]) + up * (SLIP_SZ[1] / 2 - SLIP_IN[1])
+    Q['slip'].matrix_basis = Matrix.Translation((0, -Q['arm'].data.bones['hand_l'].length, 0)) @ G
+def slip_hold(Q, lift):
+    """lift 0: the slip in front of the waist, tipped away the way one reads a paper; lift 1: held up between them, print to the boy.
+    Between the two the hand keeps pointing up along the forearm, so the wrist never turns over."""
+    sh = human._torso(Q, Q['rest']['upperarm_l']); u = human._ss(lift); a = math.radians(SLIP_AIM); d = Vector((math.cos(a), math.sin(a), 0))
+    C1 = sh + Vector((0.14, 0, -0.16 + SLIP_H)) + d * (0.30 * SLIP_REACH) * (Q['leg'] / 0.9) + Vector(SLIP_AT)
+    C0 = sh + Vector((0.31, -0.07, -0.33))
+    R = human._mix_r(human._frame(Vector((0, 0, 1)), Vector((0.5, 0.13, -0.85))), human._frame(Vector((0, 0, 1)) - d * 0.2, d), u)
+    C = C0.lerp(C1, u); r3 = human._hand_r(Q, 'slip', R)
+    human._arm_to(Q, 'l', C - r3 @ human._card_off(Q, 'slip'), r3, Vector((-0.3 + 0.2 * u, 0.55, sh.z - 0.55)), free=(R.col[2].copy(), C, 30.0))
+    pinch_fingers(Q, 'l'); Q.setdefault('held', {})['l'] = ([Q['slip']], 'show')
 PH_COIN_H = Vector((0.0, TK_W / 2 - 0.03 / TK_S, -TK_H / 2 + 0.018 / TK_S))   # the pinch point in the ticket frame
 def fig_ticket_h(name, char, tints=None):
-    P = human.build(name, char, 'real', tints or {}); human.tune_poles(P); P['h'] = 1.0
+    P = human.build(name, char, 'real', tints or {}); skinfill.fill(P); human.tune_poles(P); P['h'] = 1.0
     P['G'] = pinch_frame(P)
     arm = P['arm']; L = arm.data.bones['hand_r'].length
     ph = empty(name + '_ph', (0, 0, 0), None); ph.parent = arm; ph.parent_type = 'BONE'; ph.parent_bone = 'hand_r'
@@ -191,7 +212,7 @@ def ground_bus2(x, y):
     yl = y - BO.y
     return FL if yl > -1.2 else (FL - 0.1 if yl > -1.45 else FL - 0.2)
 def fig_h(name, char, tints=None):
-    P = human.build(name, char, 'real', tints or {}); human.tune_poles(P); P['h'] = 1.0; FIGS.append(P); return P
+    P = human.build(name, char, 'real', tints or {}); skinfill.fill(P); human.tune_poles(P); P['h'] = 1.0; FIGS.append(P); return P
 HOLD = dict(roll=0.0, tilt=0.0, ex=-0.25, ey=-0.55, ez=-0.5)
 # The wrist fix (limits.fix_wrist, PR 27) searches ~200 arm poses whenever a wrist is past its range: ~5 s per hand per
 # frame. Within one shot a person's hold barely changes, so the first frame's answer (elbow turn, forearm roll, pull,
@@ -385,7 +406,7 @@ def build(ids, mblur):
         else: S['insp'] = fig('insp', M['uni']); dress_inspector(S['insp'])
         S['bslip'] = paper('b_slip', 'slip', 0.2, 0.28, 0.6); S['props'].append(S['bslip'])
         if HUM:   # the slip in her left hand (pinched pad to pad), not floating beside her (review 22 Dec 2026)
-            human.add_card(S['insp'], 'l', size=SLIP_SZ, face_mat=alpha_mat('slip', 0.6), name='slip', grip='pinch', color='#f4f0e6')
+            human.add_card(S['insp'], 'l', size=SLIP_SZ, face_mat=alpha_mat('slip', 0.6), name='slip', grip='pinch', color='#f4f0e6'); slip_pinch(S['insp'])
         # the print on both sides: the held slip turns in her hand (the wrist fit picks the turn), and the camera must
         # always read "1.000 kr." (a printed slip seen from behind shows through anyway; nobody reads it mirrored)
         _f = S['insp']['slip_face']; _b = _f.copy(); _b.data = _f.data; _b.name = _f.name + '_back'
@@ -436,7 +457,7 @@ def lift_desk():
     nt.links.new(tc.outputs['Object'], mp.inputs['Vector'])
     nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 2.2; nz.inputs['Detail'].default_value = 6.0
     nt.links.new(mp.outputs['Vector'], nz.inputs['Vector'])
-    wv = nt.nodes.new('ShaderNodeTexWave'); wv.inputs['Scale'].default_value = 2.0; wv.inputs['Distortion'].default_value = 1.6; wv.wave_profile = 'SAW'
+    wv = nt.nodes.new('ShaderNodeTexWave'); wv.inputs['Scale'].default_value = 2.0; wv.inputs['Distortion'].default_value = 1.6; wv.wave_profile = 'SIN'; wv.bands_direction = 'Y'      # was SAW across the grain: each band ended in a wavy edge on the desk
     nt.links.new(mp.outputs['Vector'], wv.inputs['Vector'])
     mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'FLOAT'; mx.inputs['Factor'].default_value = 0.55
     nt.links.new(wv.outputs['Fac'], mx.inputs['A']); nt.links.new(nz.outputs['Fac'], mx.inputs['B'])
@@ -582,7 +603,7 @@ def pose_bus1(t, sid):
         tc = C['coins'] + 0.06 * i
         if t < tc: continue
         u = rm(t, tc, tc + 0.18)
-        land = mw @ Vector((-0.05 + 0.05 * i, -0.07, 0.133 + 0.007 * i))
+        land = mw @ Vector((-0.05 + 0.05 * i, -0.07, 0.133))      # side by side, all flat on the tray
         bpy.context.view_layer.update(); src = P['ph'].matrix_world @ ((PH_COIN_H if P.get('human') else PH_COIN) + Vector((-0.016, 0.007 * i, 0.04 + 0.011 * i)))   # just above the pinch, clear of the fingers
         arc = Vector((0, 0, 0.06 * math.sin(math.pi * u))) if HUM else Vector((0, -0.05 * math.sin(math.pi * u), 0.05 * math.sin(math.pi * u)))
         co.location = src.lerp(land, u * u) + arc   # a small arc up (pawns: towards you), clear of your wrist
@@ -666,7 +687,7 @@ def pose_bus2(t, sid, act=None):
     # to you, still by the cut (the camera goes through it)
     if Q.get('human'):
         lift = eio(rm(ta, c_slip - 0.5, c_slip + 0.1)); Q['_lift_l'] = lift
-        human.hold_card(Q, lift, aim=math.radians(SLIP_AIM), side='l', name='slip', height=SLIP_H * lift, reach=SLIP_REACH)
+        slip_hold(Q, lift)
     elif t >= C['slip'] - 0.1:
         k = eio(rm(t, C['slip'] - 0.1, C['slip'] + 0.35))
         a = sh_ @ (INSP2 + Vector((-0.3, -0.28, 1.0))); b = sh_ @ SLIP_HELD_L
@@ -682,7 +703,7 @@ def pose_bus2(t, sid, act=None):
         for P_, seat in S['seated']:
             if P_.get('char') == 'pax_m2' and t >= C['insp'] + 0.4: gaze(P_, t, eyes_at(Q))
 QIDLE = 1.0     # the inspector's standing weight shift (0 = the old still stance)
-SLIP_SZ = (0.10, 0.14, 0.0006); SLIP_AIM = 30.0; SLIP_H = 0.10; SLIP_REACH = 0.85   # her held slip (real people)
+SLIP_SZ = (0.10, 0.14, 0.0006); SLIP_AIM = 30.0; SLIP_H = 0.10; SLIP_REACH = 0.85; SLIP_AT = (0.12, -0.06, 0.04)   # her held slip (real people)
 SLIP_HELD_L = Vector((0.836, -0.427, 1.83))   # bus-local: the slip in her raised hand at the end of bus 2 (probed 22 Dec; the camera exit goes into it)
 
 def pose_desk(t, sid):
