@@ -49,6 +49,12 @@ Branch `claude/project-thread-iw2flt` of `afgiftsklage/afgiftsklage-media`. Comm
 - Checks after the repair (grip fit on): CHECK 0, LIMITS 0, HAND_CHECK 0 and FINGERJUMP under 10 in all 7 shots (plus the known 19 degrees at the 16.20 s flash). Clip: hook 11, free 4, lap 5, check 5, uneasy 10, photo 0, slip 0. Beyond the known soft contacts (the bag on his thighs and sliding off his lap) these are his fingertips touching the bag shell (0-1 mm deep), the dog's tail and the bag's collar touching his shirt for one frame as the dog comes out, and hook frame 60 (2.0 s, mid-lift) where his right hand dips 7 mm into the dog's furry head for that one frame.
 - The run log must print `STEADY on: steady.json repairs 292 frames in free lap check slip hook uneasy photo` before the first frame. If it stops with "steady.json is older than the shot", the worktree has the wrong commit: stop and report. Never set `LKIT_STEADY=0`.
 
+## 2g. Skin in the cuffs and the collar, and the start line (28 Dec)
+
+- Reel 26's first PC stills (same kit 84ec324) showed black holes between sleeve and wrist and dark necklines. Reel 24 had them too: a black V in the man's open collar and black rings at his wrists in hook, uneasy, photo and slip. New file `blender/fill.py` (main's `human.fill_openings` + `fill_neck`, copied word for word) shows the skin inside every sleeve and collar again. The build prints, for each of the three people: `FILL pax_m: cuff skin 237, neck skin 354`, `FILL insp_b: cuff skin 266, neck skin 354`, `FILL pax_m.001: cuff skin 237, neck skin 354`. All three lines are required in every log; never set `R24_FILL=0`. Before/after stills: project files `social/gap-reels-2026-12/reel-24/neck-cuff-2026-12-28/`.
+- Checked in the cloud: shown skin seen by the camera through the clothes 0 in all 12 shots with people (every 3rd frame); CHECK, LIMITS and HAND_CHECK 0, FINGERJUMP unchanged; contacts unchanged. Pose and steady.json are unchanged (the fills change only the skin), so the STEADY line in 2f stays the same.
+- `shots.py` now puts its own folder on the import path before `import subs` (Reel 26's PC run stopped there: Blender doesn't look in the script's folder). No extra step in the start command is needed.
+
 ## 3. Shot list (38.53 s, 30 fps, 1080x1920, 1,156 frames)
 Place = one camera. Inside a place the camera hands over with ONE eased move, never a cut. Cuts only where the place or time changes.
 | place | shots (frames) | picture | camera | meaning of the move |

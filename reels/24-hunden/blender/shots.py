@@ -28,6 +28,7 @@ sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'blender'))
 # steps (a grid of rays + every person's joints): the old count gave 2 steps coming out of the paper at 23.1 s (24 needed)
 # and too few in the lift and his walk. Reel 24's copy also carries main's whip fix (PR 82): without it the fastest frame of
 # the rewind whip (4.87 s) was taken for a cut and rendered sharp. No kit file changes; DA_SUBS=0 turns both off
+sys.path.insert(0, _D)   # 28 Dec: Blender on the PC doesn't look in the script's own folder (Reel 26's PC test stopped at import subs)
 import subs; subs.load()
 from lkit import *
 import lkit, cam
@@ -326,6 +327,11 @@ def seated_you(name, m, parent):
     return P
 
 # ---------- build ----------
+def _fill(P):
+    """28 Dec: skin inside the cuffs and the collar (fill.py = main's human.fill_openings + fill_neck; kit 84ec324 has neither).
+    Reel 26's PC stills on the same kit showed black holes in the sleeve of a hand holding paper and dark necklines; here the
+    inspector's hand with the slip comes to 0.32 m from the lens (slip, 21.3 s) and the man's wrists to 0.7 m. R24_FILL=0 = off"""
+    import fill; n = fill.fill(P); print('FILL %s: cuff skin %d, neck skin %d' % (P['arm'].name, n[0], n[1]))
 def build(ids, mblur):
     base16(mblur)
     M['you'] = mat('you24', srgb('#ef6a4e'), 0.4, emit=srgb('#ef6a4e'), es=0.15)     # cut 1's coral (the photo drawing too)
@@ -338,14 +344,14 @@ def build(ids, mblur):
     # you, seated, with the bag and the dog (all parented to the bus body, GLB coordinates + OFF)
     if REAL:
         # you: the same man as on the street, seated (human.sit), hands on the bag, then on the dog
-        Y = S['you'] = human.build('you', 'pax_m', 'real', parent=body); human.tune_poles(Y); tint_shirt(Y, '#ef6a4e')
+        Y = S['you'] = human.build('you', 'pax_m', 'real', parent=body); human.tune_poles(Y); tint_shirt(Y, '#ef6a4e'); _fill(Y)
     else:
         S['you'] = seated_you('you', M['you'], body)
     S['bag'], S['bagp'] = dogkit('dogbag', 1.0, body)
     S['dog'], S['dogp'] = dogkit('dog', 1.0, body)
     # the inspector (standing; slim enough for the aisle) with the handheld scanner and its flash
     if REAL:
-        P = S['insp'] = human.build('insp', 'insp_b', 'real', parent=body); human.tune_poles(P); human.dress_inspector(P, 'bus')
+        P = S['insp'] = human.build('insp', 'insp_b', 'real', parent=body); human.tune_poles(P); human.dress_inspector(P, 'bus'); _fill(P)
     else:
         P = S['insp'] = build_pawn('insp', M['uni']); dress_inspector(P); slim(P, 0.8); P['root'].parent = body
     if REAL:
@@ -377,7 +383,7 @@ def build(ids, mblur):
     # you on the street (boarding and stepping off): a standing figure with the bag at its side
     if REAL:
         # you: the man from the cast, the story's coral on the shirt (the same colour as you have in every Reel)
-        Q = S['walker'] = human.build('walker', 'pax_m', 'real'); human.tune_poles(Q); tint_shirt(Q, '#ef6a4e')
+        Q = S['walker'] = human.build('walker', 'pax_m', 'real'); human.tune_poles(Q); tint_shirt(Q, '#ef6a4e'); _fill(Q)
     else:
         Q = S['walker'] = build_pawn('walker', M['you'], scarf=True); slim(Q, 0.75)
     S['wbag'], S['wbagp'] = dogkit('dogbag', 1.0, human.grip_point(Q, 'l') if REAL else Q['body'], carried=REAL)
