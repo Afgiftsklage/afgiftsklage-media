@@ -9,6 +9,7 @@ import math, bpy
 import kit
 from mathutils import Vector
 from kit import srgb
+FABRIC = (srgb('#2b5fa6'), srgb('#6a93c9'), srgb('#1b3b6b'))      # the seats' blue in the bus shots, with quiet flecks
 FLOOR = 0.412                      # the tread plate on the 0.40 m floor, and room for a rolling sole
 OFF = 2.85 - 4.15                  # the GLB's front door stands where the kit bus had its front door
 def W(B, x, y, z): return Vector((B['root'].location.x + OFF + x, kit.LANE_Y + y, z))
@@ -22,7 +23,9 @@ def build(name, S, M, K):
     import cabin, busx
     old = kit.K.get('glbbus', 0); kit.K['glbbus'] = 1
     B = kit.build_bus(name); kit.K['glbbus'] = old
-    cabin.fabric_colours = (srgb('#2b5fa6'), srgb('#d8b23a'), srgb('#1b3b6b'))     # the blue of the seats in the bus shots
+    cabin.fabric_colours = FABRIC
+    for m_ in bpy.data.materials:                                                  # the dark blue-grey floor of the bus shots
+        if m_.name.split('.')[0] == 'floor_pbr': m_.node_tree.nodes.get('Principled BSDF').inputs['Base Color'].default_value = (0.05, 0.06, 0.08, 1)
     B['cabin'] = cabin.upgrade(B)
     busx.upgrade(B, body='#f2b90f')                                                # the yellow of the kit bus
     B['parts']['driver'].hide_render = True; B['parts']['driver'].hide_viewport = True
@@ -35,10 +38,17 @@ def build(name, S, M, K):
         if 4.46 < c.x < 4.58 and 0.05 < c.y < 1.19 and 0.39 < c.z < 1.03: c.x += 0.42; v.co = mi @ c; n += 1
     print('BUSOUT dash vertices moved', n)
     P = {'drv': K['fig_h']('odrv', 'driver', {'shirt': '#1f2b3d'}), 'pax': []}
+    # the cabin light sits right over him and made his black hair shine grey, unlike in the driver shot: a duller copy
+    for o in P['drv']['col'].objects:
+        for sl in getattr(o, 'material_slots', ()):
+            if 'short04' in o.name and sl.material:
+                sl.material = sl.material.copy(); b = next((q for q in sl.material.node_tree.nodes if q.type == 'BSDF_PRINCIPLED'), None)
+                b.inputs['Specular IOR Level'].default_value = 0.12; b.inputs['Roughness'].default_value = 0.8; b.inputs['Anisotropic'].default_value = 0.0
+                print('BUSOUT hair', o.name, [round(v, 3) for v in b.inputs['Base Color'].default_value], b.inputs['Base Color'].is_linked)
     for ch, x, y in SEATS:
         f = K['fig_h']('osit_' + ch, ch); P['pax'].append((f, x, y))
         if ch == 'pax_f2': K['waist'].tuck_in(f)
-    # the driver's ticket machine, as in the driver shot
+    # the driver's ticket machine, as in the driver shot, but its screen is still dark: "1 BARN" shows first in the close-up
     mr = K['empty']('omach', MACH, g)
     import props as RP; PM = RP.materials()
     K['box']('omach_body', (0.26, 0.24, 0.22), (0, 0, 0), PM['coat_graphite'], mr, bevel=0.025)
@@ -46,7 +56,7 @@ def build(name, S, M, K):
     pl = MACH[2] - 0.11 - 0.40
     K['cyl']('omach_post', 0.025, pl, (0, 0.05, -0.11 - pl / 2), PM['steel'], mr)
     K['box']('omach_slot', (0.15, 0.012, 0.012), (0, -0.121, -0.072), PM['slot'], mr)
-    K['img_plane']('omach_scr', 0.16, 0.087, 'till.barn', mr, (0, -0.1215, 0.035), (math.radians(90), 0, 0), strength=1.1)
+    K['box']('omach_scr', (0.16, 0.003, 0.087), (0, -0.1205, 0.035), PM['slot'], mr)
     B['people'] = P
     return B
 

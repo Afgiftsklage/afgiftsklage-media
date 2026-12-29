@@ -54,6 +54,7 @@ def V3(*a): return Vector(a)
 STOP_W = Vector((2.85, -4.45, 0.15)); KERB = Vector((2.85, -3.45, 0.15)); INBUS = Vector((2.85, -2.35, 0.15))
 # bus interior (lkit set_bus_inside at BO): floor top z 0.45, front +x, the driver's cab at x 2.95-3.4 on the far
 # side (+y), the near side (-y) is the doorway side and is invisible to the camera (cameras stand outside the shell)
+SEATS_IN = os.environ.get('R26_SEATS', '0') == '1'      # trial, 29 Dec 2026
 FL = 0.45
 def IB(x, y, z): return BO + Vector((x, y, z))
 CASH = Vector((3.45, -0.5, FL))            # you at the driver (bus 1 and the tip)
@@ -384,6 +385,7 @@ def build(ids, mblur):
                         [fig('st_w%d' % i, M[mm]) for i, mm in enumerate(('pE', 'pB'))])
     if 'busin' in need:
         I = set_bus_inside(); S['in'] = I
+        if HUM and SEATS_IN: import inseats; inseats.upgrade(I, FL)       # the seats of the bus seen from outside
         for i, o in enumerate(o for o in I['pass'] if o.name.startswith('in_bld')): o.location.y += 0.03 * i     # houses that overlap along
                                                 # the street had their fronts in one plane: the colour could change for one frame
         for o in I['near']:                     # pawns: cameras stood outside the near wall and looked in through it;
