@@ -24,34 +24,47 @@ LINES = [  # key, start, end, spoken, card on screen
 DUR = 31.3
 C = dict(hookBeep=0.45, boardTap=2.25, boardWalk=2.75, tapBeep=8.65, oldBeep=11.0, toNew=11.65, newBeep=13.0,
          red=14.75, green=18.15, redv=19.0, trip=20.2, tip1=24.35, tip2=25.45, go=26.4, end=28.8)
-# ---- places (metres; z 0 = rail top). Track A runs to +x, track B (the opposite direction) to -x.
-PT, FL = 0.30, 0.35                      # platform top, tram floor
-TY = {'A': 0.0, 'B': 3.4}; HALF = 1.325   # track centres, half the tram's width
-RA = (3.0, -3.2); RB = (-4.0, 6.6)        # the readers; A looks to -y, B to +y (away from their own track)
-SCR_Z = PT + 1.30; RING_Z = PT + 1.155    # the reader's screen and card ring
+# ---- places (metres). The kit street (streets.py) with its road lowered: the pavements are the platforms (top z 0.15), the rail
+# head lies 0.30 m lower. Track A runs to +x, track B (the opposite direction) to -x. (The draft block.py used other
+# coordinates: it renders with the plan.py of commit 204fa24.)
+PT = FL = 0.15; RAIL = PT - 0.30         # platform top = tram floor, the rail head
+EDGE = 3.475                             # the platform edges, y = -EDGE and +EDGE
+TY = {'A': -(EDGE - 1.55), 'B': EDGE - 1.55}      # track middles
+RA = (3.0, -4.95); RB = (-4.0, 4.95)     # the readers' posts; A looks to -y, B to +y (away from their own track)
+SCR_Z = PT + 1.246; RING_Z = PT + 1.095  # middle of the touch stand's screen and card ring (props.stander, style 'touch')
+SIDE, NEAR = 0.36, 0.30                  # where he stands: the reader this far to his right and ahead
+MA = (RA[0] - SIDE, RA[1] - NEAR); MB = (RB[0] + SIDE, RB[1] + NEAR)
+DOOR_A = MA[0]; ROOT_A = DOOR_A + 2.95   # tram A stops with a door straight ahead of him
+ROOT_B = MB[0] - 2.95                    # tram B (turned round): its door at +2.95 - 2 x 2.95 in the world is ahead of him
+CROSS = -21.8                            # x of the crossing between the platforms
 GAP = 0.46      # old stand to new reader in the dark set: close enough that the move between them never shows an empty frame
-DARK = (0.0, 200.0); CAR = (0.0, -200.0); TAB = (0.0, 300.0); MAP = (0.0, 400.0)
-sA = (RA[0], RA[1] - 0.06, SCR_Z); sB = (RB[0], RB[1] + 0.06, SCR_Z)
+DARK = (0.0, 200.0); CAR = (0.0, -200.0); TAB = (0.0, 300.0); MAP = (0.0, 400.0); CF = 0.45      # CF: the carriage floor
+sA = (RA[0], RA[1] + 0.017, SCR_Z); sB = (RB[0], RB[1] - 0.017, SCR_Z)
 def d_(x, y, z): return (DARK[0] + x, DARK[1] + y, z)
-def c_(x, y, z): return (CAR[0] + x, CAR[1] + y, z)
+def c_(x, y, z): return (CAR[0] + x, CAR[1] + y, CF + z)
 def t_(x, y, z): return (TAB[0] + x, TAB[1] + y, z)
 def m_(x, y, z): return (MAP[0] + x, MAP[1] + y, z)
 SEG = [('hook', 0.0, 2.0), ('board', 2.0, 4.9), ('change', 4.9, 7.0), ('tap', 7.0, 9.3), ('oldnew', 9.3, 14.3),
        ('insp', 14.3, 16.3), ('vote', 16.3, 20.1), ('price', 20.1, 23.0), ('tip', 23.0, 26.2), ('send', 26.2, DUR)]
 _s = {k: (a, b) for k, a, b in SEG}
-OLD_S, NEW_S = d_(0, -0.06, 1.24), d_(GAP, -0.06, SCR_Z - PT)
+OLD_S, NEW_S = d_(0, 0.0, 1.20), d_(GAP, 0.0, 1.246)
 def S(k, place, preset, subj): a, b = _s[k]; return cam.seg(place, a, b, preset, name=k, subject=subj)
+def A_(x, y, z): return (RA[0] + x, RA[1] + y, PT + z)      # from reader A's foot
+def B_(x, y, z): return (RB[0] + x, RB[1] + y, PT + z)
+IN = (1.34, -0.30)                       # where the two stand in the carriage: clear of the poles at x 0 and 2.4
+def i_(x, y, z): return c_(IN[0] + x, IN[1] + y, z)
+TERM = i_(0.26, 0.04, 1.36); EYE = i_(-0.55, 0.02, 1.62)     # the inspector's terminal, the man's eyes (tuned on stills)
 CAMS = [
- S('hook', 'albani', cam.push(F((2.74, -3.98, 1.72), (3.03, -3.2, 1.50), 42, 2.8, sA, 0.1), F((2.80, -3.86, 1.70), (3.02, -3.2, 1.52), 42, 2.8, sA, 0.1)), sA),
- S('board', 'vesterbro', cam.push(F((-0.4, -7.4, 1.75), (3.7, -2.4, 1.30), 32, 5.6, sA, 0.2), F((0.1, -6.7, 1.75), (4.4, -2.2, 1.40), 32, 5.6, sA, 0.2)), (3.6, -3.6, 1.4)),
- S('change', 'albani', cam.truck(F((-33.0, -8.0, 8.6), (-17.0, 2.0, 0.2), 32, 8.0, (-20.2, 2, 1), 0.1), F((-32.0, -5.6, 7.9), (-17.0, 2.6, 0.4), 32, 8.0, (-20.2, 2, 1), 0.1)), (-20.2, 2.0, 1.2)),
- S('tap', 'platformB', cam.push(F((-4.72, 8.35, 2.10), (-4.0, 6.4, 1.55), 38, 4.0, sB, 0.15), F((-4.52, 7.95, 2.00), (-4.0, 6.5, 1.56), 40, 4.0, sB, 0.12)), sB),
- S('oldnew', 'dark', cam.handover(F(d_(0.0, -1.25, 1.42), d_(0, 0, 1.16), 45, 3.5, OLD_S, 0.08), F(d_(GAP, -1.15, 1.42), d_(GAP, 0, 1.20), 45, 3.5, NEW_S, 0.08), t0=C['toNew'] - 9.3, t1=C['toNew'] - 9.3 + 0.8), OLD_S),
- S('insp', 'tram', cam.push(F(c_(-0.95, -0.42, 1.98), c_(0.55, 0.02, 1.42), 32, 4.0, c_(0.42, 0, 1.4), 0.2), F(c_(-0.70, -0.36, 1.92), c_(0.50, 0.02, 1.42), 34, 4.0, c_(0.42, 0, 1.4), 0.2)), c_(0.36, 0.0, 1.40)),
- S('vote', 'table', cam.push(F(t_(-0.10, -0.46, 0.72), t_(0, 0.055, 0.0), 40, 4.0, t_(0, 0, 0), 0.05), F(t_(0.0, -0.42, 0.70), t_(0, 0.03, 0.0), 40, 4.0, t_(0, -0.05, 0), 0.05)), t_(0, 0.05, 0)),
- S('price', 'map', cam.truck(F(m_(-0.40, -1.55, 1.30), m_(0, -0.06, 0.0), 42, 5.6, m_(0, 0, 0), 0.05), F(m_(0.28, -1.50, 1.36), m_(0, 0.04, 0.0), 42, 5.6, m_(0, 0.1, 0), 0.05)), m_(0, 0.0, 0)),
- S('tip', 'albani', cam.push(F((4.65, -4.75, 1.80), (2.95, -3.45, 1.50), 38, 4.0, sA, 0.15), F((4.25, -4.55, 1.74), (2.95, -3.42, 1.52), 40, 4.0, sA, 0.12)), sA),
- S('send', 'albani_end', cam.pull(F((2.2, -5.2, 1.70), (3.0, -2.8, 1.52), 35, 5.6, sA, 0.15), F((0.6, -9.2, 2.30), (3.2, -1.6, 2.15), 30, 5.6, sA, 0.15), t1=4.2), sA)]
+ S('hook', 'albani', cam.push(F(A_(0.30, -0.86, 1.50), A_(-0.02, 0.0, 1.17), 40, 2.8, sA, 0.1), F(A_(0.24, -0.76, 1.47), A_(-0.02, 0.0, 1.18), 40, 2.8, sA, 0.1)), sA),
+ S('board', 'vesterbro', cam.push(F(A_(1.75, -3.7, 1.62), A_(-0.42, 0.7, 1.08), 32, 5.6, sA, 0.2), F(A_(1.35, -3.0, 1.62), A_(-0.50, 1.3, 1.18), 32, 5.6, sA, 0.2)), A_(-0.2, 0.2, 1.2)),
+ S('change', 'albani', cam.truck(F((-33.0, -9.0, 7.6), (-18.6, 0.2, 0.3), 38, 8.0, (CROSS, 0, 1), 0.1), F((-32.0, -7.2, 6.8), (-18.6, 0.8, 0.5), 38, 8.0, (CROSS, 0, 1), 0.1)), (CROSS, -0.5, 1.0)),
+ S('tap', 'platformB', cam.push(F(B_(-0.72, 1.75, 1.80), B_(0.02, -0.1, 1.22), 38, 4.0, sB, 0.15), F(B_(-0.52, 1.35, 1.70), B_(0.02, -0.05, 1.22), 40, 4.0, sB, 0.12)), sB),
+ S('oldnew', 'dark', cam.handover(F(d_(0.03, -1.25, 1.50), d_(0, 0, 1.12), 45, 3.5, OLD_S, 0.08), F(d_(GAP + 0.03, -1.15, 1.50), d_(GAP, 0, 1.15), 45, 3.5, NEW_S, 0.08), t0=C['toNew'] - 9.3, t1=C['toNew'] - 9.3 + 0.8), OLD_S),
+ S('insp', 'tram', cam.push(F(i_(0.64, 0.03, 1.67), i_(-0.55, 0.05, 1.42), 30, 9.0, TERM, 0.12), F(i_(0.58, 0.02, 1.66), i_(-0.55, 0.05, 1.44), 31, 9.0, TERM, 0.12)), TERM),
+ S('vote', 'table', cam.push(F(t_(-0.08, -0.45, 0.74), t_(0, 0.050, 0.0), 40, 4.0, t_(0, 0, 0), 0.05), F(t_(0.0, -0.42, 0.70), t_(0, 0.03, 0.0), 40, 4.0, t_(0, -0.05, 0), 0.05)), t_(0, 0.05, 0)),
+ S('price', 'map', cam.truck(F(m_(-0.20, -1.55, 1.36), m_(0, 0.02, 0.0), 42, 8.0, m_(0, 0, 0), 0.05), F(m_(0.16, -1.50, 1.42), m_(0, 0.08, 0.0), 42, 8.0, m_(0, 0.1, 0), 0.05)), m_(0, 0.0, 0)),
+ S('tip', 'albani', cam.push(F(A_(1.30, -1.45, 1.66), A_(-0.10, -0.12, 1.20), 38, 4.0, sA, 0.15), F(A_(0.98, -1.22, 1.60), A_(-0.10, -0.10, 1.20), 40, 4.0, sA, 0.12)), sA),
+ S('send', 'albani_end', cam.pull(F(A_(-0.8, -2.0, 1.52), A_(0.0, 0.4, 1.24), 35, 5.6, sA, 0.15), F(A_(-2.4, -4.5, 2.0), A_(0.2, 1.6, 1.75), 30, 5.6, sA, 0.15), t1=4.2), sA)]
 if __name__ == '__main__':
     print(cam.check(CAMS))
     for s in CAMS:

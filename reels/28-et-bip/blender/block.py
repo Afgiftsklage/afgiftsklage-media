@@ -1,5 +1,6 @@
 # reels/28-et-bip/blender/block.py: the whole Reel as plain boxes with the real camera and timing (plan.py). A draft for
 # deciding the story, the order and the camera before the final scenes are built; never a final picture.
+# It uses the places in the plan.py of commit 204fa24; the final scenes (shots.py) have their own since.
 #   python3 block.py tex                              draws the small screen pictures (PIL)
 #   ~/bpyenv/bin/python block.py <pct> <samples> <first> <last> <step> [outdir]     renders frames
 #   python3 block.py join <outdir> <step> <out.mp4>   captions, cards, beeps, end card, one-picture-per-second sheet

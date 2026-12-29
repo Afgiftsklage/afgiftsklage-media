@@ -1,0 +1,84 @@
+# reels/28-et-bip/blender/tex.py: the small pictures on screens, card and papers of Reel 28 (run in the cloud: python3 tex.py).
+# Our own generic screens: no company logo, name of a card system or copied layout. The two reader texts "På gensyn" (out)
+# and "God fortsat rejse" (in) are the ones in the decision (26-0362, p. 4-6). Every amount and number is in facts.md.
+import os, sys
+from PIL import Image, ImageDraw, ImageFont
+H = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(H, '..', '..', '..', 'pipeline3d', 'props'))
+import textfit
+OUT = os.path.join(H, 'tex'); os.makedirs(OUT, exist_ok=True)
+FONT = os.path.join(H, '..', '..', '..', 'pipeline3d', 'longform', 'archivo.ttf')
+def F(px, w=700):
+    f = ImageFont.truetype(FONT, int(px))
+    try: f.set_variation_by_axes([w, 100] if len(f.get_variation_axes()) > 1 else [w])
+    except Exception: pass
+    return f
+INK, WHITE = '#0e1a28', '#ffffff'
+def new(name, w, h, bg, mode='RGB'): im = Image.new(mode, (w, h), bg); return im, textfit.draw(im, name)
+def text(d, x, y, s, px, col, w=700, anchor='mm'): d.text((x, y), s, font=F(px, w), fill=col, anchor=anchor)
+def save(im, name): im.save(os.path.join(OUT, name + '.png'))
+def card(d, cx, cy, s, col):
+    w, h = s, s * 0.63; d.rounded_rectangle((cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2), radius=s * 0.09, outline=col, width=int(s * 0.06))
+    d.rectangle((cx - w * 0.36, cy - h * 0.2, cx - w * 0.14, cy + h * 0.06), fill=col)
+    for i in range(3): r = s * (0.20 + i * 0.12); d.arc((cx + w * 0.60 - r, cy - r, cx + w * 0.60 + r, cy + r), -40, 40, fill=col, width=int(s * 0.05))
+def grad(im, a, b):
+    from PIL import ImageColor
+    A, B = ImageColor.getrgb(a), ImageColor.getrgb(b); d = ImageDraw.Draw(im)
+    for y in range(im.height): k = y / im.height; d.line([(0, y), (im.width, y)], fill=tuple(int(p + (q - p) * k) for p, q in zip(A, B)))
+# the yellow reader's portrait screen, 0.15 x 0.25 m
+W, HH = 720, 1200
+def touch(name, a, b, big, small, arrow):
+    im, d = new(name, W, HH, a); grad(im, a, b)
+    if arrow is None: card(d, W / 2 - 60, 430, 330, WHITE)
+    else:      # an arrow out of a door / into a door
+        x0, y0 = W / 2, 330; d.rounded_rectangle((x0 - 150, y0 - 170, x0 + 150, y0 + 170), 24, outline=WHITE, width=26)
+        s = arrow; bgc = im.getpixel((10, int(y0))); xm = x0 + 150; d.rectangle((xm - 20, y0 - 62, xm + 20, y0 + 62), fill=bgc)
+        xa, xb = (x0 - 20, x0 + 270) if s > 0 else (x0 + 270, x0 - 20)
+        d.line([(xa, y0), (xb, y0)], fill=WHITE, width=30); d.line([(xb - s * 78, y0 - 78), (xb, y0), (xb - s * 78, y0 + 78)], fill=WHITE, width=30, joint='curve')
+    y = 720
+    for l in big: text(d, W / 2, y, l, 120, WHITE, 800); y += 140
+    for l in small: text(d, W / 2, y + 10, l, 62, WHITE, 600); y += 78
+    save(im, name)
+touch('rd.idle', '#14324f', '#0b1d30', ['Hold kortet'], ['til læseren'], None)
+touch('rd.out', '#1d63b8', '#0f3c7a', ['På gensyn'], ['Du er checket ud'], 1)
+touch('rd.in', '#128a4c', '#0a5a30', ['God fortsat', 'rejse'], ['Du er checket ind'], -1)
+# the old blue stand's small display, 0.105 x 0.078 m
+def small(name, bg, big, sub, tick):
+    im, d = new(name, 640, 476, bg)
+    if tick: d.line([(225, 165), (295, 235), (425, 90)], fill='#4df08f', width=44, joint='curve')
+    else: card(d, 290, 160, 210, '#cfe4ff')
+    text(d, 320, 320, big, 84, WHITE, 800); text(d, 320, 410, sub, 50, '#a9c8ee', 600); save(im, name)
+small('old.idle', '#0b1c33', 'Hold kortet', 'til læseren', False); small('old.ok', '#0b2a1f', 'OK', 'God rejse', True)
+# the inspector's terminal
+def term(name, bg, band, L):
+    im, d = new(name, 560, 760, bg); d.rectangle((0, 0, 560, 110), fill=band); text(d, 280, 56, 'Kontrol', 58, WHITE, 700); y = 300
+    for s, px, col in L: text(d, 280, y, s, px, col, 800); y += px * 1.25
+    save(im, name)
+term('term.chk', '#10202e', '#1c3a55', [('Hold kortet', 78, '#cfe4ff'), ('til enheden', 78, '#cfe4ff')])
+term('term.red', '#b3171c', '#7c0d11', [('Ikke', 128, WHITE), ('checket ind', 92, WHITE), ('', 60, WHITE), ('Kl. 10.24', 74, '#ffd9d6')])
+# his card: a plain light travel card, our own (never the real design)
+im, d = new('card', 1012, 638, '#dfe7ea'); grad(im, '#eef3f4', '#c3d3da'); d.rectangle((0, 470, 1012, 638), fill='#2e7f8c'); card(d, 200, 190, 210, '#2e5560'); text(d, 60, 555, 'Bus, tog og letbane', 66, WHITE, 700, 'lm'); save(im, 'card')
+# the decision on the table (A5) and the fine
+im, d = new('letter', 1050, 1485, '#f5f2ea'); text(d, 90, 130, 'Ankenævnets afgørelse', 70, INK, 800, 'lm'); text(d, 90, 215, 'Sag 26-0362', 52, '#4a5563', 600, 'lm'); d.line((90, 285, 960, 285), fill='#0e1a28', width=5)
+text(d, 90, 370, 'Kontrolafgift', 56, '#4a5563', 600, 'lm'); text(d, 90, 500, '1.000 kr.', 170, INK, 900, 'lm'); text(d, 90, 640, 'FynBus, Odense Letbane', 56, INK, 700, 'lm')
+import random; r = random.Random(3)
+for i in range(8): d.rounded_rectangle((90, 760 + i * 62, 90 + r.randint(620, 870), 780 + i * 62), 9, fill='#c9c6bd')
+save(im, 'letter')
+# the price signs in the model
+im, d = new('kr', 900, 330, '#fbf8ef'); d.rectangle((0, 0, 900, 330), outline=INK, width=14); text(d, 450, 168, '17,25 kr.', 190, INK, 900); save(im, 'kr')
+for n, s in (('bip1', '1 bip'), ('bip2', '2 bip')): im, d = new(n, 600, 240, '#f6c419'); text(d, 300, 122, s, 160, INK, 900); save(im, n)
+textfit.report()
+
+# ---------- the street that passes outside the tram's windows: a soft strip of our own house colours, no real place
+def outside():
+    import random
+    from PIL import Image, ImageDraw, ImageFilter
+    rn = random.Random(28); W, H = 4096, 512; im = Image.new('RGB', (W, H), '#cfe0ee'); d = ImageDraw.Draw(im); x = 0
+    while x < W:
+        w = rn.randint(260, 420); c = rn.choice(['#c98d3c', '#a8503f', '#d8c39a', '#b9b3a6', '#8f6f5a']); top = rn.randint(20, 110); d.rectangle([x, top, x + w, 390], fill=c)
+        for yy in range(top + 34, 300, 74):
+            for xx in range(x + 28, x + w - 40, 62): d.rectangle([xx, yy, xx + 30, yy + 44], fill='#54606a')
+        d.rectangle([x, 318, x + w, 390], fill='#4a4744'); d.rectangle([x + 20, 330, x + w - 20, 384], fill='#8f9aa0'); x += w + rn.choice([0, 0, 90])
+    d.rectangle([0, 390, W, H], fill='#a7a49c')
+    for i in range(16): cx = rn.randint(0, W); d.ellipse([cx - 60, 170, cx + 60, 310], fill='#5f8a45'); d.rectangle([cx - 5, 300, cx + 5, 392], fill='#5b4a3a')
+    a = im.crop((0, 0, 200, H)); im.paste(a, (W - 200, 0)); im.filter(ImageFilter.GaussianBlur(5)).save(os.path.join(OUT, 'outside.png'))
+if __name__ == '__main__': outside()
