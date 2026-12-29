@@ -3,6 +3,14 @@
 Newest first. `[seen]` = in our numbers (n = Reels), `[hypothesis]` = a guess to test, `[source]` = from `ALGORITHM.md`. Numbers are Instagram via Windsor unless stated.
 Rule: one Reel is an anecdote; a change in how we make Reels needs a pattern in at least 3 Reels or a clear cause, and Mads's yes.
 
+## 29 Dec 2026, 09:33 CET: daily (from script report)
+Data: 33 rows from Cadence, the first pull since Windsor paused our reads on 28 Dec (6 accounts connected, its free plan allows 1). No reach, account totals or YouTube engaged views from now on: see Job PULL in PLAYBOOK.md.
+Still need a proper name in `reels.csv`: `20-auto-DhQpaJMAv4Z` = Reel 20 "Før 9", `21-auto-DhTONhBNzWi` = "Klag selv", `22-auto-DhdhXrnBtJ_` = Reel 21 "Billetten først".
+
+- **Reel 21 did better than our middle, then levelled off [seen, n=1 against 17 at 25-28 h]:** 2,678 views at 24 h, 1.4x the median 1,875 though a little younger, 7th of 18. 2,758 at 38.5 h. Skip 45 %, avg watch 15.2 s = 42 % of length, 1 send, 3 saves.
+- **Older Reels [seen, n=13]:** "Klag selv" 4,274 (+105 since 28 Dec morning), the others +0 to +7. Reels 7, 8 and 11-17 have no new number.
+- Try next: nothing new. Read Reel 22 (tonight) at 24 h.
+
 ## 28 Dec 2026, 07:38 CET: daily (from script report)
 Data: script pull 28 Dec 06:35 UTC, 28 rows, IG via Windsor. YouTube skipped (Windsor HTTP 400).
 Still need a proper name in `reels.csv`: `20-auto-DhQpaJMAv4Z` = Reel 20 "Før 9", `21-auto-DhTONhBNzWi` = "Klag selv", `22-auto-DhdhXrnBtJ_` = Reel 21 "Billetten først" (train, DSB, 35.8 s; key matched on posting time, not on the caption).
