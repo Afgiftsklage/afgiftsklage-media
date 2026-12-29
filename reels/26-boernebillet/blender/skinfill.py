@@ -1,7 +1,8 @@
 """Skin inside the cuffs and the collar (28 Dec 2026, the PC's test pictures). The people library hides skin right up to the edge of the
 clothes, so a camera that looks along a raised sleeve or down into a collar saw a black hole with a jagged edge. Media main's human.fill_openings and
 fill_neck (PR 75, 81, 82), with `steps` added; this Reel's kit is older and stays pinned, so they live here."""
-import bpy, human
+import bpy, human, math
+from mathutils import Matrix
 ARM_BONES = ('lowerarm_l', 'lowerarm_r', 'hand_l', 'hand_r', 'thumb_01_l', 'thumb_01_r')
 NECK_BONES = ('neck_01', 'head', 'spine_03', 'clavicle_l', 'clavicle_r')
 
@@ -102,3 +103,10 @@ def close_cuffs(P, back=0.02, off=0.002):
                 if hit is not None: me.vertices[i].co = Wi @ (hit - d.normalized() * off); n += 1
         me.update()
     return n
+
+def hang_card(P, out=0.0045, swing=5.0, turn=9.0):
+    """the kit hangs the ID card by its middle, so its lower corner by the lapel sank 9 mm into the jacket and looked torn off. This moves it
+    `out` metres, swings its foot `swing` degrees out and turns it `turn` degrees to her left, along the chest. Fitted to this jacket
+    (male_casualsuit05) over every third frame of hook, change, check and adult. Call it after dress_inspector()."""
+    c = P['idcard']
+    c.matrix_basis = c.matrix_basis @ Matrix.Translation((out, 0, 0)) @ Matrix.Rotation(math.radians(turn), 4, 'Z') @ Matrix.Rotation(math.radians(-swing), 4, 'Y')

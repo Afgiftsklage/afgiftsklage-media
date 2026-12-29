@@ -413,7 +413,7 @@ def build(ids, mblur):
         S['mtick'] = paper('m_tick', 'ticket.barn', TK_W, TK_H); S['props'].append(S['mtick'])
         S['mcoins'] = [cyl('m_coin%d' % i, 0.024, 0.006, (0, 0, -100), M['coin'], None, verts=24) for i in range(3)]
         S['props'] += S['mcoins']
-        if HUM: S['insp'] = fig_h('insp', 'insp_b'); skinfill.close_cuffs(S['insp']); human.dress_inspector(S['insp'], 'bus')      # Movia look, no logos
+        if HUM: S['insp'] = fig_h('insp', 'insp_b'); skinfill.close_cuffs(S['insp']); human.dress_inspector(S['insp'], 'bus'); skinfill.hang_card(S['insp'])      # Movia look, no logos
         else: S['insp'] = fig('insp', M['uni']); dress_inspector(S['insp'])
         S['bslip'] = paper('b_slip', 'slip', 0.2, 0.28, 0.6); S['props'].append(S['bslip'])
         if HUM:   # the slip in her left hand (pinched pad to pad), not floating beside her (review 22 Dec 2026)

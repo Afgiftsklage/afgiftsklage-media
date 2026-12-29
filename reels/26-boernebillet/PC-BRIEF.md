@@ -12,7 +12,7 @@ Self-contained: the PC can't read the project's memory, so every rule it needs i
 - Runs only when the PC queue thread hands over the turn, in slot order (Reels 20-25 first), one Reel at a time. Weekdays only.
 
 ## 2. Files
-Branch `claude/project-thread-htbk2x` of `afgiftsklage/afgiftsklage-media`, its newest commit (28 Dec: collars, sleeves, the inspector's grip, coins and desk repaired, see 6m; then his resting arm and the inspector's cuff, see 6n; then his reach at the driver, see 6o; built on 08c1197, the kit still pinned to media main 84ec324). Never render 791199f or anything older, and nothing from `claude/project-thread-xudo17`: that one has a black frame at 9.9 s.
+Branch `claude/project-thread-htbk2x` of `afgiftsklage/afgiftsklage-media`, its newest commit (28 Dec: collars, sleeves, the inspector's grip, coins and desk repaired, see 6m; then his resting arm and the inspector's cuff, see 6n; then his reach at the driver, see 6o, and the inspector's ID card, see 6p; built on 08c1197, the kit still pinned to media main 84ec324). Never render 6183b1b or anything older, and nothing from `claude/project-thread-xudo17`: that one has a black frame at 9.9 s.
 - `reels/26-boernebillet/blender/shots.py`: the 13 render ids (8 camera shots). `tex/` holds the slip, the three ticket faces (barn, red, voksen), the two till screens, the stamp, the stop sign and the bus reader screen as PNGs (made in the cloud by `tools/make_tex.py`; the PC never runs it).
 - `reels/26-boernebillet/blender/make_plate.py`: joins the rendered frames into `remotion/public/plate.mp4` from one numbered, hard-linked image sequence read at `-framerate 30`.
 - `reels/26-boernebillet/remotion/`: composition `Reel26Plate` = the plate + captions (never more than 2 lines), chips, rewind, the tag "Ægte sag fra Ankenævnet", "Afgiftsklage · historie 26" from 3.0 s, the end card, the grade. (`Reel26Test` is a cloud check on a slideshow of test stills; ignore it.)
@@ -182,6 +182,11 @@ Cloud re-checks on this commit: `-- clip` 0 hits on every bus and street id (the
 - Planned, not errors: the coins at 7.2-7.4 s; the start of the camera's hand-over to the machine at 7.87 s (his whole body moves in the picture, feet too); the camera coming out of the ticket at 20.2-20.4 s; `bld.017` at 20.77 s is a house far outside the picture.
 - Poses changed in driver and ticket only. New stills: driver@7.1 driver@7.4 ticket@9.4 ticket@9.6 ticket@9.75.
 - Words, timings, captions, overlay and sound are unchanged.
+
+## 6p. 29 Dec 2026: the inspector's ID card
+- The kit hangs her yellow ID card by its middle, so the lower corner by the lapel sank 9 mm into the jacket and looked torn off in steps. `skinfill.hang_card` moves it 4.5 mm out, swings its foot 5 degrees out and turns it 9 degrees along the chest.
+- Measured on every second frame of hook, change, check and adult: the whole card is at least 1 mm clear of the jacket. The jacket moves less than 1 mm under the lower corner.
+- Nothing else changed, and no pose did. New stills: hook@0.0 hook@2.6 check@12.6 adult@14.9.
 
 ## 7. Rules (always)
 - Animated only, never AI-generated video or images. No AI label.
