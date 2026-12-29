@@ -616,6 +616,48 @@
    "key": "7388e5858a4d2d72"
   },
   {
+   "title": "Time to DeClaude",
+   "link": "https://de-claude.net/",
+   "summary": "Article URL: https://de-claude.net/ Comments URL: https://news.ycombinator.com/item?id=51093837 Points: 1849 # Comments: 453",
+   "published": "2026-12-28T20:36:07+00:00",
+   "source": "Hacker News 300+ points",
+   "kind": "curated",
+   "systems": [
+    "Claude"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "51422823118cc091"
+  },
+  {
+   "title": "Check if Claude Desktop's hidden device check ran on your computer",
+   "link": "https://github.com/LayoutXML/Umber-Finch-check",
+   "summary": "Article URL: https://github.com/LayoutXML/Umber-Finch-check Comments URL: https://news.ycombinator.com/item?id=51093851 Points: 1027 # Comments: 344",
+   "published": "2026-12-28T20:36:56+00:00",
+   "source": "Hacker News 300+ points",
+   "kind": "curated",
+   "systems": [
+    "Claude"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "8560bb7bb9f9c6fc"
+  },
+  {
+   "title": "Removing a fraud prevention test from Claude",
+   "link": "https://support.claude.com/en/articles/19289096-removing-a-fraud-prevention-test-from-claude",
+   "summary": "Article URL: https://support.claude.com/en/articles/19289096-removing-a-fraud-prevention-test-from-claude Comments URL: https://news.ycombinator.com/item?id=51097445 Points: 843 # Comments: 612",
+   "published": "2026-12-29T01:18:53+00:00",
+   "source": "Hacker News 300+ points",
+   "kind": "curated",
+   "systems": [
+    "Claude"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "98ac1aee068c5429"
+  },
+  {
    "title": "[AINews] #DeClaude — Developer sentiment toward Anthropic hits a new low... as $ANT passes $2 Trillion",
    "link": "https://latent.space/p/ainews-declaude/",
    "summary": "December 28, 2026 — Gergely Orosz uninstalls Claude Desktop. Three of the top four stories on Hacker News were about Anthropic.",
@@ -628,6 +670,20 @@
    "bucket": "stack",
    "hype": false,
    "key": "c4cc3c2228b6ab7d"
+  },
+  {
+   "title": "People Are Using Claude to Fix Their WiFi?!",
+   "link": "https://www.youtube.com/shorts/_f9BfYdYLFU",
+   "summary": "",
+   "published": "2026-12-29T12:20:25+00:00",
+   "source": "Nate Herk YouTube",
+   "kind": "curated",
+   "systems": [
+    "Claude"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "649ec90247c5dc66"
   },
   {
    "title": "Do AI Models Know When They’re Cheating? — Daniel Balsam, Goodfire CTO",

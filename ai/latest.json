@@ -1,43 +1,69 @@
 {
  "date": "2026-12-29",
- "generated_utc": "2026-12-29T06:40:56+00:00",
+ "generated_utc": "2026-12-29T13:34:42+00:00",
  "counts": {
-  "stack": 1,
-  "watch": 1,
-  "fetched": 2400
+  "stack": 4,
+  "watch": 0,
+  "fetched": 2424
  },
  "stack": [
   {
-   "title": "[AINews] #DeClaude — Developer sentiment toward Anthropic hits a new low... as $ANT passes $2 Trillion",
-   "link": "https://latent.space/p/ainews-declaude/",
-   "summary": "December 28, 2026 — Gergely Orosz uninstalls Claude Desktop. Three of the top four stories on Hacker News were about Anthropic.",
-   "published": "2026-12-29T06:27:20+00:00",
-   "source": "Latent Space (incl. AINews, daily AI Twitter/Discord/Reddit recap)",
+   "title": "People Are Using Claude to Fix Their WiFi?!",
+   "link": "https://www.youtube.com/shorts/_f9BfYdYLFU",
+   "summary": "",
+   "published": "2026-12-29T12:20:25+00:00",
+   "source": "Nate Herk YouTube",
    "kind": "curated",
    "systems": [
     "Claude"
    ],
    "bucket": "stack",
    "hype": false,
-   "key": "c4cc3c2228b6ab7d"
-  }
- ],
- "watch": [
+   "key": "649ec90247c5dc66"
+  },
   {
-   "title": "AI Media in 2026: The Rise of AI Entertainment and Interactive Worlds",
-   "link": "https://latent.space/p/ai-media-2026/",
-   "summary": "In 2026, AI songs went viral and AI microdramas topped viewing charts, while video models generated worlds you can explore in real time.",
-   "published": "2026-12-28T15:00:00+00:00",
-   "source": "Latent Space (incl. AINews, daily AI Twitter/Discord/Reddit recap)",
+   "title": "Removing a fraud prevention test from Claude",
+   "link": "https://support.claude.com/en/articles/19289096-removing-a-fraud-prevention-test-from-claude",
+   "summary": "Article URL: https://support.claude.com/en/articles/19289096-removing-a-fraud-prevention-test-from-claude Comments URL: https://news.ycombinator.com/item?id=51097445 Points: 843 # Comments: 612",
+   "published": "2026-12-29T01:18:53+00:00",
+   "source": "Hacker News 300+ points",
    "kind": "curated",
-   "systems": [],
-   "bucket": "watch",
+   "systems": [
+    "Claude"
+   ],
+   "bucket": "stack",
    "hype": false,
-   "key": "6959d5a446ba4e7c"
+   "key": "98ac1aee068c5429"
+  },
+  {
+   "title": "Check if Claude Desktop's hidden device check ran on your computer",
+   "link": "https://github.com/LayoutXML/Umber-Finch-check",
+   "summary": "Article URL: https://github.com/LayoutXML/Umber-Finch-check Comments URL: https://news.ycombinator.com/item?id=51093851 Points: 1027 # Comments: 344",
+   "published": "2026-12-28T20:36:56+00:00",
+   "source": "Hacker News 300+ points",
+   "kind": "curated",
+   "systems": [
+    "Claude"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "8560bb7bb9f9c6fc"
+  },
+  {
+   "title": "Time to DeClaude",
+   "link": "https://de-claude.net/",
+   "summary": "Article URL: https://de-claude.net/ Comments URL: https://news.ycombinator.com/item?id=51093837 Points: 1849 # Comments: 453",
+   "published": "2026-12-28T20:36:07+00:00",
+   "source": "Hacker News 300+ points",
+   "kind": "curated",
+   "systems": [
+    "Claude"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "51422823118cc091"
   }
  ],
- "errors": [
-  "Andrej Karpathy YouTube: HTTP Error 503: Service Unavailable",
-  "Hacker News 300+ points: HTTP Error 502: Bad Gateway"
- ]
+ "watch": [],
+ "errors": []
 }
