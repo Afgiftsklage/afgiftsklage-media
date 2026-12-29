@@ -23,4 +23,14 @@ def upgrade(I, floor, rows=((-3.2, 0.82), (-2.3, 0.82), (0.6, 0.82), (1.5, 0.82)
         for p in parts: c = p.copy(); kit.link(c); c.parent = e
         h = hd.copy(); kit.link(h); h.parent = e; h.location = (-0.335, -math.copysign(0.15, y), 1.115 + dz)
     for p in parts + [hd]: p.hide_render = True; p.location.z -= 80
+    # the driver's seat: the kit's blue drum showed under the ticket machine in tip; now black like the one seen from outside
+    for o in list(sh.children):
+        if o.name.split('.')[0] == 'cab_seat':
+            x, y, z = o.location; o.hide_render = True; o.hide_viewport = True; o.location.z -= 100; top = z + 0.21
+            blk = props.mat('cab_seat_in', '#15181c', 0.6, rvar=0.3, rscale=9, bump=0.1, bscale=1400, ao=0.5)
+            for q in (cabin.rb('cs_pad', (0.46, 0.46, 0.10), (x, y, top - 0.05), blk, 0.04),
+                      cabin.rb('cs_base', (0.42, 0.42, 0.05), (x, y, top - 0.12), shell, 0.015),
+                      kit.cyl('cs_leg', 0.05, top - 0.14 - floor, (x, y, (top - 0.14 + floor) / 2), PM['steel_dark'], None, verts=24),
+                      cabin.rb('cs_foot', (0.30, 0.30, 0.02), (x, y, floor + 0.01), PM['steel_dark'], 0.006)): q.parent = sh
+            print('INSEATS: the driver sits on a black seat')
     print('INSEATS: %d box parts away, %d seats in' % (n, len(rows)))

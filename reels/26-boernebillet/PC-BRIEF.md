@@ -206,13 +206,14 @@ Cloud re-checks on this commit: `-- clip` 0 hits on every bus and street id (the
 - Stills to look at first: board@4.9 board@5.93 board@6.45 send@33.0 send@33.5 send@34.6. Look for: the driver once (not twice) behind the glass, passengers sitting IN their seats with their heads in the windows, the driver's hands at the wheel, no black panes, the ground as light as in plate v2.
 - Look at in motion: his step from the kerb into the bus (6.0-6.3 s), the wheels rolling (33.5-35.5 s), and the joins 138/139, 201/202 and 980/981 (each side is blurred, so the new bus must melt into the shot beside it like the old one did).
 
-## 6s. 29 Dec 2026, evening: new seats inside the bus too (Mads: "Yes, new seats inside too", 21:50 Danish time): hook (0-138), change (297-329), check (330-403) and adult (404-474) are rendered again, besides board and send (6r)
+## 6s. 29 Dec 2026, evening: new seats inside the bus too (Mads: "Yes, new seats inside too", 21:50 Danish time): hook (0-138), change (297-329), check (330-403), adult (404-474) and tip (920-980) are rendered again, besides board and send (6r)
 - Why: next to the detailed bus from outside, the plain block seats inside looked too simple. `blender/inseats.py` (new) puts the same modelled seats in their places: same spots, cushions at the old height, so nobody moves. `SEATS_IN` in shots.py is on by default now; no flag is needed.
-- 317 frames. The other ids stay from plate v2: driver, ticket, late, gone, naevn, vote and tip (no seat row in the picture). No new asset. board and send are the same as in 7481ba3, so frames already rendered on it stay.
-- Render: same environment, `blender -b --python shots.py -- seqmb 100 256 hook change check adult`, one id per process as usual, the old frames moved away first. The log must say `INSEATS: 14 box parts away, 7 seats in`.
-- Checks in the cloud: CHECK 0, CLIP 0 in all four ids. Planned motion flags are the same as in 6o.
-- Stills to look at first: hook@1.0 hook@3.6 change@10.6 check@11.2 check@13.2 adult@15.0. Look for: passengers ON their cushions, no blue block left over, the yellow grab loops not in front of the ticket or the slip.
-- Joins to look at: 138/139, 296/297 and 474/475.
+- tip: the driver sat on a plain blue drum, visible under the ticket machine; now a black seat like the one seen from outside.
+- 378 frames. The other ids stay from plate v2: driver, ticket, late, gone, naevn and vote (none of the new parts in the picture). No new asset. board and send are the same as in 7481ba3, so frames already rendered on it stay.
+- Render: same environment, `blender -b --python shots.py -- seqmb 100 256 hook change check adult tip`, one id per process as usual, the old frames moved away first. The log must say `INSEATS: 14 box parts away, 7 seats in` and `INSEATS: the driver sits on a black seat`.
+- Checks in the cloud: CHECK 0, CLIP 0 in all five ids. Planned motion flags are the same as in 6o.
+- Stills to look at first: hook@1.0 hook@3.6 change@10.6 check@11.2 check@13.2 adult@15.0 tip@31.0 tip@32.3. Look for: passengers ON their cushions, no blue block left over, the yellow grab loops not in front of the ticket or the slip.
+- Joins to look at: 138/139, 296/297, 474/475, 919/920 and 980/981.
 
 ## 7. Rules (always)
 - Animated only, never AI-generated video or images. No AI label.
