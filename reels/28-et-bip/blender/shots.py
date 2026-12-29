@@ -90,12 +90,12 @@ def taps(P, touches, motion, floor_z=0.0, side='r', lean=4.0, turn=7.0):
         return f
     pr = hands.Prop(P, card, side, 'pinch'); pr.keep(); A.props.append(pr); arm = A.arm(side); el = (-0.35, 0.5 * sg, -0.35); A.marks['reach_m'] = []
     for i, (tt, pt, nrm, hold) in enumerate(touches):
-        tap = hands.Kept(P, side, lay(pt, nrm, 0.043, 0.0, hands.TAP_TIP), prop=card); near = hands.Kept(P, side, lay(pt, nrm, 0.075, 0.03, 10.0), prop=card); tap.q = near.q = g['q']
+        tap = hands.Kept(P, side, lay(pt, nrm, 0.043, 0.0, hands.TAP_TIP), prop=card); near = hands.Kept(P, side, lay(pt, nrm, 0.075, 0.03, 10.0), prop=card); off_ = hands.Kept(P, side, lay(pt, nrm, 0.150, 0.03, 10.0), prop=card); tap.q = near.q = off_.q = g['q']
         A.marks['reach_m'].append(round(float((hands.to_body(P, pt) - human._torso(P, P['rest']['upperarm_' + side])).length), 3))
         prev = touches[i - 1] if i else None; close = prev is not None and tt - (prev[0] + prev[3]) < 1.2      # a second beep soon after: the hand stays up between them
         if not close: arm.to(tt - 0.94, 0.86, near, lift=0.05, elbow=el)
-        arm.to(tt - 0.18, 0.18, tap, lift=0.0, curve=ss); off = tt + hold; arm.to(off, 0.30, near, lift=0.0, curve=ss)
-        nx = touches[i + 1] if i + 1 < len(touches) else None
+        nx = touches[i + 1] if i + 1 < len(touches) else None; again = nx is not None and nx[0] - (tt + hold) < 1.2
+        d_in = 0.30 if close else 0.18; arm.to(tt - d_in, d_in, tap, lift=0.0, curve=ss); off = tt + hold; arm.to(off, 0.36 if again else 0.30, off_ if again else near, lift=0.0, curve=ss)      # a clear pull back before a second beep
         if nx is None or nx[0] - off >= 1.2: arm.to(off + 0.16, 0.80, None, lift=0.02, elbow=el, curve=lambda u: ss(u) ** 0.9)
     A.pre.append(lambda t: hands.set_fingers(P, side, g['q'])); A.pre.append(lambda t: act._hang(P, 'l' if side == 'r' else 'r', 1.0))
     A.after.append(lambda t: P.setdefault('_pin', {}).update({side: hands.env(t, t0 - 0.40, 0.35, t1 - t0 + 0.05, 0.35)})); A.marks['grip'] = (g['hits'], g['open'], g['back']); return A
