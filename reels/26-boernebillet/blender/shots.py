@@ -28,7 +28,7 @@ from mathutils import Matrix
 import cam as CK
 sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'humans'))
 sys.path.insert(0, os.path.join(_D, '..', '..', '..', 'pipeline3d', 'props'))
-import human, waist, skinfill
+import human, waist, skinfill, busout
 HERE = _D
 for k_, v_ in dict(look=1, city=0.0, mega=1, hum=1).items(): kit.K.setdefault(k_, v_)
 HUM = int(kit.K['hum'])          # real people (Mads picked them 10 Dec 2026, pipeline3d/humans); hum=0 = the old pawns
@@ -206,6 +206,7 @@ def fig_ticket_h(name, char, tints=None):
     return P
 def ground_street(x, y):
     """world floor height at the stop: pavement 0.15, the bus's door step, the bus floor"""
+    if HUM: return busout.FLOOR if y > -3.2 else 0.15        # one step up from the kerb into the low-floor bus
     return 0.47 if y > -3.2 else (0.35 if y > -3.46 else 0.15)
 def ground_bus2(x, y):
     """bus 2's middle door (bus-local y): outside 0.25, the step, the floor"""
@@ -377,8 +378,8 @@ def build(ids, mblur):
     S['props'] = []
     S['you'] = fig_ticket_h('you', BOY) if HUM else fig_ticket('you', M['you'], scarf=True)
     if 'street' in need:
-        S['bus'] = build_bus('Bus'); open_bus_doors(S['bus'])
-        steady_doorway(S['bus'])
+        if HUM: S['bus'] = busout.build('Bus', S, M, dict(fig_h=fig_h, box=box, cyl=cyl, empty=empty, img_plane=img_plane, waist=waist))    # as detailed outside as inside (29 Dec 2026)
+        else: S['bus'] = build_bus('Bus'); open_bus_doors(S['bus']); steady_doorway(S['bus'])
         S['st_wait'] = ([fig_h('st_w0', 'pax_f', {'sweater': '#7d8c99'}), fig_h('st_w1', 'old_f')] if HUM else
                         [fig('st_w%d' % i, M[mm]) for i, mm in enumerate(('pE', 'pB'))])
     if 'busin' in need:
@@ -545,7 +546,8 @@ def pose_street(t, sid):
     for i, w in enumerate(S['st_wait']): stand(w, Vector((-3.4 - 1.6 * i, -5.65 + 0.15 * i, 0.15)), math.radians(70 + 20 * i), t, i)
     if sid == 'board':
         # the bus waits at the stop with its doors open; you step up on "stiger", coins ready in your hand
-        pose_bus(S['bus'], 0.0, 0.0, door=1.0)
+        if HUM: busout.pose(S['bus'], t, human, wheel_hands, 0.0, 0.0, door=1.0, look_yaw=math.radians(-50))      # the driver looks at who gets on
+        else: pose_bus(S['bus'], 0.0, 0.0, door=1.0)
         t0 = C['hopOn'] - 0.8
         if t < t0: stand(P, STOP_W, math.radians(90), t)   # weight shift on: since kit PR 46 his step walk (ground=) keeps it, no pop
         elif P.get('human'):   # walks to the door and steps up onto the step and into the bus (feet on each height)
@@ -557,6 +559,7 @@ def pose_street(t, sid):
         return
     # send: you are on board (not seen); the doors are shut and the bus pulls away
     go = C['go2']; x = bus_go_x(t, go)
+    if HUM: busout.pose(S['bus'], t, human, wheel_hands, x, x, pitch=-0.008 * math.sin(rm(t, go, go + 1.0) * math.pi)); return
     pose_bus(S['bus'], x, x, pitch=-0.014 * math.sin(rm(t, go, go + 1.0) * math.pi), door=0.0)
 
 def wheel_hands(D, center, width=0.48):

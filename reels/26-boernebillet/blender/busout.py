@@ -1,0 +1,63 @@
+# busout.py: the bus seen from outside (board, send) in the same detail as the bus seen from inside (Mads, 29 Dec 2026:
+# "The yellow bus is not consistent in the level of detail").
+# Until then the two street shots had the kit's box bus with an empty lined room behind the door. Now they have the shared
+# GLB bus with its real cabin, dressed by busx.py (outside) and cabin.py (seats); both files are copies from media main
+# f22f392, kept in this folder so the pinned kit 84ec324, and with it every other shot, stays exactly as it was.
+# Inside sit the same people as in the bus shots, the driver has the same wheel grip, and the same ticket machine stands
+# by the cab. Coordinates: the GLB's chassis (front = +x, doors on -y, z = 0 the road).
+import math, bpy
+import kit
+from mathutils import Vector
+from kit import srgb
+FLOOR = 0.412                      # the tread plate on the 0.40 m floor, and room for a rolling sole
+OFF = 2.85 - 4.15                  # the GLB's front door stands where the kit bus had its front door
+def W(B, x, y, z): return Vector((B['root'].location.x + OFF + x, kit.LANE_Y + y, z))
+DRV = (4.12, 0.72, 0.40 + 0.595)
+WHEEL = (4.44, 0.74, 0.40 + 0.86)
+MACH = (4.30, 0.24, 0.40 + 1.07)
+SEATS = (('pax_f2', 1.25, -0.52), ('old_f', -1.95, -0.52), ('pax_m2', -0.35, 0.52))
+
+def build(name, S, M, K):
+    """K: shots.py's own helpers (fig_h, box, cyl, empty, img_plane, waist)"""
+    import cabin, busx
+    old = kit.K.get('glbbus', 0); kit.K['glbbus'] = 1
+    B = kit.build_bus(name); kit.K['glbbus'] = old
+    cabin.fabric_colours = (srgb('#2b5fa6'), srgb('#d8b23a'), srgb('#1b3b6b'))     # the blue of the seats in the bus shots
+    B['cabin'] = cabin.upgrade(B)
+    busx.upgrade(B, body='#f2b90f')                                                # the yellow of the kit bus
+    B['parts']['driver'].hide_render = True; B['parts']['driver'].hide_viewport = True
+    g = B['parts']['interior'].parent
+    # leg room for the driver: the dash is one solid block from the knees to the front; its near side goes 42 cm forward
+    I = B['parts']['interior']; bpy.context.view_layer.update(); m = g.matrix_world.inverted() @ I.matrix_world; mi = m.inverted()
+    n = 0
+    for v in I.data.vertices:
+        c = m @ v.co
+        if 4.46 < c.x < 4.58 and 0.05 < c.y < 1.19 and 0.39 < c.z < 1.03: c.x += 0.42; v.co = mi @ c; n += 1
+    print('BUSOUT dash vertices moved', n)
+    P = {'drv': K['fig_h']('odrv', 'driver', {'shirt': '#1f2b3d'}), 'pax': []}
+    for ch, x, y in SEATS:
+        f = K['fig_h']('osit_' + ch, ch); P['pax'].append((f, x, y))
+        if ch == 'pax_f2': K['waist'].tuck_in(f)
+    # the driver's ticket machine, as in the driver shot
+    mr = K['empty']('omach', MACH, g)
+    import props as RP; PM = RP.materials()
+    K['box']('omach_body', (0.26, 0.24, 0.22), (0, 0, 0), PM['coat_graphite'], mr, bevel=0.025)
+    K['box']('omach_tray', (0.2, 0.1, 0.02), (0, -0.07, 0.12), PM['steel'], mr, bevel=0.006)
+    pl = MACH[2] - 0.11 - 0.40
+    K['cyl']('omach_post', 0.025, pl, (0, 0.05, -0.11 - pl / 2), PM['steel'], mr)
+    K['box']('omach_slot', (0.15, 0.012, 0.012), (0, -0.121, -0.072), PM['slot'], mr)
+    K['img_plane']('omach_scr', 0.16, 0.087, 'till.barn', mr, (0, -0.1215, 0.035), (math.radians(90), 0, 0), strength=1.1)
+    B['people'] = P
+    return B
+
+def pose(B, t, human, wheel_hands, x, wheel, pitch=0.0, door=0.0, look_yaw=0.0):
+    import busx, cabin
+    kit.pose_bus(B, x, wheel, pitch=pitch, door=door)
+    busx.pose(B, door, None)
+    bpy.context.view_layer.update()
+    P = B['people']; D = P['drv']
+    human.sit(D, W(B, *DRV), 0.0, t, 0.408, hands='keep')
+    wheel_hands(D, W(B, *WHEEL)); human.look(D, math.radians(4), look_yaw)
+    for f, sx, sy in P['pax']:
+        up = cabin.lift_at(sx)
+        human.sit(f, W(B, sx, sy, 0.40 + up + 0.52), 0.0, t, 0.408 + up)

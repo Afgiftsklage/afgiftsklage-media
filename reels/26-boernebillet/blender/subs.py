@@ -64,7 +64,7 @@ def before(sc):
         rays.append((o + d * (best if own else 60.0), own, (uv[r][0] * W, uv[r][1] * H)))
     return rays, _joints(sc, cam, W, H), _lone(sc, cam, W, H)
 
-LONE = ('m_coin', 'tk_body', 'd_tile', 'in_tree', 'in_bld', 'in_lp')      # in_*: the street outside the bus windows (the rays stop at the glass)
+LONE = ('wheel_', 'm_coin', 'tk_body', 'd_tile', 'in_tree', 'in_bld', 'in_lp')      # in_*: the street outside the bus windows (the rays stop at the glass)
 def _lone(sc, cam, W, H):
     out = {}
     for o in sc.objects:
