@@ -1,132 +1,44 @@
 {
- "date": "2026-12-28",
- "generated_utc": "2026-12-28T14:22:04+00:00",
+ "date": "2026-12-29",
+ "generated_utc": "2026-12-29T06:40:48+00:00",
  "counts": {
-  "rules": 3,
+  "rules": 0,
   "disruption": 1,
-  "other": 4,
-  "fetched": 455
+  "other": 1,
+  "fetched": 457
  },
- "rules": [
-  {
-   "title": "DSB solgte færre pladsbilletter til julens tog end sidste år",
-   "link": "https://www.tv2east.dk/sjaelland-og-oeerne/dsb-solgte-faerre-pladsbilletter-til-julens-tog-end-sidste-ar-19d1b",
-   "summary": "DSB har solgt færre pladsbilletter til julerejsen i år end sidste jul. Det skriver DSB i en pressemeddelelse. Fra den 20. til og med den 27. december blev det til 231.377 pladsbilletter. I rekordåret ...",
-   "published": "2026-12-28T04:32:00+00:00",
-   "source": "tv2east.dk",
-   "about": [
-    "DSB"
-   ],
-   "why": [
-    "pladsbillet"
-   ],
-   "bucket": "rules",
-   "key": "29c42f9ab81bf6f6"
-  },
-  {
-   "title": "Fik du også penge fra DSB? Aldrig udbetalt så meget i rejsetidsgaranti",
-   "link": "https://www.seoghoer.dk/nyheder/dine-penge/fik-du-ogsaa-penge-fra-dsb-aldrig-udbetalt-saa-meget-i-rejsetidsgaranti",
-   "summary": "Det er ifølge Berlingske første gang nogensinde, at udbetalingen af rejsetidsgaranti overstiger 100 millioner kroner. De 124 millioner har kompenseret passagererne, der har været forsinket mere end ...",
-   "published": "2026-12-28T00:52:00+00:00",
-   "source": "seoghoer.dk",
-   "about": [
-    "DSB"
-   ],
-   "why": [
-    "rejsetidsgaranti",
-    "forsinke",
-    "rejsetid"
-   ],
-   "bucket": "rules",
-   "key": "dc9bed82df071b2a"
-  },
-  {
-   "title": "DSB udbetaler 124 millioner kroner i rejsetidsgaranti",
-   "link": "https://www.tv2kosmopol.dk/metropolen/dsb-udbetaler-124-millioner-kroner-i-rejsetidsgaranti-0dc71",
-   "summary": "I de første 11 måneder af 2026 har DSB betalt 124.579.985 kroner i rejsetidsgaranti til sine kunder. Det skriver Berlingske mandag på baggrund af tal for udbetaling af rejsetidsgaranti, som DSB har se ...",
-   "published": "2026-12-27T22:16:00+00:00",
-   "source": "tv2kosmopol.dk",
-   "about": [
-    "DSB"
-   ],
-   "why": [
-    "rejsetidsgaranti",
-    "rejsetid"
-   ],
-   "bucket": "rules",
-   "key": "1d6cf1a7857e7391"
-  }
- ],
+ "rules": [],
  "disruption": [
   {
-   "title": "DSB har måttet udbetale rekordstort millionbeløb efter massive problemer",
-   "link": "https://fyens.dk/odense/dsb-har-maattet-udbetale-rekordstort-millionbeloeb-efter-massive-problemer",
-   "summary": "De 124 millioner har kompenseret passagererne, der har været forsinket mere end hver tredje gang, de har taget et af DSB's fjern- og regionaltog i løbet af året. De seneste tre år har udbetalingen ...",
-   "published": "2026-12-28T01:30:00+00:00",
-   "source": "fyens.dk",
-   "about": [
-    "DSB"
-   ],
-   "why": [
-    "forsinke"
-   ],
-   "bucket": "disruption",
-   "key": "0c1f5b8a03623c13"
-  }
- ],
- "other": [
-  {
-   "title": "Sigtet for trusler: 'Taliban - jeg har slået folk ihjel før'",
-   "link": "https://ekstrabladet.dk/krimi/sigtet-for-trusler-taliban-jeg-har-slaaet-folk-ihjel-foer/11396157",
-   "summary": "Blandt andet sådan lød de voldsomme trusler, som en 25-årig mand er sigtet for at have fremsat i et DSB-tog, som søndag var på vej mellem Esbjerg og Aarhus. Den 25-årige fremstilles mandag eftermiddag ...",
-   "published": "2026-12-28T04:30:00+00:00",
-   "source": "ekstrabladet.dk",
-   "about": [
-    "DSB"
-   ],
-   "why": [],
-   "bucket": "other",
-   "key": "88cf7de627fd3088"
-  },
-  {
-   "title": "DSB: Sæt ekstra tid af til at nå S-tog fra Hovedbanegården i januar",
-   "link": "https://www.tv2kosmopol.dk/koebenhavn/dsb-saet-ekstra-tid-af-til-at-na-s-toget-fra-hovedbanegarden-i-januar-88c5a",
-   "summary": "Skal du med S-toget fra Københavns Hovedbanegård i udvalgte perioder i januar, så opfordrer DSB til, at du sætter ”lidt ekstra tid af” til din rejse. I forbindelse med ombygningen af Københavns Hovedb ...",
-   "published": "2026-12-28T03:51:00+00:00",
+   "title": "Færre S-tog mellem Glostrup og Høje Taastrup",
+   "link": "https://www.tv2kosmopol.dk/hoeje-taastrup/faerre-s-tog-mellem-glostrup-og-hoje-taastrup-3951c",
+   "summary": "Der kører i øjeblikket færre S-tog på linje B mellem Glostrup og Høje Taastrup. Det skriver DSB på sin hjemmeside De færre tog skyldes i følge DSB en fejl på en perronplade på Albertslund station. TV ...",
+   "published": "2026-12-28T07:50:00+00:00",
    "source": "tv2kosmopol.dk",
    "about": [
     "DSB",
     "S-tog"
    ],
-   "why": [],
-   "bucket": "other",
-   "key": "bb8e4c5709383aaf"
-  },
+   "why": [
+    "fejl"
+   ],
+   "bucket": "disruption",
+   "key": "5c6aa1f780c081b4"
+  }
+ ],
+ "other": [
   {
-   "title": "DSB's kommunikationschef: \"Det har været et virkelig dårligt år\"",
-   "link": "https://journalisten.dk/dsbs-kommunikationschef-det-har-vaeret-et-virkelig-daarligt-aar/",
-   "summary": "Hvornår vidste du, at 2026 ville blive et svært år for DSB?”Det kom ærligt talt lidt bag på mig. I disse år er jernbanen ved at blive moderniseret, så der kan køre flere og hurtigere tog. Og da byggep ...",
-   "published": "2026-12-28T00:30:00+00:00",
-   "source": "journalisten.dk",
+   "title": "Pralede med drab og påstod, han var Taliban: Læs truslerne, der fik politiet til at evakuere DSB-tog",
+   "link": "https://stiften.dk/alarm112/pralede-med-drab-og-paastod-han-var-taliban-laes-truslerne-der-fik-politiet-til-at-evakuere-dsb-tog",
+   "summary": "En 25-årig mand er varetægtsfængslet og sigtet for at have fremsagt dødstrusler mod sine medpassagerer i et DSB-tog. Her er, hvad der blev sagt i retten.",
+   "published": "2026-12-28T10:35:00+00:00",
+   "source": "stiften.dk",
    "about": [
     "DSB"
    ],
    "why": [],
    "bucket": "other",
-   "key": "d8d2ef940bf02e6e"
-  },
-  {
-   "title": "Politiaktion standser tog mellem Aarhus og Skanderborg",
-   "link": "https://nyheder.tv2.dk/live/samfund/2026-12-27-tog-evakueret-i-oestjylland-efter-stor-politiaktion/politiaktion-standser-tog-mellem-aarhus-og-skanderborg?entry=8e7606ca-5c91-4737-9c58-1ec91f77b0b3",
-   "summary": "Togdriften er søndag eftermiddag indstillet på strækningen mellem Aarhus og Skanderborg på grund af politiets arbejde på strækningen. Det oplyser DSB på sin ...",
-   "published": "2026-12-27T05:32:00+00:00",
-   "source": "nyheder.tv2.dk",
-   "about": [
-    "DSB"
-   ],
-   "why": [],
-   "bucket": "other",
-   "key": "eab5a7f3d3a84f2a"
+   "key": "569f6f730bbbb116"
   }
  ],
  "errors": []

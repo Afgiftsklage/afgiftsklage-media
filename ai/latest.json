@@ -1,83 +1,43 @@
 {
- "date": "2026-12-28",
- "generated_utc": "2026-12-28T14:22:16+00:00",
+ "date": "2026-12-29",
+ "generated_utc": "2026-12-29T06:40:56+00:00",
  "counts": {
-  "stack": 5,
-  "watch": 0,
-  "fetched": 2423
+  "stack": 1,
+  "watch": 1,
+  "fetched": 2400
  },
  "stack": [
   {
-   "title": "How Anthropic Uses Claude to Prevent Crashes",
-   "link": "https://www.youtube.com/shorts/UTdLYCysIFE",
-   "summary": "",
-   "published": "2026-12-28T12:20:07+00:00",
-   "source": "Nate Herk YouTube",
+   "title": "[AINews] #DeClaude — Developer sentiment toward Anthropic hits a new low... as $ANT passes $2 Trillion",
+   "link": "https://latent.space/p/ainews-declaude/",
+   "summary": "December 28, 2026 — Gergely Orosz uninstalls Claude Desktop. Three of the top four stories on Hacker News were about Anthropic.",
+   "published": "2026-12-29T06:27:20+00:00",
+   "source": "Latent Space (incl. AINews, daily AI Twitter/Discord/Reddit recap)",
    "kind": "curated",
    "systems": [
     "Claude"
    ],
    "bucket": "stack",
    "hype": false,
-   "key": "7388e5858a4d2d72"
-  },
-  {
-   "title": "Blender in 2026: A Year in Review",
-   "link": "https://www.blender.org/news/blender-in-2026/",
-   "summary": "Take a look at what we've achieved together this year.",
-   "published": "2026-12-28T09:56:58+00:00",
-   "source": "Blender news",
-   "kind": "stack",
-   "systems": [
-    "Blender"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "5a9722654b6a82c3"
-  },
-  {
-   "title": "v4.0.552",
-   "link": "https://github.com/remotion-dev/remotion/releases/tag/v4.0.552",
-   "summary": "",
-   "published": "2026-12-28T09:50:00+00:00",
-   "source": "Remotion releases",
-   "kind": "stack",
-   "systems": [
-    "Remotion"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "f3160f6cd84a358b"
-  },
-  {
-   "title": "Send prompts while Agent Runners is still working",
-   "link": "https://www.netlify.com/changelog/2026-12-28-agent-runners-steer-and-queue-prompts/",
-   "summary": "You can now send Agent Runners a prompt while it’s still working. Change direction without starting over, or line up what comes next. Agent Runners prompt box with three queued follow-ups: “Next, add a search bar,” “Add an AI summary with action items to each note,” and “Let people share a note with",
-   "published": "2026-12-28T00:00:00+00:00",
-   "source": "Netlify changelog",
-   "kind": "stack",
-   "systems": [
-    "Netlify"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "4f616d9a7471f5b6"
-  },
-  {
-   "title": "Ask Claude This Before Your Next Pitch",
-   "link": "https://www.youtube.com/shorts/WWBsqfzVfUo",
-   "summary": "",
-   "published": "2026-12-27T14:22:15+00:00",
-   "source": "Nate Herk YouTube",
-   "kind": "curated",
-   "systems": [
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "2e423b6c41070251"
+   "key": "c4cc3c2228b6ab7d"
   }
  ],
- "watch": [],
- "errors": []
+ "watch": [
+  {
+   "title": "AI Media in 2026: The Rise of AI Entertainment and Interactive Worlds",
+   "link": "https://latent.space/p/ai-media-2026/",
+   "summary": "In 2026, AI songs went viral and AI microdramas topped viewing charts, while video models generated worlds you can explore in real time.",
+   "published": "2026-12-28T15:00:00+00:00",
+   "source": "Latent Space (incl. AINews, daily AI Twitter/Discord/Reddit recap)",
+   "kind": "curated",
+   "systems": [],
+   "bucket": "watch",
+   "hype": false,
+   "key": "6959d5a446ba4e7c"
+  }
+ ],
+ "errors": [
+  "Andrej Karpathy YouTube: HTTP Error 503: Service Unavailable",
+  "Hacker News 300+ points: HTTP Error 502: Bad Gateway"
+ ]
 }

@@ -1,91 +1,7 @@
 {
- "updated": "2026-12-28",
+ "updated": "2026-12-29",
  "days": 8,
  "items": [
-  {
-   "title": "Goodbye, Anthropic",
-   "link": "https://verne.sh/goodbye-anthropic/",
-   "summary": "Article URL: https://verne.sh/goodbye-anthropic/ Comments URL: https://news.ycombinator.com/item?id=50983207 Points: 932 # Comments: 447",
-   "published": "2026-12-20T23:50:36+00:00",
-   "source": "Hacker News 300+ points",
-   "kind": "curated",
-   "systems": [
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "bddc48a2f186b73d"
-  },
-  {
-   "title": "Team login protection for individual routes",
-   "link": "https://www.netlify.com/changelog/2026-12-21-team-login-protection-for-individual-routes/",
-   "summary": "Team login protection no longer has to cover your whole site. Your Netlify Functions, Edge Functions, and Netlify Server code can now require team login on just the routes you choose, such as an admin area or an internal dashboard, while the rest of your site stays public. Check context.user, and if",
-   "published": "2026-12-21T00:00:00+00:00",
-   "source": "Netlify changelog",
-   "kind": "stack",
-   "systems": [
-    "Netlify"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "66a6b5588f43eba4"
-  },
-  {
-   "title": "Anthropic's Endgame: AI Guardrails Enforced by Law, Verified by Cryptography",
-   "link": "https://danclark.org/blog/anthropic-verified-ai-guardrails",
-   "summary": "Article URL: https://danclark.org/blog/anthropic-verified-ai-guardrails Comments URL: https://news.ycombinator.com/item?id=50983657 Points: 453 # Comments: 149",
-   "published": "2026-12-21T00:41:17+00:00",
-   "source": "Hacker News 300+ points",
-   "kind": "curated",
-   "systems": [
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "64c93f5a81cb3d4b"
-  },
-  {
-   "title": "Anthropic's developer backlash has officially broken a GitHub record",
-   "link": "https://twitter.com/hanoverr56/status/2134663585133412667",
-   "summary": "Article URL: https://twitter.com/hanoverr56/status/2134663585133412667 Comments URL: https://news.ycombinator.com/item?id=50983734 Points: 406 # Comments: 188",
-   "published": "2026-12-21T00:50:08+00:00",
-   "source": "Hacker News 300+ points",
-   "kind": "curated",
-   "systems": [
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "29aa07db14e4a1bf"
-  },
-  {
-   "title": "Anthropic to block Claude from being used to pretrain new AI models",
-   "link": "https://www.cnbc.com/2026/12/20/anthropic-ai-claude.html",
-   "summary": "Article URL: https://www.cnbc.com/2026/12/20/anthropic-ai-claude.html Comments URL: https://news.ycombinator.com/item?id=50984048 Points: 334 # Comments: 61",
-   "published": "2026-12-21T01:30:52+00:00",
-   "source": "Hacker News 300+ points",
-   "kind": "curated",
-   "systems": [
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "a6118e7328db7cc6"
-  },
-  {
-   "title": "r188",
-   "link": "https://github.com/mrdoob/three.js/releases/tag/r188",
-   "summary": "",
-   "published": "2026-12-21T04:44:54+00:00",
-   "source": "three.js releases",
-   "kind": "stack",
-   "systems": [
-    "three.js"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "91363513ea50b15a"
-  },
   {
    "title": "v4.0.551",
    "link": "https://github.com/remotion-dev/remotion/releases/tag/v4.0.551",
@@ -700,6 +616,20 @@
    "key": "7388e5858a4d2d72"
   },
   {
+   "title": "[AINews] #DeClaude — Developer sentiment toward Anthropic hits a new low... as $ANT passes $2 Trillion",
+   "link": "https://latent.space/p/ainews-declaude/",
+   "summary": "December 28, 2026 — Gergely Orosz uninstalls Claude Desktop. Three of the top four stories on Hacker News were about Anthropic.",
+   "published": "2026-12-29T06:27:20+00:00",
+   "source": "Latent Space (incl. AINews, daily AI Twitter/Discord/Reddit recap)",
+   "kind": "curated",
+   "systems": [
+    "Claude"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "c4cc3c2228b6ab7d"
+  },
+  {
    "title": "Do AI Models Know When They’re Cheating? — Daniel Balsam, Goodfire CTO",
    "link": "https://latent.space/p/goodfire-2/",
    "summary": "Watch the annotated video on YouTube for the replay chart, the Mountain Car demo and the attention experiment. “Models actually know when they’re cheating.” — Daniel Balsam A coding agent recognizes a b...",
@@ -722,6 +652,18 @@
    "bucket": "watch",
    "hype": false,
    "key": "a8558527419ec1ff"
+  },
+  {
+   "title": "AI Media in 2026: The Rise of AI Entertainment and Interactive Worlds",
+   "link": "https://latent.space/p/ai-media-2026/",
+   "summary": "In 2026, AI songs went viral and AI microdramas topped viewing charts, while video models generated worlds you can explore in real time.",
+   "published": "2026-12-28T15:00:00+00:00",
+   "source": "Latent Space (incl. AINews, daily AI Twitter/Discord/Reddit recap)",
+   "kind": "curated",
+   "systems": [],
+   "bucket": "watch",
+   "hype": false,
+   "key": "6959d5a446ba4e7c"
   }
  ]
 }
