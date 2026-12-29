@@ -12,7 +12,8 @@ only (never 131536, lifetime totals since 29 Nov), only Reels in reels.csv plus 
 (permalink contains /reel/) gets a placeholder row in reels.csv (key NN-auto-<shortcode>) that a person
 or the weekly run renames. Buffer is not pulled: since 12 Dec 2026 posts go out through Cadence.
 Writes stats/LAST_PULL.txt (one line per finding) so a later step can read the outcome cheaply.
-Exit code 0 = ok, 2 = Windsor error or quota placeholder (nothing written).
+Exit code 0 = ok, 2 = Windsor error or paused reads (nothing written). Since 28 Dec 2026 Windsor pauses our reads, and the
+morning numbers come from Cadence instead (source "cadence" in snapshots.csv, see stats/PLAYBOOK.md on branch `stats`).
 """
 import csv, json, os, re, subprocess, sys, urllib.parse, urllib.request, datetime as dt
 
@@ -62,7 +63,7 @@ def windsor(connector, account, fields, days, fixtures=None, date_from=None):
 
 
 def is_placeholder(rows, id_field):
-    """Windsor answers an over-quota query with 200 and one row of plan text and zero metrics."""
+    """Windsor answers a query it pauses (plan limit) with 200 and one row of plan text and zero metrics."""
     return len(rows) == 1 and not re.fullmatch(r"[\w-]+", str(rows[0].get(id_field, "")))
 
 
@@ -111,7 +112,8 @@ def main():
     try:
         ig = windsor("instagram", IG_ACCOUNT, IG_FIELDS, 14, fx, date_from=IG_START)
         if is_placeholder(ig, "media_id"):
-            raise PullError("Windsor instagram returned the quota placeholder row")
+            raise PullError("Windsor paused our reads: it sent its plan text instead of numbers "
+                            "(since 28 Dec 2026: 6 accounts connected, the free plan allows 1)")
         try:
             yt = windsor("youtube", YT_ACCOUNT, YT_FIELDS, 7, fx, date_from=YT_START)
             yt = [] if is_placeholder(yt, "video") else yt

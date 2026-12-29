@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Print the latest numbers per Reel and an age-matched comparison from stats/snapshots.csv.
 
-Usage: python3 tools/stats_report.py [--source windsor]   (default source: windsor, the most complete IG feed)
+Usage: python3 tools/stats_report.py [--source windsor]   (default: windsor,cadence)
+Windsor rows run to 28 Dec 2026, Cadence rows follow: the same Instagram numbers, but without reach. Their sends per
+1,000 reach stand in the note. YouTube engaged views exist only in Windsor rows.
 Reels are compared at the same age (3, 6, 15, 28, 72 h) because a Reel's first day is not comparable with its fifth.
 
 The last section scores every Reel as a multiple of OUR OWN median at the same age (Caleb Ralston's
@@ -10,11 +12,11 @@ posted in the 90 days before the newest pull that also reached day 11, per platf
 YouTube uses engaged views. Reels not yet 11 days old get an early read at 72 h. 2x or more = an outlier
 worth remixing (carousel, new angle); 0.5x or less = find what went wrong. One Reel is still an anecdote.
 """
-import csv, os, sys
+import csv, os, re, sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-src = sys.argv[sys.argv.index("--source") + 1] if "--source" in sys.argv else "windsor"
+src = sys.argv[sys.argv.index("--source") + 1] if "--source" in sys.argv else "windsor,cadence"
 rows = [r for r in csv.DictReader(open(os.path.join(ROOT, "stats", "snapshots.csv"), encoding="utf-8"))
-        if r["kind"] == "reel" and r["platform"] == "ig" and r["source"] == src and r["age_h"]]
+        if r["kind"] == "reel" and r["platform"] == "ig" and r["source"] in src.split(",") and r["age_h"]]
 f = lambda x: float(x) if x not in ("", None) else None
 by = {}
 for r in rows:
@@ -23,8 +25,10 @@ for r in rows:
 def fmt(r):
     v, rc, sh, sv = f(r["views"]), f(r["reach"]), f(r["shares"]), f(r["saves"])
     sk, aw = f(r["skip_rate"]), f(r["avg_watch_s"])
-    spr = f"{100*sh/rc:.2f}%" if sh is not None and rc else "-"
-    return (f"views {v:.0f} | reach {rc or 0:.0f} | avg watch {aw or 0:.1f}s | skip3s {100*(sk or 0):.0f}% | "
+    per = re.search(r"sends_per_1000 ([\d.]+)", r.get("note") or "")
+    spr = f"{100*sh/rc:.2f}%" if sh is not None and rc else f"{float(per[1])/10:.2f}%" if per else "-"
+    n = lambda x, how: "-" if x is None else format(x, how)
+    return (f"views {v:.0f} | reach {n(rc, '.0f')} | avg watch {n(aw, '.1f') + 's' * (aw is not None)} | skip3s {n(sk, '.0%')} | "
             f"shares {sh or 0:.0f} ({spr} of reach) | saves {sv or 0:.0f}")
 
 print(f"== Latest per Reel (IG via {src}) ==")
@@ -44,7 +48,8 @@ for tgt in (3, 6, 15, 28, 72):
 
 # ---- Multiplier vs our own median (views at the same age) ----
 def yt_engaged(r):
-    import re
+    if r["source"] == "cadence":
+        return None  # all views, not engaged views: never mix the two
     m = re.search(r"engaged_views (\d+)", r.get("note") or "")
     return float(m.group(1)) if m else f(r["views"])
 
@@ -75,7 +80,7 @@ for plat, label, val in (("ig", "Instagram views", lambda r: f(r["views"])),
                          ("yt", "YouTube engaged views", yt_engaged)):
     per = {}
     for r in all_rows:
-        if r["kind"] == "reel" and r["platform"] == plat and r["source"] == src and r["reel"] and r["age_h"]:
+        if r["kind"] == "reel" and r["platform"] == plat and r["source"] in src.split(",") and r["reel"] and r["age_h"]:
             per.setdefault(r["reel"], []).append(r)
     recent = {k: rs for k, rs in per.items() if cutoff is None or ts(rs[0]["posted_at_utc"]) >= cutoff}
     for t, name in ((264, "day 11"), (72, "72 h, early read")):
