@@ -27,7 +27,7 @@ def tex():
     for k, wh, bg, col, L in [('idle', (600, 440), '#0f2740', '#cfe4ff', ['Hold kortet', 'til læseren']), ('out', (600, 440), '#0f2740', '#ffffff', ['På gensyn']),
                               ('in', (600, 440), '#0d5c34', '#ffffff', ['God fortsat', 'rejse']), ('oldidle', (600, 440), '#0b1c33', '#9fc4ff', ['Rejsekort']), ('oldok', (600, 440), '#0b1c33', '#7dffb0', ['OK']),
                               ('chk', (440, 560), '#10202e', '#cfe4ff', ['Kontrol']), ('red', (440, 560), '#a3161a', '#ffffff', ['Ikke', 'checket ind']),
-                              ('slip', (500, 700), '#f4f1e8', '#1a1a1a', ['Kontrolafgift', 'FynBus', '1.000 kr.'])]:
+                              ('kr', (600, 200), '#dfe3d6', '#0e1a28', ['17,25 kr.']), ('slip', (500, 700), '#f4f1e8', '#1a1a1a', ['Kontrolafgift', 'FynBus', '1.000 kr.'])]:
         im = Image.new('RGB', wh, bg); fit(ImageDraw.Draw(im), L, *wh, col); im.save(os.path.join(TEX, k + '.png'))
 def join(out, step, mp4):
     import subprocess, glob
@@ -187,8 +187,8 @@ def render(pct, smp, f0, f1, step, out):
     R1 = reader(RA[0], RA[1], PT, math.pi, YEL); R2 = reader(RB[0], RB[1], PT, 0.0, YEL)
     SUN = light('SUN', (0, 0, 50), 3.6, (1, 0.95, 0.86)); SUN.rotation_euler = (math.radians(40), 0, math.radians(28))
     # ---- the dark set
-    box(30, 30, 0.1, mat('#0c0f14'), d_(0, 0, -0.05)); box(30, 0.2, 14, mat('#0a0d12'), d_(0, 5, 7)); RO = reader(*d_(0, 0, 0), math.pi, mat('#24457c'), old=True); RN = reader(*d_(1.5, 0, 0), math.pi, YEL)
-    for x in (0, 1.5): light('AREA', d_(x + 0.5, -1.3, 2.7), 32, (1, 0.93, 0.84), 0.7, d_(x, 0, 1.1)); light('AREA', d_(x - 0.7, 0.9, 2.2), 26, (0.6, 0.75, 1), 0.6, d_(x, 0, 1.1))
+    box(30, 30, 0.1, mat('#0c0f14'), d_(0, 0, -0.05)); box(30, 0.2, 14, mat('#0a0d12'), d_(0, 5, 7)); RO = reader(*d_(0, 0, 0), math.pi, mat('#24457c'), old=True); RN = reader(*d_(GAP, 0, 0), math.pi, YEL)
+    for x in (0, GAP): light('AREA', d_(x + 0.5, -1.3, 2.7), 22, (1, 0.93, 0.84), 0.7, d_(x, 0, 1.1)); light('AREA', d_(x - 0.7, 0.9, 2.2), 26, (0.6, 0.75, 1), 0.6, d_(x, 0, 1.1))
     # ---- inside the tram
     box(9, 2.5, 0.1, mat('#7d858b'), c_(0, 0, -0.05)); box(9, 2.5, 0.1, WHT, c_(0, 0, 2.25)); INW = mat('#e3e6e6')
     for s in (-1, 1):
@@ -206,6 +206,7 @@ def render(pct, smp, f0, f1, step, out):
         box(0.05, 1.9, 0.01, mat('#3a4650'), m_(x, 0, 0.004)); T = tram(0, 1, 0.034, 3); T['root'].rotation_euler = (0, 0, math.pi / 2); toys.append((T, x))
         for j, (y, miss) in enumerate(((-0.62, 0), (-0.04, 0), (0.06, i == 0), (0.62, 0))): dots.append((ring(0.034, 0.008, RINGOFF, m_(x + (-0.10 if i == 0 else 0.10), y, 0.012)), i, j, y, miss))
     [box(0.62, 0.16, 0.008, mat('#c4c0b4'), m_(0, y, 0.0)) for y in (-0.62, 0.01, 0.62)]
+    [pic(0.31, 0.103, 'kr', 0.05, m_(x * 1.05, 0.83, 0.075), None, (math.radians(62), 0, 0)) for x in (-0.17, 0.17)]
     light('AREA', m_(1.2, -1.0, 2.2), 65, (1, 0.94, 0.84), 0.5, m_(0, 0, 0))
     # ---- people
     MAN = person('#3b6ea5', '#2b2f38', '#4a3524', card=True); INS = person('#23272e', '#23272e', '#2a2420', term=True); OTH = [person('#b5573f', '#444', '#222'), person('#7a8f56', '#3a3a44', '#8a6a3a')] if False else [person('#b5573f', '#44474d', '#222222'), person('#7a8f56', '#3a3a44', '#8a6a3a')]
@@ -253,7 +254,7 @@ def render(pct, smp, f0, f1, step, out):
             for R, b, key, col in ((RO, C['oldBeep'], 'oldok', RINGG), (RN, C['newBeep'], 'out', RINGB)):
                 rd(R, 'oldidle' if R is RO else 'idle', RINGB if R is RO else RINGOFF)
                 if t >= b: rd(R, key, col)
-            R, b, x = (RO, C['oldBeep'], 0.0) if t < C['toNew'] + 0.35 else (RN, C['newBeep'], 1.5); p0 = V(d_(x + 0.42, -0.75, 0.75)); k = io(t, b - 0.55, b - 0.03) - io(t, b + 0.35, b + 0.85); p = p0.lerp(V(HX(R, 0.01)), k)
+            R, b, x = (RO, C['oldBeep'], 0.0) if t < C['toNew'] + 0.35 else (RN, C['newBeep'], GAP); p0 = V(d_(x + (-0.30 if x == 0 else 0.42), -0.75, 0.75)); k = io(t, b - 0.55, b - 0.03) - io(t, b + 0.35, b + 0.85); p = p0.lerp(V(HX(R, 0.01)), k)
             if k > 0.001: card_at(tuple(p), R)
         elif sid == 'insp':
             sw = 0.004 * math.sin(t * 9); pose(INS, c_(0.82, 0.03 + sw, 0), math.pi, None, (c_(0.42, 0.0, 1.33), None)); pose(MAN, c_(-0.42, 0.10 + sw, 0), 0.0, None, (c_(0.02, -0.12, 1.30), None)); bpy.context.view_layer.update()
