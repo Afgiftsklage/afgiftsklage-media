@@ -760,8 +760,9 @@ def pose_board(t, sid):
         o.location.z = 0.3 + 0.12 * hop(rm(t, C['two'] + 0.1 * i, C['two'] + 0.1 * i + 0.35), 1.0) if i < 2 else 0.3 + 0.12 * hop(rm(t, C['three'] + 0.1 * (i - 2), C['three'] + 0.1 * (i - 2) + 0.35), 1.0)
     st = rm(t, C['stamp'] - 0.1, C['stamp'])
     if st > 0:
-        s = 1.35 * lerp(1.7, 1.0, eo(st))
-        B['stamp'].location = CO + B_TICK + Vector((0.0, -0.02, 0.006 + 0.18 * (1 - st))); B['stamp'].rotation_euler = (0, 0, math.radians(8))      # nearly level, over the small print: "1 BARN" stays readable above it; B['stamp'].scale = (s, s, s)
+        # nearly level, over the small print: "1 BARN" stays readable above it. It comes down from 1.7 times its size
+        s = lerp(1.7, 1.0, eo(st)); z = B['stamp']
+        z.location = CO + B_TICK + Vector((0.0, -0.02, 0.006 + 0.18 * (1 - st))); z.rotation_euler = (0, 0, math.radians(8)); z.scale = (s, s, s)
     B['flash'].data.energy = 140 * pulse(t, [C['stamp']])
 
 # ---------- the camera timeline (cam.py): one shot per place, one move per shot ----------

@@ -191,7 +191,7 @@ Cloud re-checks on this commit: `-- clip` 0 hits on every bus and street id (the
 ## 6q. 29 Dec 2026, after plate v1 (4f8090a): only ticket (256-296) and vote (711-919) are rendered again
 - Every other frame of the 4f8090a plate stays; its code and pictures are the same here.
 - ticket: at 9.73 s the ticket snapped from hanging to slanted in one frame. The printed ticket itself now goes with his fingers at the angle it hangs, he pulls it down out of the slot, and it swings over until the cut. He also stands a little further to the side, so the machine stays in view (TAKE_IN, TAKE_AT, TAKE_PIN in shots.py).
-- vote: the stamp FASTHOLDT 3-2 stood almost upright across the print in pale pink. It is now dark red ink in two lines, nearly level, over the small print; "1 BARN" stays readable above it (new `tex/stamp.png`, no glow on it; the red flash at the hit is a little weaker).
+- vote: the stamp FASTHOLDT 3-2 stood almost upright across the print in pale pink. It is now dark red ink in two lines (it still comes down from 1.7 times its size, 876-879), nearly level, over the small print; "1 BARN" stays readable above it (new `tex/stamp.png`, no glow on it; the red flash at the hit is a little weaker).
 - Planned motion flags: ticket 9.43 s (his hand sets off, outside the picture) and 9.73 s (he takes the ticket).
 - Look at: 286-296 in motion (no jump), ticket@9.6 ticket@9.75 ticket@9.85, vote@29.2 vote@29.4 vote@30.2.
 
