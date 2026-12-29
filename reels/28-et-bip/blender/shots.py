@@ -90,7 +90,7 @@ def taps(P, touches, motion, floor_z=0.0, side='r', lean=4.0, turn=7.0):
         return f
     pr = hands.Prop(P, card, side, 'pinch'); pr.keep(); A.props.append(pr); arm = A.arm(side); el = (-0.35, 0.5 * sg, -0.35); A.marks['reach_m'] = []
     for i, (tt, pt, nrm, hold) in enumerate(touches):
-        tap = hands.Kept(P, side, lay(pt, nrm, 0.031, 0.0, hands.TAP_TIP), prop=card); near = hands.Kept(P, side, lay(pt, nrm, 0.075, 0.03, 10.0), prop=card); tap.q = near.q = g['q']
+        tap = hands.Kept(P, side, lay(pt, nrm, 0.043, 0.0, hands.TAP_TIP), prop=card); near = hands.Kept(P, side, lay(pt, nrm, 0.075, 0.03, 10.0), prop=card); tap.q = near.q = g['q']
         A.marks['reach_m'].append(round(float((hands.to_body(P, pt) - human._torso(P, P['rest']['upperarm_' + side])).length), 3))
         prev = touches[i - 1] if i else None; close = prev is not None and tt - (prev[0] + prev[3]) < 1.2      # a second beep soon after: the hand stays up between them
         if not close: arm.to(tt - 0.94, 0.86, near, lift=0.05, elbow=el)
@@ -164,8 +164,8 @@ def crossing():
     for x in (x0 + 0.06, x1 - 0.06): props.rbox('cross_line', (0.12, 2 * EDGE, 0.004), white, None, (x, 0, RAIL + 0.012), edge=0.0)
 def ground_cross(x, y):
     a = abs(y)
-    if abs(x - CROSS) > 1.5: return PT if a > EDGE else RAIL
-    return PT if a >= 5.4 else RAIL + 0.012 + (PT - RAIL - 0.012) * max(0.0, (a - EDGE) / (5.4 - EDGE))
+    if abs(x - CROSS) > 1.5: return PT if a > EDGE else RAIL + 0.022
+    return PT if a >= 5.4 else RAIL + 0.022 + (PT - RAIL - 0.022) * max(0.0, (a - EDGE) / (5.4 - EDGE))
 def build(ids, mblur):
     base16(mblur); import look
     S['ids'] = set(ids); st = any(i in STREET for i in ids)
@@ -292,7 +292,7 @@ def s_oldnew(t):
     env('dark'); lights('dl'); rd(S['RO'], 'ok' if on(t, 'oldBeep') else 'idle'); rd(S['RN'], 'out' if on(t, 'newBeep') else 'idle')
     def mk():
         (p0, n0), (p1, n1) = ring_pt(S['RO']), ring_pt(S['RN'])
-        return tap_stand(S['man'], [(C['oldBeep'], tuple(p0), tuple(n0), 0.30), (C['newBeep'], tuple(p1 - Vector((GAP, 0, 0))), tuple(n1), 1.6)], d_(-0.40, -0.34, 0)[:2], UP, 9.3 - 1.0, 8.5, floor_z=0.0)
+        return tap_stand(S['man'], [(C['oldBeep'], tuple(p0 + n0 * 0.014), tuple(n0), 0.30), (C['newBeep'], tuple(p1 - Vector((GAP, 0, 0))), tuple(n1), 1.6)], d_(-0.40, -0.34, 0)[:2], UP, 9.3 - 1.0, 8.5, floor_z=0.0)
     play(cached('oldnew', mk), t); S['man']['root'].location.x += GAP * cam.e_io(rm(t, C['toNew'] - 0.05, C['toNew'] + 0.75))      # he steps along with the camera (feet out of the picture)
 def hold_term(P, raise_=1.0, target=None, up=0.15, fwd=0.34, out=0.10):
     """human.hold_scanner with the raised point just under his line of sight (from the inspector Reel)"""
