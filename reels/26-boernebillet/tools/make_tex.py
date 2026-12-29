@@ -8,7 +8,7 @@ import os, math
 from PIL import Image, ImageDraw, ImageFont
 HERE = os.path.dirname(os.path.abspath(__file__)); OUT = os.path.join(HERE, '..', 'blender', 'tex'); os.makedirs(OUT, exist_ok=True)
 FONT = os.path.join(HERE, '..', '..', '..', 'pipeline3d', 'longform', 'archivo.ttf')
-INK = (20, 32, 48); LOSE = (234, 75, 60); GREY = (85, 96, 109); WIN = (22, 128, 76)
+INK = (20, 32, 48); LOSE = (234, 75, 60); GREY = (85, 96, 109); STAMP_INK = (112, 4, 4); WIN = (22, 128, 76)
 S = 2   # draw at twice the size of cut 1's canvas: the ticket fills the frame in close-ups
 
 def font(size, weight):
@@ -70,14 +70,13 @@ def till(name, l1, l2):
     im.save(os.path.join(OUT, name + '.png'))
 
 def stamp():
-    w, h = 900, 250
-    im = Image.new('RGBA', (w * S, h * S), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
-    d.rounded_rectangle((14 * S, 14 * S, 886 * S, 236 * S), radius=30 * S, outline=LOSE + (255,), width=18 * S)
-    label = 'FASTHOLDT 3–2'; sz = fit(label, 132, 900, 760)
-    text(d, label, 450, 125 + sz * 0.36, sz, 900, LOSE + (255,), 'center', 6)
-    for i in range(46):                                           # worn ink: a few scratches
-        x = (math.sin(i * 91.7) * 0.5 + 0.5) * w; y = (math.sin(i * 37.3) * 0.5 + 0.5) * h
-        d.rectangle((x * S, y * S, (x + 30 + (i % 5) * 16) * S, (y + 3) * S), fill=(0, 0, 0, 0))
+    """two lines, dark red ink; inside the frame the paper is lighter, so the print under it doesn't compete (29 Dec 2026: the old
+    one-line stamp stood almost upright across the print in pale pink and couldn't be read)"""
+    w, h = 900, 550; ink = STAMP_INK + (255,)
+    im = Image.new('RGBA', (w * S, h * S), STAMP_INK + (0,)); d = ImageDraw.Draw(im)
+    d.rounded_rectangle((14 * S, 14 * S, 886 * S, 536 * S), radius=36 * S, fill=(250, 244, 236, 214), outline=ink, width=22 * S)
+    a = fit('FASTHOLDT', 170, 900, 760); text(d, 'FASTHOLDT', 450, 150 + a * 0.36, a, 900, ink, 'center', 4)
+    text(d, '3–2', 450, 372 + 270 * 0.36, 270, 900, ink, 'center', 10)
     im.save(os.path.join(OUT, 'stamp.png'))
 
 def stop_sign():

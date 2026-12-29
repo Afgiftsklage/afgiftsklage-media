@@ -505,7 +505,9 @@ def build_board():
     for i in range(5):
         o = dup(base, (CO.x - 0.64 + 0.32 * i, CO.y + 0.62, 0.3)); o.scale = (0.66, 0.66, 0.66); o.color = DIM; B['tok'].append(o)   # on a low dais, so they sit above the table
     B['tick'] = paper('b_tick', 'ticket.barn', 0.2, 0.362, 0.5)
-    B['stamp'] = decal('b_stamp', 0.3, 0.0833, 'stamp', 1.6)
+    B['stamp'] = decal('b_stamp', 0.235, 0.144, 'stamp', 0.0)      # ink, not light: at strength 1.6 it shone pale pink
+    for n_ in B['stamp'].data.materials[0].node_tree.nodes:
+        if n_.type == 'BSDF_PRINCIPLED': n_.inputs['Roughness'].default_value = 1.0; n_.inputs['Specular IOR Level'].default_value = 0.0      # no shine over the ink
     B['key'] = light('b_key', 'SPOT', (CO.x + 0.8, CO.y - 2.6, 3.6), 650, (1.0, 0.88, 0.7), spot_size=1.0, spot_blend=0.8, shadow_soft_size=0.4)
     kit.aim(B['key'], CO + Vector((0, 0, B_TOP)))
     B['rim'] = light('b_rim', 'AREA', (CO.x, CO.y + 2.6, 2.8), 260, (0.55, 0.68, 1.0), size=4, shadow=False); kit.aim(B['rim'], CO + Vector((0, 0.6, 1.0)))
@@ -583,15 +585,16 @@ def bus_people(t, sh_, look_yaw=0.0):
     human.look(D, math.radians(6), look_yaw)
     for P_, seat in S['seated']:
         human.sit(P_, sh_ @ seat, 0.0, t, (sh_ @ Vector((0, 0, FL))).z)
-TAKE_IN = 0.26; TAKE_AT = (0.03, -0.14, -0.21)       # until 28 Dec 2026 his fingers stopped 19 cm short and the ticket jumped into them
+TAKE_IN = Vector((0.05, 0.245, 0)); TAKE_AT = (-0.022, -0.057, -0.285)       # until 28 Dec 2026 his fingers stopped 19 cm short and the ticket jumped into them
+TAKE_PIN = (0.034, -0.058, 0.013)       # where on the ticket (from its middle) his fingers are then
 def pose_bus1(t, sid):
     """the first bus at the driver (driver, ticket) and the same place at the tip"""
     env('inside'); I = S['in']; pose_bus_inside(I, t, 0, False)
     sh_ = I['shake'].matrix_world; P = S['you']; dr = I['driver']
     pose_pawn(dr['root'] if False else dr, (3.35, 0.65, 0.89), math.radians(-28) + 0.04 * math.sin(t * 0.8))
     bus_people(t, sh_, math.radians(-55) + 0.06 * math.sin(t * 0.8))   # he glances at you, never at your age
-    rt = eio(rm(t, C['pocket'] - 0.4, C['pocket'])) if sid == 'ticket' else 0.0       # he reaches for the printed ticket, and comes a little closer to do it (only his hand is in the picture)
-    pose_pawn(P, sh_ @ (CASH + Vector((0, TAKE_IN * rt, 0))), math.radians(90), 0.006 * math.sin(t * 1.7))
+    rt = eio(rm(t, C['pocket'] - 0.4, C['pocket'])) * (1 - 0.35 * eio(rm(t, C['pocket'], C['pocket'] + 0.5))) if sid == 'ticket' else 0.0       # he reaches for the printed ticket, and comes a little closer to do it (only his hand is in the picture)
+    pose_pawn(P, sh_ @ (CASH + TAKE_IN * rt), math.radians(90), 0.006 * math.sin(t * 1.7))
     mt = S['mtick']; mw = S['mach'].matrix_world
     if sid == 'tip':
         # you read the ticket before you sit: "1 BARN" ... and it is "1 VOKSEN" you should hold
@@ -608,9 +611,9 @@ def pose_bus1(t, sid):
     rc = eio(rm(t, C['coins'] - 0.45, C['coins'] - 0.05)) * (1 - eio(rm(t, C['coins'] + 0.25, C['coins'] + 0.7)))
     # the ticket: you reach for it as it comes out (rt, above), take it, and keep it, without a look
     bpy.context.view_layer.update()
-    tray, slot = mw @ Vector((0, -0.07, 0.17)), mw @ Vector(TAKE_AT)      # the pinch takes the hanging ticket's end, clear of the case
+    tray, slot = mw @ Vector((0, -0.07, 0.17)), mw @ (Vector(TAKE_AT) - Vector((0, 0, 0.14 * eio(rm(t, C['pocket'] - 0.02, C['pocket'] + 0.3)))))      # then pulls it down, out of the slot; the pinch takes the hanging ticket's end, clear of the case
     pose_arm(P, reach=max(rc, rt), lift=0.15 * max(rc, rt), at=(tray if rc >= rt else slot) if P.get('human') else None)
-    ticket_vis(P, t >= C['pocket'], 'ticket.barn', coins=t < C['coins'])
+    ticket_vis(P, False, coins=t < C['coins'])      # the printed ticket itself goes with his hand (below)
     for i, co in enumerate(S['mcoins']):
         tc = C['coins'] + 0.06 * i
         if t < tc: continue
@@ -620,13 +623,20 @@ def pose_bus1(t, sid):
         arc = Vector((0, 0, 0.06 * math.sin(math.pi * u))) if HUM else Vector((0, -0.05 * math.sin(math.pi * u), 0.05 * math.sin(math.pi * u)))
         co.location = src.lerp(land, u * u) + arc   # a small arc up (pawns: towards you), clear of your wrist
         co.rotation_euler = (0, 0, 0.7 * i) if u >= 1 else (1.2 * (1 - u), 0.3 * i, 0.7 * i)
-    if C['print'] <= t < C['pocket']:
+    if C['print'] <= t:
         # out of the slot, a little at a time (a thermal printer), hanging towards you
         k = rm(t, C['print'], C['printed'] + 0.05); st = math.floor(k * 9) / 9 * 0.7 + 0.3 * k
         ks = TK_S if HUM else 1.0; out = TK_H * ks * st
         mt.location = mw @ Vector((0, -0.125, -0.072 - out / 2 + 0.006)); mt.rotation_euler = (S['mach'].matrix_world.to_euler())
         mt.rotation_euler = (math.radians(90) + 0.05 * math.sin(t * 3), 0, 0)
         mt.scale = (ks, max(st, 1e-3) * ks, 1)
+        if t >= C['pocket']:
+            # in his fingers it hangs as it hung, then swings over to the angle he holds it at (until 29 Dec 2026 it snapped there in one frame)
+            bpy.context.view_layer.update(); u = eio(rm(t, C['pocket'], C['pocket'] + 0.45))
+            hand_ = P['ph'].matrix_world.normalized() @ Euler((math.radians(90), 0, math.radians(-90))).to_matrix().to_4x4()
+            q0 = mt.rotation_euler.to_quaternion(); q1 = hand_.to_quaternion(); q = q0.slerp(q1, u)
+            pin = P['ph'].matrix_world @ PH_COIN_H; loc = Vector((TAKE_PIN[0], TAKE_PIN[1], TAKE_PIN[2] * (1 - eio(rm(t, C['pocket'] + 0.1, C['pocket'] + 0.3))))) * ks
+            mt.location = pin - q @ loc; mt.rotation_euler = q.to_euler()
     if HUM:
         # eyes: his on the tray while the coins go down, else on the driver (he takes the ticket without a look);
         # the driver's on the coins, then on his face (never a question about his age)
@@ -751,8 +761,8 @@ def pose_board(t, sid):
     st = rm(t, C['stamp'] - 0.1, C['stamp'])
     if st > 0:
         s = 1.35 * lerp(1.7, 1.0, eo(st))
-        B['stamp'].location = CO + B_TICK + Vector((0.0, 0.04, 0.006 + 0.18 * (1 - st))); B['stamp'].rotation_euler = (0, 0, math.radians(76)); B['stamp'].scale = (s, s, s)
-    B['flash'].data.energy = 260 * pulse(t, [C['stamp']])
+        B['stamp'].location = CO + B_TICK + Vector((0.0, -0.02, 0.006 + 0.18 * (1 - st))); B['stamp'].rotation_euler = (0, 0, math.radians(8))      # nearly level, over the small print: "1 BARN" stays readable above it; B['stamp'].scale = (s, s, s)
+    B['flash'].data.energy = 140 * pulse(t, [C['stamp']])
 
 # ---------- the camera timeline (cam.py): one shot per place, one move per shot ----------
 def _n(v): v = Vector(v); return tuple(v.normalized())
