@@ -237,6 +237,8 @@ gm = np.ones(N)
 for l in T['lines']:
     a_, b_ = l['start'], l['end']
     k = np.clip(np.minimum((t - (a_ - RAMP)) / RAMP, ((b_ + RAMP) - t) / RAMP), 0, 1); gm = np.minimum(gm, 1 - k * (1 - 0.32))
+# the last chord falls on "seksten", where the voice is at its softest: it stood level with the word (sound check 29 Dec 2026)
+_e = T['lines'][-1]['end']; gm *= 1 - 0.68 * np.clip(np.minimum((t - (_e - 0.5)) / 0.08, (_e + 0.12 - t) / 0.12), 0, 1)
 bgL, bgR = bg + mus[0] * gm, bg + mus[1] * gm
 end = np.clip((DUR - t) / 0.6, 0, 1); bgL *= end; bgR *= end
 bgL, bgR = np.tanh(bgL * 1.2) / 1.2, np.tanh(bgR * 1.2) / 1.2          # soft ceiling so a stack of hits can't clip
