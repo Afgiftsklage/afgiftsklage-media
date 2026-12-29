@@ -12,7 +12,7 @@ Self-contained: the PC can't read the project's memory, so every rule it needs i
 - Runs only when the PC queue thread hands over the turn, in slot order (Reels 20-25 first), one Reel at a time. Weekdays only.
 
 ## 2. Files
-Branch `claude/project-thread-htbk2x` of `afgiftsklage/afgiftsklage-media`, its newest commit (28 Dec: collars, sleeves, the inspector's grip, coins and desk repaired, see 6m; then his resting arm and the inspector's cuff, see 6n; then his reach at the driver, see 6o, and the inspector's ID card, see 6p; then the taken ticket and the stamp, see 6q; then the detailed bus in the two outside shots, see 6r; built on 08c1197, the kit still pinned to media main 84ec324). Never render 6183b1b or anything older, and nothing from `claude/project-thread-xudo17`: that one has a black frame at 9.9 s.
+Branch `claude/project-thread-htbk2x` of `afgiftsklage/afgiftsklage-media`, its newest commit (28 Dec: collars, sleeves, the inspector's grip, coins and desk repaired, see 6m; then his resting arm and the inspector's cuff, see 6n; then his reach at the driver, see 6o, and the inspector's ID card, see 6p; then the taken ticket and the stamp, see 6q; then the detailed bus in the two outside shots, see 6r, and the new seats inside, see 6s; built on 08c1197, the kit still pinned to media main 84ec324). Never render 6183b1b or anything older, and nothing from `claude/project-thread-xudo17`: that one has a black frame at 9.9 s.
 - `reels/26-boernebillet/blender/shots.py`: the 13 render ids (8 camera shots). `tex/` holds the slip, the three ticket faces (barn, red, voksen), the two till screens, the stamp, the stop sign and the bus reader screen as PNGs (made in the cloud by `tools/make_tex.py`; the PC never runs it).
 - `reels/26-boernebillet/blender/make_plate.py`: joins the rendered frames into `remotion/public/plate.mp4` from one numbered, hard-linked image sequence read at `-framerate 30`.
 - `reels/26-boernebillet/remotion/`: composition `Reel26Plate` = the plate + captions (never more than 2 lines), chips, rewind, the tag "Ægte sag fra Ankenævnet", "Afgiftsklage · historie 26" from 3.0 s, the end card, the grade. (`Reel26Test` is a cloud check on a slideshow of test stills; ignore it.)
@@ -205,6 +205,14 @@ Cloud re-checks on this commit: `-- clip` 0 hits on every bus and street id (the
 - After the queue thread's look (29 Dec, evening): the ticket machine's screen is dark in both shots, so "1 BARN" shows for the first time in the close-up; the driver's hair no longer shines grey; the bus floor is as dark as in the bus shots; the seats' flecks are quieter. The wall behind the driver stays off-white: the yellow in `driver` is the panel under the windscreen.
 - Stills to look at first: board@4.9 board@5.93 board@6.45 send@33.0 send@33.5 send@34.6. Look for: the driver once (not twice) behind the glass, passengers sitting IN their seats with their heads in the windows, the driver's hands at the wheel, no black panes, the ground as light as in plate v2.
 - Look at in motion: his step from the kerb into the bus (6.0-6.3 s), the wheels rolling (33.5-35.5 s), and the joins 138/139, 201/202 and 980/981 (each side is blurred, so the new bus must melt into the shot beside it like the old one did).
+
+## 6s. 29 Dec 2026, evening: new seats inside the bus too (Mads: "Yes, new seats inside too", 21:50 Danish time): hook (0-138), change (297-329), check (330-403) and adult (404-474) are rendered again, besides board and send (6r)
+- Why: next to the detailed bus from outside, the plain block seats inside looked too simple. `blender/inseats.py` (new) puts the same modelled seats in their places: same spots, cushions at the old height, so nobody moves. `SEATS_IN` in shots.py is on by default now; no flag is needed.
+- 317 frames. The other ids stay from plate v2: driver, ticket, late, gone, naevn, vote and tip (no seat row in the picture). No new asset. board and send are the same as in 7481ba3, so frames already rendered on it stay.
+- Render: same environment, `blender -b --python shots.py -- seqmb 100 256 hook change check adult`, one id per process as usual, the old frames moved away first. The log must say `INSEATS: 14 box parts away, 7 seats in`.
+- Checks in the cloud: CHECK 0, CLIP 0 in all four ids. Planned motion flags are the same as in 6o.
+- Stills to look at first: hook@1.0 hook@3.6 change@10.6 check@11.2 check@13.2 adult@15.0. Look for: passengers ON their cushions, no blue block left over, the yellow grab loops not in front of the ticket or the slip.
+- Joins to look at: 138/139, 296/297 and 474/475.
 
 ## 7. Rules (always)
 - Animated only, never AI-generated video or images. No AI label.

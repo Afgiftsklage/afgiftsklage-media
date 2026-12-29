@@ -54,7 +54,7 @@ def V3(*a): return Vector(a)
 STOP_W = Vector((2.85, -4.45, 0.15)); KERB = Vector((2.85, -3.45, 0.15)); INBUS = Vector((2.85, -2.35, 0.15))
 # bus interior (lkit set_bus_inside at BO): floor top z 0.45, front +x, the driver's cab at x 2.95-3.4 on the far
 # side (+y), the near side (-y) is the doorway side and is invisible to the camera (cameras stand outside the shell)
-SEATS_IN = os.environ.get('R26_SEATS', '0') == '1'      # trial, 29 Dec 2026
+SEATS_IN = os.environ.get('R26_SEATS', '1') != '0'      # modelled seats inside the bus too (Mads: yes, 29 Dec 2026)
 FL = 0.45
 def IB(x, y, z): return BO + Vector((x, y, z))
 CASH = Vector((3.45, -0.5, FL))            # you at the driver (bus 1 and the tip)
