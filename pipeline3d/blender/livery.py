@@ -40,7 +40,7 @@ SETS = {
     'nt': ('bus', dict(body='#eceadd', pod='#8fcfe6', zones=[('z', 1.05, 1.15, '#e6dc3c'), ('x', 4.80, 9.0, '#eceadd'), ('z', 2.52, 9.0, '#8fcfe6')]),
            'NT (North Jutland): off-white, light blue roof, a thin yellow line under the windows'),
 }
-# light rail: colours only, the kit has no tram (body, second colour)
+# light rail (tram.py, see TRAM.md): body, second colour
 TRAMS = {'hovedstadens_letbane': ('#3fc878', '#17191b'), 'odense_letbane': ('#f1f3f3', '#101214'), 'aarhus_letbane': ('#e4e9ec', '#8d2230')}
 
 # company as the case sheet writes it -> [(first date the set is right, set names)], oldest first

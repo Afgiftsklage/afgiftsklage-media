@@ -43,7 +43,7 @@ train do not take a set.
   trains ([kollektivtrafik.dk](https://www.kollektivtrafik.dk/lokaltog-med-nyt-design-koerer-foerst-paa-lolland/2121)).
   Green is the light rail in Greater Copenhagen
   ([sn.dk, 2019](https://www.sn.dk/art1935993/lyngby-taarbaek-kommune/gule-busser-roede-s-tog-og-en-hvid-metro-letbanen-faar-groenne-tog/)).
-- Light rail: colours in `livery.TRAMS`, but the kit has no tram. NT's trains and Midtjyske Jernbaner have no set yet.
+- Light rail: colours in `livery.TRAMS`, the vehicle is `tram.py` (TRAM.md). NT's trains and Midtjyske Jernbaner have no set yet.
 
 ## Why colours are fine and logos are not (read by us, not by a lawyer)
 - A colour can be a trademark, but rarely is on its own: the EU court says a single colour normally cannot tell companies
