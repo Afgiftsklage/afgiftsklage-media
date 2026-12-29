@@ -9,6 +9,7 @@
 #                      so they are navy with a white sole there.
 #   cmp4.L, cmp4.R, late4, tips4: the travel card stays in the hand on the walks too (see held()).
 #   why3: the houses behind the bus slide on until they are out of the picture (see slide_on()).
+#   end: the lamp that plays the low sun is no longer mirrored in the window in front of the front passenger (see no_mirror()).
 # DA_DETAILS=0 turns them all off (to compare). Nothing here uses the shared random series (kit.py) and nothing you see in a set moves.
 import os
 import bpy
@@ -120,6 +121,18 @@ def slide_on(pose, rid, S, shot):
         return r
     return slide_pose
 
+def no_mirror():
+    """the last shot's low sun is a square lamp of 1 m beside the bus's middle. From 6:59 on the camera is so far back that
+    the far window mirrors it: a sharp beige plate in front of the front passenger. Only that window's glass leaves the
+    lamp out (light linking), so everything the lamp lights stays as it was"""
+    lamp = bpy.data.objects.get('in_endsun'); glass = [o for o in bpy.data.objects if o.name.startswith('in_wF_gl')]
+    if lamp is None or not glass: return False
+    col = bpy.data.collections.new('da_endsun_not')
+    for o in glass: col.objects.link(o)
+    for c in col.collection_objects: c.light_linking.link_state = 'EXCLUDE'
+    lamp.light_linking.receiver_collection = col
+    return True
+
 def apply(ids, figs, train):
     if os.environ.get('DA_DETAILS') == '0': return
     done = ['doorway'] if doorway() else []
@@ -129,4 +142,5 @@ def apply(ids, figs, train):
         for P in figs:
             if P['root'].name == 'st_teen': shoes(P); done.append('shoes')
     if len(ids) == 1 and ids[0] in WHO and outlines(): done.append('outlines')
+    if list(ids) == ['end'] and os.environ.get('DA_MIRROR') != '0' and no_mirror(): done.append('mirror')
     if done: print('DETAILS on:', ids[0], *done)
