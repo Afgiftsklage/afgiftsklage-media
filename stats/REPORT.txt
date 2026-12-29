@@ -1,11 +1,11 @@
-== Latest per Reel (IG via windsor) ==
-01-kender-du-det-3d          age  684.6h  views 10184 | reach 7779 | avg watch 22.6s | skip3s 33% | shares 58 (0.75% of reach) | saves 26
-02-telefonen-doede-drawn     age  780.6h  views 585 | reach 419 | avg watch 15.1s | skip3s 46% | shares 0 (0.00% of reach) | saves 1
-03-kortlaeseren-3d           age  660.5h  views 6703 | reach 5525 | avg watch 19.7s | skip3s 35% | shares 19 (0.34% of reach) | saves 21
-05-zoner-3d                  age  636.4h  views 2045 | reach 1768 | avg watch 14.2s | skip3s 44% | shares 1 (0.06% of reach) | saves 3
+== Latest per Reel (IG via windsor,cadence) ==
+01-kender-du-det-3d          age  710.5h  views 10191 | reach - | avg watch - | skip3s 33% | shares 58 (0.75% of reach) | saves 26
+02-telefonen-doede-drawn     age  806.6h  views 588 | reach - | avg watch - | skip3s 46% | shares 0 (0.00% of reach) | saves 1
+03-kortlaeseren-3d           age  686.5h  views 6708 | reach - | avg watch - | skip3s 35% | shares 19 (0.34% of reach) | saves 21
+05-zoner-3d                  age  662.4h  views 2048 | reach - | avg watch - | skip3s 44% | shares 1 (0.06% of reach) | saves 3
 07-pendlerkort-udloebet-3d   age  516.4h  views 1998 | reach 1650 | avg watch 12.3s | skip3s 51% | shares 2 (0.12% of reach) | saves 1
 08-en-station-3d             age  564.4h  views 2782 | reach 2279 | avg watch 14.5s | skip3s 39% | shares 10 (0.44% of reach) | saves 7
-09-copenhagen-card-3d        age  612.5h  views 5117 | reach 4112 | avg watch 21.3s | skip3s 34% | shares 2 (0.05% of reach) | saves 12
+09-copenhagen-card-3d        age  638.4h  views 5121 | reach - | avg watch - | skip3s 34% | shares 2 (0.05% of reach) | saves 12
 11-lader-ligge               age  492.4h  views 1378 | reach 1098 | avg watch 11.4s | skip3s 57% | shares 1 (0.09% of reach) | saves 0
 12-klag-3-trin               age  444.4h  views 1402 | reach 1141 | avg watch 13.1s | skip3s 54% | shares 4 (0.35% of reach) | saves 3
 13-kontant-aarhus            age  540.5h  views 11109 | reach 8736 | avg watch 17.8s | skip3s 39% | shares 9 (0.10% of reach) | saves 7
@@ -13,20 +13,25 @@
 15-68-kroner                 age  420.4h  views 3426 | reach 2800 | avg watch 17.3s | skip3s 39% | shares 1 (0.04% of reach) | saves 5
 16-fem-billetter             age  396.4h  views 925 | reach 740 | avg watch 11.0s | skip3s 59% | shares 0 (0.00% of reach) | saves 1
 17-sekundmaaleren            age  372.4h  views 1549 | reach 1241 | avg watch 15.0s | skip3s 54% | shares 0 (0.00% of reach) | saves 1
-18-bestilt-ungdomskort       age  348.6h  views 259 | reach 202 | avg watch 7.9s | skip3s 69% | shares 0 (0.00% of reach) | saves 0
-19-plus-en                   age  300.6h  views 303 | reach 245 | avg watch 10.1s | skip3s 59% | shares 0 (0.00% of reach) | saves 1
-20-auto-DhQpaJMAv4Z          age  132.6h  views 1866 | reach 1474 | avg watch 17.4s | skip3s 51% | shares 5 (0.34% of reach) | saves 3
-21-auto-DhTONhBNzWi          age  108.6h  views 4169 | reach 3667 | avg watch 13.2s | skip3s 34% | shares 11 (0.30% of reach) | saves 18
-22-auto-DhdhXrnBtJ_          age   12.6h  views 2396 | reach 1920 | avg watch 14.7s | skip3s 46% | shares 0 (0.00% of reach) | saves 3
-launch-01-saadan-annonce     age  132.5h  views 1338 | reach 1084 | avg watch 7.5s | skip3s 51% | shares 4 (0.37% of reach) | saves 3
-launch-02-aaben              age  187.6h  views 255 | reach 203 | avg watch 5.1s | skip3s 62% | shares 3 (1.48% of reach) | saves 0
-launch-03-saadan             age  156.4h  views 649 | reach 567 | avg watch 10.0s | skip3s 46% | shares 8 (1.41% of reach) | saves 1
+18-bestilt-ungdomskort       age  374.5h  views 260 | reach - | avg watch 7.8s | skip3s 69% | shares 0 (0.00% of reach) | saves 0
+19-plus-en                   age  326.5h  views 306 | reach - | avg watch 10.3s | skip3s 59% | shares 0 (0.00% of reach) | saves 1
+20-auto-DhQpaJMAv4Z          age  158.5h  views 1873 | reach - | avg watch 17.4s | skip3s 51% | shares 5 (0.34% of reach) | saves 3
+21-auto-DhTONhBNzWi          age  134.5h  views 4274 | reach - | avg watch 13.2s | skip3s 34% | shares 11 (0.29% of reach) | saves 19
+22-auto-DhdhXrnBtJ_          age   38.5h  views 2758 | reach - | avg watch 15.2s | skip3s 45% | shares 1 (0.05% of reach) | saves 3
+launch-01-saadan-annonce     age  302.5h  views 1338 | reach - | avg watch 7.5s | skip3s 51% | shares 4 (0.37% of reach) | saves 3
+launch-02-aaben              age  213.5h  views 258 | reach - | avg watch 5.2s | skip3s 62% | shares 3 (1.46% of reach) | saves 0
+launch-03-saadan             age  182.4h  views 653 | reach - | avg watch 10.0s | skip3s 46% | shares 8 (1.41% of reach) | saves 1
 
 == Same-age comparison (nearest snapshot within +-25 % of target age) ==
 -- ~3 h --
   03-kortlaeseren-3d           @  3.5h  views 2635 | reach 2133 | avg watch 19.1s | skip3s 36% | shares 2 (0.09% of reach) | saves 6
+  19-plus-en                   @  3.0h  views 189 | reach - | avg watch 7.4s | skip3s 69% | shares 0 (0.00% of reach) | saves 0
   20-auto-DhQpaJMAv4Z          @  2.5h  views 321 | reach 223 | avg watch 10.2s | skip3s 48% | shares 2 (0.90% of reach) | saves 1
   21-auto-DhTONhBNzWi          @  2.4h  views 1754 | reach 1436 | avg watch 12.4s | skip3s 30% | shares 6 (0.42% of reach) | saves 9
+  22-auto-DhdhXrnBtJ_          @  3.0h  views 1659 | reach - | avg watch 13.7s | skip3s 46% | shares 0 (0.00% of reach) | saves 3
+  launch-01-saadan-annonce     @  3.0h  views 508 | reach - | avg watch 7.1s | skip3s 47% | shares 0 (0.00% of reach) | saves 1
+  launch-02-aaben              @  3.0h  views 174 | reach - | avg watch 3.7s | skip3s 71% | shares 3 (2.04% of reach) | saves 0
+  launch-03-saadan             @  3.0h  views 289 | reach - | avg watch 8.3s | skip3s 49% | shares 0 (0.00% of reach) | saves 0
 -- ~15 h --
   03-kortlaeseren-3d           @ 11.8h  views 3506 | reach 2882 | avg watch 19.5s | skip3s 36% | shares 7 (0.24% of reach) | saves 10
   05-zoner-3d                  @ 11.7h  views 1540 | reach 1345 | avg watch 14.2s | skip3s 45% | shares 1 (0.07% of reach) | saves 2
@@ -64,6 +69,7 @@ launch-03-saadan             age  156.4h  views 649 | reach 567 | avg watch 10.0
   19-plus-en                   @ 25.9h  views 253 | reach 209 | avg watch 9.2s | skip3s 63% | shares 0 (0.00% of reach) | saves 1
   20-auto-DhQpaJMAv4Z          @ 26.4h  views 1801 | reach 1418 | avg watch 17.5s | skip3s 51% | shares 5 (0.35% of reach) | saves 3
   21-auto-DhTONhBNzWi          @ 26.4h  views 3631 | reach 3189 | avg watch 12.9s | skip3s 34% | shares 10 (0.31% of reach) | saves 16
+  22-auto-DhdhXrnBtJ_          @ 24.0h  views 2678 | reach - | avg watch 15.0s | skip3s 45% | shares 0 (0.00% of reach) | saves 3
   launch-01-saadan-annonce     @ 26.3h  views 1317 | reach 1069 | avg watch 7.4s | skip3s 51% | shares 4 (0.37% of reach) | saves 3
   launch-02-aaben              @ 33.4h  views 220 | reach 176 | avg watch 4.9s | skip3s 66% | shares 3 (1.70% of reach) | saves 0
   launch-03-saadan             @ 26.3h  views 602 | reach 526 | avg watch 9.5s | skip3s 46% | shares 8 (1.52% of reach) | saves 1
@@ -110,7 +116,6 @@ launch-03-saadan             age  156.4h  views 649 | reach 567 | avg watch 10.0
 -- Instagram views at 72 h, early read: median 1881 over 20 Reels --
   21-auto-DhTONhBNzWi             4043   2.1x  OUTLIER
   20-auto-DhQpaJMAv4Z             1851   1.0x
-  launch-01-saadan-annonce        1332   0.7x
   launch-03-saadan                 626   0.3x  flop
   launch-02-aaben                  230   0.1x  flop
 -- YouTube engaged views at day 11: median 32 over 16 Reels --

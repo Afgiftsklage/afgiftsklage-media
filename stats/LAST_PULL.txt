@@ -1,1 +1,1 @@
-2026-12-28T06:35Z appended 28 rows to stats/snapshots.csv; YouTube skipped: Windsor youtube: HTTPError 400
+2026-12-29T08:33Z appended 33 rows to stats/snapshots.csv; from Cadence, because Windsor paused our reads: its free plan allows 1 account and 6 are connected; no reach, account totals or YouTube engaged views
