@@ -1,79 +1,48 @@
 {
  "date": "2026-12-30",
- "generated_utc": "2026-12-30T06:40:48+00:00",
+ "generated_utc": "2026-12-30T12:52:23+00:00",
  "counts": {
-  "rules": 3,
-  "disruption": 1,
-  "other": 0,
-  "fetched": 456
+  "rules": 1,
+  "disruption": 0,
+  "other": 1,
+  "fetched": 449
  },
  "rules": [
   {
-   "title": "Skal du med toget nytårsaften?: DSB lukker billetautomater",
-   "link": "https://migogesbjerg.dk/skal-du-med-toget-nytaarsaften-dsb-lukker-billetautomater/",
-   "summary": "Hvis nytårsaften byder på en tur med toget, er der god grund til at have styr på billetten, inden du tager afsted.",
-   "published": "2026-12-29T14:16:00+00:00",
-   "source": "migogesbjerg.dk",
-   "about": [
-    "DSB"
-   ],
-   "why": [
-    "billet",
-    "lukker"
-   ],
-   "bucket": "rules",
-   "key": "22bf8ea304202025"
-  },
-  {
-   "title": "DSB lukker automater for at undgå hærværk",
-   "link": "https://www.kolding-netavis.dk/dsb-lukker-billetautomater-i-kolding/",
-   "summary": "Fra nytårsmorgen klokken 06.00 lukker DSB alle udendørs billetautomater i Kolding, Vamdrup og Lunderskov. Se hvordan du køber billet.",
-   "published": "2026-12-29T11:15:00+00:00",
-   "source": "kolding-netavis.dk",
-   "about": [
-    "DSB"
-   ],
-   "why": [
-    "billet",
-    "lukker"
-   ],
-   "bucket": "rules",
-   "key": "7127a88683d17a40"
-  },
-  {
    "title": "DSB lukker udendørs billetautomater nytårsaften",
-   "link": "https://www.bt.dk/samfund/dsb-lukker-udendoers-billetautomater-nytaarsaften-1",
-   "summary": "For at undgå hærværk lukker DSB sine udendørs billetautomater nytårsaften. De vil være åbne igen 1. januar. Det vil ikke være muligt at købe en billet i en af DSB's udendørs billetautomater, hvis man ...",
-   "published": "2026-12-29T02:04:00+00:00",
+   "link": "https://www.bt.dk/trafik/dsb-lukkerudendoers-billetautomater-nytaarsaften",
+   "summary": "DSB lukker deres udendørs automater nytårsaften. Det skriver DSB på sin hjemmeside. »Vi er nødt til at lave denne kontrollerede nedlukning af automaterne, hvis vi skal undgå det omfattende hærværk, ...",
+   "published": "2026-12-29T01:48:00+00:00",
    "source": "bt.dk",
    "about": [
     "DSB"
    ],
    "why": [
     "billet",
-    "lukker"
+    "lukker",
+    "lukning"
    ],
    "bucket": "rules",
-   "key": "7fbacccdc1f81d24"
+   "key": "c7d7c60bdea049a9"
   }
  ],
- "disruption": [
+ "disruption": [],
+ "other": [
   {
-   "title": "Skal du rejse med S-tog fra Københavns Hovedbanegård i januar? Så skal du finde en anden vej til perronen",
-   "link": "https://www.dr.dk/nyheder/indland/skal-du-rejse-med-s-tog-fra-koebenhavns-hovedbanegaard-i-januar-saa-skal-du-finde-en-anden-vej-til",
-   "summary": "Rulletrapperne ved sporene ned til S-togene udskiftes i løbet af januar, og både rulletrapper, trappe og elevator lukkes, mens arbejdet står på.",
-   "published": "2026-12-29T14:30:00+00:00",
-   "source": "DR Indland",
+   "title": "Hirtshalsbanen kan vise vejen for fremtidens danske jernbane",
+   "link": "https://nordsoeposten.dk/hirtshalsbanen-kan-vise-vejen-for-fremtidens-danske-jernbane/",
+   "summary": "Mens den nationale debat om fremtidens jernbane i vid udstrækning handler om organiseringen af DSB og Banedanmark, findes en del af løsningen måske allerede i Vendsyssel. Det mener driftschef Anders A ...",
+   "published": "2026-12-30T02:15:00+00:00",
+   "source": "nordsoeposten.dk",
    "about": [
-    "S-tog"
+    "DSB"
    ],
-   "why": [
-    "lukkes"
-   ],
-   "bucket": "disruption",
-   "key": "2b7abb680f5bc10f"
+   "why": [],
+   "bucket": "other",
+   "key": "d7ccc195e9f2867c"
   }
  ],
- "other": [],
- "errors": []
+ "errors": [
+  "bing 'S-tog': not well-formed (invalid token): line 1, column 41"
+ ]
 }

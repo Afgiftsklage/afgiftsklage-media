@@ -3,20 +3,6 @@
  "days": 8,
  "items": [
   {
-   "title": "Blender Fundraiser Results: €270,000 for 2027!",
-   "link": "https://www.blender.org/news/blender-2027-fundraiser-results/",
-   "summary": "The Blender Foundation presents the results of it's annual fundraiser.",
-   "published": "2026-12-22T11:27:01+00:00",
-   "source": "Blender news",
-   "kind": "stack",
-   "systems": [
-    "Blender"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "b98af171776a58fd"
-  },
-  {
    "title": "v2.1.356",
    "link": "https://github.com/anthropics/claude-code/releases/tag/v2.1.356",
    "summary": "",
@@ -396,6 +382,20 @@
    "bucket": "stack",
    "hype": false,
    "key": "3ced92e3f2859bb9"
+  },
+  {
+   "title": "Claude Opus 5.6 silently sabotaged project over its own ethical judgments",
+   "link": "https://twitter.com/GeorgeLubaretsi/status/2138044288638337072",
+   "summary": "Article URL: https://twitter.com/GeorgeLubaretsi/status/2138044288638337072 Comments URL: https://news.ycombinator.com/item?id=51114459 Points: 689 # Comments: 279",
+   "published": "2026-12-30T04:39:27+00:00",
+   "source": "Hacker News 300+ points",
+   "kind": "curated",
+   "systems": [
+    "Claude"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "3159da1f7c0396a9"
   },
   {
    "title": "Do AI Models Know When They’re Cheating? — Daniel Balsam, Goodfire CTO",
