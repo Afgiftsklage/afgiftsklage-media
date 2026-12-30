@@ -288,8 +288,8 @@ def s_insp(t):
     with human.kept_grip(man, 'r', 'card'): human.hold_card(man, 1.0, **HC)
     H = human; sh = H._torso(man, man['rest']['upperarm_l']); H._arm_to(man, 'l', sh + Vector((0.07, 0.10, -0.50)), H._frame(Vector((0.12, 0.0, -1.0)), Vector((0.0, -1.0, 0.0))), Vector((-0.40, 0.45, sh.z - 0.30))); human.relax(man, 'l')
     human.look(man, lerp(0.16, 0.02, eio(rm(t, C['red'] + 0.25, C['red'] + 0.65))), 0.0); show(S['tscr'], 'term.red' if on(t, 'red') else 'term.chk')
-    for i, (x, f) in enumerate(((-2.6, 0.0), (-3.9, 0.0))):
-        P = S['oth'][i]; human.sit(P, c_(x, 0.80, 0.42), -UP, t, floor_z=CF, hands='lap'); human.look(P, 0.05, 0.35)
+    for i, (x, f) in enumerate(((-2.72, 0.0), (-4.04, 0.0))):      # in the middle of a seat
+        P = S['oth'][i]; human.sit(P, c_(x, 0.80, 0.440 - 0.006 * i), -UP, t, floor_z=CF, hands='lap'); human.look(P, 0.05, 0.35)
 def s_vote(t):
     env('dark'); lights('vl')
     for i, V_ in enumerate(S['votes']):
