@@ -212,6 +212,7 @@ Cloud re-checks on this commit: `-- clip` 0 hits on every bus and street id (the
 - 378 frames. The other ids stay from plate v2: driver, ticket, late, gone, naevn and vote (none of the new parts in the picture). No new asset. board and send are the same as in 7481ba3, so frames already rendered on it stay.
 - Render: same environment, `blender -b --python shots.py -- seqmb 100 256 hook change check adult tip`, one id per process as usual, the old frames moved away first. The log must say `INSEATS: 14 box parts away, 7 seats in` and `INSEATS: the driver sits on a black seat`.
 - Checks in the cloud: CHECK 0, CLIP 0 in all five ids. Planned motion flags are the same as in 6o.
+- 30 Dec: the contact check found the driver's trousers against `cs_pad` in 297 when change was checked right after another shot. That was the check, not the picture: on the first frame of a shot the people still had the bus sway of the shot before. `clip` now poses that first frame twice, as the render always does (in subs.py). `CLIP_STEP=1` looks at every frame (default 2, as before). Every frame of hook, change, check, adult and tip: 0. The figures, seats and pictures are the same as in 5d4b57d, so its test pictures stay valid.
 - Stills to look at first: hook@1.0 hook@3.6 change@10.6 check@11.2 check@13.2 adult@15.0 tip@31.0 tip@32.3. Look for: passengers ON their cushions, no blue block left over, the yellow grab loops not in front of the ticket or the slip.
 - Joins to look at: 138/139, 296/297, 474/475, 919/920 and 980/981.
 

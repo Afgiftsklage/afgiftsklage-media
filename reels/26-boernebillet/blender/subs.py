@@ -128,6 +128,10 @@ def load():
         ('if (m1.translation - m0.translation).length > 0.4 or ang > math.radians(3.0): return 1, -1.0',
          'if ((m1.translation - m0.translation).length > 0.4 or ang > math.radians(3.0)) and _subs.is_cut(sc, f, sh, pose, m0, m1): return 1, -1.0'),
         ('if not ds: return SUB, 0.0', 'if not ds: ds = [0.0]'),
+        # clip: CLIP_STEP=1 looks at every frame (2 = the kit's every second). The first frame of a shot is posed twice, as the render
+        # does: otherwise the people sit in the sway the bus had at the end of the shot checked before (a false contact in 297, 30 Dec)
+        ('                for f in range(f0, f1, 2):\n                    sc.frame_set(f)\n                    try: pose(sc)\n',
+         "                for f in range(f0, f1, int(os.environ.get('CLIP_STEP', '2'))):\n                    sc.frame_set(f)\n                    if f == f0: pose(sc); bpy.context.view_layer.update()\n                    try: pose(sc)\n"),
         ('d = ds[int(0.98 * (len(ds) - 1))] ', 'd = max(d_, ds[int(0.98 * (len(ds) - 1))]) ')):
         if a == b: b = a + ('; b_ = _subs.before(sc)' if 'p0 =' in a else '; d_ = _subs.after(sc, b_)')
         if s.count(a) != 1: raise RuntimeError('subs.py: the kit\'s lkit changed, not found once: ' + a)
