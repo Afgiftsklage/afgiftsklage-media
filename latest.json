@@ -1,51 +1,19 @@
 {
- "date": "2026-12-29",
- "generated_utc": "2026-12-29T13:34:33+00:00",
+ "date": "2026-12-30",
+ "generated_utc": "2026-12-30T06:40:48+00:00",
  "counts": {
-  "rules": 5,
-  "disruption": 0,
-  "other": 3,
+  "rules": 3,
+  "disruption": 1,
+  "other": 0,
   "fetched": 456
  },
  "rules": [
   {
-   "title": "Pengene fosser ud af DSB. Men der er »god musik« i gratis offentlig transport, mener minister",
-   "link": "https://www.berlingske.dk/indland/pengene-fosser-ud-af-dsb-men-der-er-god-musik-i-gratis-offentlig-transport-mener-minister",
-   "summary": "2026 vil gå over i historien som et af de værste år for dansk togdrift nogensinde. Nu sætter den ansvarlige minister ord på rædselsåret og præsenterer sit bud på løsningen.",
-   "published": "2026-12-29T03:08:00+00:00",
-   "source": "berlingske.dk",
-   "about": [
-    "DSB"
-   ],
-   "why": [
-    "gratis"
-   ],
-   "bucket": "rules",
-   "key": "6bc8ac7c2c65f9e4"
-  },
-  {
-   "title": "DSB lukker billetautomaterne igen i år",
-   "link": "https://sydnyt.dk/dsb-lukker-billetautomaterne-igen-i-aar/",
-   "summary": "Fra klokken 06 den 31. december vil DSB’s udendørs automater være lukket, og de åbner igen i løbet af den 1. januar.",
-   "published": "2026-12-29T02:48:00+00:00",
-   "source": "sydnyt.dk",
-   "about": [
-    "DSB"
-   ],
-   "why": [
-    "billet",
-    "lukker",
-    "lukket"
-   ],
-   "bucket": "rules",
-   "key": "c4e9a6677adb07a9"
-  },
-  {
-   "title": "DSB lukker for udendørs billetsalg nytårsaften",
-   "link": "https://www.tvsyd.dk/syd-og-soenderjylland/dsb-lukker-for-udendors-billetsalg-nytarsaften-7c4c9",
-   "summary": "Nytårsaften vil det ikke være muligt at købe en billet i DSB's udendørs billetautomater. Det oplyser DSB på sin hjemmeside. Således lukker billetsalget fra de udendørs automater på landets stationer ...",
-   "published": "2026-12-29T02:24:00+00:00",
-   "source": "tvsyd.dk",
+   "title": "Skal du med toget nytårsaften?: DSB lukker billetautomater",
+   "link": "https://migogesbjerg.dk/skal-du-med-toget-nytaarsaften-dsb-lukker-billetautomater/",
+   "summary": "Hvis nytårsaften byder på en tur med toget, er der god grund til at have styr på billetten, inden du tager afsted.",
+   "published": "2026-12-29T14:16:00+00:00",
+   "source": "migogesbjerg.dk",
    "about": [
     "DSB"
    ],
@@ -54,14 +22,14 @@
     "lukker"
    ],
    "bucket": "rules",
-   "key": "f7dd08c49e50ce9a"
+   "key": "22bf8ea304202025"
   },
   {
-   "title": "DSB lukker billetautomater over nytår",
-   "link": "https://www.dr.dk/nyheder/seneste/dsb-lukker-billetautomater-over-nytaar",
-   "summary": "Traditionen tro lukker DSB sine udendørs billetautomater fra klokken 06.00 den 31. januar. De åbner igen i løbet af den 1. januar, skriver DSB på sin hjemmeside. De lukkede automater vil være udstyret ...",
-   "published": "2026-12-29T02:20:00+00:00",
-   "source": "dr.dk",
+   "title": "DSB lukker automater for at undgå hærværk",
+   "link": "https://www.kolding-netavis.dk/dsb-lukker-billetautomater-i-kolding/",
+   "summary": "Fra nytårsmorgen klokken 06.00 lukker DSB alle udendørs billetautomater i Kolding, Vamdrup og Lunderskov. Se hvordan du køber billet.",
+   "published": "2026-12-29T11:15:00+00:00",
+   "source": "kolding-netavis.dk",
    "about": [
     "DSB"
    ],
@@ -70,14 +38,14 @@
     "lukker"
    ],
    "bucket": "rules",
-   "key": "196a2f7f09c10a96"
+   "key": "7127a88683d17a40"
   },
   {
-   "title": "DSB frygter hærværk - lukker billetautomater",
-   "link": "https://www.tv2ostjylland.dk/oestjylland/dsb-frygter-haervaerk-lukker-billetautomater-82f03",
+   "title": "DSB lukker udendørs billetautomater nytårsaften",
+   "link": "https://www.bt.dk/samfund/dsb-lukker-udendoers-billetautomater-nytaarsaften-1",
    "summary": "For at undgå hærværk lukker DSB sine udendørs billetautomater nytårsaften. De vil være åbne igen 1. januar. Det vil ikke være muligt at købe en billet i en af DSB's udendørs billetautomater, hvis man ...",
-   "published": "2026-12-29T02:05:00+00:00",
-   "source": "tv2ostjylland.dk",
+   "published": "2026-12-29T02:04:00+00:00",
+   "source": "bt.dk",
    "about": [
     "DSB"
    ],
@@ -86,50 +54,26 @@
     "lukker"
    ],
    "bucket": "rules",
-   "key": "67b158132ff181fe"
+   "key": "7fbacccdc1f81d24"
   }
  ],
- "disruption": [],
- "other": [
+ "disruption": [
   {
-   "title": "Bil kolliderer med letbanetog: Lammer strækningen",
-   "link": "https://www.bt.dk/trafik/bil-kolliderer-med-letbanetog-lammer-straekningen?referrer=RSS",
-   "summary": "",
-   "published": "2026-12-29T13:06:51+00:00",
-   "source": "B.T.",
+   "title": "Skal du rejse med S-tog fra Københavns Hovedbanegård i januar? Så skal du finde en anden vej til perronen",
+   "link": "https://www.dr.dk/nyheder/indland/skal-du-rejse-med-s-tog-fra-koebenhavns-hovedbanegaard-i-januar-saa-skal-du-finde-en-anden-vej-til",
+   "summary": "Rulletrapperne ved sporene ned til S-togene udskiftes i løbet af januar, og både rulletrapper, trappe og elevator lukkes, mens arbejdet står på.",
+   "published": "2026-12-29T14:30:00+00:00",
+   "source": "DR Indland",
    "about": [
-    "Letbane"
+    "S-tog"
    ],
-   "why": [],
-   "bucket": "other",
-   "key": "647b773b0c95e79a"
-  },
-  {
-   "title": "Letbanetrafik lammet efter kollision med bil",
-   "link": "https://ekstrabladet.dk/nyheder/trafikogvejr/letbanetrafik-lammet-efter-kollision-med-bil/11397121",
-   "summary": "Ingen er kommet alvorligt til skade",
-   "published": "2026-12-29T14:05:42+01:00",
-   "source": "Ekstra Bladet",
-   "about": [
-    "Letbane"
+   "why": [
+    "lukkes"
    ],
-   "why": [],
-   "bucket": "other",
-   "key": "56546e38c904c870"
-  },
-  {
-   "title": "Bil rammer letbanetog og stopper drift",
-   "link": "https://nyheder.tv2.dk/live/kort-nyt/bil-rammer-letbanetog-og-stopper-drift?entry=d549637a-8062-4691-9911-2230fe7df46e",
-   "summary": "En bil har ramt et letbanetog ved Østerbæksvej i Odense tirsdag eftermiddag. Derfor kører Odense Letbane ikke mellem stationerne Albani Torv og Bilka, oplyser Odense Letbane til TV 2 Fyn. Odense Letba ...",
-   "published": "2026-12-29T05:02:00+00:00",
-   "source": "nyheder.tv2.dk",
-   "about": [
-    "Letbane"
-   ],
-   "why": [],
-   "bucket": "other",
-   "key": "39fb0ca63dd28a2d"
+   "bucket": "disruption",
+   "key": "2b7abb680f5bc10f"
   }
  ],
+ "other": [],
  "errors": []
 }

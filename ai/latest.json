@@ -1,69 +1,33 @@
 {
- "date": "2026-12-29",
- "generated_utc": "2026-12-29T13:34:42+00:00",
+ "date": "2026-12-30",
+ "generated_utc": "2026-12-30T06:40:55+00:00",
  "counts": {
-  "stack": 4,
+  "stack": 1,
   "watch": 0,
-  "fetched": 2424
+  "fetched": 2355
  },
  "stack": [
   {
-   "title": "People Are Using Claude to Fix Their WiFi?!",
-   "link": "https://www.youtube.com/shorts/_f9BfYdYLFU",
-   "summary": "",
-   "published": "2026-12-29T12:20:25+00:00",
-   "source": "Nate Herk YouTube",
-   "kind": "curated",
-   "systems": [
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "649ec90247c5dc66"
-  },
-  {
-   "title": "Removing a fraud prevention test from Claude",
-   "link": "https://support.claude.com/en/articles/19289096-removing-a-fraud-prevention-test-from-claude",
-   "summary": "Article URL: https://support.claude.com/en/articles/19289096-removing-a-fraud-prevention-test-from-claude Comments URL: https://news.ycombinator.com/item?id=51097445 Points: 843 # Comments: 612",
-   "published": "2026-12-29T01:18:53+00:00",
+   "title": "Marlin-4B, 2.6 GB model beating Mistral 24B and Gemma 12B at 115T/s",
+   "link": "https://github.com/simeronAI/marlin",
+   "summary": "Article URL: https://github.com/simeronAI/marlin Comments URL: https://news.ycombinator.com/item?id=51105330 Points: 496 # Comments: 124",
+   "published": "2026-12-29T15:45:09+00:00",
    "source": "Hacker News 300+ points",
    "kind": "curated",
    "systems": [
-    "Claude"
+    "Scaleway/Gemma"
    ],
    "bucket": "stack",
    "hype": false,
-   "key": "98ac1aee068c5429"
-  },
-  {
-   "title": "Check if Claude Desktop's hidden device check ran on your computer",
-   "link": "https://github.com/LayoutXML/Umber-Finch-check",
-   "summary": "Article URL: https://github.com/LayoutXML/Umber-Finch-check Comments URL: https://news.ycombinator.com/item?id=51093851 Points: 1027 # Comments: 344",
-   "published": "2026-12-28T20:36:56+00:00",
-   "source": "Hacker News 300+ points",
-   "kind": "curated",
-   "systems": [
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "8560bb7bb9f9c6fc"
-  },
-  {
-   "title": "Time to DeClaude",
-   "link": "https://de-claude.net/",
-   "summary": "Article URL: https://de-claude.net/ Comments URL: https://news.ycombinator.com/item?id=51093837 Points: 1849 # Comments: 453",
-   "published": "2026-12-28T20:36:07+00:00",
-   "source": "Hacker News 300+ points",
-   "kind": "curated",
-   "systems": [
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "51422823118cc091"
+   "key": "3ced92e3f2859bb9"
   }
  ],
  "watch": [],
- "errors": []
+ "errors": [
+  "Anthropic YouTube: HTTP Error 503: Service Unavailable",
+  "Google DeepMind blog: not well-formed (invalid token): line 1, column 0",
+  "Andrej Karpathy YouTube: HTTP Error 503: Service Unavailable",
+  "Matt Pocock YouTube: HTTP Error 503: Service Unavailable",
+  "Nate Herk YouTube: HTTP Error 503: Service Unavailable"
+ ]
 }
