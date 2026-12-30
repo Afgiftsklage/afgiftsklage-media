@@ -267,7 +267,7 @@ def render(pct, smp, f0, f1, step, out):
                 if t >= C['redv'] + 0.14 * (i - 2) and i >= 2: m = RINGR
                 r.data.materials[0] = m
         elif sid == 'price':
-            u = cam.e_io(cam.rm(t, C['trip'], 22.3)); y = -0.62 + 1.24 * u
+            u = cam.e_io(cam.rm(t, C['trip'], C['trip'] + 2.1)); y = -0.62 + 1.24 * u
             for T, x in toys: T['root'].location = m_(x, y - 0.0, 0.01)
             for r, i, j, dy, miss in dots: r.data.materials[0] = (RINGR if miss else RINGG) if y >= dy - 0.01 else RINGOFF
         elif sid == 'tip':

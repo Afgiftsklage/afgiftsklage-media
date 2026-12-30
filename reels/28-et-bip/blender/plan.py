@@ -16,14 +16,14 @@ LINES = [  # key, start, end, spoken, card on screen
  ('old', 9.3, 11.6, 'På det gamle Rejsekort var ét bip nok.', 'Før: 1 bip ved skift'),
  ('new', 11.9, 14.0, 'Men Basiskortet har lige checket dig ud.', 'Nu: checket ud'),
  ('insp', 14.3, 16.0, 'Fem minutter senere står kontrolløren der.', 'Kl. 10.24: ikke checket ind'),
- ('board1', 16.3, 17.5, 'Manden klagede til Ankenævnet.', 'FynBus: 1.000 kr.'),
- ('vote', 17.8, 19.8, 'To ville droppe afgiften. Tre ville ikke.', '3 mod 2: han skal betale'),
- ('price', 20.1, 22.7, 'Et bip mere havde ikke kostet en krone ekstra.', 'Rejsen: 17,25 kr. uanset'),
+ ('price', 16.3, 18.9, 'Et bip mere havde ikke kostet en krone ekstra.', 'Rejsen: 17,25 kr. uanset'),      # before the verdict: Mads's card 30 Dec 2026
+ ('board1', 19.2, 20.4, 'Manden klagede til Ankenævnet.', 'FynBus: 1.000 kr.'),
+ ('vote', 20.7, 22.7, 'To ville droppe afgiften. Tre ville ikke.', '3 mod 2: han skal betale'),
  ('tip', 23.0, 25.9, 'Så når du skifter: check ud, og check ind igen.', 'Ud. Og ind igen.'),
  ('send', 26.2, 28.8, 'Send den til en, der kun bipper én gang.', '')]
 DUR = 31.3
 C = dict(hookBeep=0.45, boardTap=2.25, boardWalk=2.75, tapBeep=8.65, oldBeep=11.0, toNew=11.65, newBeep=13.0,
-         red=14.75, green=18.15, redv=19.0, trip=20.2, tip1=24.35, tip2=25.45, go=26.4, end=28.8)
+         red=14.75, trip=16.4, green=21.05, redv=21.9, tip1=24.35, tip2=25.45, go=26.4, end=28.8)
 # ---- places (metres). The kit street (streets.py) with its road lowered: the pavements are the platforms (top z 0.15), the rail
 # head lies 0.30 m lower. Track A runs to +x, track B (the opposite direction) to -x. (The draft block.py used other
 # coordinates: it renders with the plan.py of commit 204fa24.)
@@ -45,7 +45,7 @@ def c_(x, y, z): return (CAR[0] + x, CAR[1] + y, CF + z)
 def t_(x, y, z): return (TAB[0] + x, TAB[1] + y, z)
 def m_(x, y, z): return (MAP[0] + x, MAP[1] + y, z)
 SEG = [('hook', 0.0, 2.0), ('board', 2.0, 4.9), ('change', 4.9, 7.0), ('tap', 7.0, 9.3), ('oldnew', 9.3, 14.3),
-       ('insp', 14.3, 16.3), ('vote', 16.3, 20.1), ('price', 20.1, 23.0), ('tip', 23.0, 26.2), ('send', 26.2, DUR)]
+       ('insp', 14.3, 16.3), ('price', 16.3, 19.2), ('vote', 19.2, 23.0), ('tip', 23.0, 26.2), ('send', 26.2, DUR)]
 _s = {k: (a, b) for k, a, b in SEG}
 OLD_S, NEW_S = d_(0, 0.0, 1.20), d_(GAP, 0.0, 1.205)
 def S(k, place, preset, subj): a, b = _s[k]; return cam.seg(place, a, b, preset, name=k, subject=subj)
@@ -61,8 +61,8 @@ CAMS = [
  S('tap', 'platformB', cam.push(F(B_(-0.52, 1.30, 1.62), B_(0.05, -0.05, 1.18), 38, 4.0, sB, 0.15), F(B_(-0.38, 0.98, 1.52), B_(0.04, -0.03, 1.17), 40, 4.0, sB, 0.12)), sB),
  S('oldnew', 'dark', cam.handover(F(d_(0.03, -1.25, 1.50), d_(0, 0, 1.12), 45, 3.5, OLD_S, 0.08), F(d_(GAP + 0.03, -1.15, 1.50), d_(GAP, 0, 1.15), 45, 3.5, NEW_S, 0.08), t0=C['toNew'] - 9.3, t1=C['toNew'] - 9.3 + 0.8), OLD_S),
  S('insp', 'tram', cam.push(F(i_(0.64, 0.03, 1.67), i_(-0.55, 0.05, 1.42), 30, 9.0, TERM, 0.12), F(i_(0.58, 0.02, 1.66), i_(-0.55, 0.05, 1.44), 31, 9.0, TERM, 0.12)), TERM),
- S('vote', 'table', cam.push(F(t_(-0.08, -0.45, 0.74), t_(0, 0.050, 0.0), 40, 4.0, t_(0, 0, 0), 0.05), F(t_(0.0, -0.42, 0.70), t_(0, 0.03, 0.0), 40, 4.0, t_(0, -0.05, 0), 0.05)), t_(0, 0.05, 0)),
  S('price', 'map', cam.truck(F(m_(-0.10, -1.55, 1.40), m_(0, 0.02, 0.0), 42, 8.0, m_(0, 0, 0), 0.05), F(m_(0.16, -1.50, 1.42), m_(0, 0.08, 0.0), 42, 8.0, m_(0, 0.1, 0), 0.05)), m_(0, 0.0, 0)),
+ S('vote', 'table', cam.push(F(t_(-0.08, -0.45, 0.74), t_(0, 0.050, 0.0), 40, 4.0, t_(0, 0, 0), 0.05), F(t_(0.0, -0.42, 0.70), t_(0, 0.03, 0.0), 40, 4.0, t_(0, -0.05, 0), 0.05)), t_(0, 0.05, 0)),
  S('tip', 'albani', cam.push(F(A_(0.78, -1.14, 1.58), A_(-0.09, -0.10, 1.18), 38, 4.0, sA, 0.15), F(A_(0.58, -0.92, 1.50), A_(-0.07, -0.06, 1.17), 40, 4.0, sA, 0.12)), sA),
  S('send', 'albani_end', cam.pull(F(A_(-0.42, -1.25, 1.42), A_(0.04, 0.2, 1.17), 35, 5.6, sA, 0.15), F(A_(-2.4, -4.5, 2.0), A_(0.2, 1.6, 1.75), 30, 5.6, sA, 0.15), t1=4.2), sA)]
 if __name__ == '__main__':

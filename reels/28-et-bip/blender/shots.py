@@ -301,7 +301,7 @@ def lit(V_, k):
     b.inputs['Emission Strength'].default_value = 0.5 if k is None else 5.0
     if V_.get('glow'): V_['glow'].data.color = tuple(c); V_['glow'].data.energy = 0.0 if k is None else 0.08
 def s_price(t):
-    env('dark'); lights('ml'); u = cam.e_io(rm(t, C['trip'], 22.3)); y = -0.62 + 1.24 * u
+    env('dark'); lights('ml'); u = cam.e_io(rm(t, C['trip'], C['trip'] + 2.1)); y = -0.62 + 1.24 * u
     for T, x in S['toys']: tram.pose_train(T, 0, 0); T['root'].location = m_(x, y + 0.0345 * 11, 0.0345 * 0.30 + 0.010)
     for V_, i, j, dy, miss in S['dots']: lit(V_, ('r' if miss else 'g') if y >= dy - 0.012 else None)
 def s_tip(t):
