@@ -24,23 +24,31 @@ def grad(im, a, b):
     from PIL import ImageColor
     A, B = ImageColor.getrgb(a), ImageColor.getrgb(b); d = ImageDraw.Draw(im)
     for y in range(im.height): k = y / im.height; d.line([(0, y), (im.width, y)], fill=tuple(int(p + (q - p) * k) for p, q in zip(A, B)))
-# the yellow reader's portrait screen, 0.15 x 0.25 m
-W, HH = 720, 1200
-def touch(name, a, b, big, small, arrow):
-    im, d = new(name, W, HH, a); grad(im, a, b)
-    if arrow is None: card(d, W / 2 - 60, 430, 330, WHITE)
-    else:      # an arrow out of a door / into a door
-        x0, y0 = W / 2, 330; d.rounded_rectangle((x0 - 150, y0 - 170, x0 + 150, y0 + 170), 24, outline=WHITE, width=26)
-        s = arrow; bgc = im.getpixel((10, int(y0))); xm = x0 + 150; d.rectangle((xm - 20, y0 - 62, xm + 20, y0 + 62), fill=bgc)
-        xa, xb = (x0 - 20, x0 + 270) if s > 0 else (x0 + 270, x0 - 20)
-        d.line([(xa, y0), (xb, y0)], fill=WHITE, width=30); d.line([(xb - s * 78, y0 - 78), (xb, y0), (xb - s * 78, y0 + 78)], fill=WHITE, width=30, joint='curve')
-    y = 720
-    for l in big: text(d, W / 2, y, l, 120, WHITE, 800); y += 140
-    for l in small: text(d, W / 2, y + 10, l, 62, WHITE, 600); y += 78
+# the yellow reader's screen, 0.098 x 0.068 m: a pale light picture with a ring and an arrow, as in the decision's own photos (p. 5-6)
+W, HH = 980, 680
+def rdscr(name, bg, ring, lines, arrow):
+    im, d = new(name, W, HH, bg); cx, cy, r = W / 2, 190, 128
+    if arrow is None: card(d, cx - 45, cy, 250, INK)
+    else:
+        d.ellipse((cx - r, cy - r, cx + r, cy + r), outline=ring, width=27); s = arrow; d.line([(cx - s * 62, cy), (cx + s * 56, cy)], fill=ring, width=27)
+        d.line([(cx + s * 8, cy - 54), (cx + s * 62, cy), (cx + s * 8, cy + 54)], fill=ring, width=27, joint='curve')
+    y = 480 if len(lines) == 1 else 430
+    for l in lines: text(d, cx, y, l, 172 if len(lines) == 1 else 150, '#16211f', 800); y += 148
     save(im, name)
-touch('rd.idle', '#14324f', '#0b1d30', ['Hold kortet'], ['til læseren'], None)
-touch('rd.out', '#1d63b8', '#0f3c7a', ['På gensyn'], ['Du er checket ud'], 1)
-touch('rd.in', '#128a4c', '#0a5a30', ['God fortsat', 'rejse'], ['Du er checket ind'], -1)
+rdscr('rd.idle', '#d5e3e8', INK, ['Hold kortet', 'til læseren'], None)
+rdscr('rd.out', '#d8e6ec', '#d2262b', ['På gensyn'], -1)
+rdscr('rd.in', '#b9e6c4', '#0c7a40', ['God fortsat', 'rejse'], 1)
+# the card mark on the glass below it (our own drawing of a card and waves)
+im, d = new('mark', 512, 512, '#08090b'); d.rounded_rectangle((210, 230, 450, 385), 24, fill='#eef0f0')
+for r in (90, 150, 210): d.arc((225 - r, 300 - r, 225 + r, 300 + r), 120, 262, fill='#eef0f0', width=30)
+save(im, 'mark')
+im, d = new('checkind', 600, 480, '#3f9b3c'); text(d, 300, 165, 'Check', 175, WHITE, 800); text(d, 300, 325, 'ind', 175, WHITE, 800); save(im, 'checkind')      # the green plate on the old post
+im, d = new('station', 1160, 170, '#17181a'); text(d, 580, 84, 'Albani Torv', 120, WHITE, 700); save(im, 'station')
+im, d = new('plan', 420, 720, '#f4f3ee'); d.rectangle((0, 0, 420, 90), fill='#17181a')
+import random as _r; _q = _r.Random(8)
+for i in range(4):
+    for j in range(9): d.rounded_rectangle((34 + i * 92, 130 + j * 62, 34 + i * 92 + _q.randint(50, 76), 146 + j * 62), 5, fill='#9aa0a4' if j % 3 else '#4a5157')
+save(im, 'plan')
 # the old blue stand's small display, 0.105 x 0.078 m
 def small(name, bg, big, sub, tick):
     im, d = new(name, 640, 476, bg)

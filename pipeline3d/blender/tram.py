@@ -55,7 +55,7 @@ mt._tr = _Shim()
 def _roofgear(M, kind):
     """long low roof boxes with a side screen; the middle part carries the pantograph"""
     mb = mt.MB(); z = mt.ROOF_Z; x0, x1 = mt.X_REAR + 0.3, (mt.X_N0 - 0.5 if kind == 'cab' else -mt.X_REAR - 0.3)
-    for s in (-1, 1): mb.rbox((x1 - x0, 0.05, 0.34), ((x0 + x1) / 2, s * 0.93, z + 0.03), M['roof'], 0.02, 2)
+    for s in (-1, 1): mb.rbox((x1 - x0, 0.05, 0.20), ((x0 + x1) / 2, s * 0.93, z - 0.03), M['roof'], 0.02, 2)
     for cx, lx, h in ((x0 + 1.4, 2.2, 0.24), (x1 - 1.6, 2.6, 0.28)):
         mb.rbox((lx, 1.5, h), (cx, 0, z + 0.02), M['gear'], 0.05, 3)
         for dx in (-lx / 4, lx / 4): mb.cyl((cx + dx, 0, z + h / 2 + 0.015), (cx + dx, 0, z + h / 2 + 0.026), 0.33, M['seam'], 20)
@@ -67,6 +67,44 @@ def _roofgear(M, kind):
     return mb
 WIRE_Z = 5.1                       # the contact wire above the platform top
 mt._roofgear = _roofgear
+
+FRONT = {'on': False}              # set by build_tram(front='frame')
+_nose0, _lamps0 = mt._nose, mt._lamps
+BELT = (0.20, 0.37)                # the dark lamp band across the front, heights above the platform top
+def _on(a, z, sgn, off):
+    """a point `off` outside the nose's skin, at plan angle a (0 = the side, pi/2 = straight ahead) and height z"""
+    op, _ = _outer_half(); y = next((p[0] + (q[0] - p[0]) * (z - p[1]) / max(q[1] - p[1], 1e-6) for p, q in zip(op, op[1:]) if p[1] <= z <= q[1]), op[-1][0])
+    f = lambda a_, y_, z_: mt._nose_pt(a_, y_, z_); a = min(max(a, 0.02), math.pi / 2); p = f(min(a, math.pi / 2 - 1e-9), y, z); b = min(a, 1.56); t = f(b + 0.004, y, z) - f(b - 0.004, y, z); n = Vector((-t.y, t.x, 0)); n = n.normalized()
+    if n.x * 1.0 + n.y < 0: n = -n
+    p = p + n * off; return Vector((p.x, sgn * p.y, p.z))
+def _patch(mb, m, z0, z1, a0, a1, off, nz=16, na=10, sgns=(1, -1)):
+    """a thin skin over the nose between two heights and two edges; a0 and a1 are functions of the height, 0 below .. 1 above"""
+    for sg in sgns:
+        P = [[_on(a0(j / nz) + (a1(j / nz) - a0(j / nz)) * i / na, z0 + (z1 - z0) * j / nz, sg, off) for i in range(na + 1)] for j in range(nz + 1)]
+        for j in range(nz):
+            for i in range(na):
+                q = [P[j][i], P[j][i + 1], P[j + 1][i + 1], P[j + 1][i]]; mb.face(q if sg > 0 else q[::-1], m, True)
+def _nose(M):
+    """front='frame': the body colour runs up as a slanted post on each side of a dark windscreen, the hood over the
+    glass is dark too, and a dark band under it carries the lamps"""
+    if not FRONT['on']: return _nose0(M)
+    mb = _nose0(M); zt = mt.FLOOR_Z + mt.U_TOP * mt.CA; zb = mt.FLOOR_Z + mt.U_B0 * mt.CA; r = math.radians
+    lo, hi = (lambda k: r(26 - 21 * k)), (lambda k: r(45 - 27 * k))
+    _patch(mb, M['band'], zt - 0.02, mt.ROOF_Z - 0.004, lambda k: r(12), lambda k: r(90), 0.004, 18, 18)
+    _patch(mb, M['paint'], zb - 0.02, mt.ROOF_Z - 0.03, lo, hi, 0.010, 34, 8)
+    _patch(mb, M['band'], BELT[0], BELT[1], lambda k: r(12), lambda k: r(90), 0.004, 3, 26)
+    return mb
+def _lamps(M):
+    """three round lamps in the band on each side: white, red, white (the slots as in metrotrain._lamps)"""
+    if not FRONT['on']: return _lamps0(M)
+    mb = mt.MB(); mb.slot(M['seam']); mb.slot(M['head_on']); mb.slot(M['tail_off']); spots = {}; z = sum(BELT) / 2
+    for sy in (-1, 1):
+        for i, deg in enumerate((38, 47, 57)):
+            a = math.radians(deg); p = _on(a, z, sy, 0.004); n = (_on(a, z, sy, 0.05) - p).normalized()
+            mb.cyl(p, p + n * 0.006, 0.050, M['seam'], 24); mb.cyl(p, p + n * 0.012, 0.038, M['tail_off'] if i == 1 else M['head_on'], 24)
+        spots[sy] = p + n * 0.02
+    return mb, spots
+mt._nose, mt._lamps = _nose, _lamps
 
 def _cut_low(T):
     """the metro's couplers and gangway bar hang where a tram has the road: drop everything under the rail head"""
@@ -83,13 +121,23 @@ def style_of(livery=None, **style):
     if livery:
         a, b = _lv.TRAMS[livery]; st.update(body=a, stripe=a, band=b, door=b)
     st.update(style); return st
-def build_tram(name, origin=(0, 0, 0), livery=None, cars=3, **style):
+def build_tram(name, origin=(0, 0, 0), livery=None, cars=3, marker=None, front=None, **style):
+    """marker = a colour: a small plain tag beside the top of every door, so the doors can be found from afar
+    front = 'frame': posts in the body colour round a dark windscreen, a dark band with round lamps (None = the plain front)"""
+    FRONT['on'] = front == 'frame'
     T = mt.build_train(name, cars, Vector(origin), **style_of(livery, **style)); _cut_low(T)
     T['len'] = (cars - 1) * CAR_PITCH + CAR_L + 2 * (mt.NOSE_D - 0.30); T['mid'] = -(cars - 1) * CAR_PITCH / 2      # its middle, along x from the root
+    if marker:
+        mb = mt.MB(); m = mt._pbr('tram_marker', _rgb(marker), 0.4, coat=0.3)
+        for dx in DOORS_X:
+            for s in (-1, 1): mb.box((dx + 1.40, s * (mt.HW - 0.05), 1.76), (dx + 1.54, s * (mt.HW + 0.006), 2.02), m)
+        me = mb.make('tram_marker').data; bpy.data.objects.remove(bpy.data.objects['tram_marker'])
+        for c in [o for o in T['root'].children_recursive if o.type == 'EMPTY' and o.name.startswith('mtr_car')]: q = bpy.data.objects.new('tram_marker', me); bpy.context.scene.collection.objects.link(q); q.parent = c
     T['tram'] = 1; return T
+def _rgb(h): return tuple((v / 12.92) if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in (int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)))
 def face_other_way(T): T['root'].rotation_euler.z = math.pi; T['flip'] = -1
 def pose_train(T, x, door=0.0): mt.pose_train(T, x, door)
-def build_carriage(IO, livery=None, **style):
+def build_carriage(IO, livery=None, marker=None, front=None, **style):
     """the inside: metrotrain's cut-open carriage without the tunnel (the day outside shows in the windows)"""
     C = mt.build_carriage(IO, **style_of(livery, **style))
     for ob in mt._kids(C['root']):

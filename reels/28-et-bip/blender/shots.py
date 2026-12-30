@@ -1,7 +1,7 @@
 # reels/28-et-bip/blender/shots.py: Reel 28 "Ét bip for lidt" (script approved by Mads 29 Dec 2026, order and pace 30 Dec) as Blender
 # plates in the pro look: Ankenævnet 26-0362, FynBus / Odense Letbane, 29 June 2026, 1.000 kr., upheld 3-2 on 16 Dec 2026.
 # A man changes trams at Albani Torv. He taps his card once, as he used to. The new card has only checked him OUT.
-# ONE PICTURE: the yellow reader's ring. It opens the film, comes back at every beat, becomes the five votes, and closes it
+# ONE PICTURE: the ring on the yellow reader's screen, red for out and green for in. It opens the film, comes back at every beat, becomes the five votes, and closes it
 # with a second beep. The clock, the places and the camera: plan.py. Remotion draws captions, cards and the end card.
 # NEVER in this Reel (facts.md): that the fine was wrong, "6 minutter", the companies' logos, the real card's design.
 #   python3 plan.py                                                 camera check
@@ -16,7 +16,7 @@ import json, math
 import plan
 from plan import C, CAMS, DUR, SEG, PT, RAIL, EDGE, TY, RA, RB, MA, MB, DOOR_A, ROOT_A, ROOT_B, CROSS, GAP, CF, d_, c_, i_, t_, m_
 from lkit import *
-import lkit, cam, tram
+import lkit, cam, tram, albani
 import human, props, limits, face, act, hands, travel, waiting, clear
 from mathutils import Matrix, Quaternion
 C = plan.C                                               # (lkit has its own C)
@@ -56,23 +56,18 @@ def hum(name, char, tints=None, pull=0.012):
     P = human.build(name, char, 'real', tints or {}); human.tune_poles(P); human.tuck_layers(P, waist=0.10, waist_pull=pull); human.fill_neck(P); FIGS.append(P); return P
 def show_obj(o, v):
     for x in [o] + list(o.children_recursive): x.hide_render = not v; x.hide_viewport = not v
-def reader(name, loc, face_, style, body, screen, w, h):
-    """a check-in stand (props.stander) with this Reel's own screens over the model's"""
-    R = props.stander(loc, face_, 'in', style, name=name, body=body, glow=0.0); R['screen'].hide_render = True; R['screen'].hide_viewport = True
-    if R.get('label'): R['label'].hide_render = True; R['label'].hide_viewport = True
-    R['scr'] = img_plane(name + '_pic', w, h, screen, R['screen_e'], (0.0030, 0, 0), (math.radians(90), 0, math.radians(90)), strength=1.15); R['cur'] = None
-    return R
-RINGC = {'idle': None, 'out': '#3f9bff', 'in': '#25e07a', 'ok': '#25e07a'}
+def reader(name, loc, face_, kind='new'):
+    """the stop's card reader (albani.py), with this Reel's own screens"""
+    R = albani.reader(name, loc, face_, kind); R['cur'] = None; R['pre'] = 'old' if kind == 'old' else 'rd'; return R
 def rd(R, key):
-    """the reader's picture and its ring: idle (soft white), out (blue), in (green)"""
-    pre = R['scr'].name.split('.')[0]; show(R['scr'], R['pre'] + '.' + key)
+    """the reader's picture: idle, out ("På gensyn", a red ring), in ("God fortsat rejse", a green ring); the old post's disc lights up"""
+    show(R['scr'], R['pre'] + '.' + key)
     if R['cur'] == key: return
-    R['cur'] = key; col = RINGC[key]; b = R['ring_mat'].node_tree.nodes['Principled BSDF']; c = Vector(props._c(col)) if col else Vector(R['ring_col'])
-    for n in ('Emission Color', 'Base Color'): b.inputs[n].default_value = (*c, 1)
-    b.inputs['Emission Strength'].default_value = R['ring_es'] * (1.5 if col else 0.8)
+    R['cur'] = key
+    if 'ring_mat' in R: R['ring_mat'].node_tree.nodes['Principled BSDF'].inputs['Emission Strength'].default_value = R['ring_es'] * (1.7 if key != 'idle' else 1.0)
 def ring_pt(R):
-    """the middle of the ring on the glass, and the way the tilted glass faces"""
-    bpy.context.view_layer.update(); m = R['ring'].matrix_world; n = (m.to_3x3() @ Vector((1, 0, 0))).normalized(); return m.translation + n * 0.009, n
+    """the middle of the card mark on the glass, and the way the glass faces"""
+    bpy.context.view_layer.update(); m = R['pad'].matrix_world; n = (m.to_3x3() @ Vector((1, 0, 0))).normalized(); return m.translation + n * 0.009, n
 
 # ---------- a card on a reader, once or more (hands.tap_reader, opened up for two beeps and two readers) ----------
 def taps(P, touches, motion, floor_z=0.0, side='r', lean=4.0, turn=7.0):
@@ -120,6 +115,7 @@ def tap_stand(P, pts, stop, face_, a, seconds, floor_z=PT, start=0.0):
 def play(A, t): A.pose(t + A.shift)
 
 # ---------- build ----------
+INSIDE = dict(front='frame', contrast='#c4c4be', marker='#e2442c', seat='#b5472c', shell='#d9d9d4', pole='#b9bdc0')      # orange-red seats in pale frames, steel poles (photo of set 04 inside, railorama.dk 24 July 2022)
 SUN = (0.62, 0.52, -0.72); TAPSUN = (-0.55, -0.55, -0.75)
 def satin(Ts):
     """the white shells: satin instead of mirror gloss, so the low sun doesn't burn a stripe along the roof"""
@@ -141,62 +137,43 @@ def june_sun():
     """half past ten on a dry June morning: a sharp warm sun from behind the near platform, over the cameras' left shoulder"""
     S['suns'] = [o for o in bpy.data.objects if o.type == 'LIGHT' and o.data.type == 'SUN']; sun_to(SUN)
     for o in S['suns']: o.data.angle = 0.012; o.data.color = (1.0, 0.93, 0.82)
-    S['fronts'] = [o for o in bpy.data.objects if o.type == 'MESH' and max((o.matrix_world @ Vector(c)).z for c in o.bound_box) > 4.0 and min((o.matrix_world @ Vector(c)).y for c in o.bound_box) > 5.0]
 def sun_to(d):
     """the sun for this shot. The other platform is filmed the other way round, so there it comes from behind that camera"""
     if S.get('sund') == d: return
     S['sund'] = d
     for o in S['suns']: o.rotation_euler = Vector(d).to_track_quat('-Z', 'Y').to_euler()
-    for o in S.get('fronts', []): o.visible_shadow = d is SUN
-def crossing():
-    """a level crossing between the platforms: both pavements are cut open and ramped down to the rails"""
-    x0, x1 = CROSS - 1.5, CROSS + 1.5; RY = 5.4
-    cut = box('cross_cut', (x1 - x0, 2 * RY, 1.0), (CROSS, 0, 0.0), kit.M['pave']); cut.location.z = RAIL + 0.012 + 0.5; cut.display_type = 'WIRE'; cut.hide_render = True; cut.hide_viewport = True
-    for o in bpy.data.objects:
-        if o.name.split('.')[0] in ('paveN', 'paveF', 'kerbN', 'kerbF'): b = o.modifiers.new('cross', 'BOOLEAN'); b.operation = 'DIFFERENCE'; b.object = cut; b.solver = 'EXACT'; b.material_mode = 'TRANSFER'
-    me = bpy.data.meshes.new('ramp'); V_, F_ = [], []
-    for s in (-1, 1):      # the ramps
-        k = len(V_); V_ += [(x0, s * RY, 0.151), (x1, s * RY, 0.151), (x1, s * EDGE, RAIL + 0.014), (x0, s * EDGE, RAIL + 0.014)]; F_.append((k, k + 1, k + 2, k + 3) if s < 0 else (k + 3, k + 2, k + 1, k))
-    me.from_pydata(V_, [], F_); o = bpy.data.objects.new('cross_ramp_floor', me); bpy.context.scene.collection.objects.link(o); me.materials.append(kit.M['pave'])
-    for s in (-1, 1):      # low concrete cheeks close the cut ends
-        for x in (x0 - 0.02, x1 + 0.02): props.rbox('cross_cheek', (0.10, RY - EDGE + 0.14, 0.40), kit.M['kerb'], None, (x, s * (RY + EDGE) / 2, 0.168 - 0.20), r=0.01, seg=2, edge=0.0)
-    white = props.mat('cross_white', '#d9d7cf', 0.6, rvar=0.3, bump=0.05); 
-    for x in (x0 + 0.06, x1 - 0.06): props.rbox('cross_line', (0.12, 2 * EDGE, 0.004), white, None, (x, 0, RAIL + 0.012), edge=0.0)
+    for k, v in (('red', d is TAPSUN), ('slate', d is SUN)):      # the house behind the camera never shades the stop
+        for o in S.get('houses', {}).get(k, []): o.visible_shadow = v
 def ground_cross(x, y):
     a = abs(y)
-    if abs(x - CROSS) > 1.5: return PT if a > EDGE else RAIL + 0.022
+    if x > CROSS + 1.5: return PT if a > EDGE else RAIL + 0.022
     return PT if a >= 5.4 else RAIL + 0.022 + (PT - RAIL - 0.022) * max(0.0, (a - EDGE) / (5.4 - EDGE))
 def build(ids, mblur):
     base16(mblur); import look
     S['ids'] = set(ids); st = any(i in STREET for i in ids)
-    lower_road(); june_sun(); thin_cores(); S['toys'] = []
+    thin_cores(); S['toys'] = []
+    if st: S['houses'] = albani.build()
+    else: lower_road()
+    june_sun()
     # ---- the stop: rails, wires, the two trams, the yellow readers
     if st:
-        bed = props.mat('trackbed', '#8d8a83', 0.75, rvar=0.35, rscale=3.0, bump=0.25, bscale=60)
-        box('track_bed', (260, 2 * EDGE, 0.1), (30, 0, RAIL - 0.052), bed)
         for y in TY.values(): tram.track(-70, 90, y, RAIL)
-        for o in bpy.data.objects:      # the lamp that stood in front of the crossing
-            if o.type in ('MESH', 'LIGHT') and abs(o.matrix_world.translation.x + 23) < 1.0 and -5.6 < o.matrix_world.translation.y < -3.7 and 'ave' not in o.name and 'kerb' not in o.name: print('LAMP OFF', o.name); o.hide_render = True; o.hide_viewport = True
-        crossing(); wire = props.mat('ohl_wire', '#2a2d30', 0.5, 0.6); mast = props.mat('ohl_mast', '#3b4046', 0.45, 0.4)
-        for y in TY.values(): props.cyl('ohl_wire', 0.009, 200.0, wire, None, (20, y, PT + tram.WIRE_Z), (0, math.pi / 2, 0), seg=6)
-        for x in (-34.0, -9.5, 15.0, 39.5): props.cyl('ohl_mast', 0.085, 6.2, mast, None, (x, 0, RAIL + 3.1), seg=20); props.cyl('ohl_arm', 0.03, 4.6, mast, None, (x, 0, PT + tram.WIRE_Z + 0.32), (math.pi / 2, 0, 0), seg=10)
-        S['TA'] = tram.build_tram('TramA', (0, TY['A'], PT), livery='odense_letbane'); S['TB'] = tram.build_tram('TramB', (0, TY['B'], PT), livery='odense_letbane'); tram.face_other_way(S['TB']); satin([S['TA'], S['TB']])
-        S['RA'] = reader('readerA', (RA[0], RA[1], PT), -UP, 'touch', YEL, 'rd.idle', 0.15, 0.25); S['RB'] = reader('readerB', (RB[0], RB[1], PT), UP, 'touch', YEL, 'rd.idle', 0.15, 0.25)
-        for k in ('RA', 'RB'): S[k]['pre'] = 'rd'
+        S['TA'] = tram.build_tram('TramA', (0, TY['A'], PT), livery='odense_letbane', **INSIDE); S['TB'] = tram.build_tram('TramB', (0, TY['B'], PT), livery='odense_letbane', **INSIDE); tram.face_other_way(S['TB']); satin([S['TA'], S['TB']])
+        S['RA'] = reader('readerA', (RA[0], RA[1], PT), -UP); S['RB'] = reader('readerB', (RB[0], RB[1], PT), UP)
     # ---- the people: the man, and others who wait
     man = S['man'] = hum('man', 'pax_m2', {'t-shirt': '#3f6f9e', 'pants': '#3a3d44'}, pull=0.028)
     human.add_card(man, 'r', face_mat=alpha_mat('card', 0.12), color='#e8ecef')
     S['oth'] = [hum('oth1', 'com_f', {'suit': '#a8814f'}), hum('oth2', 'pax_f2', {'t-shirt': '#c9573f'})] if S['ids'] & {'board', 'tap', 'send', 'tip', 'insp'} else []
-    # ---- the dark set: the old blue stand beside the new yellow one
+    # ---- the dark set: the old post beside the one with the yellow box
     if 'oldnew' in ids:
         box('dark_floor', (30, 30, 0.1), d_(0, 0, -0.05), props.mat('dark_floor', '#14181f', 0.35, rvar=0.4, rscale=2.0)); box('dark_wall', (30, 0.2, 14), d_(0, 4.5, 7), props.mat('dark_wall', '#10151d', 0.8))
-        S['RO'] = reader('readerO', d_(0, 0, 0), -UP, 'classic', None, 'old.idle', 0.105, 0.078); S['RO']['pre'] = 'old'; S['RN'] = reader('readerN', d_(GAP, 0, 0), -UP, 'touch', YEL, 'rd.idle', 0.15, 0.25); S['RN']['pre'] = 'rd'
+        S['RO'] = reader('readerO', d_(0, 0, 0), -UP, 'old'); S['RN'] = reader('readerN', d_(GAP, 0, 0), -UP)
         S['dl'] = []
         for x in (0.0, GAP):
             k = light('dk_key', 'AREA', d_(x + 0.75, -1.25, 2.35), 0, (1.0, 0.92, 0.82), size=0.7); kit.aim(k, d_(x, 0, 1.1)); r = light('dk_rim', 'AREA', d_(x - 0.7, 0.9, 1.9), 0, (0.55, 0.72, 1.0), size=0.6); kit.aim(r, d_(x, 0, 1.15)); S['dl'] += [(k, 26), (r, 24)]
     # ---- inside the tram
     if 'insp' in ids:
-        S['car'] = tram.build_carriage(c_(0, 0, -CF), livery='odense_letbane'); close_carriage(); I = S['insp'] = hum('insp', 'insp_b'); human.dress_inspector(I, 'bus'); human.add_scanner(I); T_ = props.upgrade_scanner(I)
+        S['car'] = tram.build_carriage(c_(0, 0, -CF), livery='odense_letbane', **INSIDE); close_carriage(); I = S['insp'] = hum('insp', 'insp_b'); human.dress_inspector(I, 'bus'); human.add_scanner(I); T_ = props.upgrade_scanner(I)
         for o in I['mesh'] + list(T_['root'].children_recursive):
             if 'scanner_pro_loop' in o.name: o.hide_render = True; o.hide_viewport = True      # its wrist strap hung in the air in this view
         T_['screen'].hide_render = True; T_['screen'].hide_viewport = True; w, L, th = props.SCANNER
@@ -247,7 +224,7 @@ def model():
         for j, (y, miss) in enumerate(((-0.62, 0), (-0.05, 0), (0.05, i == 0), (0.62, 0))):
             if j != 2: props.rbox('mdl_plat', (0.12, 0.40 if j == 1 else 0.30, 0.012), plat, None, m_(x + sx * 0.108, 0.0 if j == 1 else y, 0.006), r=0.008, seg=3, edge=0.001)
             V_ = {}; props._card_target(V_, 'dot%d%d' % (i, j), None, m_(x + sx * 0.108, y, 0.012), (0, -math.pi / 2, 0), r=0.030, col='#dfe7ee', es=1.0, glow=0.0); S['dots'].append((V_, i, j, y, miss))
-        T = tram.build_tram('Toy%d' % i, (0, 0, 0), livery='odense_letbane'); T['root'].scale = (0.0345,) * 3; T['root'].rotation_euler.z = UP; S['toys'].append((T, x))
+        T = tram.build_tram('Toy%d' % i, (0, 0, 0), livery='odense_letbane', **INSIDE); T['root'].scale = (0.0345,) * 3; T['root'].rotation_euler.z = UP; S['toys'].append((T, x))
         for o in T['root'].children_recursive:
             if o.type == 'LIGHT': o.hide_render = True; o.hide_viewport = True
     S['signs'] = []

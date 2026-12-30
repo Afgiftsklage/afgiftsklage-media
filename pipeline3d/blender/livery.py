@@ -41,7 +41,7 @@ SETS = {
            'NT (North Jutland): off-white, light blue roof, a thin yellow line under the windows'),
 }
 # light rail (tram.py, see TRAM.md): body, second colour
-TRAMS = {'hovedstadens_letbane': ('#3fc878', '#17191b'), 'odense_letbane': ('#f1f3f3', '#101214'), 'aarhus_letbane': ('#e4e9ec', '#8d2230')}
+TRAMS = {'hovedstadens_letbane': ('#3fc878', '#17191b'), 'odense_letbane': ('#ece7d9', '#101214'), 'aarhus_letbane': ('#e4e9ec', '#8d2230')}
 
 # company as the case sheet writes it -> [(first date the set is right, set names)], oldest first
 COMPANY = {

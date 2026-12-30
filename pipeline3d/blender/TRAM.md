@@ -18,6 +18,10 @@ C = tram.build_carriage(IO, livery='odense_letbane')     # the cut-open inside, 
 - `T['mid']` = the tram's middle, counted from the root (the root is under the first part).
 - Needs a bright sky (look=1 by day): the lamps inside are set low for daylight. For night pass `light_w=260, strip=6`.
 - Generic shape, no logo, name, number or line sign (LIVERY.md). Use a company's colours only when the case is about it.
+- Options for `build_tram`, both off by default (30 Dec 2026, after photos of the trams in Odense): `marker='#e2442c'` puts a small
+  plain tag beside the top of every door; `front='frame'` runs the body colour up as a slanted post on each side of a dark
+  windscreen, with a dark hood over it and a dark band with round lamps under it. Still our own shape, no logo or number.
+- `odense_letbane` is ivory (`#ece7d9`) since 30 Dec 2026; it was a cold white before.
 - `build_carriage` keeps the measures of `metrotrain.build_carriage` (floor 0.45, seat top 0.87, poles at x -2.4, 0, 2.4).
 
 Check without a render: `~/bpyenv/bin/python pipeline3d/blender/test/tram_check.py` (exit 1 on a fault).
