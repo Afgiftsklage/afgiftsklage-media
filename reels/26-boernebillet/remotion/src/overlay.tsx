@@ -44,8 +44,8 @@ const Tag: React.FC<{ t: number }> = ({ t }) => (
   </div>
 );
 /* our own running number (Mads 7 Dec 2026): small, low contrast, from 3.0 s, never "Sag"/"nr." */
-const StoryTag: React.FC<{ t: number }> = ({ t }) => (
-  <div style={{ ...abs, right: 76, top: 262, opacity: 0.62 * seg(t, 3.0, 3.4) * (1 - seg(t, S.send.end - 2.2, S.send.end - 1.9)), fontSize: 26, fontWeight: 650 as any, letterSpacing: '.04em', color: 'rgba(255,255,255,.9)', textShadow: SHADOW, whiteSpace: 'nowrap' }}>Afgiftsklage · historie 26</div>
+const StoryTag: React.FC<{ t: number; story?: boolean }> = ({ t, story }) => (
+  <div style={{ ...abs, right: 76, top: 262, opacity: 0.62 * seg(t, 3.0, 3.4) * (1 - seg(t, S.send.end - 2.2, S.send.end - 1.9)), fontSize: 26, fontWeight: 650 as any, letterSpacing: '.04em', color: 'rgba(255,255,255,.9)', textShadow: SHADOW, whiteSpace: 'nowrap' }}>{story ? 'Historie 26' : 'Afgiftsklage · historie 26'}</div>
 );
 const Chip: React.FC<{ x: number; y: number; o?: number; s?: number; children: React.ReactNode; border?: string; size?: number }> = ({ x, y, o = 1, s = 1, children, border = 'rgba(255,255,255,.22)', size = 38 }) => (
   <div style={{ ...abs, left: x, top: y, opacity: o, scale: String(s), transformOrigin: '0% 50%', display: 'inline-flex', alignItems: 'center', gap: 14, padding: '11px 22px', borderRadius: 14, background: 'rgba(8,14,19,.88)', border: `2px solid ${border}`, fontSize: size, fontWeight: 700, color: '#fff', whiteSpace: 'nowrap', boxShadow: '0 12px 34px rgba(2,6,10,.6)', fontVariantNumeric: 'tabular-nums' }}>{children}</div>
@@ -104,9 +104,13 @@ const Days: React.FC<{ t: number }> = ({ t }) => {
   );
 };
 
-const EndCard: React.FC<{ t: number }> = ({ t }) => {
+/* story = the TikTok version (Mads 30 Dec 2026: "the reels on TikTok shouldn't be promotional content"): the source only, nothing about us */
+const EndCard: React.FC<{ t: number; story?: boolean }> = ({ t, story }) => {
   if (shotAt(t).id !== 'send') return null;
   const k = E.out(seg(t, CUE.endCard, CUE.endCard + 0.4));
+  if (story) return (
+    <div style={{ ...abs, left: 60, top: 560, opacity: k, translate: `0 ${(1 - k) * 24}px`, background: 'rgba(7,12,18,.86)', border: '2px solid rgba(255,255,255,.16)', borderRadius: 20, padding: '20px 28px 22px', fontSize: 30, fontWeight: 600, color: 'rgba(255,255,255,.88)', lineHeight: 1.34 }}>Kilde: Ankenævnet for Bus, Tog og Metro,<br />afgørelse 25-0345 (17. december 2025).</div>
+  );
   return (
     <div style={{ ...abs, left: 60, top: 560, width: 880, opacity: k, translate: `0 ${(1 - k) * 24}px`, background: 'rgba(7,12,18,.9)', border: '2px solid rgba(255,255,255,.16)', borderRadius: 28, padding: '30px 36px 32px', boxShadow: '0 18px 50px rgba(2,6,10,.5)' }}>
       <div style={{ fontSize: 42, fontWeight: 750 as any, color: C.signal, lineHeight: 1.2, marginBottom: 6 }}>Læs mere på</div>
@@ -158,12 +162,12 @@ export const makeGrain = () => {
   c.putImageData(im, 0, 0); return cv.toDataURL('image/png');
 };
 
-export const Overlay: React.FC<{ grain: string; clean?: boolean }> = ({ grain, clean }) => {
+export const Overlay: React.FC<{ grain: string; clean?: boolean; story?: boolean }> = ({ grain, clean, story }) => {
   const t = useCurrentFrame() / FPS;
   return (
     <AbsoluteFill style={{ fontFamily: 'Archivo', color: '#fff' }}>
       <Grade t={t} grain={grain} />
-      {clean ? null : <><Rewind t={t} /><Tag t={t} /><StoryTag t={t} /><Captions t={t} /><Chips t={t} /><Days t={t} /><EndCard t={t} /></>}
+      {clean ? null : <><Rewind t={t} /><Tag t={t} /><StoryTag t={t} story={story} /><Captions t={t} /><Chips t={t} /><Days t={t} /><EndCard t={t} story={story} /></>}
     </AbsoluteFill>
   );
 };

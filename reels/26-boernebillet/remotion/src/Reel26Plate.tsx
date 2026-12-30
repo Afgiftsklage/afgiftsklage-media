@@ -5,7 +5,7 @@ import { AbsoluteFill, OffthreadVideo, continueRender, delayRender, staticFile }
 import { loadFont } from '@remotion/fonts';
 import { Overlay, makeGrain } from './overlay';
 
-export const Reel26Plate: React.FC<{ clean?: boolean; plate?: string }> = ({ clean, plate = 'plate.mp4' }) => {
+export const Reel26Plate: React.FC<{ clean?: boolean; plate?: string; story?: boolean }> = ({ clean, plate = 'plate.mp4', story = false }) => {
   const [grain, setGrain] = React.useState('');
   const [handle] = React.useState(() => delayRender('font'));
   React.useEffect(() => {
@@ -16,7 +16,7 @@ export const Reel26Plate: React.FC<{ clean?: boolean; plate?: string }> = ({ cle
   return (
     <AbsoluteFill style={{ background: '#06090c' }}>
       <OffthreadVideo src={staticFile(plate)} muted />
-      {grain ? <Overlay grain={grain} clean={clean} /> : null}
+      {grain ? <Overlay grain={grain} clean={clean} story={story} /> : null}
     </AbsoluteFill>
   );
 };
