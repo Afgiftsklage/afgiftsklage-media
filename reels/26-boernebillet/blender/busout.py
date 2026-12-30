@@ -14,7 +14,7 @@ FLOOR = 0.412                      # the tread plate on the 0.40 m floor, and ro
 OFF = 2.85 - 4.15                  # the GLB's front door stands where the kit bus had its front door
 def W(B, x, y, z): return Vector((B['root'].location.x + OFF + x, kit.LANE_Y + y, z))
 DRV = (4.12, 0.72, 0.40 + 0.595)
-WHEEL = (4.44, 0.74, 0.40 + 0.86)
+WHEEL = (4.46, 0.74, 0.40 + 0.93)      # 7 cm higher over the floor than inside: he sits higher here, and the rim must clear his legs
 MACH = (4.30, 0.24, 0.40 + 1.07)
 SEATS = (('pax_f2', 1.25, -0.52), ('old_f', -1.95, -0.52), ('pax_m2', -0.35, 0.52))
 
@@ -48,6 +48,13 @@ def build(name, S, M, K):
     for ch, x, y in SEATS:
         f = K['fig_h']('osit_' + ch, ch); P['pax'].append((f, x, y))
         if ch == 'pax_f2': K['waist'].tuck_in(f)
+    # the wheel in his hands, the same one as inside (shots.py, drv_wheel); without it he steered thin air
+    dk = kit.M['dark']; wp = Vector(WHEEL) + Vector((0.03, 0, -0.02))
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.15, minor_radius=0.014, major_segments=40, minor_segments=10)
+    wh = bpy.context.object; wh.name = 'odrv_wheel'; kit.smooth(wh); wh.data.materials.append(dk); wh.parent = g
+    wh.location = wp; wh.rotation_euler = (0, math.radians(-58), 0)
+    K['cyl']('odrv_column', 0.03, 0.4, wp + Vector((0.16, 0, -0.2)), dk, g, rot=(0, math.radians(32), 0))
+    print('BUSOUT steering wheel in')
     # the driver's ticket machine, as in the driver shot, but its screen is still dark: "1 BARN" shows first in the close-up
     mr = K['empty']('omach', MACH, g)
     import props as RP; PM = RP.materials()
