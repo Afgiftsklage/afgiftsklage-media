@@ -3,6 +3,16 @@
 Newest first. `[seen]` = in our numbers (n = Reels), `[hypothesis]` = a guess to test, `[source]` = from `ALGORITHM.md`. Numbers are Instagram via Windsor unless stated.
 Rule: one Reel is an anecdote; a change in how we make Reels needs a pattern in at least 3 Reels or a clear cause, and Mads's yes.
 
+## 30 Dec 2026, 07:40 CET: daily (from script report)
+Data: 30 rows from Cadence, 30 Dec 06:34 UTC. No reach, account totals or YouTube engaged views.
+Still need a proper name in `reels.csv`: `20-auto-DhQpaJMAv4Z` = Reel 20 "Før 9", `21-auto-DhTONhBNzWi` = "Klag selv", `22-auto-DhdhXrnBtJ_` = Reel 21 "Billetten først", `23-auto-DhirFKCBcdj` = Reel 22 "Det tredje barn" (bus, Movia, 39.9 s; matched on posting time and length, not on the caption).
+
+- **Reel 22 starts in our middle [seen, n=1 against 16 at 11.5-12.6 h]:** 1,677 views at 12.6 h, 1.0x the median 1,718, 10th of 17. 1,384 of them came in the first 3 h (Reel 21: 1,659).
+- **It holds people better than its views say [seen, n=1 against 16]:** skip 40 % (4th lowest), avg watch 18.8 s = 47 % of length (3rd longest in seconds), 3 sends (2.2 per 1,000 reach), 2 saves.
+- **Moment first, amount second still loses fewer people [seen, n=10, small]:** Reels 1, 3, 21, 22 and "Klag selv" lost 34-46 % in 3 s, the amount-first Reels 16-20 51-72 % (12-28 h). Look, case and date differ too.
+- **Older Reels [seen, n=13]:** "Klag selv" 4,391 (+117 since 29 Dec 09:33), Reel 21 2,795 (+37), the rest 0 to +7 or no new number.
+- Try next: keep the moment first and the amount second. Read Reel 22 at 24 h and 72 h. Stop: nothing new.
+
 ## 29 Dec 2026, 09:33 CET: daily (from script report)
 Data: 33 rows from Cadence, the first pull since Windsor paused our reads on 28 Dec (6 accounts connected, its free plan allows 1). No reach, account totals or YouTube engaged views from now on: see Job PULL in PLAYBOOK.md.
 Still need a proper name in `reels.csv`: `20-auto-DhQpaJMAv4Z` = Reel 20 "Før 9", `21-auto-DhTONhBNzWi` = "Klag selv", `22-auto-DhdhXrnBtJ_` = Reel 21 "Billetten først".
