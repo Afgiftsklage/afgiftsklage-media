@@ -99,6 +99,10 @@ def load():
         ('sc.frame_set(f, subframe=0.0); p0 = screen_pts(); m0 = sc.camera.matrix_world.copy()',) * 2,
         ('sc.frame_set(f, subframe=sh); p1 = screen_pts(); m1 = sc.camera.matrix_world.copy()',) * 2,
         ('if not ds: return SUB, 0.0', 'if not ds: ds = [0.0]'),
+        # clip (31 Dec 2026, from Reel 26's 2211d8b): CLIP_STEP=1 looks at every frame (2 = the kit's every second). The first frame
+        # of a shot is posed twice, as the render does: otherwise people keep state from the shot checked before (a false contact)
+        ('                for f in range(f0, f1, 2):\n                    sc.frame_set(f)\n                    try: pose(sc)\n',
+         "                for f in range(f0, f1, int(os.environ.get('CLIP_STEP', '2'))):\n                    sc.frame_set(f)\n                    if f == f0: pose(sc); bpy.context.view_layer.update()\n                    try: pose(sc)\n"),
         ('d = ds[int(0.98 * (len(ds) - 1))] ', 'd = max(d_, ds[int(0.98 * (len(ds) - 1))]) ')):
         if a == b: b = a + ('; b_ = _subs.before(sc)' if 'p0 =' in a else '; d_ = _subs.after(sc, b_)')
         if s.count(a) != 1: raise RuntimeError('subs.py: the kit\'s lkit changed, not found once: ' + a)
