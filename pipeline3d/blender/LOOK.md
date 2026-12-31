@@ -131,18 +131,31 @@ switch-off scene was compared with main object by object and is identical. A vid
 on purpose, then makes new stills for Mads, as with `seats=1`. Everything is built by code: no texture files, no
 logos, no readable text.
 
-| Switch | What it gives | Guide | Render time, cloud CPU |
-|---|---|---|---|
-| `busx=1` (with `glbbus=1`) | GLB bus outside: gliding glazed doors, flush side glass, front, lamps, wheels, rear, roof; `busx.kneel(B, 0..0.09)` | `BUSX.md` | night about the same, day up to about +25 % |
-| `metrox=1` | metro train (real doorways, lit saloon) and the cut-open carriage | `METROTRAIN.md` | platform about +20 %, carriage about +45 to +60 % |
-| `haltx=1` / `haltx=2` | open-air platform as a country halt / dressed as a town station (canopy, far platform) | `STATIONS.md` | about +5 to +15 % |
-| `stationx=1` | metro hall: tiles, round columns, tactile strip, tunnel, signs without text | `STATIONS.md` | about +15 % |
-| `streetx=1` | bus stop shelter, street furniture, lamps, city fronts as a self-lit backdrop (`sx_matte=0` lights them for real) | `STREETS.md` | about +15 to +25 % |
-| `train.py` (called directly) | regional train: `train.build_train(name, origin, cars=2, **style)`, `train.pose_train(T, x, door)`; Reel 21 uses it | header of `train.py` | about +15 % in Reel 21's scene |
-| `livery.use('<company>')` (called directly) | the real colours of DSB, Lokaltog, Metro, Movia and the other companies on the train, metro and bus above; colours only, never a logo | `LIVERY.md` | none |
+| Switch | What it gives | Guide | Render time, cloud CPU | Render time, PC GPU (31 Dec 2026) |
+|---|---|---|---|---|
+| `busx=1` (with `glbbus=1`) | GLB bus outside: gliding glazed doors, flush side glass, front, lamps, wheels, rear, roof; `busx.kneel(B, 0..0.09)` | `BUSX.md` | night about the same, day up to about +25 % | +7 to +12 %, day and night |
+| `metrox=1` | metro train (real doorways, lit saloon) and the cut-open carriage | `METROTRAIN.md` | platform about +20 %, carriage about +45 to +60 % | platform +21 %, inside the carriage +61 % |
+| `haltx=1` / `haltx=2` | open-air platform as a country halt / dressed as a town station (canopy, far platform) | `STATIONS.md` | about +5 to +15 % | town station (`haltx=2`) +45 to +79 % against Reel 21's own dressing of the platform; country halt not measured |
+| `stationx=1` | metro hall: tiles, round columns, tactile strip, tunnel, signs without text | `STATIONS.md` | about +15 % | +20 to +30 % |
+| `streetx=1` | bus stop shelter, street furniture, lamps, city fronts as a self-lit backdrop (`sx_matte=0` lights them for real) | `STREETS.md` | about +15 to +25 % | +5 to +20 %; `sx_matte=0` takes 1.5 to 2 times as long as `streetx=1` alone (night, the only one measured) |
+| `train.py` (called directly) | regional train: `train.build_train(name, origin, cars=2, **style)`, `train.pose_train(T, x, door)`; Reel 21 uses it | header of `train.py` | about +15 % in Reel 21's scene | +12 to +22 % |
+| `livery.use('<company>')` (called directly) | the real colours of DSB, Lokaltog, Metro, Movia and the other companies on the train, metro and bus above; colours only, never a logo | `LIVERY.md` | none | not measured |
 
-- **None of it is measured on the PC's GPU yet.** Before a video adopts a switch, the PC renders one test still with
-  it off and on (time and video memory). `sx_matte=0` uses Cycles shadow linking, which has only run on CPU here.
+- **Measured on the PC's GPU on 31 Dec 2026** (main 02c6c7a, RTX 3060 Ti, OptiX, 1080x1920, 256 samples, stills, two
+  views per job, each measured switch off and on; `haltx=1` and `livery` were not measured and `sx_matte=0` is
+  compared with `streetx=1`: `test/kit_vehicles_timing.py`, table in `test/kit_vehicles_timing_pc_2026-12-31.md`). All 17 jobs ran. Video memory is no limit: the peak was 3.9 to 4.4 GB
+  of 8 GB and a switch adds at most about 70 MB. The town station costs far more on the GPU than in the cloud
+  (+45 to +79 % against about +5 to +15 %; off to on 12.7 to 18.4 s and 9.6 to 17.2 s a still), so time one shot
+  before a video adopts `haltx=2`. Inside the metro carriage (+61 %) is the other heavy one. `sx_matte=0`
+  (Cycles shadow linking) renders on OptiX (night, the only one measured). These are stills of one scene each: a whole video with moving frames is
+  not measured.
+- **Four things the PC stills raised**, looked at here on the cloud stills of the same jobs with the switch off and on
+  (quarter size; the PC stills themselves were not compared): the day street reads darker with `streetx=1` because
+  house fronts stand where bright sky was, while the pavement is about as bright as before (the same in the `wait`
+  view, about 9 % darker in the `door` view); the new bus signs are dot patterns without text on purpose; the lamp
+  glare above the bus roof at night is in the kit scene with the switch off too; the white panel inside the bus
+  window is a partition of the kit bus that is there with the switch off, but it shows much more clearly through the
+  `busx=1` glass at night. A full-size look at the PC stills themselves is still owed.
 - **Nothing moves** with a switch on (platform edges, door places and clear openings, seat heights, poles, stop and
   shelter posts), but each guide lists new things that stand where there was air: read "limits" before staging.
   `busx`: the doorway is narrower than before while the doors are still moving (below door 0.6).

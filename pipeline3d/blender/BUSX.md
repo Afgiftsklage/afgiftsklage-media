@@ -92,7 +92,8 @@ keeps lkit's clip check from flagging feet on it).
 - Triangles of the bus: 21,260 before, 39,838 with `busx=1`; with `seats=1` 81,626 before, 100,204 after (both pairs
   counted in the check, 23 Dec).
 - Render time: front three-quarter 28.2 / 27.6 s off against 24.1 / 29.7 s on; front door at 2 m 37.7 / 39.7 s off
-  against 42.6 / 41.1 s on (about +8 %). The machine was shared while timing, so read these as rough. Not timed on a GPU.
+  against 42.6 / 41.1 s on (about +8 %). The machine was shared while timing, so read these as rough. On the PC's GPU (31 Dec 2026, 256 samples, four stills):
+  +7 to +12 %, day and night (`test/kit_vehicles_timing_pc_2026-12-31.md`).
 - The check (23 Dec, same box, off and on alternated inside one run, 540x960, 24 samples): night, front door at 2 m
   with a person 33.1 / 45.4 s off against 33.7 / 48.3 s on (+2 to +6 %); night, whole door side 32.1 / 30.0 against
   24.8 / 34.5 s (noise); day, middle door closed 32.1 / 30.6 against 37.5 / 32.0 s (+5 to +17 %); day, rear
@@ -118,3 +119,8 @@ The kit's `bus_glass` is one sheet shaded as solid glass, so it bends the view a
 outside (found on Reel 22; its fix is `thin_glass()` in that Reel's `shots.py`). With `busx=1` those panes are hidden
 and the new panes are thin sheets that do not bend the view, so the driver shows once and `thin_glass()` is not
 needed. Checked from the front and the front three-quarter by day, switch off against on.
+
+## The white partition behind the side glass (31 Dec 2026)
+The kit bus has a white partition panel inside, by the rear door. Behind the kit's dark glass it hardly shows. Through
+the `busx=1` glass it is a bright white slab in night shots from the side or the rear three-quarter. It is a kit part,
+not a new one, and nothing here recolours it: a video that shows that side at night should look at a still first.

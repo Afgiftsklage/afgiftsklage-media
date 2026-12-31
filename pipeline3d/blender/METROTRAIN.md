@@ -94,7 +94,8 @@ car), `strip` (glow of the ceiling strips), `head_w` (the beam on the track ahea
     from diffuse rays, not adopted: the ceiling goes dark and blue) the same frame still costs +22 %.
   - open door from the platform (24 samples, two pairs): kit 80 and 86 s, new 97 and 99 s, that is +16 to +20 %
     (the builder's single pair: +19 %).
-  Never measured on the PC's GPU: do that before a full render.
+  On the PC's GPU (31 Dec 2026, 256 samples): open door from the platform 15.4 against 18.6 s (+21 %), seated inside
+  the carriage 9.4 against 15.1 s (+61 %). One still each: time a real shot before a full render.
 - Faces in the carriage come out brighter than in the kit carriage, not equal: in the seated still the face reads 160
   against 138 (8-bit), the hands 162 against 149, the shirt 72 against 60. For an approved shot that must match, call
   `metrotrain.build_carriage(IO, car_w=..., car_open_w=...)` with both about a quarter lower and compare.
