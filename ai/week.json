@@ -3,21 +3,6 @@
  "days": 8,
  "items": [
   {
-   "title": "Quoting Boris Cherny",
-   "link": "https://simonwillison.net/2026/Dec/23/boris-cherny/",
-   "summary": "When Claude Code launched in February 2025, Claude wrote a low single-digit percentage of the code merged at Anthropic. Fifteen months later, it wrote more than 80%. Today it’s nearly 100% , and I haven’t written a line by hand in over a year. [...] When I started the Claude Code team, we built six-",
-   "published": "2026-12-23T10:29:47+00:00",
-   "source": "Simon Willison",
-   "kind": "curated",
-   "systems": [
-    "Claude Code",
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "37f887a826f5daae"
-  },
-  {
    "title": "Stop Building Claude Skills. Run Skill Loops Instead.",
    "link": "https://www.youtube.com/shorts/yZc4JE444FM",
    "summary": "",
@@ -396,6 +381,48 @@
    "bucket": "stack",
    "hype": false,
    "key": "48170ed5203ce1ea"
+  },
+  {
+   "title": "Anthropic Just Hit The Panic Button",
+   "link": "https://www.youtube.com/shorts/yqNgV3vsnsY",
+   "summary": "",
+   "published": "2026-12-31T07:21:40+00:00",
+   "source": "Nate Herk YouTube",
+   "kind": "curated",
+   "systems": [
+    "Claude"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "ba133dfc8ff0675d"
+  },
+  {
+   "title": "Claude Sift Beacon Evidence",
+   "link": "https://github.com/DavidBellamy/claude-sift-beacon-evidence",
+   "summary": "Article URL: https://github.com/DavidBellamy/claude-sift-beacon-evidence Comments URL: https://news.ycombinator.com/item?id=51130170 Points: 544 # Comments: 201",
+   "published": "2026-12-31T08:50:46+00:00",
+   "source": "Hacker News 300+ points",
+   "kind": "curated",
+   "systems": [
+    "Claude"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "f846567c4eff354d"
+  },
+  {
+   "title": "Anthropic Just Lost $200 Billion in 2 Days",
+   "link": "https://www.youtube.com/shorts/3OdBShBpdpE",
+   "summary": "",
+   "published": "2026-12-31T13:00:08+00:00",
+   "source": "Nate Herk YouTube",
+   "kind": "curated",
+   "systems": [
+    "Claude"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "6cc0dcdb24565835"
   },
   {
    "title": "Do AI Models Know When They’re Cheating? — Daniel Balsam, Goodfire CTO",

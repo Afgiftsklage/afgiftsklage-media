@@ -1,14 +1,46 @@
 {
  "date": "2026-12-31",
- "generated_utc": "2026-12-31T06:41:00+00:00",
+ "generated_utc": "2026-12-31T13:09:55+00:00",
  "counts": {
   "rules": 0,
-  "disruption": 0,
+  "disruption": 2,
   "other": 0,
-  "fetched": 448
+  "fetched": 447
  },
  "rules": [],
- "disruption": [],
+ "disruption": [
+  {
+   "title": "Person påkørt af tog: Al togdrift er indstillet",
+   "link": "https://www.bt.dk/krimi/person-paakoert-af-tog-al-togdrift-er-indstillet",
+   "summary": "Al togdrift mellem Skørping og Aalborg i Nordjylland holder stille grundet en personpåkørsel. Det skriver TV 2 Nord på baggrund af informationer fra DSB's hjemmeside . Her lyder det, at der er bestilt ...",
+   "published": "2026-12-31T01:43:00+00:00",
+   "source": "bt.dk",
+   "about": [
+    "DSB"
+   ],
+   "why": [
+    "holder stille"
+   ],
+   "bucket": "disruption",
+   "key": "902e42ac3826dba8"
+  },
+  {
+   "title": "Togene holder stille mellem Skørping og Aalborg: Person død som følge af påkørsel",
+   "link": "https://www.tv2nord.dk/kort-nyt/aalborg/togene-holder-stille-mellem-skorping-og-aalborg-person-pakort-af-tog-6ec7b",
+   "summary": "Togene holder stille mellem Skørping og Aalborg på grund af en personpåkørsel. Det skriver DSB på deres hjemmeside. Der er bestilt togbusser til strækningen, og de forventes at fremme ved både Skørpin ...",
+   "published": "2026-12-31T01:21:00+00:00",
+   "source": "tv2nord.dk",
+   "about": [
+    "DSB"
+   ],
+   "why": [
+    "holder stille",
+    "togbus"
+   ],
+   "bucket": "disruption",
+   "key": "2a018241bea3fdf6"
+  }
+ ],
  "other": [],
  "errors": []
 }
