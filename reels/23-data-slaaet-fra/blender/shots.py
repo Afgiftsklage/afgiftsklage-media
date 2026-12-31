@@ -341,6 +341,20 @@ def _frozen_grip(P, side, k):
         if os.environ.get('R23_POVGRIP_SAVE', '1') == '1': json.dump(POVGRIP, open(POVGRIP_FILE, 'w'), indent=0)
         print('POVGRIP solved', key)
     return POVGRIP[key]
+def scan_grip(P):
+    """the inspector's scanner hand (31 Dec 2026, the PC's steady check): hold_scanner fits fingers and thumb to the scanner on
+    every frame, and that fit has two answers close together (cached under hand positions rounded to 0.1 mm), so on the PC his
+    thumb tipped 10.3 mm between them in out + check while the cloud always got the same one. The scanner sits in the hand the
+    same way at every raise, so the fingers relative to the hand are one set: fitted once (cloud, check@22.5, raised) and stored
+    in povgrip.json under 'scan <side>' like the phone grip; every frame on every computer uses exactly that set."""
+    import grasp
+    side = P.get('scanner_side', 'r'); key = 'scan ' + side; pb_ = P['arm'].pose.bones
+    if key not in POVGRIP:
+        POVGRIP[key] = {n: list(pb_[n].rotation_quaternion) for n in grasp._bones(side)[1:]}
+        if os.environ.get('R23_POVGRIP_SAVE', '1') == '1': json.dump(POVGRIP, open(POVGRIP_FILE, 'w'), indent=0)
+        print('POVGRIP solved', key, 'at', round(bpy.context.scene.frame_current_final, 2))
+    for n, q in POVGRIP[key].items(): pb_[n].rotation_mode = 'QUATERNION'; pb_[n].rotation_quaternion = q
+    bpy.context.view_layer.update()
 def pov_grip(P, side='r', tap=None, swipe=0.0, kit=0.0, on=None, span=None):
     """his phone hand seen from his own eyes: thumb resting on the lower right of the screen (the kit's tap pose
     REST of the way; tap/swipe press and slide it), fingertips peeking round the far edge. kit 0..1 blends the fingers
@@ -734,6 +748,7 @@ def carriage(t, sid, a, b):
         human.pose(insp, sh_ @ Vector((ix, -0.12, CF)), math.radians(180), t, walk_k=eio(clamp(v / 1.2)), dist=3.6 - ix, arms='keep_r', bend=0.12 * sk)
         bpy.context.view_layer.update()
         human.hold_scanner(insp, sk, target=screen_pose(you)[0] if sk > 0.01 else None)
+        if STEADY: scan_grip(insp)   # 31 Dec: one stored scanner grip (the PC's per-frame fit tipped his thumb 10 mm between two answers)
         # (media main b01264a: hold_scanner fits the hand to the detailed props scanner itself)
         # his scanner reads the phone: no valid check-in (the case: the app had checked him out)
         props.screen(insp['props_scanner'], 'bad' if t >= C['show'] + 0.35 else 'idle')
