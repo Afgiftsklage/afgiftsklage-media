@@ -713,10 +713,12 @@ def screen_bits(t, sid):
             S['dialog'].location = scr(204, 618 + 40 * (1 - d), dx=-0.0175); vis(S['dialog'], True, 0.92 + 0.08 * d)
         mk = rm(t, C['better'], C['better'] + 0.45)
         if mk > 0:   # the marker on "For a better experience", drawn from the left
-            W = 0.132; left = -0.035 - W / 2      # dialog-local screen x of the marker's left edge
+            # 1 Jan 2027 (PC trial frame popup 501): the old left edge -0.101 stuck out past the dialog (-0.0835) and the phone.
+            # Now it spans the two headline lines of tex/dialog.png (380 px = 0.167 m: text from px 32 to 299) plus 2 mm each side.
+            left = -0.0714; W = 0.1213                # dialog-local screen x of the marker's left edge, and its full width
             cx = left + W * mk / 2
             base = scr(204, 618, dx=-0.0179)
-            S['dmark'].location = base + Vector((0, -cx, 0.025)); S['dmark'].scale = (max(mk, 1e-3), 1, 1)
+            S['dmark'].location = base + Vector((0, -cx, 0.025)); S['dmark'].scale = (max(mk * W / 0.132, 1e-3), 1, 1)   # the plane is built 0.132 wide
 
 # ---------- the carriage: out -> check, one camera (same place, no cut) ----------
 def cam_out(t, you):
@@ -1018,7 +1020,7 @@ def _wood(name):
     nt.links.new(tc.outputs['Object'], mp.inputs['Vector'])
     nz = nt.nodes.new('ShaderNodeTexNoise'); nz.inputs['Scale'].default_value = 2.2; nz.inputs['Detail'].default_value = 6.0
     nt.links.new(mp.outputs['Vector'], nz.inputs['Vector'])
-    wv = nt.nodes.new('ShaderNodeTexWave'); wv.inputs['Scale'].default_value = 2.0; wv.inputs['Distortion'].default_value = 1.6; wv.wave_profile = 'SAW'
+    wv = nt.nodes.new('ShaderNodeTexWave'); wv.inputs['Scale'].default_value = 2.0; wv.inputs['Distortion'].default_value = 1.6; wv.wave_profile = 'SIN'; wv.bands_direction = 'Y'      # 1 Jan 2027, as Reel 26 (83c03d2): SAW across the grain ended each band in a wavy, torn-looking edge on the desk (PC trial frames klage/terms/lose)
     wv.inputs['Detail'].default_value = 3.0
     nt.links.new(mp.outputs['Vector'], wv.inputs['Vector'])
     mx = nt.nodes.new('ShaderNodeMix'); mx.data_type = 'FLOAT'; mx.inputs['Factor'].default_value = 0.55
