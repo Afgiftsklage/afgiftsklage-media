@@ -162,6 +162,7 @@ def person(name, m, scarf=False, phone=False, h=1.0, arm_m=None, char=None, tint
     if os.environ.get('DA_TUCK', '1') == '1':
         tuck.tuck_layers(P, waist=w_ or None, waist_pull=(0.022 if P['char'] == 'pax_m2' else 0.012) if w_ else None); tuck.fill_neck(P)      # shoes stay under the trousers, waistbands under the sweater, in every pose (checked standing, walking and seated)
         if P['char'] == 'pax_f2': tuck.fill_waist(P)
+        if os.environ.get('DA_SLEEVE', '1') == '1': P['sleeve_n'] = tuck.fill_sleeve(P)      # DA_SLEEVE=0 = off (A/B only)
     lkit.FIGURES.append(P)          # the runner's steady mode and the FACE lines of every still read this list
     _tune_poles(P)
     P['h'] = h; P['key'] = key

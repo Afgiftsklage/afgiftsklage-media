@@ -103,12 +103,19 @@ NECK_BONES = ('neck_01', 'head', 'spine_03', 'clavicle_l', 'clavicle_r')
 def fill_neck(P, depth=0.10, pull=0.006):
     """skin down to `depth` metres below the visible neck. Call it after build()."""
     return _fill(P, depth, pull, NECK_BONES, 'afk_neck_skin')
+# ---- skin inside a t-shirt's sleeve (31 Dec 2026). The library cuts the upper arm away right at the sleeve's edge, so on a bent or raised
+# arm the skin ended in square steps below the hem and the dark inside of the sleeve showed (end 6:58, caseD 1:30, no2a 0:31).
+SLEEVE_BONES = ('upperarm_l', 'upperarm_r', 'lowerarm_l', 'lowerarm_r')
+def fill_sleeve(P, depth=0.10, pull=0.005):
+    """upper-arm skin up to `depth` metres inside the sleeve of a t-shirt; long sleeves are left alone. Call it after build()."""
+    if not any('shirt' in g.name.lower() and 't-' in g.name.lower() for g in P['own']): return 0
+    return _fill(P, depth, pull, SLEEVE_BONES, 'afk_sleeve_skin', (2.0, 3.0))
 # the short t-shirt of pax_f2 ends above her trousers: only half of the skin between them was there, the background showed through her
 WAIST_BONES = ('pelvis', 'spine_01', 'spine_02', 'spine_03', 'thigh_l', 'thigh_r')
 def fill_waist(P, depth=0.12, pull=0.005):
     """skin under the hem of a short top and under the edge of the trousers below it. Call it after build()."""
     return _fill(P, depth, pull, WAIST_BONES, 'afk_waist_skin')
-def _fill(P, wrist, pull, region, tag):
+def _fill(P, wrist, pull, region, tag, steps=()):
     """Reel 22's newer human.fill_openings (any region, not only the cuffs): show the skin within `wrist` metres (along the
     surface) inside a garment's opening again, pulled in by `pull`, except where the cloth is tighter than the body."""
     import heapq
@@ -150,18 +157,22 @@ def _fill(P, wrist, pull, region, tag):
             if j not in fore or j not in hidden: continue
             nd = d + L
             if nd <= wrist and nd < dist.get(j, 1e9): dist[j] = nd; heapq.heappush(heap, (nd, j))
-    def under_cloth(i):      # once pulled in, is there still cloth beneath this bit of skin?
+    def under_cloth(i, pull=pull):      # once pulled in, is there still cloth beneath this bit of skin?
         k = pull * min(1.0, dist[i] / 0.015); q = co[i] - nr[i] * k
         return any(t.ray_cast(q + nr[i] * 0.002, -nr[i], 0.02)[0] is not None for t in trees)
     tight = {i for i, d in dist.items() if d > 0.0 and under_cloth(i)}
     tight |= {j for i in tight for j, _ in nb.get(i, ())}       # and the ring around them: the cloth crosses between vertices
-    show = [i for i, d in dist.items() if d > 0.0 and i not in tight]
+    far = {}                                                    # `steps`: where the cloth is tighter, the skin is pulled in two or three times as far instead of staying hidden (Reel 26)
+    for f in steps:
+        t2 = {i for i in tight if dist.get(i, 0.0) > 0.0 and i not in far and under_cloth(i, f * pull)}; t2 |= {j for i in t2 for j, _ in nb.get(i, ()) if j not in far}
+        far.update({i: f for i in tight if dist.get(i, 0.0) > 0.0 and i not in far and i not in t2})
+    show = [i for i, d in dist.items() if d > 0.0 and (i not in tight or i in far)]; top = max(far.values(), default=1.0)
     if not show: P[key] = 0; return 0
     for g in dels: g.remove(show)
     vg = o.vertex_groups.get(tag) or o.vertex_groups.new(name=tag)
-    for i in show: vg.add([i], min(1.0, dist[i] / 0.015), 'REPLACE')      # eases in over the first 15 mm inside the cuff
+    for i in show: vg.add([i], min(1.0, dist[i] / 0.015) * far.get(i, 1.0) / top, 'REPLACE')      # eases in over the first 15 mm inside the cuff
     md = o.modifiers.get(tag) or o.modifiers.new(tag, 'DISPLACE')
-    md.direction = 'NORMAL'; md.mid_level = 0.0; md.strength = -pull; md.vertex_group = tag
+    md.direction = 'NORMAL'; md.mid_level = 0.0; md.strength = -pull * top; md.vertex_group = tag
     k = next((i for i, m in enumerate(o.modifiers) if m.type == 'ARMATURE'), -1)
     o.modifiers.move(o.modifiers.find(md.name), k + 1)       # right after the armature, before the masks and the subdivision
     P[key] = len(show); return len(show)
