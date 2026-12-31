@@ -934,6 +934,10 @@ def pose(scene, *args):
             if P_['root'].location.z < -50 or all(o.hide_render for o in P_['own']): continue
             bad_ = {k_: n_ for k_, n_ in checks.layer_poke(P_, S['cam'], scene=scene).items() if n_ >= 3}
             if bad_: LOG.setdefault('layer', []).append([round(t, 3), sid, P_['root'].name, bad_]); print('LAYER', round(t, 3), sid, P_['root'].name, bad_)
+            import fill as _fl
+            for tg_ in ('afk_cuff_skin', 'afk_neck_skin'):   # shown-again skin with the own cloth over it, seen by the camera (must be 0)
+                n_, seen_ = _fl.poke(P_, tg_, cam=S['cam'], scene=scene)
+                if seen_: LOG.setdefault('fillhit', []).append([round(t, 3), sid, P_['root'].name, tg_, seen_]); print('FILLHIT', round(t, 3), sid, P_['root'].name, tg_, n_, seen_)
 
 # ---------- phone screens as display glass (Reel 19, Mads 9 Dec 2026: "the phone screen became too bright") ----------
 SCRK = float(os.environ.get('R23_SCRK', '0.42')); PLK = float(os.environ.get('R23_PLK', '0.35'))
@@ -1055,6 +1059,7 @@ def build(ids, mblur):
     if HUM:   # 23 Dec 2026 (Reel 22's find, kit copy from 986a564): shoe shafts through trouser legs, waistbands through
         # sweaters on walking and standing people. tuck_layers marks what lies deep under the next garment (rest pose,
         # so before any posing); R23_TUCK switches the fix (the check mode counts what the camera sees either way).
+        import fill; LOG["fill"] = {P["root"].name: fill.fill(P) for P in FIGS}; LOG["fill"]["cuffs"] = fill.close_cuffs(S["insp"]) if fill.ON else 0; fill.ON and fill.hang_card(S["insp"]); print("FILL", "on" if fill.ON else "off", LOG["fill"])   # 31 Dec: skin under sleeves + collars (PC: dark gap at c1's sleeve ends and collar)
         LOG["tuck"] = {P["root"].name: human.tuck_layers(P, waist=0.10, waist_pull=(0.028 if P is S.get("c1") else 0.012)) for P in FIGS}   # 31 Dec: c1 (pax_m2, T-shirt) needs 28 mm, as in the English video (hum_en.WAIST_PULL): with 12 mm his trousers notched the back hem in send   # waist: trousers keep 10 cm under the top (Reel 22 ffa3c65: no gap under a lifting sweater hem)
         for P in FIGS: human.tuck_show(P, TUCK)
 
@@ -1066,6 +1071,9 @@ if HUM and kit.argv and kit.argv[0] == 'check':   # hand_check total next to CHE
     _ll = LOG.get('layer', [])
     print('LAYERCHECK', len(_ll), 'frames with clothes through clothes in', LOG.get('layer_n', 0), 'checked (tuck %s)' % ('on' if TUCK else 'off'))
     for l_ in _ll[:12]: print('  LAYERHIT', l_)
+    _ff = LOG.get('fillhit', [])
+    print('FILLCHECK', sum(f[4] for f in _ff), 'seen points of filled skin under cloth in', len(_ff), 'figure checks (fill %s)' % ('on' if os.environ.get('R23_FILL', '1') == '1' else 'off'))
+    for f_ in _ff[:12]: print('  FILLHIT', f_)
     _jj = LOG.get('joint', [])
     print('JOINTCHECK', sum(j[2] for j in _jj), 'over in', len(_jj), 'of', LOG.get('joint_n', 0), 'figure checks')
     for j in _jj[:10]: print('  JOINTHIT', j[:3], str(j[3])[:200])
