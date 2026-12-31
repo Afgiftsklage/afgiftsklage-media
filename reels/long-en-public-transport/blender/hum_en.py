@@ -104,6 +104,14 @@ def tuck_in(P, rings=((0.004, 0.5), (0.05, 1.0)), inside=0.017):
     if m: m.strength = 0.0              # that one draws trousers in under a loose top; here the top is the inner layer
     return round(gap * 100, 1)
 
+def hang_card(P, out=0.0045, swing=5.0, turn=9.0):
+    """from Reel 26: the kit hangs the ID card by its middle, so its lower corner sank into the jacket and looked torn off (2:37 up close). `out` metres
+    away from the chest, its foot `swing` degrees out, `turn` degrees along the chest (fitted to this jacket, male_casualsuit05)"""
+    c = P.get('idcard')
+    if c is None or os.environ.get('EN_CARD', '1') != '1': return
+    from mathutils import Matrix
+    c.matrix_basis = c.matrix_basis @ Matrix.Translation((out, 0, 0)) @ Matrix.Rotation(math.radians(turn), 4, 'Z') @ Matrix.Rotation(math.radians(-swing), 4, 'Y')
+
 def build(name, spec, phone=False, kid=False, inspector=None):
     import human
     char, tints = spec
@@ -111,6 +119,7 @@ def build(name, spec, phone=False, kid=False, inspector=None):
     human.tune_poles(P)
     if inspector:
         human.dress_inspector(P, inspector); human.add_scanner(P)
+        hang_card(P)
         if props_on():
             import props; props.upgrade_scanner(P)      # the detailed rugged handheld on the plain one's bone
             P['scanner'].hide_viewport = False         # still evaluated (not rendered) so grasp fits the fingers to its shell
@@ -124,6 +133,7 @@ def build(name, spec, phone=False, kid=False, inspector=None):
         P['screen'].data.materials[0] = m
         P['ph'].hide_render = P['screen'].hide_render = True
     if os.environ.get('EN_NECK', '1') == '1' and hasattr(human, 'fill_neck'): human.fill_neck(P)        # skin inside the collar, not a black gap round the neck
+    if os.environ.get('EN_SLEEVES', '1') == '1' and hasattr(human, 'fill_openings') and human.CUFFS and not P.get('cuff_skin'): human.fill_openings(P, 0.09, 0.004, ('upperarm_l', 'upperarm_r'), 'afk_sleeve_skin')      # short sleeves: the arm's skin ended in a zigzag just below the hem (pax_m2 up close, 1:59; also pax_f2, kid_7, kid_5)
     if os.environ.get('EN_TUCK', '1') == '1' and hasattr(human, 'tuck_layers'): human.tuck_layers(P, waist=0.10, waist_pull=WAIST_PULL.get(name, 0.012))   # shoe shafts and waistbands came through the clothes over them (found on Reel 22)
     if os.environ.get('EN_TUCK', '1') == '1' and hasattr(human, 'tuck_layers'): P['tuck_in'] = tuck_in(P)
     P['kid'] = kid

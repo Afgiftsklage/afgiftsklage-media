@@ -34,6 +34,10 @@ burned-in English captions, chapters. Same method as `reels/16-fem-billetter/MET
     cd .. && python3 tools/make_sound.py && python3 ../../pipeline3d/check-mix.py out/voice.wav out/bg.wav remotion/src/voice.ts
     tools/finish.sh                                    # out/public-transport-en.mp4, -16 LUFS
 
+31 Dec 2026, before the PC run: a real steering wheel under the bus driver's hands (`bus_en.wheel`), screens change with whole frames
+(shots.py, `lf.set_image`), short sleeves show skin up to the hem and the inspector's ID card hangs clear of the jacket (`hum_en.build`,
+`hang_card`; off with EN_SLEEVES=0, EN_CARD=0).
+
 ## Sources for every number on screen
 Fælles landsdækkende rejseregler (valid from 1 Jan 2027): sections 2.4.1, 2.4.2, 2.4.3, 2.6, 2.7.1, 2.7.2, 2.7.3, 2.7.3.1, 2.7.4, 2.7.6.
 Ankenævnet for Bus, Tog og Metro, 299 decisions, board meetings 20 Aug 2025 to 16 Dec 2026: 90 late app check-ins, 6 won fully or partly
