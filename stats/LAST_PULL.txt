@@ -1,1 +1,1 @@
-2026-12-30T06:34Z appended 30 rows to stats/snapshots.csv; from Cadence, because Windsor paused our reads: its free plan allows 1 account and 6 are connected; no reach, account totals or YouTube engaged views; new Reel added to reels.csv: 23-auto-DhirFKCBcdj
+2026-12-31T06:34Z appended 31 rows to stats/snapshots.csv; from Cadence, because Windsor paused our reads: its free plan allows 1 account and 6 are connected; no reach, account totals or YouTube engaged views
