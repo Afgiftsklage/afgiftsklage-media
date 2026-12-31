@@ -3,6 +3,15 @@
 Newest first. `[seen]` = in our numbers (n = Reels), `[hypothesis]` = a guess to test, `[source]` = from `ALGORITHM.md`. Numbers are Instagram via Windsor unless stated.
 Rule: one Reel is an anecdote; a change in how we make Reels needs a pattern in at least 3 Reels or a clear cause, and Mads's yes.
 
+## 31 Dec 2026, 07:40 CET: daily (from script report)
+Data: 31 rows from Cadence, 31 Dec 06:34 UTC. No reach, account totals or YouTube engaged views.
+Still need a proper name in `reels.csv`: `20-auto-DhQpaJMAv4Z` = Reel 20 "Før 9", `21-auto-DhTONhBNzWi` = "Klag selv", `22-auto-DhdhXrnBtJ_` = Reel 21 "Billetten først", `23-auto-DhirFKCBcdj` = Reel 22 "Det tredje barn".
+
+- **Reel 22 stays in our middle and is levelling off [seen, n=1 against 18 case Reels at 24-28 h]:** 1,863 views at 24 h, 0.9x the median 1,975, 11th of 19. 1,930 at 36.6 h (+67 in 12.6 h).
+- **It still holds people better than its views say [seen, n=1 against 18]:** skip 39 % at 24 h (only four Reels clearly lost fewer), avg watch 19.0 s = 48 % of length, 3 sends (2.0 per 1,000 reach), 2 saves.
+- **Moment first, amount second still loses fewer people [seen, n=10, small]:** Reels 1, 3, 21, 22 and "Klag selv" lost 34-45 % in 3 s at 24-28 h, the amount-first Reels 16-20 51-72 %. Look, case and date differ too.
+- Try next: keep the moment first and the amount second. Read Reel 22 at 72 h. Stop: nothing new.
+
 ## 30 Dec 2026, 07:40 CET: daily (from script report)
 Data: 30 rows from Cadence, 30 Dec 06:34 UTC. No reach, account totals or YouTube engaged views.
 Still need a proper name in `reels.csv`: `20-auto-DhQpaJMAv4Z` = Reel 20 "Før 9", `21-auto-DhTONhBNzWi` = "Klag selv", `22-auto-DhdhXrnBtJ_` = Reel 21 "Billetten først", `23-auto-DhirFKCBcdj` = Reel 22 "Det tredje barn" (bus, Movia, 39.9 s; matched on posting time and length, not on the caption).
