@@ -144,7 +144,9 @@ Render time is **above** the kit's "+15 %" aim (seconds per still, off -> on):
 | hall, empty, across / towards the end | 47.9 / 31.3 | 62.6 / 74.4 | +31 / +138 % (the old end was an empty void) |
 
 The box was shared and loaded (the same still varied by 10 % between runs), so take the numbers as rough and time one
-real shot on the PC's GPU before a full render. If a shot is too slow: `stations.HALT['far'] = None` and fewer trees
+real shot on the PC's GPU before a full render. Measured there on 31 Dec 2026 (256 samples, two stills each,
+`test/kit_vehicles_timing_pc_2026-12-31.md`): town station `haltx=2` against Reel 21's own dressing 12.7 to 18.4 s and
+9.6 to 17.2 s (+45 and +79 %), hall 16.5 to 19.8 s and 14.6 to 19.0 s (+20 and +30 %). If a shot is too slow: `stations.HALT['far'] = None` and fewer trees
 help outdoors; in the hall the cost is the glossy tiles, the long light lines and the lit tunnel.
 
 `stations.dusk()` and the far platform have been built and rendered once each, not tuned. `dusk(st, 1.0)` is far too
