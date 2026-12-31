@@ -14,7 +14,8 @@ second, 1.5 to 10 min per shot with people), `armplan.py --merge /tmp/plan` puts
 movement or timing changes. fullpass.py prints THROUGH lines (exact, on the clothes, every 2nd frame, THRU=1 = every one) for what is still over 20 mm.
 It also prints SWAP lines: a screen, card or sign that changes inside the shutter (two pictures in one frame).
 Harmless SWAP lines: a slip or stamp that starts its fall at that moment (it is still far away), and a camera cut inside the shutter (lkit
-renders that frame once: r1_buy 1612, wk_card 9786). All 12,090 frames with THRU=1 on 31 Dec 2026: err 0, jumps 0, four THROUGH spots of
+renders that frame once: r1_buy 1612, wk_card 9786). All 12,090 frames with THRU=1 on 31 Dec 2026: err 0; jumps only quick steps in c_five and r1_open and
+the small inspector landing on the desk (i_rules 29.37), the same as on 26 Dec; four THROUGH spots of
 5 to 8 px (r1_open 39.47, r2_fwd 117.00, in_off 230.27 and 232.80-232.87), looked at and kept.
 
 Bones that turn in one frame: `python -u fullcheck/turns.py /tmp/turns <shot>`, one shot per process (4 to 15 min per shot with people; any number of workers
