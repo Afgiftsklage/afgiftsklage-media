@@ -11,7 +11,8 @@ on a platform.
 
 Arms that go through their owner (arms_en.py): `python -u fullcheck/armplan.py /tmp/plan <shots>` works out the turns (15 moments a
 second, 1.5 to 10 min per shot with people), `armplan.py --merge /tmp/plan` puts them into arms_en.json. Do it again for a shot whose
-movement or timing changes. fullpass.py prints THROUGH lines (exact, on the clothes, every 10th frame) for what is still over 20 mm.
+movement or timing changes. fullpass.py prints THROUGH lines (exact, on the clothes, every 2nd frame, THRU=1 = every one) for what is still over 20 mm.
+It also prints SWAP lines: a screen, card or sign that changes inside the shutter (two pictures in one frame).
 
 Bones that turn in one frame: `python -u fullcheck/turns.py /tmp/turns <shot>`, one shot per process (4 to 15 min per shot with people; any number of workers
 may share the folder). It finds what the place checks miss: a head that flips, a sleeve that twists, a hand that snaps over. Usual

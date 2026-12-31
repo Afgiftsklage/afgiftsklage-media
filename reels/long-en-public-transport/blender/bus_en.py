@@ -11,7 +11,7 @@ import bpy
 from mathutils import Vector
 import human, hum_en, kit
 HERE = os.path.dirname(os.path.abspath(__file__))
-SEAT = Vector((2.76, -1.03, 0.98)); WHEEL = Vector((3.075, -1.03, 1.2)); FLOOR = 0.40      # bus at x 0, world
+SEAT = Vector((2.76, -1.03, 0.98)); FLOOR = 0.40      # bus at x 0, world
 D = {}
 
 def upgrade(B, driver_P):
@@ -23,7 +23,55 @@ def upgrade(B, driver_P):
         if m.name.startswith('tt_') and m.node_tree:
             for n in m.node_tree.nodes:
                 if n.type == 'TEX_IMAGE': n.image = im
-    signs(B)
+    signs(B); wheel(B)
+
+RIM = 0.19; HUB = Vector((3.13, -1.03, 1.33)); TILT = math.radians(-52)      # the steering wheel: radius, middle (world, bus at x 0), lean towards the driver
+def wheel(B):
+    """a real steering wheel (rim, three spokes, hub, column). The GLB's is a closed upright disc: his forearms went through it and
+    the hands lay flat in the air in front of it (seen 31 Dec 2026, the same fault as in Reel 26)"""
+    import bmesh
+    I = B['parts']['interior']; g = I.parent; bpy.context.view_layer.update(); m = g.matrix_world.inverted() @ I.matrix_world
+    bm = bmesh.new(); bm.from_mesh(I.data); bm.verts.ensure_lookup_table(); seen = set(); kill = []
+    for v in bm.verts:                       # loose parts that lie wholly inside the wheel's box: the disc and its column
+        if v.index in seen: continue
+        st = [v]; part = []; seen.add(v.index)
+        while st:
+            q = st.pop(); part.append(q)
+            for e in q.link_edges:
+                w = e.other_vert(q)
+                if w.index not in seen: seen.add(w.index); st.append(w)
+        c = [m @ q.co for q in part]
+        if all(4.33 < p.x < 4.67 and 0.49 < p.y < 0.95 and 0.97 < p.z < 1.43 for p in c): kill += part
+    n = len(kill); bmesh.ops.delete(bm, geom=kill, context='VERTS'); bm.to_mesh(I.data); bm.free(); I.data.update()
+    if n < 40: raise RuntimeError('bus_en.wheel: the old steering wheel was not found (%d points)' % n)
+    dk = kit.M['dark']; at = g.matrix_world.inverted() @ (HUB + Vector((B['root'].matrix_world.translation.x, 0, 0)))
+    e = bpy.data.objects.new('stw', None); B['root'].users_collection[0].objects.link(e); e.parent = g; e.location = at; e.rotation_euler = (0, TILT, 0)
+    def put(nm, loc=(0, 0, 0), rot=(0, 0, 0), sc=(1, 1, 1)):
+        o = bpy.context.object; o.name = nm; o.parent = e; o.location = loc; o.rotation_euler = rot; o.scale = sc; kit.smooth(o); o.data.materials.append(dk)
+    bpy.ops.mesh.primitive_torus_add(major_radius=RIM, minor_radius=0.0135, major_segments=56, minor_segments=12); put('stw_rim')
+    for i, a in enumerate((math.pi / 2, -math.pi / 2, math.pi)):       # left, right and towards his lap
+        bpy.ops.mesh.primitive_cylinder_add(vertices=12, radius=0.011, depth=RIM); put('stw_spoke%d' % i, (math.cos(a) * RIM / 2, math.sin(a) * RIM / 2, -0.008), (0, math.pi / 2, a))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=28, radius=0.05, depth=0.03); put('stw_hub', (0, 0, -0.008))
+    bpy.ops.mesh.primitive_cylinder_add(vertices=16, radius=0.028, depth=0.36); put('stw_column', (0, 0, -0.2))
+    print('BUS steering wheel: %d points of the old disc out, real wheel in' % n, flush=True)
+
+def wheel_hands(P):
+    """his hands at a quarter to three on the rim, fingers closed round it (Reel 26's wheel_hands, bus at x 0)"""
+    from mathutils import Matrix, Quaternion
+    import limits
+    cb = human._body_mw(P).inverted() @ HUB; pb = P['arm'].pose.bones; T = P['T']
+    for side in ('l', 'r'):
+        sgn = 1 if side == 'l' else -1
+        contact = cb + Vector((0, sgn * RIM, 0)); shp = P['rest']['upperarm_' + side]
+        r3 = human._frame((contact - shp).normalized() + Vector((1, 0, 0)), Vector((0, -sgn, 0)))
+        T['hd_' + side].location = contact - r3.col[1] * (human._hand_len(P, side) * 0.55) - r3.col[2] * 0.03 + Vector((-0.047, 0, 0.037))      # 6 cm up the wheel's axis: the rim lies in the fingers, not behind the wrist
+        T['hd_' + side].rotation_euler = r3.to_euler()
+        for b_ in ('upperarm_', 'lowerarm_', 'hand_'): pb[b_ + side].matrix_basis = Matrix.Identity(4)
+        pb['lowerarm_' + side].constraints['IK'].influence = 1.0; pb['hand_' + side].constraints['Copy Rotation'].influence = 1.0
+        T['el_' + side].location = Vector((-0.4, sgn * 0.6, shp.z - 0.45))
+        pb['lowerarm_' + side].rotation_mode = 'QUATERNION'; pb['lowerarm_' + side].rotation_quaternion = Quaternion((0, 1, 0), math.radians(-30 * sgn))
+        limits.fix_wrist(P, side)
+        human.grip(P, side, 0.8)
 
 def signs(B):
     """the three destination displays show 5C Centrum in LED dots (the kit's are scrambled blocks, which look like broken text)"""
@@ -69,8 +117,7 @@ def driver(x, t, look=0.0):
         for b in pb:
             if b.name.startswith(ARM): b.matrix_basis.identity()
         for _ in range(2): human.sit(P, SEAT, 0.0, 0.0, 0.55, hands='keep'); bpy.context.view_layer.update()
-        for sd, sy in (('l', 0.19), ('r', -0.19)) * 2:
-            human.hand_on(P, sd, WHEEL + Vector((0, sy, 0.03)), Vector((-1, 0, 0)), along=Vector((0.15, 0, 1)))
+        for _ in range(2): wheel_hands(P); bpy.context.view_layer.update()
         D['grip'] = {b.name: b.matrix_basis.copy() for b in pb if b.name.startswith(ARM)}
         D['arm_set'] = _arm_set(P)
     human.sit(P, SEAT + Vector((x, 0, 0)), 0.0, t, 0.55, hands='keep')

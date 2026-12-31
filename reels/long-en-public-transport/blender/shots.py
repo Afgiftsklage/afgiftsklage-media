@@ -14,6 +14,15 @@ import subs; subs.load()   # before lkit: motion blur also counts what fills the
 import lkit
 from lkit import *
 import lf, bpy
+# A screen changes with a whole frame, never inside the shutter: the pictures a frame is averaged from (seqmb) would mix two
+# screens (31 Dec 2026: 0:58, 1:23 and more; kit fault KF-22). What a screen showed at the start of the frame, it keeps to the end of it.
+_SCR = {}; _set_image0 = lf.set_image
+def _set_image(m, img):
+    sc = bpy.context.scene; f = sc.frame_current
+    if sc.frame_subframe > 1e-4 and _SCR.get(m.name, (None,))[0] == f: img = _SCR[m.name][1]
+    elif sc.frame_subframe <= 1e-4: _SCR[m.name] = (f, img)
+    _set_image0(m, img)
+lf.set_image = _set_image
 import hum_en          # real people instead of pawns (Mads 10 Dec, option A); humans=0 keeps the pawns
 import arms_en         # arms that do not go through legs and bodies (arms_en.json)
 hum_en.install()
@@ -977,14 +986,17 @@ ZBASE = {}
 def build2():
     T2 = textures2(); SETS['t2'] = T2
     lf.PH['screens'].update({k: T2[k] for k in ('error', 'paying', 'slow', 'buy', 'planner', 'batt', 'off', 'crack')})
-    # the 253 board decisions Aug 2025 - Oct 2026 on the dark stage (checked sheet 22 Dec: 72 app check-in too late after the 22 Dec re-check, 6 won)
-    SETS['field'] = set_stage({'all': (23, 11, 253, (0, 0, 0), 0.9)})
+    # the 299 board decisions Aug 2025 - Dec 2026 on the dark stage (checked sheet 29 Dec: 90 app check-in too late, 6 won)
+    import random as _rn; _st = _rn.getstate()
+    SETS['field'] = set_stage({'all': (23, 13, 299, (0, 0, 0), 0.9)})
+    _rn.setstate(_st)                                      # everything built after this draws the same random numbers as with the 253 pieces of 809ed54
+    for _ in range(253 * 3): _rn.random()
     bd = mat('stage_bd', (0.004, 0.006, 0.012), 0.95)      # dark backdrop: the street must never show behind the field
     box('st_back', (220, 0.4, 70), (CO.x, CO.y + 42, 30), bd); box('st_l', (0.4, 140, 70), (CO.x - 48, CO.y, 30), bd); box('st_r', (0.4, 140, 70), (CO.x + 48, CO.y, 30), bd)
     import random as R; r = R.Random(63); keys = list(SETS['field']['all']['tok']); r.shuffle(keys)
-    SETS['k72'] = keys[:72]
+    SETS['k90'] = keys[:90]
     # the 6 won cases: spread over the part of the field the od_field camera sees (front and middle rows)
-    SETS['k6'] = [k for k in keys[72:] if 4 <= k[0] <= 17 and 1 <= k[1] <= 6][:6]
+    SETS['k6'] = [k for k in keys[90:] if 4 <= k[0] <= 17 and 1 <= k[1] <= 6][:6]
     SETS['bin'] = set_bus_inside()
     if hum_en.props_on(): hum_en.real_readers(SETS['bin'])
     # departure display on the stop pole
@@ -1190,8 +1202,8 @@ def desk_cam(t, a, b, p0, p1, tg, lens=38, fstop=3.5, hits=()):
 # ------------------------------------------------------------------ batch 2 shots
 def sh_st_field(t):
     env('dark'); G = SETS['field']; Fd = G['all']
-    t63 = Wd(19, '72'); t216 = Wd(19, '253')
-    lit = light_wave(Fd, t63, 1.5, keys=SETS['k72'], seed=3) if t >= t63 - 0.1 else {}
+    t63 = Wd(19, '90'); t216 = Wd(19, '299')
+    lit = light_wave(Fd, t63, 1.5, keys=SETS['k90'], seed=3) if t >= t63 - 0.1 else {}
     pose_field(Fd, t, lit)
     G['flash'].data.energy = 9000 * pulse(t, [t216])
     if t < 70.0:
@@ -2446,12 +2458,12 @@ def sh_od_board(t):
     else: desk_cam(t, 366.9, 372.12, (0.15, -2.55, 1.95), (0.0, -2.4, 1.85), (0.05, -0.6, 0), lens=34)
 
 def sh_od_field(t):
-    env('dark'); G = SETS['field']; Fd = G['all']; t5 = Wd(110, '6'); t216 = Wd(110, '253')
+    env('dark'); G = SETS['field']; Fd = G['all']; t5 = Wd(110, '6'); t216 = Wd(110, '299')
     lit = light_wave(Fd, t5 - 0.2, 0.4, keys=SETS['k6'], seed=5) if t >= t5 - 0.3 else {}
     pose_field(Fd, t, lit); G['flash'].data.energy = 9000 * pulse(t, [t5, t216])
     k = eio(rm(t, 372.12, 378.3))
     # a calm push (no jolt: "be realistic"), aimed a little left so all six won cases stay in frame and clear of the
-    # "6 of 253" number top left (the push to (-4, -5.5, 3.8) lost the left one off the edge from 375.5 s; projected)
+    # "6 of 299" number top left (the push to (-4, -5.5, 3.8) lost the left one off the edge from 375.5 s; projected)
     shoot(CO + Vector((-7 + 2 * k, -7 + 1.0 * k, 5.0 - 0.8 * k)), CO + Vector((-0.5, 6, 0.4)), 30, 5.0, CO + Vector((0, 6, 0)), t, 0.4)
 
 # the ending is one camera move from her phone to the empty platform (camplan _end_board), so su_plat and su_end pose

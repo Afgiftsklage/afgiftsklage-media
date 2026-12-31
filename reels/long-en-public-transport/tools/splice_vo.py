@@ -10,17 +10,20 @@ SR = 48000
 PRE, POST = 0.03, 0.09
 # line n -> (shown tokens with their spoken word count, first and last take word index, start time or None = old start)
 NEW = {
-    19: ([('In', 1), ('72', 1), ('of', 1), ('the', 1), ('253', 4), ('decisions', 1), ('we', 1), ('went', 1), ('through,', 1), ('the', 1),
-          ('passenger', 1), ('checked', 1), ('in', 1), ('too', 1), ('late', 1), ('in', 1), ('the', 1), ('app.', 1)], 0, 20, None, 'raw_g'),
+    19: ([('In', 1), ('90', 1), ('of', 1), ('the', 1), ('299', 4), ('decisions', 1), ('we', 1), ('went', 1), ('through,', 1), ('the', 1),
+          ('passenger', 1), ('checked', 1), ('in', 1), ('too', 1), ('late', 1), ('in', 1), ('the', 1), ('app.', 1)], 0, 20, None, 'raw_h'),
+    77: ([('750', 4), ('kroner', 1), ('on', 1), ('DSB', 1), ('trains,', 1), ('and', 1), ('on', 1), ("Copenhagen's", 1), ('metro', 1),
+          ('and', 1), ('light', 1), ('rail.', 1)], 21, 35, 251.26, 'raw_h'),       # "the light rail" alone was wrong from 2027: Aarhus and Odense are 1,100
     78: ([('1,000', 2), ('kroner', 1), ('on', 1), ('Movia', 1), ('buses,', 1), ('and', 1), ('1,100', 2), ('on', 1), ('buses', 1), ('in', 1),
-          ('Jutland', 1), ('and', 1), ('on', 1), ('Funen.', 1)], 21, 36, None),
-    110: ([('But', 1), ('be', 1), ('realistic:', 1), ('the', 1), ('passenger', 1), ('won', 1), ('in', 1), ('6', 1), ('of', 1), ('253', 4),
-           ('cases', 1), ('at', 1), ('the', 1), ('board.', 1)], 37, 53, None),     # ends 378.24: 1.0 s before the summary chapter (rule 1.25; the picture keeps its cut)
+          ('Jutland', 1), ('and', 1), ('on', 1), ('Funen.', 1)], 21, 36, 256.76),        # 0.15 s later: line 77 got a little longer
+    110: ([('But', 1), ('be', 1), ('realistic:', 1), ('the', 1), ('passenger', 1), ('won', 1), ('in', 1), ('6', 1), ('of', 1), ('299', 4),
+           ('cases', 1), ('at', 1), ('the', 1), ('board.', 1)], 36, 52, None, 'raw_h'),     # must end about 1.0 s before the summary chapter (rule 1.25; the picture keeps its cut)
 }
 DROP = [79]          # "For children, it's half.": the 2027 child rates are not confirmed
-SHOWN = {19: 'In 72 of the 253 decisions we went through, the passenger checked in too late in the app.',
+SHOWN = {19: 'In 90 of the 299 decisions we went through, the passenger checked in too late in the app.',
+         77: "750 kroner on DSB trains, and on Copenhagen's metro and light rail.",
          78: '1,000 kroner on Movia buses, and 1,100 on buses in Jutland and on Funen.',
-         110: 'But be realistic: the passenger won in 6 of 253 cases at the board.'}
+         110: 'But be realistic: the passenger won in 6 of 299 cases at the board.'}
 
 def load(p):
     return np.frombuffer(subprocess.run(['ffmpeg', '-v', 'error', '-i', p, '-ac', '1', '-ar', str(SR), '-f', 'f32le', '-'],
@@ -40,7 +43,7 @@ vo = json.load(open('vo/vo.json'))
 if vo.get('spliced'): raise SystemExit('vo.json is already spliced: run tools/edit_vo.py first')
 wav = load('vo/vo.wav')
 TAKES = {}
-def take_of(name):      # raw_f: the 22 Dec take; raw_g: line 19 again after the 22 Dec decision re-check (81 -> 72 late app check-ins)
+def take_of(name):      # raw_f: the 22 Dec take; raw_h: lines 19, 77, 110 on 31 Dec, after 15 missed + 31 new decisions (299 in all, 90 late app check-ins)
     if name not in TAKES: TAKES[name] = (load('vo/%s.mp3' % name), json.load(open('vo/%s.words.json' % name)))
     return TAKES[name]
 by = {l['n']: l for l in vo['lines']}
@@ -70,8 +73,8 @@ L = sorted([l for l in vo['lines'] if l['end'] > l['start']], key=lambda l: l['s
 for p, q in zip(L, L[1:]):
     if p['n'] in NEW or q['n'] in NEW:
         assert q['start'] - p['end'] >= 0.2, ('lines too close', p['n'], q['n'], p['end'], q['start'])
-vo['spliced'] = {'take': 'vo/raw_f.mp3 (line 19: vo/raw_g.mp3)', 'lines': list(NEW), 'dropped': DROP}
-vo['voice'] += '; 22 Dec 2026: lines 19, 78, 110 from one new Isabella take (eleven_v4), line 79 dropped (splice_vo.py); line 19 re-taken (72 of 253) after the decision re-check'
+vo['spliced'] = {'take': 'vo/raw_f.mp3 (lines 19, 77, 110: vo/raw_h.mp3)', 'lines': list(NEW), 'dropped': DROP}
+vo['voice'] += '; 22 Dec 2026: lines 19, 78, 110 from one new Isabella take (eleven_v4), line 79 dropped (splice_vo.py); 31 Dec 2026: lines 19, 77, 110 from a new take (90 and 6 of 299 decisions, light rail in Copenhagen)'
 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-c:a', 'pcm_s16le', 'vo/vo.wav'],
                input=np.clip(wav, -1, 1).astype(np.float32).tobytes(), check=True)
 subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', 'vo/vo.wav', '-c:a', 'libmp3lame', '-q:a', '2', 'vo/vo.mp3'], check=True)

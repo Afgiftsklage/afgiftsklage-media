@@ -189,18 +189,18 @@ export const A: Record<string, Def> = {
     },
     flat: ({ t }) => <Note t={t} a={W('r1', 6, 'check-in', 1) - 0.1} b={S.r1_checkin.end - 0.2} c={C.win}><span>Check in, then board</span></Note>,
   },
-  /* ------------------------------------------------------------ the 253 decisions */
+  /* ------------------------------------------------------------ the 299 decisions */
   st_field: {
     look: 'dark',
     cam: (t, k) => mix(cs([0, 12.5, 12.5], [0, 0, 2.2], 30), cs([0, 10.8, 11], [0, 0, 2.0], 30), E.out(k)),
     three: ({ t }) => {
-      const a = W('stat', 1, '72');
-      return <DarkSet spot={[0, 14, 6]} power={520} warm={null}><Field color={C.signal} lit={(i) => (i < 72 ? E.out(seg(t, a + i * 0.018, a + i * 0.018 + 0.3)) : 0)} hop={(i) => (i < 72 ? pulse(t, a + i * 0.018, 0.3) * 0.25 : 0)} /></DarkSet>;
+      const a = W('stat', 1, '90');
+      return <DarkSet spot={[0, 14, 6]} power={520} warm={null}><Field color={C.signal} lit={(i) => (i < 90 ? E.out(seg(t, a + i * 0.018, a + i * 0.018 + 0.3)) : 0)} hop={(i) => (i < 90 ? pulse(t, a + i * 0.018, 0.3) * 0.25 : 0)} /></DarkSet>;
     },
     flat: ({ t }) => (
       <>
-        <PopChip t={t} a={S.st_field.start + 1.2} right={56} y={46} size={30}><span style={{ color: C.muted }}>Complaints board decisions</span><span>Aug 2025 to Oct 2026</span></PopChip>
-        <Big t={t} a={W('stat', 1, '72') - 0.05} x={90} y={PLATES ? 175 : 120} size={140} label="checked in too late in the app">72 of 253</Big>
+        <PopChip t={t} a={S.st_field.start + 1.2} right={56} y={46} size={30}><span style={{ color: C.muted }}>Complaints board decisions</span><span>Aug 2025 to Dec 2026</span></PopChip>
+        <Big t={t} a={W('stat', 1, '90') - 0.05} x={90} y={PLATES ? 175 : 120} size={140} label="checked in too late in the app">90 of 299</Big>
       </>
     ),
   },

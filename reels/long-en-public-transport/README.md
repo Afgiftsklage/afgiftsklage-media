@@ -10,11 +10,11 @@ burned-in English captions, chapters. Same method as `reels/16-fem-billetter/MET
 - **The voice is the only clock.** `tools/words.py` (Whisper) hears the take, `tools/edit_vo.py` cuts it per sentence and
   writes `vo/vo.json`, `tools/timeline.py` turns that plus its SHOTS list into `remotion/src/timeline.json`. Shots never
   carry seconds: every cue is a spoken word, `W('r1', 6, 'finished')`.
-- **2027 re-voice (Mads yes 22 Dec 2026).** Lines 19, 78 and 110 (72 of 253; 1,000/1,100 kr. fines; 6 of 253) come from one
-  new Isabella take `vo/raw_f.mp3` (line 19 re-taken as `vo/raw_g.mp3` after the 22 Dec decision re-check moved
-  11 cases out of "app check-in too late": 72, not 81), and line 79 (children's fines) is cut. `tools/splice_vo.py` lays them into `vo.wav`
-  at the old places, so no other line moves; to rebuild the voice run `tools/edit_vo.py`, then `tools/splice_vo.py`,
-  then `tools/timeline.py` and `tools/make_sound.py`.
+- **2027 re-voice (Mads yes 22 Dec 2026).** Line 78 (1,000/1,100 kr. fines) comes from the Isabella take `vo/raw_f.mp3`; lines 19 and 110
+  (90 and 6 of 299 decisions) and 77 ("on Copenhagen's metro and light rail": Aarhus and Odense cost 1,100 kr. from 2027) from
+  `vo/raw_h.mp3` (31 Dec 2026, after the decision sheet grew to 299). `raw_g.mp3` (72 of 253) is no longer used. Line 79 (children's
+  fines) is cut. `tools/splice_vo.py` lays them into `vo.wav` at the old places, so no other line moves; to rebuild the voice run
+  `tools/edit_vo.py`, then `tools/splice_vo.py`, then `tools/timeline.py` and `tools/make_sound.py`.
 - **One shot = one entry** in `remotion/src/shotsA.tsx` / `shotsB.tsx`: `look`, `cam(t, k)`, `three({t})`, `flat({t})`.
   Captions, the chapter badge and the "Section x" chip (top right, whenever the voice says a section) come by themselves from the timeline.
 - **"Section x.y." lines are silent** (Mads, 2 Dec 2026): they were recorded but are cut from the voice by `edit_vo.py`;
@@ -24,7 +24,7 @@ burned-in English captions, chapters. Same method as `reels/16-fem-billetter/MET
   (`/mnt/project-files/youtube-long/music/bed-en-v1.mp3`, or `MUSIC=path`); `sound/mix.flac` is the finished mix.
 - **Sound** is synthesised by `tools/make_sound.py` (v2, video-craft, 11 Dec 2026) from the same timeline: a room-tone bed
   per place that starts 0.5 s before the cut (J), silent cuts, a soft bell on chapter starts, a short dip of beds and
-  music under the stakes (750, 1,000, 3,000 kr. and 216), and a soft phone chime when a ticket arrives.
+  music under the stakes (750, 1,000, 3,000 kr. and 299), and a soft phone chime when a ticket arrives.
 
 ## Build
     ../../pipeline3d/assets/install.sh remotion        # the kit (git-ignored here)
@@ -35,8 +35,9 @@ burned-in English captions, chapters. Same method as `reels/16-fem-billetter/MET
     tools/finish.sh                                    # out/public-transport-en.mp4, -16 LUFS
 
 ## Sources for every number on screen
-Fælles landsdækkende rejseregler (valid from 1 Sep 2026): sections 2.4.1, 2.4.2, 2.4.3, 2.6, 2.7.1, 2.7.2, 2.7.3, 2.7.3.1, 2.7.4, 2.7.6.
-Ankenævnet for Bus, Tog og Metro, 216 decisions Aug 2025 to Sep 2026: 63 late app check-ins, 5 won fully or partly;
+Fælles landsdækkende rejseregler (valid from 1 Jan 2027): sections 2.4.1, 2.4.2, 2.4.3, 2.6, 2.7.1, 2.7.2, 2.7.3, 2.7.3.1, 2.7.4, 2.7.6.
+Ankenævnet for Bus, Tog og Metro, 299 decisions, board meetings 20 Aug 2025 to 16 Dec 2026: 90 late app check-ins, 6 won fully or partly
+(Kontrolafgift_Decisions_checked_2026-12-29.xlsx);
 cases 26-0169, 26-0182, 26-0183, 25-0459, 25-0119. Movia 39 % and DSB 64 % from their access-to-documents replies (Oct 2026).
 Airport zone 4, centre zone 1, three-zone ticket: the Metro's own guide (m.dk).
 Nothing is published without Mads's yes.
@@ -45,7 +46,7 @@ Nothing is published without Mads's yes.
 
 - Cold open: the group of five (case 25-0459) as a story with an open loop; rule 6 pays it off. The rule number is not spoken there.
 - Ending: one card "Before you board" (not read aloud), one spoken action line, then about 12 s of clean plate for the YouTube end screen.
-- Honesty: Movia 39 % and DSB 64 % are shown one at a time with "For those who complained. Not your chance."; "5 of 216" is labelled as decisions at the complaints board (Ankenævnet).
+- Honesty: Movia 39 % and DSB 64 % are shown one at a time with "For those who complained. Not your chance."; the won cases are labelled as decisions at the complaints board (Ankenævnet).
 - Phone shots: `Hold` swings the camera in over her shoulder and the phone in her hand becomes the readable one. With no traveller in the scene it falls back to a phone held at the right of the frame.
 - Zones: a simplified map of the real trip (airport zone 4, zone 3, city centre zone 1), same drawing style as the Danish video. Not to scale and it says so.
-- Music falls away under 750, 1,000, 3,000 and 216 (`drops` in tools/make_sound.py).
+- Music falls away under 750, 1,000, 3,000 and 299 (`drops` in tools/make_sound.py).
