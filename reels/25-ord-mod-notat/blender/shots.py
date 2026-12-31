@@ -18,10 +18,11 @@ import lkit, lf, metro, hand, cam
 from mathutils import Matrix, Vector
 # the real people (pipeline3d/humans, media main): her = pax_f, the conductor = insp_f (a woman, as in the case)
 sys.path.insert(0, os.path.join(_P, 'humans')); sys.path.insert(0, os.path.join(_P, 'props'))
-import human, limits, face as hface, props, checks as body_checks
+import human, limits, face as hface, props, checks as body_checks, skinfill
 # steady hands (as Reels 21 and 22): hand-set fingers, each grip fitted once; eyes, blinks and the standing sway stay alive
 STEADY = os.environ.get('R25_STEADY', '1') == '1'
 if STEADY: human.ALIVE = 0.0
+body_checks.cuff_poke = skinfill.poke_both      # `steady` tests the filled sleeves and collars
 human.CUFFS = True                   # no dark hole between a sleeve and the wrist (kit, off by default)
 HERE = _D
 human.GRIP_FILE = os.path.join(HERE, 'grips.json')        # one kept grip per hold (committed): the same fingers on every frame and machine
@@ -66,7 +67,8 @@ FIGS = []; lkit.FIGURES = FIGS                # shared runner: `steady` counts f
 def fig(name, m, **kw):
     P = figure(name, m, **kw); FIGS.append(P); return P
 def hfig(name, char, tints):
-    P = human.build(name, char, 'real', tints=tints); human.tune_poles(P); FIGS.append(P); return P
+    human.CUFFS = False; P = human.build(name, char, 'real', tints=tints); human.CUFFS = True      # skinfill.py fills the sleeves (deeper than the kit) and the collar
+    n = skinfill.fill(P); print('FILL %s: cuff skin %d, neck skin %d' % (name, *n)); human.tune_poles(P); FIGS.append(P); return P
 
 def alpha_mat(key, strength=1.0):
     """an image with transparency (the bubble, the dial): emission from the image, alpha from its alpha"""
