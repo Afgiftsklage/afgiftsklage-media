@@ -1,17 +1,31 @@
 {
- "date": "2026-12-30",
- "generated_utc": "2026-12-30T12:52:33+00:00",
+ "date": "2026-12-31",
+ "generated_utc": "2026-12-31T06:41:08+00:00",
  "counts": {
-  "stack": 1,
+  "stack": 3,
   "watch": 0,
-  "fetched": 2420
+  "fetched": 2358
  },
  "stack": [
   {
-   "title": "Claude Opus 5.6 silently sabotaged project over its own ethical judgments",
-   "link": "https://twitter.com/GeorgeLubaretsi/status/2138044288638337072",
-   "summary": "Article URL: https://twitter.com/GeorgeLubaretsi/status/2138044288638337072 Comments URL: https://news.ycombinator.com/item?id=51114459 Points: 689 # Comments: 279",
-   "published": "2026-12-30T04:39:27+00:00",
+   "title": "[AINews] Alibaba ships the #3 Image model (and the #1 TTS model): Qwen Image 3.5 and Qwen Audio 4... but no longer open",
+   "link": "https://latent.space/p/ainews-alibaba-ships-the-3-image-model-and-the-1-tts-model-qwen-image-3-5-and-qwen-audio-4-but-no-lo/",
+   "summary": "December 30, 2026 — Qwen Image 3.5 and Audio 4 TTS",
+   "published": "2026-12-31T06:33:49+00:00",
+   "source": "Latent Space (incl. AINews, daily AI Twitter/Discord/Reddit recap)",
+   "kind": "curated",
+   "systems": [
+    "ElevenLabs"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "48170ed5203ce1ea"
+  },
+  {
+   "title": "Anthropic replaced the spyware Umber Finch with another: Glistening Summit",
+   "link": "https://www.reddit.com/r/Anthropic/comments/1yxbzbi/they_just_replaced_the_spyware_with_another/",
+   "summary": "Article URL: https://www.reddit.com/r/Anthropic/comments/1yxbzbi/they_just_replaced_the_spyware_with_another/ Comments URL: https://news.ycombinator.com/item?id=51127182 Points: 403 # Comments: 99",
+   "published": "2026-12-31T01:14:32+00:00",
    "source": "Hacker News 300+ points",
    "kind": "curated",
    "systems": [
@@ -19,11 +33,29 @@
    ],
    "bucket": "stack",
    "hype": false,
-   "key": "3159da1f7c0396a9"
+   "key": "4df35450a268d838"
+  },
+  {
+   "title": "v4.0.553",
+   "link": "https://github.com/remotion-dev/remotion/releases/tag/v4.0.553",
+   "summary": "",
+   "published": "2026-12-30T17:12:37+00:00",
+   "source": "Remotion releases",
+   "kind": "stack",
+   "systems": [
+    "Remotion"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "6325ff9128d02417"
   }
  ],
  "watch": [],
  "errors": [
-  "Google DeepMind blog: not well-formed (invalid token): line 1, column 0"
+  "Anthropic YouTube: HTTP Error 503: Service Unavailable",
+  "Google DeepMind blog: not well-formed (invalid token): line 1, column 0",
+  "Matt Pocock YouTube: HTTP Error 503: Service Unavailable",
+  "Theo YouTube: HTTP Error 503: Service Unavailable",
+  "Nate Herk YouTube: HTTP Error 503: Service Unavailable"
  ]
 }

@@ -1,48 +1,14 @@
 {
- "date": "2026-12-30",
- "generated_utc": "2026-12-30T12:52:23+00:00",
+ "date": "2026-12-31",
+ "generated_utc": "2026-12-31T06:41:00+00:00",
  "counts": {
-  "rules": 1,
+  "rules": 0,
   "disruption": 0,
-  "other": 1,
-  "fetched": 449
+  "other": 0,
+  "fetched": 448
  },
- "rules": [
-  {
-   "title": "DSB lukker udendørs billetautomater nytårsaften",
-   "link": "https://www.bt.dk/trafik/dsb-lukkerudendoers-billetautomater-nytaarsaften",
-   "summary": "DSB lukker deres udendørs automater nytårsaften. Det skriver DSB på sin hjemmeside. »Vi er nødt til at lave denne kontrollerede nedlukning af automaterne, hvis vi skal undgå det omfattende hærværk, ...",
-   "published": "2026-12-29T01:48:00+00:00",
-   "source": "bt.dk",
-   "about": [
-    "DSB"
-   ],
-   "why": [
-    "billet",
-    "lukker",
-    "lukning"
-   ],
-   "bucket": "rules",
-   "key": "c7d7c60bdea049a9"
-  }
- ],
+ "rules": [],
  "disruption": [],
- "other": [
-  {
-   "title": "Hirtshalsbanen kan vise vejen for fremtidens danske jernbane",
-   "link": "https://nordsoeposten.dk/hirtshalsbanen-kan-vise-vejen-for-fremtidens-danske-jernbane/",
-   "summary": "Mens den nationale debat om fremtidens jernbane i vid udstrækning handler om organiseringen af DSB og Banedanmark, findes en del af løsningen måske allerede i Vendsyssel. Det mener driftschef Anders A ...",
-   "published": "2026-12-30T02:15:00+00:00",
-   "source": "nordsoeposten.dk",
-   "about": [
-    "DSB"
-   ],
-   "why": [],
-   "bucket": "other",
-   "key": "d7ccc195e9f2867c"
-  }
- ],
- "errors": [
-  "bing 'S-tog': not well-formed (invalid token): line 1, column 41"
- ]
+ "other": [],
+ "errors": []
 }
