@@ -154,7 +154,7 @@ const META: Record<string, Meta> = {
   movia10: { strip: 'Kun Movia · klager til selskabet i 2025' }, dsb10: { strip: 'Kun DSB · klager til selskabet i 2025' }, fee10: { strip: ALL }, gaeld10: { strip: ALL, rule: '2.7.6' },
   tri11: { strip: ALL, rule: '2.4.3' }, bus11: { strip: 'Eksemplet: Movia · bus · 1.000 kr.' },
 };
-for (const f of ['field3', 'field4', 'field5', 'field6', 'field7', 'field8', 'field10']) META[f] = { strip: '253 afgørelser fra Ankenævnet · aug. 2025 til okt. 2026' };   // shorter: the long one ran into the field heading
+for (const f of ['field3', 'field4', 'field5', 'field6', 'field7', 'field8', 'field10']) META[f] = { strip: '253 af Ankenævnets afgørelser · aug. 2025 til okt. 2026' };   // shorter: the long one ran into the field heading
 const MODES = ['BUS', 'TOG', 'METRO', 'LETBANE'];
 const Strip: React.FC<{ t: number; id: string; start: number }> = ({ t, id, start }) => {
   const m = META[id]?.strip; if (!m || m === ALL || m === BUSONLY) return null;   // less text over the picture (Mads 6 Dec)
@@ -649,7 +649,7 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
             <div style={{ fontSize: 44, fontWeight: 800, letterSpacing: '.02em', color: C.muted, translate: `0 ${(1 - k) * 20}px` }}>Check ind i appen, <span style={{ color: C.signal }}>før</span> du stiger på</div>
             <div style={{ fontSize: 150, fontWeight: 900, fontStretch: '108%', letterSpacing: '-.03em', lineHeight: 1.1, margin: '6px 0 4px' }}>afgiftsklage<span style={{ color: C.signal }}>.dk</span></div>
             <div style={{ fontSize: 50, fontWeight: 800 }}>Læs mere på afgiftsklage.dk</div>
-            <div style={{ ...abs, left: 200, right: 200, top: 735, textAlign: 'center', fontSize: 27, fontWeight: 600, lineHeight: 1.35, color: C.muted, opacity: ap(t, CUE.endCard + 0.8), textWrap: 'balance' } as React.CSSProperties}>   {/* under the card, up until the plate (it was low and gone after 3 s) */}Ikke juridisk rådgivning. Kilder: Fælles landsdækkende rejseregler, gældende fra 1. jan. 2027. Midttrafik om kontrolafgiften fra 1. jan. 2027. Ankenævnet for Bus, Tog og Metro, afgørelser aug. 2025 til okt. 2026. Aktindsigt hos Movia og DSB, okt. 2026.</div>
+            <div style={{ ...abs, left: 200, right: 200, top: 735, textAlign: 'center', fontSize: 27, fontWeight: 600, lineHeight: 1.35, color: C.muted, opacity: ap(t, CUE.endCard + 0.8), textWrap: 'balance' } as React.CSSProperties}>   {/* under the card, up until the plate (it was low and gone after 3 s) */}Ikke juridisk rådgivning. Kilder: Fælles landsdækkende rejseregler, gældende fra 1. jan. 2027. Midttrafik om kontrolafgiften fra 1. jan. 2027. Ankenævnet for Bus, Tog og Metro, 253 afgørelser fra aug. 2025 til okt. 2026. Aktindsigt hos Movia og DSB, okt. 2026.</div>
           </AbsoluteFill>
           <div style={{ ...abs, left: 0, right: 0, top: 70, textAlign: 'center', fontSize: 64, fontWeight: 900, fontStretch: '108%', letterSpacing: '-.03em', opacity: pl }}>afgiftsklage<span style={{ color: C.signal }}>.dk</span></div>
           <div style={{ ...abs, left: 0, right: 0, bottom: 60, textAlign: 'center', fontSize: 24, fontWeight: 600, color: C.muted, opacity: pl }}>Ikke juridisk rådgivning. Afgiftsklage er uafhængig af trafikselskaberne.</div>
