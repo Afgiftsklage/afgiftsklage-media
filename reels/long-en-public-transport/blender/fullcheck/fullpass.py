@@ -41,6 +41,7 @@ def sig():
 def swaps(sid,f,a,b):
     """a, b: sig at f and f+1. Different and no cut: look at the end of the shutter of f"""
     if a==b: return
+    one(sid,f)                      # as the renderer does: the whole frame first (shots.py keeps its screens to the end of the shutter)
     sc.frame_set(f,subframe=SH*0.96); cap['pose'](sc); bpy.context.view_layer.update(); c=sig()
     i=[k+': '+a[0].get(k,'-')+' > '+v for k,v in c[0].items() if a[0].get(k)!=v]; o=sorted(a[1]^c[1])
     if i or o: print('SWAP %s:%d (%.2f s) %s %s'%(sid,f,f/30,i[:4],o[:6]),flush=True)
