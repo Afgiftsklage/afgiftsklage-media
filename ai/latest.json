@@ -1,55 +1,45 @@
 {
- "date": "2026-12-31",
- "generated_utc": "2026-12-31T13:10:06+00:00",
+ "date": "2027-01-01",
+ "generated_utc": "2027-01-01T06:40:51+00:00",
  "counts": {
-  "stack": 3,
-  "watch": 0,
-  "fetched": 2425
+  "stack": 1,
+  "watch": 1,
+  "fetched": 2359
  },
  "stack": [
   {
-   "title": "Anthropic Just Lost $200 Billion in 2 Days",
-   "link": "https://www.youtube.com/shorts/3OdBShBpdpE",
-   "summary": "",
-   "published": "2026-12-31T13:00:08+00:00",
-   "source": "Nate Herk YouTube",
+   "title": "[AINews] Grok 5 beats Neon, puts SpaceXSI back on the frontier: #3 overall, #1 in knowledge work and AI research",
+   "link": "https://latent.space/p/ainews-grok-5/",
+   "summary": "December 31, 2026 — Grok 5 takes #1 on FrontierRSI. Would it still win if we dropped the four tasks Claude refused?",
+   "published": "2027-01-01T02:03:22+00:00",
+   "source": "Latent Space (incl. AINews, daily AI Twitter/Discord/Reddit recap)",
    "kind": "curated",
    "systems": [
     "Claude"
    ],
    "bucket": "stack",
    "hype": false,
-   "key": "6cc0dcdb24565835"
-  },
-  {
-   "title": "Claude Sift Beacon Evidence",
-   "link": "https://github.com/DavidBellamy/claude-sift-beacon-evidence",
-   "summary": "Article URL: https://github.com/DavidBellamy/claude-sift-beacon-evidence Comments URL: https://news.ycombinator.com/item?id=51130170 Points: 544 # Comments: 201",
-   "published": "2026-12-31T08:50:46+00:00",
-   "source": "Hacker News 300+ points",
-   "kind": "curated",
-   "systems": [
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "f846567c4eff354d"
-  },
-  {
-   "title": "Anthropic Just Hit The Panic Button",
-   "link": "https://www.youtube.com/shorts/yqNgV3vsnsY",
-   "summary": "",
-   "published": "2026-12-31T07:21:40+00:00",
-   "source": "Nate Herk YouTube",
-   "kind": "curated",
-   "systems": [
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "ba133dfc8ff0675d"
+   "key": "33639b90eff9b52a"
   }
  ],
- "watch": [],
- "errors": []
+ "watch": [
+  {
+   "title": "River-1-Base: 2.66T-parameter open-weight model",
+   "link": "https://river.ai/river-1-base",
+   "summary": "https://x.com/river_ai_inc/status/2138699338805301254 Comments URL: https://news.ycombinator.com/item?id=51136885 Points: 754 # Comments: 183",
+   "published": "2026-12-31T18:35:42+00:00",
+   "source": "Hacker News 300+ points",
+   "kind": "curated",
+   "systems": [],
+   "bucket": "watch",
+   "hype": false,
+   "key": "bb234a0312878e85"
+  }
+ ],
+ "errors": [
+  "Anthropic YouTube: HTTP Error 503: Service Unavailable",
+  "Andrej Karpathy YouTube: HTTP Error 503: Service Unavailable",
+  "Theo YouTube: HTTP Error 503: Service Unavailable",
+  "Nate Herk YouTube: HTTP Error 503: Service Unavailable"
+ ]
 }
