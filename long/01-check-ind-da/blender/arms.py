@@ -18,6 +18,7 @@ PC, so it is done once in the cloud and kept in arms.json (committed). A frame t
 A card on a reader, a scanner and her own phone near the camera keep their place: there only the elbow may swing out. A phone
 that hangs, or a passer-by's, goes along with the arm. When we look out of a figure's own eyes, its arms stay as framed."""
 import json, math, os, sys
+import acting
 HERE = os.path.dirname(os.path.abspath(__file__)); FILE = os.path.join(HERE, 'arms.json')
 MODE = os.environ.get('DA_ARMS', '1')
 THINGS = ('in_pole', 'v_pole', 'da_s_pad')          # poles and seat cushions near the arms (closed meshes)
@@ -72,7 +73,8 @@ def frame(rid, t, figs, cam, scene, fps):
         l = db.get(P['root'].name)
         if not l or not _seen(P): continue
         for s, t0, hz, c in l:
-            if not (t0 - 1e-3 <= t <= t0 + (len(c) - 1) / hz + 1.0 / hz): continue
+            lead = 0.06 if P['root'].name in acting.PLAIN else 1e-3      # caseD: solved from 2513 on, but the look out of his eyes opens on 2512: his left hand hopped 44 mm
+            if not (t0 - lead <= t <= t0 + (len(c) - 1) / hz + 1.0 / hz): continue
             v = _at(c, (t - t0) * hz)
             if max(abs(x) for x in v) > 1e-4: todo.append((P, s, v))
     if todo: _turn(todo)

@@ -343,6 +343,7 @@ def ots(loc, face, u=0.0, back=0.55, side=0.75, up=0.2, lens=38, h=1.0, push=0.1
     if POV:
         P = holder(ph)
         if P is not None: return pov(P, u)
+        if HUMANS: print('OTS FAULT: no phone within 0.6 m of', CURSID[0], tuple(round(v, 2) for v in ph), flush=True); raise RuntimeError('ots(): no phone to look at in ' + str(CURSID[0]))      # it fell back to the pawns' camera in silence and showed an empty floor (caseD, until 1 Jan 2027)
     head = loc + Vector((0, 0, 1.08 * h + 0.2))
     cam0 = head - f * (back - push * u) + r * side + Vector((0, 0, up))
     cam = _clear(cam0, ph, head, r, 0.43)
@@ -1217,6 +1218,10 @@ def pose(scene, *args):
             cam = (lerp3((6.7, -9.5, 1.8), (6.4, -9.2, 1.75), eio(rm(t, t_st, on + 1.0))), (2.6, -3.2, 1.35), 32, 2.2, (2.85, -3.6, 1.2), 0.6)
         else:
             env('inside'); pose_bus_inside(I, t, 0, False)
+            # 1 Jan 2027: on "Han checkede ind" we look out of his eyes at the phone. ots() looked for it at the pawns' seat, 21 cm
+            # further forward, found none and showed the empty floor. Both ends are cuts, so he sits calm here and performs around it.
+            pv = HUMANS and POV and acting.REC is None and on + 1.0 <= t < on + 3.6
+            (acting.PLAIN.add if pv else acting.PLAIN.discard)(acting.name(P))
             stand(P, seat if not HUMANS else Vector((-2.34, -0.78, 0.87)), math.radians(0), t); ok = t >= ds
             # he acts: idle with the phone in his lap-high hand; once the inspector reaches him he holds the checked-in
             # phone out to him while he explains (c3_13 "forklarede ..."), lowers it as the note is written
@@ -1247,7 +1252,9 @@ def pose(scene, *args):
                 if t > on + 1.0: people.scanner(Pi, eio(rm(t, note - 0.5, note + 0.2)))
             elif t > note - 0.4:
                 S['in_pad'].location = ip + Vector((0.38 * math.cos(fi), 0.38 * math.sin(fi), 0.95)); S['in_pad'].rotation_euler = (0, math.radians(-35), fi - math.pi)
-            if on + 1.0 <= t < on + 3.6:
+            if pv:
+                thumb_lift(P, taps(t, ds - 0.48)); cam = pov(P, rm(t, on + 1.0, on + 3.6), cx=1210)      # the thumb lands as the screen turns to "checked in"; the clock card stands on the left
+            elif not HUMANS and on + 1.0 <= t < on + 3.6:
                 cam = ots(inbus(seat), 0.0, rm(t, on + 1.0, on + 3.6), back=0.85, side=0.32, up=0.42, lens=36, h=0.72)   # far enough back that the arm reads as an arm
             else:
                 cam = (tuple(inbus(lerp3((-0.4, -3.1, 2.4), (-0.7, -2.8, 2.25), eio(u)))), tuple(inbus((-1.6, -0.55, 1.15))), 30, 2.4, tuple(inbus((-1.8, -0.6, 1.2))), 0.5)

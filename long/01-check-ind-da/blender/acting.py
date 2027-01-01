@@ -85,6 +85,7 @@ def note(P, loc, face, kind, floor=0.0, k=1.0, ground=None):
     FIGS[name(P)] = P; REC['now'][name(P)] = [Vector(loc), float(face), kind, float(floor), float(k)]
     if getattr(ground, 'door', None): REC['door'].setdefault(name(P), ground.door)
 
+PLAIN = set()       # figures who keep the old, calm pose in THIS frame: a look out of their eyes inside a shot they otherwise perform in (caseD)
 def mark_pov(P):
     """this figure keeps its old poses in this shot: the camera looks out of its eyes, or the phone is at its ear (the
     captured body can't hold that yet: ACT.md)"""
@@ -482,6 +483,7 @@ def take(P, loc, face, kind, floor=0.0, k=1.0, ground=None):
     """called instead of the old pose: True when this file has dealt with it"""
     if not ON: return False
     if REC is not None: note(P, loc, face, kind, floor, k, ground); return True
+    if name(P) in PLAIN: return False
     pt = SCORE.get(RID[0], {}).get(name(P))
     if pt is None: return False
     pt.pose(P, NOW[0]); return True
