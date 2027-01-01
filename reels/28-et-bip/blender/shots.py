@@ -17,7 +17,7 @@ import plan
 from plan import C, CAMS, DUR, SEG, PT, RAIL, EDGE, TY, RA, RB, MA, MB, DOOR_A, ROOT_A, ROOT_B, CROSS, GAP, CF, d_, c_, i_, t_, m_
 from lkit import *
 import lkit, cam, tram, albani
-import human, props, limits, face, act, hands, travel, waiting, clear
+import fill, human, props, limits, face, act, hands, travel, waiting, clear
 from mathutils import Matrix, Quaternion
 C = plan.C                                               # (lkit has its own C)
 human.CUFFS = True; human.ALIVE = float(os.environ.get('AFK_ALIVE', '0'))
@@ -53,7 +53,9 @@ def paper_sheet(name, w, h, key, strength=0.2, curl=6.0, cuts=8):
     b = o.material_slots[0].material.node_tree.nodes['Principled BSDF']; b.inputs['Roughness'].default_value = 0.82; b.inputs['Specular IOR Level'].default_value = 0.35
     del o['tex']; del o['ts']; return o
 def hum(name, char, tints=None, pull=0.012):
-    P = human.build(name, char, 'real', tints or {}); human.tune_poles(P); human.tuck_layers(P, waist=0.10, waist_pull=pull); human.fill_neck(P); FIGS.append(P); return P
+    P = human.build(name, char, 'real', tints or {}); human.tune_poles(P); human.tuck_layers(P, waist=0.10, waist_pull=pull); human.fill_neck(P)
+    if fill.ON: P['filled'] = fill.fill_openings(P, 0.10, 0.004)      # skin under the short sleeves and in the cuffs
+    FIGS.append(P); return P
 def show_obj(o, v):
     for x in [o] + list(o.children_recursive): x.hide_render = not v; x.hide_viewport = not v
 def reader(name, loc, face_, kind='new'):
@@ -173,7 +175,7 @@ def build(ids, mblur):
             k = light('dk_key', 'AREA', d_(x + 0.75, -1.25, 2.35), 0, (1.0, 0.92, 0.82), size=0.7); kit.aim(k, d_(x, 0, 1.1)); r = light('dk_rim', 'AREA', d_(x - 0.7, 0.9, 1.9), 0, (0.55, 0.72, 1.0), size=0.6); kit.aim(r, d_(x, 0, 1.15)); S['dl'] += [(k, 26), (r, 24)]
     # ---- inside the tram
     if 'insp' in ids:
-        S['car'] = tram.build_carriage(c_(0, 0, -CF), livery='odense_letbane', **INSIDE); close_carriage(); I = S['insp'] = hum('insp', 'insp_b'); human.dress_inspector(I, 'bus'); human.add_scanner(I); T_ = props.upgrade_scanner(I)
+        S['car'] = tram.build_carriage(c_(0, 0, -CF), livery='odense_letbane', **INSIDE); close_carriage(); I = S['insp'] = hum('insp', 'insp_b'); human.dress_inspector(I, 'bus'); fill.ON and (fill.close_cuffs(I), fill.hang_card(I)); human.add_scanner(I); T_ = props.upgrade_scanner(I)
         for o in I['mesh'] + list(T_['root'].children_recursive):
             if 'scanner_pro_loop' in o.name: o.hide_render = True; o.hide_viewport = True      # its wrist strap hung in the air in this view
         T_['screen'].hide_render = True; T_['screen'].hide_viewport = True; w, L, th = props.SCANNER
@@ -334,9 +336,11 @@ def pose(scene, *args):
             if Q.get('held'):
                 r = human.hand_check(Q)
                 if r['hits']: LOG.setdefault('hand', []).append([round(t, 3), Q['root'].name, r['hits']]); print('HAND', round(t, 3), Q['root'].name, {k: v for k, v in r['per'].items() if v})
+            n_, seen_ = fill.poke(Q, cam=S['cam'], scene=scene)
+            if seen_: LOG.setdefault('fill', []).append([round(t, 3), Q['root'].name, n_, seen_]); print('FILLHIT', round(t, 3), Q['root'].name, n_, seen_)
             r = limits.check(Q)
             if r['over']: LOG.setdefault('limits', []).append([round(t, 3), Q['root'].name, r['joints']]); print('LIMIT', round(t, 3), Q['root'].name, r['joints'])
 if __name__ == '__main__':
     import jitter
     pose = jitter.steady(pose, HERE, lambda: lkit.CUR.get('id')); run_long(build, pose, RENDERS, HERE)
-    if kit.argv and kit.argv[0] == 'check': print('LIMITS', len(LOG.get('limits', [])), 'frames over;', 'HANDCHECK', len(LOG.get('hand', [])), 'frames with hits')
+    if kit.argv and kit.argv[0] == 'check': print('LIMITS', len(LOG.get('limits', [])), 'frames over;', 'HANDCHECK', len(LOG.get('hand', [])), 'frames with hits;', 'FILLCHECK', len(LOG.get('fill', [])))
