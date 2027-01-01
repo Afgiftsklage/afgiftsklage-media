@@ -3,6 +3,15 @@
 Newest first. `[seen]` = in our numbers (n = Reels), `[hypothesis]` = a guess to test, `[source]` = from `ALGORITHM.md`. Numbers are Instagram via Windsor unless stated.
 Rule: one Reel is an anecdote; a change in how we make Reels needs a pattern in at least 3 Reels or a clear cause, and Mads's yes.
 
+## 1 Jan 2027, 07:40 CET: daily (from script report)
+Data: 30 rows from Cadence, 1 Jan 06:34 UTC. No reach, account totals or YouTube engaged views.
+Still need a proper name in `reels.csv`: `20-auto-DhQpaJMAv4Z` = Reel 20 "Før 9", `21-auto-DhTONhBNzWi` = "Klag selv", `22-auto-DhdhXrnBtJ_` = Reel 21 "Billetten først", `23-auto-DhirFKCBcdj` = Reel 22 "Det tredje barn".
+
+- **Reel 22 has stopped growing, in our middle [seen, n=1 against 18 case Reels at 61-78 h]:** 1,934 views at 60.6 h (+4 in 24 h), 0.9x the median 2,042, 11th of 19. It is about 13 h younger than most of them, but flat.
+- **Holding people did not bring it more views [seen, n=1 against 18]:** skip 39 % (only four lost fewer), avg watch 19.1 s (4th longest) = 48 % of length, 3 sends (1.9 per 1,000 reach).
+- **Older Reels [seen, n=10 with a new number]:** "Klag selv" 4,444 (+34 in 24 h), the rest 0 to +2. No new Reel since 29 Dec.
+- Try next: keep the moment first and the amount second (34-45 % skip against 51-72 %, n=10 Reels; look, case and date differ too). Stop: nothing new.
+
 ## 31 Dec 2026, 07:40 CET: daily (from script report)
 Data: 31 rows from Cadence, 31 Dec 06:34 UTC. No reach, account totals or YouTube engaged views.
 Still need a proper name in `reels.csv`: `20-auto-DhQpaJMAv4Z` = Reel 20 "Før 9", `21-auto-DhTONhBNzWi` = "Klag selv", `22-auto-DhdhXrnBtJ_` = Reel 21 "Billetten først", `23-auto-DhirFKCBcdj` = Reel 22 "Det tredje barn".
