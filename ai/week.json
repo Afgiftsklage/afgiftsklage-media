@@ -3,20 +3,6 @@
  "days": 8,
  "items": [
   {
-   "title": "[AINews] Agent Oversight at OpenAI (EIM-1), Anthropic and Thinking Machines",
-   "link": "https://latent.space/p/ainews-agent-oversight/",
-   "summary": "December 23, 2026 — How three labs supervise the agents helping build their next models.",
-   "published": "2026-12-24T08:09:05+00:00",
-   "source": "Latent Space (incl. AINews, daily AI Twitter/Discord/Reddit recap)",
-   "kind": "curated",
-   "systems": [
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "b8e71322cdd91c95"
-  },
-  {
    "title": "Automations cron trigger and more in Copilot for JetBrains",
    "link": "https://blog.github.com/changelog/2026-12-24-automations-cron-trigger-and-more-in-copilot-for-jetbrains/",
    "summary": "This update brings inline chat handoff, more scheduling options for automations, and new ways to start remote sessions in GitHub Copilot for JetBrains. It also adds MCP elicitation support and lets y… The post Automations cron trigger and more in Copilot for JetBrains appeared first on The GitHub Bl",

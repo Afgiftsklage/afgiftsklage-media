@@ -1,45 +1,14 @@
 {
  "date": "2027-01-01",
- "generated_utc": "2027-01-01T06:40:51+00:00",
+ "generated_utc": "2027-01-01T13:41:50+00:00",
  "counts": {
-  "stack": 1,
-  "watch": 1,
-  "fetched": 2359
+  "stack": 0,
+  "watch": 0,
+  "fetched": 2415
  },
- "stack": [
-  {
-   "title": "[AINews] Grok 5 beats Neon, puts SpaceXSI back on the frontier: #3 overall, #1 in knowledge work and AI research",
-   "link": "https://latent.space/p/ainews-grok-5/",
-   "summary": "December 31, 2026 — Grok 5 takes #1 on FrontierRSI. Would it still win if we dropped the four tasks Claude refused?",
-   "published": "2027-01-01T02:03:22+00:00",
-   "source": "Latent Space (incl. AINews, daily AI Twitter/Discord/Reddit recap)",
-   "kind": "curated",
-   "systems": [
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "33639b90eff9b52a"
-  }
- ],
- "watch": [
-  {
-   "title": "River-1-Base: 2.66T-parameter open-weight model",
-   "link": "https://river.ai/river-1-base",
-   "summary": "https://x.com/river_ai_inc/status/2138699338805301254 Comments URL: https://news.ycombinator.com/item?id=51136885 Points: 754 # Comments: 183",
-   "published": "2026-12-31T18:35:42+00:00",
-   "source": "Hacker News 300+ points",
-   "kind": "curated",
-   "systems": [],
-   "bucket": "watch",
-   "hype": false,
-   "key": "bb234a0312878e85"
-  }
- ],
+ "stack": [],
+ "watch": [],
  "errors": [
-  "Anthropic YouTube: HTTP Error 503: Service Unavailable",
-  "Andrej Karpathy YouTube: HTTP Error 503: Service Unavailable",
-  "Theo YouTube: HTTP Error 503: Service Unavailable",
-  "Nate Herk YouTube: HTTP Error 503: Service Unavailable"
+  "Google DeepMind blog: not well-formed (invalid token): line 1, column 0"
  ]
 }

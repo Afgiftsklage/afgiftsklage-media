@@ -1,40 +1,43 @@
 {
  "date": "2027-01-01",
- "generated_utc": "2027-01-01T06:40:41+00:00",
+ "generated_utc": "2027-01-01T13:41:40+00:00",
  "counts": {
   "rules": 0,
-  "disruption": 0,
-  "other": 2,
-  "fetched": 451
+  "disruption": 1,
+  "other": 1,
+  "fetched": 450
  },
  "rules": [],
- "disruption": [],
+ "disruption": [
+  {
+   "title": "Person død efter påkørsel af tog - togtrafikken påvirket mellem Aalborg og Skørping",
+   "link": "https://nordjyske.dk/nyheder/trafik/personpaakoersel-stopper-togtrafik-mellem-aalborg-og-skoerping/6300333",
+   "summary": "En personpåkørsel er årsag til, at der nytårsaftensdag ikke kører toge mellem Aalborg og Skørping til formiddag. DSB meddeler, at der er tilkaldt togbusser til strækningen, og at de er klar i både ...",
+   "published": "2026-12-31T03:48:00+00:00",
+   "source": "nordjyske.dk",
+   "about": [
+    "DSB"
+   ],
+   "why": [
+    "togbus"
+   ],
+   "bucket": "disruption",
+   "key": "2065953fd3da370a"
+  }
+ ],
  "other": [
   {
-   "title": "Movia fylder 20 år og flager på busserne",
-   "link": "https://via.ritzau.dk/pressemeddelelse/15364340/movia-fylder-20-ar-og-flager-pa-busserne?lang=da",
-   "summary": "Den 1. januar 2027 er det 20 år siden, at Movia blev etableret som Danmarks største trafikselskab. Jubilæet markeres med flag på busserne.",
-   "published": "2027-01-01T05:05:00+00:00",
-   "source": "Via Ritzau (pressemeddelelser)",
+   "title": "Derfor er der flag på busserne",
+   "link": "https://www.tv2east.dk/sjaelland-og-oeerne/derfor-er-der-flag-pa-busserne-83196",
+   "summary": "Måske har du lagt mærke til det allerede, at der er flag på Movias gule busser. For i dag er det 20 år siden, Movia blev etableret, og det markerer de altså med flag. Den 1. januar 2007 blev Movia dan ...",
+   "published": "2027-01-01T02:07:00+00:00",
+   "source": "tv2east.dk",
    "about": [
     "Movia"
    ],
    "why": [],
    "bucket": "other",
-   "key": "34b50cca4855d58e"
-  },
-  {
-   "title": "Movia runder skarpt hjørne og flager for sig selv",
-   "link": "https://www.tv2kosmopol.dk/metropolen/movia-runder-skarpt-hjorne-og-flager-for-sig-selv-ebbb4",
-   "summary": "1. januar 2027 er det 20 år siden, at Movia blev dannet - og det skal fejres med flag på alle godt 1.100 busser. Det oplyser trafikselskabet - der opererer på hele Sjælland og øerne - i en pressemedde ...",
-   "published": "2026-12-31T16:00:00+00:00",
-   "source": "tv2kosmopol.dk",
-   "about": [
-    "Movia"
-   ],
-   "why": [],
-   "bucket": "other",
-   "key": "2980d1eace91d6b3"
+   "key": "7e35f1eb8796b82d"
   }
  ],
  "errors": []
