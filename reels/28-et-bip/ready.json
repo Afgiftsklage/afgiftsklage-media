@@ -1,0 +1,15 @@
+{
+ "accept": {
+  "faces insp man lens": "looked at insp 15.2, 16.4 and 17.53 s at full size: he stands across from the inspector's raised scanner, the face looks natural, not stretched and not seen from above; the wide lens is wanted so scanner, card and seats are in one picture",
+  "text - outside.png": "outside.png is a blurred row of houses behind the tram's windows, it holds no text; the cut edge is the side of a house where the strip wraps round"
+ },
+ "looked": {
+  "KF-12": "board 4.2 and 5.0, tap 7.43 to 8.6 and change 6.5 s at full size: the T-shirt hangs over the trousers all round, no gap at the hem",
+  "KF-13": "the woman in the red T-shirt sits in the background of insp (15.2, 16.4, 17.53 s), out of focus: no gap to see at her waist",
+  "KF-14": "the man walks away in board 4.2 and 5.0 s: no dark patch of trousers in the blue back",
+  "KF-15": "short sleeves on the man, every raised hand looked at: hook 0.1 and 2.4, tap 8.6, oldnew 11.6 and 14.4, insp 15.2 to 17.53, tip 27.0 and 28.2 s; the sleeve is filled with skin, no hole. The inspector shows only hand and dark sleeve, closed",
+  "KF-16": "collar from behind in board 4.2 and 5.0, from the side in tap and tip, from the front in insp: skin up to the cloth, no black band",
+  "KF-20": "two people sit in insp, seen from the side at 15.2 s: backs upright, shins in front of the cushion, hands on the lap",
+  "KF-22": "every screen and lamp follows tq() in shots.py, the time of the whole frame, so nothing swaps inside a shutter"
+ }
+}
