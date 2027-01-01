@@ -54,7 +54,7 @@ def paper_sheet(name, w, h, key, strength=0.2, curl=6.0, cuts=8):
     del o['tex']; del o['ts']; return o
 def hum(name, char, tints=None, pull=0.012):
     P = human.build(name, char, 'real', tints or {}); human.tune_poles(P); human.tuck_layers(P, waist=0.10, waist_pull=pull); human.fill_neck(P)
-    if fill.ON: P['filled'] = fill.fill_openings(P, 0.10, 0.004)      # skin under the short sleeves and in the cuffs
+    if fill.ON and char != 'com_f': P['filled'] = fill.fill_openings(P, 0.10, 0.004)      # skin under the short sleeves and in the cuffs (com_f's suit sits tight: it needs none)
     FIGS.append(P); return P
 def show_obj(o, v):
     for x in [o] + list(o.children_recursive): x.hide_render = not v; x.hide_viewport = not v
