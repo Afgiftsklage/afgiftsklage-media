@@ -104,17 +104,20 @@ def textures():
     import shutil; shutil.copy(os.path.join(TEX, 'ph_checkin.png'), os.path.join(TEX, 'phone.idleBus.png'))   # lkit.figure's default screen
     lkit.tex_mat('ph_checkin'); [lkit.tex_mat(k) for k in ('ph_wait', 'ph_ok', 'ph_ticket', 'ph_app')]
     # fine slips (the real slip says KONTROLAFGIFT; the English line under it)
-    def slipimg(name, where, amount, head):
+    def slipimg(name, where, amount, head, when='14.03.2026   08:18', insp='0417'):      # when: the date and time of the case the voice tells
         def draw(img, d, F):
             d.rectangle((0, 0, 599, 839), fill=(250, 247, 238, 255)); d.rectangle((0, 0, 599, 120), fill=head + (255,))
             d.text((36, 22), 'KONTROLAFGIFT', font=F(50, 900), fill=(17, 22, 27, 255)); d.text((36, 80), 'Control fee', font=F(28, 650), fill=(17, 22, 27, 255))
             d.text((36, 170), where, font=F(46, 800), fill=(75, 85, 96, 255))
-            for i, ln in enumerate(('Date  14.03.2026   08:42', 'No valid ticket shown', 'Inspector ID 0417')):   # small print (Mads 21 Dec: real-looking)
+            for i, ln in enumerate(('Date  ' + when, 'No valid ticket shown', 'Inspector ID ' + insp)):   # small print (Mads 21 Dec: real-looking)
                 d.text((36, 252 + i * 54), ln, font=F(30, 600), fill=(88, 96, 104, 255))
             d.text((36, 480), 'AMOUNT', font=F(30, 800), fill=(75, 85, 96, 255)); d.text((36, 520), amount, font=F(150 if len(amount) <= 7 else 112, 900), fill=(17, 22, 27, 255))
             d.text((36, 740), 'Pay within 14 days', font=F(30, 650), fill=(75, 85, 96, 255))
         return lf.png(name, 600, 840, draw)
-    slipimg('slip_metro', 'Metro', '750 kr.', (31, 181, 164)); slipimg('slip_bus', 'City bus', '1,000 kr.', (246, 196, 25))
+    # dates from the decisions: 26-0182/0183 (the two City Passes) 14 March 2026 08:18; 26-0169 (3 seconds) 10 March 2026, fined 14:15;
+    # 25-0459 (the group of five) 25 Oct 2025, the decision gives no time for the fines
+    slipimg('slip_metro', 'Metro', '750 kr.', (31, 181, 164)); slipimg('slip_bus', 'City bus', '1,000 kr.', (246, 196, 25), when='10.03.2026   14:15')
+    slipimg('slip_five', 'Metro', '750 kr.', (31, 181, 164), when='25.10.2025')
     RULES = ['Ticket ready before you board', 'Phone ticket has to arrive', 'Cover every zone', 'Keep your phone alive', "You can't fix it afterwards", 'Everyone needs their own ticket']
     for i, r in enumerate(RULES):
         def draw(img, d, F, i=i, r=r):
@@ -202,7 +205,7 @@ DK = {}
 PARK = []          # props that every shot starts with out of sight
 def desk_props():
     DK['metro'] = slip('sl_metro', 'slip_metro'); DK['bus'] = slip('sl_bus', 'slip_bus')
-    DK['four'] = [slip('sl_four%d' % i, 'slip_metro') for i in range(4)]
+    DK['four'] = [slip('sl_four%d' % i, 'slip_five') for i in range(4)]
     DK['rules'] = [slip('sl_rule%d' % i, 'rule%d' % (i + 1), w=0.4, h=0.56) for i in range(6)]
     DK['fine'] = slip('sl_fine', 'slip_bus')
     for o in [DK['metro'], DK['bus'], DK['fine']] + DK['four'] + DK['rules']: o.location = (0, 0, -60); PARK.append(o)
@@ -942,10 +945,16 @@ def textures2():
     paper('card_copy', 600, 840, copy_)
     def receipt(d, F):
         d.text((40, 40), 'RECEIPT', font=F(56, 900), fill=(17, 22, 27, 255))
-        for i, ln in enumerate(('Ticket machine · Central St.', '14.03.2026   08:31', '', 'Single ticket', '1 adult · 2 zones', 'Valid 90 minutes', '', 'Paid by card')):
+        for i, ln in enumerate(('Ticket machine · Central St.', '04.01.2027   17:36', '', 'Single ticket', '1 adult · 2 zones', '', '', 'Paid by card')):      # bought 17:36, valid to 18:51 (the phone's ticket), fined 18:24
             d.text((40, 152 + i * 60), ln, font=F(34, 650), fill=(88, 96, 104, 255))
         d.text((40, 700), 'PAID', font=F(60, 900), fill=(47, 174, 110, 255))
     paper('card_receipt', 600, 840, receipt)
+    def receipt_cp(d, F):       # 26-0182/0183: two City Passes, bought together from a machine at the airport on 11 March 2026
+        d.text((40, 40), 'RECEIPT', font=F(56, 900), fill=(17, 22, 27, 255))
+        for i, ln in enumerate(('Ticket machine · Airport', '11.03.2026', '', '2 x City Pass', '72 hours', '', '', 'Paid by card')):
+            d.text((40, 152 + i * 60), ln, font=F(34, 650), fill=(88, 96, 104, 255))
+        d.text((40, 700), 'PAID', font=F(60, 900), fill=(47, 174, 110, 255))
+    paper('card_receipt_cp', 600, 840, receipt_cp)
     for k in range(6):
         def logd(img, d, F, k=k):
             d.rectangle((0, 0, 799, 599), fill=(8, 26, 32, 255)); d.rectangle((0, 0, 799, 90), fill=(246, 196, 25, 255))
@@ -1008,9 +1017,10 @@ def build2():
     for k in ('stands', 'stands2', 'ok', 'no', 'no2'):
         P2['st_' + k] = alpha_plane('stamp_' + k, 0.42, 0.42, {'stands2': 'stamp_stands', 'no2': 'stamp_no'}.get(k, 'stamp_' + k), emit=0.25)
     for k in ('shot', 'print', 'copy', 'receipt'): P2['c_' + k] = slip('cd_' + k, 'card_' + k); PARK.append(P2['c_' + k])
+    P2['c_receipt_cp'] = slip('cd_receipt_cp', 'card_receipt_cp'); PARK.append(P2['c_receipt_cp'])
     P2['child'] = slip('sl_child', 'slip_child'); PARK.append(P2['child'])
     P2['two'] = [slip('sl_two%d' % i, 'slip_metro') for i in range(2)]; PARK.extend(P2['two'])
-    P2['stack'] = [slip('sl_stack%d' % i, 'slip_metro') for i in range(4)]; PARK.extend(P2['stack'])
+    P2['stack'] = [slip('sl_stack%d' % i, 'slip_five') for i in range(4)]; PARK.extend(P2['stack'])
     P2['fine4'] = slip('sl_fine4', 'slip_metro'); PARK.append(P2['fine4'])
     # scanner (inspector's handheld)
     sc = empty('scanner', (0, 0, -100)); PARK.append(sc); P2['scan'] = sc
@@ -1663,7 +1673,7 @@ def sh_r5_pass(t):
         shoot(c.lerp(tg, 0.08 * k), tg, 35, 3.2, tg, t, 0.3)      # a slow push (15 cm): two people about to be fined
     else:                 # a copy and the receipt, sent afterwards; both fines stand
         env('dark')
-        place(P2['c_copy'], t, tsent + 0.2, DO + Vector((-0.75, 0.2, 0.004)), 0.1); place(P2['c_receipt'], t, tsent + 0.6, DO + Vector((-0.15, 0.3, 0.008)), -0.05)
+        place(P2['c_copy'], t, tsent + 0.2, DO + Vector((-0.75, 0.2, 0.004)), 0.1); place(P2['c_receipt_cp'], t, tsent + 0.6, DO + Vector((-0.15, 0.3, 0.008)), -0.05)
         for i, o in enumerate(P2['two']): place(o, t, 187.4 + i * 0.12, DO + Vector((0.45 + i * 0.55, -0.1, 0.004 + i * 0.004)), 0.08 - i * 0.12)
         stamp_on(P2['st_stands'], t, tst, DO + Vector((0.5, -0.25, 0.02))); stamp_on(P2['st_stands2'], t, tst + 0.18, DO + Vector((1.05, -0.25, 0.02)), 0.15)
         desk_cam(t, 184.75, 188.93, (0.15, -2.0, 2.0), (0.2, -1.85, 1.85), (0.15, 0.05, 0), lens=32, hits=[tst])
@@ -1930,23 +1940,24 @@ def textures3():
     def stamp(name, text, col):
         lf.png(name, 400, 400, stamp_draw(text, col))
     stamp('stamp_valid', 'TICKET FOR THIS TRIP', (31, 160, 140)); stamp('stamp_hold', 'DEADLINE ON HOLD', (214, 150, 10)); stamp('stamp_first', 'FIRST COMPLAINT', (31, 160, 140))
-    def slipimg(name, where, amount, head, old=None):
+    def slipimg(name, where, amount, head, old=None, when='04.01.2027   18:24', insp='0417'):
         def draw(img, d, F):
             d.rectangle((0, 0, 599, 839), fill=(250, 247, 238, 255)); d.rectangle((0, 0, 599, 120), fill=head + (255,))
             d.text((36, 22), 'KONTROLAFGIFT', font=F(50, 900), fill=(17, 22, 27, 255)); d.text((36, 80), 'Control fee', font=F(28, 650), fill=(17, 22, 27, 255))
             ws = 46
             while ws > 30 and d.textlength(where, font=F(ws, 800)) > 528: ws -= 2
             d.text((36, 170), where, font=F(ws, 800), fill=(75, 85, 96, 255))
-            for i, ln in enumerate(('Date  14.03.2026   08:42', 'No valid ticket shown', 'Inspector ID 0417')):   # small print (Mads 21 Dec: real-looking)
+            for i, ln in enumerate(('Date  ' + when, 'No valid ticket shown', 'Inspector ID ' + insp)):   # small print (Mads 21 Dec: real-looking)
                 d.text((36, 252 + i * 54), ln, font=F(30, 600), fill=(88, 96, 104, 255))
             if old:
                 d.text((36, 430), old, font=F(60, 800), fill=(150, 150, 146, 255)); d.line((30, 466, 250, 466), fill=(224, 73, 61, 255), width=10)
             d.text((36, 500), 'AMOUNT', font=F(30, 800), fill=(75, 85, 96, 255)); d.text((36, 540), amount, font=F(150 if len(amount) <= 7 else 112, 900), fill=(17, 22, 27, 255))
             d.text((36, 760), 'Pay within 14 days', font=F(30, 650), fill=(75, 85, 96, 255))
         lf.png(name, 600, 840, draw)
-    slipimg('slip_cut', 'Metro', '125 kr.', (31, 181, 164), old='750 kr.')
+    # 25-0119 (two Copenhagen Cards, one in the app): fined 5 Sep 2025 at 09:12
+    slipimg('slip_cut', 'Metro', '125 kr.', (31, 181, 164), old='750 kr.', when='05.09.2025   09:12'); slipimg('slip_card', 'Metro', '750 kr.', (31, 181, 164), when='05.09.2025   09:12')
     # 2027 fines (Mads yes 22 Dec): Movia 1,000 kr., West Denmark 1,100 kr. from 1 Jan 2027 (Midttrafik/Ritzau 16 Nov 2026)
-    slipimg('slip_movia', 'Movia bus', '1,000 kr.', (246, 196, 25)); slipimg('slip_west', 'Bus · Jutland · Funen', '1,100 kr.', (91, 141, 214))
+    slipimg('slip_now', 'Metro', '750 kr.', (31, 181, 164)); slipimg('slip_movia', 'Movia bus', '1,000 kr.', (246, 196, 25), when='05.01.2027   16:07', insp='0388'); slipimg('slip_west', 'Bus · Jutland · Funen', '1,100 kr.', (91, 141, 214), when='06.01.2027   07:52', insp='0215')
     chip('lab_rail', 'DSB trains · Copenhagen metro · Copenhagen light rail', (31, 181, 164)); chip('lab_bus', 'Movia buses', (246, 196, 25)); chip('lab_west', 'Buses in Jutland · Funen', (91, 141, 214))
     chip('lab_movia', 'Movia · 2025', (31, 181, 164)); chip('lab_dsb', 'DSB · its own fines', (246, 196, 25))
     chip('lab_company', 'The company', (31, 181, 164)); chip('lab_board', 'Complaints board', (246, 196, 25))
@@ -1969,12 +1980,12 @@ def textures3():
     def note(d, F):
         for i in range(12): d.line((0, 120 + i * 60, 599, 120 + i * 60), fill=(190, 205, 225, 255), width=3)
         d.line((70, 0, 70, 839), fill=(230, 150, 150, 255), width=4)
-        for i, ln in enumerate(('Fine no. 4417', 'Time: 18:24', 'Place: metro,', 'Norreport', 'platform 2', 'Inspector: 112')):
+        for i, ln in enumerate(('Fine: metro', '4 Jan, 18:24', 'Place: Nørreport,', 'platform 2', 'Inspector: 0417')):
             d.text((96, 70 + i * 60 + 6), ln, font=F(42, 600), fill=(30, 50, 110, 255))
     paper('note', 600, 840, note, bg=(252, 250, 236))
     def letter(d, F):
         d.text((40, 40), 'COMPLAINT', font=F(56, 900), fill=(17, 22, 27, 255)); d.text((40, 110), 'To: the company named', font=F(34, 650), fill=(75, 85, 96, 255)); d.text((40, 150), 'on the fine', font=F(34, 650), fill=(75, 85, 96, 255))
-        for i, ln in enumerate(('I was given a control fee on', '14 March 2026 on the metro.', 'My ticket was bought before', 'I boarded: the receipt and', 'a screenshot are attached.')):
+        for i, ln in enumerate(('I was given a control fee on', '4 January 2027 on the metro.', 'My ticket was bought before', 'I boarded: the receipt and', 'a screenshot are attached.')):
             d.text((40, 222 + i * 50), ln, font=F(32, 600), fill=(88, 96, 104, 255))
         d.text((40, 520), 'Please put the payment', font=F(36, 800), fill=(17, 22, 27, 255)); d.text((40, 565), 'deadline on hold.', font=F(36, 800), fill=(17, 22, 27, 255))
         for i, ln in enumerate(('Kind regards,', 'A. Traveller', 'Attached: receipt, screenshot')):
@@ -2017,8 +2028,8 @@ def build3():
     P3['valid'] = alpha_plane('st_valid', 0.46, 0.46, 'stamp_valid', emit=0.25); P3['hold'] = alpha_plane('st_hold', 0.42, 0.42, 'stamp_hold', emit=0.25)
     P3['first'] = alpha_plane('st_first', 0.42, 0.42, 'stamp_first', emit=0.25); P3['ok2'] = alpha_plane('st_ok2', 0.42, 0.42, 'stamp_ok', emit=0.25)
     P3['no'] = [alpha_plane('st_no3_%d' % i, 0.4, 0.4, 'stamp_no', emit=0.25) for i in range(3)]
-    for k in ('slip_metro', 'slip_movia', 'slip_west'): P3[k] = S('s3_' + k, k)
-    P3['cut'] = S('s3_cut', 'slip_cut'); P3['fine'] = S('s3_fine', 'slip_metro')   # cut: the board's decision (show() can't swap slip_metro -> slip_cut: not one layer family)
+    for k in ('slip_metro', 'slip_movia', 'slip_west'): P3[k] = S('s3_' + k, 'slip_now' if k == 'slip_metro' else k)     # what a fine costs now: dates in 2027 (1,100 kr. only since 1 Jan 2027)
+    P3['cut'] = S('s3_cut', 'slip_cut'); P3['fine'] = S('s3_fine', 'slip_card')   # cut: the board's decision (show() can't swap slip_metro -> slip_cut: not one layer family)
     for k in ('lab_rail', 'lab_bus', 'lab_west', 'lab_company', 'lab_board'): P3[k] = S('c3_' + k, k, 0.64, 0.16)
     P3['cal'] = S('s3_cal', 'cal14', 0.7, 0.68)
     P3['x'] = [alpha_plane('xm%d' % i, 0.085, 0.085, 'xmark', emit=0.3) for i in range(14)]

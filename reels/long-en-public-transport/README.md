@@ -38,6 +38,11 @@ burned-in English captions, chapters. Same method as `reels/16-fem-billetter/MET
 (shots.py, `lf.set_image`), short sleeves show skin up to the hem and the inspector's ID card hangs clear of the jacket (`hum_en.build`,
 `hang_card`; off with EN_SLEEVES=0, EN_CARD=0).
 
+1 Jan 2027, paper and screens compared with the voice and the decisions: every slip carries the date of the case being told (25-0459: 25 Oct 2025; 26-0169:
+10 Mar 2026 14:15; 26-0182/0183: 14 Mar 2026 08:18, receipt for two City Passes of 11 Mar; 25-0119: 5 Sep 2025 09:12). "What does a fine cost" and the to-do list
+use January 2027 (1,100 kr. only exists since 1 Jan 2027), and slip, note, receipt, phone ticket and letter there tell one story: bought 17:36, valid 75 minutes
+to 18:51 (two zones, m.dk), fined 18:24. The inspector's reader is in English (`hum_en.english_scanner`, drawn by `tools/scanner_en.py`).
+
 ## Sources for every number on screen
 Fælles landsdækkende rejseregler (valid from 1 Jan 2027): sections 2.4.1, 2.4.2, 2.4.3, 2.6, 2.7.1, 2.7.2, 2.7.3, 2.7.3.1, 2.7.4, 2.7.6.
 Ankenævnet for Bus, Tog og Metro, 299 decisions, board meetings 20 Aug 2025 to 16 Dec 2026: 90 late app check-ins, 6 won fully or partly

@@ -122,6 +122,7 @@ def build(name, spec, phone=False, kid=False, inspector=None):
         hang_card(P)
         if props_on():
             import props; props.upgrade_scanner(P)      # the detailed rugged handheld on the plain one's bone
+            english_scanner(P['props_scanner'])
             P['scanner'].hide_viewport = False         # still evaluated (not rendered) so grasp fits the fingers to its shell
     if phone:
         human.add_phone(P)          # the kit seats it by hand size (fingertips round the far edge, grasp fit)
@@ -703,12 +704,19 @@ def reader_show(I, L, key):
     props.screen(RD[L], os.path.join(TEXEN, 'reader_en_error.png' if key == 'fejl' else 'reader_en_idle.png'))
     return True
 
+def english_scanner(R):
+    """the inspector's reader speaks the film's language (2:44 said "Ikke gyldig"); tex/scanner_en_*.png, drawn with props/bake_tex.py's own functions"""
+    import props
+    R['states'] = {k: os.path.join(TEXEN, 'scanner_en_%s.png' % v) for k, v in (('idle', 'scan'), ('ok', 'ok'), ('bad', 'bad'))}
+    props.screen(R, 'idle')
+
 def real_scanner(sc, hide_names=('scan_b', 'scan_w')):
     """the desk scenes' handheld (an empty with a box): the props scanner at the same size, window at -y like the box"""
     import props
     for o in sc.children:
         if o.type == 'MESH' and o.name.split('.')[0] in hide_names: _hide(o)
     R = props.scanner('desk_scanner', parent=sc, size=(0.14, 0.34, 0.06))
+    english_scanner(R)
     for o in sc.children:          # its red flash comes out of the window end (+y, where the light already points)
         if o.type == 'LIGHT' and o.name.startswith('scan_l'): o.location.y = 0.19
     return R
