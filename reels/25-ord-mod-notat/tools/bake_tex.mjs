@@ -38,7 +38,7 @@ const data = await page.evaluate(async (f) => {
 }, font);
 await browser.close();
 // key names for lkit (img_plane keys share a prefix per surface: phone.*, hand.*, reader.*)
-const NAME = { reminder: 'phone.reminder', note: 'hand.note', scan: 'hand.scan', letter: 'letter', card: 'card', dial: 'dial',
+const NAME = { reminder: 'phone.reminder', note: 'hand.note', scan: 'hand.scan', idle: 'hand.idle', letter: 'letter', card: 'card', dial: 'dial',
   wedge: 'wedge', bubble: 'bubble', sign: 'sign.haslev' };
 const out = path.join(R, 'blender', 'tex'); fs.mkdirSync(out, { recursive: true });
 for (const [k, v] of Object.entries(data)) {

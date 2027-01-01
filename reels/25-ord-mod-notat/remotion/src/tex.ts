@@ -72,6 +72,15 @@ export const makeTextures = () => {
     text(c, 'CHECKET IND', 300, 630, 72, 900, '#ffffff', 'center', 2);
     text(c, 'kl. 16:37', 300, 760, 56, 800, '#ff9a8e', 'center');
   });
+  /* the same handheld before any check (whistle and boarding): an empty waiting screen, no words and no result.
+     It said IKKE CHECKET IND from the first shot, minutes before anyone had checked her (found 1 Jan 2027). */
+  const idle = make(600, 860, (c) => {
+    c.fillStyle = '#0d1a20'; c.fillRect(0, 0, 600, 860);
+    c.fillStyle = '#183039'; c.fillRect(0, 0, 600, 120);
+    c.strokeStyle = '#4d7380'; c.lineWidth = 18; c.lineCap = 'round'; rr(c, 130, 330, 340, 220, 28); c.stroke();
+    greek(c, 180, 470, [150], 20, 0, '#4d7380');
+    greek(c, 200, 680, [200], 22, 0, '#3b5560');
+  });
   /* her complaint to Ankenævnet: one readable heading, the rest placeholder bars */
   const letter = make(700, 900, (c) => {
     paper(c, 700, 900, '#f7f4ec');
@@ -126,5 +135,5 @@ export const makeTextures = () => {
     c.beginPath(); c.moveTo(130, 290); c.lineTo(100, 390); c.lineTo(210, 300); c.fill();
     c.fillStyle = C.you; [176, 256, 336].forEach((x) => { c.beginPath(); c.arc(x, 161, 30, 0, Math.PI * 2); c.fill(); });
   }, { alpha: true });
-  return { reminder, note, scan, letter, card, dial, wedge, glow, skyDay, bubble };
+  return { reminder, note, scan, idle, letter, card, dial, wedge, glow, skyDay, bubble };
 };

@@ -97,7 +97,7 @@ def decal(name, w, h, key, parent=None, loc=(0, 0, 0), rot=(0, 0, 0), strength=1
 
 def handheld(name, key, parent=None, loc=(0, 0, 0)):
     """the conductor's handheld (generic: dark body, rubber edge, a screen on the side that faces whoever holds it, -x
-    like the kit phone). Its two screens (hand.note, hand.scan) are layers of one img_plane."""
+    like the kit phone). Its screens (hand.note, hand.scan, hand.idle) are layers of one img_plane."""
     e = empty(name, loc, parent)
     box(name + '_b', (0.04, 0.15, 0.27), (0, 0, 0), M['hhbody'], e, bevel=0.018)
     box(name + '_g', (0.046, 0.156, 0.05), (0, 0, -0.11), M['dark'], e, bevel=0.012)
@@ -149,8 +149,8 @@ def build(ids, mblur):
     S['con'] = hfig('con', 'insp_f', {'suit': '#1d2a44', 'shoes': '#111114'}); human.dress_inspector(S['con'], 'train')
     human.add_scanner(S['con']); human.add_whistle(S['con'], side='l')
     sc_ = S['con']['scanner']; props.upgrade_scanner(S['con'], image='scanner_scan'); S['con']['scanner_screen'].hide_render = True
-    # our own screen on the handheld (IKKE CHECKET IND kl. 16:37 / NOTAT kl. 16:44), top towards the scan window
-    S['hscr'] = img_plane('con_hscr', 0.058, 0.084, 'hand.scan', sc_, (0, 0.012, human.SCANNER[2] / 2 + 0.0012), (0, 0, 0), strength=0.85)
+    # our own screen on the handheld (empty until the check, then IKKE CHECKET IND kl. 16:37, then NOTAT kl. 16:44), top towards the scan window
+    S['hscr'] = img_plane('con_hscr', 0.058, 0.084, 'hand.idle', sc_, (0, 0.012, human.SCANNER[2] / 2 + 0.0012), (0, 0, 0), strength=0.85)
     if 'rail' in need: S['wait'] = [hfig('w0', 'pax_m', {}), hfig('w1', 'old_f', {})]
     # shoes stay under the trousers and waistbands under the sweater (they came through on walking people: Reel 22's plate, 23 Dec)
     LOG['tuck'] = {P['root'].name: human.tuck_layers(P, pull=0.02 if P in S.get('wait', ()) else 0.012, **WAIST) for P in FIGS}      # the one who comes running in the last shot bends the ankles most
@@ -470,7 +470,7 @@ def kept_arm(P, side, tags, k, hold):
 def con_hold(con, raise_=0.0, whistle_k=0.0):
     """the conductor: handheld in the right hand, whistle in the left fist (arms 'keep' first)"""
     with human.kept_grip(con, 'r', 'scanner'): kept_arm(con, 'r', ('scanner',), 0.0, lambda: human.hold_scanner(con, raise_))
-    con_whistle(con, whistle_k)
+    con_whistle(con, whistle_k); show(S['hscr'], 'hand.idle')      # nobody has been checked yet: no result on the screen
 def con_whistle(con, k):
     with human.kept_grip(con, 'l', 'whistle'): kept_arm(con, 'l', ('whistle down', 'whistle up'), k, lambda: human.whistle(con, k))
 def con_read(con):
