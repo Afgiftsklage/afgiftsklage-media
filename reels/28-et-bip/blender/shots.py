@@ -279,16 +279,32 @@ def hold_term(P, raise_=1.0, target=None, up=0.15, fwd=0.34, out=0.10):
     C1 = sh + Vector((fwd, -sgn * out, -0.13 + up)) * (P['leg'] / 0.9); tb = H._body_mw(P).inverted() @ Vector(target); r1 = H._frame((tb - C1).normalized(), (e - C1).normalized()); r3, co = H._scanner_hand(P, side, r1)
     H._arm_to(P, side, C1 - r3 @ co, r3, Vector((-0.25, sgn * 0.55, sh.z - 0.5)), free=(r3 @ (P['scanner'].rotation_euler.to_matrix() @ Vector((0, 1, 0))), C1, 25.0)); style = H._scanner_fingers(P, side, 0.85); H._fit(P, side, P['scanner'], style)
     if style == 'terminal': H._wrap_thumb(P, side, P['scanner'], P.get('scanner_size', H.SCANNER), H.SCAN_T, taper=0.85, inset=0.009, deep=0.02, drop=0.012, round_all=True)
+ARMS = os.path.join(HERE, 'arms.json'); _ARMS = json.load(open(ARMS)) if os.path.exists(ARMS) else {}
+def still(P, side, key, fn):
+    """a hold that the body only breathes and sways under: the wrist's own search gives answers 2 to 6 mm apart from one moment to the next (also inside
+    a shutter: frames 505 and 510), so the arm keeps ONE answer, in body space, from arms.json (solved on the first call when it isn't there)"""
+    fn(); T, pb = P['T'], P['arm'].pose.bones; key = '%s %s' % (key, side); three = [n + side for n in ('upperarm_', 'lowerarm_', 'hand_')]
+    if key not in _ARMS:
+        for _ in range(4): bpy.context.view_layer.update(); fn()      # the search settles
+        _ARMS[key] = dict(hd=[*T['hd_' + side].location], rot=[*T['hd_' + side].rotation_euler], el=[*T['el_' + side].location], **{n: [list(r) for r in pb[n].matrix_basis] for n in three}, clav=[list(r) for r in P['clav_base'][side].inverted() @ pb['clavicle_' + side].matrix_basis])
+        json.dump(_ARMS, open(ARMS, 'w'), indent=1); print('ARM kept', key)
+    k = _ARMS[key]; T['hd_' + side].location = k['hd']; T['hd_' + side].rotation_euler = k['rot']; T['el_' + side].location = k['el']
+    for n in three: pb[n].matrix_basis = Matrix(k[n])
+    pb['clavicle_' + side].matrix_basis = P['clav_base'][side] @ Matrix(k['clav']); bpy.context.view_layer.update()
+    for _ in range(2):      # he sways, so the wrist can pass its limit: turned back by just that much, which is smooth in time
+        q = limits._clamped_dev(P, side)
+        if q is None: break
+        limits._set_hand_world(P, side, q); bpy.context.view_layer.update()
 HC = dict(zip(('aim', 'height', 'reach'), [float(x) for x in os.environ.get('R28_HC', '0,0.25,0.75').split(',')]))
 def s_insp(t):
     env('inside')
     for q in S['outs']: q.location.x = plan.CAR[0] - 20.0 + 9.0 * (t - SPAN['insp'][0])      # the tram rolls on
     I, man = S['insp'], S['man']; a, b = SPAN['insp']; sw = 0.006 * math.sin(t * 1.9) + 0.003 * math.sin(t * 4.3); xi, xm = Vector(i_(0.62, 0.02 + sw, 0)), Vector(i_(-0.62, 0.05 + sw, 0))
     human.pose(I, xi, math.pi, t, walk_k=0.0, arms='keep_r', bend=0.06, idle=0.5)
-    with human.kept_grip(I, 'r', 'term'): hold_term(I, 1.0, target=tuple(xm + Vector((0, 0, 0.95))))
+    with human.kept_grip(I, 'r', 'term'): still(I, 'r', 'term', lambda: hold_term(I, 1.0, target=tuple(xm + Vector((0, 0, 0.95)))))
     human.look(I, 0.22, 0.0); human.pose(man, xm, 0.0, t, walk_k=0.0, arms='keep', idle=0.7)
-    with human.kept_grip(man, 'r', 'card'): human.hold_card(man, 1.0, **HC)
-    H = human; sh = H._torso(man, man['rest']['upperarm_l']); H._arm_to(man, 'l', sh + Vector((0.07, 0.10, -0.50)), H._frame(Vector((0.12, 0.0, -1.0)), Vector((0.0, -1.0, 0.0))), Vector((-0.40, 0.45, sh.z - 0.30))); human.relax(man, 'l')
+    with human.kept_grip(man, 'r', 'card'): still(man, 'r', 'card', lambda: human.hold_card(man, 1.0, **HC))
+    H = human; sh = H._torso(man, man['rest']['upperarm_l']); still(man, 'l', 'hang', lambda: H._arm_to(man, 'l', sh + Vector((0.07, 0.10, -0.50)), H._frame(Vector((0.12, 0.0, -1.0)), Vector((0.0, -1.0, 0.0))), Vector((-0.40, 0.45, sh.z - 0.30)))); human.relax(man, 'l')
     human.look(man, lerp(0.16, 0.02, eio(rm(t, C['red'] + 0.25, C['red'] + 0.65))), 0.0); show(S['tscr'], 'term.red' if on(t, 'red') else 'term.chk')
     for i, (x, f) in enumerate(((-2.72, 0.0), (-4.04, 0.0))):      # in the middle of a seat
         P = S['oth'][i]; human.sit(P, c_(x, 0.80, 0.440 - 0.006 * i), -UP, t, floor_z=CF, hands='lap'); human.look(P, 0.05, 0.35)

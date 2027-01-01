@@ -14,7 +14,7 @@ thread "Make Reel Out, then in again".
 ## 2. Files
 Branch `claude/project-thread-cd9iuw` of `Afgiftsklage/afgiftsklage-media`. Render the commit named in the hand-over message.
 - `reels/28-et-bip/blender/shots.py`: the 10 shots. `plan.py`: clock, places and cameras. `albani.py`: the stop. `fill.py`: skin under the
-  short sleeves. `tex/`: every sign and screen as a finished PNG (nothing is drawn on the PC, no PIL needed).
+  short sleeves. `grips.json`, `arms.json`: the kept hand grips and arm poses (a log line `ARM kept` means arms.json was not found: stop). `tex/`: every sign and screen as a finished PNG (nothing is drawn on the PC, no PIL needed).
 - `pipeline3d/blender/tram.py` (in the same commit): the tram. Nothing to download: all models are built by code or lie in `afk-assets`.
 - Assets: `C:\Users\madso\afk-assets` with `humans\humans.blend` (id a9115529). The worktree must sit directly in `C:\Users\madso\`, or set
   `AFK_ASSETS=C:\Users\madso\afk-assets`. Something missing there: stop and report, don't improvise.
@@ -42,7 +42,7 @@ window and AboveNormal priority. Any non-zero exit code: stop and report. Never 
    `git worktree add C:\Users\madso\afgiftsklage-media-r28 <commit>`. Never switch the branch of the main checkout.
 2. **Settings** for every step below: SEQMB_PNGCOMP=0 SPEED_LIGHTTREE=0 SPEED_DENOISE_GPU=1 SEQMB_SUB=2 and
    `LKIT_EXPECT` = the line in READY.json / the hand-over message, with `device=OPTIX`. Don't set R28_FILL, R28_CAM, R28_HC, AFK_ALIVE, LKIT_SUBS or
-   LKIT_STEADY. Every log must print `SUBS on: rays, joints and moving objects count for the motion blur`@STEADY@.
+   LKIT_STEADY. Every log must print `SUBS on: rays, joints and moving objects count for the motion blur` and no `STEADY` line (there is no steady.json any more).
 3. **Smoke stills** at final settings, one shot per process:
    `-- still 100 256 hook@1.0`, `board@3.4`, `change@6.4`, `tap@9.6`, `oldnew@14.4`, `insp@17.0`, `price@18.7`, `vote@24.8`, `tip@27.2`, `send@32.5`.
    `log_still.json` must show `look.device` OPTIX, `use_light_tree: False`, no `look.missing`, no `EXC`. Report seconds per still and the estimate for
@@ -58,7 +58,9 @@ window and AboveNormal priority. Any non-zero exit code: stop and report. Never 
 6. **Final render**, one id per process and never `all`: `-- seqmb 100 256 hook`, then `board`, `change`, `tap`, `oldnew`, `insp`, `price`, `vote`, `tip`,
    `send`. Frames land in `out\<id>\<frame>.jpg`; frames that exist are skipped, so a stopped run resumes with the same line. Progress:
    `progress.json`, and `Video\render-status\current.json` every 2 minutes. Pauses at shot boundaries.
-   Proof of the blur steps (`SEQMB_PLAN=1`, renders nothing, `log_seqmb.json`): @PROOF@
+   Proof of the blur steps (`SEQMB_PLAN=1`, renders nothing, `log_seqmb.json`): hook:0 = 13, tap:253 = 11, oldnew:396 = 19, tip:788 = 11, send:995 = 23, vote:615 = 2, nothing
+   above 3 in insp; 4,380 sub-renders in all (hook 213, board 252, change 165, tap 276, oldnew 971, insp 155, price 356, vote 294, tip 312, send 1,386). A 1 or 2
+   at hook:0 means the blur steps are not counted: stop.
 7. **Plate:** `python make_plate.py` (set `FFMPEG` / `FFPROBE` to `C:\Users\madso\tools\ffmpeg\bin\...`). It must print `plate frames 996 expected 996`.
    Copy `remotion\public\plate.mp4` to `OneDrive\Afgiftsklage\Video\reel-28-pro\plate-v1.mp4`. Never overwrite an earlier version.
 8. **Checks on the plate:** framediff and YDIF per shot with the strips looked at, lightdrop.py and lightstep.py (light that jumps or drops), and
