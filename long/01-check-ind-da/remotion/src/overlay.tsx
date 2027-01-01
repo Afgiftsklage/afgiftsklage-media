@@ -246,12 +246,14 @@ const Tri: React.FC<{ t: number; id: string; start: number; fade?: number }> = (
 /* ------------------------------------------------------------------ the stopwatch (chapter 3)
    Counts whole seconds from a logged moment to the check-in. Two different clocks exist in the decisions:
    from when the bus left the stop (25-0294, 25-0352, 25-0411) and from when the inspector boarded (26-0192). */
-const Stopwatch: React.FC<{ t: number; go: number; stop: number; n: number; from: string; a: string; b: string; why: string; stamp: number; at: number }> = ({ t, go, stop, n, from, a, b, why, stamp, at }) => {
+const Stopwatch: React.FC<{ t: number; go: number; stop: number; n: number; from: string; a: string; b: string; why: string; stamp: number; at: number; low?: boolean }> = ({ t, go, stop, n, from, a, b, why, stamp, at, low }) => {
   const k = seg(t, go, stop); const v = t < go ? 0 : Math.min(n, Math.floor(k * n + (k >= 1 ? 0.5 : 0)));
   const R = 150, done = t >= stop; const ang = (t < go ? 0 : done ? n : k * n) / 60 * 360;
   const o = ap(t, at + 0.15);
-  return (
-    <div style={{ ...abs, left: 64, top: 176, width: 560, opacity: o, translate: `${(1 - o) * -40}px 0` }}>
+  const tag = <Pop t={t} at={at + 0.5} style={{ marginTop: low ? 0 : 14, marginBottom: low ? 14 : 0, display: 'inline-block', background: FACE, border: EDGE, borderRadius: 14, padding: '9px 18px 7px', fontSize: 31, fontWeight: 700, whiteSpace: 'nowrap' }}>{why}</Pop>;
+  return (   /* low: the man of the case sits behind the usual place, so the panel stands under his face and the tag on top of it (1 Jan 2027) */
+    <div style={{ ...abs, left: 64, top: low ? 376 : 176, width: 560, opacity: o, translate: `${(1 - o) * -40}px 0` }}>
+      {low ? tag : null}
       <Panel style={{ padding: '22px 26px 24px' }} tone={done ? C.lose : undefined}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 26 }}>
           <svg width={2 * R + 20} height={2 * R + 20} viewBox={`${-R - 10} ${-R - 10} ${2 * R + 20} ${2 * R + 20}`} style={{ flex: 'none', width: 250, height: 250 }}>
@@ -269,8 +271,8 @@ const Stopwatch: React.FC<{ t: number; go: number; stop: number; n: number; from
         <div style={{ fontSize: 29, fontWeight: 700, color: C.muted, marginTop: 12 }}>{from}</div>
         <div style={{ fontSize: 30, fontWeight: 700, marginTop: 8, fontVariantNumeric: 'tabular-nums' }}><span style={{ color: C.muted }}>{a.split('|')[0]} </span>{a.split('|')[1]}<span style={{ color: C.muted }}> · Check-in </span><span style={{ color: done ? C.lose : '#fff' }}>{done ? b : '··:··:··'}</span></div>
       </Panel>
-      <Pop t={t} at={at + 0.5} style={{ marginTop: 14, display: 'inline-block', background: FACE, border: EDGE, borderRadius: 14, padding: '9px 18px 7px', fontSize: 31, fontWeight: 700, whiteSpace: 'nowrap' }}>{why}</Pop>
-      <Stamp t={t} at={stamp} label="FASTHOLDT" color={C.lose} x={70} y={228} size={74} />
+      {low ? null : tag}
+      <Stamp t={t} at={stamp} label="FASTHOLDT" color={C.lose} x={70} y={low ? 300 : 228} size={74} />
     </div>
   );
 };
@@ -427,8 +429,8 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
     case 'caseC': return <Stopwatch t={t} at={start} go={CUE.cGo} stop={CUE.cStop} n={4} from="efter, at bussen kørte" a="Bussen kørte|13:38:25" b="13:38:29" why="Løb for at nå bussen" stamp={CUE.cStamp} />;
     case 'caseD': return (
       <>
-        <Stopwatch t={t} at={start} go={CUE.dOn} stop={CUE.dStop} n={4} from="efter, at kontrolløren steg på" a="Kontrolløren steg på|15:25:51" b="15:25:55" why="Sad i bussen, da kontrolløren steg på" stamp={CUE.dStamp} />
-        <Pop t={t} at={LINES.find((l) => l.key === 'c3_14')!.start} style={{ ...abs, left: 64, top: 722, background: FACE, border: EDGE, borderRadius: 14, padding: '9px 18px 7px', fontSize: 31, fontWeight: 700 }}>Nævnet lagde kontrollørens notat til grund</Pop>
+        <Stopwatch t={t} at={start} go={CUE.dOn} stop={CUE.dStop} n={4} from="efter, at kontrolløren steg på" a="Kontrolløren steg på|15:25:51" b="15:25:55" why="Sad i bussen, da kontrolløren steg på" stamp={CUE.dStamp} low />
+        <Pop t={t} at={LINES.find((l) => l.key === 'c3_14')!.start} style={{ ...abs, left: 648, top: 806, background: FACE, border: EDGE, borderRadius: 14, padding: '9px 18px 7px', fontSize: 31, fontWeight: 700 }}>Nævnet lagde kontrollørens notat til grund</Pop>
       </>);
     case 'why3': return (
       <Mid top={674} w={1400}>   {/* under the people: at the top it lay over their faces (1 Jan 2027) */}
@@ -451,8 +453,8 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
       <div style={{ ...abs, left: 110, top: 112 }}><Head t={t} at={WT('c4_1', 'Basiskort') - 0.1} size={72}>Basiskort</Head><Sub t={t} at={WT('c4_1', 'Basiskort') + 0.1} size={38}>Det fysiske kort (rejsekort.dk)</Sub><Row t={t} at={WT('c4_1', 'inden') - 0.1} ok size={44}>Check ind, inden rejsen starter</Row></div>);
     case 'cmp4': {
       const col = (left: boolean, at: number, h: string, s: string, ok: number) => (
-        <div style={{ ...abs, left: left ? 40 : 1003, width: 877, top: 176 }}>
-          <Pop t={t} at={at}><Panel style={{ padding: '18px 26px 20px', minHeight: 186, boxSizing: 'border-box' }}>   {/* both heads the same height */}<div style={{ fontSize: 27, fontWeight: 800, letterSpacing: '.14em', color: C.signal }}>{left ? 'I BUSSEN' : 'PÅ STATIONEN ELLER PERRONEN'}</div><div style={{ fontSize: 46, fontWeight: 900, lineHeight: 1.1, marginTop: 4 }}>{h}</div></Panel></Pop>
+        <div style={{ ...abs, left: left ? 40 : 1003, width: 877, top: 164 }}>
+          <div style={{ height: 198 }}><Pop t={t} at={at}><Panel style={{ padding: '14px 26px 14px', boxSizing: 'border-box' }}>   {/* as low as its words: with both the same height, the left one lay over the second man's head (1 Jan 2027) */}<div style={{ fontSize: 27, fontWeight: 800, letterSpacing: '.14em', color: C.signal }}>{left ? 'I BUSSEN' : 'PÅ STATIONEN ELLER PERRONEN'}</div><div style={{ fontSize: 46, fontWeight: 900, lineHeight: 1.1, marginTop: 4 }}>{h}</div></Panel></Pop></div>
           <div style={{ height: 388 }} />
           <Pop t={t} at={ok}><div style={{ display: 'inline-flex', alignItems: 'center', gap: 18, background: FACE, border: `3px solid ${C.win}`, borderRadius: 16, padding: '12px 22px', fontSize: 40, fontWeight: 800 }}><Mark ok size={50} />{s}</div></Pop>
         </div>);
@@ -505,7 +507,9 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
         </div>);
     }
     case 'field5': return <FieldHead t={t} lines={[{ at: CUE.f29, big: '33 af 253', text: 'mobilbilletten kom først efter påstigning' }, { at: CUE.f29red, big: 'Ingen', text: 'fik afgiften fjernet', color: C.lose, small: true }]} />;
-    case 'dead6': return <div style={{ ...abs, left: 960, right: 70, top: 230 }}><Head t={t} at={s0}>Telefonen dør</Head><div style={{ height: 10 }} /><Row t={t} at={WT('c6_2', 'løbet') - 0.1} mark={false} size={46} color={C.muted}>Løbet tør for strøm eller gået i stykker</Row></div>;
+    case 'dead6': return (   /* under her face and her phone: at 230 it lay across her face once the camera is in the bus (1 Jan 2027) */
+      <div style={{ ...abs, left: 900, width: 956, top: 620, opacity: ap(t, s0, 0.2), background: 'rgba(8,12,16,.74)', borderRadius: 22, padding: '22px 30px 10px', boxSizing: 'border-box' }}>
+        <Head t={t} at={s0} size={76}>Telefonen dør</Head><Row t={t} at={WT('c6_2', 'løbet') - 0.1} mark={false} grow size={44} color={C.muted}>Løbet tør for strøm eller gået i stykker</Row></div>);
     case 'after6': return <Right><Head t={t} at={s0} size={70}>Vise billetten bagefter?</Head><div style={{ height: 16 }} /><Row t={t} at={CUE.x6} size={58}>Hjælper ikke</Row></Right>;
     case 'fyn6': {
       const d = ap(t, CUE.drop6, 0.5);
@@ -641,11 +645,12 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
             </div>
             <div style={{ fontSize: 27, fontWeight: 650 as any, color: C.muted, marginTop: 10, opacity: ap(t, at + 0.5, 0.4) }}>Kilde: aktindsigt hos {mv ? 'Movia' : 'DSB'}, okt. 2026</div>
             <div style={{ fontSize: 36, fontWeight: 800, color: C.signal, marginTop: 14, opacity: ap(t, at + 0.5, 0.4) }}>Tal for dem, der klagede. Ikke din chance.</div></Grow>
+            {/* inside the panel: below it, it was white on the lit figures (1 Jan 2027) */}
+            {!mv ? <Grow t={t} at={CUE.d64b}><Pop t={t} at={CUE.d64b} keep style={{ fontSize: 42, fontWeight: 750 as any, paddingTop: 14 }}>Mange af dem handlede om glemt pendlerkort.</Pop></Grow> : null}
           </Panel></Pop>
-          {!mv ? <div style={{ marginTop: 22 }}><Sub t={t} at={CUE.d64b} size={44} color="#fff">Mange af dem handlede om glemt pendlerkort.</Sub></div> : null}
         </Mid>);
     }
-    case 'not10': return <Mid top={270} w={1760}><div style={{ textAlign: 'center', whiteSpace: 'nowrap' }}><Head t={t} at={s0} size={84}>Det er tal for dem, der klagede.</Head><Head t={t} at={CUE.not10} size={120} color={C.signal}>Det er ikke din chance.</Head></div></Mid>;
+    case 'not10': return <Mid top={250} w={1760}><div style={{ textAlign: 'center', whiteSpace: 'nowrap', width: 'fit-content', margin: '0 auto', background: 'rgba(8,12,16,.74)', borderRadius: 26, padding: '26px 60px 10px', opacity: ap(t, s0, 0.2) }}><Head t={t} at={s0} size={84}>Det er tal for dem, der klagede.</Head><Head t={t} at={CUE.not10} size={120} color={C.signal}>Det er ikke din chance.</Head></div></Mid>;
     case 'field10': return <FieldHead t={t} lines={[{ at: start + 0.1, text: 'Vær ærlig over for dig selv', small: true }, { at: CUE.f5, big: '6 af 253', text: 'passageren fik medhold (fik ret) i Ankenævnet' }, { at: CUE.f5 + 0.8, text: '4 annulleret · 2 sat ned', small: true }, { at: CUE.f63b, big: '69 af 72', text: 'for sent check-in i appen: afgiften blev stående', color: C.lose, small: true }]} />;
     case 'gaeld10': return <div style={{ ...abs, right: 64, top: 92, width: 1100, textAlign: 'right' }}><Head t={t} at={s0} size={66}>Betaler du ikke?</Head><div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 22, marginTop: 4 }}><Pop t={t} at={CUE.gaeld}><Panel tone={C.lose} style={{ fontSize: 56, fontWeight: 900 }}>Gældsstyrelsen</Panel></Pop><Pop t={t} at={CUE.gebyr} style={{ fontSize: 52, fontWeight: 900, color: '#ff6b5e', background: 'rgba(8,12,16,.74)', borderRadius: 18, padding: '14px 26px', whiteSpace: 'nowrap', textShadow: SHADOW }}>+ ekstra gebyr</Pop></div></div>;
     case 'tri5': case 'tri6': case 'tri7': case 'tri8': case 'tri10': case 'tri11': return <Tri t={t} id={id} start={start} />;
@@ -675,6 +680,8 @@ const Grade: React.FC<{ t: number; grain: string }> = ({ t, grain }) => {
   return (
     <>
       <div style={{ ...abs, inset: 0, background: 'linear-gradient(to top, rgba(5,10,16,.7) 0%, rgba(5,10,16,.35) 12%, rgba(5,10,16,0) 24%)' }} />
+      {/* the lit figures run down behind the subtitles here: a darker foot under the words (1 Jan 2027) */}
+      {/^(movia10|dsb10)$/.test(shotAt(t).id) ? <div style={{ ...abs, inset: 0, background: 'linear-gradient(to top, rgba(5,10,16,.8) 0%, rgba(5,10,16,.72) 18%, rgba(5,10,16,0) 30%)' }} /> : null}
       <div style={{ ...abs, inset: 0, background: 'linear-gradient(to bottom, rgba(6,14,26,.45) 0%, rgba(6,14,26,0) 12%)' }} />
       <div style={{ ...abs, inset: 0, background: 'radial-gradient(110% 110% at 50% 50%, rgba(0,0,0,0) 58%, rgba(0,0,0,.26) 100%)' }} />
       <div style={{ ...abs, inset: -64, backgroundImage: `url(${grain})`, backgroundSize: '256px 256px', backgroundPosition: `${Math.floor(rnd(f) * 256)}px ${Math.floor(rnd(f + 99) * 256)}px`, opacity: 0.045, mixBlendMode: 'overlay' }} />
