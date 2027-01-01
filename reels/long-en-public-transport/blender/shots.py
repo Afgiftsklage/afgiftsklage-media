@@ -1939,7 +1939,7 @@ def textures3():
     paper('card_id', 856, 540, idc, bg=(236, 241, 246))
     def stamp(name, text, col):
         lf.png(name, 400, 400, stamp_draw(text, col))
-    stamp('stamp_valid', 'TICKET FOR THIS TRIP', (31, 160, 140)); stamp('stamp_hold', 'DEADLINE ON HOLD', (214, 150, 10)); stamp('stamp_first', 'FIRST COMPLAINT', (31, 160, 140))
+    stamp('stamp_valid', 'TICKET FOR\u00a0THIS TRIP', (12, 112, 98)); stamp('stamp_hold', 'DEADLINE ON HOLD', (214, 150, 10)); stamp('stamp_first', 'FIRST COMPLAINT', (31, 160, 140))
     def slipimg(name, where, amount, head, old=None, when='04.01.2027   18:24', insp='0417'):
         def draw(img, d, F):
             d.rectangle((0, 0, 599, 839), fill=(250, 247, 238, 255)); d.rectangle((0, 0, 599, 120), fill=head + (255,))
@@ -1957,7 +1957,7 @@ def textures3():
     # 25-0119 (two Copenhagen Cards, one in the app): fined 5 Sep 2025 at 09:12
     slipimg('slip_cut', 'Metro', '125 kr.', (31, 181, 164), old='750 kr.', when='05.09.2025   09:12'); slipimg('slip_card', 'Metro', '750 kr.', (31, 181, 164), when='05.09.2025   09:12')
     # 2027 fines (Mads yes 22 Dec): Movia 1,000 kr., West Denmark 1,100 kr. from 1 Jan 2027 (Midttrafik/Ritzau 16 Nov 2026)
-    slipimg('slip_now', 'Metro', '750 kr.', (31, 181, 164)); slipimg('slip_movia', 'Movia bus', '1,000 kr.', (246, 196, 25), when='05.01.2027   16:07', insp='0388'); slipimg('slip_west', 'Bus · Jutland · Funen', '1,100 kr.', (91, 141, 214), when='06.01.2027   07:52', insp='0215')
+    slipimg('slip_now', 'Metro', '750 kr.', (31, 181, 164)); slipimg('slip_movia', 'Movia bus', '1,000 kr.', (246, 196, 25), when='02.01.2027   16:07', insp='0388'); slipimg('slip_west', 'Bus · Jutland · Funen', '1,100 kr.', (91, 141, 214), when='04.01.2027   07:52', insp='0215')
     chip('lab_rail', 'DSB trains · Copenhagen metro · Copenhagen light rail', (31, 181, 164)); chip('lab_bus', 'Movia buses', (246, 196, 25)); chip('lab_west', 'Buses in Jutland · Funen', (91, 141, 214))
     chip('lab_movia', 'Movia · 2025', (31, 181, 164)); chip('lab_dsb', 'DSB · its own fines', (246, 196, 25))
     chip('lab_company', 'The company', (31, 181, 164)); chip('lab_board', 'Complaints board', (246, 196, 25))
@@ -2025,7 +2025,7 @@ def build3():
     def S(name, key, w=0.6, h=0.84):
         o = slip(name, key, w=w, h=h); PARK.append(o); return o
     P3['id'] = S('sl_id', 'card_id', 0.64, 0.4)
-    P3['valid'] = alpha_plane('st_valid', 0.46, 0.46, 'stamp_valid', emit=0.25); P3['hold'] = alpha_plane('st_hold', 0.42, 0.42, 'stamp_hold', emit=0.25)
+    P3['valid'] = alpha_plane('st_valid', 0.33, 0.33, 'stamp_valid', emit=0.25); P3['hold'] = alpha_plane('st_hold', 0.42, 0.42, 'stamp_hold', emit=0.25)
     P3['first'] = alpha_plane('st_first', 0.42, 0.42, 'stamp_first', emit=0.25); P3['ok2'] = alpha_plane('st_ok2', 0.42, 0.42, 'stamp_ok', emit=0.25)
     P3['no'] = [alpha_plane('st_no3_%d' % i, 0.4, 0.4, 'stamp_no', emit=0.25) for i in range(3)]
     for k in ('slip_metro', 'slip_movia', 'slip_west'): P3[k] = S('s3_' + k, 'slip_now' if k == 'slip_metro' else k)     # what a fine costs now: dates in 2027 (1,100 kr. only since 1 Jan 2027)
@@ -2202,10 +2202,10 @@ def sh_in_slip(t):
     # "The fine = your ticket..." (top left, 56/150 px) never covers its header.
     env('dark'); tt = Wd(73, 'ticket'); tl = 241.95
     e_drop(P3['slip_metro'], t, tl, DO + Vector((0.1, 0.02, 0.004)), 0.04, frm=(0.25, -0.5, 1.5), dur=0.45)
-    e_stamp(P3['valid'], t, tt, DO + Vector((0.22, -0.16, 0.012)), 0.18)
+    e_stamp(P3['valid'], t, tt, DO + Vector((0.278, 0.067, 0.012)), 0.06)     # on the empty paper right of the small print, clear of 18:24 and of the amount (it lay over "kr.")
     g = eio(rm(t, tt - 0.05, tt + 0.7)); rim = P3['rim']
     rim.location = DO + Vector((0.1, 0.55, 1.1)); rim.rotation_euler = (-0.449, 0, 0)       # aimed at the slip from above and beyond
-    rim.data.energy = 35 * g * (0.92 + 0.08 * math.sin(t * 2.2))      # its mirror image in the desk sits right behind the slip: a halo
+    rim.data.energy = 15 * g * (0.92 + 0.08 * math.sin(t * 2.2))      # its mirror image in the desk sits right behind the slip: a halo
     e_keys(t, 'in_slip', hits=[tl, tt])
 
 # ------------------------------------------------------------------ crafted paper motion for the desk scenes 241-320 s
