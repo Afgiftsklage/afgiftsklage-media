@@ -257,21 +257,21 @@ def waiter(i, key, xy, face_, mood, seed, look_, floor_z=PT, **kw):
 tl = [0.0]
 def s_hook(t):
     street(t, 60.0, 0, 70.0, 0, a='out' if on(t, 'hookBeep') else 'idle'); pt, n = ring_pt(S['RA'])
-    play(cached('hook', lambda: tap_stand(S['man'], [(C['hookBeep'], tuple(pt), tuple(n), 1.9)], MA, UP, -1.6, 6.0)), t)
+    play(cached('hook', lambda: tap_stand(S['man'], [(C['hookBeep'], tuple(pt), tuple(n), 2.4)], MA, UP, -1.6, 6.5)), t)
 def s_board(t):
     street(t, None, 1.0, 70.0, 0, a='in' if on(t, 'boardTap') else 'idle')
     play(cached('board', lambda: tap_walk(S['man'], S['RA'], MA, UP, C['boardTap'], 0.30)), t); waiter(0, 'board', (7.4, -5.6), 2.4, 'calm', 4, {'bus': (MA[0], -3.0, 1.5)})
 def s_change(t):
-    a, b = SPAN['change']; street(t, ROOT_A + 7 + 34 * cam.e_in(rm(t, 4.2, 8.4)) * 1.2, 0, None, 1.0)
+    a, b = SPAN['change']; street(t, ROOT_A + 7 + 34 * cam.e_in(rm(t, a - 0.7, a + 3.5)) * 1.2, 0, None, 1.0)
     w = cached('change', lambda: travel.go(S['man'], [(CROSS + 0.1, -5.0), (CROSS + 0.1, 5.2)], face_end=UP, t_go=0.2, speed=1.35, seed=3, ground=ground_cross)); w.pose(S['man'], t - a + 1.9)
 def s_tap(t):
     street(t, 75.0, 0, None, 1.0, b='out' if on(t, 'tapBeep') else 'idle'); sun_to(TAPSUN); pt, n = ring_pt(S['RB'])
-    play(cached('tap', lambda: tap_stand(S['man'], [(C['tapBeep'], tuple(pt), tuple(n), 1.6)], MB, -UP, 6.0, 6.0, start=2.0)), t); waiter(1, 'tap', (-0.6, 5.2), -2.2, 'phone' if S['oth'][1].get('ph') else 'watch', 7, {'bus': (-3.0, 2.5, 1.6)})
+    play(cached('tap', lambda: tap_stand(S['man'], [(C['tapBeep'], tuple(pt), tuple(n), 1.6)], MB, -UP, SPAN['tap'][0] - 1.0, 6.5, start=2.0)), t); waiter(1, 'tap', (-0.6, 5.2), -2.2, 'phone' if S['oth'][1].get('ph') else 'watch', 7, {'bus': (-3.0, 2.5, 1.6)})
 def s_oldnew(t):
     env('dark'); lights('dl'); rd(S['RO'], 'ok' if on(t, 'oldBeep') else 'idle'); rd(S['RN'], 'out' if on(t, 'newBeep') else 'idle')
     def mk():
         (p0, n0), (p1, n1) = ring_pt(S['RO']), ring_pt(S['RN'])
-        return tap_stand(S['man'], [(C['oldBeep'], tuple(p0 + n0 * 0.014), tuple(n0), 0.30), (C['newBeep'], tuple(p1 - Vector((GAP, 0, 0))), tuple(n1), 1.6)], d_(-0.40, -0.34, 0)[:2], UP, 9.3 - 1.0, 8.5, floor_z=0.0)
+        return tap_stand(S['man'], [(C['oldBeep'], tuple(p0 + n0 * 0.014), tuple(n0), 0.30), (C['newBeep'], tuple(p1 - Vector((GAP, 0, 0))), tuple(n1), 1.6)], d_(-0.40, -0.34, 0)[:2], UP, SPAN['oldnew'][0] - 1.0, 8.5, floor_z=0.0)
     play(cached('oldnew', mk), t); S['man']['root'].location.x += GAP * cam.e_io(rm(t, C['toNew'] - 0.05, C['toNew'] + 0.75))      # he steps along with the camera (feet out of the picture)
 def hold_term(P, raise_=1.0, target=None, up=0.15, fwd=0.34, out=0.10):
     """human.hold_scanner with the raised point just under his line of sight (from the inspector Reel)"""
@@ -282,7 +282,7 @@ def hold_term(P, raise_=1.0, target=None, up=0.15, fwd=0.34, out=0.10):
 HC = dict(zip(('aim', 'height', 'reach'), [float(x) for x in os.environ.get('R28_HC', '0,0.25,0.75').split(',')]))
 def s_insp(t):
     env('inside')
-    for q in S['outs']: q.location.x = plan.CAR[0] - 20.0 + 9.0 * (t - 14.3)      # the tram rolls on
+    for q in S['outs']: q.location.x = plan.CAR[0] - 20.0 + 9.0 * (t - SPAN['insp'][0])      # the tram rolls on
     I, man = S['insp'], S['man']; a, b = SPAN['insp']; sw = 0.006 * math.sin(t * 1.9) + 0.003 * math.sin(t * 4.3); xi, xm = Vector(i_(0.62, 0.02 + sw, 0)), Vector(i_(-0.62, 0.05 + sw, 0))
     human.pose(I, xi, math.pi, t, walk_k=0.0, arms='keep_r', bend=0.06, idle=0.5)
     with human.kept_grip(I, 'r', 'term'): hold_term(I, 1.0, target=tuple(xm + Vector((0, 0, 0.95))))
@@ -308,9 +308,9 @@ def s_price(t):
     for V_, i, j, dy, miss in S['dots']: lit(V_, ('r' if miss else 'g') if y >= dy - 0.012 else None)
 def s_tip(t):
     street(t, None, 1.0, 70.0, 0, a='in' if on(t, 'tip2') else 'out' if on(t, 'tip1') else 'idle'); pt, n = ring_pt(S['RA'])
-    play(cached('tip', lambda: tap_stand(S['man'], [(C['tip1'], tuple(pt), tuple(n), 0.28), (C['tip2'], tuple(pt), tuple(n), 1.6)], MA, UP, 21.9, 7.0, start=1.0)), t); waiter(0, 'tip', (-0.4, -5.3), 0.9, 'calm', 9, {'bus': (MA[0], -3.0, 1.5)})
+    play(cached('tip', lambda: tap_stand(S['man'], [(C['tip1'], tuple(pt), tuple(n), 0.28), (C['tip2'], tuple(pt), tuple(n), 1.6)], MA, UP, SPAN['tip'][0] - 1.1, 7.0, start=1.0)), t); waiter(0, 'tip', (-0.4, -5.3), 0.9, 'calm', 9, {'bus': (MA[0], -3.0, 1.5)})
 def s_send(t):
-    street(t, ROOT_A + 46 * cam.e_in(rm(t, C['go'], 32.0)), 1 - rm(t, 25.9, C['go']), 70.0, 0, a='in'); waiter(0, 'send', (6.6, -5.5), 1.9, 'calm', 12, {'bus': (12.0, -3.0, 1.5)})
+    street(t, ROOT_A + 46 * cam.e_in(rm(t, C['go'], C['go'] + 5.6)), 1 - rm(t, C['go'] - 0.5, C['go']), 70.0, 0, a='in'); waiter(0, 'send', (6.6, -5.5), 1.9, 'calm', 12, {'bus': (12.0, -3.0, 1.5)})
 SCENE = {'hook': s_hook, 'board': s_board, 'change': s_change, 'tap': s_tap, 'oldnew': s_oldnew, 'insp': s_insp, 'vote': s_vote, 'price': s_price, 'tip': s_tip, 'send': s_send}
 
 def eye_pt(P): pb = P['arm'].pose.bones; return P['arm'].matrix_world @ ((pb['eye_l'].head + pb['eye_r'].head) * 0.5)

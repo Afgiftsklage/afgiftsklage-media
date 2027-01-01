@@ -1,0 +1,545 @@
+{
+ "file": "vo_raw.mp3 (project folder social/ud-og-ind-igen-2027-01/vo/, kept out of this public repo)",
+ "voice": "ElevenLabs Mads Pro, eleven_v4, one take, 1 Jan 2027",
+ "tempo": 1.0,
+ "duration": 30.93,
+ "note": "The film starts with the file, nothing cut. Line times measured on the sound (audio-ears), word times from ElevenLabs.",
+ "lines": [
+  {
+   "key": "hook",
+   "start": 0.0,
+   "end": 2.03,
+   "spoken": "Ét bip for lidt. Tusind kroner.",
+   "words": [
+    [
+     "Ét",
+     0.0,
+     0.16
+    ],
+    [
+     "bip",
+     0.24,
+     0.4
+    ],
+    [
+     "for",
+     0.48,
+     0.56
+    ],
+    [
+     "lidt.",
+     0.64,
+     1.0
+    ],
+    [
+     "Tusind",
+     1.32,
+     1.6
+    ],
+    [
+     "kroner.",
+     1.68,
+     2.03
+    ]
+   ]
+  },
+  {
+   "key": "board",
+   "start": 2.57,
+   "end": 5.05,
+   "spoken": "Du checker ind og stiger på letbanen i Odense.",
+   "words": [
+    [
+     "Du",
+     2.64,
+     2.72
+    ],
+    [
+     "checker",
+     2.84,
+     2.96
+    ],
+    [
+     "ind",
+     3.04,
+     3.28
+    ],
+    [
+     "og",
+     3.32,
+     3.36
+    ],
+    [
+     "stiger",
+     3.44,
+     3.68
+    ],
+    [
+     "på",
+     3.707,
+     3.76
+    ],
+    [
+     "letbanen",
+     3.84,
+     4.32
+    ],
+    [
+     "i",
+     4.4,
+     4.48
+    ],
+    [
+     "Odense.",
+     4.56,
+     5.05
+    ]
+   ]
+  },
+  {
+   "key": "change",
+   "start": 5.49,
+   "end": 7.06,
+   "spoken": "Ved Albani Torv skal du skifte.",
+   "words": [
+    [
+     "Ved",
+     5.48,
+     5.6
+    ],
+    [
+     "Albani",
+     5.68,
+     6.08
+    ],
+    [
+     "Torv",
+     6.2,
+     6.36
+    ],
+    [
+     "skal",
+     6.4,
+     6.52
+    ],
+    [
+     "du",
+     6.56,
+     6.64
+    ],
+    [
+     "skifte.",
+     6.68,
+     7.06
+    ]
+   ]
+  },
+  {
+   "key": "tap",
+   "start": 7.54,
+   "end": 9.66,
+   "spoken": "Du holder kortet op til læseren. Bip.",
+   "words": [
+    [
+     "Du",
+     7.52,
+     7.6
+    ],
+    [
+     "holder",
+     7.72,
+     7.84
+    ],
+    [
+     "kortet",
+     7.88,
+     8.16
+    ],
+    [
+     "op",
+     8.24,
+     8.32
+    ],
+    [
+     "til",
+     8.4,
+     8.48
+    ],
+    [
+     "læseren.",
+     8.52,
+     8.94
+    ],
+    [
+     "Bip.",
+     9.38,
+     9.66
+    ]
+   ]
+  },
+  {
+   "key": "old",
+   "start": 10.11,
+   "end": 12.3,
+   "spoken": "På det gamle Rejsekort var ét bip nok.",
+   "words": [
+    [
+     "På",
+     10.107,
+     10.16
+    ],
+    [
+     "det",
+     10.24,
+     10.32
+    ],
+    [
+     "gamle",
+     10.4,
+     10.56
+    ],
+    [
+     "Rejsekort",
+     10.64,
+     11.2
+    ],
+    [
+     "var",
+     11.32,
+     11.44
+    ],
+    [
+     "ét",
+     11.56,
+     11.68
+    ],
+    [
+     "bip",
+     11.76,
+     11.92
+    ],
+    [
+     "nok.",
+     11.96,
+     12.3
+    ]
+   ]
+  },
+  {
+   "key": "new",
+   "start": 12.7,
+   "end": 14.64,
+   "spoken": "Men Basiskortet har lige checket dig ud.",
+   "words": [
+    [
+     "Men",
+     12.72,
+     12.8
+    ],
+    [
+     "Basiskortet",
+     12.88,
+     13.6
+    ],
+    [
+     "har",
+     13.68,
+     13.76
+    ],
+    [
+     "lige",
+     13.88,
+     14.0
+    ],
+    [
+     "checket",
+     14.12,
+     14.32
+    ],
+    [
+     "dig",
+     14.36,
+     14.4
+    ],
+    [
+     "ud.",
+     14.48,
+     14.64
+    ]
+   ]
+  },
+  {
+   "key": "insp",
+   "start": 15.17,
+   "end": 17.12,
+   "spoken": "Fem minutter senere står kontrolløren der.",
+   "words": [
+    [
+     "Fem",
+     15.24,
+     15.36
+    ],
+    [
+     "minutter",
+     15.44,
+     15.68
+    ],
+    [
+     "senere",
+     15.76,
+     16.08
+    ],
+    [
+     "står",
+     16.16,
+     16.4
+    ],
+    [
+     "kontrolløren",
+     16.48,
+     16.96
+    ],
+    [
+     "der.",
+     17.04,
+     17.12
+    ]
+   ]
+  },
+  {
+   "key": "price",
+   "start": 17.65,
+   "end": 20.08,
+   "spoken": "Et bip mere havde ikke kostet en krone ekstra.",
+   "words": [
+    [
+     "Et",
+     17.72,
+     17.84
+    ],
+    [
+     "bip",
+     17.88,
+     18.08
+    ],
+    [
+     "mere",
+     18.24,
+     18.4
+    ],
+    [
+     "havde",
+     18.427,
+     18.64
+    ],
+    [
+     "ikke",
+     18.68,
+     18.88
+    ],
+    [
+     "kostet",
+     18.92,
+     19.28
+    ],
+    [
+     "en",
+     19.32,
+     19.36
+    ],
+    [
+     "krone",
+     19.4,
+     19.68
+    ],
+    [
+     "ekstra.",
+     19.76,
+     20.08
+    ]
+   ]
+  },
+  {
+   "key": "board1",
+   "start": 20.58,
+   "end": 21.99,
+   "spoken": "Manden klagede til Ankenævnet.",
+   "words": [
+    [
+     "Manden",
+     20.6,
+     20.88
+    ],
+    [
+     "klagede",
+     20.96,
+     21.24
+    ],
+    [
+     "til",
+     21.28,
+     21.36
+    ],
+    [
+     "Ankenævnet.",
+     21.44,
+     21.99
+    ]
+   ]
+  },
+  {
+   "key": "vote",
+   "start": 22.39,
+   "end": 25.09,
+   "spoken": "To ville droppe afgiften. Tre ville ikke.",
+   "words": [
+    [
+     "To",
+     22.52,
+     22.64
+    ],
+    [
+     "ville",
+     22.72,
+     22.88
+    ],
+    [
+     "droppe",
+     23.0,
+     23.2
+    ],
+    [
+     "afgiften.",
+     23.28,
+     23.76
+    ],
+    [
+     "Tre",
+     24.24,
+     24.4
+    ],
+    [
+     "ville",
+     24.56,
+     24.8
+    ],
+    [
+     "ikke.",
+     24.88,
+     25.09
+    ]
+   ]
+  },
+  {
+   "key": "tip",
+   "start": 25.52,
+   "end": 28.28,
+   "spoken": "Så når du skifter: check ud, og check ind igen.",
+   "words": [
+    [
+     "Så",
+     25.547,
+     25.6
+    ],
+    [
+     "når",
+     25.64,
+     25.76
+    ],
+    [
+     "du",
+     25.8,
+     25.84
+    ],
+    [
+     "skifter:",
+     25.92,
+     26.35
+    ],
+    [
+     "check",
+     26.72,
+     26.96
+    ],
+    [
+     "ud,",
+     27.08,
+     27.32
+    ],
+    [
+     "og",
+     27.44,
+     27.52
+    ],
+    [
+     "check",
+     27.6,
+     27.76
+    ],
+    [
+     "ind",
+     27.84,
+     27.92
+    ],
+    [
+     "igen.",
+     28.0,
+     28.28
+    ]
+   ]
+  },
+  {
+   "key": "send",
+   "start": 28.63,
+   "end": 30.64,
+   "spoken": "Send den til en, der kun bipper én gang.",
+   "words": [
+    [
+     "Send",
+     28.84,
+     28.96
+    ],
+    [
+     "den",
+     29.04,
+     29.12
+    ],
+    [
+     "til",
+     29.2,
+     29.28
+    ],
+    [
+     "en,",
+     29.36,
+     29.493
+    ],
+    [
+     "der",
+     29.547,
+     29.6
+    ],
+    [
+     "kun",
+     29.64,
+     29.84
+    ],
+    [
+     "bipper",
+     29.88,
+     30.24
+    ],
+    [
+     "én",
+     30.32,
+     30.4
+    ],
+    [
+     "gang.",
+     30.48,
+     30.64
+    ]
+   ]
+  }
+ ]
+}
