@@ -1,8 +1,8 @@
 {
  "verdict": "PASS",
- "commit": "422285dfb2ebdfa67a927015463683f89dec2d9b",
+ "commit": "e408925d150186e8c99169770c8b7854d2ae2bde",
  "video": "reels/28-et-bip",
- "when": "2027-01-01 20:12 UTC",
+ "when": "2027-01-01 20:31 UTC",
  "frames": 996,
  "shots": [
   "hook",
@@ -38,7 +38,7 @@
   "brief": "ok",
   "faults": "ok"
  },
- "expect": "LKIT_EXPECT='kit=422285d steady=0 alive=0 pro=1 cuffs=1 grips=57a0b4 humans=a9115529 look=1 cabin=1 seats=0 subs=1 sub=2 device=OPTIX'",
+ "expect": "LKIT_EXPECT='kit=e408925 steady=0 alive=0 pro=1 cuffs=1 grips=57a0b4 humans=a9115529 look=1 cabin=1 seats=0 subs=1 sub=2 device=OPTIX'",
  "waived": {},
  "accepted": [
   {
@@ -122,5 +122,5 @@
   "steps": 3285,
   "fast_frames": 451
  },
- "ready_kit": "422285d"
+ "ready_kit": "e408925"
 }
