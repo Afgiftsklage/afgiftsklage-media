@@ -168,7 +168,7 @@ def screen_at(t, sid):
     if sid == 'off': return 'phone.quickOff' if t >= C['gpsOff'] else 'phone.quickData' if t >= C['dataOff'] else 'phone.quickOn'
     if sid == 'popup': return 'phone.quickOff'
     if sid == 'out': return 'phone.idleOff' if t >= C['flip'] else 'phone.doneOff'
-    if sid == 'check': return 'phone.idleOff'
+    if sid == 'check': return 'phone.idle'   # 1 Jan 2027: his letter in the decision (25-0350, p. 2): when the inspector came he turned data and GPS back on, and the check-in was gone. So at the check: the check-in screen WITH the 4G and location icons
     if sid == 'tip': return 'phone.quickOn' if t >= C['tipOk'] else 'phone.done'
     return 'phone.done'
 

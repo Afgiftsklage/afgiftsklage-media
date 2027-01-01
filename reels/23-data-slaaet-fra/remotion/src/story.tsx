@@ -253,7 +253,7 @@ const CarShots: React.FC<{ tex: Tex; t: number; id: string }> = ({ tex, t, id })
       <Person x={-0.35} z={0.78} color={C.p3} wear={['hair_long']} turn={-Math.PI / 2 - 0.9} />
       <Person x={lerp(-4.6, -0.6, ins)} z={-0.05} y={hop(t, CUE.inspector, CUE.inspector + 0.9, 4) * 0.07} inspector wear={['scanner']} turn={Math.PI / 2} lean={ins < 1 ? -0.06 : 0} />
       {showK > 0 ? (
-        <group position={[0.05, 1.42, 0.05]} rotation={[0, Math.PI / 2 - 0.12, 0]} scale={3.4 * showK}><PhoneRig screen={P.idleOff} /></group>
+        <group position={[0.05, 1.42, 0.05]} rotation={[0, Math.PI / 2 - 0.12, 0]} scale={3.4 * showK}><PhoneRig screen={P.idle} /></group>
       ) : null}
       {sl > 0 ? <Card map={tex.slip} w={0.18} h={0.252} thick={0.003} p={[-0.2, 1.05 + (1 - E.out(sl)) * 0.3, -0.2]} r={[0, 1.35, (1 - E.out(sl)) * 0.5 + ring(t, CUE.slip, 0.06, 8, 10)]} scale={1.6} emissive={0.15} /> : null}
     </CarInside>
