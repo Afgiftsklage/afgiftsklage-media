@@ -1416,7 +1416,8 @@ def pose(scene, *args):
         else:
             env('dark'); o = S['dk_phone']; o.location = DO + Vector((-0.28, 0, 0.012)); o.rotation_euler = (0, 0, 0.0)
             show(S['dk_scr'], 'phone.paid' if t >= paid else 'phone.dead'); S['dk_pl'].data.energy = 10 if t >= paid else 0
-            slip_on_desk(S['slips'][0], t, paid - 1.2, Vector((0.03, 0.02, 0.006)), -0.04, 0.55)   # beside the phone: the panel has the right
+            # the slip waits above the picture from the cut on (1 Jan 2027): it used to appear 3 frames after it, so its shadow darkened a desk that had just lit up, like a blink
+            slip_on_desk(S['slips'][0], max(t, paid - 1.2 - 0.32), paid - 1.2, Vector((0.03, 0.02, 0.006)), -0.04, 0.55)   # beside the phone: the panel has the right
             flash(t, [C['drop6']], 0.6); cam = desk_cam(t, paid - 1.6, b, [C['drop6']], top=(0.25, 1.55, 1.45))
     # ---------------- 7 Zoner
     elif sid in ('zone7', 'add7'):
