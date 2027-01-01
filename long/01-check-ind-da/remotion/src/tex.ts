@@ -114,13 +114,17 @@ export const makeTextures = () => {
     buying: msg('08:14', 'dots', ['Køber billet', 'vent ...'], '#12313b', '#ffffff', 520), ticket: msg('08:14', 'tick', ['Billet modtaget'], '#0c2219'),
     slow: msg('11:28', 'dots', ['Checker ind', 'vent ...'], '#12313b', '#ffffff', 520), zones: msg('08:14', 'tick', ['Alle zoner', 'på turen'], '#0c2219', '#ffffff', 525),
     pendler: msg('08:14', 'tick', ['Pendlerkort', 'gyldigt'], '#0c2219'), klage: msg('08:14', 'none', ['Klag til', 'selskabet først'], '#12313b'),
-    paid: msg('17:40', 'tick', ['Rejsen er betalt'], '#0c2219'),
+    paid: msg('10:57', 'tick', ['Rejsen er betalt'], '#0c2219'),                       // fyn6, 25-0405: checked out 10:57
+    doneFyn: appDone('10:06', '09:53'),                                                // fyn6: checked in 09:53 in Tarup; the app's last sign of life was 10:06 at Odense Banegård, then the battery was flat
+    idleNo: appIdle(''), doneNo: appDone(''),                                          // won4, 26-0012: no clock (his check-in was at 22:12, the scene is in daylight)
+    zones3: msg('08:14', 'tick', ['Billet: 3 zoner'], '#0c2219'),                      // add7: the map has four zones, the ticket three
     note: msg('08:14', 'none', ['Kl. 08:14', 'Linje 12'], '#12313b', '#ffffff', 380),   // high up: her thumb covered the line number (tips4)
     note2: msg('13:58', 'none', ['Kl. 13:42', 'Linje 2A'], '#12313b', '#ffffff', 380),   // on the desk beside the slip (chapter 10): the same time and line as the slip
   };
   /* the card reader's small screen */
   const rscr = (label: string, bg: string, col = '#ffffff') => make(256, 160, (c) => { c.fillStyle = bg; c.fillRect(0, 0, 256, 160); let size = 60; c.font = `900 ${size}px ${F}`; while (c.measureText(label).width > 226 && size > 20) { size -= 2; c.font = `900 ${size}px ${F}`; } text(c, label, 128, 80 + size * 0.36, size, 900, col, 'center'); });
-  const reader = { idle: rscr('Check ind', '#0f3a44'), ok: rscr('OK', '#14693f'), fejl: rscr('Fejl', '#7c1d14'), starter: rscr('Starter', '#2a3138', '#d6dde2') };
+  const reader = { idle: rscr('Check ind', '#0f3a44'), ok: rscr('OK', '#14693f'), fejl: rscr('Fejl', '#7c1d14'), starter: rscr('Starter', '#2a3138', '#d6dde2'),
+    vent: make(256, 160, (c) => { c.fillStyle = '#7c1d14'; c.fillRect(0, 0, 256, 160); c.fillStyle = '#ffffff'; text(c, 'Starter,', 128, 70, 46, 900, '#ffffff', 'center'); text(c, 'vent et øjeblik', 128, 116, 30, 800, '#ffffff', 'center'); }) };   // won4, 26-0012: the words on his photo of the display; red like "Fejl", so the wide at the end of the shot keeps its colour
   /* the travel card: plain, nobody's design */
   const kort = (title: string, sub: string, tintc = '#1d4f5c') => make(640, 400, (c) => {
     const g = c.createLinearGradient(0, 0, 640, 400); g.addColorStop(0, tintc); g.addColorStop(1, '#0f2a33'); c.fillStyle = g; c.fillRect(0, 0, 640, 400);

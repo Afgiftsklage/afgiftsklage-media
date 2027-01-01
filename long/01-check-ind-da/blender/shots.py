@@ -223,7 +223,8 @@ def build(ids, mblur):
     if 'desk' in need:
         S['dk'] = set_desk()
         # each slip carries its own case print (make_tex.py); [4] = 750 kr., [5] = 1.100 kr. (Vestdanmark from 2027, price9)
-        S['slips'] = [slip('sl%d' % i, n) for i, n in enumerate(('slip1000', 'slip1000b', 'slip1000c', 'slip1000d'))] + [slip('sl750', 'slip750'), slip('sl1100', 'slip1100')]
+        S['slips'] = [slip('sl%d' % i, n) for i, n in enumerate(('slip1000', 'slip1000b', 'slip1000c', 'slip1000d'))] + [slip('sl750', 'slip750'), slip('sl1100', 'slip1100')] \
+            + [slip('sl' + n, 'slip' + n) for n in ('1000fyn', '1000pend', '1000ny', 'rykker')]     # 6-9 (1 Jan 2027): always add at the end, steady.json counts them
         S['props'] += S['slips']
         S['cards'] = {k: img_plane('card_' + k, 0.54, 0.34, 'cards.' + k, strength=0.6) for k in ('basis', 'pendler')}
         for o in S['cards'].values(): box(o.name + '_b', (0.54, 0.34, 0.006), (0, 0, -0.004), M['dark'], o, bevel=0.002); S['props'].append(o)
@@ -1327,7 +1328,7 @@ def pose(scene, *args):
         ZK = 0.5 if PROPS else 1.0                                                     # so the zoom comes closer
         zoom = 0.0; scr = 'reader.idle'; tap = None; phone_up = False; tapk = 0.0; card = False
         if sid == 'won4':
-            tap = C['err4'] - 0.1; scr = 'reader.fejl' if t >= C['err4'] else 'reader.idle'
+            tap = C['err4'] - 0.1; scr = 'reader.vent' if t >= C['err4'] else 'reader.idle'
             zoom = eio5(rm(t, C['err4'] - 0.5, C['err4'] + 0.8)) - eio5(rm(t, C['app4'] - 1.6, C['app4'] - 0.2))
             phone_up = t >= C['app4'] - 0.3
             pose_pawn(P, at, face, idle(t)[0], 0.0)
@@ -1362,7 +1363,7 @@ def pose(scene, *args):
         card_in_hand(P, card)
         if card: pose_arm(P, reach=-0.4 + 1.4 * tapk, lift=0.55 * tapk)     # from the lowered arm (-0.4) up to the reader, no pop
         else: pose_arm(P, lift=0.3 * wu, reach=-0.4 * (1 - wu))
-        if sid == 'won4': phone_state(P, 'phone.done' if t >= C['app4'] else 'phone.idleBus', 'ok' if t >= C['app4'] else None, t)
+        if sid == 'won4': phone_state(P, 'phone.doneNo' if t >= C['app4'] else 'phone.idleNo', 'ok' if t >= C['app4'] else None, t)
         elif sid == 'tips4': phone_state(P, 'phone.note', None, t)
         else: phone_state(P, 'phone.idleBus', None, t)
         card_in_hand(P, card)       # after the screen is set, so a screen change can't show through the card
@@ -1418,13 +1419,13 @@ def pose(scene, *args):
     elif sid == 'fyn6':
         die = C['fyn6'] + 0.6; paid = C['paid6']
         if t < paid - 1.6:
-            P = S['in_you']; cam = bus_inside_ots(t, P, Vector((0.3, -0.35, FL)), math.radians(170), a, paid - 1.6, 'phone.ticket', 'phone.dead', die, True, (t - a) * 7, glow1=None)
+            P = S['in_you']; cam = bus_inside_ots(t, P, Vector((0.3, -0.35, FL)), math.radians(170), a, paid - 1.6, 'phone.doneFyn', 'phone.dead', die, True, (t - a) * 7, glow1=None)
             if t >= die: P['plight'].data.energy = 0; dead_panic(P, t, die, 0.3, shake_at=1.2, sigh=False)   # settled 1 s before the match cut
         else:
             env('dark'); o = S['dk_phone']; o.location = DO + Vector((-0.28, 0, 0.012)); o.rotation_euler = (0, 0, 0.0)
             show(S['dk_scr'], 'phone.paid' if t >= paid else 'phone.dead'); S['dk_pl'].data.energy = 10 if t >= paid else 0
             # the slip waits above the picture from the cut on (1 Jan 2027): it used to appear 3 frames after it, so its shadow darkened a desk that had just lit up, like a blink
-            slip_on_desk(S['slips'][0], max(t, paid - 1.2 - 0.32), paid - 1.2, Vector((0.03, 0.02, 0.006)), -0.04, 0.55)   # beside the phone: the panel has the right
+            slip_on_desk(S['slips'][6], max(t, paid - 1.2 - 0.32), paid - 1.2, Vector((0.03, 0.02, 0.006)), -0.04, 0.55)   # beside the phone: the panel has the right
             flash(t, [C['drop6']], 0.6); cam = desk_cam(t, paid - 1.6, b, [C['drop6']], top=(0.25, 1.55, 1.45))
     # ---------------- 7 Zoner
     elif sid in ('zone7', 'add7'):
@@ -1432,7 +1433,7 @@ def pose(scene, *args):
         P = S['rc_you']; loc = Vector((0.4, -0.45, 0.45)); face = math.pi
         stand(P, loc, face, t); pose_arm(P, lift=0.3)
         if sid == 'zone7': phone_state(P, 'phone.zones', None, t)
-        else: phone_state(P, 'phone.ticket' if t >= C['add7'] + 0.7 else ('phone.buying' if t >= C['add7'] - 0.4 else 'phone.zones'), 'ok' if t >= C['add7'] + 0.7 else None, t)
+        else: phone_state(P, 'phone.ticket' if t >= C['add7'] + 0.7 else ('phone.buying' if t >= C['add7'] - 0.4 else 'phone.zones3'), 'ok' if t >= C['add7'] + 0.7 else None, t)
         if sid == 'add7': thumb_lift(P, taps(t, C['add7'] - 0.6))     # she taps the add-on just before it starts buying
         if sid == 'zone7': cam = (tuple(RI + Vector(lerp3((3.6, -4.8, 3.6), (3.0, -4.3, 3.2), eio(u)))), tuple(RI + Vector((-0.2, 0.4, 1.2))), 30, 3.0, tuple(RI + Vector((0.4, -0.4, 1.3))), 0.5)
         else: cam = ots(RI + loc, face, u, back=0.6, side=0.3, up=0.3, lens=38)
@@ -1447,7 +1448,7 @@ def pose(scene, *args):
                 S['card_dim'].location = o.location; S['card_dim'].rotation_euler = o.rotation_euler; o.location = (0, 0, -100)
         if sid in ('pend8', 'cal8'):
             ts = C['tag8'] if sid == 'pend8' else a - 1.0
-            slip_on_desk(S['slips'][0], t, ts, Vector((0.36, 0.02, 0.006)), -0.06, 0.5)
+            slip_on_desk(S['slips'][7], t, ts, Vector((0.36, 0.02, 0.006)), -0.06, 0.5)
         hits = [C['card8']] if sid == 'pend8' else []
         flash(t, hits, 0.4); cam = desk_cam(t, a, b, hits)
     # ---------------- 9 Prisen
@@ -1466,10 +1467,10 @@ def pose(scene, *args):
         if sid == 'write10':      # attach what you have: her hand brings the slip in beside the phone (22 Dec swarm)
             vt = W('c10_8', 'Vedlæg'); slip_by_hand(S['slips'][0], t, vt - 0.2, vt + 0.65, Vector((0.03, 0.02, 0.006)), -0.04, 0.55)
         elif sid in ('route10', 'reason10', 'gaeld10'):
-            slip_on_desk(S['slips'][0], t, a - 1.0, Vector((0.03 if sid in ('write10', 'reason10') else 0.3 if sid != 'route10' else 0.0, 0.02, 0.006)), -0.04 if sid in ('write10', 'reason10') else -0.06, 0.55)
+            slip_on_desk(S['slips'][8 if sid == 'gaeld10' else 0], t, a - 1.0, Vector((0.03 if sid in ('write10', 'reason10') else 0.3 if sid != 'route10' else 0.0, 0.02, 0.006)), -0.04 if sid in ('write10', 'reason10') else -0.06, 0.55)
         hits = []
         if sid == 'gaeld10':
-            hits = [C['gaeld'], C['gebyr']]; slip_on_desk(S['slips'][1], t, C['gaeld'], Vector((-0.3, -0.02, 0.006)), 0.08, 0.55)
+            hits = [C['gaeld'], C['gebyr']]; slip_on_desk(S['slips'][9], t, C['gaeld'], Vector((-0.3, -0.02, 0.006)), 0.08, 0.55)
         if sid == 'reason10': hits = [C['proof10']]
         flash(t, hits, 0.6 if sid != 'gaeld10' else 1.0)
         cam = desk_cam(t, a, b, hits, wide=(sid == 'site10'), top={'form10': (0.034, 1.3, 1.2), 'write10': (0.25, 1.55, 1.45), 'reason10': (0.25, 1.45, 1.4)}.get(sid))   # phone (and slip) left, panels right
