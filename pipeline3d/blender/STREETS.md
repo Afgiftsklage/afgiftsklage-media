@@ -83,8 +83,8 @@ them anyway when the city photo is there); nothing in the kit keeps a reference 
   lamps next to it put a dim spill on its pavement behind the corner houses, where a real corner would shade it.
 - `sx_matte=0` brings the really lit fronts back: then they take the kit's lights, cast lamp shadows, and the sun /
   moon is told not to be blocked by them with Cycles shadow linking (collection `sx_sunpass`, set by `streets.sync`
-  on the first frame because the kit makes its sun after the street). Render one test still on the PC before a video
-  uses this mode: shadow linking was only ever run on the CPU here.
+  on the first frame because the kit makes its sun after the street). It renders on the PC's OptiX too (31 Dec 2026,
+  night), at 1.5 to 2 times the time of the default backdrop: `test/kit_vehicles_timing_pc_2026-12-31.md`.
 - Nothing new is sampled as a lamp. The backdrop, lit rooms, shop interiors, sign shapes, lamp lenses, the shelter
   strip and the light box are glow only (`emission_sampling = NONE`): seen and reflected in the wet ground, no
   fireflies, no new entries in the light list. The kit's real lights do the lighting.
@@ -107,7 +107,7 @@ them anyway when the city photo is there); nothing in the kit keeps a reference 
   +150 %), day `far` 49.1 against 18.0 as a backdrop. Where the time went (one switch at a time, same scene): a ray
   that met a really lit front went on bouncing where the city photo used to end it (fronts hidden: about half the
   time gone), and shadow linking for the sun cost about 19 % on its own; glass, lit windows, parked cars, trees, the
-  lawn and "hidden from glossy rays" made no measurable difference. Not measured on the PC's GPU, and not at final
+  lawn and "hidden from glossy rays" made no measurable difference. On the PC's GPU (31 Dec 2026, 256 samples) `streetx=1` costs +5 to +20 % a still. The cloud figures here are not at final
   sample counts (at 32 samples look.py's adaptive sampling does not act yet). `sx_near=0` or `sx_fronts=0` still
   make a shot cheaper when the street is not in frame.
 - The backdrop takes no shadows and no bounce (see Light): no soft contact shade on the pavement at the fronts' feet,
@@ -123,8 +123,8 @@ them anyway when the city photo is there); nothing in the kit keeps a reference 
 - With the kit's own stop (`glbstop=0`) the shelter is rebuilt on the kit shelter's lines without the light box
   (that stop has no poster box, so it would be a new upright next to people). It has a glass end wall at x = -4.9
   that the kit shelter does not have.
-- `sx_matte=0` only: shadow linking was run on the CPU here; Blender's notes do not name a device limit, but nobody
-  has rendered it on the PC's OptiX. One PC test still first.
+- `sx_matte=0` only: shadow linking renders on the PC's OptiX (31 Dec 2026, two night stills, 22.3 and 21.6 s against
+  14.5 and 10.6 s with the default backdrop). Look at a still of your own shot before a video uses it.
 
 ## Test scene
 `pipeline3d/blender/test/streets_test.py` builds the street as a Reel does (kit.build_base, pro look, GLB bus and
