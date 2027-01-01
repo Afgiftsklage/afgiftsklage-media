@@ -127,8 +127,12 @@ const CAPTION_OFF = new Set([
 const Captions: React.FC<{ t: number }> = ({ t }) => {
   const i = LINES.findIndex((l, n) => t >= l.start - 0.08 && t < (LINES[n + 1]?.start ?? 999) - 0.08);
   if (i < 0 || CAPTION_OFF.has(LINES[i].key)) return null;
+  /* not over the three panels (1 Jan 2027): their phones reach down to the subtitles, and the yellow box above them says the
+     same words; the subtitle before them is gone when they come in */
+  if (shotAt(t).id.startsWith('tri')) return null;
+  const tri = SHOTS.find((x) => x.id.startsWith('tri') && x.start > t)?.start ?? 999;
   const page = PAGES[LINES[i].key].find((p) => t >= p.s && t < p.e); if (!page) return null;
-  const o = clamp((Math.min(page.e, (LINES[i + 1]?.start ?? 999) - 0.08, LINES[i].end + 0.4) - t) / 0.1);   // gone before a chapter card comes in
+  const o = clamp((Math.min(tri, page.e, (LINES[i + 1]?.start ?? 999) - 0.08, LINES[i].end + 0.4) - t) / 0.1);   // gone before a chapter card comes in
   return (
     <div style={{ ...abs, left: 150, right: 150, bottom: 122, textAlign: 'center', fontSize: 60, fontWeight: 800, fontStretch: '106%', lineHeight: 1.14, letterSpacing: '-.016em', textShadow: SHADOW, opacity: o }}>
       {page.words.map((w, n) => { const k = seg(t, w.s - 0.05, w.s + 0.07); return <span key={n} style={{ display: 'inline-block', opacity: k, translate: `0 ${(1 - E.out(k)) * 6}px`, color: k > 0.5 ? hue(w.w) : '#fff', marginRight: '0.24em' }}>{w.w}</span>; })}
@@ -214,7 +218,7 @@ const BANNER: Record<string, [string, string]> = {
   tri1: ['SAMME REGEL OVERALT', 'Check ind i appen, før du stiger på'], tri5: ['SAMME REGEL OVERALT', 'Billetten skal være modtaget, før du stiger på'],
   tri6: ['SAMME REGEL OVERALT', 'Død telefon giver også en kontrolafgift'], tri7: ['SAMME REGEL OVERALT', 'Billetten skal gælde i alle zoner på turen'],
   tri8: ['SAMME REGEL HOS ALLE SELSKABER', '125 kr., hvis du sender en kopi inden 14 dage'], tri10: ['SAMME KLAGEVEJ OVERALT', 'Først selskabet, så Ankenævnet'],
-  tri11: ['SAMME RÆKKEFØLGE OVERALT', 'Check ind · vent på fluebenet · stig på'],
+  tri11: ['PÅ PERRONEN ELLER VED STOPPESTEDET', 'Check ind · vent på fluebenet · stig på'],
 };
 const Tri: React.FC<{ t: number; id: string; start: number; fade?: number }> = ({ t, id, start, fade = 0 }) => {
   const b = BANNER[id]; const w = (1920 - 12) / 3;
@@ -314,6 +318,8 @@ const Zones: React.FC<{ t: number; lit: number; far: number; add?: number; compa
   const dCol = addK > 0.5 ? C.win : farK > 0.5 ? C.lose : '#8d99a3';
   return (
     <div style={compact ? { ...abs, left: 60, top: 150, width: 1500, scale: '0.8', transformOrigin: 'top left' } : { ...abs, left: 210, top: 150, width: 1500 }}>
+      <div style={{ ...abs, left: 6, right: 20, top: -18, height: 606, borderRadius: 26, background: 'rgba(8,12,16,.72)', opacity: ap(t, sh) }} />   {/* a plate: the small words on the map were hard to read on the picture (1 Jan 2027) */}
+      <div style={{ position: 'relative' }}>
       <Sub t={t} at={sh + 0.1} size={40} color="#fff"><span style={{ display: 'block', textAlign: 'center', marginBottom: 8 }}>Eksempel: fra hjem til arbejde gennem fire zoner. Billetten gælder til tre.</span></Sub>
       <svg width={1500} height={540} viewBox="0 0 1500 540" style={{ display: 'block', opacity: ap(t, sh), overflow: 'visible' }}>
         {Z.map((z, i) => {
@@ -322,7 +328,7 @@ const Zones: React.FC<{ t: number; lit: number; far: number; add?: number; compa
             <g key={z.n}>
               <polygon points={z.pts} fill={col} fillOpacity={i < 3 ? 0.1 + 0.16 * on : 0.1 + 0.2 * Math.max(farK, addK)} stroke={col} strokeWidth={5} strokeLinejoin="round" />
               <text x={z.lx} y={z.ly} fontSize={46} fontWeight={900} fill="#fff" textAnchor="middle">Zone {z.n}</text>
-              <text x={z.lx} y={z.ly + 38} fontSize={28} fontWeight={700} fill={col} textAnchor="middle">{i < 3 ? (on > 0.5 ? 'på billetten' : '') : addK > 0.5 ? 'tilkøb købt i tide' : farK > 0.5 ? 'ikke på billetten' : ''}</text>
+              <text x={z.lx} y={z.ly + 42} fontSize={34} fontWeight={800} fill={col === C.win ? '#7ff0b0' : col === C.lose ? '#ffb3aa' : col} stroke="#0b1217" strokeWidth={6} strokeLinejoin="round" paintOrder="stroke" textAnchor="middle">{i < 3 ? (on > 0.5 ? 'på billetten' : '') : addK > 0.5 ? 'tilkøb købt i tide' : farK > 0.5 ? 'ikke på billetten' : ''}</text>
             </g>);
         })}
         <path d={path} fill="none" stroke="rgba(255,255,255,.3)" strokeWidth={10} strokeLinecap="round" strokeLinejoin="round" strokeDasharray="2 22" />
@@ -332,7 +338,7 @@ const Zones: React.FC<{ t: number; lit: number; far: number; add?: number; compa
           <g key={n}><circle cx={p[0]} cy={p[1]} r={20} fill="#fff" stroke={C.signal} strokeWidth={8} /><rect x={p[0] - 74} y={p[1] + 34} width={148} height={44} rx={10} fill="#0b1217" /><text x={p[0]} y={p[1] + 66} fontSize={30} fontWeight={800} fill="#fff" textAnchor="middle">{n}</text></g>))}
         <g transform={`translate(${bus[0]},${bus[1]})`} opacity={ap(t, lit)}><rect x={-34} y={-22} width={68} height={38} rx={9} fill={C.signal} stroke="#11161b" strokeWidth={4} /><rect x={-26} y={-15} width={52} height={14} rx={3} fill="#11161b" /><circle cx={-18} cy={18} r={7} fill="#11161b" /><circle cx={18} cy={18} r={7} fill="#11161b" /></g>
         {farK > 0.5 && addK < 0.5 ? <g opacity={farK}><rect x={1090} y={300} width={330} height={62} rx={14} fill={C.lose} /><text x={1255} y={343} fontSize={34} fontWeight={900} fill="#fff" textAnchor="middle">Kontrolafgift her</text></g> : null}
-      </svg>
+      </svg></div>
     </div>
   );
 };
@@ -425,17 +431,19 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
         <Pop t={t} at={LINES.find((l) => l.key === 'c3_14')!.start} style={{ ...abs, left: 64, top: 722, background: FACE, border: EDGE, borderRadius: 14, padding: '9px 18px 7px', fontSize: 31, fontWeight: 700 }}>Nævnet lagde kontrollørens notat til grund</Pop>
       </>);
     case 'why3': return (
-      <Mid top={220} w={1400}>
-        <Sub t={t} at={LS('c3_16')} size={32}><span style={{ letterSpacing: '.12em', fontWeight: 800 }}>NÆVNETS BEGRUNDELSE, HVER GANG (GENGIVET)</span></Sub>
+      <Mid top={674} w={1400}>   {/* under the people: at the top it lay over their faces (1 Jan 2027) */}
+        <Sub t={t} at={LS('c3_16')} size={32} color="#fff"><span style={{ letterSpacing: '.12em', fontWeight: 800 }}>NÆVNETS BEGRUNDELSE, HVER GANG (GENGIVET)</span></Sub>
         <Pop t={t} at={WT('c3_16', 'Checker') - 0.1}>   {/* on the quoted words, not 2 s ahead of them */}<Panel tone={C.signal} style={{ padding: '34px 46px' }}><div style={{ fontSize: 64, fontWeight: 850 as any, lineHeight: 1.18 }}>Checker du først ind <span style={{ color: C.signal }}>efter</span> påstigning, har du ikke gyldig billet.</div></Panel></Pop>
         <div style={{ height: 22 }} />
         <Row t={t} at={LS('c3_17')} mark={false} size={45}>Også selv om du er checket ind, når kontrollen når hen til dig.</Row>
       </Mid>);
+    // 1 Jan 2027: the last one used to say Movia did not get its case reopened. 25-0353 WAS reopened and the board kept its decision;
+    // it and 25-0127 fell because it was not proven that the fine was rightly issued ("ikke godtgjort")
     case 'field3': return <FieldHead t={t} lines={[
       { at: s0, text: 'Den mest almindelige grund til at tabe i Ankenævnet', small: true },
       { at: CUE.f63, big: '72 af 253', text: 'for sent check-in i appen' },
       { at: CUE.f62, big: '69', text: 'afgiften blev stående', color: C.lose, small: true },
-      { at: CUE.f62 + 0.9, text: '3 annulleret: kortlæseren fejlede · påstigningen var ikke bevist · Movia fik ikke sagen genoptaget', color: C.win, small: true },
+      { at: CUE.f62 + 0.9, text: '3 annulleret: i 1 fejlede kortlæserne · i 2 var det ikke bevist, at afgiften var rigtig', color: C.win, small: true },
       { at: CUE.fMetro, big: '12', text: 'fra metroen', color: '#ff7a66', small: true },
     ]} />;
     case 'slow3': return <Right><Head t={t} at={WT('c3_23', 'appen') - 0.1} size={66}>“Appen var langsom”</Head><Head t={t} at={WT('c3_23', 'nettet') - 0.1} size={66}>“Nettet var langsomt”</Head><div style={{ height: 20 }} /><Row t={t} at={LS('c3_24')} markAt={CUE.x3} size={54}>Ændrede ikke udfaldet</Row></Right>;
@@ -456,7 +464,7 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
           {col(false, LINES.find((l) => l.key === 'c4_3')!.start, 'Kortlæseren står på perronen, f.eks. i metroen', 'Check ind dér, før du stiger på', CUE.tap4b)}
         </>);
     }
-    case 'late4': return <div style={{ ...abs, left: 60, top: 180, opacity: ap(t, LS('c4_4'), 0.2), background: 'rgba(8,12,16,.74)', borderRadius: 22, padding: '22px 30px 2px' }}><Row t={t} at={LS('c4_4')} markAt={CUE.x4a} size={56}>Ikke når du har sat bagagen</Row><Row t={t} at={LS('c4_5')} markAt={CUE.x4b} grow size={56}>Ikke når du har fundet kortet frem på sædet</Row></div>;
+    case 'late4': return <div style={{ ...abs, left: 60, top: 846 /* below her: at the top it lay over her head (1 Jan 2027) */, opacity: ap(t, LS('c4_4'), 0.2), background: 'rgba(8,12,16,.74)', borderRadius: 22, padding: '22px 30px 2px' }}><Row t={t} at={LS('c4_4')} markAt={CUE.x4a} size={56}>Ikke når du har sat bagagen</Row><Row t={t} at={LS('c4_5')} markAt={CUE.x4b} grow size={56}>Ikke når du har fundet kortet frem på sædet</Row></div>;
     case 'field4': return <FieldHead t={t} lines={[{ at: CUE.f11, big: '8 af 253', text: 'kort ikke checket ind med det samme' }, { at: CUE.f11red, big: 'Alle 8', text: 'afgiften blev stående', color: C.lose, small: true }]} />;
     case 'won4': return (
       <div style={{ ...abs, left: 1100, top: 180, width: 760, opacity: ap(t, LINES.find((l) => l.key === 'c4_9')!.start, 0.15), background: 'rgba(8,12,16,.74)', borderRadius: 22, padding: '22px 30px 24px' }}>
@@ -472,12 +480,12 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
         <Row t={t} at={WT('c4_14', 'Loggen') - 0.05} markAt={CUE.logOk4} grow size={46}>Loggen: læseren ved fordøren virkede</Row>
         <Stamp t={t} at={CUE.stamp4b} label="FASTHOLDT" color={C.lose} x={120} y={300} size={84} />
       </div>);
-    case 'tips4': return (   /* panel on the left: her hand and phone are on the right of the wide, and her point of view puts the phone right */
-      <div style={{ ...abs, left: 130, top: 180, width: 880, opacity: ap(t, s0, 0.2), background: 'rgba(8,12,16,.74)', borderRadius: 22, padding: '22px 30px 24px' }}>
-        <Head t={t} at={s0} size={60}>Kortlæseren er i stykker?</Head>
+    case 'tips4': return (   /* panel low on the left: higher up it lay over her head as she walks (1 Jan 2027); her point of view puts the phone right */
+      <div style={{ ...abs, left: 70, top: 590, width: 940, opacity: ap(t, s0, 0.2), background: 'rgba(8,12,16,.74)', borderRadius: 22, padding: '22px 30px 24px' }}>
+        <Head t={t} at={s0} size={56}>Kortlæseren er i stykker?</Head>
         {[['Prøv en anden læser', CUE.tip1], ['Sig det til chaufføren', CUE.tip2], ['Skriv tid og buslinje ned', CUE.tip3]].map(([x, at], i) => <Row key={i} t={t} at={at as number} ok grow size={50}>{x}</Row>)}
         <Grow t={t} at={CUE.tip3 + 0.7}><Pop t={t} at={CUE.tip3 + 0.7} keep style={{ fontSize: 30, fontWeight: 700, color: C.muted, paddingTop: 10 }}>Det er dokumentation, ikke en garanti</Pop></Grow>
-        <Pop t={t} at={CUE.tip2 + 0.35} style={{ ...abs, left: 1070, top: -70, opacity: 1 - seg(t, CUE.tip3 - 0.2, CUE.tip3 + 0.1) }}>
+        <Pop t={t} at={CUE.tip2 + 0.35} style={{ ...abs, left: 1130, top: -480, opacity: 1 - seg(t, CUE.tip3 - 0.2, CUE.tip3 + 0.1) }}>
           <div style={{ position: 'relative', background: '#fff', color: '#11161b', borderRadius: 26, padding: '14px 26px 12px', fontSize: 40, fontWeight: 800, boxShadow: '0 14px 40px rgba(0,0,0,.45)', whiteSpace: 'nowrap' }}>Kortlæseren virker ikke
             <div style={{ ...abs, left: 60, bottom: -20, width: 0, height: 0, borderLeft: '16px solid transparent', borderRight: '16px solid transparent', borderTop: '24px solid #fff' }} /></div>
         </Pop>
@@ -502,20 +510,21 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
     case 'fyn6': {
       const d = ap(t, CUE.drop6, 0.5);
       return (
-        <div style={{ ...abs, left: 980, right: 70, top: 200 }}>
+        <div style={{ ...abs, left: 1100, right: 50, top: 176, background: 'rgba(8,12,16,.74)', borderRadius: 22, padding: '24px 30px 16px', opacity: ap(t, s0, 0.2) }}>   {/* a plate: the white slip falls past behind these words (3:45) */}
           <Sub t={t} at={s0} size={34} color={C.signal}><span style={{ letterSpacing: '.1em', fontWeight: 800 }}>EN ENKELT UNDTAGELSE</span></Sub>
           <Row t={t} at={CUE.fyn6} mark={false} size={46}>Telefonen døde midt på turen</Row>
           <Row t={t} at={LS('c6_8')} markAt={CUE.paid6} ok size={46}>Appen viste bagefter: rejsen var betalt</Row>
-          <Pop t={t} at={LINES.find((l) => l.key === 'c6_9')!.start} style={{ display: 'flex', alignItems: 'center', gap: 30, marginTop: 10 }}>
-            <Tag amount="1.000 kr." struck={d} color="#d9dee6" size={66} />
-            <span style={{ fontSize: 70, fontWeight: 900, color: C.signal, opacity: d }}>→</span>
-            <div style={{ opacity: d, scale: String(lerp(1.5, 1, d)), transformOrigin: 'left center' }}><Tag amount="125 kr." size={84} /></div>
+          <Pop t={t} at={LINES.find((l) => l.key === 'c6_9')!.start} style={{ display: 'flex', alignItems: 'center', gap: 24, marginTop: 10, whiteSpace: 'nowrap' }}>
+            <Tag amount="1.000 kr." struck={d} color="#d9dee6" size={52} />
+            <span style={{ fontSize: 60, fontWeight: 900, color: C.signal, opacity: d }}>→</span>
+            <div style={{ opacity: d, scale: String(lerp(1.5, 1, d)), transformOrigin: 'left center' }}><Tag amount="125 kr." size={70} /></div>
           </Pop>
           <Sub t={t} at={CUE.drop6 + 1.2} size={36}>Nævnet: FynBus havde ikke mistet nogen indtægt.</Sub>
         </div>);
     }
     case 'field6': return <FieldHead t={t} lines={[{ at: start + 0.1, text: 'Men regn ikke med det', small: true }, { at: CUE.f15, big: '14 af 253', text: 'billetten kunne ikke vises' }, { at: CUE.f2, big: '2', text: 'sat ned af nævnet', color: '#ffab2e', small: true }, { at: CUE.f0, big: '0', text: 'annulleret', color: C.win, small: true }]} />;
-    case 'zone7': return <Zones t={t} lit={CUE.zones7} far={CUE.far7} show={Math.min(LS('c7_2'), CUE.zones7 - 0.6)} />;
+    case 'zone7': { const sh = Math.min(LS('c7_2'), CUE.zones7 - 0.6);   // the picture steps back behind the map, as behind the agenda in tri1: half a face beside a map drew the eye (1 Jan 2027)
+      return <><AbsoluteFill style={{ background: 'rgba(6,9,12,.6)', opacity: ap(t, sh, 0.4) }} /><Zones t={t} lit={CUE.zones7} far={CUE.far7} show={sh} /></>; }
     case 'add7': return <Zones t={t} lit={-9} far={-9} add={CUE.add7} compact />;   /* the phone is on the right (Blender POV_CX) */
     case 'field7': return <FieldHead t={t} lines={[{ at: CUE.f14, big: '19 af 253', text: 'handlede om zoner' }, { at: CUE.f14red, big: 'Alle 19', text: 'afgiften blev stående', color: C.lose, small: true }]} />;
     case 'pend8': return (
@@ -651,7 +660,8 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
             <div style={{ fontSize: 50, fontWeight: 800 }}>Læs mere på afgiftsklage.dk</div>
             <div style={{ ...abs, left: 200, right: 200, top: 735, textAlign: 'center', fontSize: 27, fontWeight: 600, lineHeight: 1.35, color: C.muted, opacity: ap(t, CUE.endCard + 0.8), textWrap: 'balance' } as React.CSSProperties}>   {/* under the card, up until the plate (it was low and gone after 3 s) */}Ikke juridisk rådgivning. Kilder: Fælles landsdækkende rejseregler, gældende fra 1. jan. 2027. Midttrafik om kontrolafgiften fra 1. jan. 2027. Ankenævnet for Bus, Tog og Metro, 253 afgørelser fra aug. 2025 til okt. 2026. Aktindsigt hos Movia og DSB, okt. 2026.</div>
           </AbsoluteFill>
-          <div style={{ ...abs, left: 0, right: 0, top: 70, textAlign: 'center', fontSize: 64, fontWeight: 900, fontStretch: '108%', letterSpacing: '-.03em', opacity: pl }}>afgiftsklage<span style={{ color: C.signal }}>.dk</span></div>
+          {/* on a dark plate: the yellow ".dk" fell on the yellow pole and a white window frame (1 Jan 2027) */}
+          <div style={{ ...abs, left: 0, right: 0, top: 56, textAlign: 'center', opacity: pl }}><div style={{ display: 'inline-block', background: FACE, border: EDGE, borderRadius: 20, padding: '10px 34px 12px', fontSize: 64, fontWeight: 900, fontStretch: '108%', letterSpacing: '-.03em' }}>afgiftsklage<span style={{ color: C.signal }}>.dk</span></div></div>
           <div style={{ ...abs, left: 0, right: 0, bottom: 60, textAlign: 'center', fontSize: 24, fontWeight: 600, color: C.muted, opacity: pl }}>Ikke juridisk rådgivning. Afgiftsklage er uafhængig af trafikselskaberne.</div>
         </>);
     }
