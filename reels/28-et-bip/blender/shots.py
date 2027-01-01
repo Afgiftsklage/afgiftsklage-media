@@ -154,7 +154,7 @@ def build(ids, mblur):
     base16(mblur); import look
     S['ids'] = set(ids); st = any(i in STREET for i in ids)
     thin_cores(); S['toys'] = []
-    if st: S['houses'] = albani.build()
+    if st: S['houses'] = albani.build(); S['names'] = [o for o in bpy.data.objects if o.name.startswith('alb_name')]
     else: lower_road()
     june_sun()
     # ---- the stop: rails, wires, the two trams, the yellow readers
@@ -250,7 +250,8 @@ def park():
     show_obj(S['man']['card'], True)
 def lights(k):
     for l, e in S[k]: l.data.energy = e
-def street(t, xa=None, da=0.0, xb=None, db=0.0, a='idle', b='idle'):
+def street(t, xa=None, da=0.0, xb=None, db=0.0, a='idle', b='idle', stop='station'):
+    for o in S['names']: show(o, stop)      # the stop's name: Vesterbro where he first gets on, Albani Torv where he changes
     env('day'); sun_to(SUN); tram.pose_train(S['TA'], ROOT_A if xa is None else xa, da); tram.pose_train(S['TB'], ROOT_B if xb is None else xb, db); rd(S['RA'], a); rd(S['RB'], b)
 def waiter(i, key, xy, face_, mood, seed, look_, floor_z=PT, **kw):
     P = S['oth'][i]; a, b = SPAN[key]; w = cached((key, i), lambda: waiting.stand(P, xy, face_, b - a + 2.5, mood, seed=seed, look=look_, floor_z=floor_z, **kw)); w.pose(P, tl[0] - a + 0.8)
@@ -259,7 +260,7 @@ def s_hook(t):
     street(t, 60.0, 0, 70.0, 0, a='out' if on(t, 'hookBeep') else 'idle'); pt, n = ring_pt(S['RA'])
     play(cached('hook', lambda: tap_stand(S['man'], [(C['hookBeep'], tuple(pt), tuple(n), 2.4)], MA, UP, -1.6, 6.5)), t)
 def s_board(t):
-    street(t, None, 1.0, 70.0, 0, a='in' if on(t, 'boardTap') else 'idle')
+    street(t, None, 1.0, 70.0, 0, a='in' if on(t, 'boardTap') else 'idle', stop='station.1')
     play(cached('board', lambda: tap_walk(S['man'], S['RA'], MA, UP, C['boardTap'], 0.30)), t); waiter(0, 'board', (7.4, -5.6), 2.4, 'calm', 4, {'bus': (MA[0], -3.0, 1.5)})
 def s_change(t):
     a, b = SPAN['change']; street(t, ROOT_A + 7 + 34 * cam.e_in(rm(t, a - 0.7, a + 3.5)) * 1.2, 0, None, 1.0)

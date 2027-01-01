@@ -44,6 +44,7 @@ for r in (90, 150, 210): d.arc((225 - r, 300 - r, 225 + r, 300 + r), 120, 262, f
 save(im, 'mark')
 im, d = new('checkind', 600, 480, '#3f9b3c'); text(d, 300, 165, 'Check', 175, WHITE, 800); text(d, 300, 325, 'ind', 175, WHITE, 800); save(im, 'checkind')      # the green plate on the old post
 im, d = new('station', 1160, 170, '#17181a'); text(d, 580, 84, 'Albani Torv', 120, WHITE, 700); save(im, 'station')
+im, d = new('station.1', 1160, 170, '#17181a'); text(d, 580, 84, 'Vesterbro', 120, WHITE, 700); save(im, 'station.1')      # where he first got on (the decision, p. 2); only in the shot 'board'
 im, d = new('plan', 420, 720, '#f4f3ee'); d.rectangle((0, 0, 420, 90), fill='#17181a')
 import random as _r; _q = _r.Random(8)
 for i in range(4):

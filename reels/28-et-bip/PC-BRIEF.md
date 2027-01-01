@@ -23,7 +23,7 @@ Branch `claude/project-thread-cd9iuw` of `Afgiftsklage/afgiftsklage-media`. Rend
 | id | frames | picture | what the camera move means |
 |---|---|---|---|
 | hook | 0-74 | the yellow reader very close, his card in front of it; the screen turns from "Hold kortet til læseren" to "På gensyn" at 0.45 s | slow push: this screen costs 1.000 kr. |
-| board | 75-161 | the stop from behind in the sun: he beeps and walks to the open tram door | push along: we go with him |
+| board | 75-161 | the stop from behind in the sun: he beeps and walks to the open tram door. The sign on the far platform says Vesterbro here (where he first got on), Albani Torv in every other shot | push along: we go with him |
 | change | 162-221 | from above: he crosses the tracks between two trams | slow truck: one small person, two lines |
 | tap | 222-299 | the other platform, over his shoulder: one beep, "På gensyn" at 9.12 s | push: this matters |
 | oldnew | 300-452 | dark set: the old blue stand says OK, then the same hand at the yellow reader: "På gensyn" at 13.85 s | one sideways move from old to new: same gesture, other meaning |
