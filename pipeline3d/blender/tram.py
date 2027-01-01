@@ -116,6 +116,14 @@ def _cut_low(T):
         bm = bmesh.new(); bm.from_mesh(ob.data); kill = [f for f in bm.faces if all(v.co.z < RAIL_Z + 0.065 for v in f.verts) or min(v.co.z for v in f.verts) < RAIL_Z - 0.01]
         bmesh.ops.delete(bm, geom=kill, context='FACES'); bm.to_mesh(ob.data); bm.free()
 
+def _apart(T):
+    """the door frames, the underframe and the floor end in the same plane as the shell beside them, and rounding then picks the colour anew in
+    every frame of a moving tram: each part is made 0.8 mm shorter along the track (the door frames 2.4 mm)"""
+    for o in T['root'].children_recursive:
+        me = o.data if o.type == 'MESH' else None
+        if me is None or me.get('apart') or not o.name.startswith(('mtr_doorframe', 'mtr_underframe', 'mtr_floor')): continue
+        xs = [v.co.x for v in me.vertices]; c = (min(xs) + max(xs)) / 2; k = 1 - (0.0024 if 'frame' in o.name.replace('underframe', '') else 0.0008) / max(1e-6, max(xs) - min(xs)); me['apart'] = 1
+        for v in me.vertices: v.co.x = c + (v.co.x - c) * k
 def style_of(livery=None, **style):
     st = dict(DAY)
     if livery:
@@ -125,7 +133,7 @@ def build_tram(name, origin=(0, 0, 0), livery=None, cars=3, marker=None, front=N
     """marker = a colour: a small plain tag beside the top of every door, so the doors can be found from afar
     front = 'frame': posts in the body colour round a dark windscreen, a dark band with round lamps (None = the plain front)"""
     FRONT['on'] = front == 'frame'
-    T = mt.build_train(name, cars, Vector(origin), **style_of(livery, **style)); _cut_low(T)
+    T = mt.build_train(name, cars, Vector(origin), **style_of(livery, **style)); _cut_low(T); _apart(T)
     T['len'] = (cars - 1) * CAR_PITCH + CAR_L + 2 * (mt.NOSE_D - 0.30); T['mid'] = -(cars - 1) * CAR_PITCH / 2      # its middle, along x from the root
     if marker:
         mb = mt.MB(); m = mt._pbr('tram_marker', _rgb(marker), 0.4, coat=0.3)
