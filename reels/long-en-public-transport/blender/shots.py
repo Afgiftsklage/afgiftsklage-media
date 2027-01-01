@@ -596,6 +596,16 @@ def sh_i_slips(t):
         k = eio(rm(t, 21.3, 24.43))
         shoot(DO + Vector((0.15 - 0.1 * k, -1.7 + 0.15 * k, 1.9 - 0.1 * k)), DO + Vector((0.05, 0.02, 0)), 38, 3.5, DO, t, 0.3, jolt=jolt)
 
+def insp_key(P, base):
+    """a soft lamp that only the inspector sees (light linking): in the dark desk set his face was nearly black (0:31-0:33)"""
+    if 'insp_key' in bpy.data.objects: return
+    c = bpy.data.collections.new('insp_key_sees')
+    for o in [P['root']] + list(P['root'].children_recursive):
+        if o.type == 'MESH': c.objects.link(o)
+    at = DO + Vector((1.25, -0.95, 1.25)); d = base + Vector((0, 0, 0.5)) - at
+    L = light('insp_key', 'AREA', at, 26, (1.0, 0.94, 0.87), size=0.5); L.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
+    L.light_linking.receiver_collection = c; print('INSP key light on %d parts' % len(c.objects))
+
 def sh_i_rules(t):
     env('dark')
     t0 = Wd(8, '6')
@@ -604,7 +614,7 @@ def sh_i_rules(t):
         loc, rot, u = drop(t, land - 0.3, p + Vector((0.6, -0.8, 1.1)), p, rot_air=(0.3, 0.2, 0.9), rot_land=(0, 0, 0.03 * ((i * 7) % 3 - 1)), dur=0.3)
         o.location = loc if t >= land - 0.3 else Vector((0, 0, -100)); o.rotation_euler = rot
     ti = Wd(9, 'inspection'); tf = Wd(9, 'fine')
-    P = F['insp']; base = DO + Vector((1.9, 0.15, 0)); s = 0.42
+    P = F['insp']; base = DO + Vector((1.9, 0.15, 0)); s = 0.42; insp_key(P, base)
     if t >= ti - 0.35:
         u = rm(t, ti - 0.35, ti); z = 1.2 * (1 - u * u)
         kit.pose_pawn(P, base + Vector((0, 0, z)), face=-math.pi / 2 + 0.3, squash=0.25 * math.sin(rm(t, ti, ti + 0.2) * math.pi))
@@ -937,7 +947,7 @@ def textures2():
         d.text((40, 200), '1 adult · 2 zones', font=F(40, 800), fill=(17, 22, 27, 255))
         for i in range(10):
             for j in range(10):
-                if (i * 7 + j * 13 + i * j) % 3: d.rectangle((300 + i * 24, 400 + j * 24, 321 + i * 24, 421 + j * 24), fill=(17, 22, 27, 255))
+                if (i * 7 + j * 13 + i * j) % 3: d.rectangle((408 + i * 16, 40 + j * 16, 421 + i * 16, 53 + j * 16), fill=(17, 22, 27, 255))     # top right: the stamp ACCEPTED needs the empty paper below
     paper('card_print', 600, 840, printed)
     def copy_(d, F):
         d.rounded_rectangle((60, 120, 540, 420), 30, fill=(31, 181, 164, 255)); d.text((100, 160), 'CITY PASS', font=F(58, 900), fill=(4, 22, 27, 255)); d.text((100, 240), 'zones 1-4', font=F(40, 700), fill=(4, 22, 27, 255))
@@ -2354,6 +2364,30 @@ def sh_sp_list(t):
         n = 5 if t > tlog + 0.6 else sum(1 for i in range(5) if t >= 306.7 + i * 0.25); lf.set_image(lf.MC['scr_mat'], SETS['t2']['log%d' % n])
         sc = mw(hum_en.remap('scr', (0, 0.31, 1.36))); k = eio(rm(t, 306.6, 310.49)); shoot(mw(hum_en.remap('scr', (0.15 - 0.05 * k, 2.2 - 0.2 * k, 1.45))), mw(hum_en.remap('scr', (-0.22, 0.31, 1.33))), 40, 2.8 / hum_en.mk('scr'), sc, t, 0.25)   # log on the left, the list overlay on the right
 
+def bus_green_seats():
+    """the reader close-up (wk_kinds) still stands in the kit's small bus set, whose seats are plain blue (the metro's colour here); the bus
+    of every other shot has green cloth. Only out of focus behind the reader, so the cloth's mean colour is enough"""
+    if 'seat_green' in bpy.data.materials: return
+    g = None
+    for o in bpy.data.objects:
+        if o.type != 'MESH' or not o.name.startswith(('seat', 'cab_seat')): continue
+        q = o
+        while q.parent: q = q.parent
+        if q is not SETS['bin']['shake'] and SETS['bin']['shake'] not in _parents(o): continue
+        for sl in o.material_slots:
+            if sl.material is None or not sl.material.name.startswith(('seat', 'bus_seat')): continue
+            if g is None:
+                g = sl.material.copy(); g.name = 'seat_green'; nt = g.node_tree; b = nt.nodes['Principled BSDF'].inputs['Base Color']
+                for l in list(b.links): nt.links.remove(l)
+                b.default_value = tuple(kit.srgb('#33594f'))[:3] + (1.0,)
+            sl.link = 'OBJECT'; sl.material = g
+    print('SEATS green:', g is not None)
+
+def _parents(o):
+    r = []
+    while o.parent: o = o.parent; r.append(o)
+    return r
+
 def sh_wk_kinds(t):
     # which cases get somewhere: the phone with the valid ticket drops in on "cases" (it popped in at 310.9 s), the receipt drops
     # on "valid", ACCEPTED lands on "prove". The camera is the same push as before (softer landing jolt).
@@ -2366,7 +2400,7 @@ def sh_wk_kinds(t):
         e_stamp(P3['ok2'], t, tp, DO + Vector((0.32, -0.05, 0.014)), 0.15)
         e_cam(t, 310.49, 316.65, (0.0, -1.35, 1.3), (0.0, -1.15, 1.15), (0.0, 0.05, 0), lens=36, hits=[tv, tp], ease=eio)
     else:              # equipment that failed: the reader says error
-        env('inside'); I = SETS['bin']; key = 'fejl' if t > tfail - 0.15 else 'idle'
+        env('inside'); bus_green_seats(); I = SETS['bin']; key = 'fejl' if t > tfail - 0.15 else 'idle'
         if not hum_en.reader_show(I, 'A', key): show(I['sA'], 'reader.' + key)
         scr = BO + hum_en.remap('rd', (-0.775, -0.75, 1.695)); k = eio(rm(t, 316.65, 320.39))
         shoot(BO + hum_en.remap('rd', (-0.1 - 0.12 * k, -1.05 + 0.08 * k, 1.78)), scr, 50, 2.4 / hum_en.mk('rd'), scr, t, 0.25)
