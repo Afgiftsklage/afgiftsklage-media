@@ -1,43 +1,40 @@
 {
- "date": "2027-01-01",
- "generated_utc": "2027-01-01T13:41:40+00:00",
+ "date": "2027-01-02",
+ "generated_utc": "2027-01-02T06:40:48+00:00",
  "counts": {
   "rules": 0,
-  "disruption": 1,
-  "other": 1,
-  "fetched": 450
+  "disruption": 0,
+  "other": 2,
+  "fetched": 447
  },
  "rules": [],
- "disruption": [
-  {
-   "title": "Person død efter påkørsel af tog - togtrafikken påvirket mellem Aalborg og Skørping",
-   "link": "https://nordjyske.dk/nyheder/trafik/personpaakoersel-stopper-togtrafik-mellem-aalborg-og-skoerping/6300333",
-   "summary": "En personpåkørsel er årsag til, at der nytårsaftensdag ikke kører toge mellem Aalborg og Skørping til formiddag. DSB meddeler, at der er tilkaldt togbusser til strækningen, og at de er klar i både ...",
-   "published": "2026-12-31T03:48:00+00:00",
-   "source": "nordjyske.dk",
-   "about": [
-    "DSB"
-   ],
-   "why": [
-    "togbus"
-   ],
-   "bucket": "disruption",
-   "key": "2065953fd3da370a"
-  }
- ],
+ "disruption": [],
  "other": [
   {
-   "title": "Derfor er der flag på busserne",
-   "link": "https://www.tv2east.dk/sjaelland-og-oeerne/derfor-er-der-flag-pa-busserne-83196",
-   "summary": "Måske har du lagt mærke til det allerede, at der er flag på Movias gule busser. For i dag er det 20 år siden, Movia blev etableret, og det markerer de altså med flag. Den 1. januar 2007 blev Movia dan ...",
-   "published": "2027-01-01T02:07:00+00:00",
-   "source": "tv2east.dk",
+   "title": "Høring om mere metro i Nordhavn",
+   "link": "https://www.havne-fronten.dk/2027/hoering-om-mere-metro-i-nordhavn/hele-byen/",
+   "summary": "Københavns Kommune sender nu forlængelsen af metro M4 med to nye stationer efter Orientkaj i offentlig høring. De nye kvarterer i Nordhavn kobles dermed på ...",
+   "published": "2027-01-01T16:00:00+00:00",
+   "source": "havne-fronten.dk",
    "about": [
-    "Movia"
+    "Metro"
    ],
    "why": [],
    "bucket": "other",
-   "key": "7e35f1eb8796b82d"
+   "key": "6d86adb4904fecfd"
+  },
+  {
+   "title": "En af Københavns mest kendte bygninger skal laves helt om. Sådan kommer den nye hovedbanegård til at se ud",
+   "link": "https://www.berlingske.dk/metropol/en-af-koebenhavns-mest-kendte-bygninger-skal-laves-helt-om-saadan-kommer-den-nye-hovedbanegaard-til-at-se-ud",
+   "summary": "Københavns Hovedbanegård kommer ifølge DSB til at ligne det, den rent faktisk er, når en igangværende renovering til 400 millioner kroner er afsluttet i 2028.",
+   "published": "2027-01-01T08:08:00+00:00",
+   "source": "berlingske.dk",
+   "about": [
+    "DSB"
+   ],
+   "why": [],
+   "bucket": "other",
+   "key": "7fe0d6103aa812cc"
   }
  ],
  "errors": []
