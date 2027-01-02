@@ -149,6 +149,10 @@ def build(ids, mblur):
     S['con'] = hfig('con', 'insp_f', {'suit': '#1d2a44', 'shoes': '#111114'}); human.dress_inspector(S['con'], 'train')
     human.add_scanner(S['con']); human.add_whistle(S['con'], side='l')
     sc_ = S['con']['scanner']; props.upgrade_scanner(S['con'], image='scanner_scan'); S['con']['scanner_screen'].hide_render = True
+    # the kit's lanyard loop hangs 7 mm clear of the case and stands edge-on (seen in the PC's test pictures, 2 Jan 2027): laid flat, its
+    # upper wall sunk into the case's near end (human.SCANNER: the case ends at -0.47 of the length)
+    loop_ = next(o for o in S['con']['props_scanner']['root'].children if o.name.startswith(S['con']['props_scanner']['root'].name + '_loop'))
+    loop_.location = (0, -0.47 * human.SCANNER[1] - 0.0043, -0.2 * human.SCANNER[2]); loop_.rotation_euler = (0, 0, 0)
     # our own screen on the handheld (empty until the check, then IKKE CHECKET IND kl. 16:37, then NOTAT kl. 16:44), top towards the scan window
     S['hscr'] = img_plane('con_hscr', 0.058, 0.084, 'hand.idle', sc_, (0, 0.012, human.SCANNER[2] / 2 + 0.0012), (0, 0, 0), strength=0.85)
     if 'rail' in need: S['wait'] = [hfig('w0', 'pax_m', {}), hfig('w1', 'old_f', {})]
