@@ -610,7 +610,7 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
         <Mid top={200} w={1560}>
           <div style={{ display: 'flex', gap: 26, alignItems: 'center' }}>
             {step('1', 'Selskabet', 'Det selskab, der har udstedt afgiften', !two, start)}
-            <div style={{ fontSize: 80, fontWeight: 900, color: C.signal }}>→</div>
+            <div style={{ fontSize: 80, fontWeight: 900, color: C.signal, opacity: ap(t, start) }}>→</div>{/* with its boxes: on the first picture it stood alone */}
             {step('2', 'Ankenævnet', 'for Bus, Tog og Metro · hvis selskabet siger nej', two, start)}
           </div>
           <div style={{ height: 34 }} />
