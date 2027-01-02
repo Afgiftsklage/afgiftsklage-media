@@ -272,7 +272,7 @@ const Stopwatch: React.FC<{ t: number; go: number; stop: number; n: number; from
         <div style={{ fontSize: 30, fontWeight: 700, marginTop: 8, fontVariantNumeric: 'tabular-nums' }}><span style={{ color: C.muted }}>{a.split('|')[0]} </span>{a.split('|')[1]}<span style={{ color: C.muted }}> · Check-in </span><span style={{ color: done ? C.lose : '#fff' }}>{done ? b : '··:··:··'}</span></div>
       </Panel>
       {low ? null : tag}
-      <Stamp t={t} at={stamp} label="FASTHOLDT" color={C.lose} x={70} y={low ? 300 : 228} size={74} />
+      <Stamp t={t} at={stamp} label="FASTHOLDT" color={C.lose} x={low ? 604 : 10} y={low ? 262 : 520} size={74} />{/* beside the panel, so the times stay readable (2 Jan 2027; it lay over them) */}
     </div>
   );
 };
@@ -480,7 +480,7 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
       <div style={{ ...abs, left: 1100, top: 180, width: 760, opacity: ap(t, CUE.start4, 0.15), background: 'rgba(8,12,16,.74)', borderRadius: 22, padding: '22px 30px 24px' }}>
         <Row t={t} at={CUE.start4} size={46} mark={false}>Kortlæseren viste “Starter”</Row>
         <Row t={t} at={WT('c4_14', 'Loggen') - 0.05} markAt={CUE.logOk4} grow size={46}>Loggen: læseren ved fordøren virkede</Row>
-        <Stamp t={t} at={CUE.stamp4b} label="FASTHOLDT" color={C.lose} x={120} y={300} size={84} />
+        <Stamp t={t} at={CUE.stamp4b} label="FASTHOLDT" color={C.lose} x={120} y={500} size={84} />   {/* under the word on the reader (at 300 it covered the last letter) */}
       </div>);
     case 'tips4': return (   /* panel low on the left: higher up it lay over her head as she walks (1 Jan 2027); her point of view puts the phone right */
       <div style={{ ...abs, left: 70, top: 590, width: 940, opacity: ap(t, s0, 0.2), background: 'rgba(8,12,16,.74)', borderRadius: 22, padding: '22px 30px 24px' }}>
