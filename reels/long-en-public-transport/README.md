@@ -14,7 +14,7 @@ burned-in English captions, chapters. Same method as `reels/16-fem-billetter/MET
   (90 and 6 of 299 decisions) and 77 ("on Copenhagen's metro and light rail": Aarhus and Odense cost 1,100 kr. from 2027) from
   `vo/raw_h.mp3` (31 Dec 2026, after the decision sheet grew to 299). `raw_g.mp3` (72 of 253) is no longer used. Line 79 (children's
   fines) is cut. `tools/splice_vo.py` lays them into `vo.wav` at the old places, so no other line moves; to rebuild the voice run
-  `tools/edit_vo.py`, then `tools/splice_vo.py`, then `tools/timeline.py` and `tools/make_sound.py`.
+  `tools/edit_vo.py`, then `tools/splice_vo.py`, then `tools/soft_edges.py` (the clipped first and last sounds of 46 places, laid into the pauses), `tools/timeline.py` and `tools/make_sound.py`.
 - **One shot = one entry** in `remotion/src/shotsA.tsx` / `shotsB.tsx`: `look`, `cam(t, k)`, `three({t})`, `flat({t})`.
   Captions, the chapter badge and the "Section x" chip (top right, whenever the voice says a section) come by themselves from the timeline.
 - **"Section x.y." lines are silent** (Mads, 2 Dec 2026): they were recorded but are cut from the voice by `edit_vo.py`;

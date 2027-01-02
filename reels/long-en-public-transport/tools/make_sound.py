@@ -169,8 +169,9 @@ v = np.frombuffer(voice_raw, np.float32).astype(np.float64); voice = np.zeros(N)
 voice *= db(-3.0) / np.max(np.abs(voice))
 BED_UNDER, HIT_UNDER, RAMP = 0.28, 0.24, 0.2   # this film talks almost without a break, so the under-voice level is what you hear
 t = np.arange(N) / SR; gb = np.ones(N); gh = np.ones(N)
+EDGE = json.load(open('vo/edges.json'))      # tools/soft_edges.py: some lines sound up to 0.18 s before the time in vo.json, so the music makes room earlier
 for l in T['lines']:
-    a, b = l['start'], l['end']
+    a, b = l['start'] - max(0, EDGE.get(str(l['n']), {}).get('start', 0)), l['end'] + max(0, EDGE.get(str(l['n']), {}).get('end', 0))
     k = np.clip(np.minimum((t - (a - RAMP)) / RAMP, ((b + RAMP) - t) / RAMP), 0, 1)   # 0 outside, 1 while speaking
     gb = np.minimum(gb, 1 - k * (1 - BED_UNDER)); gh = np.minimum(gh, 1 - k * (1 - HIT_UNDER))
 dip = np.ones(N)      # the stake moments: bed, room tone and music fall away together for a breath (subtract for the hit)

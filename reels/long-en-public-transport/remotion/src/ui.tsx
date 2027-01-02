@@ -67,7 +67,12 @@ export const Chapter: React.FC<{ t: number }> = ({ t }) => {
       <div style={{ ...abs, inset: 0, background: `linear-gradient(to right, rgba(5,9,13,${0.82 * big * inn}) 0%, rgba(5,9,13,${0.5 * big * inn}) 45%, rgba(5,9,13,0) 80%)` }} />
       <div style={{ ...abs, left: lerp(110, 56, k), top: lerp(380, 46, k), opacity: inn * out, translate: `${(1 - inn) * -40}px 0`, textShadow: SHADOW }}>
         {tag ? <div style={{ display: 'inline-block', fontSize: lerp(54, 27, k), fontWeight: 850 as any, letterSpacing: '.12em', textTransform: 'uppercase', color: '#11161b', background: C.signal, padding: `${lerp(10, 6, k)}px ${lerp(26, 14, k)}px`, borderRadius: lerp(12, 7, k), textShadow: 'none' }}>{tag}</div> : null}
-        <div style={{ marginTop: lerp(18, 8, k), fontSize: lerp(104, 38, k), fontWeight: 880 as any, fontStretch: '106%', letterSpacing: '-.03em', lineHeight: 1.02, maxWidth: lerp(PLATES ? 760 : 1100, 900, k), whiteSpace: k > 0.5 ? 'nowrap' : 'normal' }}>{name}</div>
+        {/* the title breaks into lines on the card and stands on one line in the badge: the two cross-fade on the way, so the
+            text never jumps up a line in one frame (2 Jan 2027) */}
+        <div style={{ position: 'relative', marginTop: lerp(18, 8, k), fontSize: lerp(104, 38, k), fontWeight: 880 as any, fontStretch: '106%', letterSpacing: '-.03em', lineHeight: 1.02 }}>
+          {k < 0.54 ? <div style={{ ...abs, left: 0, top: 0, width: 'max-content', maxWidth: `${(PLATES ? 760 : 1100) / 104}em`, opacity: 1 - seg(k, 0.4, 0.54) }}>{name}</div> : null}
+          {k > 0.4 ? <div style={{ ...abs, left: 0, top: 0, whiteSpace: 'nowrap', opacity: seg(k, 0.4, 0.52) }}>{name}</div> : null}
+        </div>
       </div>
     </>
   );
