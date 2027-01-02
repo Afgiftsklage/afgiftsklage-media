@@ -8,7 +8,12 @@ export const SHOTS = T.shots as { id: string; start: number; end: number }[];
 export const LINES = T.lines as { n: number; key: string; start: number; end: number; shown: string; spoken: string }[];
 export const WORDS = T.words as { line: number; key: string; w: string; s: number; e: number }[];
 export const L = Object.fromEntries(LINES.map((l) => [l.key, l])) as Record<string, { n: number; key: string; start: number; end: number; shown: string }>;
-export const shotAt = (t: number) => SHOTS.find((s) => t >= s.start && t < s.end) ?? SHOTS[SHOTS.length - 1];
+/* The shot on screen in the frame at t. The cuts sit on whole frames, rounded exactly as Blender's plate does it (Python's round:
+   a half goes to the even number, make_plate.py). Comparing t with the unrounded start kept the old shot's text on the first
+   picture of the new one wherever the start rounds down (35 of 69 cuts, 2 Jan 2027). */
+const pyRound = (x: number) => { const f = Math.floor(x), d = x - f; return d > 0.5 || (d === 0.5 && f % 2 === 1) ? f + 1 : f; };
+const FIRST = SHOTS.map((s) => pyRound(s.start * FPS));
+export const shotAt = (t: number) => { const f = Math.round(t * FPS); let i = SHOTS.length - 1; while (i > 0 && f < FIRST[i]) i--; return SHOTS[i]; };
 export const S = Object.fromEntries(SHOTS.map((s) => [s.id, s])) as Record<string, { id: string; start: number; end: number }>;
 
 export const clamp = (x: number, a = 0, b = 1) => Math.min(b, Math.max(a, x));
