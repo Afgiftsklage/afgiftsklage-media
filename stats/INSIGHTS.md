@@ -3,6 +3,14 @@
 Newest first. `[seen]` = in our numbers (n = Reels), `[hypothesis]` = a guess to test, `[source]` = from `ALGORITHM.md`. Numbers are Instagram via Windsor unless stated.
 Rule: one Reel is an anecdote; a change in how we make Reels needs a pattern in at least 3 Reels or a clear cause, and Mads's yes.
 
+## 2 Jan 2027, 07:40 CET: daily (from script report)
+Data: 30 rows from Cadence, 2 Jan 06:34 UTC. No reach, account totals or YouTube engaged views.
+Still need a proper name in `reels.csv`: `20-auto-DhQpaJMAv4Z` = Reel 20 "Før 9", `21-auto-DhTONhBNzWi` = "Klag selv", `22-auto-DhdhXrnBtJ_` = Reel 21 "Billetten først", `23-auto-DhirFKCBcdj` = Reel 22 "Det tredje barn".
+
+- **Reel 22 settles exactly in our middle [seen, n=1 against 22 Reels at 72 h]:** about 1,936 views at 72 h, 1.0x the median 1,924, 11th of 22. 1,939 at 84.6 h (+5 in 24 h). Skip 39 %, avg watch 19.1 s, 3 sends, all unchanged.
+- **Older Reels are flat [seen, n=10 with a fresh number]:** "Klag selv" 4,457 (+13 in 24 h), the rest 0 to +3. No new Reel since 29 Dec.
+- Try next: keep the moment first and the amount second (34-45 % skip against 51-72 %, n=10 Reels; look, case and date differ too). Stop: nothing new.
+
 ## 1 Jan 2027, 07:40 CET: daily (from script report)
 Data: 30 rows from Cadence, 1 Jan 06:34 UTC. No reach, account totals or YouTube engaged views.
 Still need a proper name in `reels.csv`: `20-auto-DhQpaJMAv4Z` = Reel 20 "Før 9", `21-auto-DhTONhBNzWi` = "Klag selv", `22-auto-DhdhXrnBtJ_` = Reel 21 "Billetten først", `23-auto-DhirFKCBcdj` = Reel 22 "Det tredje barn".
