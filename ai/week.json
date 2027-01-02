@@ -3,20 +3,6 @@
  "days": 8,
  "items": [
   {
-   "title": "Opus 5.6 Built Me the Same Game at Every Effort Level",
-   "link": "https://www.youtube.com/shorts/F3jDSASTx6w",
-   "summary": "",
-   "published": "2026-12-25T07:04:06+00:00",
-   "source": "Nate Herk YouTube",
-   "kind": "curated",
-   "systems": [
-    "Claude"
-   ],
-   "bucket": "stack",
-   "hype": false,
-   "key": "10a844dedbdf580d"
-  },
-  {
    "title": "Pelican brass band Christmas carols",
    "link": "https://simonwillison.net/2026/Dec/25/pelican-brass-band/",
    "summary": "For Christmas Day, I had Claude (Opus 5.6) create this animated scene of a pelican brass band performing classic Christmas carols to an audience of lollipopping harbor seals. Don't miss the diva pelican hidden in the gift box at the back of the scene! Tags: claude",
@@ -351,6 +337,20 @@
    "bucket": "stack",
    "hype": false,
    "key": "33639b90eff9b52a"
+  },
+  {
+   "title": "Newer Claude seems more willing to implement user tracking",
+   "link": "https://www.lesswrong.com/posts/3YpwxujY8wJmrtRgo/newer-claude-seems-more-willing-to-implement-user-tracking",
+   "summary": "Article URL: https://www.lesswrong.com/posts/3YpwxujY8wJmrtRgo/newer-claude-seems-more-willing-to-implement-user-tracking Comments URL: https://news.ycombinator.com/item?id=51148557 Points: 319 # Comments: 113",
+   "published": "2027-01-01T16:38:30+00:00",
+   "source": "Hacker News 300+ points",
+   "kind": "curated",
+   "systems": [
+    "Claude"
+   ],
+   "bucket": "stack",
+   "hype": false,
+   "key": "e984553a6fd24772"
   },
   {
    "title": "2026 in LLMs: The year of tools in a loop",

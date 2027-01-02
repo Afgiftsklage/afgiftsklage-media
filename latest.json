@@ -1,41 +1,47 @@
 {
  "date": "2027-01-02",
- "generated_utc": "2027-01-02T06:40:48+00:00",
+ "generated_utc": "2027-01-02T12:17:21+00:00",
  "counts": {
-  "rules": 0,
+  "rules": 2,
   "disruption": 0,
-  "other": 2,
-  "fetched": 447
+  "other": 0,
+  "fetched": 446
  },
- "rules": [],
- "disruption": [],
- "other": [
+ "rules": [
   {
-   "title": "Høring om mere metro i Nordhavn",
-   "link": "https://www.havne-fronten.dk/2027/hoering-om-mere-metro-i-nordhavn/hele-byen/",
-   "summary": "Københavns Kommune sender nu forlængelsen af metro M4 med to nye stationer efter Orientkaj i offentlig høring. De nye kvarterer i Nordhavn kobles dermed på ...",
-   "published": "2027-01-01T16:00:00+00:00",
-   "source": "havne-fronten.dk",
-   "about": [
-    "Metro"
-   ],
-   "why": [],
-   "bucket": "other",
-   "key": "6d86adb4904fecfd"
-  },
-  {
-   "title": "En af Københavns mest kendte bygninger skal laves helt om. Sådan kommer den nye hovedbanegård til at se ud",
-   "link": "https://www.berlingske.dk/metropol/en-af-koebenhavns-mest-kendte-bygninger-skal-laves-helt-om-saadan-kommer-den-nye-hovedbanegaard-til-at-se-ud",
-   "summary": "Københavns Hovedbanegård kommer ifølge DSB til at ligne det, den rent faktisk er, når en igangværende renovering til 400 millioner kroner er afsluttet i 2028.",
-   "published": "2027-01-01T08:08:00+00:00",
-   "source": "berlingske.dk",
+   "title": "Problemer med DSB-app: Virker ikke",
+   "link": "https://ekstrabladet.dk/nyheder/samfund/problemer-med-dsb-app-virker-ikke/11399742",
+   "summary": "Flere end 100 personer har rapporteret om problemer",
+   "published": "2027-01-02T13:02:18+01:00",
+   "source": "Ekstra Bladet",
    "about": [
     "DSB"
    ],
-   "why": [],
-   "bucket": "other",
-   "key": "7fe0d6103aa812cc"
+   "why": [
+    "app"
+   ],
+   "bucket": "rules",
+   "key": "e95d669b511fd6fb"
+  },
+  {
+   "title": "Flere brugere melder om problemer med DSB-app",
+   "link": "https://www.bt.dk/trafik/flere-brugere-melder-om-problemer-med-dsb-app",
+   "summary": "Flere brugere af DSBs app oplever lige nu problemer med at checke ind på deres rejse. Fremgår af en melding på appen, når man forsøger at tjekke ind, ligesom det er rapporteret til ...",
+   "published": "2027-01-02T03:43:00+00:00",
+   "source": "bt.dk",
+   "about": [
+    "DSB"
+   ],
+   "why": [
+    "app",
+    "appen",
+    "checke ind"
+   ],
+   "bucket": "rules",
+   "key": "ecade688bba88981"
   }
  ],
+ "disruption": [],
+ "other": [],
  "errors": []
 }

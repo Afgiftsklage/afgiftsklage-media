@@ -1,32 +1,27 @@
 {
  "date": "2027-01-02",
- "generated_utc": "2027-01-02T06:40:57+00:00",
+ "generated_utc": "2027-01-02T12:17:31+00:00",
  "counts": {
   "stack": 1,
   "watch": 0,
-  "fetched": 2363
+  "fetched": 2425
  },
  "stack": [
   {
-   "title": "2026 in LLMs: The year of tools in a loop",
-   "link": "https://simonwillison.net/2027/Jan/1/2026-in-llms/",
-   "summary": "2026 was an extraordinary year for LLMs. The AI labs found a business model which scored Anthropic a trillion dollar IPO. Agents are a useful category of software now. The practice of software development has been transformed almost beyond recognition - saying that 95% of your code was written by AI",
-   "published": "2027-01-01T23:58:18+00:00",
-   "source": "Simon Willison",
+   "title": "Newer Claude seems more willing to implement user tracking",
+   "link": "https://www.lesswrong.com/posts/3YpwxujY8wJmrtRgo/newer-claude-seems-more-willing-to-implement-user-tracking",
+   "summary": "Article URL: https://www.lesswrong.com/posts/3YpwxujY8wJmrtRgo/newer-claude-seems-more-willing-to-implement-user-tracking Comments URL: https://news.ycombinator.com/item?id=51148557 Points: 319 # Comments: 113",
+   "published": "2027-01-01T16:38:30+00:00",
+   "source": "Hacker News 300+ points",
    "kind": "curated",
    "systems": [
     "Claude"
    ],
    "bucket": "stack",
    "hype": false,
-   "key": "7ff41439e8285906"
+   "key": "e984553a6fd24772"
   }
  ],
  "watch": [],
- "errors": [
-  "Anthropic YouTube: HTTP Error 503: Service Unavailable",
-  "Matt Pocock YouTube: HTTP Error 503: Service Unavailable",
-  "Theo YouTube: HTTP Error 503: Service Unavailable",
-  "Nate Herk YouTube: HTTP Error 503: Service Unavailable"
- ]
+ "errors": []
 }
