@@ -6,9 +6,13 @@ export const DURATION = T.duration;
 export type Word = { w: string; s: number; e: number };
 export type Line = { n: number; section: string; start: number; end: number; shown: string; words: Word[] };
 export type Shot = { id: string; section: string; start: number; end: number };
-export const SHOTS = T.shots as Shot[];
+/* a cut sits on the same whole frame as in the Blender plates: lkit.py uses Python's int(round(start * FPS)), which rounds a half to the even
+   number (r2_spin: 2866.5 -> 2866). With the exact times the old text stayed one frame on the new picture at 17 of 42 cuts. */
+export const cutFrame = (t: number) => { const x = t * FPS, f = Math.floor(x); return x - f > 0.5 || (x - f === 0.5 && f % 2 === 1) ? f + 1 : f; };
+const onGrid = (t: number) => cutFrame(t) / FPS;
+export const SHOTS = (T.shots as Shot[]).map((s) => ({ ...s, start: onGrid(s.start), end: onGrid(s.end) }));
 export const LINES = T.lines as Line[];
-export const CHAPTERS = (T as any).chapters as { title: string; start: number; first: number; end: number }[];
+export const CHAPTERS = ((T as any).chapters as { title: string; start: number; first: number; end: number }[]).map((c) => ({ ...c, start: onGrid(c.start), end: onGrid(c.end) }));
 export const shotAt = (t: number) => SHOTS.find((s) => t >= s.start && t < s.end) ?? SHOTS[SHOTS.length - 1];
 export const S = Object.fromEntries(SHOTS.map((s) => [s.id, s])) as Record<string, Shot>;
 /* line i of a section, and the moment a word in it is spoken: every cue in the film is one of these */
