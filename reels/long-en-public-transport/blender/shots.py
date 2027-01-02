@@ -2212,7 +2212,9 @@ def sh_in_slip(t):
     # "The fine = your ticket..." (top left, 56/150 px) never covers its header.
     env('dark'); tt = Wd(73, 'ticket'); tl = 241.95
     e_drop(P3['slip_metro'], t, tl, DO + Vector((0.1, 0.02, 0.004)), 0.04, frm=(0.25, -0.5, 1.5), dur=0.45)
-    e_stamp(P3['valid'], t, tt, DO + Vector((0.278, 0.067, 0.012)), 0.06)     # on the empty paper right of the small print, clear of 18:24 and of the amount (it lay over "kr.")
+    # the stamp: the middle of the largest empty circle on the paper (texture 448/418 px, 151 px to the nearest ink and to the
+    # edge); its outer ring is 136 px (146 in the squash as it lands), so it clears 18:24, the amount and the right edge
+    e_stamp(P3['valid'], t, tt, DO + Vector((0.248, 0.028, 0.012)), 0.06, s=0.868)
     g = eio(rm(t, tt - 0.05, tt + 0.7)); rim = P3['rim']
     rim.location = DO + Vector((0.1, 0.55, 1.1)); rim.rotation_euler = (-0.449, 0, 0)       # aimed at the slip from above and beyond
     rim.data.energy = 15 * g * (0.92 + 0.08 * math.sin(t * 2.2))      # its mirror image in the desk sits right behind the slip: a halo
