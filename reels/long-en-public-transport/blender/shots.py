@@ -1210,11 +1210,17 @@ def stamp_draw(text, col, R=138.0):
         for j, w in enumerate(words): d.text((200, 200 + (j - (len(words) - 1) / 2) * lh), w, font=f, fill=col + (235,), anchor='mm')
     return draw
 
-def stamp_on(o, t, at, p, rz=-0.2):
+def on_paper(u, v, x, y, rz=0.0, s=1.0, z=0.012, W=600, H=840, k=1000.0):
+    """the point over pixel u/v of a printed paper that lies at DO + (x, y), turned rz and scaled s (k pixels to the metre).
+    A stamp's outer ring is 0.475 of its plane. Every stamp sits on empty paper (Jan 2027): it used to lie over the amount"""
+    a = (u - W / 2) / k * s; b = (H / 2 - v) / k * s
+    return DO + Vector((x + math.cos(rz) * a - math.sin(rz) * b, y + math.sin(rz) * a + math.cos(rz) * b, z))
+
+def stamp_on(o, t, at, p, rz=-0.2, size=1.0, lift=0.02):
     """a stamp lands with a little overshoot"""
     if t < at - 0.12: o.location = Vector((0, 0, -100)); return
     u = rm(t, at - 0.12, at); s = 1.6 - 0.6 * eo(u) + 0.06 * math.sin(rm(t, at, at + 0.3) * math.pi)
-    o.location = Vector(p) + Vector((0, 0, 0.02)); o.scale = (s, s, 1); o.rotation_euler = (0, 0, rz)
+    s *= size; o.location = Vector(p) + Vector((0, 0, lift)); o.scale = (s, s, 1); o.rotation_euler = (0, 0, rz)
 
 def desk_cam(t, a, b, p0, p1, tg, lens=38, fstop=3.5, hits=()):
     k = eio(rm(t, a, b)); shoot(DO + Vector(p0).lerp(Vector(p1), k), DO + Vector(tg), lens, fstop, DO + Vector(tg), t, 0.3, jolt=slam(t, list(hits)))
@@ -1264,7 +1270,7 @@ def sh_st_3sec(t):
         ots(eye, tg, ph, t, 83.0, 84.0, blur=0.25)
     else:                 # the fine stood
         env('dark'); place(DK['bus'], t, Wd(22, 'fine'), DO + Vector((0.0, 0.0, 0.004)), 0.06)
-        stamp_on(P2['st_stands'], t, t1000 + 1.0, DO + Vector((0.12, -0.1, 0.01)))
+        stamp_on(P2['st_stands'], t, t1000 + 1.0, on_paper(454, 392, 0.0, 0.0, 0.06), size=0.65, lift=0.002)
         desk_cam(t, 84.9, 87.37, (0.05, -1.25, 1.55), (0.05, -1.05, 1.4), (0.0, 0.0, 0), hits=[Wd(22, 'fine'), t1000])
 
 STOP2 = Vector((2.3, -4.6, 0.15))
@@ -1630,7 +1636,7 @@ def sh_r5_later(t):
     if t > tl_ - 0.6:     # the phone with the ticket is pushed in from the right, too late (it used to appear in mid-air, in frame)
         u = rm(t, tl_ - 0.6, tl_ + 0.05); x = 0.45 + 1.25 * (1 - eo(u)) - 0.012 * math.sin(math.pi * rm(t, tl_ + 0.05, tl_ + 0.3))
         P2['phA'].location = DO + Vector((x, 0.02, 0.004)); P2['phA'].rotation_euler = (0, 0, -0.15 + 0.25 * (1 - eo(u))); show(P2['phA_s'], 'ph_ticket')
-    stamp_on(P2['st_stands'], t, tc, DO + Vector((-0.2, -0.12, 0.01)))
+    stamp_on(P2['st_stands'], t, tc, on_paper(452, 400, -0.25, 0.0, 0.06), size=0.65, lift=0.002)
     if t < 169.3: desk_cam(t, 165.24, 169.3, (-0.45, -1.1, 1.4), (-0.4, -0.95, 1.3), (-0.45, 0, 0), hits=[167.95])
     else: desk_cam(t, 169.3, 174.99, (0.15, -1.55, 1.75), (0.1, -1.4, 1.6), (0.1, 0, 0), hits=[tc])
 
@@ -1639,8 +1645,8 @@ def sh_r5_copies(t):
     tcp = Wd(51, 'copies')     # screenshot, copy: not accepted; print-at-home: accepted
     for o, land, x, rz in ((P2['c_shot'], 175.4, -0.6, 0.08), (P2['c_copy'], tcp, 0.0, -0.04), (P2['c_print'], tp - 0.2, 0.6, -0.06)):
         place(o, t, land, DO + Vector((x, 0.0, 0.004)), rz); o.scale = (0.85, 0.85, 1)
-    stamp_on(P2['st_no'], t, ta, DO + Vector((-0.6, -0.05, 0.012))); stamp_on(P3['no'][0], t, ta + 0.15, DO + Vector((0.0, -0.05, 0.012)), 0.12)
-    stamp_on(P2['st_ok'], t, tp + 0.4, DO + Vector((0.62, -0.1, 0.012)), 0.15)
+    stamp_on(P2['st_no'], t, ta, on_paper(300, 484, -0.6, 0.0, 0.08, 0.85), size=0.74, lift=0.002); stamp_on(P3['no'][0], t, ta + 0.15, on_paper(300, 462, 0.0, 0.0, -0.04, 0.85), 0.12, size=0.777, lift=0.002)     # clear of "1 adult", "zones 1-4" and the word COPY
+    stamp_on(P2['st_ok'], t, tp + 0.4, on_paper(310, 500, 0.6, 0.0, -0.06, 0.85), 0.15, size=0.74, lift=0.002)
     # its own desk topic (swarm C, 22 Dec): the camera differs enough from rule five's that camplan sees a cut and blurs
     # out and in (PLACES desk:copies); in one camera shot the slip, the phone and the stamp vanished in one frame here
     desk_cam(t, 174.99, 180.31, (0.0, -1.62, 1.72), (0.0, -1.44, 1.56), (0.0, 0.02, 0), lens=32)
@@ -1684,8 +1690,9 @@ def sh_r5_pass(t):
     else:                 # a copy and the receipt, sent afterwards; both fines stand
         env('dark')
         place(P2['c_copy'], t, tsent + 0.2, DO + Vector((-0.75, 0.2, 0.004)), 0.1); place(P2['c_receipt_cp'], t, tsent + 0.6, DO + Vector((-0.15, 0.3, 0.008)), -0.05)
-        for i, o in enumerate(P2['two']): place(o, t, 187.4 + i * 0.12, DO + Vector((0.45 + i * 0.55, -0.1, 0.004 + i * 0.004)), 0.08 - i * 0.12)
-        stamp_on(P2['st_stands'], t, tst, DO + Vector((0.5, -0.25, 0.02))); stamp_on(P2['st_stands2'], t, tst + 0.18, DO + Vector((1.05, -0.25, 0.02)), 0.15)
+        two = ((0.41, -0.1, 0.08), (1.035, -0.1, -0.04))       # side by side: the second used to cover the "kr." of the first
+        for i, o in enumerate(P2['two']): place(o, t, 187.4 + i * 0.12, DO + Vector((two[i][0], two[i][1], 0.013 + i * 0.004)), two[i][2])      # on top of the receipt's corner
+        stamp_on(P2['st_stands'], t, tst, on_paper(452, 400, *two[0], z=0.024), size=0.65, lift=0.002); stamp_on(P2['st_stands2'], t, tst + 0.18, on_paper(452, 400, *two[1], z=0.024), 0.15, size=0.65, lift=0.002)
         desk_cam(t, 184.75, 188.93, (0.15, -2.0, 2.0), (0.2, -1.85, 1.85), (0.15, 0.05, 0), lens=32, hits=[tst])
 
 # ---- swarm D (22 Dec 2026): people in r6 + the inspection are posed with these (real people only; pawns keep the old calls)
@@ -1822,7 +1829,7 @@ def sh_r6_five(t):
             if t >= hits[i] - 0.32: o.location = loc if t < t3000 - 0.35 else p
             else: o.location = Vector((0, 0, -100))
             o.rotation_euler = rot if t < t3000 - 0.35 else (0, 0, rz * (1 - g) + 0.03 * i)
-        stamp_on(P2['st_stands'], t, tstand, DO + Vector((0.08, -0.05, 0.03)))
+        stamp_on(P2['st_stands'], t, tstand, on_paper(452, 400, 0.0, 0.06, 0.09, z=0.026), size=0.65, lift=0.002)
         if t < 205.8: desk_cam(t, 202.3, 205.8, (0.1, -1.55, 2.1), (0.1, -1.35, 1.9), (0.05, 0.1, 0), hits=[t750])
         else: desk_cam(t, 205.8, 212.0, (0.0, -1.2, 1.6), (0.05, -1.0, 1.4), (0.0, 0.05, 0), hits=[t3000, tstand])
 
@@ -1998,7 +2005,7 @@ def textures3():
         for i, ln in enumerate(('I was given a control fee on', '4 January 2027 on the metro.', 'My ticket was bought before', 'I boarded: the receipt and', 'a screenshot are attached.')):
             d.text((40, 222 + i * 50), ln, font=F(32, 600), fill=(88, 96, 104, 255))
         d.text((40, 520), 'Please put the payment', font=F(36, 800), fill=(17, 22, 27, 255)); d.text((40, 565), 'deadline on hold.', font=F(36, 800), fill=(17, 22, 27, 255))
-        for i, ln in enumerate(('Kind regards,', 'A. Traveller', 'Attached: receipt, screenshot')):
+        for i, ln in enumerate(('Kind regards,', 'A. Traveller', 'Attached: 2 files')):      # short: the stamps need the empty paper to the right
             d.text((40, 642 + i * 50), ln, font=F(32, 600), fill=(88, 96, 104, 255))
     paper('letter', 600, 840, letter)
     def err(img, d, F):
@@ -2010,15 +2017,15 @@ def textures3():
     def why(name, label, icon):
         def dr(d, F):
             d.rounded_rectangle((0, 0, 499, 619), 28, fill=(14, 26, 40, 255)); icon(d, F)
-            d.text((250, 520), label, font=F(46 if len(label) < 14 else 38, 850), fill=(240, 236, 226, 255), anchor='mm')
+            d.text((250, 562), label, font=F(46 if len(label) < 14 else 38, 850), fill=(240, 236, 226, 255), anchor='mm')
         paper(name, 500, 620, dr, bg=(14, 26, 40))
     def i_sig(d, F):
-        for i in range(4): d.rectangle((130 + i * 66, 360 - (40 + i * 60), 180 + i * 66, 360), fill=(246, 196, 25, 255) if i == 0 else (60, 72, 82, 255))
+        for i in range(4): d.rectangle((130 + i * 66, 310 - (40 + i * 60), 180 + i * 66, 310), fill=(246, 196, 25, 255) if i == 0 else (60, 72, 82, 255))
     def i_hurry(d, F):
-        d.ellipse((150, 120, 350, 320), outline=(246, 196, 25, 255), width=16); d.line((250, 220, 250, 150), fill=(246, 196, 25, 255), width=14); d.line((250, 220, 300, 250), fill=(246, 196, 25, 255), width=14)
-        for i in range(3): d.line((80, 160 + i * 50, 130, 160 + i * 50), fill=(150, 170, 178, 255), width=10)
+        d.ellipse((150, 76, 350, 276), outline=(246, 196, 25, 255), width=16); d.line((250, 176, 250, 106), fill=(246, 196, 25, 255), width=14); d.line((250, 176, 300, 206), fill=(246, 196, 25, 255), width=14)
+        for i in range(3): d.line((80, 116 + i * 50, 130, 116 + i * 50), fill=(150, 170, 178, 255), width=10)
     def i_rules(d, F):
-        d.rounded_rectangle((160, 110, 340, 360), 12, fill=(240, 236, 226, 255)); d.text((250, 235), '?', font=F(150, 900), fill=(14, 26, 40, 255), anchor='mm')
+        d.rounded_rectangle((160, 60, 340, 310), 12, fill=(240, 236, 226, 255)); d.text((250, 185), '?', font=F(150, 900), fill=(14, 26, 40, 255), anchor='mm')
     why('why_signal', 'Bad signal', i_sig); why('why_hurry', 'In a hurry', i_hurry); why('why_rules', "Didn't know the rules", i_rules)
     def cards(d, F):
         d.text((44, 250), 'Order: 2 cards', font=F(42, 800), fill=(150, 170, 178, 255))
@@ -2356,7 +2363,7 @@ def sh_sp_list(t):
         e_drop(P3['slip_metro'], t, tf, DO + Vector((-0.72, 0.55, 0.004)), 0.07, frm=(0.2, -0.5, 2.2), dur=0.5)
         e_drop(P3['note'], t, tw, DO + Vector((-0.08, 0.52, 0.006)), -0.05, frm=(0.25, -0.5, 2.2), dur=0.5)
         e_drop(P3['letter'], t, tcpl, DO + Vector((-0.38, -0.22, 0.008)), 0.04, frm=(0.3, -0.55, 2.2), dur=0.5)
-        e_stamp(P3['hold'], t, th, DO + Vector((-0.24, -0.5, 0.014)), 0.2, h=2.2, dur=0.36)
+        e_stamp(P3['hold'], t, th, on_paper(456, 700, -0.38, -0.22, 0.04, z=0.018), 0.2, h=2.2, dur=0.36, s=0.62)
         for o, land, p, rz in ((P2['c_receipt'], tr, (-0.82, -0.92, 0.012), 0.14), (P2['c_shot'], tsc, (-0.4, -0.96, 0.016), -0.06),
                                (P3['card_err'], tph, (0.02, -0.9, 0.02), 0.09)):
             e_drop(o, t, land, DO + Vector(p), rz, frm=(0.25, -0.5, 2.4), dur=0.5, slide=0.025, s=0.62)
@@ -2399,7 +2406,7 @@ def sh_wk_kinds(t):
         e_drop(P2['phA'], t, Wd(95, 'cases'), DO + Vector((-0.3, 0.05, 0.004)), 0.1, frm=(0.15, -0.4, 1.4), dur=0.42, slide=0.02, turn=0.5)
         show(P2['phA_s'], 'ph_ticket')
         e_drop(P2['c_receipt'], t, tv, DO + Vector((0.3, 0.05, 0.006)), -0.08, frm=(0.25, -0.45, 1.4), s=0.75)
-        e_stamp(P3['ok2'], t, tp, DO + Vector((0.32, -0.05, 0.014)), 0.15)
+        e_stamp(P3['ok2'], t, tp, on_paper(414, 636, 0.3, 0.05, -0.08, 0.75, z=0.016), 0.15, s=0.64)
         e_cam(t, 310.49, 316.65, (0.0, -1.35, 1.3), (0.0, -1.15, 1.15), (0.0, 0.05, 0), lens=36, hits=[tv, tp], ease=eio)
     else:              # equipment that failed: the reader says error
         env('inside'); bus_green_seats(); I = SETS['bin']; key = 'fejl' if t > tfail - 0.15 else 'idle'
@@ -2456,13 +2463,13 @@ def sh_wk_never(t):
     env('dark'); words = [Wd(102, 'bad'), Wd(102, 'hurry'), Wd(102, 'knowing')]
     for i, k in enumerate(('why_signal', 'why_hurry', 'why_rules')):
         x = -0.55 + i * 0.55; _lay(P3[k], t, 333.3 + i * 0.16, DO + Vector((x, 0.0, 0.004)), 0.05 * (i - 1), frm=(0.12, -0.3, 0.45), spin=0.25)
-        stamp_on(P3['no'][i], t, words[i] + 0.3, DO + Vector((x, -0.05, 0.012)), 0.2 - 0.12 * i)
+        stamp_on(P3['no'][i], t, words[i] + 0.3, on_paper(250, 368, x, 0.0, 0.05 * (i - 1), W=500, H=620, k=1190.5), 0.2 - 0.12 * i, size=0.7, lift=0.002)     # between the picture and its name
     desk_cam(t, 332.93, 340.14, (0.0, -1.5, 1.6), (0.0, -1.3, 1.4), (0.0, 0.0, 0), lens=34)
 
 def sh_od_first(t):
     env('dark'); t39 = Wd(104, '39'); tch = Wd(107, 'chances')
     if t < 342.8:      # the first complaint is the one that counts
-        _lay(P3['letter'], t, 340.5, DO + Vector((0, 0, 0.004)), 0.04); stamp_on(P3['first'], t, Wd(103, 'counts'), DO + Vector((0.1, -0.2, 0.012)), 0.15)
+        _lay(P3['letter'], t, 340.5, DO + Vector((0, 0, 0.004)), 0.04); stamp_on(P3['first'], t, Wd(103, 'is'), on_paper(456, 700, 0.0, 0.0, 0.04), 0.15, size=0.62, lift=0.002)
         desk_cam(t, 340.14, 342.8, (0.05, -1.2, 1.45), (0.05, -1.05, 1.3), (0, 0, 0))
         return
     # the numbers come as one meter at a time in the overlay (never side by side: they measure different things);
@@ -2471,7 +2478,7 @@ def sh_od_first(t):
     spots = [(-0.55, 0.15, 0.08), (0.1, 0.05, -0.06), (0.62, 0.2, 0.12), (-0.1, -0.5, -0.1)]
     for i, o in enumerate(L):
         x, y, rz = spots[i]; o.location = DO + Vector((x, y, 0.004 + 0.003 * i)); o.rotation_euler = (0, 0, rz)
-    stamp_on(P3['ok2'], t, t39 - 0.2, DO + Vector((0.12, -0.05, 0.02)), 0.15)
+    stamp_on(P3['ok2'], t, t39 - 0.2, on_paper(414, 636, 0.62, 0.2, 0.12, z=0.02), 0.15, size=0.85, lift=0.002)     # on the receipt's empty half, not across the letter's text
     q = P3['q']; u = eb(rm(t, tch - 0.6, tch)); q.location = DO + Vector((0, 0.1, 0.55 + 0.03 * math.sin(t * 2))); q.rotation_euler = (math.pi / 2 - 0.3, 0, 0); q.scale = (max(u, 0.001) * 0.6,) * 3
     k = eio(rm(t, 342.8, 362.18))
     shoot(DO + Vector((0.9 - 1.6 * k, -1.9 + 0.2 * k, 1.1 + 0.3 * k)), DO + Vector((0.1 - 0.2 * k, 0.0, 0.1)), 34, 2.8, DO + Vector((0, 0, 0)), t, 0.3)
