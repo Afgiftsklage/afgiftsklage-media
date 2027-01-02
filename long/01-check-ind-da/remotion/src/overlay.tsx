@@ -250,7 +250,7 @@ const Stopwatch: React.FC<{ t: number; go: number; stop: number; n: number; from
   const k = seg(t, go, stop); const v = t < go ? 0 : Math.min(n, Math.floor(k * n + (k >= 1 ? 0.5 : 0)));
   const R = 150, done = t >= stop; const ang = (t < go ? 0 : done ? n : k * n) / 60 * 360;
   const o = ap(t, at + 0.15);
-  const tag = <Pop t={t} at={at + 0.5} style={{ marginTop: low ? 0 : 14, marginBottom: low ? 14 : 0, display: 'inline-block', background: FACE, border: EDGE, borderRadius: 14, padding: '9px 18px 7px', fontSize: 31, fontWeight: 700, whiteSpace: 'nowrap' }}>{why}</Pop>;
+  const tag = <Pop t={t} at={at + 0.5} keep={low} /* its room is there from the start, so the clock under it doesn't jump down (2 Jan 2027) */ style={{ marginTop: low ? 0 : 14, marginBottom: low ? 14 : 0, display: 'inline-block', background: FACE, border: EDGE, borderRadius: 14, padding: '9px 18px 7px', fontSize: 31, fontWeight: 700, whiteSpace: 'nowrap' }}>{why}</Pop>;
   return (   /* low: the man of the case sits behind the usual place, so the panel stands under his face and the tag on top of it (1 Jan 2027) */
     <div style={{ ...abs, left: 64, top: low ? 376 : 176, width: 560, opacity: o, translate: `${(1 - o) * -40}px 0` }}>
       {low ? tag : null}
@@ -364,7 +364,7 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
           <AbsoluteFill style={{ background: `rgba(6,9,12,${0.72 * a})` }} />
           <div style={{ ...abs, left: 70, right: 70, top: 262, display: 'flex', gap: 24 }}>   {/* above the phones in the panes (they start at ~425) */}
             {[['1', 'Reglen', CUE.agenda + 0.15], ['2', 'De rigtige sager', CUE.ag2], ['3', 'Hvad du kan gøre', CUE.ag3]].map(([n, txt, at]) => (
-              <Pop key={n as string} t={t} at={at as number} style={{ flex: 1 }}><Panel style={{ height: 120, display: 'flex', alignItems: 'center', gap: 24 }}><div style={{ fontSize: 84, fontWeight: 900, color: C.signal, lineHeight: 1 }}>{n}</div><div style={{ fontSize: 46, fontWeight: 900, lineHeight: 1.05 }}>{txt}</div></Panel></Pop>
+              <Pop key={n as string} t={t} at={at as number} keep style={{ flex: 1 }}><Panel style={{ height: 120, display: 'flex', alignItems: 'center', gap: 24 }}><div style={{ fontSize: 84, fontWeight: 900, color: C.signal, lineHeight: 1 }}>{n}</div><div style={{ fontSize: 46, fontWeight: 900, lineHeight: 1.05 }}>{txt}</div></Panel></Pop>
             ))}
           </div>
         </>);
@@ -487,7 +487,7 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
         <Head t={t} at={s0} size={56}>Kortlæseren er i stykker?</Head>
         {[['Prøv en anden læser', CUE.tip1], ['Sig det til chaufføren', CUE.tip2], ['Skriv tid og buslinje ned', CUE.tip3]].map(([x, at], i) => <Row key={i} t={t} at={at as number} ok grow size={50}>{x}</Row>)}
         <Grow t={t} at={CUE.tip3 + 0.7}><Pop t={t} at={CUE.tip3 + 0.7} keep style={{ fontSize: 30, fontWeight: 700, color: C.muted, paddingTop: 10 }}>Det er dokumentation, ikke en garanti</Pop></Grow>
-        <Pop t={t} at={CUE.tip2 + 0.35} style={{ ...abs, left: 1130, top: -480, opacity: 1 - seg(t, CUE.tip3 - 0.2, CUE.tip3 + 0.1) }}>
+        <Pop t={t} at={CUE.tip2 + 0.35} style={{ ...abs, left: 1130, top: -480, opacity: 1 - seg(t, CUE.tip3 - 0.4, CUE.tip3 - 0.22) /* gone when the picture cuts to the phone */ }}>
           <div style={{ position: 'relative', background: '#fff', color: '#11161b', borderRadius: 26, padding: '14px 26px 12px', fontSize: 40, fontWeight: 800, boxShadow: '0 14px 40px rgba(0,0,0,.45)', whiteSpace: 'nowrap' }}>Kortlæseren virker ikke
             <div style={{ ...abs, left: 60, bottom: -20, width: 0, height: 0, borderLeft: '16px solid transparent', borderRight: '16px solid transparent', borderTop: '24px solid #fff' }} /></div>
         </Pop>
@@ -516,14 +516,14 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
       return (
         <div style={{ ...abs, left: 1100, right: 50, top: 176, background: 'rgba(8,12,16,.74)', borderRadius: 22, padding: '24px 30px 16px', opacity: ap(t, s0, 0.2) }}>   {/* a plate: the white slip falls past behind these words (3:45) */}
           <Sub t={t} at={s0} size={34} color={C.signal}><span style={{ letterSpacing: '.1em', fontWeight: 800 }}>EN ENKELT UNDTAGELSE</span></Sub>
-          <Row t={t} at={CUE.fyn6} mark={false} size={46}>Telefonen døde midt på turen</Row>
-          <Row t={t} at={LS('c6_8')} markAt={CUE.paid6} ok size={46}>Appen viste bagefter: rejsen var betalt</Row>
-          <Pop t={t} at={LINES.find((l) => l.key === 'c6_9')!.start} style={{ display: 'flex', alignItems: 'center', gap: 24, marginTop: 10, whiteSpace: 'nowrap' }}>
+          <Row t={t} at={CUE.fyn6} mark={false} grow size={46}>Telefonen døde midt på turen</Row>
+          <Row t={t} at={LS('c6_8')} markAt={CUE.paid6} ok grow size={46}>Appen viste bagefter: rejsen var betalt</Row>
+          <Grow t={t} at={LS('c6_9')}><Pop t={t} at={LS('c6_9')} keep style={{ display: 'flex', alignItems: 'center', gap: 24, paddingTop: 10, whiteSpace: 'nowrap' }}>
             <Tag amount="1.000 kr." struck={d} color="#d9dee6" size={52} />
             <span style={{ fontSize: 60, fontWeight: 900, color: C.signal, opacity: d }}>→</span>
             <div style={{ opacity: d, scale: String(lerp(1.5, 1, d)), transformOrigin: 'left center' }}><Tag amount="125 kr." size={70} /></div>
-          </Pop>
-          <Sub t={t} at={CUE.drop6 + 1.2} size={36}>Nævnet: FynBus havde ikke mistet nogen indtægt.</Sub>
+          </Pop></Grow>
+          <Grow t={t} at={CUE.drop6 + 1.2}><div style={{ opacity: ap(t, CUE.drop6 + 1.2) }}><Sub t={1e6} at={0} size={36}>Nævnet: FynBus havde ikke mistet nogen indtægt.</Sub></div></Grow>
         </div>);
     }
     case 'field6': return <FieldHead t={t} lines={[{ at: start + 0.1, text: 'Men regn ikke med det', small: true }, { at: CUE.f15, big: '14 af 253', text: 'billetten kunne ikke vises' }, { at: CUE.f2, big: '2', text: 'sat ned af nævnet', color: '#ffab2e', small: true }, { at: CUE.f0, big: '0', text: 'annulleret', color: C.win, small: true }]} />;
@@ -616,7 +616,7 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
           <div style={{ height: 34 }} />
           {!two ? (<><Row t={t} at={CUE.form10} ok size={52}>Brug selskabets klageformular</Row><Row t={t} at={CUE.fast10} ok size={52} color={C.signal}>Gør det hurtigt</Row></>) : (
             <div style={{ display: 'flex', alignItems: 'flex-start', gap: 34 }}>
-              <Pop t={t} at={CUE.fee160} style={{ width: 870, flex: 'none' }}><div style={{ width: 230, height: 230, borderRadius: 230, background: `radial-gradient(circle at 35% 30%, #ffe58a, ${C.signal} 60%, #b98c08)`, border: '10px solid #b98c08', color: '#11161b', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', boxShadow: '0 20px 60px rgba(0,0,0,.5)', translate: `${Math.sin(ap(t, CUE.back160, 0.7) * Math.PI) * 120}px 0`, rotate: `${Math.sin(ap(t, CUE.back160, 0.7) * Math.PI) * 30}deg` }}><div style={{ fontSize: 92, fontWeight: 900, lineHeight: 0.95 }}>160</div><div style={{ fontSize: 40, fontWeight: 900 }}>kr.</div></div></Pop>
+              <Pop t={t} at={CUE.fee160} keep style={{ width: 870, flex: 'none' }}><div style={{ width: 230, height: 230, borderRadius: 230, background: `radial-gradient(circle at 35% 30%, #ffe58a, ${C.signal} 60%, #b98c08)`, border: '10px solid #b98c08', color: '#11161b', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', boxShadow: '0 20px 60px rgba(0,0,0,.5)', translate: `${Math.sin(ap(t, CUE.back160, 0.7) * Math.PI) * 120}px 0`, rotate: `${Math.sin(ap(t, CUE.back160, 0.7) * Math.PI) * 30}deg` }}><div style={{ fontSize: 92, fontWeight: 900, lineHeight: 0.95 }}>160</div><div style={{ fontSize: 40, fontWeight: 900 }}>kr.</div></div></Pop>
               <div style={{ width: 660, flex: 'none' }}><Sub t={t} at={LS('c10_17')} size={44} color="#fff">Det koster 160 kr. at klage til Ankenævnet</Sub><Row t={t} at={CUE.back160} ok size={42}>Du får dem tilbage, hvis du får medhold</Row><Sub t={t} at={CUE.back160 + 0.5} size={30}>Ankenævnet: næste skridt efter selskabet · medhold = du fik ret</Sub></div>
             </div>)}
         </Mid>);
@@ -650,9 +650,9 @@ const Shot: React.FC<{ t: number; id: string; start: number; end: number }> = ({
           </Panel></Pop>
         </Mid>);
     }
-    case 'not10': return <Mid top={250} w={1760}><div style={{ textAlign: 'center', whiteSpace: 'nowrap', width: 'fit-content', margin: '0 auto', background: 'rgba(8,12,16,.74)', borderRadius: 26, padding: '26px 60px 10px', opacity: ap(t, s0, 0.2) }}><Head t={t} at={s0} size={84}>Det er tal for dem, der klagede.</Head><Head t={t} at={CUE.not10} size={120} color={C.signal}>Det er ikke din chance.</Head></div></Mid>;
+    case 'not10': return <Mid top={250} w={1760}><div style={{ textAlign: 'center', whiteSpace: 'nowrap', width: 'fit-content', margin: '0 auto', background: 'rgba(8,12,16,.74)', borderRadius: 26, padding: '26px 60px 10px', opacity: ap(t, s0, 0.2) }}><Head t={t} at={s0} size={84}>Det er tal for dem, der klagede.</Head><Grow t={t} at={CUE.not10}>{/* the plate grows calmly, it popped a line taller in one frame (2 Jan 2027) */}<Pop t={t} at={CUE.not10} keep style={{ fontSize: 120, fontWeight: 900, fontStretch: '108%', letterSpacing: '-.02em', lineHeight: 1.05, color: C.signal, textShadow: SHADOW, marginBottom: 18 }}>Det er ikke din chance.</Pop></Grow></div></Mid>;
     case 'field10': return <FieldHead t={t} lines={[{ at: start + 0.1, text: 'Vær ærlig over for dig selv', small: true }, { at: CUE.f5, big: '6 af 253', text: 'passageren fik medhold (fik ret) i Ankenævnet' }, { at: CUE.f5 + 0.8, text: '4 annulleret · 2 sat ned', small: true }, { at: CUE.f63b, big: '69 af 72', text: 'for sent check-in i appen: afgiften blev stående', color: C.lose, small: true }]} />;
-    case 'gaeld10': return <div style={{ ...abs, right: 64, top: 92, width: 1100, textAlign: 'right' }}><Head t={t} at={s0} size={66}>Betaler du ikke?</Head><div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 22, marginTop: 4 }}><Pop t={t} at={CUE.gaeld}><Panel tone={C.lose} style={{ fontSize: 56, fontWeight: 900 }}>Gældsstyrelsen</Panel></Pop><Pop t={t} at={CUE.gebyr} style={{ fontSize: 52, fontWeight: 900, color: '#ff6b5e', background: 'rgba(8,12,16,.74)', borderRadius: 18, padding: '14px 26px', whiteSpace: 'nowrap', textShadow: SHADOW }}>+ ekstra gebyr</Pop></div></div>;
+    case 'gaeld10': return <div style={{ ...abs, right: 64, top: 92, width: 1100, textAlign: 'right' }}><Head t={t} at={s0} size={66}>Betaler du ikke?</Head><div style={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 22, marginTop: 4 }}><Pop t={t} at={CUE.gaeld}><Panel tone={C.lose} style={{ fontSize: 56, fontWeight: 900 }}>Gældsstyrelsen</Panel></Pop><Pop t={t} at={CUE.gebyr} keep style={{ fontSize: 52, fontWeight: 900, color: '#ff6b5e', background: 'rgba(8,12,16,.74)', borderRadius: 18, padding: '14px 26px', whiteSpace: 'nowrap', textShadow: SHADOW }}>+ ekstra gebyr</Pop></div></div>;
     case 'tri5': case 'tri6': case 'tri7': case 'tri8': case 'tri10': case 'tri11': return <Tri t={t} id={id} start={start} />;
     case 'end': {
       const k = ap(t, CUE.endCard, 0.5); const pl = seg(t, CUE.plate, CUE.plate + 0.7);   // after the last word: a clean plate for YouTube's end screen

@@ -87,6 +87,16 @@ for name, sents in parts.items():
         toks = [(min(max(heard[m[k]]['s'], s0), e0), min(max(heard[m[k]]['e'], s0), e0), stoks[k][1]) for k in span[i][2]]
         cut[s['key']] = {'part': name, 'raw_s': s0, 'raw_e': e0, 'toks': toks, 'audio': a, 'sil': (bounds[i][1] - bounds[i][0]) / 100 if i < len(sents) - 1 else 9}
 fade = int(0.006 * SR)
+# The cut looks for silence under 0.006 (-44 dB), but soft line ends ("påstigNING", "sekunder eftER") and soft first sounds
+# ("Før") lie under that and were cut off (found 2 Jan 2027: 60-180 ms at 29 line ends). Each sentence now also gets its soft
+# edge, until it stays under -62 dB for 40 ms. It is laid INTO the pause, so no time in vo.json, picture or sound moves.
+SOFT = []                                                    # (place in the edit, samples), added after the cuts are joined
+def soft_edges(a, s0, e0):
+    def n10(x0, x1, rev):                                    # how many 10 ms steps the sound goes on past the edge
+        h = SR // 100; y = a[max(0, int(x0 * SR)):int(x1 * SR)]; y = y[:len(y) // h * h].reshape(-1, h)
+        q = np.sqrt((y ** 2).mean(1)) < 10 ** (-62 / 20); q = q[::-1] if rev else q
+        return next((j for j in range(len(q) - 3) if q[j:j + 4].all()), 0)
+    return n10(s0 - 0.3, s0, True) / 100, n10(e0, e0 + 0.34, False) / 100
 out = []; lines = []; words = []; t = 0.6          # a breath of picture before the first word
 out.append(np.zeros(int(t * SR), np.float32))
 def shown_times(shown, spoken_toks):
@@ -112,6 +122,10 @@ for i, l in enumerate(L):                                    # a dropped line ha
 for n, l in enumerate(KEEP):
     c = cut[l['key']]; a = c['audio']
     seg = a[int(c['raw_s'] * SR):int(c['raw_e'] * SR)].copy()
+    hd, tl = soft_edges(a, c['raw_s'], c['raw_e'])
+    i0, i1, nh, nt = int(c['raw_s'] * SR), int(c['raw_e'] * SR), int(hd * SR), int(tl * SR); pos = sum(map(len, out))
+    if nh: SOFT.append((pos - nh, np.r_[a[i0 - nh:i0] * np.clip(np.arange(nh) / (0.02 * SR), 0, 1), a[i0:i0 + fade] * np.linspace(1, 0, fade)]))
+    if nt: y = a[i1:i1 + nt]; nt = len(y); SOFT.append((pos + len(seg) - fade, np.r_[a[i1 - fade:i1] * np.linspace(0, 1, fade), y * np.clip(np.arange(nt)[::-1] / (0.02 * SR), 0, 1)]))
     seg[:fade] *= np.linspace(0, 1, fade); seg[-fade:] *= np.linspace(1, 0, fade)
     dur = len(seg) / SR
     for tok, (ws, we) in shown_times(l['shown'], c['toks']):
@@ -120,7 +134,10 @@ for n, l in enumerate(KEEP):
     out.append(seg); t += dur
     gap = PAUSE[l['end']] + EXTRA.get(l['key'], 0)
     out.append(np.zeros(int(gap * SR), np.float32)); t += gap
-x = np.concatenate(out); t = len(x) / SR
+x = np.concatenate(out)
+for p0, y in SOFT: y = y[:len(x) - p0]; x[p0:p0 + len(y)] += y
+t = len(x) / SR
+print('soft edges kept:', len(SOFT))
 for name, extra in (('vo/vo.mp3', ['-c:a', 'libmp3lame', '-b:a', '192k']), ('vo/vo.wav', [])):
     subprocess.run(['ffmpeg', '-v', 'error', '-y', '-f', 'f32le', '-ar', str(SR), '-ac', '1', '-i', '-', '-ar', '48000', *extra, name], input=x.tobytes(), check=True)
 json.dump({'file': 'vo.mp3', 'voice': 'ElevenLabs library voice "Frederik" d9playZ0yiaUkVYk3Y0c, eleven_v4, one take per part (A, B), 2 Dec 2026 (the first cut used the Mads clone: vo/mads/); INS3 take 22 Dec 2026 (13 lines: 253 counts, 2027 fines), INS4 take 22 Dec 2026 (9 lines: counts after the full-PDF re-check)', 'tempo': TEMPO, 'duration': round(t, 3),
